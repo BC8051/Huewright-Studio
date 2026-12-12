@@ -69,6 +69,15 @@ def run(app, w, fixture):
         panel.delete.click()
         wait(app, rendered)
         np.testing.assert_array_equal(w.preview_pixels, before)
+        panel.choose('brush')
+        panel.pick.click()
+        click(main.pin)
+        wait(app, lambda: panel.cancel is None)
+        if panel.mask.any():
+            print('AI click mask pixels:', np.count_nonzero(panel.mask), flush=True)
+        else:
+            print('AI click returned no component for this photo.', flush=True)
+        assert not w.current.strokes
         panel.choose('background')
         panel.select_bg.click()
         wait(app, lambda: panel.cancel is None)
@@ -91,6 +100,11 @@ def run(app, w, fixture):
         assert not panel.apply.isEnabled()
 
     panel.choose('heal')
+    if fixture.name == 'spot.png':
+        panel.auto_dust.click()
+        wait(app, lambda: panel.cancel is None)
+        assert panel.mask[128, 170] == 255 and not w.current.strokes
+        panel.clear.click()
     canvas.zoom_to(1.4)
     click((.5, .5))
     assert not w.current.strokes and panel.apply.isEnabled()

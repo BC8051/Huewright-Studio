@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, 
 
 from .i18n import set_text, tr
 from .imaging import load_photo, resize_photo
-from .removal import LIMIT, Selection, compose_mask, write_cutout
+from .removal import LIMIT, Selection, compose_mask, dust_candidates, select_at, write_cutout
 from .retouch import Stroke
 from .widgets import Knob, label
 
@@ -142,6 +142,10 @@ class RemovalPanel(QScrollArea):
         self.method = _combo([('AI 修復筆刷 · LaMa', 'lama'), ('污點與灰塵 · 傳統修復', 'heal'),
                               ('仿製圖章', 'clone')])
         objects.addWidget(self.method)
+        self.auto_dust = _button('找出疑似灰塵', self._dust)
+        self.pick = _button('AI 點選物件', self._picking)
+        self.pick.setCheckable(True)
+        _row(objects, self.pick, self.auto_dust)
         self.select_bg = _button('AI 選取背景', self._detect)
         background.addWidget(self.select_bg)
         self.bg_method = _combo([('輸出透明 PNG', 'transparent'), ('模糊背景', 'blur'),
@@ -238,6 +242,9 @@ class RemovalPanel(QScrollArea):
         set_text(self.hint, hint)
         set_text(self.apply, action)
         self.overlay.sample = self.clone if tab == 1 and self.method.currentData() == 'clone' else None
+        self.pick.setVisible(self.method.currentData() != 'clone')
+        if self.method.currentData() == 'clone':
+            self.pick.setChecked(False)
         self.overlay.update()
 
     def sync(self):
@@ -264,10 +271,17 @@ class RemovalPanel(QScrollArea):
             self.history.clear()
             for index, s in enumerate(self.editor.current.strokes):
                 if s.selection:
-                    self.history.addItem(f'{index+1:02}   ·   {s.selection.method.title()}   ·   {s.strength:.0%}', index)
+                    title = tr({'lama': 'LaMa', 'heal': '修復筆刷', 'clone': '仿製圖章',
+                                'blur': '模糊背景', 'solid': '替換純色背景'}[s.selection.method])
+                    self.history.addItem(f'{index+1:02}   ·   {title}   ·   {s.strength:.0%}', index)
             index = self.history.findData(selected) if selected is not None else -1
             self.history.setCurrentIndex(index if index >= 0 else self.history.count()-1)
         self._history()
+
+    def retranslate(self):
+        self._controls()
+        if self.active:
+            self._history_items()
 
     def _history(self):
         index = self.history.currentData()
@@ -304,6 +318,7 @@ class RemovalPanel(QScrollArea):
         self.changes = np.zeros_like(self.base, dtype=np.int8) if self.source is not None else None
         self.mask = None
         self.message.clear()
+        self.pick.setChecked(False)
         self.subtract.setChecked(False)
         self.apply.setEnabled(False)
         self._controls()
@@ -326,6 +341,8 @@ class RemovalPanel(QScrollArea):
                 self._tools()
 
     def _controls(self):
+        self.pick.setEnabled(not self.cancel)
+        self.auto_dust.setEnabled(not self.cancel)
         self.detect.setEnabled(not self.cancel)
         self.select_bg.setEnabled(not self.cancel)
         self.stop.setVisible(bool(self.cancel))
@@ -345,6 +362,55 @@ class RemovalPanel(QScrollArea):
             self.cancel = None
             self.message.clear()
             self._controls()
+            self._refresh()
+
+    def _picking(self):
+        self._after()
+        set_text(self.message, '點一下物件中央。再次按下按鈕可回到筆刷。' if self.pick.isChecked() else '')
+
+    def _dust(self):
+        self._after()
+        self.method.setCurrentIndex(self.method.findData('heal'))
+        self.pick.setChecked(False)
+        self._suggest()
+
+    def _suggest(self, point=None):
+        from .color_gpu import accelerator
+        event = self.cancel = Event()
+        source = self.source
+        subtract = self.subtract.isChecked()
+        gpu = accelerator.enabled
+        self._controls()
+        self.apply.setEnabled(False)
+        set_text(self.message, '正在計算選區…')
+
+        def work(_report):
+            if point is None:
+                return dust_candidates(source)
+            return select_at(source, point, gpu=gpu)
+
+        def done(result, error):
+            if self.cancel is not event:
+                return
+            self.cancel = None
+            if error:
+                set_text(self.message, error)
+            elif point is None:
+                mask, count = result
+                self.changes[mask > 0] = -1 if subtract else 1
+                self.message.setText(f"{tr('疑似灰塵，請複核')} · {count}")
+            else:
+                mask, version, provider = result
+                self.changes[mask > 0] = -1 if subtract else 1
+                self.pick.setChecked(False)
+                if mask.any():
+                    self.anchor = self.anchor or point
+                    self.message.setText(f'{version} · {provider}')
+                else:
+                    set_text(self.message, '此處沒有清楚的物件，請改用筆刷。')
+            self._controls()
+            self._refresh()
+        self.editor._job(work, done)
 
     def _detect(self):
         from .people import detect_people
@@ -468,6 +534,9 @@ class RemovalPanel(QScrollArea):
                 self.overlay.sample = point
                 self.clone = self.editor._input_point(point)
                 self.overlay.update()
+                return True
+            if self.tabs.currentIndex() == 1 and self.pick.isChecked():
+                self._suggest(self.editor._input_point(point))
                 return True
             self.overlay.path = [point]
             self.overlay.update()

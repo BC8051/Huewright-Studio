@@ -86,3 +86,16 @@ class RegionTests(unittest.TestCase):
             result = cv2.imdecode(np.frombuffer(other.read_bytes(), np.uint8), -1)
             self.assertTrue(np.all(result[self.mask == 255] == 51000))
             np.testing.assert_array_equal(result[self.mask == 0], self.rgb[self.mask == 0, ::-1])
+
+    def test_dust_rejects_lines_and_limits_candidates(self):
+        from tone_relay.removal import dust_candidates
+        rgb = np.full_like(self.rgb, 33000)
+        rgb[30:33, 48:51] = 10000
+        rgb[60:63, 90:93] = 16000
+        rgb[90:92, 20:120] = 1000
+        mask, count = dust_candidates(rgb)
+        self.assertEqual(count, 2)
+        self.assertFalse(mask[90:92].any())
+        mask, count = dust_candidates(rgb, limit=1)
+        self.assertEqual(count, 1)
+        self.assertTrue(mask[31, 49])

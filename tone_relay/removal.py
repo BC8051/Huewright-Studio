@@ -286,3 +286,59 @@ def write_cutout(path, pixels, mask, warp=None, backdrop=None):
             stream.write(_png_chunk(b'iCCP', b'sRGB ICC\0\0' + zlib.compress(SRGB_PROFILE.tobytes())))
             stream.write(data[33:])
         _publish([target], path.parent)
+
+
+def dust_candidates(source, limit=40):
+    """Suggest small compact dark anomalies on smooth surroundings, never auto-apply."""
+    h, w = source.shape[:2]
+    gray = cv2.cvtColor(as_float(source), cv2.COLOR_RGB2GRAY)
+    result = np.zeros((h, w), np.uint8)
+    if min(h, w) < 24:
+        return result, 0
+    radius = max(4, round(min(h, w) * .006))
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (radius * 2 + 1,) * 2)
+    residual = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, kernel)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(np.uint8(residual > .045))
+    # Crowds of tiny high-contrast details are rarely sensor dust. Bound CPU
+    # cost even on foliage and noise by visiting only plausible components.
+    areas = stats[1:, cv2.CC_STAT_AREA]
+    valid = np.flatnonzero((areas >= 3) & (areas <= 3*radius**2)) + 1
+    valid = valid[np.argsort(areas[valid-1])[::-1]][:400]
+    proposals = []
+    for component in valid:
+        x, y, dx, dy, area = stats[component]
+        if (min(x, y, w-x-dx, h-y-dy) < 4 or max(dx, dy) > 2*min(dx, dy)
+                or area < .48 * dx * dy):
+            continue
+        sub = np.s_[y-4:y+dy+4, x-4:x+dx+4]
+        defect = np.uint8(labels[sub] == component)
+        surround = gray[sub][cv2.dilate(defect, np.ones((5, 5), np.uint8)) == 0]
+        if not len(surround) or float(np.std(surround)) > .028:
+            continue
+        contrast = float(surround.mean() - gray[sub][defect > 0].mean())
+        if contrast >= .05:
+            proposals.append((contrast, sub, defect))
+    for _, sub, defect in sorted(proposals, key=lambda p: -p[0])[:limit]:
+        result[sub] |= cv2.dilate(defect, np.ones((3, 3), np.uint8)) * 255
+    return result, min(limit, len(proposals))
+
+
+def select_at(source, point, *, gpu):
+    """Run the selected subject model around a click and keep only its component."""
+    from .ai_masks import subject_probability, _refine_edges
+    h, w = source.shape[:2]
+    x, y = np.rint(np.array(point) * [w-1, h-1]).astype(int)
+    radius = max(72, round(min(w, h)*.31))
+    x0, y0 = max(x-radius, 0), max(y-radius, 0)
+    crop = source[y0:y+radius+1, x0:x+radius+1]
+    probability, provider, model = subject_probability(crop, gpu=gpu)
+    matte = _refine_edges(crop, probability, soft_edge=True)
+    prob = cv2.resize(matte, crop.shape[1::-1])
+    _, labels = cv2.connectedComponents(np.uint8(prob >= .42))
+    hit = labels[y-y0, x-x0]
+    result = np.zeros((h, w), np.uint8)
+    if hit:
+        chosen = np.uint8(labels == hit)
+        if np.mean(chosen) <= .9:
+            result[y0:y0+len(crop), x0:x0+crop.shape[1]] = chosen*255
+    return result, model.version, provider
