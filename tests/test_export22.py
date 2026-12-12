@@ -13,7 +13,7 @@ from PIL.TiffImagePlugin import IFDRational
 import tifffile
 
 from tone_relay.batch import BatchPhoto, process_batch
-from tone_relay.color import Color, build_cube, linear_to_srgb, to_u16
+from tone_relay.color import Color, as_float, build_cube, linear_to_srgb, srgb_to_linear, to_u16
 from tone_relay.edit_state import EditSettings
 from tone_relay.exports import Formats, LINEAR_RAW, export_photo, raw_page
 from tone_relay.imaging import load_photo
@@ -92,6 +92,21 @@ class SharpeningTests(unittest.TestCase):
         result = sharpen_output(pixels, Sharpening('matte', 1))
         self.assertLess(int(result.max()), 65535)
         self.assertFalse(np.array_equal(result, pixels))
+
+    def test_blurred_reference_measures_local_detail_recovery(self):
+        x = np.arange(512, dtype=np.float32)
+        signal = .42 + .11 * np.sin(2 * np.pi * .095 * x)
+        reference = np.broadcast_to(signal[None, :, None], (144, 512, 3)).copy()
+        damaged = cv2.GaussianBlur(reference, (0, 0), 1.15)
+        encoded = to_u16(linear_to_srgb(damaged))
+        samples = sharpen_output(encoded, Sharpening('matte', .60))
+        original = srgb_to_linear(as_float(encoded))[:, 12:-12]
+        result = srgb_to_linear(as_float(samples))[:, 12:-12]
+        reference = reference[:, 12:-12]
+        original_mse = float(np.mean((original - reference)**2))
+        result_mse = float(np.mean((result - reference)**2))
+        self.assertLess(result_mse, .80 * original_mse)
+        self.assertLessEqual(float(np.ptp(result)), float(np.ptp(original)) + 1e-6)
 
 
 class EncodingTests(unittest.TestCase):
@@ -174,7 +189,7 @@ class EncodingTests(unittest.TestCase):
             _add_legacy_iptc(source, (b'Field test', b'Camera'))
             with Image.open(source) as photo:
                 self.assertIsNotNone(IptcImagePlugin.getiptcinfo(photo))
-            formats = Formats(tiff=True, png=True, jpeg=True, webp=True, long_edge=80,
+            formats = Formats(tiff=True, png=True, jpeg=True, webp=True, psd=True, long_edge=80,
                               encoding=EncodingOptions(preserve_metadata=True))
             export_photo(source, folder, 'attributed', formats, self.cube)
             export_photo(source, folder, 'default', Formats(jpeg=True), self.cube)
@@ -204,6 +219,10 @@ class EncodingTests(unittest.TestCase):
                 self.assertEqual(page.tags[271].value, 'ToneRelay QA Camera')
                 self.assertIn(b'Test Photographer', page.tags[700].value)
                 self.assertIn(b'Field test', page.tags[700].value)
+            psd = (folder / 'attributed_Rendered.psd').read_bytes()
+            self.assertEqual(struct.unpack_from('>4sH6xHIIHH', psd), (b'8BPS', 1, 3, 80, 70, 16, 3))
+            self.assertIn(b'8BIM\x04\x0f', psd)
+            self.assertIn(b'Field test', psd)
 
     def test_output_finish_leaves_rendered_linear_dng_identical(self):
         with TemporaryDirectory() as temp:
