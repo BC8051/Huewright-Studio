@@ -1,0 +1,363 @@
+{
+  "system": "Linux",
+  "arch": "x86_64",
+  "python": "3.12.16",
+  "opencv": "4.13.0",
+  "numpy": "2.3.5",
+  "onnxruntime": "1.23.2",
+  "depth": "fp32-c3b67641",
+  "subject": "u2netp-309c8469",
+  "opencv_threads": 1,
+  "cases": [
+    {
+      "scene": "forest",
+      "source": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=960&q=85",
+      "sha256": "bd1c12dc2b9bf2089c0ff630906d425184d2dce152e64d92b460353e70e596fd",
+      "shape": [
+        639,
+        960,
+        3
+      ],
+      "depth_provider": "CPU",
+      "depth_ms": 705.013,
+      "settings": {
+        "amount": 0.68,
+        "x": 0.19,
+        "y": 0.04,
+        "azimuth": 57,
+        "spread": 0.28,
+        "density": 0.55,
+        "temperature": 5250,
+        "scope": "background",
+        "enabled": true,
+        "legacy": false,
+        "length": 0.87,
+        "width": 0.48,
+        "count": 7,
+        "spacing": 0.88,
+        "softness": 0.54,
+        "haze": 0.1,
+        "occlusion": 1.0,
+        "depth_fade": 0.58,
+        "anisotropy": 0.36,
+        "particles": 0.23,
+        "seed": 23,
+        "parallel": false,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "2.2": {
+        "field_ms": [
+          24.445,
+          24.143,
+          23.853,
+          23.629
+        ],
+        "peak_alpha": 0.060749128460884094,
+        "fraction_alpha_over_002": 0.27826254826254826,
+        "subject_samples": 0,
+        "mean_subject_alpha": null,
+        "output_sha256": "19d96bb8aa3141235a1735e56529ef76cb39a5e7df41cf12fbff8504841e603f"
+      },
+      "2.3": {
+        "field_ms": [
+          29.761,
+          22.966,
+          22.864,
+          24.461
+        ],
+        "peak_alpha": 0.2597379684448242,
+        "fraction_alpha_over_002": 0.2195642581356867,
+        "subject_samples": 0,
+        "mean_subject_alpha": null,
+        "output_sha256": "db2569ae2c705e73e4008643180b3387342576e29ccad3310e8f4e3d5c881e13"
+      },
+      "tiff_same_resolution_pixel_exact": true,
+      "disabled_pixel_exact": true,
+      "input_unchanged": true
+    },
+    {
+      "scene": "window",
+      "source": "https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=960&q=85",
+      "sha256": "4ceeec20b92aaf4b32462875db59d3991200e88888654a793977f0271654954b",
+      "shape": [
+        641,
+        960,
+        3
+      ],
+      "depth_provider": "CPU",
+      "depth_ms": 355.628,
+      "settings": {
+        "amount": 0.59,
+        "x": 0.12,
+        "y": 0.16,
+        "azimuth": 38,
+        "spread": 0.15,
+        "density": 0.55,
+        "temperature": 5750,
+        "scope": "background",
+        "enabled": true,
+        "legacy": false,
+        "length": 0.87,
+        "width": 0.83,
+        "count": 3,
+        "spacing": 0.77,
+        "softness": 0.33,
+        "haze": 0.1,
+        "occlusion": 1.0,
+        "depth_fade": 0.58,
+        "anisotropy": 0.36,
+        "particles": 0.12,
+        "seed": 23,
+        "parallel": true,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "2.2": {
+        "field_ms": [
+          25.174,
+          24.757,
+          25.074,
+          24.685
+        ],
+        "peak_alpha": 0.16186030209064484,
+        "fraction_alpha_over_002": 0.10877551020408163,
+        "subject_samples": 5534,
+        "mean_subject_alpha": 1.3504010354381535e-08,
+        "output_sha256": "513bfc026d030aa7f8985f3f69252fc32b7f5445ab13a02b9dcc522b92b2a353"
+      },
+      "2.3": {
+        "field_ms": [
+          25.451,
+          25.185,
+          25.256,
+          25.017
+        ],
+        "peak_alpha": 0.2838857173919678,
+        "fraction_alpha_over_002": 0.11116933259790403,
+        "subject_samples": 5534,
+        "mean_subject_alpha": 2.2568625354324467e-05,
+        "output_sha256": "f73c474c3ed3840dfa3bd634db09cdd7c6c5084b3443f2f5932a4b7a32c58917"
+      },
+      "tiff_same_resolution_pixel_exact": true,
+      "disabled_pixel_exact": true,
+      "input_unchanged": true
+    },
+    {
+      "scene": "backlit portrait",
+      "source": "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=960&q=85",
+      "sha256": "d21ba4ac4cb3e667945b96664981c721e645a998dab8c6aa0bbd6481a9478188",
+      "shape": [
+        640,
+        960,
+        3
+      ],
+      "depth_provider": "CPU",
+      "depth_ms": 356.233,
+      "settings": {
+        "amount": 0.51,
+        "x": 0.71,
+        "y": 0.05,
+        "azimuth": 116,
+        "spread": 0.74,
+        "density": 0.86,
+        "temperature": 4250,
+        "scope": "background",
+        "enabled": true,
+        "legacy": false,
+        "length": 0.87,
+        "width": 0.84,
+        "count": 3,
+        "spacing": 0.77,
+        "softness": 0.94,
+        "haze": 0.84,
+        "occlusion": 1.0,
+        "depth_fade": 0.58,
+        "anisotropy": 0.36,
+        "particles": 0.12,
+        "seed": 23,
+        "parallel": false,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "2.2": {
+        "field_ms": [
+          25.945,
+          25.847,
+          24.67,
+          25.483
+        ],
+        "peak_alpha": 0.1454210728406906,
+        "fraction_alpha_over_002": 0.21206839492553778,
+        "subject_samples": 59508,
+        "mean_subject_alpha": 8.035466736444619e-10,
+        "output_sha256": "a80e6760555544f16937a2e3dbd7d0f020ed4b0948ea84f659658fb0cea89143"
+      },
+      "2.3": {
+        "field_ms": [
+          23.628,
+          23.234,
+          24.038,
+          23.74
+        ],
+        "peak_alpha": 0.30344444513320923,
+        "fraction_alpha_over_002": 0.2706784335355764,
+        "subject_samples": 59508,
+        "mean_subject_alpha": 9.706187711344683e-07,
+        "output_sha256": "0206391bb937f0099ed83256c20c582688f2b1abeb4d18fd7eeb80b15b89d4f1"
+      },
+      "tiff_same_resolution_pixel_exact": true,
+      "disabled_pixel_exact": true,
+      "input_unchanged": true
+    },
+    {
+      "scene": "architecture",
+      "source": "https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=960&q=85",
+      "sha256": "b91047d19a20277d88e3d89fa3e269b9d169488390565bd68ce460907234c84e",
+      "shape": [
+        641,
+        960,
+        3
+      ],
+      "depth_provider": "CPU",
+      "depth_ms": 341.207,
+      "settings": {
+        "amount": 0.73,
+        "x": 0.81,
+        "y": 0.05,
+        "azimuth": 126,
+        "spread": 0.12,
+        "density": 0.82,
+        "temperature": 4350,
+        "scope": "background",
+        "enabled": true,
+        "legacy": false,
+        "length": 1.1,
+        "width": 0.55,
+        "count": 4,
+        "spacing": 0.77,
+        "softness": 0.43,
+        "haze": 0.1,
+        "occlusion": 1.0,
+        "depth_fade": 0.58,
+        "anisotropy": 0.36,
+        "particles": 0.12,
+        "seed": 23,
+        "parallel": false,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "2.2": {
+        "field_ms": [
+          32.559,
+          25.111,
+          24.915,
+          24.456
+        ],
+        "peak_alpha": 0.20815183222293854,
+        "fraction_alpha_over_002": 0.08857142857142856,
+        "subject_samples": 441,
+        "mean_subject_alpha": 0.0,
+        "output_sha256": "7fb6e404c4be1e8b8f94af2cba34b7aa885990bfbce4fe60e536510844436837"
+      },
+      "2.3": {
+        "field_ms": [
+          25.008,
+          25.269,
+          26.557,
+          24.312
+        ],
+        "peak_alpha": 0.3885011076927185,
+        "fraction_alpha_over_002": 0.1005681191395477,
+        "subject_samples": 441,
+        "mean_subject_alpha": 6.749670156125376e-09,
+        "output_sha256": "8248d88c565d05771406fcf09349e6f9d8d235468d7faea36ff81667eed9b97a"
+      },
+      "tiff_same_resolution_pixel_exact": true,
+      "disabled_pixel_exact": true,
+      "input_unchanged": true
+    },
+    {
+      "scene": "concert",
+      "source": "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=960&q=85",
+      "sha256": "54e3e08d682263ecfe2dca2af0544e17781e5df4ee721e3a58eb1d38e5721605",
+      "shape": [
+        641,
+        960,
+        3
+      ],
+      "depth_provider": "CPU",
+      "depth_ms": 418.335,
+      "settings": {
+        "amount": 0.85,
+        "x": 0.5,
+        "y": 0.03,
+        "azimuth": 90,
+        "spread": 0.18,
+        "density": 0.77,
+        "temperature": 7650,
+        "scope": "background",
+        "enabled": true,
+        "legacy": false,
+        "length": 0.87,
+        "width": 0.73,
+        "count": 1,
+        "spacing": 0.77,
+        "softness": 0.31,
+        "haze": 0.1,
+        "occlusion": 1.0,
+        "depth_fade": 0.58,
+        "anisotropy": 0.36,
+        "particles": 0.12,
+        "seed": 23,
+        "parallel": false,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "2.2": {
+        "field_ms": [
+          23.717,
+          26.119,
+          24.504,
+          24.733
+        ],
+        "peak_alpha": 0.24236881732940674,
+        "fraction_alpha_over_002": 0.1841092112520684,
+        "subject_samples": 0,
+        "mean_subject_alpha": null,
+        "output_sha256": "16045f339ed5a411e00b5a790efa80229c120fa2ebd4b8570d3dbac9960b6b0a"
+      },
+      "2.3": {
+        "field_ms": [
+          23.47,
+          22.827,
+          22.746,
+          23.264
+        ],
+        "peak_alpha": 0.500813901424408,
+        "fraction_alpha_over_002": 0.19047435190292333,
+        "subject_samples": 0,
+        "mean_subject_alpha": null,
+        "output_sha256": "70da266f9fa990c0690f217f2aff080e060e63fb1dc477a1e40d529b5a7664f6"
+      },
+      "tiff_same_resolution_pixel_exact": true,
+      "disabled_pixel_exact": true,
+      "input_unchanged": true
+    }
+  ]
+}
