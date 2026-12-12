@@ -116,7 +116,9 @@ def main():
         assert np.mean(np.abs(repaired[mask > 0] - image[mask > 0] / 255.)) > .002
         print(f'Real LaMa FP32 CPU inpainting: {monotonic()-begin:.2f}s', flush=True)
         window.close()
-        app.processEvents()
+        wait_for(app, lambda: not window.isVisible())
+        assert window.catalog.read_many([photo.path])[photo.path].optics == state.optics
+        print('Catalog saved and application closed cleanly', flush=True)
 
 
 if __name__ == '__main__':
