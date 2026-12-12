@@ -96,8 +96,24 @@ class Report:
         self.data['status'] = ('cancelled' if cancelled else 'fail' if 'fail' in states else
                                'partial' if 'skipped' in states else 'pass')
         self.data['utc_finished'] = datetime.now(timezone.utc).isoformat()
+        if 'workload' in self.data:
+            self.data['workload']['observed'] = workload_evidence(self.data['cases'])
         self.data['device_memory_after'] = nvidia_snapshot()
         self.flush()
+
+
+def workload_evidence(cases):
+    # Missing, interrupted or failed cases provide no evidence of a release threshold.
+    measured = {case['name']: case['result'] for case in cases if case['status'] == 'pass'}
+    batch = measured.get('raw_batch_export', {})
+    catalog = measured.get('catalog_load', {})
+    stress = measured.get('continuous_photo_switching', {})
+    return {'distinct_raw_exports': batch.get('exported'),
+            'catalog_photos': catalog.get('files'),
+            'continuous_seconds': stress.get('elapsed_s'),
+            'all_three_stress_thresholds_met': all((batch.get('meets_100_raw_gate'),
+                                                      catalog.get('meets_500_image_gate'),
+                                                      stress.get('meets_two_hour_duration')))}
 
 
 def timed(call, count):
@@ -255,6 +271,194 @@ def verify_editor(app, window, path, work, use_relight):
             'effect_value': .72, 'preview_matches_export': True, 'undo_redo': True, 'source_preserved': True}
 
 
+def verify_update_center(app, window):
+    """Exercise the installed dialog with networking explicitly disabled."""
+    from tone_relay.updates import platform_id, precedence
+
+    center = window.updates
+    center.show_center()
+    app.processEvents()
+    try:
+        require(center.center.isVisible(), 'The Update Center dialog did not open')
+        center._check()
+        require(center.offline and center.manager is None and not center.manual.isEnabled(),
+                'Offline validation tried to start an update request')
+        require(precedence('2.3.0-rc.2', 20300) < precedence('2.3.0-rc.10', 20300)
+                < precedence('2.3.0', 20300), 'Invalid release channel ordering')
+        return {'dialog_shown': center.center.isVisible(), 'target': platform_id(),
+                'forced_offline': True, 'semver_rc_order': True}
+    finally:
+        center.center.close()
+        app.processEvents()
+
+
+def verify_beam(app, window, work):
+    import numpy as np
+    import tifffile
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    from tone_relay.color import build_cube
+    from tone_relay.edit_state import EditSettings
+    from tone_relay.exports import Formats, export_photo
+
+    window.nav.button(4).click()
+    window.modes.button(2).click()
+    panel, canvas = window.studio_controls, window.canvas
+    if not panel.isEnabled():
+        raise SkipValidation('Depth weights needed for interactive lighting')
+    before = window.preview_pixels.copy()
+    panel.setCurrentIndex(1)
+    panel.apply_preset.click()
+    wait_for(app, lambda: preview_ready(window), 'Beam preset did not render')
+    preset = window.preview_pixels.copy()
+    require(not np.array_equal(before, preset), 'Applying the beam preset did not change any pixel')
+    depth = window.display_ai_mattes.get('_relight_depth')
+    require(depth is not None, 'Expected a cached depth field')
+    point = canvas.light_gizmo.handles()['origin']
+    target = point + QPointF(67, 40)
+    count = len(window.undo_history)
+    btn = Qt.MouseButton
+    event = QEvent.Type
+    for kind, pos, changed, down in ((event.MouseButtonPress, point, btn.LeftButton, btn.LeftButton),
+                                      (event.MouseMove, target, btn.NoButton, btn.LeftButton),
+                                      (event.MouseButtonRelease, target, btn.LeftButton, btn.NoButton)):
+        app.sendEvent(canvas, QMouseEvent(kind, pos, pos, changed, down, Qt.KeyboardModifier.NoModifier))
+    require(len(window.undo_history) == count + 1, 'Beam drag must record exactly one edit')
+    wait_for(app, lambda: preview_ready(window), 'Dragged beam did not render')
+    after = window.preview_pixels.copy()
+    require(window.display_ai_mattes.get('_relight_depth') is depth, 'Beam drag discarded cached depth')
+    require(not np.array_equal(preset, after), 'Dragged beam did not change pixels')
+    state = EditSettings.from_edit(window.current)
+    output, = export_photo(window.current.path, work, 'beam', Formats(tiff=True), build_cube(),
+                           state.optics, state=state)
+    require(np.array_equal(tifffile.imread(output), after), 'Beam preview and TIFF differ')
+    window.undo_action.trigger()
+    wait_for(app, lambda: preview_ready(window), 'Beam undo timed out')
+    require(np.array_equal(preset, window.preview_pixels), 'Undo did not restore the beam preset')
+    window.redo_action.trigger()
+    wait_for(app, lambda: preview_ready(window), 'Beam redo timed out')
+    require(np.array_equal(after, window.preview_pixels), 'Redo did not restore the dragged beam')
+    return {'preset_changed_samples': int(np.count_nonzero(before != preset)),
+            'drag_changed_samples': int(np.count_nonzero(preset != after)),
+            'device_pixel_ratio': canvas.devicePixelRatioF(), 'depth_reused': True,
+            'preview_matches_tiff': True, 'single_undo_and_redo': True}
+
+
+def verify_people(app, window, work, path):
+    """Operate on a temporary, independently loaded preview. Never edit the supplied image."""
+    import numpy as np
+    from PIL import Image
+    from tone_relay.imaging import load_photo
+
+    original_hash = sha256(path)
+    try:
+        preview = load_photo(path, 1024).image
+        if preview.dtype == np.uint16:
+            preview = (preview >> 8).astype(np.uint8)
+        fixture = (work / 'people.png').resolve()
+        Image.fromarray(preview).save(fixture)
+        window.add_files([str(fixture)])
+        wait_for(app, lambda: window.current and window.current.path == fixture and preview_ready(window),
+                 'Portrait fixture did not open')
+        window._change_page(5)
+        panel = window.removal
+        panel.choose('people')
+        before = window.preview_pixels.copy()
+        panel.detect.click()
+        wait_for(app, lambda: panel.cancel is None, 'Person detection did not finish')
+        persons = panel.people
+        require(persons and any(p.protected for p in persons), 'No protected subject detected')
+        require(len({p.id for p in persons}) == len(persons)
+                and all(np.isfinite(p.mask).all() and p.mask.shape == before.shape[:2]
+                        and 0. <= p.confidence <= 1. for p in persons), 'Invalid person instance data')
+        main = next(p for p in persons if p.protected)
+        panel.none.click()
+        panel._toggle(main.id)
+        panel._toggle(main.id)
+        panel.all.click()
+        require(main.id in panel.keep and not panel.mask[main.mask >= .20].any(),
+                'Explicitly kept subject lost protection')
+        require(not window.current.strokes and np.array_equal(window.preview_pixels, before),
+                'Photo changed before confirmation')
+        record = {'preview_shape': list(before.shape), 'detected_instances': len(persons),
+                  'protected_pin': True, 'detection_only_preserves_source': True,
+                  'assesses_visual_quality': False, 'removal_confirmed': False}
+        if len(persons) > 1:
+            require(panel.apply.isEnabled(), 'No removable instance outside the protected subject')
+            selected = panel.mask.copy()
+            panel.apply.click()
+            wait_for(app, lambda: preview_ready(window) and not window.preview_running,
+                     'Confirmed person repair did not finish')
+            result = window.preview_pixels
+            require(np.any(result != before) and np.array_equal(result[selected == 0], before[selected == 0]),
+                    'Expected changes only inside the confirmed mask')
+            record.update(removal_confirmed=True, selected_pixels=int(np.count_nonzero(selected)),
+                          selected_model=window.current.strokes[-1].selection.model,
+                          outside_mask_unchanged=True)
+            window.undo_action.trigger()
+            wait_for(app, lambda: preview_ready(window), 'Repair undo timed out')
+            require(np.array_equal(window.preview_pixels, before), 'Repair undo did not restore source')
+        else:
+            record['removal_skip'] = 'A second detected person is required for the removal check'
+        window._change_page(0)
+        return record
+    finally:
+        require(sha256(path) == original_hash, 'Portrait source SHA-256 changed')
+
+
+def verify_interruption(work, path):
+    """Interrupt a child writing only to a disposable copy of a validation catalog."""
+    from contextlib import closing
+    from PySide6.QtCore import QSettings
+    from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, file_signature
+
+    with TemporaryDirectory(dir=work) as tmp:
+        private = Path(tmp)
+        catalog = EditStore(private / 'isolated.sqlite3')
+        photo = path.resolve()
+        mark = CatalogMark(4, 'validation')
+        signature = file_signature(photo)
+        catalog.save_many([(photo, signature, 1, EditSettings())], marks=[(photo, signature, 1, mark)])
+        prefs = str(private / 'prefs.ini')
+        settings = QSettings(prefs, QSettings.Format.IniFormat)
+        settings.setValue('ui_language', 'en')
+        settings.sync()
+        require(settings.status() == QSettings.Status.NoError, 'Isolated preferences could not be synced')
+        # Exit only this child, without unwinding the uncommitted editor transaction.
+        script = ('import os,sqlite3; db=sqlite3.connect("isolated.sqlite3"); '
+                  'db.execute("BEGIN IMMEDIATE"); db.execute("DELETE FROM edits"); '
+                  'db.execute("DELETE FROM photo_marks"); os._exit(73)')
+        child = subprocess.run([sys.executable, '-B', '-s', '-c', script], cwd=private,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        require(child.returncode == 73, 'Isolated writer did not reach the intentional interruption')
+        resumed = EditStore(catalog.location)
+        with closing(resumed.connect()) as db:
+            require(db.execute('PRAGMA quick_check').fetchone() == ('ok',), 'SQLite integrity check failed')
+        require(resumed.read_marks([photo]).get(photo) == mark and photo in resumed.read_many([photo]),
+                'Interrupted transaction damaged the last confirmed edit')
+        restored = QSettings(prefs, QSettings.Format.IniFormat)
+        require(restored.value('ui_language') == 'en', 'Saved local preference could not be reopened')
+        return {'isolated_uncommitted_sqlite_write_rolled_back': True,
+                'committed_edit_and_mark_readable': True, 'qsettings_readable': True,
+                'scope': 'Disposable catalog only. Does not test unsaved UI edits or a GPU driver crash.'}
+
+
+def unique_raw_inputs(paths, count):
+    fingerprints = set()
+    selected = {}
+    duplicates = 0
+    for path in paths:
+        if len(selected) >= count:
+            break
+        digest = sha256(path)
+        if digest in fingerprints:
+            duplicates += 1
+            continue
+        fingerprints.add(digest)
+        selected[path] = digest
+    return selected, duplicates
+
+
 def raw_evidence(path, destination):
     import numpy as np
     import tifffile
@@ -308,13 +512,13 @@ def batch_verification(raw_paths, work, count, cancel_after):
     from tone_relay.exports import Formats
     from tone_relay.raw_engine import RawOptions
 
-    use = raw_paths[:count]
+    hashes, duplicates = unique_raw_inputs(raw_paths, count)
+    use = list(hashes)
     if not use:
         raise SkipValidation('No distinct RAW inputs for the batch run')
     state = EditSettings(raw=RawOptions('fp32'))
     records = [BatchPhoto(path, None, state.grade, state.optics, state.portrait, (), None, None,
                          0., 0., 0., raw=state.raw) for path in use]
-    hashes = {path: sha256(path) for path in use}
     completed = 0
 
     def progress(event):
@@ -339,11 +543,12 @@ def batch_verification(raw_paths, work, count, cancel_after):
     return {'distinct_inputs': len(use), 'exported': len(results), 'requested': count,
             'cancel_requested_after': cancel_after,
             'stopped_before_next_input': cancel_after is not None and len(results) < len(use),
-            'meets_100_raw_gate': len(results) >= 100,
+            'input_sha256': list(hashes.values()), 'duplicate_content_skipped': duplicates,
+            'meets_100_raw_gate': len(results) >= 100 and cancel_after is None,
             'format': 'JPEG 2048 px, full RAW developed before resizing', 'source_sha256_preserved': True}
 
 
-def long_session(app, window, minutes):
+def long_session(app, window, minutes, checkpoint=None):
     if len(window.photos) < 2:
         raise SkipValidation('Load a catalog of several images for continuous switching')
     deadline = monotonic() + minutes * 60
@@ -370,9 +575,14 @@ def long_session(app, window, minutes):
             edit_cycles += 1
         if monotonic() >= next_sample:
             memory.append({'elapsed_s': round(monotonic() - begin, 3), **process_memory()})
+            if checkpoint:
+                checkpoint({'elapsed_s': memory[-1]['elapsed_s'], 'photo_switches': cycles,
+                            'edit_undo_redo_cycles': edit_cycles, 'process_memory': memory[-1]})
             next_sample += 60
-    return {'minutes_requested': minutes, 'photo_switches': cycles, 'edit_undo_redo_cycles': edit_cycles,
-            'meets_two_hour_duration': monotonic() - begin >= 7200, 'memory_samples': memory}
+    elapsed = monotonic() - begin
+    return {'minutes_requested': minutes, 'elapsed_s': round(elapsed, 3), 'photo_switches': cycles,
+            'edit_undo_redo_cycles': edit_cycles, 'meets_two_hour_duration': elapsed >= 7200,
+            'memory_samples': memory}
 
 
 def device_evidence(report, lut, auto):
@@ -406,6 +616,7 @@ def collect_paths(paths, directory, extensions):
 
 def run(args, report, work):
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    os.environ['TONERELAY_OFFLINE'] = '1'
     import numpy as np
     from PySide6 import __version__ as pyside
     import rawpy
@@ -442,6 +653,12 @@ def run(args, report, work):
         report.data['device_evidence'] = device_evidence(report, lut, auto)
         report.case('model_switch_and_rollback', lambda: model_rollback(source, measurements.get('depth_cpu')))
         edited = report.case('qt_edit_export_undo', lambda: verify_editor(app, window, fixture, work, ready()))
+        if __build__ >= 20300:
+            report.case('qt_update_offline', lambda: verify_update_center(app, window))
+            if edited:
+                report.case('qt_beam_gesture', lambda: verify_beam(app, window, work))
+                report.case('qt_people', lambda: verify_people(app, window, work, args.people_photo or fixture))
+        report.case('interrupted_catalog_write', lambda: verify_interruption(work, fixture))
         raw_paths = collect_paths(args.raw, args.raw_dir, RAW_EXTS)
         if not raw_paths:
             report.case('real_raw', lambda: skip('No RAW inputs. Supply --raw or use validation-raw next to the launcher.'))
@@ -454,10 +671,13 @@ def run(args, report, work):
             else:
                 report.case('catalog_load', lambda: skip('The requested catalog has no supported photos'))
         if args.batch_count:
-            batch = collect_paths(args.raw, args.catalog or args.raw_dir, RAW_EXTS)
+            batch = collect_paths(raw_paths, args.catalog, RAW_EXTS)
             report.case('raw_batch_export', lambda: batch_verification(batch, work, args.batch_count, args.cancel_after))
         if args.stress_minutes:
-            report.case('continuous_photo_switching', lambda: long_session(app, window, args.stress_minutes))
+            def checkpoint(progress):
+                report.data['last_stress_checkpoint'] = progress
+                report.flush()
+            report.case('continuous_photo_switching', lambda: long_session(app, window, args.stress_minutes, checkpoint))
     finally:
         def close():
             window.close()
@@ -491,6 +711,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--raw', type=Path, action='append', default=[])
     parser.add_argument('--raw-dir', type=Path, help='Read-only directory of RAW files')
+    parser.add_argument('--people-photo', type=Path, help='Optional local group portrait for a temporary removal test')
     parser.add_argument('--catalog', type=Path, help='Directory to exercise the large-library load')
     parser.add_argument('--batch-count', type=int, default=0, help='Export up to this many distinct RAW inputs')
     parser.add_argument('--cancel-after', type=int, help='Request cancellation after this many completed batch exports')
@@ -502,11 +723,20 @@ def main():
         parser.error('Batch count and stress duration must be nonnegative')
     if args.cancel_after is not None and not 1 <= args.cancel_after < args.batch_count:
         parser.error('--cancel-after requires a larger --batch-count')
+    if args.people_photo is not None and not args.people_photo.is_file():
+        parser.error('Provide a readable local image for --people-photo')
     redactions = [Path.home(), ROOT, *args.raw]
-    redactions.extend(path for path in (args.raw_dir, args.catalog) if path is not None)
+    redactions.extend(path for path in (args.raw_dir, args.catalog, args.people_photo) if path is not None)
     with TemporaryDirectory(prefix='tonerelay-validation-') as directory:
         work = Path(directory)
         report = Report(args.report_dir.expanduser(), [*redactions, work])
+        report.data['workload'] = {
+            'requested_batch_count': args.batch_count, 'requested_stress_minutes': args.stress_minutes,
+            'cancel_after': args.cancel_after, 'catalog_requested': args.catalog is not None,
+            'supplied_group_fixture': args.people_photo is not None, 'offline': True,
+            'targets': {'distinct_raw_exports': 100, 'catalog_photos': 500, 'continuous_seconds': 7200},
+        }
+        report.flush()
         print(f'Validation report / 驗證報告: {report.path}', flush=True)
         cancelled = False
         try:
