@@ -23,3 +23,5 @@ The one-click device tools create isolated profiles and report executed hardware
 ## Build and rollback
 
 Use the release-candidate workflow or restore the pinned v1.8.1 desktop runtimes, SHA-verified shared assets, and model weights with the build scripts. Extract the full archive before launching. For a rollback, close 2.2 and reopen the separately saved v2.1 application. Restore a pre-upgrade catalog copy to return to the exact earlier edit state. See the installation guides.
+
+The Intel runner reproduced the older LibRaw 0.21.4 decoder's invalid CFA index on the pinned X-T5 RAF. In a Linux comparison using the same decoder, the Sony a7R V visible frame also differed from the current decoder. For Intel builds run `python scripts/build_intel_rawpy.py seeds` before `build_desktop.py`. This compiles the pinned RawPy 0.28.0 source and bundled LibRaw 0.22.2 on native macOS with Xcode Command Line Tools. JPEG, Little CMS and Jasper source archives have exact SHA-256 pins. The packaged smoke continues to require actual FP32 and the expected full dimensions for all three RAWs.

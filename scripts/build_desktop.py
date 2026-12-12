@@ -91,29 +91,42 @@ def ensure_common_assets(resources, seeds):
     assert_assets(resources)
 
 
-def install_heif_update(site_packages, seeds, wheel_lock):
-    """Replace the exact HEIF distribution in the 1.8.1 seed before code signing."""
+def locked_file(lock, directory):
+    path = directory / lock['filename']
+    if not path.is_file():
+        request = Request(lock['url'], headers={'Accept-Encoding': 'identity'})
+        with urlopen(request, timeout=60) as response:
+            payload = response.read(lock['size'] + 1)
+        temporary = path.with_suffix(path.suffix + '.part')
+        try:
+            temporary.write_bytes(payload)
+            verify_seed(temporary, lock)
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+    verify_seed(path, lock)
+    return path
+
+
+def replace_seed_wheel(site_packages, wheel, distribution, old_version, version):
+    """Replace a recorded distribution before code signing the rebuilt runtime."""
     if not site_packages.is_dir():
         raise ValueError(f'Missing embedded site-packages: {site_packages}')
-    old_info = site_packages / 'pillow_heif-1.2.0.dist-info'
-    with TemporaryDirectory(prefix='tonerelay-heif-') as temporary:
+    old_info = site_packages / f'{distribution}-{old_version}.dist-info'
+    wheel_info = f'{distribution}-{version}.dist-info'
+    with TemporaryDirectory(prefix='tonerelay-wheel-') as temporary:
         temporary = Path(temporary)
-        wheel = seeds / wheel_lock['filename']
-        if not wheel.is_file():
-            wheel = temporary / wheel.name
-            request = Request(wheel_lock['url'], headers={'Accept-Encoding': 'identity'})
-            with urlopen(request, timeout=60) as response:
-                wheel.write_bytes(response.read(wheel_lock['size'] + 1))
-        verify_seed(wheel, wheel_lock)
         unpacked = temporary / 'wheel'
         extract_archive(wheel, unpacked)
+        if not (unpacked / wheel_info / 'METADATA').is_file():
+            raise ValueError(f'Unexpected metadata in {wheel.name}')
         for data_directory in unpacked.glob('*.data'):
             folders = list(data_directory.iterdir())
             if len(folders) != 1 or folders[0].name != 'platlib':
-                raise ValueError('Unsupported wheel relocation in the HEIF update')
+                raise ValueError(f'Unsupported metadata relocation in {wheel.name}')
             for library in folders[0].iterdir():
                 library.rename(unpacked / library.name)
-            wheel_record = unpacked / 'pillow_heif-1.9.0.dist-info' / 'RECORD'
+            wheel_record = unpacked / wheel_info / 'RECORD'
             prefix = folders[0].relative_to(unpacked).as_posix() + '/'
             with wheel_record.open(newline='', encoding='utf-8') as stream:
                 rows = list(csv.reader(stream))
@@ -123,19 +136,17 @@ def install_heif_update(site_packages, seeds, wheel_lock):
                 csv.writer(stream).writerows(rows)
             shutil.rmtree(data_directory)
 
-        # A wheel may install hashed Windows DLL names outside its package directory.
+        # Windows wheels may install DLLs outside their top-level package.
         with (old_info / 'RECORD').open(newline='', encoding='utf-8') as record:
             entries = [row[0] for row in csv.reader(record) if row]
         for entry in entries:
             name = PurePosixPath(entry)
             if name.is_absolute() or '..' in name.parts or '\\' in entry:
-                raise ValueError(f'Unexpected path in the seed HEIF wheel: {entry}')
+                raise ValueError(f'Unexpected path in the seed {distribution} wheel: {entry}')
             site_packages.joinpath(*name.parts).unlink(missing_ok=True)
-        shutil.rmtree(site_packages / 'pillow_heif', ignore_errors=True)
+        shutil.rmtree(site_packages / distribution, ignore_errors=True)
         shutil.rmtree(old_info)
         shutil.copytree(unpacked, site_packages, dirs_exist_ok=True)
-        if not (site_packages / 'pillow_heif-1.9.0.dist-info' / 'METADATA').is_file():
-            raise ValueError('Updated HEIF wheel has no version metadata')
 
 
 def write_archive(tree, out):
@@ -214,10 +225,22 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         application = stage / 'ToneRelay.app'
         platform = application / 'Contents' if is_mac else stage / 'ToneRelay'
         resources = platform / ('Resources' if is_mac else 'resources')
+        site_packages = (resources / 'runtime/python/lib/python3.12/site-packages' if is_mac
+                         else platform / 'runtime/python/Lib/site-packages')
         if 'heif_wheel' in lock:
-            site_packages = (resources / 'runtime/python/lib/python3.12/site-packages' if is_mac
-                             else platform / 'runtime/python/Lib/site-packages')
-            install_heif_update(site_packages, seeds, lock['heif_wheel'])
+            heif_wheel = locked_file(lock['heif_wheel'], seeds)
+            replace_seed_wheel(site_packages, heif_wheel, 'pillow_heif', '1.2.0', '1.9.0')
+        if 'rawpy_intel' in lock:
+            rawpy_build = json.loads((seeds / 'rawpy-intel-wheel.json').read_text(encoding='utf-8'))
+            if rawpy_build['sources'] != lock['rawpy_intel']:
+                raise ValueError('The Intel RawPy wheel does not match the upstream source lock')
+            name = rawpy_build['filename']
+            if not re.fullmatch(r'rawpy-0\.28\.0-cp312-cp312-macosx_[0-9]+_[0-9]+_x86_64\.whl', name):
+                raise ValueError('The built Intel RawPy wheel has an unexpected ABI')
+            rawpy_wheel = seeds / name
+            verify_seed(rawpy_wheel, rawpy_build)
+            print(f'Installing Intel RawPy wheel {name}, SHA-256 {rawpy_build["sha256"]}', flush=True)
+            replace_seed_wheel(site_packages, rawpy_wheel, 'rawpy', '0.25.1', '0.28.0')
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
         ensure_common_assets(resources, seeds)
@@ -243,6 +266,9 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / name, docs)
         for name in ('INSTALL.md', 'THIRD_PARTY.md', 'KNOWN_ISSUES.md'):
             shutil.copy2(ROOT / 'docs' / name, docs)
+        if 'rawpy_intel' in lock:
+            shutil.copy2(seeds / 'rawpy-intel-wheel.json', docs)
+            shutil.copytree(seeds / 'Intel_RAW_Licenses', docs / 'Intel_RAW_Licenses', dirs_exist_ok=True)
         if models is not None:
             for name in ('MODELS.zh-TW.md', 'MODELS.zh-CN.md', 'MODELS.en.md'):
                 shutil.copy2(ROOT / 'docs/studio' / name, docs)

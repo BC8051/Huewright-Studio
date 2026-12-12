@@ -35,6 +35,7 @@ def verify(draft, evidence, commit):
         if (assets[log_name]['digest'] != f'sha256:{log}'
                 or 'Testing re-extracted final ZIP' not in log_text
                 or 'Native application launcher opened and closed the final ZIP editor' not in log_text
+                or 'RawPy 0.28.0 · LibRaw 0.22.2' not in log_text
                 or 'Catalog saved and application closed cleanly' not in log_text
                 or '14 embedded variants visible' not in log_text
                 or 'cat.hif: 10-bit decode with Pillow-HEIF 1.9.0' not in log_text

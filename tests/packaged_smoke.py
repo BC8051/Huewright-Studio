@@ -10,6 +10,7 @@ import numpy as np
 import onnxruntime
 from PIL import Image
 import pillow_heif
+import rawpy
 from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 import tifffile
@@ -79,7 +80,7 @@ def raw_roundtrip(out):
         begin = monotonic()
         preview = load_photo(path, 1320, raw_options=settings.raw)
         assert preview.is_raw and preview.diagnostics is not None
-        assert preview.diagnostics.method.startswith('FP32')
+        assert preview.diagnostics.method.startswith('FP32'), (name, preview.diagnostics.fallback)
         assert max(preview.image.shape[:2]) == 1320
         target, = export_photo(path, out, path.stem, Formats(tiff=True), build_cube(), state=settings)
         with tifffile.TiffFile(target) as tiff:
@@ -95,6 +96,8 @@ def raw_roundtrip(out):
 def main():
     assert __version__ == '2.2.0' and __build__ == 20200
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
+    assert rawpy.__version__ == '0.28.0', rawpy.__version__
+    print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)
     check_heif()
     with TemporaryDirectory(prefix='tonerelay-qa-') as directory:
         root = Path(directory)

@@ -1,8 +1,7 @@
 numpy==2.3.5
 Pillow==13.0.0
 PySide6-Essentials==6.10.2
-rawpy==0.28.0; platform_system != "Darwin" or platform_machine != "x86_64"
-rawpy==0.25.1; platform_system == "Darwin" and platform_machine == "x86_64"
+rawpy==0.28.0
 tifffile==2025.12.20
 pypng==0.20220715.0
 pillow-heif==1.9.0
