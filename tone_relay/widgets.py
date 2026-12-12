@@ -341,6 +341,7 @@ class Canvas(QWidget):
         self.pick_color = False
         self.draw_light = None
         self.light_outline = None
+        self.light_gizmo = None
         self.light_start = self.light_end = None
         self.setMinimumSize(340, 240)
 
@@ -581,7 +582,13 @@ class Canvas(QWidget):
                 painter.setPen(QPen(QColor('#f6e2bf'), 1))
                 painter.drawEllipse(self.pointer, radius, radius)
 
+        if self.light_gizmo is not None:
+            painter.setClipping(False)
+            self.light_gizmo.paint(painter)
+
     def mousePressEvent(self, event):
+        if self.light_gizmo is not None and self.light_gizmo.press(event):
+            return
         point = self.image_point(event.position())
         if event.button() == Qt.MouseButton.MiddleButton or (
                 event.button() == Qt.MouseButton.RightButton and self.zoom > 1.):
@@ -612,6 +619,8 @@ class Canvas(QWidget):
 
     def mouseMoveEvent(self, event):
         self.pointer = event.position()
+        if self.light_gizmo is not None and self.light_gizmo.move(self.pointer):
+            return
         point = self.image_point(self.pointer)
         if self.drag_kind == 'pan':
             self.pan = self.pointer - self.drag_start
@@ -627,6 +636,8 @@ class Canvas(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, event):
+        if self.light_gizmo is not None and self.light_gizmo.release(event):
+            return
         if self.drag_kind == 'brush' and event.button() == Qt.MouseButton.LeftButton:
             self.stroke_done.emit(tuple(self.stroke))
             self.stroke = []
@@ -639,6 +650,9 @@ class Canvas(QWidget):
         self.update()
 
     def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape and self.light_gizmo is not None and self.light_gizmo.drag:
+            self.light_gizmo.finish(cancel=True)
+            return
         if event.key() == Qt.Key.Key_Escape and (self.pick_color or self.draw_light):
             self.grade_tool_cancelled.emit()
         else:
@@ -649,6 +663,9 @@ class Canvas(QWidget):
         self.update()
 
     def wheelEvent(self, event):
+        if self.light_gizmo is not None and self.light_gizmo.drag:
+            event.accept()
+            return
         if self.before.isNull():
             return
         change = 1.19 ** (event.angleDelta().y() / 120)
