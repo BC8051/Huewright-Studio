@@ -1,0 +1,170 @@
+{
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "onnxruntime": "1.23.2",
+    "numpy": "2.3.5",
+    "opencv": "4.13.0"
+  },
+  "baseline": "v2.1 U2-Net-P under the existing CPU preprocessing and inference path",
+  "inputs": [
+    {
+      "input_number": 1,
+      "fixture": "public_pose_test.jpg"
+    },
+    {
+      "input_number": 2,
+      "fixture": "demo_source.jpg"
+    }
+  ],
+  "benchmarks": [
+    {
+      "model": "u2netp-309c8469",
+      "weight_sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+      "results": [
+        {
+          "input_number": 1,
+          "input_shape": [
+            667,
+            1000,
+            3
+          ],
+          "output_shape": [
+            320,
+            320
+          ],
+          "attempt": 1,
+          "process_warm": false,
+          "provider": "CPU",
+          "seconds": 0.276721082999984,
+          "process_peak_rss_bytes": 290217984
+        },
+        {
+          "input_number": 1,
+          "input_shape": [
+            667,
+            1000,
+            3
+          ],
+          "output_shape": [
+            320,
+            320
+          ],
+          "attempt": 2,
+          "process_warm": true,
+          "provider": "CPU",
+          "seconds": 0.2635257129999218,
+          "process_peak_rss_bytes": 494034944
+        },
+        {
+          "input_number": 2,
+          "input_shape": [
+            512,
+            512,
+            3
+          ],
+          "output_shape": [
+            320,
+            320
+          ],
+          "attempt": 1,
+          "process_warm": true,
+          "provider": "CPU",
+          "seconds": 0.15736187800007428,
+          "process_peak_rss_bytes": 494034944
+        },
+        {
+          "input_number": 2,
+          "input_shape": [
+            512,
+            512,
+            3
+          ],
+          "output_shape": [
+            320,
+            320
+          ],
+          "attempt": 2,
+          "process_warm": true,
+          "provider": "CPU",
+          "seconds": 0.16405013000007784,
+          "process_peak_rss_bytes": 494034944
+        }
+      ]
+    },
+    {
+      "model": "birefnet-lite-dc064531",
+      "weight_sha256": "50a57872cc739192446da2a934159f957c81af8b5a161dfda8e3daa51660ca67",
+      "results": [
+        {
+          "input_number": 1,
+          "input_shape": [
+            667,
+            1000,
+            3
+          ],
+          "output_shape": [
+            1024,
+            1024
+          ],
+          "attempt": 1,
+          "process_warm": false,
+          "provider": "CPU",
+          "seconds": 8.131043990999956,
+          "process_peak_rss_bytes": 1992884224
+        },
+        {
+          "input_number": 1,
+          "input_shape": [
+            667,
+            1000,
+            3
+          ],
+          "output_shape": [
+            1024,
+            1024
+          ],
+          "attempt": 2,
+          "process_warm": true,
+          "provider": "CPU",
+          "seconds": 6.600917293999942,
+          "process_peak_rss_bytes": 2042404864
+        },
+        {
+          "input_number": 2,
+          "input_shape": [
+            512,
+            512,
+            3
+          ],
+          "output_shape": [
+            1024,
+            1024
+          ],
+          "attempt": 1,
+          "process_warm": true,
+          "provider": "CPU",
+          "seconds": 6.632356620999985,
+          "process_peak_rss_bytes": 2210553856
+        },
+        {
+          "input_number": 2,
+          "input_shape": [
+            512,
+            512,
+            3
+          ],
+          "output_shape": [
+            1024,
+            1024
+          ],
+          "attempt": 2,
+          "process_warm": true,
+          "provider": "CPU",
+          "seconds": 6.886961498000005,
+          "process_peak_rss_bytes": 2210553856
+        }
+      ]
+    }
+  ]
+}

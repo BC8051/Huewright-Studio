@@ -8,16 +8,16 @@ import cv2
 import numpy as np
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QHeaderView, QProgressBar,
+from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QHeaderView, QProgressBar,
                                QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from .i18n import set_text, tr
-from .ai_masks import clear_model_sessions
+from .ai_masks import clear_model_sessions, subject_probability
 from .color_gpu import accelerator
-from .compute import LABELS
+from .compute import CPU, LABELS
 from .depth import clear_sessions, depth_map
 from .lama import SIDE, clear_session as clear_inpaint_session, inpaint_patch
-from .model_store import DownloadPaused, ModelVersion, REGISTRY
+from .model_store import BIREFNET, DownloadPaused, ModelVersion, QUALITY_PROFILES, REGISTRY, physical_memory_mib
 from .widgets import label
 
 
@@ -59,6 +59,16 @@ class ModelDialog(QDialog):
         self.setWindowTitle('模型庫')
         self.resize(790, 625)
         box = QVBoxLayout(self)
+        profiles = QHBoxLayout()
+        profiles.addWidget(label('模型品質', 'Meta'))
+        self.profile = QComboBox()
+        self.profile.setAccessibleName(tr('模型品質'))
+        for mode, (name, *_) in QUALITY_PROFILES.items():
+            self.profile.addItem(name, mode)
+        self.profile.activated.connect(self._profile_changed)
+        profiles.addWidget(self.profile)
+        profiles.addStretch()
+        box.addLayout(profiles)
         self.choice = QTreeWidget()
         self.choice.setObjectName('ModelLibraryList')
         self.choice.setRootIsDecorated(False)
@@ -84,7 +94,10 @@ class ModelDialog(QDialog):
             providers = ', '.join(LABELS.get(code, code) for code in ort.get_available_providers())
         except ImportError:
             providers = 'ONNX Runtime 未安裝'
-        box.addWidget(label(f'CPU 邏輯核心 {os.cpu_count() or "未知"} · 可嘗試的推論後端 {providers}', 'Meta', True))
+        ram = physical_memory_mib()
+        ram_label = f'{ram / 1024:.1f} GiB' if ram else tr('未知')
+        box.addWidget(label(f'CPU {os.cpu_count() or "?"} · RAM {ram_label}', 'Meta'))
+        box.addWidget(label(f'{tr("ONNX Runtime 可用後端")} · {providers}', 'Meta', True))
         box.addWidget(label('內附與已安裝的模型可離線使用。', 'Meta'))
         first, second = QHBoxLayout(), QHBoxLayout()
         self.download = self._button(first, '下載／續傳', lambda: self._install())
@@ -131,6 +144,7 @@ class ModelDialog(QDialog):
     def _sync(self, *_):
         active = {family: self.store.active(family) for family in _PURPOSE}
         present = {}
+        self.profile.setCurrentIndex(self.profile.findData(self.store.quality_profile()))
         for item, row in self.items.items():
             if isinstance(item, ModelVersion):
                 local = self.store.installed(item)
@@ -139,7 +153,7 @@ class ModelDialog(QDialog):
                 origin = '已安裝' if local else '內附版' if bundled else '未安裝'
                 state = tr(origin)
                 if active[item.family] is item:
-                    state += ' · ' + tr('使用中')
+                    state += ' · ' + tr('使用中' if self.store.model_fits(item) else '已選用 · 記憶體不足')
             else:
                 path = self.store.assets / item.filename
                 state = tr('內附版' if path.is_file() else '缺少檔案')
@@ -149,8 +163,18 @@ class ModelDialog(QDialog):
         managed = isinstance(item, ModelVersion)
         local, bundled = present.get(item, (False, False))
         if managed:
-            set_text(self.info, f'{item.version} · {item.size / 2**20:.1f} MiB · {item.license}\n'
-                                f'記憶體預算約 {item.memory_mib} MiB\n{item.source}')
+            backend = tr('依模型與已安裝後端自動選擇') if item is BIREFNET or item.family == 'depth' else LABELS[CPU]
+            details = [f'{item.version} · {item.size / 2**20:.1f} MiB · {item.license}',
+                       f'{tr("模型 RAM 預算")} · {item.memory_mib} MiB · {backend}',
+                       item.source]
+            if item.paper:
+                details.append(item.paper)
+            measured = self.store.last_benchmark(item)
+            if measured:
+                details.append(f'{tr("最近一次測試")} · {measured["provider"]} · '
+                               f'{measured["width"]} × {measured["height"]} · '
+                               f'{measured["first_seconds"]:.2f} s / {measured["repeat_seconds"]:.2f} s')
+            set_text(self.info, '\n'.join(details))
         else:
             path = self.store.assets / item.filename
             size = f'{path.stat().st_size / 2**20:.1f} MiB · ' if path.is_file() else ''
@@ -158,14 +182,15 @@ class ModelDialog(QDialog):
 
         idle = not self.operation
         self.choice.setEnabled(idle)
+        self.profile.setEnabled(idle)
         self.download.setEnabled(idle and managed and not (bundled or local) and all(f.url for f in item.files))
         self.import_model.setEnabled(idle and managed)
         self.activate.setEnabled(idle and managed and (local or bundled) and active[item.family] is not item)
         self.remove_model.setEnabled(idle and local)
         self.rollback.setEnabled(idle and managed and self.store.can_rollback(item.family))
         self.bundled.setEnabled(idle and managed and active[item.family] is not self.store.default(item.family))
-        self.bench.setEnabled(idle and managed and item.family in {'depth', 'inpaint'}
-                              and active[item.family] is item and self.image is not None)
+        self.bench.setEnabled(idle and managed and active[item.family] is item
+                              and self.store.model_fits(item) and self.image is not None)
 
     @staticmethod
     def _release_cache():
@@ -229,31 +254,56 @@ class ModelDialog(QDialog):
     def _rollback(self):
         self._mutate('已回滾', lambda model: self.store.rollback(model.family))
 
+    def _profile_changed(self, *_):
+        mode = self.profile.currentData()
+
+        def work(_):
+            self.store.set_quality_profile(mode)
+            self._release_cache()
+            return f'{tr("模型品質")} · {QUALITY_PROFILES[mode][0]}'
+
+        self._run(work)
+
     def _bench(self):
         model = self._selected()
+        gpu = accelerator.enabled
         if model.family == 'inpaint':
             path = self.store.location(model) / model.files[0].name
 
-            def test_inpaint(_):
+            def infer():
                 image = cv2.resize(self.image, (SIDE, SIDE), interpolation=cv2.INTER_AREA)
                 mask = np.zeros((SIDE, SIDE), np.uint8)
                 mask[SIDE//2 - 24:SIDE//2 + 24, SIDE//2 - 24:SIDE//2 + 24] = 1
-                begin = perf_counter()
-                result = inpaint_patch(image, mask, required_model=path)
-                if result is None:
+                output = inpaint_patch(image, mask, required_model=path)
+                if output is None:
                     raise RuntimeError('LaMa 無法完成推論')
-                return f'{tr(model.label)} · CPU · 512 × 512 · {perf_counter() - begin:.2f} 秒'
+                return output, LABELS[CPU]
+        elif model.family == 'subject':
+            selection = model, self.store.location(model) / model.files[0].name
 
-            self._run(test_inpaint)
-            return
+            def infer():
+                result, provider, _ = subject_probability(self.image, gpu=gpu, strict=True, selection=selection)
+                return result, provider
+        else:
+            def infer():
+                return depth_map(self.image, gpu=gpu)
 
         def work(_):
+            self._release_cache()
             begin = perf_counter()
-            _, provider = depth_map(self.image, gpu=accelerator.enabled)
+            _, first_provider = infer()
             first = perf_counter() - begin
+            if self.cancel.is_set():
+                return tr('測試已停止')
             begin = perf_counter()
-            matte, provider = depth_map(self.image, gpu=accelerator.enabled)
-            return (f'{provider} · {matte.shape[1]} × {matte.shape[0]}\n'
-                    f'首次 {first:.2f} 秒 · 再次 {perf_counter() - begin:.2f} 秒')
+            result, provider = infer()
+            repeat = perf_counter() - begin
+            if self.cancel.is_set():
+                return tr('測試已停止')
+            if provider != first_provider:
+                provider = f'{first_provider} → {provider}'
+            self.store.record_benchmark(model, provider, result.shape, first, repeat)
+            return (f'{provider} · {result.shape[1]} × {result.shape[0]}\n'
+                    f'{tr("首次")} {first:.2f} s · {tr("再次")} {repeat:.2f} s')
 
         self._run(work)

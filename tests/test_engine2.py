@@ -183,11 +183,12 @@ class ModelTests(TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             manager = ModelStore(root / 'models')
+            previous = manager.active('depth')
             with self.assertRaises(DownloadPaused):
                 manager.install(DEPTH_FP32, cancelled=lambda: True)
-            assert manager.active('depth') is None
+            self.assertIs(manager.active('depth'), previous)
             (root / 'model.onnx').write_bytes(b'incorrect')
             with self.assertRaisesRegex(ValueError, 'SHA-256'):
                 manager.install(DEPTH_FP32, source=root)
-            self.assertIsNone(manager.active('depth'))
+            self.assertIs(manager.active('depth'), previous)
             self.assertTrue(manager.model_path(SUBJECT.family).is_file())
