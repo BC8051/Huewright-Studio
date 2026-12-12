@@ -21,3 +21,9 @@ Relative depth from a single image leaves material response, indirect light and 
 - No native Mac or Windows speed, GPU acceleration, commercial application match, or clinical-quality portrait result is inferred from this benchmark. The benchmark creates a reproducible comparison strip for manual review. [Raw timing samples, hashes and parameters](LIGHTING-2.2-BENCHMARK.json)
 
 Run the component tests with `python -m unittest discover -s tests -p test_lighting22.py -v`. For the real-image benchmark, point `PYTHONPATH` to the repository, then run `python tests/benchmark_lighting22.py DEMO_JPEG MODEL_STORE --runs 5` with the pinned depth and subject models installed.
+
+## Optical diffusion
+
+- Orton uses multiplied crisp and defocused exposures with a display-linear highlight shoulder. The effect follows the photographic idea of combining an in-focus exposure with an out-of-focus exposure. [Michael Orton's account of the original slide technique](https://www.canadiannaturephotographer.com/Michael_Orton.html)
+- Black Mist uses highlight-gated multiscale spread with reduced scatter in deep shadows. Glimmer also spreads midtone energy to create a softer, broader veil. The controls approximate styles described by optical filter makers. Measured filter or spectral equivalence remains open. [Tiffen diffusion guide](https://tiffen.com/pages/diffusion-guide)
+- The diffusion compositor supports a per-pixel blend weight and uses zero strength as an exact bypass. Three component tests verify the preset response, radius, preserved white point and mask behavior. The mean absolute linear RGB change on the same demo photograph at 60% amount and 35% radius was 0.040599 for Orton, 0.007697 for Black Mist and 0.032507 for Glimmer. These differences measure the effect strength, with no calibrated optical reference.
