@@ -86,6 +86,18 @@ class ShaftTests(unittest.TestCase):
         self.assertGreater(studio_fields(self.depth, lighting(
             shafts, replace(lamp, enabled=True, scope='all')))[0].max(), 1.)
 
+    def test_real_edit_store_codec_preserves_all_controls_and_off_canvas_legacy_light(self):
+        from tone_relay.edit_state import EditSettings, decode_state, encode_state
+        from tone_relay.imaging import Optics, render_mask_requests
+        optics = Optics(relight_x=-.3, relight_y=1.1,
+                        studio_lights=(StudioLight(x=1.35, y=-.3, enabled=False),),
+                        light_shafts=replace(SHAFT_PRESETS[1][1], x=-.15, color=(.3, .9, .8)))
+        decoded = decode_state(encode_state(EditSettings(optics=optics))).optics
+        self.assertEqual(decoded, optics)
+        self.assertTrue(render_mask_requests(decoded))
+        off = replace(decoded, light_shafts=replace(decoded.light_shafts, enabled=False))
+        self.assertFalse(render_mask_requests(off))
+
     def test_only_old_active_edits_keep_legacy_beams(self):
         for value in (0., .55):
             _, decoded = decode_studio_lighting({'light_shafts': {'amount': value}})
@@ -130,8 +142,14 @@ class PanelTests(unittest.TestCase):
         set_language('en')
         localize(panel)
         self.assertIn('Tyndall', panel.tabText(1))
+        empty_height = panel.heightForWidth(301)
+        self.assertFalse(panel.remove_light.isVisible())
         panel.add_light.click()
         self.assertEqual(panel.light_selection.currentText(), 'Light 1')
+        app.processEvents()
+        self.assertTrue(panel.remove_light.isVisible())
+        self.assertLess(empty_height, panel.heightForWidth(301))
+        self.assertFalse(panel.tint.icon().isNull())
         set_language('zh-Hans')
         localize(panel)
         self.assertIn('丁达尔', panel.tabText(1))

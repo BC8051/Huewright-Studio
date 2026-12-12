@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from PySide6.QtCore import QSignalBlocker, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QHBoxLayout, QPushButton, QTabWidget,
                                QSizePolicy, QVBoxLayout, QWidget)
 
@@ -63,6 +63,16 @@ def _choice(layout, title, options):
     return combo
 
 
+def _show_tint(button, rgb):
+    color = QColor.fromRgbF(*rgb)
+    if button.property('tint') != color.name():
+        swatch = QPixmap(16, 16)
+        swatch.fill(color)
+        button.setIcon(QIcon(swatch))
+        button.setProperty('tint', color.name())
+    set_text(button, f'光色 {color.name().upper()}')
+
+
 class StudioControls(QTabWidget):
     changed = Signal(str, object, dict)
     gesture_finished = Signal()
@@ -87,6 +97,7 @@ class StudioControls(QTabWidget):
         self.light_selection = QComboBox()
         self.light_selection.setAccessibleName('選取光源')
         self.add_light = QPushButton('新增光源')
+        self.add_light.setObjectName('Primary')
         self.duplicate_light = QPushButton('複製光源')
         self.remove_light = QPushButton('移除光源')
         self.tint = QPushButton()
@@ -168,6 +179,18 @@ class StudioControls(QTabWidget):
         self._sync_light()
         self._sync_shafts()
 
+    def sizeHint(self):
+        # QTabWidget reserves the tallest hidden tab's preferred height. Use
+        # the visible page so the single-light and bloom sections stay in reach.
+        return self.minimumSizeHint()
+
+    def heightForWidth(self, width):
+        page = self.currentWidget()
+        if page is None:
+            return super().heightForWidth(width)
+        extra = max(0, page.heightForWidth(width) - page.minimumSizeHint().height())
+        return self.minimumSizeHint().height() + extra
+
     def _page(self, checkbox):
         page = QWidget()
         layout = QVBoxLayout(page)
@@ -222,8 +245,7 @@ class StudioControls(QTabWidget):
         self.parallel.setChecked(self.shafts.parallel)
         self.legacy_hint.setVisible(self.shafts.legacy)
         self.shaft_knobs['spacing'][0].setEnabled(self.shafts.count > 1)
-        color = QColor.fromRgbF(*self.shafts.color)
-        set_text(self.shaft_tint, f'光色 {color.name().upper()}')
+        _show_tint(self.shaft_tint, self.shafts.color)
         with QSignalBlocker(self.shaft_scope):
             self.shaft_scope.setCurrentIndex(self.shaft_scope.findData(self.shafts.scope))
         for key, (knob, scale) in self.shaft_knobs.items():
@@ -240,7 +262,9 @@ class StudioControls(QTabWidget):
         exists = bool(self.lights)
         self.light_selection.setVisible(exists)
         self.light_editors.setVisible(exists)
-        self.light_enabled.setEnabled(exists)
+        self.light_enabled.setVisible(exists)
+        self.remove_light.setVisible(exists)
+        self.duplicate_light.setVisible(exists)
         self.duplicate_light.setEnabled(exists and len(self.lights) < MAX_STUDIO_LIGHTS)
         set_text(self.light_hint, '拖曳數字移動光源，拖曳外圈調整範圍。' if exists else
                  '先新增光源，再拖曳照片上的控制點。最多可放置四盞燈。')
@@ -252,8 +276,7 @@ class StudioControls(QTabWidget):
         with QSignalBlocker(self.light_kind), QSignalBlocker(self.light_scope):
             self.light_kind.setCurrentIndex(self.light_kind.findData(light.kind))
             self.light_scope.setCurrentIndex(self.light_scope.findData(light.scope))
-        tint = QColor.fromRgbF(*light.color)
-        set_text(self.tint, f'光色 {tint.name().upper()}')
+        _show_tint(self.tint, light.color)
         for field, (knob, scale) in self.light_knobs.items():
             applicable = (field not in ('x', 'y', 'size', 'distance') or light.kind != 'directional')
             if field in ('azimuth', 'tilt'):

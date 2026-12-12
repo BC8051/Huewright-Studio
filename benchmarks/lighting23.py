@@ -20,7 +20,9 @@ from tone_relay.depth import depth_map
 from tone_relay.exports import export_photo, Formats
 from tone_relay.imaging import load_photo, Optics, render_color, render_mask_requests
 from tone_relay.model_store import configure_store, DEPTH_FP32, SUBJECT
+from tone_relay.preview import PreviewRenderer
 from tone_relay.relight import SHAFT_PRESETS, studio_fields
+from tone_relay.retouch import Retouch
 
 # Local evaluation only. No image files are redistributed.
 CASES = (
@@ -65,6 +67,29 @@ def sample(path, name, preset, work, proof):
                                output_sha256=sha256(rgb.astype('<u2').tobytes()).hexdigest())
     off = replace(settings, light_shafts=replace(shafts, enabled=False))
     np.testing.assert_array_equal(render_color(image, cube, off, use_gpu=False), image)
+    # Check the app's settled renderer, a second edit on the same photo, then
+    # the low-resolution drag renderer with the already available AI maps.
+    renderer = PreviewRenderer(scopes=False)
+    drag = PreviewRenderer(live=True)
+    def preview(optics):
+        return renderer.render(image, (None,), optics, Retouch(), (), None)
+    settled, *_, cached = preview(settings)
+    np.testing.assert_array_equal(settled, views[-1])
+    moved = replace(settings, light_shafts=replace(shafts, azimuth=shafts.azimuth + 15))
+    start = perf_counter()
+    changed, *_, refreshed = preview(moved)
+    record['changed_angle_render_ms'] = round((perf_counter() - start) * 1000., 3)
+    assert not np.array_equal(changed, settled)
+    for key in ('subject', '_relight_depth'):
+        assert cached[key] is refreshed[key]
+    record['depth_and_subject_reused'] = True
+    start = perf_counter()
+    proxy, *_ = drag.render(image, (None,), moved, Retouch(), (), None, cached_ai=cached)
+    record['drag_proxy_ms'] = round((perf_counter() - start) * 1000., 3)
+    proxy_off, *_ = drag.render(image, (None,), off, Retouch(), (), None, cached_ai=cached)
+    assert not np.array_equal(proxy, proxy_off)
+    record['drag_shape'] = proxy.shape
+    record['settled_preview_pixel_exact'] = True
     exported, = export_photo(path, work, path.stem, Formats(tiff=True), cube, settings)
     np.testing.assert_array_equal(tifffile.imread(exported), views[-1])
     assert sha256(path.read_bytes()).hexdigest() == photo_hash
@@ -93,6 +118,8 @@ def main():
         report = dict(system=platform.system(), arch=platform.machine(), python=platform.python_version(),
                       opencv=cv2.__version__, numpy=np.__version__, onnxruntime=ort.__version__,
                       depth=DEPTH_FP32.version, subject=SUBJECT.version, opencv_threads=1,
+                      depth_hashes=[file.sha256 for file in DEPTH_FP32.files],
+                      subject_hashes=[file.sha256 for file in SUBJECT.files],
                       cases=[sample(args.images / (slug + '.jpg'), name, preset, work, args.proof)
                              for name, slug, preset in CASES])
         print(json.dumps(report, indent=2))

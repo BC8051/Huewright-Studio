@@ -8,6 +8,13 @@
   "depth": "fp32-c3b67641",
   "subject": "u2netp-309c8469",
   "opencv_threads": 1,
+  "depth_hashes": [
+    "345f249eda90f33e0548890f2fe1e89662c1dbb5a8b7c10a50492558f65e85a3",
+    "c4fba31e921953367d8c5348b92296b2bf41f9cef9745ffaca01e2b1653e6d08"
+  ],
+  "subject_hashes": [
+    "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+  ],
   "cases": [
     {
       "scene": "forest",
@@ -19,7 +26,7 @@
         3
       ],
       "depth_provider": "CPU",
-      "depth_ms": 705.013,
+      "depth_ms": 482.551,
       "settings": {
         "amount": 0.68,
         "x": 0.19,
@@ -51,10 +58,10 @@
       },
       "2.2": {
         "field_ms": [
-          24.445,
-          24.143,
-          23.853,
-          23.629
+          24.714,
+          24.526,
+          24.597,
+          27.389
         ],
         "peak_alpha": 0.060749128460884094,
         "fraction_alpha_over_002": 0.27826254826254826,
@@ -64,10 +71,10 @@
       },
       "2.3": {
         "field_ms": [
-          29.761,
-          22.966,
-          22.864,
-          24.461
+          31.614,
+          25.533,
+          25.434,
+          23.08
         ],
         "peak_alpha": 0.2597379684448242,
         "fraction_alpha_over_002": 0.2195642581356867,
@@ -75,6 +82,15 @@
         "mean_subject_alpha": null,
         "output_sha256": "db2569ae2c705e73e4008643180b3387342576e29ccad3310e8f4e3d5c881e13"
       },
+      "changed_angle_render_ms": 124.741,
+      "depth_and_subject_reused": true,
+      "drag_proxy_ms": 57.217,
+      "drag_shape": [
+        346,
+        520,
+        3
+      ],
+      "settled_preview_pixel_exact": true,
       "tiff_same_resolution_pixel_exact": true,
       "disabled_pixel_exact": true,
       "input_unchanged": true
@@ -89,7 +105,7 @@
         3
       ],
       "depth_provider": "CPU",
-      "depth_ms": 355.628,
+      "depth_ms": 371.092,
       "settings": {
         "amount": 0.59,
         "x": 0.12,
@@ -121,10 +137,10 @@
       },
       "2.2": {
         "field_ms": [
-          25.174,
-          24.757,
-          25.074,
-          24.685
+          25.337,
+          25.287,
+          24.59,
+          24.629
         ],
         "peak_alpha": 0.16186030209064484,
         "fraction_alpha_over_002": 0.10877551020408163,
@@ -134,10 +150,10 @@
       },
       "2.3": {
         "field_ms": [
-          25.451,
-          25.185,
-          25.256,
-          25.017
+          26.201,
+          26.286,
+          25.598,
+          26.974
         ],
         "peak_alpha": 0.2838857173919678,
         "fraction_alpha_over_002": 0.11116933259790403,
@@ -145,6 +161,15 @@
         "mean_subject_alpha": 2.2568625354324467e-05,
         "output_sha256": "f73c474c3ed3840dfa3bd634db09cdd7c6c5084b3443f2f5932a4b7a32c58917"
       },
+      "changed_angle_render_ms": 127.25,
+      "depth_and_subject_reused": true,
+      "drag_proxy_ms": 59.418,
+      "drag_shape": [
+        347,
+        520,
+        3
+      ],
+      "settled_preview_pixel_exact": true,
       "tiff_same_resolution_pixel_exact": true,
       "disabled_pixel_exact": true,
       "input_unchanged": true
@@ -159,7 +184,7 @@
         3
       ],
       "depth_provider": "CPU",
-      "depth_ms": 356.233,
+      "depth_ms": 380.538,
       "settings": {
         "amount": 0.51,
         "x": 0.71,
@@ -191,10 +216,10 @@
       },
       "2.2": {
         "field_ms": [
-          25.945,
-          25.847,
-          24.67,
-          25.483
+          26.738,
+          28.606,
+          25.157,
+          24.907
         ],
         "peak_alpha": 0.1454210728406906,
         "fraction_alpha_over_002": 0.21206839492553778,
@@ -204,10 +229,10 @@
       },
       "2.3": {
         "field_ms": [
-          23.628,
-          23.234,
-          24.038,
-          23.74
+          23.176,
+          23.51,
+          23.117,
+          23.204
         ],
         "peak_alpha": 0.30344444513320923,
         "fraction_alpha_over_002": 0.2706784335355764,
@@ -215,6 +240,15 @@
         "mean_subject_alpha": 9.706187711344683e-07,
         "output_sha256": "0206391bb937f0099ed83256c20c582688f2b1abeb4d18fd7eeb80b15b89d4f1"
       },
+      "changed_angle_render_ms": 133.433,
+      "depth_and_subject_reused": true,
+      "drag_proxy_ms": 60.149,
+      "drag_shape": [
+        347,
+        520,
+        3
+      ],
+      "settled_preview_pixel_exact": true,
       "tiff_same_resolution_pixel_exact": true,
       "disabled_pixel_exact": true,
       "input_unchanged": true
@@ -229,7 +263,7 @@
         3
       ],
       "depth_provider": "CPU",
-      "depth_ms": 341.207,
+      "depth_ms": 373.303,
       "settings": {
         "amount": 0.73,
         "x": 0.81,
@@ -261,10 +295,10 @@
       },
       "2.2": {
         "field_ms": [
-          32.559,
-          25.111,
-          24.915,
-          24.456
+          24.41,
+          24.601,
+          23.855,
+          24.561
         ],
         "peak_alpha": 0.20815183222293854,
         "fraction_alpha_over_002": 0.08857142857142856,
@@ -274,10 +308,10 @@
       },
       "2.3": {
         "field_ms": [
-          25.008,
-          25.269,
-          26.557,
-          24.312
+          38.929,
+          24.461,
+          28.551,
+          27.776
         ],
         "peak_alpha": 0.3885011076927185,
         "fraction_alpha_over_002": 0.1005681191395477,
@@ -285,6 +319,15 @@
         "mean_subject_alpha": 6.749670156125376e-09,
         "output_sha256": "8248d88c565d05771406fcf09349e6f9d8d235468d7faea36ff81667eed9b97a"
       },
+      "changed_angle_render_ms": 136.447,
+      "depth_and_subject_reused": true,
+      "drag_proxy_ms": 61.378,
+      "drag_shape": [
+        347,
+        520,
+        3
+      ],
+      "settled_preview_pixel_exact": true,
       "tiff_same_resolution_pixel_exact": true,
       "disabled_pixel_exact": true,
       "input_unchanged": true
@@ -299,7 +342,7 @@
         3
       ],
       "depth_provider": "CPU",
-      "depth_ms": 418.335,
+      "depth_ms": 404.14,
       "settings": {
         "amount": 0.85,
         "x": 0.5,
@@ -331,10 +374,10 @@
       },
       "2.2": {
         "field_ms": [
-          23.717,
-          26.119,
-          24.504,
-          24.733
+          24.702,
+          23.877,
+          24.649,
+          24.668
         ],
         "peak_alpha": 0.24236881732940674,
         "fraction_alpha_over_002": 0.1841092112520684,
@@ -344,10 +387,10 @@
       },
       "2.3": {
         "field_ms": [
-          23.47,
-          22.827,
-          22.746,
-          23.264
+          23.083,
+          23.072,
+          24.076,
+          24.291
         ],
         "peak_alpha": 0.500813901424408,
         "fraction_alpha_over_002": 0.19047435190292333,
@@ -355,6 +398,15 @@
         "mean_subject_alpha": null,
         "output_sha256": "70da266f9fa990c0690f217f2aff080e060e63fb1dc477a1e40d529b5a7664f6"
       },
+      "changed_angle_render_ms": 127.515,
+      "depth_and_subject_reused": true,
+      "drag_proxy_ms": 58.578,
+      "drag_shape": [
+        347,
+        520,
+        3
+      ],
+      "settled_preview_pixel_exact": true,
       "tiff_same_resolution_pixel_exact": true,
       "disabled_pixel_exact": true,
       "input_unchanged": true
