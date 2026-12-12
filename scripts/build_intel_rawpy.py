@@ -85,9 +85,12 @@ def build(dest):
         env.update(CMAKE_PREFIX_PATH=str(prefix), PKG_CONFIG_PATH=str(prefix / 'lib/pkgconfig'))
         source = locked_file(SOURCES['source'], cache)
         wheels = work / 'wheels'
-        run([py, '-m', 'pip', 'wheel', '--no-deps', '--no-build-isolation', '--no-index',
+        platform_tag = f'macosx_{MIN_MACOS.replace(".", "_")}_x86_64'
+        # The framework Python advertises universal2 even when Clang emits only x86-64.
+        run([py, '-m', 'pip', 'wheel', '--no-deps', '--no-build-isolation', '--no-index', '--no-cache-dir',
+             '--config-settings', f'--build-option=--plat-name={platform_tag}',
              '--wheel-dir', wheels, source], env=env)
-        wheel, = wheels.glob('rawpy-0.28.0-*.whl')
+        wheel, = wheels.glob(f'rawpy-0.28.0-*-{platform_tag}.whl')
         repaired = work / 'repaired'
         run(['delocate-wheel', '--require-archs', 'x86_64', '--require-target-macos-version', MIN_MACOS,
              '-w', repaired, wheel], env=env)
