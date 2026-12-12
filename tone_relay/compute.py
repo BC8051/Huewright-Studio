@@ -1,4 +1,9 @@
 """Execution provider discovery for optional local inference."""
+from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
+import json
+from pathlib import Path
 import sys
 
 CPU = 'CPUExecutionProvider'
@@ -6,6 +11,35 @@ CUDA = 'CUDAExecutionProvider'
 COREML = 'CoreMLExecutionProvider'
 DIRECTML = 'DmlExecutionProvider'
 LABELS = {CPU: 'CPU', CUDA: 'NVIDIA CUDA', COREML: 'Core ML · CPU/GPU', DIRECTML: 'DirectML · GPU'}
+_TRACE = ContextVar('inference_trace', default=None)
+
+
+def _provider_events(events):
+    """Count executed operators carrying an ONNX Runtime provider attribution."""
+    return dict(Counter(event['args']['provider'] for event in events
+                        if event.get('cat') == 'Node' and event.get('ph') == 'X'
+                        and event.get('args', {}).get('provider')))
+
+
+@contextmanager
+def trace_inference(directory):
+    """Profile newly created inference sessions on the current validation thread."""
+    sessions, records = [], []
+    token = _TRACE.set((Path(directory), sessions))
+    try:
+        yield records
+    finally:
+        _TRACE.reset(token)
+        for provider, session in sessions:
+            try:
+                path = Path(session.end_profiling())
+                events = _provider_events(json.loads(path.read_text(encoding='utf-8')))
+                records.append({'requested': provider, 'assigned': session.get_providers(),
+                                'executed_nodes': events})
+                path.unlink()
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+                records.append({'requested': provider, 'executed_nodes': {},
+                                'trace_unavailable': True})
 
 
 def inference_providers(ort, gpu):
@@ -29,7 +63,14 @@ def inference_session(ort, path, provider, *, threads=3, static_input=False):
         configuration = {'device_id': 0}
     if provider != CPU:
         options.add_session_config_entry('session.disable_cpu_ep_fallback', '1')
+    trace = _TRACE.get()
+    if trace is not None:
+        directory, sessions = trace
+        options.enable_profiling = True
+        options.profile_file_prefix = str(directory / f'ort-{len(sessions)}')
     session = ort.InferenceSession(str(path), sess_options=options, providers=[(provider, configuration)])
+    if trace is not None:
+        sessions.append((provider, session))
     session.disable_fallback()
     if session.get_providers()[0] != provider:
         raise RuntimeError(f'無法使用 {provider}')
