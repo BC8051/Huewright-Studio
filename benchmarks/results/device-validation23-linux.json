@@ -1,0 +1,203 @@
+{
+  "version": "2.3.0",
+  "build": 20300,
+  "status": "pass",
+  "qt_platform": "offscreen",
+  "runtime": {
+    "PySide6": "6.10.2",
+    "numpy": "2.3.5",
+    "rawpy": "0.28.0",
+    "LibRaw": [
+      0,
+      22,
+      2
+    ]
+  },
+  "workload": {
+    "requested_batch_count": 3,
+    "requested_stress_minutes": 3.0,
+    "cancel_after": 1,
+    "catalog_requested": true,
+    "supplied_group_fixture": true,
+    "offline": true,
+    "targets": {
+      "distinct_raw_exports": 100,
+      "catalog_photos": 500,
+      "continuous_seconds": 7200
+    },
+    "observed": {
+      "distinct_raw_exports": 1,
+      "catalog_photos": 500,
+      "continuous_seconds": 180.051,
+      "all_three_stress_thresholds_met": false
+    }
+  },
+  "device_evidence": {
+    "m4_inventory": false,
+    "m4_metal_lut_measured": false,
+    "core_ml_operator_profile": false,
+    "core_ml_ane_or_gpu_device_counters": false,
+    "windows_rtx_3080_inventory": false,
+    "cuda_operator_profile": false,
+    "cuda_rtx_3080_single_device_measured": false,
+    "directml_operator_profile": false,
+    "vram_note": "NVIDIA device-wide snapshots, not per-process VRAM or high-water marks."
+  },
+  "last_stress_checkpoint": {
+    "elapsed_s": 180.049,
+    "photo_switches": 2390,
+    "edit_undo_redo_cycles": 239,
+    "process_memory": {
+      "elapsed_s": 180.049,
+      "rss_bytes": 1974431744,
+      "peak_rss_bytes": 3360083968
+    }
+  },
+  "cases": [
+    {
+      "name": "tetrahedral_lut",
+      "status": "pass",
+      "seconds": 0.669,
+      "process_memory": {
+        "rss_bytes": 233824256,
+        "peak_rss_bytes": 258801664
+      }
+    },
+    {
+      "name": "onnx_depth_cpu",
+      "status": "pass",
+      "seconds": 2.152,
+      "process_memory": {
+        "rss_bytes": 375406592,
+        "peak_rss_bytes": 553144320
+      }
+    },
+    {
+      "name": "onnx_depth_auto",
+      "status": "pass",
+      "seconds": 1.705,
+      "process_memory": {
+        "rss_bytes": 362164224,
+        "peak_rss_bytes": 566472704
+      }
+    },
+    {
+      "name": "model_switch_and_rollback",
+      "status": "pass",
+      "seconds": 1.172,
+      "process_memory": {
+        "rss_bytes": 362749952,
+        "peak_rss_bytes": 566472704
+      }
+    },
+    {
+      "name": "qt_edit_export_undo",
+      "status": "pass",
+      "seconds": 1.797,
+      "process_memory": {
+        "rss_bytes": 671715328,
+        "peak_rss_bytes": 671715328
+      }
+    },
+    {
+      "name": "qt_update_offline",
+      "status": "pass",
+      "seconds": 0.011,
+      "process_memory": {
+        "rss_bytes": 672026624,
+        "peak_rss_bytes": 672026624
+      }
+    },
+    {
+      "name": "qt_beam_gesture",
+      "status": "pass",
+      "seconds": 1.762,
+      "process_memory": {
+        "rss_bytes": 1097576448,
+        "peak_rss_bytes": 1097576448
+      }
+    },
+    {
+      "name": "qt_people",
+      "status": "pass",
+      "seconds": 7.983,
+      "process_memory": {
+        "rss_bytes": 1865396224,
+        "peak_rss_bytes": 1875861504
+      }
+    },
+    {
+      "name": "interrupted_catalog_write",
+      "status": "pass",
+      "seconds": 0.02,
+      "process_memory": {
+        "rss_bytes": 1865510912,
+        "peak_rss_bytes": 1875861504
+      }
+    },
+    {
+      "name": "real_raw_001",
+      "status": "pass",
+      "seconds": 17.386,
+      "process_memory": {
+        "rss_bytes": 1960566784,
+        "peak_rss_bytes": 2831233024
+      }
+    },
+    {
+      "name": "real_raw_002",
+      "status": "pass",
+      "seconds": 8.262,
+      "process_memory": {
+        "rss_bytes": 1957371904,
+        "peak_rss_bytes": 2831233024
+      }
+    },
+    {
+      "name": "real_raw_003",
+      "status": "pass",
+      "seconds": 27.848,
+      "process_memory": {
+        "rss_bytes": 1989656576,
+        "peak_rss_bytes": 3360083968
+      }
+    },
+    {
+      "name": "catalog_load",
+      "status": "pass",
+      "seconds": 0.05,
+      "process_memory": {
+        "rss_bytes": 1990152192,
+        "peak_rss_bytes": 3360083968
+      }
+    },
+    {
+      "name": "raw_batch_export",
+      "status": "pass",
+      "seconds": 9.658,
+      "process_memory": {
+        "rss_bytes": 1973547008,
+        "peak_rss_bytes": 3360083968
+      }
+    },
+    {
+      "name": "continuous_photo_switching",
+      "status": "pass",
+      "seconds": 180.051,
+      "process_memory": {
+        "rss_bytes": 1974431744,
+        "peak_rss_bytes": 3360083968
+      }
+    },
+    {
+      "name": "qt_close",
+      "status": "pass",
+      "seconds": 0.035,
+      "process_memory": {
+        "rss_bytes": 1974431744,
+        "peak_rss_bytes": 3360083968
+      }
+    }
+  ],
+  "app_source_local_commit": "1278e92"
+}
