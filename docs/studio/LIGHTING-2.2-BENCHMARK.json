@@ -1,0 +1,143 @@
+{
+  "photo": "demo_source.jpg",
+  "photo_sha256": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "architecture": "x86_64",
+  "python": "3.12.16",
+  "opencv": "4.13.0",
+  "numpy": "2.3.5",
+  "onnxruntime": "1.23.2",
+  "depth_provider": "CPU",
+  "model": "fp32-c3b67641",
+  "model_sha256": [
+    "345f249eda90f33e0548890f2fe1e89662c1dbb5a8b7c10a50492558f65e85a3",
+    "c4fba31e921953367d8c5348b92296b2bf41f9cef9745ffaca01e2b1653e6d08"
+  ],
+  "subject_model": "u2netp-309c8469",
+  "subject_sha256": [
+    "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+  ],
+  "subject_cold_ms": 372.521,
+  "rgb_shape": [
+    512,
+    512,
+    3
+  ],
+  "depth_shape": [
+    518,
+    518
+  ],
+  "depth_cold_ms": 810.786,
+  "runs": 5,
+  "opencv_threads": 1,
+  "peak_process_rss_mib": 590.66,
+  "timing_samples": {
+    "depth_warm_ms": [
+      543.469,
+      495.533,
+      544.273,
+      459.391,
+      470.61
+    ],
+    "v21_point_ms": [
+      68.19,
+      48.67,
+      47.007,
+      52.132,
+      48.958
+    ],
+    "studio_fields_ms": [
+      54.286,
+      54.131,
+      52.507,
+      53.881,
+      53.168
+    ],
+    "studio_composite_ms": [
+      53.318,
+      46.969,
+      43.314,
+      37.514,
+      36.858
+    ]
+  },
+  "medians_and_p95_ms": {
+    "depth_warm_ms": [
+      495.533,
+      544.112
+    ],
+    "v21_point_ms": [
+      48.958,
+      64.978
+    ],
+    "studio_fields_ms": [
+      53.881,
+      54.255
+    ],
+    "studio_composite_ms": [
+      43.314,
+      52.048
+    ]
+  },
+  "legacy_u16_rgb_sha256": "c7d68beb85905f0a0f2a74361796bc224568e1486998bb4077c86dd7d10ec0a1",
+  "studio_u16_rgb_sha256": "3a156174fec6704bffcacbd21ff93f748f69fef0310a58b9f8dc9847bd6e074c",
+  "studio_disabled_matches_legacy_exactly": true,
+  "finite_output": true,
+  "foreground_sample_count": 143014,
+  "foreground_shaft_alpha_mean": {
+    "depth_only": 0.0604264,
+    "depth_and_subject": 0.0
+  },
+  "studio_parameters": {
+    "lights": [
+      {
+        "kind": "softbox",
+        "x": 0.36,
+        "y": 0.48,
+        "distance": 0.28,
+        "strength": 0.64,
+        "size": 0.35,
+        "azimuth": 0.0,
+        "tilt": 0.0,
+        "cone": 35.0,
+        "softness": 0.5,
+        "temperature": 4850,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "scope": "all"
+      },
+      {
+        "kind": "spot",
+        "x": 0.74,
+        "y": 0.2,
+        "distance": 0.28,
+        "strength": 0.37,
+        "size": 0.35,
+        "azimuth": 124.0,
+        "tilt": 27.0,
+        "cone": 35.0,
+        "softness": 0.5,
+        "temperature": 8200,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "scope": "all"
+      }
+    ],
+    "shafts": {
+      "amount": 0.35,
+      "x": 0.64,
+      "y": 0.14,
+      "azimuth": 112.0,
+      "spread": 0.58,
+      "density": 0.55,
+      "temperature": 4850,
+      "scope": "background"
+    }
+  }
+}
