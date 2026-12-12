@@ -1,0 +1,44 @@
+name: Verify and tag ToneRelay 1.8.1 source
+on:
+  push:
+    branches: ['release/1.8.1']
+    paths: ['SOURCE_MANIFEST.json', '.github/workflows/source-181.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  preserve:
+    if: github.repository == 'BC8051/ToneRelay-Studio'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check original source files
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import json
+
+          manifest = json.loads(Path('SOURCE_MANIFEST.json').read_text())
+          assert manifest['version'] == '1.8.1'
+          application = manifest['application_files']
+          assert sum(name.endswith('.py') for name in application) == 30
+          for name, digest in application.items():
+              content = Path(name).read_bytes()
+              if sha256(content).hexdigest() != digest:
+                  raise SystemExit(f'Wrong source content: {name}')
+              if name.endswith('.py'):
+                  compile(content, name, 'exec')
+          PY
+      - name: Create the historical source tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          existing="$(gh api "$repo/git/matching-refs/tags/v1.8.1" --jq '.[] | select(.ref == "refs/tags/v1.8.1").object.sha')"
+          if [ -z "$existing" ]; then
+            gh api --method POST "$repo/git/refs" -f ref=refs/tags/v1.8.1 -f "sha=$GITHUB_SHA"
+          else
+            test "$existing" = "$GITHUB_SHA"
+          fi

@@ -1,0 +1,293 @@
+"""Portable photo adjustments and the local folder editor's catalog."""
+from base64 import b64decode, b64encode
+from contextlib import closing
+from dataclasses import asdict, dataclass, fields
+import json
+import math
+from pathlib import Path
+import sqlite3
+import zlib
+
+import numpy as np
+
+from .ai_masks import AI_MASK_LABELS
+from .color import Color, GradeWheel, Match, PointColor
+from .curves import Curves, Levels
+from .film import BUILTINS, Film, FilmPreset
+from .imaging import MASK_GRADES, LightMask, Optics
+from .lut_input import CubeLook
+from .reshape import Reshape
+from .retouch import Retouch, Stroke
+from .scene_match import SceneStyle
+
+MAX_STATE = 12 * 1024 * 1024
+MODES = ('scene', 'distribution', 'aligned')
+
+
+@dataclass(frozen=True, eq=False)
+class EditSettings:
+    grade: Color = Color()
+    optics: Optics = Optics()
+    portrait: Retouch = Retouch()
+    strokes: tuple[Stroke, ...] = ()
+    match: Match | None = None
+    tone: int = 65
+    chroma: int = 85
+    skin: int = 40
+    match_mode: str = 'scene'
+    fitted_mode: str | None = None
+    film: Film = Film()
+
+    @classmethod
+    def from_edit(cls, photo):
+        return cls(**{item.name: getattr(photo, item.name) for item in fields(cls)})
+
+    def changes(self):
+        return {item.name: getattr(self, item.name) for item in fields(self)}
+
+
+def _pack_table(array):
+    if array is None:
+        return None
+    dtype = '<f4' if array.dtype.itemsize <= 4 else '<f8'
+    value = np.ascontiguousarray(array, dtype=dtype)
+    return (value.shape, dtype, b64encode(value).decode('ascii'))
+
+
+def _load_table(data):
+    if data is None:
+        return None
+    dimensions, dtype, payload = data
+    if (dtype not in ('<f4', '<f8') or not 1 <= len(dimensions) <= 4
+            or any(type(n) is not int or not 1 <= n <= 800 for n in dimensions)
+            or math.prod(dimensions) > 3 * 64**3):
+        raise ValueError('不支援的色表大小。')
+    binary = b64decode(payload, validate=True)
+    array = np.frombuffer(binary, dtype=dtype).reshape(dimensions)
+    if not np.isfinite(array).all():
+        raise ValueError('無效的色表。')
+    return array
+
+
+def _pack_match(match):
+    if match is None:
+        return None
+    result = {name: _pack_table(getattr(match, name)) for name in ('luminance', 'chroma', 'coefficients')}
+    if match.support:
+        result['support'] = tuple(_pack_table(item) for item in match.support)
+    if match.scene:
+        scene = match.scene
+        result['scene'] = {name: _pack_table(getattr(scene, name))
+                           for name in ('gains', 'hue_adjustments', 'light_x', 'light_y')}
+        result['scene']['confidence'] = scene.confidence
+        result['scene']['chroma_falloff'] = scene.chroma_falloff
+    if match.lut:
+        lut = match.lut
+        result['lut'] = {'name': lut.name, **{name: _pack_table(getattr(lut, name))
+                                             for name in ('table', 'low', 'high')}}
+    return result
+
+
+def _load_match(data):
+    if data is None:
+        return None
+    if 'lut' in data:
+        return Match(lut=_load_cube(data['lut']))
+    if 'scene' in data:
+        item = data['scene']
+        gains, hue, x, y = (_load_table(item[k]) for k in ('gains', 'hue_adjustments', 'light_x', 'light_y'))
+        if (gains.shape != (6, 3) or hue.shape != (8, 2) or x.ndim != 1
+                or x.shape != y.shape or not np.all(np.diff(x) > 0)):
+            raise ValueError('無效的跨場景記錄。')
+        return Match(scene=SceneStyle(gains, hue, x, y, _number(item['confidence'], 0, 1),
+                                      _number(item.get('chroma_falloff', .68), 0, 1)))
+    if data.get('coefficients') is not None:
+        coeff = _load_table(data['coefficients'])
+        support = tuple(_load_table(item) for item in data['support'])
+        if coeff.shape != (10, 3) or len(support) != 2 or any(item.shape != (3,) for item in support):
+            raise ValueError('無效的像素對應記錄。')
+        return Match(coefficients=coeff, support=support)
+    luma = _load_table(data['luminance'])
+    chroma = _load_table(data['chroma'])
+    if luma.ndim != 2 or luma.shape[0] != 2 or chroma.ndim != 2 or chroma.shape[1] != 9:
+        raise ValueError('無效的色彩分佈記錄。')
+    return Match(luminance=luma, chroma=chroma)
+
+
+def _load_cube(item):
+    table, low, high = (_load_table(item[name]) for name in ('table', 'low', 'high'))
+    n = len(table)
+    if not (2 <= n <= 64 and table.shape == (n, n, n, 3)
+            and low.shape == high.shape == (3,) and (high > low).all()):
+        raise ValueError('無效的 LUT 結構。')
+    return CubeLook(str(item['name'])[:255], table, low, high)
+
+
+def _pack_film(film):
+    preset = film.preset
+    if preset is None:
+        return None
+    result = {item.name: getattr(film, item.name) for item in fields(Film) if item.name != 'preset'}
+    result['key'] = preset.key
+    if preset.key not in BUILTINS:
+        look = preset.look
+        result.update(title=preset.title, credit=preset.credit,
+                      look={'name': look.name, **{key: _pack_table(getattr(look, key))
+                                                for key in ('table', 'low', 'high')}})
+    return result
+
+
+def _load_film(data):
+    if not data:
+        return Film()
+    key = data['key']
+    preset = BUILTINS.get(key)
+    if preset is None:
+        if 'look' not in data:
+            return Film()
+        preset = FilmPreset(str(key)[:80], str(data['title'])[:128], '自訂',
+                            str(data['credit'])[:128], look=_load_cube(data['look']))
+    values = _fields(Film, data, ('preset', 'paper'),
+                     {**dict.fromkeys(('amount', 'grain', 'grain_size', 'halation', 'vignette'), (0., 1.)),
+                      'exposure': (-2., 2.)})
+    paper = data.get('paper', 'stock')
+    return Film(preset, paper=paper if paper in preset.papers else 'stock', **values)
+
+
+def _number(value, minimum=-1., maximum=1.):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError('無效的調整數值。')
+    return min(maximum, max(minimum, number))
+
+
+def _fields(kind, data, exclude=(), limits=None):
+    limits = limits or {}
+    return {item.name: _number(data[item.name], *limits.get(item.name, (-1., 1.))) for item in fields(kind)
+            if item.name not in exclude and item.name in data}
+
+
+def _pair(value):
+    x, y = value
+    return _number(x, 0, 1), _number(y, 0, 1)
+
+
+def _load_grade(data):
+    default = Color()
+    special = ('hsl', 'curves', 'levels', 'wheels', 'points', 'neutral_balance')
+    values = _fields(Color, data, special, {'exposure': (-5., 5.), 'blending': (0., 1.)})
+    curves = {}
+    for item in fields(Curves):
+        if item.name in data.get('curves', {}):
+            points = tuple(_pair(p) for p in data['curves'][item.name])
+            if (2 <= len(points) <= 32
+                    and all(q[0] > p[0] for p, q in zip(points, points[1:]))):
+                curves[item.name] = points
+    hsl = tuple(tuple(_number(v) for v in group) for group in data.get('hsl', default.hsl))
+    balance = tuple(_number(v, .25, 4.) for v in data.get('neutral_balance', default.neutral_balance))
+    levels = tuple(Levels(**_fields(Levels, item, limits={'gamma': (.1, 3.5), 'white': (.01, 1.)}))
+                   for item in data.get('levels', ()))
+    wheels = tuple(GradeWheel(**_fields(GradeWheel, item, limits={'hue': (0., 359.)}))
+                   for item in data.get('wheels', ()))
+    points = []
+    for point in data.get('points', ())[:8]:
+        numbers = _fields(PointColor, point, ('swatch',),
+                          {'hue': (0., 360.), 'hue_range': (1., 180.), 'hue_shift': (-180., 180.),
+                           'chroma_range': (.01, 1.), 'luminance_range': (.01, 1.)})
+        swatch = tuple(round(_number(v, 0, 255)) for v in point['swatch'])
+        if len(swatch) == 3:
+            points.append(PointColor(**numbers, swatch=swatch))
+    return Color(**values, curves=Curves(**curves),
+                 neutral_balance=balance if len(balance) == 3 else default.neutral_balance,
+                 hsl=hsl if len(hsl) == 8 and all(len(row) == 3 for row in hsl) else default.hsl,
+                 levels=levels if len(levels) == 5 and all(x.white > x.black for x in levels) else default.levels,
+                 wheels=wheels if len(wheels) == 4 else default.wheels, points=tuple(points))
+
+
+def encode_state(state):
+    settings = {key: value for key, value in state.changes().items() if key not in ('match', 'film')}
+    settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
+                    strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
+                    film=_pack_film(state.film))
+    payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
+                         allow_nan=False, default=lambda value: value.item())
+    return zlib.compress(payload.encode('utf-8'), 3)
+
+
+def decode_state(encoded):
+    unpacker = zlib.decompressobj()
+    payload = unpacker.decompress(encoded, MAX_STATE)
+    if not unpacker.eof or unpacker.unused_data or unpacker.unconsumed_tail:
+        raise ValueError('ToneRelay 設定大小超出範圍。')
+    raw = json.loads(payload)
+    if raw.get('version') != 1:
+        raise ValueError('這個 ToneRelay 設定版本不受支援。')
+    data = raw['settings']
+    optics = data.get('optics', {})
+    masks = tuple(LightMask(m['kind'], _pair(m['start']), _pair(m['end']), _number(m['exposure'], -4, 4),
+                            _number(m['feather'], 0, 1), bool(m['inverted']),
+                            **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]})
+                  for m in optics.get('masks', ())[:12] if m['kind'] in ('linear', 'radial', *AI_MASK_LABELS))
+    portrait = data.get('portrait', {})
+    shape = portrait.get('shape', {})
+    strokes = tuple(Stroke(s['kind'], tuple(_pair(p) for p in s['points'][:4096]),
+                           _number(s['radius'], .0001, .25), _number(s['strength'], 0, 1),
+                           _pair(s['source']) if s.get('source') is not None else None)
+                    for s in data.get('strokes', ())[:2000] if s['kind'] in
+                    ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify'))
+    return EditSettings(
+        _load_grade(data.get('grade', {})), Optics(**_fields(Optics, optics, ('masks',)), masks=masks),
+        Retouch(**_fields(Retouch, portrait, ('shape',)),
+                shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
+                              protect_clothes=bool(shape.get('protect_clothes', True)))),
+        strokes, _load_match(data.get('match')),
+        *(round(_number(data.get(key, value), 0, 100)) for key, value in (('tone', 65), ('chroma', 85), ('skin', 40))),
+        data.get('match_mode') if data.get('match_mode') in MODES else 'scene',
+        data.get('fitted_mode') if data.get('fitted_mode') in MODES else None,
+        _load_film(data.get('film')),
+    )
+
+
+def file_signature(path):
+    stat = path.stat()
+    return stat.st_size, stat.st_mtime_ns
+
+
+class EditStore:
+    def __init__(self, location):
+        self.location = Path(location)
+        self.location.parent.mkdir(parents=True, exist_ok=True)
+        with closing(self.connect()) as db, db:
+            db.execute('''CREATE TABLE IF NOT EXISTS edits (
+                       path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB)''')
+
+    def connect(self):
+        return sqlite3.connect(self.location, timeout=5.)
+
+    def read_many(self, paths):
+        loaded = {}
+        keys = {str(path): path for path in paths}
+        with closing(self.connect()) as db:
+            names = tuple(keys)
+            for start in range(0, len(names), 400):
+                group = names[start:start + 400]
+                placeholders = ','.join('?' for _ in group)
+                for name, size, modified, payload in db.execute(
+                        f'SELECT path, size, modified, state FROM edits WHERE path IN ({placeholders})', group):
+                    path = keys[name]
+                    try:
+                        if file_signature(path) == (size, modified):
+                            loaded[path] = decode_state(payload)
+                    except (TypeError, ValueError, OSError, KeyError, zlib.error):
+                        continue
+        return loaded
+
+    def save_many(self, records):
+        with closing(self.connect()) as db, db:
+            db.executemany('''INSERT INTO edits VALUES (?, ?, ?, ?, ?)
+                              ON CONFLICT(path) DO UPDATE
+                              SET size=excluded.size, modified=excluded.modified,
+                                  revision=excluded.revision, state=excluded.state
+                              WHERE excluded.revision >= edits.revision''',
+                           ((str(path), *signature, revision, encode_state(state))
+                            for path, signature, revision, state in records))

@@ -1,0 +1,211 @@
+"""Adobe edit metadata for RAW sidecars and editable DNG copies."""
+from base64 import b64decode, b64encode
+from dataclasses import replace
+import os
+from pathlib import Path
+import tempfile
+from xml.etree import ElementTree as ET
+import zlib
+
+from PIL import Image
+import tifffile
+
+from .color import Color, build_cube
+from .curves import IDENTITY
+from .edit_state import EditSettings, decode_state, encode_state
+from .imaging import RAW_EXTS
+from .lr_profile import CRS, RDF, _crs, make_look, ns, photo_xmp
+
+STATE_NS = 'https://tonerelay.photo/ns/edits/1.0/'
+ET.register_namespace('tr', STATE_NS)
+MAX_XMP = 16 * 1024 * 1024
+SLIDERS = (
+    ('exposure', 'Exposure2012', 1., -5., 5.),
+    ('contrast', 'Contrast2012', 100., -1., 1.),
+    ('highlights', 'Highlights2012', 100., -1., 1.),
+    ('shadows', 'Shadows2012', 100., -1., 1.),
+    ('whites', 'Whites2012', 100., -1., 1.),
+    ('blacks', 'Blacks2012', 100., -1., 1.),
+    ('saturation', 'Saturation', 100., -1., 1.),
+    ('vibrance', 'Vibrance', 100., -1., 1.),
+)
+CURVES = (
+    ('rgb', 'ToneCurvePV2012'), ('red', 'ToneCurvePV2012Red'),
+    ('green', 'ToneCurvePV2012Green'), ('blue', 'ToneCurvePV2012Blue'),
+)
+
+
+def adobe_look(state, title):
+    grade = state.grade
+    residual = replace(grade, **{key: 0. for key, *_ in SLIDERS},
+                       curves=replace(grade.curves, **{key: IDENTITY for key, _ in CURVES}))
+    cube = build_cube(state.match, state.tone / 100., state.chroma / 100., state.skin / 100.,
+                      residual, film=state.film)
+    return make_look(cube, title)
+
+
+def _description(root):
+    rdf = root if root.tag == ns(RDF, 'RDF') else root.find(ns(RDF, 'RDF'))
+    if rdf is None:
+        raise ValueError('XMP 找不到 RDF 資料。')
+    for desc in rdf.findall(ns(RDF, 'Description')):
+        if desc.get(ns(RDF, 'about'), '') == '':
+            return desc
+    return ET.SubElement(rdf, ns(RDF, 'Description'), {ns(RDF, 'about'): ''})
+
+
+def _curve_tag(desc, name, points):
+    seq = ET.SubElement(ET.SubElement(desc, _crs(name)), ns(RDF, 'Seq'))
+    safe = {round(x * 255): round(y * 255) for x, y in points}
+    for x, y in sorted(safe.items()):
+        ET.SubElement(seq, ns(RDF, 'li')).text = f'{x}, {y}'
+
+
+def editable_packet(state, look, old=None, *, linear=False):
+    root = ET.fromstring(photo_xmp(look, old))
+    desc = _description(root)
+    if linear:
+        for node in desc.iter():
+            node.attrib.pop(_crs('CameraProfile'), None)
+        desc.attrib.pop(_crs('WhiteBalance'), None)
+    for prop, tag, scale, _, _ in SLIDERS:
+        desc.set(_crs(tag), f'{getattr(state.grade, prop) * scale:.5g}')
+    optics = state.film.apply_optics(state.optics)
+    if optics.grain:
+        desc.set(_crs('GrainAmount'), str(round(optics.grain * 100)))
+        desc.set(_crs('GrainSize'), str(round(optics.grain_size * 100)))
+    if optics.vignette:
+        desc.set(_crs('PostCropVignetteAmount'), str(-round(optics.vignette * 100)))
+    desc.set(_crs('ToneCurveName2012'), 'Custom')
+    for field, tag in CURVES:
+        _curve_tag(desc, tag, getattr(state.grade.curves, field))
+    desc.set(ns(STATE_NS, 'State'), b64encode(encode_state(state)).decode('ascii'))
+    desc.set(ns(STATE_NS, 'Kind'), 'editable')
+    return _packet(root)
+
+
+def rendered_packet(state=None):
+    root = ET.Element('{adobe:ns:meta/}xmpmeta')
+    rdf = ET.SubElement(root, ns(RDF, 'RDF'))
+    desc = ET.SubElement(rdf, ns(RDF, 'Description'), {ns(RDF, 'about'): ''})
+    desc.set(_crs('AlreadyApplied'), 'True')
+    desc.set(_crs('HasSettings'), 'False')
+    desc.set(ns(STATE_NS, 'Kind'), 'rendered')
+    if state is not None:
+        desc.set(ns(STATE_NS, 'State'), b64encode(encode_state(state)).decode('ascii'))
+    return _packet(root)
+
+
+def _packet(root):
+    xml = ET.tostring(root, encoding='utf-8')
+    if len(xml) > MAX_XMP:
+        raise ValueError('照片設定超出可封裝的 XMP 大小。')
+    return b'<?xpacket begin="\xef\xbb\xbf" id="W5M0MpCehiHzreSzNTczkc9d"?>\n' + xml + b'\n<?xpacket end="w"?>'
+
+
+def _native_grade(desc, grade):
+    values = {}
+    for prop, tag, scale, low, high in SLIDERS:
+        value = desc.get(_crs(tag))
+        if value is not None:
+            try:
+                number = float(value) / scale
+                if low <= number <= high:
+                    values[prop] = number
+            except ValueError:
+                continue
+    curves = {}
+    for field, tag in CURVES:
+        seq = desc.find(f'{_crs(tag)}/{ns(RDF, "Seq")}')
+        if seq is None:
+            continue
+        try:
+            knots = tuple(tuple(int(v.strip()) / 255. for v in point.text.split(','))
+                          for point in seq.findall(ns(RDF, 'li')))
+            valid = (2 <= len(knots) <= 24 and all(len(p) == 2 and all(0 <= v <= 1 for v in p) for p in knots)
+                     and all(q[0] > p[0] for p, q in zip(knots, knots[1:])))
+            if valid:
+                original = tuple(tuple(round(v * 255) / 255. for v in point) for point in getattr(grade.curves, field))
+                if knots != original:
+                    curves[field] = knots
+        except (AttributeError, ValueError):
+            continue
+    return replace(grade, **values, curves=replace(grade.curves, **curves))
+
+
+def read_packet(packet):
+    if not packet or len(packet) > MAX_XMP:
+        return None
+    raw = packet.encode('utf-8') if isinstance(packet, str) else bytes(packet)
+    root = ET.fromstring(raw.strip(b'\x00 \t\r\n'))
+    desc = _description(root)
+    if desc.get(ns(STATE_NS, 'Kind')) == 'rendered' or desc.get(_crs('AlreadyApplied'), '').lower() == 'true':
+        return None
+    saved = desc.get(ns(STATE_NS, 'State'))
+    original = decode_state(b64decode(saved, validate=True)) if saved else EditSettings()
+    updated = _native_grade(desc, original.grade)
+    if saved or updated != Color():
+        return replace(original, grade=updated)
+    return None
+
+
+def _sidecar_path(source):
+    lower = source.with_suffix('.xmp')
+    upper = source.with_suffix('.XMP')
+    return upper if not lower.exists() and upper.is_file() else lower
+
+
+def read_photo_settings(source):
+    source = Path(source)
+    try:
+        suffix = source.suffix.lower()
+        if suffix in ('.dng', '.tif', '.tiff'):
+            with tifffile.TiffFile(source) as tf:
+                tag = tf.pages[0].tags.get(700)
+                packet = tag.value if tag is not None and tag.count <= MAX_XMP else None
+        elif suffix in RAW_EXTS:
+            sidecar = _sidecar_path(source)
+            packet = sidecar.read_bytes() if sidecar.is_file() and sidecar.stat().st_size <= MAX_XMP else None
+        else:
+            with Image.open(source) as photo:
+                packet = photo.info.get('xmp') or photo.info.get('XML:com.adobe.xmp')
+        return read_packet(packet)
+    except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
+        return None
+
+
+def save_raw_sidecar(source, state):
+    source = Path(source)
+    if source.suffix.lower() not in RAW_EXTS - {'.dng'}:
+        raise ValueError('外部 XMP 適用於相機 RAW。DNG 或一般照片可匯出可續編 DNG。')
+    target = _sidecar_path(source)
+    if target.exists() and target.stat().st_size > MAX_XMP:
+        raise ValueError('既有 XMP 超出可合併的大小。')
+    old = target.read_bytes() if target.is_file() else None
+    packet = editable_packet(state, adobe_look(state, source.stem), old)
+    if old == packet:
+        return target
+    with tempfile.NamedTemporaryFile(prefix='.tonerelay-', dir=target.parent, delete=False) as output:
+        stage = Path(output.name)
+        output.write(packet)
+        output.flush()
+        os.fsync(output.fileno())
+    try:
+        if old is None:
+            with target.open('xb'):
+                pass
+            try:
+                os.replace(stage, target)
+            except OSError:
+                target.unlink(missing_ok=True)
+                raise
+        else:
+            if target.read_bytes() != old:
+                raise ValueError('XMP 在儲存時已被其他程式更新。請重新讀取後再試。')
+            with tempfile.NamedTemporaryFile(prefix=target.name + '.', suffix='.bak', dir=target.parent,
+                                             delete=False) as backup:
+                backup.write(old)
+            os.replace(stage, target)
+    finally:
+        stage.unlink(missing_ok=True)
+    return target
