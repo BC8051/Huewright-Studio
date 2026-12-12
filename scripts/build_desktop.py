@@ -13,7 +13,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
-from materialize_assets import assert_assets
+from materialize_assets import LOCK as ASSET_LOCK, assert_assets
 from stage_models import embed
 from verify_macos import verify_app
 
@@ -29,9 +29,13 @@ def checksum(path):
         return file_digest(handle, 'sha256').hexdigest()
 
 
-def extract_seed(path, lock, stage):
+def verify_seed(path, lock):
     if path.stat().st_size != lock['size'] or checksum(path) != lock['sha256']:
         raise ValueError(f'Unexpected runtime seed: {path.name}')
+
+
+def extract_seed(path, lock, stage):
+    verify_seed(path, lock)
     with ZipFile(path) as archive:
         for member in archive.infolist():
             name = PurePosixPath(member.filename)
@@ -54,6 +58,29 @@ def extract_seed(path, lock, stage):
                 shutil.copyfileobj(source, destination)
             if mode & 0o777:
                 out.chmod(mode & 0o777)
+
+
+def ensure_common_assets(resources, seeds):
+    """Restore shared assets missing from an architecture-specific archive."""
+    try:
+        assert_assets(resources)
+        return
+    except ValueError:
+        lock = LOCK['Mac_AppleSilicon']
+        shared = seeds / lock['archive']
+        verify_seed(shared, lock)
+
+    prefix = 'ToneRelay.app/Contents/Resources/'
+    with ZipFile(shared) as archive:
+        for name, record in ASSET_LOCK['files'].items():
+            path = resources / name
+            if path.is_file() and path.stat().st_size == record['size'] and checksum(path) == record['sha256']:
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(prefix + name) as source, path.open('wb') as output:
+                shutil.copyfileobj(source, output)
+            path.chmod(record['mode'] or 0o644)
+    assert_assets(resources)
 
 
 def write_archive(tree, out):
@@ -120,7 +147,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         resources = platform / ('Resources' if is_mac else 'resources')
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
-        assert_assets(resources)
+        ensure_common_assets(resources, seeds)
         if models is not None:
             embed(models, resources / 'tone_relay/assets')
         for name in ('ToneRelay.py', 'requirements.txt'):

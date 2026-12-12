@@ -69,7 +69,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release download v1.8.1 --dir seeds --pattern "ToneRelay_1.8.1_$TR_TARGET.zip"
+          gh release download v1.8.1 --dir seeds --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" \
+            --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip
           python scripts/stage_models.py weights
       - name: Build with all models and exercise the embedded runtime
         shell: bash
