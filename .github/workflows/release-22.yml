@@ -80,11 +80,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          source_args=()
-          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then source_args+=(--include-source); fi
-          python scripts/build_desktop.py --seeds seeds --out dist --target "$TR_TARGET" \
-            --full-models weights --verify-runtime --commit "$GITHUB_SHA" "${source_args[@]}" \
-            2>&1 | tee "dist/$TR_TARGET-test.txt"
+          set -- --seeds seeds --out dist --target "$TR_TARGET" \
+            --full-models weights --verify-runtime --commit "$GITHUB_SHA"
+          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then set -- "$@" --include-source; fi
+          python scripts/build_desktop.py "$@" 2>&1 | tee "dist/$TR_TARGET-test.txt"
           python harness/tools/release_manifest.py --output "dist/$TR_TARGET.json" dist/*.zip
       - name: Upload verified ZIPs and runner evidence to the draft
         shell: bash
