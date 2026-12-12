@@ -1,0 +1,160 @@
+"""Build standalone desktop archives using hash-locked ToneRelay 1.8.1 runtimes."""
+import argparse
+from hashlib import file_digest
+import json
+import os
+from pathlib import Path, PurePosixPath
+import plistlib
+import posixpath
+import runpy
+import shutil
+import stat
+import subprocess
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
+
+from verify_macos import verify_app
+
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = runpy.run_path(str(ROOT / 'tone_relay/__init__.py'))['__version__']
+LOCK = json.loads((ROOT / 'scripts/runtime-lock.json').read_text(encoding='utf-8'))
+
+
+def checksum(path):
+    with path.open('rb') as handle:
+        return file_digest(handle, 'sha256').hexdigest()
+
+
+def extract_seed(path, lock, stage):
+    if path.stat().st_size != lock['size'] or checksum(path) != lock['sha256']:
+        raise ValueError(f'Unexpected runtime seed: {path.name}')
+    with ZipFile(path) as archive:
+        for member in archive.infolist():
+            name = PurePosixPath(member.filename)
+            if name.is_absolute() or '\\' in member.filename or '..' in name.parts:
+                raise ValueError(f'Invalid archive path: {member.filename}')
+            out = stage.joinpath(*name.parts)
+            mode = member.external_attr >> 16
+            if member.is_dir():
+                out.mkdir(parents=True, exist_ok=True)
+                continue
+            out.parent.mkdir(parents=True, exist_ok=True)
+            if stat.S_ISLNK(mode):
+                target = archive.read(member).decode('utf-8')
+                joined = posixpath.normpath(posixpath.join(str(name.parent), target))
+                if target.startswith('/') or joined == '..' or joined.startswith('../'):
+                    raise ValueError(f'Invalid archive link: {name}')
+                out.symlink_to(target)
+                continue
+            with archive.open(member) as source, out.open('wb') as destination:
+                shutil.copyfileobj(source, destination)
+            if mode & 0o777:
+                out.chmod(mode & 0o777)
+
+
+def write_archive(tree, out):
+    temp = out.with_suffix('.partial')
+    try:
+        with ZipFile(temp, 'w', ZIP_DEFLATED, compresslevel=3) as archive:
+            for member in sorted(tree.rglob('*')):
+                name = member.relative_to(tree).as_posix()
+                if '__pycache__' in member.parts or member.suffix in ('.pyc', '.pyo'):
+                    continue
+                if member.is_symlink():
+                    entry = ZipInfo(name)
+                    entry.create_system = 3
+                    entry.external_attr = (stat.S_IFLNK | 0o777) << 16
+                    archive.writestr(entry, os.readlink(member), ZIP_STORED)
+                elif member.is_file():
+                    archive.write(member, name)
+        with ZipFile(temp) as archive:
+            invalid = archive.testzip()
+            if invalid is not None:
+                raise RuntimeError(f'ZIP verification failed: {invalid}')
+        temp.replace(out)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def sign_mac(application, target, signer, identity, log):
+    if signer:
+        command = [signer, 'sign', '--config-file', '/dev/null', application]
+    else:
+        command = ['codesign', '--force', '--deep', '--sign', identity, '--timestamp=none', application]
+    with log.open('w', encoding='utf-8') as stream:
+        subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, check=True)
+        if signer:
+            # Ad-hoc signatures carry code directories and resource seals without a CMS certificate.
+            print(verify_app(application / 'Contents', target), file=stream)
+        else:
+            subprocess.run(['codesign', '--verify', '--deep', '--strict', application],
+                           stdout=stream, stderr=subprocess.STDOUT, check=True)
+
+
+def build(target, seeds, out, signer, identity):
+    release = out / f'ToneRelay_{VERSION}_{target}.zip'
+    is_mac = target.startswith('Mac')
+    with TemporaryDirectory(prefix='tonerelay-build-', dir=out) as folder:
+        stage = Path(folder)
+        lock = LOCK[target]
+        extract_seed(seeds / lock['archive'], lock, stage)
+        application = stage / 'ToneRelay.app'
+        platform = application / 'Contents' if is_mac else stage / 'ToneRelay'
+        resources = platform / ('Resources' if is_mac else 'resources')
+        shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe'))
+        for name in ('ToneRelay.py', 'requirements.txt'):
+            shutil.copy2(ROOT / name, resources)
+        docs = stage if is_mac else platform
+        for name in ('快速使用.txt', '第三方來源.txt', 'CHANGELOG.md'):
+            shutil.copy2(ROOT / name, docs)
+        for name in ('INSTALL.md', 'THIRD_PARTY.md', 'KNOWN_ISSUES.md'):
+            shutil.copy2(ROOT / 'docs' / name, docs)
+        if is_mac:
+            info = platform / 'Info.plist'
+            properties = plistlib.loads(info.read_bytes())
+            properties['CFBundleShortVersionString'] = '2.0.0'
+            properties['CFBundleVersion'] = '20001'
+            info.write_bytes(plistlib.dumps(properties))
+            sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
+        write_archive(stage, release)
+    print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
+
+
+def source(out):
+    release = out / f'ToneRelay_{VERSION}_Source.zip'
+    with TemporaryDirectory(prefix='tonerelay-source-', dir=out) as folder:
+        stage = Path(folder)
+        project = stage / 'ToneRelay'
+        project.mkdir()
+        for name in ('tone_relay', 'tests', 'scripts', 'docs'):
+            shutil.copytree(ROOT / name, project / name,
+                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe'))
+        for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt'):
+            shutil.copy2(ROOT / name, project)
+        write_archive(stage, release)
+    print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seeds', type=Path)
+    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--target', choices=tuple(LOCK) + ('source',), action='append', required=True)
+    parser.add_argument('--mac-signer', type=Path, help='Path to rcodesign. On macOS, defaults to codesign.')
+    parser.add_argument('--sign-identity', default='-', help='macOS codesign identity')
+    args = parser.parse_args()
+    if any(target != 'source' for target in args.target) and args.seeds is None:
+        parser.error('--seeds is required for desktop builds')
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    for target in args.target:
+        if target == 'source':
+            source(out)
+        else:
+            build(target, args.seeds, out, args.mac_signer, args.sign_identity)
+
+
+if __name__ == '__main__':
+    main()

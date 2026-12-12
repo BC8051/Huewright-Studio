@@ -1,0 +1,824 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "libraw": [
+    0,
+    22,
+    2
+  ],
+  "rawpy": "0.28.0",
+  "libraw_flags": {
+    "DNGLOSSYCODEC": true,
+    "DNGDEFLATECODEC": true,
+    "OPENMP": true,
+    "LCMS": true,
+    "REDCINECODEC": true,
+    "RAWSPEED": false,
+    "DEMOSAIC_PACK_GPL2": false,
+    "DEMOSAIC_PACK_GPL3": false,
+    "X3FTOOLS": true,
+    "6BY9RPI": true
+  },
+  "raw": [
+    {
+      "file": "XT5.RAF",
+      "input_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "legacy": {
+        "preview_s": 3.071,
+        "dimensions": [
+          7752,
+          5178
+        ],
+        "range16": [
+          35,
+          65535
+        ],
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 30.221614071530432,
+          "SSIM": 0.9496254920959473,
+          "DE00_median": 3.0895767211914062,
+          "DE00_p95": 6.841781139373779
+        }
+      },
+      "fp32": {
+        "preview_s": 1.655,
+        "dimensions": [
+          7752,
+          5178
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "X-Trans",
+        "method": "FP32 X-Trans edge",
+        "black": [
+          1020.0,
+          1020.0,
+          1020.0,
+          1020.0
+        ],
+        "white": [
+          16383.0,
+          16383.0,
+          16383.0,
+          16383.0
+        ],
+        "iso": 125.0,
+        "fallback": "",
+        "clipped_sample_fraction": 0.0,
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 25.891246014788578,
+          "SSIM": 0.8245182037353516,
+          "DE00_median": 3.6867074966430664,
+          "DE00_p95": 12.89952278137207
+        }
+      },
+      "ahd": {
+        "preview_s": 12.882,
+        "dimensions": [
+          7752,
+          5178
+        ],
+        "range16": [
+          9,
+          65535
+        ],
+        "sensor": "X-Trans",
+        "method": "Markesteijn (LibRaw)",
+        "black": [
+          1020.0,
+          1020.0,
+          1020.0,
+          1020.0
+        ],
+        "white": [
+          16383.0,
+          16383.0,
+          16383.0,
+          16383.0
+        ],
+        "iso": 125.0,
+        "fallback": "",
+        "clipped_sample_fraction": null,
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 30.132209081683335,
+          "SSIM": 0.9493750929832458,
+          "DE00_median": 3.058607578277588,
+          "DE00_p95": 6.512421131134033
+        }
+      },
+      "native": {
+        "seconds": 12.184,
+        "dng_and_tiff_s": 16.484,
+        "shape": [
+          5178,
+          7752,
+          3
+        ],
+        "tiff_pixel_exact": true,
+        "dng_roundtrip_max_u16_delta": 6
+      }
+    },
+    {
+      "file": "70D-full.CR2",
+      "input_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "legacy": {
+        "preview_s": 1.219,
+        "dimensions": [
+          5496,
+          3670
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 30.507892244025584,
+          "SSIM": 0.9662607312202454,
+          "DE00_median": 2.671198844909668,
+          "DE00_p95": 6.011735439300537
+        }
+      },
+      "fp32": {
+        "preview_s": 0.797,
+        "dimensions": [
+          5496,
+          3670
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "FP32 edge-directed Bayer",
+        "black": [
+          2048.0,
+          2048.0,
+          2048.0,
+          2048.0
+        ],
+        "white": [
+          12277.0,
+          12277.0,
+          12277.0,
+          12277.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": 3.3712900935632157e-06,
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 30.050629828607995,
+          "SSIM": 0.9584649205207825,
+          "DE00_median": 2.7221086025238037,
+          "DE00_p95": 6.8821539878845215
+        }
+      },
+      "ahd": {
+        "preview_s": 1.521,
+        "dimensions": [
+          5496,
+          3670
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "AHD (LibRaw)",
+        "black": [
+          2048.0,
+          2048.0,
+          2048.0,
+          2048.0
+        ],
+        "white": [
+          12277.0,
+          12277.0,
+          12277.0,
+          12277.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": null,
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 30.6236913039716,
+          "SSIM": 0.9663548469543457,
+          "DE00_median": 2.6329517364501953,
+          "DE00_p95": 5.863216876983643
+        }
+      },
+      "native": {
+        "seconds": 6.452,
+        "dng_and_tiff_s": 8.026,
+        "shape": [
+          3670,
+          5496,
+          3
+        ],
+        "tiff_pixel_exact": true,
+        "dng_roundtrip_max_u16_delta": 6
+      }
+    },
+    {
+      "file": "70D-mRAW.CR2",
+      "input_sha256": "cc72b582b2907cccbeead1ea6f5a59233a9f387b4eb9cca5bd37afbfbe0c9124",
+      "legacy": {
+        "preview_s": 1.788,
+        "dimensions": [
+          4104,
+          2736
+        ],
+        "range16": [
+          0,
+          65535
+        ]
+      },
+      "fp32": {
+        "preview_s": 1.792,
+        "dimensions": [
+          4104,
+          2736
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Layered/linear RGB",
+        "method": "Legacy",
+        "black": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "white": [
+          12277.0,
+          12277.0,
+          12277.0,
+          12277.0
+        ],
+        "iso": 100.0,
+        "fallback": "Layered/linear RGB 目前使用 Legacy 解碼與顯影",
+        "clipped_sample_fraction": null
+      },
+      "ahd": {
+        "preview_s": 1.778,
+        "dimensions": [
+          4104,
+          2736
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Layered/linear RGB",
+        "method": "Legacy",
+        "black": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "white": [
+          12277.0,
+          12277.0,
+          12277.0,
+          12277.0
+        ],
+        "iso": 100.0,
+        "fallback": "Layered/linear RGB 目前使用 Legacy 解碼與顯影",
+        "clipped_sample_fraction": null
+      }
+    },
+    {
+      "file": "70D-sRAW.CR2",
+      "input_sha256": "dd166060ef873a2356f9a41a991b875d09229692cf219073e65dc906e42e042f",
+      "legacy": {
+        "preview_s": 0.84,
+        "dimensions": [
+          2736,
+          1824
+        ],
+        "range16": [
+          0,
+          65535
+        ]
+      },
+      "fp32": {
+        "preview_s": 0.948,
+        "dimensions": [
+          2736,
+          1824
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Layered/linear RGB",
+        "method": "Legacy",
+        "black": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "white": [
+          12277.0,
+          12277.0,
+          12277.0,
+          12277.0
+        ],
+        "iso": 100.0,
+        "fallback": "Layered/linear RGB 目前使用 Legacy 解碼與顯影",
+        "clipped_sample_fraction": null
+      },
+      "ahd": {
+        "preview_s": 0.947,
+        "dimensions": [
+          2736,
+          1824
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Layered/linear RGB",
+        "method": "Legacy",
+        "black": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "white": [
+          12277.0,
+          12277.0,
+          12277.0,
+          12277.0
+        ],
+        "iso": 100.0,
+        "fallback": "Layered/linear RGB 目前使用 Legacy 解碼與顯影",
+        "clipped_sample_fraction": null
+      }
+    },
+    {
+      "file": "a7RV-compressed-large.ARW",
+      "input_sha256": "92d962578abe59f686ae57016e87d5f81e03f17404bd1959aa9628bd5a52ca91",
+      "legacy": {
+        "preview_s": 2.735,
+        "dimensions": [
+          9564,
+          6376
+        ],
+        "range16": [
+          0,
+          63618
+        ],
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 27.404718818555196,
+          "SSIM": 0.9191661477088928,
+          "DE00_median": 3.126640796661377,
+          "DE00_p95": 6.467601299285889
+        }
+      },
+      "fp32": {
+        "preview_s": 1.071,
+        "dimensions": [
+          9564,
+          6376
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "FP32 edge-directed Bayer",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": 1.690716493836412e-05,
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 26.45291345140906,
+          "SSIM": 0.8767125606536865,
+          "DE00_median": 3.5032410621643066,
+          "DE00_p95": 7.178639888763428
+        }
+      },
+      "ahd": {
+        "preview_s": 3.172,
+        "dimensions": [
+          9564,
+          6376
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "AHD (LibRaw)",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": null,
+        "RawTherapee_appearance_distance": {
+          "PSNR_dB": 27.281930891383436,
+          "SSIM": 0.9210066795349121,
+          "DE00_median": 3.133052349090576,
+          "DE00_p95": 6.314128875732422
+        }
+      },
+      "native": {
+        "seconds": 18.485,
+        "dng_and_tiff_s": 23.607,
+        "shape": [
+          6376,
+          9564,
+          3
+        ],
+        "tiff_pixel_exact": true,
+        "dng_roundtrip_max_u16_delta": 6
+      }
+    },
+    {
+      "file": "a7RV-lossless-large.ARW",
+      "input_sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "legacy": {
+        "preview_s": 3.891,
+        "dimensions": [
+          9566,
+          6374
+        ],
+        "range16": [
+          0,
+          64538
+        ]
+      },
+      "fp32": {
+        "preview_s": 1.848,
+        "dimensions": [
+          9566,
+          6374
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "FP32 edge-directed Bayer",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": 1.913940446832768e-05
+      },
+      "ahd": {
+        "preview_s": 4.683,
+        "dimensions": [
+          9566,
+          6374
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "AHD (LibRaw)",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": null
+      }
+    },
+    {
+      "file": "a7RV-lossless-medium.ARW",
+      "input_sha256": "234edf6b021d6d8c522256e004fffd2612859622eeca8dca9110393426983406",
+      "legacy": {
+        "preview_s": 1.514,
+        "dimensions": [
+          6272,
+          4180
+        ],
+        "range16": [
+          0,
+          65535
+        ]
+      },
+      "fp32": {
+        "preview_s": 0.94,
+        "dimensions": [
+          6272,
+          4180
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "FP32 edge-directed Bayer",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": 1.994891856264037e-05
+      },
+      "ahd": {
+        "preview_s": 1.8,
+        "dimensions": [
+          6272,
+          4180
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "AHD (LibRaw)",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": null
+      }
+    },
+    {
+      "file": "a7RV-lossless-small.ARW",
+      "input_sha256": "5efa026e947825e0d246c9f56b4cac662bf203fdfce0e5e1f0f0f79c5b002ff0",
+      "legacy": {
+        "preview_s": 2.474,
+        "dimensions": [
+          4776,
+          3180
+        ],
+        "range16": [
+          0,
+          65535
+        ]
+      },
+      "fp32": {
+        "preview_s": 2.359,
+        "dimensions": [
+          4776,
+          3180
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Layered/linear RGB",
+        "method": "Legacy",
+        "black": [
+          1024.0,
+          1024.0,
+          1024.0,
+          1024.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "Layered/linear RGB 目前使用 Legacy 解碼與顯影",
+        "clipped_sample_fraction": null
+      },
+      "ahd": {
+        "preview_s": 2.415,
+        "dimensions": [
+          4776,
+          3180
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Layered/linear RGB",
+        "method": "Legacy",
+        "black": [
+          1024.0,
+          1024.0,
+          1024.0,
+          1024.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "Layered/linear RGB 目前使用 Legacy 解碼與顯影",
+        "clipped_sample_fraction": null
+      }
+    },
+    {
+      "file": "a7RV-uncompressed-large.ARW",
+      "input_sha256": "8918ba274f0919be4f9902f9eebcab4663445ebe441d22fb48f3f328198ac2ee",
+      "legacy": {
+        "preview_s": 2.47,
+        "dimensions": [
+          9564,
+          6376
+        ],
+        "range16": [
+          0,
+          64390
+        ]
+      },
+      "fp32": {
+        "preview_s": 0.898,
+        "dimensions": [
+          9564,
+          6376
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "FP32 edge-directed Bayer",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": 1.2003923118217783e-05
+      },
+      "ahd": {
+        "preview_s": 2.926,
+        "dimensions": [
+          9564,
+          6376
+        ],
+        "range16": [
+          0,
+          65535
+        ],
+        "sensor": "Bayer",
+        "method": "AHD (LibRaw)",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "iso": 100.0,
+        "fallback": "",
+        "clipped_sample_fraction": null
+      }
+    }
+  ],
+  "restoration": {
+    "ffdnet": {
+      "CPU_seconds": 1.214,
+      "before": {
+        "PSNR_dB": 27.98186427274894,
+        "SSIM": 0.6565186381340027
+      },
+      "after": {
+        "PSNR_dB": 36.5790431718015,
+        "SSIM": 0.8990111351013184
+      }
+    },
+    "lama": {
+      "CPU_seconds": 6.293,
+      "progress": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "masked_rmse_before": 0.46002134680747986,
+      "masked_rmse_after": 0.020078366622328758
+    },
+    "highlights": {
+      "partial_count": 6595,
+      "estimate_count": 4609,
+      "partial_rmse_before": 0.16440443694591522,
+      "partial_rmse_after": 0.14988337457180023
+    },
+    "DSCF0013.jpg": {
+      "faces": 1,
+      "detect_CPU_s": 0.446,
+      "repair_CPU_s": 16.328,
+      "selected_pixels": 29045,
+      "dense_pixels": 19773,
+      "changed_pixels": 28861,
+      "outside_mask_changed": 0
+    },
+    "DSCF0010(1).jpg": {
+      "faces": 1,
+      "detect_CPU_s": 0.372,
+      "repair_CPU_s": 3.424,
+      "selected_pixels": 2351,
+      "dense_pixels": 0,
+      "changed_pixels": 2351,
+      "outside_mask_changed": 0
+    }
+  },
+  "depth": {
+    "fp32-c3b67641": {
+      "provider": "CPU",
+      "cold_s": 0.402,
+      "warm_s": 0.349,
+      "shape": [
+        518,
+        350
+      ]
+    },
+    "q4-c3b67641": {
+      "provider": "CPU",
+      "cold_s": 0.493,
+      "warm_s": 0.384,
+      "shape": [
+        518,
+        350
+      ]
+    },
+    "rollback": "fp32-c3b67641",
+    "FP32_Q4_relative_depth_MAE": 0.035459067201513705
+  },
+  "peak_RSS_platform_units": 4121288
+}

@@ -1,0 +1,129 @@
+第三方專案與閱讀資料
+
+實際使用
+• Qt for Python／PySide6 Essentials 6.10.2 · 原生桌面介面
+  https://doc.qt.io/qtforpython-6/
+  https://pypi.org/project/PySide6-Essentials/6.10.2/
+  Qt 與 PySide6 原始碼、LGPL 選項與授權文字
+  https://code.qt.io/cgit/pyside/pyside-setup.git/
+  https://www.qt.io/qt-licensing/
+  可替換 runtime/python 內動態載入的 PySide6 與 Qt 檔案。
+
+• DNGLab 0.8.0 · 相機 RAW 轉 DNG，獨立命令列程式（LGPL）
+  https://github.com/dnglab/dnglab/releases/tag/v0.8.0
+  對應原始碼 https://github.com/dnglab/dnglab/tree/v0.8.0
+  可替換 tone_relay/assets 的 DNGLab，或以 TONERELAY_DNGLAB 指向相容版本。
+
+• rawpy／LibRaw · RAW 解碼
+  https://github.com/letmaik/rawpy
+  https://github.com/LibRaw/LibRaw
+
+• OpenCV 4.13 · 影像運算、筆刷修復
+  https://opencv.org/
+• wgpu-py 0.33.0／wgpu-native · Metal、Direct3D 12 與 Vulkan 色彩運算
+  https://github.com/pygfx/wgpu-py/tree/v0.33.0
+  https://github.com/gfx-rs/wgpu-native
+  相關套件包括 rendercanvas、CFFI、pycparser 與 macOS 上的 Rubicon-ObjC。
+  授權文件保留在隨附套件的 dist-info 與 wgpu 資源。
+• YuNet 2023mar · 人臉偵測（MIT）
+  https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+• PPHumanSeg 2023mar · 人物分割（Apache 2.0）
+  https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg
+• MediaPipe Selfie Multiclass Segmenter · 人像的皮膚、頭髮與衣物分割（Apache 2.0）
+  https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
+  ONNX 轉換與授權 https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX
+  模型權重由 Google LLC 開發。授權文字保留在 tone_relay/assets。
+• OpenCV Zoo MediaPipe Person Detection 與 Pose Estimation（Apache 2.0）
+  2023mar 模型用於人體關節與主要人物遮罩，離線由 OpenCV DNN 執行。
+  https://github.com/opencv/opencv_zoo/tree/main/models/person_detection_mediapipe
+  https://github.com/opencv/opencv_zoo/tree/main/models/pose_estimation_mediapipe
+  授權文字保留在 tone_relay/assets。
+• Google LLC · MediaPipe Face Mesh V2（Apache 2.0）
+  官方 Face Landmarker float16/1 內的臉部關鍵點模型經 tf2onnx 轉換為 ONNX。
+  ToneRelay 在本機使用其中的眼瞼與外唇輪廓。授權檔為 assets/LICENSE-MediaPipe-FaceMesh.txt。
+  https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+  https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf
+
+• Python 3.12.16 · 內附 Python 由 Astral Python Build Standalone 分發
+  https://github.com/astral-sh/python-build-standalone/releases/tag/20261208
+  https://www.python.org/downloads/source/
+
+• NumPy、Pillow、tifffile、imagecodecs、pypng、pillow-heif
+  版本見 requirements.txt。授權文件保留在隨附套件的 dist-info。
+
+• 示範來源照為 NASA 太空人 Eileen Collins 的公共領域照片。
+  https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut
+  示範參考圖由同一照片重新調色。安裝包沒有附帶測試用相機 RAW。
+
+設計與相容格式參考
+• RawTherapee 5.13 Auto-Matched Tone Curve · 參考同一 RAW 的內嵌預覽建立
+  基準亮度曲線，並以原生 RawTherapee 對照測試。
+  https://rawpedia.pixls.us/preferences/
+  https://www.rawtherapee.com/downloads/5.13/
+• darktable Color Mapping
+  https://docs.darktable.org/usermanual/development/en/module-reference/processing-modules/color-mapping/
+• Pitié、Kokaram 和 Dahyot，Automated colour grading using colour distribution transfer
+  https://doi.org/10.1016/j.cviu.2006.11.011
+• Björn Ottosson，Oklab 色彩空間
+  https://bottosson.github.io/posts/oklab/
+• Adobe DNG Specification and SDK、Lightroom Profiles
+  https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/digital-negative.html
+  https://helpx.adobe.com/lightroom/desktop/edit-photos/edit-photos.html
+• RAWmakase 對 Lightroom 描述檔 RGB 表格和 XMP 欄位的相容性觀察
+  https://github.com/pch/rawmakase/blob/main/docs/lightroom-profiles.md
+
+• ICC Bradford 色適應
+  https://media.color.org/icc1_amendment_cicptype.pdf
+• PixCake 官方「皮膚美化」和碎髮功能說明，用於了解局部修飾工作流程。
+  https://www.pixcakeai.com/guide/125945
+
+• LaMa（advimman/lama，Apache-2.0）。去雜毛的局部背景填補使用
+  Carve 提供的 LaMa-ONNX 模型，來源版本為 c3c0c9e468934d62e79c329e35d82dd09ff8c444。
+  套件將大型權重存成 FP16，載入後轉回 FP32 運算。
+  隨附模型 SHA-256 96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607。
+  授權附於 assets/LICENSE-LaMa.txt。模型由 ONNX Runtime 在本機執行。
+  https://github.com/advimman/lama
+  https://huggingface.co/Carve/LaMa-ONNX
+  https://github.com/microsoft/onnxruntime
+  IOPaint 的 LaMa 遮罩填補流程為介接參考。https://github.com/Sanster/IOPaint
+
+• U²-Net-P（Xuebin Qin 等人，Apache-2.0）。以主體顯著性產生主體與背景遮罩。
+  使用 rembg 的 ONNX 匯出，SHA-256 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8。
+  授權附於 assets/LICENSE-U2Net.txt。
+  https://github.com/xuebinqin/U-2-Net
+  https://github.com/danielgatis/rembg
+• Sky-Segmentation-and-Post-processing（xiongzhu666，MIT）。用於天空遮罩。
+  使用 JianyuanWang/skyseg 的 ONNX，來源版本 3ba8c6df1d9ba9ff26f637c7ba9568ac11a9aa7f。
+  套件保留融合輸出，將大型權重存成 FP16，載入後以 FP32 運算。
+  隨附模型 SHA-256 a682db3cf218f6c46e3010f09a3aa3c1d2b2d68c28a2a5825592a2b4997b69d5。
+  授權附於 assets/LICENSE-SkySeg.txt。
+  https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing
+  https://huggingface.co/JianyuanWang/skyseg
+
+底片模擬資料
+• Jan Lohse · Spectral Film LUT（MIT）。在色表生成階段使用資料表與光譜轉換，
+  產生 sRGB 底片／相紙 LUT 與各色放大機濾光的取樣響應。
+  使用 6b3d4e1f5c86707ee5b2bfaeec0f95a0506bd21b 版本。
+  色表附 assets/film/Spectral_Film_LUT-LICENSE.txt。
+  https://github.com/JanLohse/spectral_film_lut
+• peva3 · Emulsion Presets（MIT）。收錄公開的 CineStill 800T 風格及其他底片 XMP，
+  ToneRelay 轉譯支援的曝光、曲線、HSL、色輪、顆粒與暗角欄位。
+  使用 4312c978a3331ed69f87fd47c98a9c2a3caa2d26 版本。
+  預設附 assets/film/Emulsion-LICENSE.txt。
+  https://github.com/peva3/EmulsionPresets
+• SpektraLab · 底片、相紙、放大機濾光、顆粒與光暈的暗房流程參考。
+  ToneRelay 使用獨立的 sRGB 預取樣色表實作。
+  https://github.com/JamesQiu2005/SpektraLab
+
+AI 降噪
+• FFDNet · Kai Zhang、Wangmeng Zuo、Lei Zhang。彩色權重取自 DeepInverse，
+  MIT 授權，使用 bdea5b3a7f232f80a9292fda4009693edf30e27a 版本。
+  ToneRelay 將該卷積模型轉成靜態圖形 assets/ffdnet_color.onnx，
+  SHA-256 898bef7197a2ad1b0941215ecefb500357b707ff57ea7ccf386b699569eb54b0。
+  授權附於 assets/LICENSE-FFDNet.txt。
+  https://github.com/deepinv/deepinv
+  https://huggingface.co/deepinv/FFDNet
+  https://github.com/cszn/FFDNet
+• ONNX Runtime 的 Core ML 與 DirectML 推論後端。
+  https://onnxruntime.ai/docs/execution-providers/CoreML-ExecutionProvider.html
+  https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html

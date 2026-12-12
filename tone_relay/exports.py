@@ -1,0 +1,416 @@
+"""Publish original-data DNG copies and full-resolution rendered files."""
+from dataclasses import dataclass, replace
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
+
+import cv2
+import numpy as np
+from PIL import Image
+from rawpy import LibRawError
+import tifffile
+
+from .adobe import adobe_look, editable_packet, rendered_packet
+from .color import as_float, srgb_to_linear, to_u16
+from .edit_state import EditSettings
+from .raw_engine import LEGACY
+from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo
+from .lr_profile import creative_profile, make_look, photo_xmp
+from .retouch import Retouch, render_retouch
+
+ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
+RAW_COMPRESSION = (1, 7, 8, 32946, 52546)
+CFA = 32803
+LINEAR_RAW = 34892
+
+@dataclass(frozen=True)
+class Formats:
+    raw_dng: bool = False
+    linear_dng: bool = False
+    tiff: bool = False
+    cube: bool = False
+    embed_original: bool = False
+    editable_dng: bool = False
+    png: bool = False
+    jpeg: bool = False
+    webp: bool = False
+    psd: bool = False
+
+    @property
+    def rendered(self):
+        return self.linear_dng or self.tiff or self.png or self.jpeg or self.webp or self.psd
+
+    @property
+    def any_output(self):
+        return self.raw_dng or self.editable_dng or self.rendered or self.cube
+
+
+OUTPUT_SUFFIXES = ('_RAW.dng', '_Profile.xmp', '_Editable.dng', '_Rendered.dng',
+                   '_Rendered.tif', '_Rendered.png', '_Rendered.jpg', '_Rendered.webp', '_Rendered.psd', '.cube')
+
+def _fetch_tiff_root(file):
+    head = file.read(8)
+    if len(head) != 8 or head[:2] not in (b'II', b'MM'):
+        raise ValueError('輸出檔不是可用的 DNG。')
+    endian = '<' if head[:2] == b'II' else '>'
+    magic, offset = struct.unpack(endian + 'HI', head[2:])
+    if magic != 42 or offset < 8:
+        raise ValueError('目前只支援一般 TIFF 結構的 DNG。')
+    file.seek(offset)
+    count_bytes = file.read(2)
+    if len(count_bytes) != 2:
+        raise ValueError('DNG 的影像目錄不完整。')
+    count, = struct.unpack(endian + 'H', count_bytes)
+    payload = file.read(count * 12 + 4)
+    if len(payload) != count * 12 + 4:
+        raise ValueError('DNG 的影像目錄不完整。')
+    return endian, [payload[i:i+12] for i in range(0, count * 12, 12)], payload[-4:]
+
+def embed_xmp_in_dng(file_path, build_packet):
+    """Append a replacement IFD0. Existing TIFF value, tile and strip offsets stay valid."""
+    with Path(file_path).open('r+b') as f:
+        endian, entries, next_ifd = _fetch_tiff_root(f)
+        tags = [(struct.unpack_from(endian + 'H', entry)[0], entry) for entry in entries]
+        if not any(tag == 50706 for tag, _ in tags):
+            raise ValueError('輸出檔缺少 DNG 版本標籤。')
+        old = None
+        for tag, entry in tags:
+            if tag == 700:
+                _, typ, length, offset = struct.unpack(endian + 'HHII', entry)
+                if typ not in (1, 7) or length > 16 * 1024 * 1024:
+                    raise ValueError('來源 DNG 的 XMP 不是支援的格式。')
+                if length:
+                    f.seek(offset)
+                    old = f.read(length) if length > 4 else entry[8:8 + length]
+                    if len(old) != length:
+                        raise ValueError('來源 DNG 的 XMP 資料不完整。')
+        packet = build_packet(old)
+        if len(packet) < 5:
+            raise ValueError('新的 XMP 資料不完整。')
+        f.seek(0, os.SEEK_END)
+        packet_offset = (f.tell() + 3) & ~3
+        root_offset = (packet_offset + len(packet) + 3) & ~3
+        if root_offset + len(entries) * 12 + 18 >= 2**32:
+            raise ValueError('DNG 太大，無法附加描述檔。')
+        f.seek(packet_offset)
+        f.write(packet)
+        f.seek(root_offset)
+        new_entries = {tag:entry for tag, entry in tags if tag != 700}
+        new_entries[700] = struct.pack(endian + 'HHII', 700, 1, len(packet), packet_offset)
+        f.write(struct.pack(endian + 'H',len(new_entries)))
+        f.write(b''.join(new_entries[k] for k in sorted(new_entries)) + next_ifd)
+        f.flush()
+        f.seek(4)
+        f.write(struct.pack(endian + 'I', root_offset))
+        f.flush()
+
+def raw_page(path):
+    with tifffile.TiffFile(path) as tif:
+        if 50706 not in tif.pages[0].tags:
+            raise ValueError('檔案缺少 DNG 標籤。')
+        candidates = list(tif.pages)
+        while candidates:
+            page = candidates.pop(0)
+            if page.photometric in (CFA, LINEAR_RAW) and not (page.subfiletype & 1):
+                return int(page.photometric), int(page.compression), (page.imagewidth, page.imagelength)
+            if page.pages is not None:
+                candidates.extend(page.pages)
+    raise ValueError('DNG 找不到主要 RAW 影像。')
+
+def find_adobe():
+    choices = [os.environ.get('ADOBE_DNG_CONVERTER')]
+    if sys.platform == 'darwin':
+        for folder in (Path('/Applications'), Path.home() / 'Applications'):
+            choices.append(folder / 'Adobe DNG Converter.app/Contents/MacOS/Adobe DNG Converter')
+    if os.name == 'nt':
+        for value in ('ProgramFiles', 'ProgramW6432', 'ProgramFiles(x86)'):
+            root = os.environ.get(value)
+            if root:
+                folder = Path(root)
+                choices.extend(folder / suffix for suffix in [
+                    'Adobe/Adobe DNG Converter/Adobe DNG Converter.exe',
+                    'Adobe/Adobe DNG Converter.exe', 'Adobe DNG Converter.exe'])
+    return next((str(c) for c in choices if c and Path(c).is_file()), None)
+
+def find_dnglab():
+    own_asset = Path(__file__).with_name('assets')
+    exe = 'dnglab.exe' if os.name == 'nt' else 'dnglab'
+    given = os.environ.get('TONERELAY_DNGLAB')
+    for path in (given, own_asset / exe, shutil.which(exe)):
+        if path and Path(path).is_file():
+            return str(path)
+    return None
+
+def _run_converter(command, dest):
+    kwargs = {'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}
+    process = subprocess.run(command, capture_output=True, timeout=420, **kwargs)
+    if process.returncode or not dest.is_file() or not dest.stat().st_size:
+        detail = process.stderr.decode('utf-8', errors='replace').strip()
+        raise ValueError((detail or 'RAW 轉換器未產生影像。')[-1100:])
+    return raw_page(dest)
+
+def _verify_sensor(source, dest):
+    try:
+        with open_raw(source) as first, open_raw(dest) as second:
+            if not np.array_equal(first.raw_image, second.raw_image):
+                raise ValueError('轉換前後的感光元件取樣值未完全相符。')
+    except (LibRawError, ValueError, OSError) as exc:
+        raise ValueError(f'無法驗證 RAW 取樣值。{exc}') from exc
+
+def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
+    if source.suffix.lower() == '.dng':
+        if raw_page(source)[0] != CFA:
+            raise ValueError('來源已是線性 DNG。請選原尺寸線性 DNG 或 TIFF。')
+        shutil.copyfile(source, dest)
+        return
+    errors = []
+    converter = find_dnglab()
+    adobe = adobe_path or find_adobe()
+    if not (converter or adobe):
+        raise ValueError('未找到 DNGLab 或 Adobe DNG Converter。可在輸出視窗指定 Adobe DNG Converter。')
+    if converter:
+        try:
+            commands = [converter, 'convert', '-c', 'lossless', '--embed-raw',
+                        str(bool(embed_original)).lower(), str(source), str(dest)]
+            photometric, compression, _ = _run_converter(commands, dest)
+            if photometric != CFA or compression not in RAW_COMPRESSION:
+                raise ValueError('此檔未轉成感光元件拼色 DNG。')
+            _verify_sensor(source, dest)
+            return
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            errors.append(f'DNGLab · {exc}')
+            dest.unlink(missing_ok=True)
+    if adobe:
+        try:
+            path = Path(adobe)
+            if path.suffix == '.app':
+                path = path / 'Contents/MacOS/Adobe DNG Converter'
+            cli = [str(path), '-c', '-p1', '-d', str(dest.parent), '-o', dest.name]
+            if embed_original:
+                cli.append('-e')
+            photo, compression, _ = _run_converter([*cli, str(source)], dest)
+            if photo != CFA or compression not in RAW_COMPRESSION:
+                raise ValueError('此檔未轉成感光元件拼色 DNG。')
+            _verify_sensor(source, dest)
+            return
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            errors.append(f'Adobe · {exc}')
+    raise ValueError('RAW 轉檔失敗。\n' + '\n'.join(errors))
+
+def write_cube(path, cube):
+    values = cube.transpose(2, 1, 0, 3).reshape(-1, 3)
+    with Path(path).open('w', encoding='ascii', newline='\n') as file:
+        file.write(f'TITLE "ToneRelay"\nLUT_3D_SIZE {len(cube)}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n')
+        np.savetxt(file, values, fmt='%.8f')
+
+def write_rendered_tiff(path, image, packet=None):
+    tags = () if packet is None else ((700, 'B', len(packet), packet, True),)
+    tifffile.imwrite(path, image, photometric='rgb', metadata=None, compression='deflate', predictor=2,
+                     iccprofile=SRGB_PROFILE.tobytes(), software='ToneRelay',
+                     rowsperstrip=64, extratags=tags)
+
+def _png_chunk(kind, payload):
+    return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind + payload))
+
+def write_png16(path, image, packet):
+    ok, encoded = cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_PNG_COMPRESSION, 4])
+    if not ok:
+        raise ValueError('無法編碼 16-bit PNG。')
+    block = memoryview(encoded).cast('B')
+    with Path(path).open('wb') as file:
+        # IHDR is followed by the color profile and international XMP text chunks.
+        file.write(block[:33])
+        file.write(_png_chunk(b'iCCP', b'sRGB ICC\0\0' + zlib.compress(SRGB_PROFILE.tobytes())))
+        file.write(_png_chunk(b'iTXt', b'XML:com.adobe.xmp\0\0\0\0\0' + packet))
+        file.write(block[33:])
+
+def _resource_block(number, payload):
+    return (b'8BIM' + struct.pack('>H2xI', number, len(payload))
+            + payload + bytes(len(payload) % 2))
+
+def write_psd16(path, image, packet):
+    h, w = image.shape[:2]
+    if max(h, w) > 30000 or image.nbytes >= 2**31 - 1024*1024:
+        raise ValueError('影像超出 PSD 尺寸限制，可改用 TIFF。')
+    resources = (_resource_block(1039, SRGB_PROFILE.tobytes()) + _resource_block(1060, packet))
+    with Path(path).open('wb') as file:
+        file.write(struct.pack('>4sH6xHIIHH', b'8BPS', 1, 3, h, w, 16, 3))
+        file.write(struct.pack('>II', 0, len(resources)))
+        file.write(resources)
+        file.write(struct.pack('>IH', 0, 0))
+        for channel in range(3):
+            for y in range(0, h, 160):
+                file.write(np.ascontiguousarray(image[y:y+160, :, channel], dtype='>u2').tobytes())
+
+def _rational(data):
+    return tuple(part for value in data for part in (round(value * 1000000), 1000000))
+
+def write_linear_dng(path, image, packet=None):
+    # XYZ D65 to linear sRGB, with a Bradford-adapted sRGB to XYZ D50 forward matrix.
+    color_matrix = [3.2404542, -1.5371385, -0.4985314,
+                    -0.9692660, 1.8760108, 0.0415560,
+                     0.0556434, -0.2040259, 1.0572252]
+    forward_matrix = [0.4360747, 0.3850649, 0.1430804,
+                      0.2225045, 0.7168786, 0.0606169,
+                      0.0139322, 0.0971045, 0.7141733]
+    root_tags = [
+        (271, 's', 0, 'ToneRelay', True), (272, 's', 0, 'Linear sRGB', True),
+        (50706, 'B', 4, bytes((1, 4, 0, 0)), True),
+        (50707, 'B', 4, bytes((1, 1, 0, 0)), True),
+        (50708, 's', 0, 'ToneRelay Linear sRGB', True),
+        (50721, '2i', 9, _rational(color_matrix), True),
+        (50728, '2I', 3, (1, 1, 1, 1, 1, 1), True),
+        (50730, '2i', 1, (0, 1), True),
+        (50778, 'H', 1, 21, True),
+        (50936, 's', 0, 'ToneRelay Linear sRGB', True),
+        (50940, 'f', 4, (0., 0., 1., 1.), True),
+        (50964, '2i', 9, _rational(forward_matrix), True),
+    ]
+    if packet is not None:
+        root_tags.append((700, 'B', len(packet), packet, True))
+    h, w = image.shape[:2]
+    main_tags = [
+        (50713, 'H', 2, (1, 1), True),
+        (50714, 'H', 3, (0, 0, 0), True),
+        (50717, 'I', 3, (65535, 65535, 65535), True),
+        (50718, '2I', 2, (1, 1, 1, 1), True),
+        (50719, 'I', 2, (0, 0), True),
+        (50720, 'I', 2, (w, h), True),
+        (50829, 'I', 4, (0, 0, h, w), True),
+    ]
+    thumbnail = (resize_photo(image, 256) >> 8).astype(np.uint8)
+    linear = np.empty_like(image)
+    for y in range(0, h, 128):
+        linear[y:y + 128] = to_u16(srgb_to_linear(as_float(image[y:y + 128])))
+    with tifffile.TiffWriter(path, byteorder='<') as tif:
+        tif.write(thumbnail, photometric='rgb', subfiletype=1, subifds=1, metadata=None,
+                  software='ToneRelay', extratags=root_tags)
+        tif.write(linear, photometric=LINEAR_RAW, metadata=None, rowsperstrip=64, extratags=main_tags)
+
+def _publish(outputs, destination):
+    reserved = []
+    try:
+        for output in outputs:
+            target = destination / output.name
+            with target.open('xb'):
+                pass
+            reserved.append(target)
+        for output, target in zip(outputs, reserved):
+            os.replace(output, target)
+    except Exception:
+        for target in reserved:
+            target.unlink(missing_ok=True)
+        raise
+    return reserved
+
+def safe_stem(stem):
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', stem.strip()).strip('. ')[:96]
+    if not stem:
+        raise ValueError('請輸入匯出檔名。')
+    if re.fullmatch(r'(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?', stem, re.IGNORECASE):
+        stem = '_' + stem
+    return stem
+
+def export_photo(source, destination, stem, formats, cube, optics=Optics(), retouch=Retouch(),
+                 strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
+                 state=None, render_workers=1):
+    source, destination = Path(source).resolve(), Path(destination).resolve()
+    if not destination.is_dir():
+        raise ValueError('請指定已存在的輸出資料夾。')
+    stem = safe_stem(stem)
+    outputs = []
+    with tempfile.TemporaryDirectory(prefix='.tonerelay-', dir=destination) as directory:
+        stage = Path(directory)
+        if formats.raw_dng:
+            if source.suffix.lower() not in RAW_EXTS:
+                raise ValueError('保留 RAW 的 DNG 需要 RAF、ARW 或其他相機 RAW 來源。')
+            progress('正在無損轉存 RAW…')
+            dng = stage / (stem + '_RAW.dng')
+            _camera_raw_copy(source, dng, formats.embed_original, adobe_path)
+            look = adobe_look(state, stem) if state is not None else make_look(cube, stem)
+            embed_xmp_in_dng(dng, lambda old: editable_packet(state, look, old)
+                             if state is not None else photo_xmp(look, old))
+            raw_page(dng)
+            profile = stage / (stem + '_Profile.xmp')
+            profile.write_bytes(creative_profile(look))
+            outputs.extend([dng, profile])
+        settings = state or EditSettings()
+
+        def decode_progress(stage, done, total):
+            progress(f'{stage} {done} / {total}' if total else stage)
+
+        if formats.editable_dng:
+            progress('正在解碼原尺寸影像…')
+            base = load_photo(source, raw_options=settings.raw, progress=decode_progress).image
+            progress('正在寫入可續編 DNG 與內嵌設定…')
+            dng = stage / (stem + '_Editable.dng')
+            if state is None:
+                state = EditSettings(optics=optics, portrait=retouch, strokes=tuple(strokes))
+                look = make_look(cube, stem)
+            else:
+                look = adobe_look(state, stem)
+            write_linear_dng(dng, base, editable_packet(replace(state, raw=LEGACY), look, linear=True))
+            raw_page(dng)
+            outputs.append(dng)
+        if formats.rendered:
+            if formats.editable_dng and settings.negative.mode == 'off':
+                image = base
+            else:
+                if formats.editable_dng:
+                    del base
+                progress('正在解碼原尺寸影像…')
+                image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
+                                   progress=decode_progress).image
+            progress('正在套用局部修飾和顏色…')
+            image = render_retouch(image, retouch, strokes, analysis)
+            effective = state.film.apply_optics(optics) if state is not None else optics
+            image = render_color(image, cube, effective, workers=render_workers)
+            packet = rendered_packet()
+            if formats.linear_dng:
+                progress('正在寫入 16-bit 線性 DNG…')
+                dng = stage / (stem + '_Rendered.dng')
+                write_linear_dng(dng, image, rendered_packet(state))
+                raw_page(dng)
+                outputs.append(dng)
+            if formats.tiff:
+                progress('正在寫入 16-bit TIFF…')
+                tif = stage / (stem + '_Rendered.tif')
+                write_rendered_tiff(tif, image, packet)
+                outputs.append(tif)
+            if formats.png:
+                progress('正在寫入 16-bit PNG…')
+                target = stage / (stem + '_Rendered.png')
+                write_png16(target, image, packet)
+                outputs.append(target)
+            if formats.psd:
+                progress('正在寫入 16-bit 平面 PSD…')
+                target = stage / (stem + '_Rendered.psd')
+                write_psd16(target, image, packet)
+                outputs.append(target)
+            if formats.jpeg or formats.webp:
+                rgb = Image.fromarray(((image.astype(np.uint32) + 128) // 257).astype(np.uint8))
+                metadata = {'icc_profile': SRGB_PROFILE.tobytes(), 'xmp': packet}
+                if formats.jpeg:
+                    progress('正在寫入 JPEG…')
+                    target = stage / (stem + '_Rendered.jpg')
+                    rgb.save(target, quality=96, subsampling=0, **metadata)
+                    outputs.append(target)
+                if formats.webp:
+                    progress('正在寫入 WebP…')
+                    target = stage / (stem + '_Rendered.webp')
+                    rgb.save(target, lossless=True, method=4, **metadata)
+                    outputs.append(target)
+        if formats.cube:
+            target = stage / (stem + '.cube')
+            write_cube(target, cube)
+            outputs.append(target)
+        if not outputs:
+            raise ValueError('請至少勾選一種匯出格式。')
+        progress('正在整理輸出檔案…')
+        return _publish(outputs, destination)

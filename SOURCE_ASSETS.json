@@ -1,0 +1,1609 @@
+{
+  "archive": {
+    "name": "ToneRelay_2.0.0-beta.1_Source.zip",
+    "sha256": "989f87d9af20462e1e894653e37323c460213286afcb08f5f1002ac5e79b9c87",
+    "size": 242318276
+  },
+  "files": {
+    "tone_relay/assets/DNGLab-0.8.0-source.tar.gz": {
+      "sha256": "432b8ac8f553289e06c0d78b37ae6f9546e80b736ef879f2ee66b66345590c4d",
+      "size": 1080909,
+      "mode": 420
+    },
+    "tone_relay/assets/demo_reference.jpg": {
+      "sha256": "da8bc7de0818ef2d0b1c2195c8f8c78ca07f0a0fd7e0b23e458a4e4819a556fa",
+      "size": 168943,
+      "mode": 420
+    },
+    "tone_relay/assets/demo_source.jpg": {
+      "sha256": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+      "size": 174517,
+      "mode": 420
+    },
+    "tone_relay/assets/face.onnx": {
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "size": 232589,
+      "mode": 420
+    },
+    "tone_relay/assets/face_mesh_v2.onnx": {
+      "sha256": "4e50f5410357ac4b03c9cf18707668f7a42f4a41b2fdc08fa3212be368e69fd4",
+      "size": 4921000,
+      "mode": 420
+    },
+    "tone_relay/assets/ffdnet_color.onnx": {
+      "sha256": "898bef7197a2ad1b0941215ecefb500357b707ff57ea7ccf386b699569eb54b0",
+      "size": 3420825,
+      "mode": 420
+    },
+    "tone_relay/assets/film/Cinestill-800T.xmp": {
+      "sha256": "7f875e4de5e1cde08e1341fc7340a57888e8832b2798b24a1ba8ac01e8b80087",
+      "size": 2779,
+      "mode": 420
+    },
+    "tone_relay/assets/film/Kodak_2460_Aero_Reference_64_SRGB.cube": {
+      "sha256": "903b59a6fcc05daadb19f31f4580e3ed166fe921b1dd6b6af04f7e51cb5d4ca4",
+      "size": 8651067,
+      "mode": 420
+    },
+    "tone_relay/assets/film/agfa100-2383-lights.npz": {
+      "sha256": "73ff232ad5e382e2c339f61bc53d3cb30d30e29c0df8466cb162973988ac906e",
+      "size": 147761,
+      "mode": 420
+    },
+    "tone_relay/assets/film/agfa100-2383.npz": {
+      "sha256": "8264a165e634f94719d4b2b1b0058008aea43b674fdcc40434d363c05e98cddd",
+      "size": 213368,
+      "mode": 420
+    },
+    "tone_relay/assets/film/agfa100-lights.npz": {
+      "sha256": "c5c4b75c066dff9d039c2bc3a60afd13f39485a09420c797cf47b408e5da1222",
+      "size": 148370,
+      "mode": 420
+    },
+    "tone_relay/assets/film/agfa100-supra-lights.npz": {
+      "sha256": "7e970cd7bec8df5740f7b7f78641fbedddefac8cdde4677f0ebb79ff505a24c4",
+      "size": 149731,
+      "mode": 420
+    },
+    "tone_relay/assets/film/agfa100-supra.npz": {
+      "sha256": "09f7d77f5eb0e875aeef460b8e1973e8b7a40b5ce4f14738d974aed11ad40555",
+      "size": 213365,
+      "mode": 420
+    },
+    "tone_relay/assets/film/agfa100.npz": {
+      "sha256": "3acab6efc4c4dd0694d70738e66c96fee61c3c41bec48d4af6a0ea8c45b5675c",
+      "size": 213881,
+      "mode": 420
+    },
+    "tone_relay/assets/film/doublex.npz": {
+      "sha256": "f6abf078207dd906b3862266c63b69a315b6ad766c9334f1826c1c537f563e43",
+      "size": 92519,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ektachrome100d.npz": {
+      "sha256": "2b4dec3603ccecd1d96b4340de7be7f34f0456abe9a358c393d24ad09e7c75ea",
+      "size": 214772,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ektar100-2383-lights.npz": {
+      "sha256": "140d115cd3df26dacd8b716bd60d0d15d5f09f5fc2e9eee50da3c88fb691637b",
+      "size": 147881,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ektar100-2383.npz": {
+      "sha256": "4f67c90f4fcd0e70c3ff6a5b851c2bd014ead85d6aa530a5425a0f07a030db1e",
+      "size": 213304,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ektar100-endura-lights.npz": {
+      "sha256": "f30d3ef7af8b159af48e7aaa3b43a79a9c5c8511b84226f27c4ad81931eeedd1",
+      "size": 148492,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ektar100-endura.npz": {
+      "sha256": "da2e37445fa94161cb14a44f7418c3007f14c8210f71e958001923f10a31c76b",
+      "size": 213567,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ektar100-lights.npz": {
+      "sha256": "b6a6c64f8fa9f01095c3198696d340786f7a81ae7f5559089edc1c858eb8a0b5",
+      "size": 150418,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ektar100.npz": {
+      "sha256": "1f0c85124c71e033b97e7ac397ffdc49d4939b76c1c26f9ce8bc5844ab8a0aa4",
+      "size": 213458,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Albumen Print.xmp": {
+      "sha256": "c191b157fc499868992373225ef247dbe43216a2aea2fcc0ce93b224e5931de4",
+      "size": 2510,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Autochrome.xmp": {
+      "sha256": "9e284ba15c95f6b81d209abf145eab38dcd539cc3d8b313cb7ad151dbacd15e4",
+      "size": 3151,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/BW Infrared.xmp": {
+      "sha256": "d4f92e539ad3128e0217589f95b67c14b877dfd006432f93f30734b3eea258fb",
+      "size": 2727,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Bromoil.xmp": {
+      "sha256": "529c2e1eb6cd4a510e2d55fa99d3d39cc8d4fb7b5e570331b0006b4d767e9bba",
+      "size": 2754,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Calotype.xmp": {
+      "sha256": "1d6f53da873a6f088846b770f8946748947d0fafe8d7e90dace12ecd043cf85b",
+      "size": 2860,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Cross Process C41\u2192E6.xmp": {
+      "sha256": "6b87c7363238b393bba9933b08ff4b3a7613c8e29fd425259744656fd67597a1",
+      "size": 2763,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Cross Process E6\u2192C41.xmp": {
+      "sha256": "d176e073d524883a6d490529f9e3389c892c392434081bd67fef07df01ca4901",
+      "size": 2961,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Cyanotype Classic.xmp": {
+      "sha256": "a42d6e6403d407f1a00b6fefa3f275fa3d7e63490e4c800ffd31dbc74fba590f",
+      "size": 2521,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Cyanotype Tea-Toned.xmp": {
+      "sha256": "ada6923f96c885c68a1cdb3f362930b3a5fe1c2224d37c1fe84a324077e1852b",
+      "size": 2526,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Daguerreotype.xmp": {
+      "sha256": "12d4af9665347ae722040ad306dedf4dec74d37e3847efd5ce058901c08f8719",
+      "size": 2534,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Diana F+.xmp": {
+      "sha256": "148256df281e932a0fb30b93548df5cc701e81bf3631317dfbafffb40d79c3c6",
+      "size": 2996,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Film Soup.xmp": {
+      "sha256": "b2f71ba25279d6d4d4b36d74babface67528604b743e209f0f9ea217ab663b89",
+      "size": 3408,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Gum Bichromate.xmp": {
+      "sha256": "36efce1ca086626615cc2035bf410211b6dcb9b8ff73c53ac32148aea1fd3dd4",
+      "size": 2815,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Holga.xmp": {
+      "sha256": "e7a4b4cc2257057906cd47485415904c965780e3d28b9645999baf674f2ce8cc",
+      "size": 3020,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Lith Print.xmp": {
+      "sha256": "5dbff4fd95e5a5db9c0fe2398f72088b32f73b2e8d7b312fa4f4f703db34353f",
+      "size": 2703,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Lomo LC-A.xmp": {
+      "sha256": "68277098567cc4d4bb139faf05868c511e81bba33870f614423c7346371b1f91",
+      "size": 2953,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Palladium Print.xmp": {
+      "sha256": "57b73b177df3f9f01dec22b34100749ac14d4f86f427d44e1af6f84cbeb6d13e",
+      "size": 2513,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Pinhole.xmp": {
+      "sha256": "1cc6fc2337a5d979488abf0b54f8c5710eb14e36c708df4197a75e5feaf7c924",
+      "size": 2804,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Platinum Print.xmp": {
+      "sha256": "d20bf7370e1ede6947ed0b4eeacfaf8370a4e02632c50f228f0d1b3cd8fb6c44",
+      "size": 2703,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Redscale.xmp": {
+      "sha256": "61b5b205dc5bb72e79af797758d7a6afb3bf4e6e2b32fb9878339ee6f1cb70df",
+      "size": 3078,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Salt Print.xmp": {
+      "sha256": "d4862a333aa19848d995408503c8168379d7a94527b46fdbb6effe94e8e28a86",
+      "size": 2795,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Solarization.xmp": {
+      "sha256": "343c51a9fb85b6e51b2e997ac92de04354d894f1171eb45b5fb2c2aeb9c3b5f7",
+      "size": 3378,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Van Dyke Brown.xmp": {
+      "sha256": "749a1ae884e286961470d910eb7b2b9191ca4c649b68af8febecb911cef57b43",
+      "size": 2512,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Wet Plate Ambrotype.xmp": {
+      "sha256": "911d5ec3bfcd9cdeee0f3a62090f140e817d7f618c05ce33b2029f8808c5cf72",
+      "size": 2741,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Alternative-Process/Wet Plate Tintype.xmp": {
+      "sha256": "862866d0f0f36a2083227f3e6fc837511246be20d378bfc502d8c0c0595f7394",
+      "size": 2586,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Adox Silvermax 21.xmp": {
+      "sha256": "5264caa876676293ae744155207865e4d6fb12489dd4b2438f56ad7bd535b819",
+      "size": 2682,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Agfa APX 100.xmp": {
+      "sha256": "5db016abb33935f260ef72bbee90e3f53806fc1f62e3f0cb8205abcb479b14c8",
+      "size": 2648,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Agfa APX 25.xmp": {
+      "sha256": "28812643679c1eb901235971513b5a952713337827453e09de7856c49980cced",
+      "size": 2644,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Agfa APX 400.xmp": {
+      "sha256": "6eada5096b4c833ab16a71a24e990cab9cbb85dda8326a2be6c5869d2e6d4c6d",
+      "size": 2675,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Agfa Scala 200.xmp": {
+      "sha256": "f132e27736e3a091c89676ab0edb40d3a6d4307a33d7d89b4f7e34f4e5b123ff",
+      "size": 2652,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Bergger Pancro 400.xmp": {
+      "sha256": "51f45e6eb47d4091684f30205642bf277eb0c17f84b8864c1cf71455300eae76",
+      "size": 2687,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Copper Tone.xmp": {
+      "sha256": "392af0afe34e6c424e24020e87f09b1673ffae952d25a37c8bd1d5c99740d661",
+      "size": 2662,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Dramatic Monochrome.xmp": {
+      "sha256": "45a7f02b262b0af27e24cbcd0d78b34e92249d035c68582513e1a6b426c59e80",
+      "size": 2663,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Foma Fomapan 100.xmp": {
+      "sha256": "d916f9bba8979e9dd917a494294b01523d5e0125aa8518c83845d11644a0ec0e",
+      "size": 2684,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Foma Fomapan 200.xmp": {
+      "sha256": "6e762d6a520c14dd0d09f7e3e8774a6d0b5f1a77f1342679714f4341478286ad",
+      "size": 2683,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Foma Fomapan 400.xmp": {
+      "sha256": "bb8c2afe2469c0b461b3ba0a6e6dc1eb192904cc0acef25d5e77537c16ee1490",
+      "size": 2684,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Fuji Neopan 1600.xmp": {
+      "sha256": "f95991e3e31d67f231c8477463f9f91a31d9c98358ecafcd3430784133207d30",
+      "size": 2652,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Fuji Neopan 400.xmp": {
+      "sha256": "83719f31f2aca928a14f44cece7219788dcb1473cc508a99005bab634e332779",
+      "size": 2654,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Fujifilm Acros.xmp": {
+      "sha256": "dd2a62666addfaeafa7d1e7231f829cafa8ccb072432dca0d6fa280ea9d3c18c",
+      "size": 2648,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Gold Tone.xmp": {
+      "sha256": "eecf16ef8da83fa10403ea2e7d6bd48e1406e7d68367ec2f10d122333aee81ef",
+      "size": 2657,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford Delta 100.xmp": {
+      "sha256": "9ecde54c09427391b51f1300f4f748e30e39d616f4d99e57e72c57dbd77e1d4c",
+      "size": 2648,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford Delta 3200 +2.xmp": {
+      "sha256": "3b4f8cc516dd8a307ed393153977941ccb4c224ea6691939435fe0649af4ba61",
+      "size": 2707,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford Delta 3200 Microphen.xmp": {
+      "sha256": "19e6bfdbcfb011f1e7ca33b57e365dfac70da752bcea0f42763b3fb5eea00f4a",
+      "size": 2725,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford Delta 3200.xmp": {
+      "sha256": "1474c6f5dfa770883994b64534a4917b917e214a229bee54425444f5092a3f8d",
+      "size": 2671,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford Delta 400.xmp": {
+      "sha256": "6c70fdd33364664f2a29e0095002413e4360640916812aadbfcc9a27f1e59a6b",
+      "size": 2656,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford FP4 Plus 125.xmp": {
+      "sha256": "62d75d36950d650f6fa50f1531ac674c80267845cc607fd8fde11bd30fb261c9",
+      "size": 2657,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford HP5 Plus +1.xmp": {
+      "sha256": "5858cfb572768df73879b3a0837762b92aa220f01f582bdce831b919700f9238",
+      "size": 2706,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford HP5 Plus +2.xmp": {
+      "sha256": "35ac40a1c34ee1ccdbdac5da3e6351efd31c71c4e8b55013cab7271f8ef37bec",
+      "size": 2707,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford HP5 Plus -1.xmp": {
+      "sha256": "44ec3e143188d4e22e52d4558f816212164f6636a73d6005244d4cc112b96d4a",
+      "size": 2705,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford HP5 Plus DD-X.xmp": {
+      "sha256": "bfa647140003dac180aba9e5321c05ace60d6856a7603a8aaff9825b1521477a",
+      "size": 2710,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford HP5 Plus Expired.xmp": {
+      "sha256": "0472acbe12caa9599956e923513dbaac02f5bcbf43d146e2f29e5a08eb6fb4f5",
+      "size": 2715,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford HP5 Plus Stand Dev.xmp": {
+      "sha256": "7ddc4d112d175253b8f047a808264deb267b3be1c7ceb0840da0bc9b33792a97",
+      "size": 2721,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford HP5 Plus.xmp": {
+      "sha256": "cb3e98c89cb574158b5ac97ee53ddce29ca6ff4e074254e2e40ac1bcc01806e1",
+      "size": 2666,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford MG Warmtone.xmp": {
+      "sha256": "c323acf5bec767b50040f888ac305f431e84fbe0dadd4d34af29747d94d2d610",
+      "size": 2673,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford Ortho Plus 80.xmp": {
+      "sha256": "7112ea33d03fca9da6169109ba6f29a1edad84d9de9f9c097a99e7976bbd4539",
+      "size": 2696,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford Pan F Plus 50.xmp": {
+      "sha256": "02d90019747bbd46bc8b13bc0f33d7ca82e65376e0d8b8a8c19195c81cf4a0bc",
+      "size": 2655,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford SFX 200.xmp": {
+      "sha256": "4d0e3452b0446fc3b98dfc6fc846ada9b77531a776678ee5a313a83aa0c3e34d",
+      "size": 2689,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ilford XP2 Super.xmp": {
+      "sha256": "f2357f79222df9a80ec12cf92c1de31467706a9c9cd9ef0d04843efb09a1d238",
+      "size": 2642,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kentmere Pan 400.xmp": {
+      "sha256": "68ff1dad63cb754e17dd70d61883477739688359a2dacab3d9ec05ae0588b1e8",
+      "size": 2654,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Panatomic-X 32.xmp": {
+      "sha256": "8d713bd0e6ec29e96fd68828e168059a02c05ba8c1496c745b1801951e748c88",
+      "size": 2691,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Plus-X 125.xmp": {
+      "sha256": "1b15e205fe10cf446a8ca69dd4c4964bcdc288377ae23a81c286698c363daf92",
+      "size": 2687,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Recording Film 2475.xmp": {
+      "sha256": "50eed9998c27afa24a5a29a16b3677997454dea20fd8fd130f270b700ed6b597",
+      "size": 2702,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak T-Max 100.xmp": {
+      "sha256": "d80567b7f19575ad476b053323a6b1e589e8be9cc293c16a1b877b7698370d2c",
+      "size": 2653,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak T-Max 3200 +2.xmp": {
+      "sha256": "3ce3107423a851aaf21548b79d1c8648f301d6481f71fce2f380d5a3bc57892c",
+      "size": 2719,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak T-Max 3200.xmp": {
+      "sha256": "c59d20bed7ffd8bb3bcd7ee5353aacebb87c8860e6e0bd15058cf90f2bd2ee13",
+      "size": 2680,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak T-Max 400.xmp": {
+      "sha256": "947690047b4b233557f32c0774c9c381c7bc237f18916dacd63bb78dd9789129",
+      "size": 2654,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Technical Pan.xmp": {
+      "sha256": "fcc73f4f583566c3a184b452b4c46d335cecc9a758da42b7e3bf78e2fbd72248",
+      "size": 2690,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400 +1.xmp": {
+      "sha256": "999f33a60b3260e3fdd2a52737c3ae798b28f0c234b938372e67087d82585bc7",
+      "size": 2690,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400 +2.xmp": {
+      "sha256": "bc9dceb9a350d04ea3439fb98b2e553fd0ffffa1d13455183a8864fa67d651de",
+      "size": 2688,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400 -1.xmp": {
+      "sha256": "50d29cca6749db68dd5a30efee8208db807a8b95db1a17eed09d286def5f7721",
+      "size": 2688,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400 120.xmp": {
+      "sha256": "68dae22e5a5549f56fa506bb442df28ddd42bfe397d5828c028f7661301f654d",
+      "size": 2692,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400 Expired.xmp": {
+      "sha256": "97ee1fa147f040d49da1056b1a7e8979ee1782b30fe83c95d5b38f7db437f90e",
+      "size": 2700,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400 HC-110.xmp": {
+      "sha256": "b32f895a3a67c1f68da0d230f1b231850d8738cbda7b07a9302edfbc64d10df4",
+      "size": 2698,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400 Rodinal.xmp": {
+      "sha256": "af0442a2c932d3d5dd18129093d8e3cedde0cbf6512d79f7e0377ccaa5815bcd",
+      "size": 2700,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Tri-X 400.xmp": {
+      "sha256": "93d02b3188e4f311bdd8f38979665cd9cca0e5989bb9b5c1cb624fc01448c9f8",
+      "size": 2651,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Kodak Verichrome Pan.xmp": {
+      "sha256": "e8c8eeaecfb31ee3a11520aee720494caf4db9b7dd0ad713b15154330fcaa5ab",
+      "size": 2686,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/M645 Medium Format.xmp": {
+      "sha256": "38bce1ca889d0353e1c973fe61f58188f35f8916a1ccc8565905f3dee1fd6709",
+      "size": 2659,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Ricoh High-Contrast Monochrome.xmp": {
+      "sha256": "0133c54f70286e5112604afc485de4dbb724d6a651a50b3a30775015e20fcafd",
+      "size": 2687,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Rollei Retro 400S.xmp": {
+      "sha256": "69e9d378bee71a8a521c4c2d7f769010794eb00054532a71a2a84ebac1eeeb28",
+      "size": 2686,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Rollei Retro 80S.xmp": {
+      "sha256": "4e651701377eecb17e5b3df3b9671f49f13237b5ca24a798f9c79e16955409a6",
+      "size": 2685,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Selenium Tone.xmp": {
+      "sha256": "654fc23395d287dc074fccf1dc32d92f85ba41fd95a22063829269cde7943f47",
+      "size": 2667,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Sepia Tone.xmp": {
+      "sha256": "b26badb0a028ac52a563d4d94fd7b5da3692e129a445afeb2a15f43fd5144422",
+      "size": 2660,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Black-White/Split Warm-Cool.xmp": {
+      "sha256": "9fd6525f56bdb56bc316118bbd8812375dd6da246f4c1ca9fb7b3d0ed9bd3028",
+      "size": 2669,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Adox Color Implosion.xmp": {
+      "sha256": "f32d2ef632299b0d9aea86188cd1f729362233bb80651558036bf29c61ef691a",
+      "size": 2871,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Agfa Optima 100.xmp": {
+      "sha256": "18439593dbdcca33ed305a398c6058a186be64529a788046a3fbf83aa9ee1c6d",
+      "size": 2674,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Agfa Optima 200.xmp": {
+      "sha256": "67b0ffa3606dec5c1c248d17ab09513dd53bf5df70542b4c70133154099e337f",
+      "size": 2701,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Agfa Ultra 100.xmp": {
+      "sha256": "324c8ce0041b6930f4e7ceec5c0f536b8942a92a1b1ef973ac874793a1455afe",
+      "size": 3102,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Agfa Vista 100.xmp": {
+      "sha256": "e8db23a0fe2963951c026996afeda18731369828ec653ff7ac0760e294cd4124",
+      "size": 2767,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Agfa Vista 200.xmp": {
+      "sha256": "2d56bb09e6045a45981d51380dfd68e957ebbccf7e87103b44da6c36cf688e86",
+      "size": 2746,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Agfa Vista 400.xmp": {
+      "sha256": "09f9794a68ff72c9a7f62ef81dfaa377a32248bfb638f7df2c51a1f89c0cbc9d",
+      "size": 2772,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/C-Print.xmp": {
+      "sha256": "248467f273fad17ab93211c30e0794765bb7a29fba9c23f58e7dfa19b6a773ca",
+      "size": 2737,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/CineStill 400D.xmp": {
+      "sha256": "182dedd81407ce43b1ea5a6da9d4f1bda0345f094f9795f8b4e9551cd8aee7b9",
+      "size": 3097,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/CineStill-50D.xmp": {
+      "sha256": "b6c5fb4e5868ec1abeefca2601c05c63477efec53c034e259ee2cbc19e0a4b03",
+      "size": 2593,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Ferrania Solaris FG 400.xmp": {
+      "sha256": "6faabd62c869d7ed33cd428debc07a7f1e6c5bdb9919d1689b23bdea93904f80",
+      "size": 3162,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji 100 Industrial.xmp": {
+      "sha256": "2a19fdc661b5ba9859eca535dabb0d9ab82dd56220d4f4a50b6b22f6aac019fb",
+      "size": 2831,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji NPS 160 Pulled.xmp": {
+      "sha256": "68b2492d670ef5bdea50a9c37424ccf5ec9db9f6eb5d8adb73be77b29ab7e103",
+      "size": 2909,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Natura 1600.xmp": {
+      "sha256": "94b84905d68c41b2607123076c51ed40a184eadcd35415322391830d1695dcf3",
+      "size": 2555,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Pro 160C.xmp": {
+      "sha256": "c1b33e552a3b63e1059da800c634700c325ac2f931022689160b5be4ad1f5abe",
+      "size": 2655,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Pro 160NS.xmp": {
+      "sha256": "446d36f9aa1997444f9b69f74f63514d91107ef5a9fa4649c57055559c05d4bf",
+      "size": 2518,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Pro 800Z.xmp": {
+      "sha256": "bf47401684f4970ebbb0532fc4533190025c63ea7b247c1f9bcd829a19070983",
+      "size": 2554,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Reala 100.xmp": {
+      "sha256": "0cb9e8e58795b134dacd1eb8b1af266926a0162bdf30675152506d70956c2092",
+      "size": 2478,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Superia 100.xmp": {
+      "sha256": "ff45424ed101e2ee0acdbb22b09a7b2e5f1d05a042899c88e83a8aa86035b439",
+      "size": 2582,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Superia 1600.xmp": {
+      "sha256": "9822a1170edcd4a31a63cee83d3ff3554ca8e09c70820a1fabfe718c81b58b16",
+      "size": 2542,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Superia 200.xmp": {
+      "sha256": "d307943e3b952055706bc2abc346a05f01d1a25ac81758379674ec7af5e88fcf",
+      "size": 2585,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Superia 800.xmp": {
+      "sha256": "1199efef2fa3d7ff16e813ade8c50bdaf69ea2fc9738d2167585c2d9a43eeb66",
+      "size": 2561,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Superia HG 1600.xmp": {
+      "sha256": "2926c61e556ba6302c725614ef9f110eb2134a0c8e7d6338a7961fbc6effe2d0",
+      "size": 2867,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Superia X-TRA 400 +1.xmp": {
+      "sha256": "e2041694534057bf276b3b7f8841a8241b31f2160a573d8a1f8adc785731cb0e",
+      "size": 2648,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fuji Superia X-TRA 400.xmp": {
+      "sha256": "3dea1765b24520873e651d1425b5ae3fbb66fd9fb79fef156c845c584f3288c3",
+      "size": 2546,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujicolor C200.xmp": {
+      "sha256": "fe9e9273ad0b8a0def78645ead72e46d4d645d8a6aedcc444173b3431b8b3307",
+      "size": 3101,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujicolor NPH.xmp": {
+      "sha256": "88e2b76952c0780ca5b1da4d1a9438b5151fdedfe837b51de3a9ddf87a167ece",
+      "size": 3159,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujicolor Superia Premium 400.xmp": {
+      "sha256": "865e9bea9b27cc23acf7dc3224f5f316ae826475fd6b6104d21c3f69b978f2e4",
+      "size": 3195,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujifilm Classic Chrome.xmp": {
+      "sha256": "2f2cc9333dd3f43bcf23433e1cabee83c79d3672ebdcbfb1b4a9fe2a2d1daee2",
+      "size": 3205,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujifilm Classic Negative.xmp": {
+      "sha256": "4fab2718e256200450bdbca67825da02c21714081e5d8690c227202df072ac9e",
+      "size": 2932,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujifilm Pro 400H.xmp": {
+      "sha256": "f64f6b6f5d6e220827b7e67ed42b859161e4a00b77d90e493b7cebb14ec372e9",
+      "size": 2620,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujifilm-Eterna.xmp": {
+      "sha256": "268ef830d99c917b6eba7171bdd94024bbb77db92f3ad1ca326bff4b62ca4adb",
+      "size": 2561,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Fujifilm-Nostalgic-Negative.xmp": {
+      "sha256": "4d6bf530b6db84403c70dd0e6e02ee3c8c229d3fbbd8a871e0432477f003c2fa",
+      "size": 2614,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodacolor VR 200.xmp": {
+      "sha256": "b3012409d9756f6a76288a723e4ce5dcdd5592752a7495f0a4138bbbfee48c33",
+      "size": 3118,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak ColorPlus 200.xmp": {
+      "sha256": "467899d38da2d3554d5a3595bad1c78ea5344bb35c47a13c8a88a6804aa60997",
+      "size": 2642,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Ektar 100 +1.xmp": {
+      "sha256": "fed445f76c684a17f154a2d25b15954f7cf67304f20f9d4ee05a1ad21ae0260b",
+      "size": 3163,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Ektar 100.xmp": {
+      "sha256": "bda8109a628bd55d05778c8132519e4bebee7b2e3535ac347ed97a805747f90d",
+      "size": 3122,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Farbwelt 200 Expired.xmp": {
+      "sha256": "9f286546ef8f7f9a8dceede1132a1e66537e1db1f6439dbe342ee666dccc3269",
+      "size": 3173,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Gold 200 +1.xmp": {
+      "sha256": "0c61a966737df5a62069036c4d69f2a6dd20618596212480c2914a04e6eec011",
+      "size": 3167,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Gold 200 +2.xmp": {
+      "sha256": "9bd7ca6b7dc7a0f1a62bd361f00cc522229e372d7646a29df29838b86a13a258",
+      "size": 3170,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Gold 200 Expired 10yr.xmp": {
+      "sha256": "ddf57790e170fadac9d8f01f34e0289357e6fd57385ec149292c1df69849c647",
+      "size": 3233,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Gold 200 Expired 30yr.xmp": {
+      "sha256": "87ccd2109b0f57a0dcf1a694fec8b6ef49c919ef63930595fa459c689519fb24",
+      "size": 3240,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Gold 200 Frontier.xmp": {
+      "sha256": "2719c235210d4f37fe1bc35ce7e565d9ab3b359c5e933a3999f043617a07c4c6",
+      "size": 3187,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Gold 200 Noritsu.xmp": {
+      "sha256": "e48bd137908bcbe88989f50253400d1b5c690204f10e7ec495b5699e210c48bc",
+      "size": 3184,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Gold 200.xmp": {
+      "sha256": "a8605b25c3aa04ecd3a90533607dbba6c53eb66ec0f288668c30f4cc07db3971",
+      "size": 3145,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak High Definition Plus 200.xmp": {
+      "sha256": "ecace8c328720358f19e4cc09002d37a5d394ae591f6d72199a0b81dda9eb717",
+      "size": 3199,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Max 800.xmp": {
+      "sha256": "69f29cad2cd8faaf615bf5b34c38830c54f21c08f2a64bb92f9d146800e62748",
+      "size": 3180,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 160.xmp": {
+      "sha256": "207457bdacc50c54de2ddedb669cec0624013fc2002a140d540f1a1df1e2a065",
+      "size": 3034,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 160NC.xmp": {
+      "sha256": "aa530b73b464791466bbd157d8ea98278230bf9f5644c7d25694fb7dd679d4b4",
+      "size": 2742,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 160VC.xmp": {
+      "sha256": "14e40637d78ff7bb7ab000e9c2df0bf76820981ba368a583518ee8f3fd2a0ecb",
+      "size": 2885,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400 +1.xmp": {
+      "sha256": "1305fb8c9b55ea4e8ddc6108a99ce813c677f817583a9f707c55d78f88edb0a6",
+      "size": 2814,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400 +2.xmp": {
+      "sha256": "04fec578b197ea9d47a0565d14e3987364148064371bb00720deaa03deb42923",
+      "size": 2815,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400 -1.xmp": {
+      "sha256": "8f34883b2b60fdf079e4adbcb1b53f4588ece3406db95137944eab8868ea06e5",
+      "size": 2816,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400 120.xmp": {
+      "sha256": "aa67ff5c1aab537aec53c5d15f0900b4a7009c2fe450a2f20a840b4ce7718e5b",
+      "size": 2821,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400 4x5.xmp": {
+      "sha256": "59ec2fef5c2aefa67f3435b91dae92a280c65ef8721f5caec8cfa5f7a25ccaee",
+      "size": 2821,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400 Expired.xmp": {
+      "sha256": "ee7cec7f6d14069b31919aff210773d2e9acf677ad92a1cc016469369075c164",
+      "size": 2831,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400 Noritsu.xmp": {
+      "sha256": "a142dc7574f6ffbfad0d598c884d6adef70fda6fd0f70a92345f4e38fcd11514",
+      "size": 2829,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400.xmp": {
+      "sha256": "33ab8e9cf4ed8e2a4ac24c29cadce6b22216f58cd8251d1b3a314c7661dbc8bc",
+      "size": 2792,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400NC.xmp": {
+      "sha256": "ca39753de5cfa5d8729f745cd2131b94546f0861fa48b0b3d1c45b7dfd74da01",
+      "size": 2711,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400UC.xmp": {
+      "sha256": "ce3ffe51ba5bdedc9f3292ee44838f5070e50002f8fc28f0166760bb003259a5",
+      "size": 2738,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 400VC.xmp": {
+      "sha256": "6a0e48a28724e5dd4725d1f6d5634d98e1ffccafcc36a2a3297efa0e05eb4e23",
+      "size": 2886,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 800 +1.xmp": {
+      "sha256": "853c2bd5157916cc01214883c83faf7d5fd5ef42ececc44b5076511acc6c402d",
+      "size": 3017,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 800 -1.xmp": {
+      "sha256": "1a455e3076907b9fb3dac1c47c77afbcb566602f1bf912900c37e00408a30863",
+      "size": 3017,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Portra 800.xmp": {
+      "sha256": "182cfc53b09e287bb9eba702b073068d53f10028368be71f70c1521ea041c723",
+      "size": 2994,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Pro Image 100.xmp": {
+      "sha256": "1f30fc14c6da8fc0eb4e412a0add74231ee0b05a7e79ce4497f6a7b7db4952f7",
+      "size": 3105,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Royal Gold 400.xmp": {
+      "sha256": "e275dabd45394e53641b7d0253a28b292454b27053ed8a9dbcbe9b5b73801d44",
+      "size": 3192,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Ultramax 400 +1.xmp": {
+      "sha256": "79b0d0bcc1fddd37922542ff2632a4d333d48b983c7f573a318c202b09bff28b",
+      "size": 3300,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Ultramax 400 +2.xmp": {
+      "sha256": "03649701ca41e5a86c50d143608dd9a3fd5fe1a4c66e366dce9c4fc7b5136161",
+      "size": 3304,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Ultramax 400.xmp": {
+      "sha256": "80ffdf2d7127eaefc571a54a0092491f22e27ab4d56056e153cdda92fa541f4f",
+      "size": 3281,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Vericolor III 160.xmp": {
+      "sha256": "6b68d01ae99aa339a1b4da311c8bb6be9ad0a9c807f9bfcf0762c96fd22fb8c9",
+      "size": 2908,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Vericolor VPS.xmp": {
+      "sha256": "c8d21f631025886edec22ab680a0d0b119c79d6018db15c36a0a24050cf13db5",
+      "size": 2897,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Vision3 250D ECN-2.xmp": {
+      "sha256": "9b8c7c09662028d91c1f082fb723e3ddf53c248c9e87d62e676ded58454132aa",
+      "size": 2666,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Vision3 250D.xmp": {
+      "sha256": "201cf615939d9d33d4d9372638836eea3f20216cf8c860a666462762a01bf052",
+      "size": 2634,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Vision3 500T ECN-2.xmp": {
+      "sha256": "49b779dfe33117e19389adacf96bb03344f7e988c822cbd64dc568dcb8567808",
+      "size": 2666,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Vision3 500T.xmp": {
+      "sha256": "b6eaa44fdfda1f7a50fe5b1085424f2fe1220c8ff01253a06560ff4ba107897f",
+      "size": 3250,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak Vision3 50D.xmp": {
+      "sha256": "f1bbb3ea8cae5fd5aa7b631957cfd2566e2489ece5de81c6d329b92449a30abd",
+      "size": 3131,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Kodak-Ektachrome-320T.xmp": {
+      "sha256": "0b92cf3264518e60599a3cf48effe537c6b9c2cf179bb8a5b266db16e265c091",
+      "size": 2651,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Lomochrome Purple.xmp": {
+      "sha256": "da87f1630e5226d747fc4405d2fb7d6a2dad9d636613013854a5cb376ba830f2",
+      "size": 3302,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Lomography Color 100.xmp": {
+      "sha256": "cb7e14edffda5850336322610e46fb6ce9d88434ce4f09bddca6e09d84a49826",
+      "size": 3184,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/ORWO NC 500.xmp": {
+      "sha256": "4f224fc2f06f5d37910a2b3bd5e89d36bb6c43824ebd33d50ad5b3a171448c13",
+      "size": 2892,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/RA-4 Color Print.xmp": {
+      "sha256": "e795d15436ff4346d9c7a22e76922510a3e73fac12738e8027d11315eab66477",
+      "size": 2786,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/Rollei Crossbird 200.xmp": {
+      "sha256": "5370addcacb1e95a9d3cac33a13abc61801694ccc901dfd5c5838635b32c44b1",
+      "size": 2930,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Color-Negative/SantaColor Aerocolor.xmp": {
+      "sha256": "389f578aa238845490b15f359e03f44f6fde2732d1a817bfd06c253683285942",
+      "size": 3143,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Creative/Cross-Processed Velvia.xmp": {
+      "sha256": "8c45288e1c2327e9c4893b4ed33ec057b2d864f30c73ffa2eb8defdd4ca07f2c",
+      "size": 3383,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Creative/Pushed-CineStill-800T.xmp": {
+      "sha256": "90d59f7db08a1e50aa7642947158947aef084cd2d47a58fcef9d0424362ec399",
+      "size": 2888,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/AgfaChrome RS 100.xmp": {
+      "sha256": "51071ba3f8fc3c1b32aa9d6ec5fc8924331d78b99b6d09ebb5b35e552eb1f28c",
+      "size": 2891,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Ektachrome 100G.xmp": {
+      "sha256": "8a752709c5296e9830fd15e0442d4beeb06a60fd78c75fde9836881937214fdb",
+      "size": 2972,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Elite Chrome 200.xmp": {
+      "sha256": "f08d7f6c1b005ebbf55ecb46dc56cb6b12552fe5327ffe3f411c454144d3189f",
+      "size": 2984,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Astia 100F.xmp": {
+      "sha256": "19bc63c8ffb87617e69fd9ea1a37429e72a1eb9e62d2012f606d9bc53936d5c8",
+      "size": 2873,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Fortia SP 50.xmp": {
+      "sha256": "277ac91d3891d415fd64317e931cb42f8f6507051b7c61bfdc1c9f75b478d369",
+      "size": 3447,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Provia 100F.xmp": {
+      "sha256": "32a2ceacf2ce24f796deef35926de1adc691c7f406545a480c066979270666ea",
+      "size": 2880,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Provia 400F.xmp": {
+      "sha256": "7cfd1c5cd85ef6270eda353c093f403dd63f674b864329677e03cb884187acce",
+      "size": 3083,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Provia 400X.xmp": {
+      "sha256": "79de60f6f88bb255ffa559c3e54fac4e4a5cb8ceb0d94f984b42224907751597",
+      "size": 2868,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Sensia 100.xmp": {
+      "sha256": "6c7ba2fc596d4184ee770aaa6b1b00dbb0b025cc26a017b8f85ca867b3d273d6",
+      "size": 2912,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Velvia 100.xmp": {
+      "sha256": "3229c41d52803c72d879e55e05b9ae9b243392e6757c06f3d4640a3b670439f4",
+      "size": 3329,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Fuji Velvia 50.xmp": {
+      "sha256": "512cbf495c35c27ac82e02c14312e75483041eeecb49fe8bb7fde3d70c9f4d3a",
+      "size": 3437,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodachrome 200.xmp": {
+      "sha256": "2c7508d76ec60a5e90a80e85c2ca4499dd48dc4e37a378093b9d76bfb4e98f9a",
+      "size": 3007,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodachrome 25.xmp": {
+      "sha256": "46c51d7198a5bf772bb62abd9bd87c04fe5fa5749712b497c840b0b33cd433fa",
+      "size": 2981,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodachrome 64.xmp": {
+      "sha256": "06a2009f3f3e7bd9877265212c3262f71140edd5832f479eb8f32f8b409ade3d",
+      "size": 3057,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodak Ektachrome 100VS.xmp": {
+      "sha256": "84be6a2467fc797810d3630babdd0934ab119b61a1a692bd242e14bc877bdf9e",
+      "size": 3190,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodak Ektachrome 200.xmp": {
+      "sha256": "055ccf27bd913079d08c28796697087aa7db5a6da389ef820d3dcd0df9e188cc",
+      "size": 3052,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodak Ektachrome 400X.xmp": {
+      "sha256": "ef22e3358733ec0834908b9b2074016dce13832622b99ebd0bfbb4c626969bd2",
+      "size": 3093,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodak Ektachrome 64.xmp": {
+      "sha256": "b0dc8bfb6f1764f9ee958537e5120807a27e47608529dd9b4399a69405b5fce4",
+      "size": 3085,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodak Ektachrome E100.xmp": {
+      "sha256": "d18fa30ed922ca0a8bf02e709ff2445d1b7fe5055cd3a2e6b6c6477e6b922416",
+      "size": 3174,
+      "mode": 420
+    },
+    "tone_relay/assets/film/emulsion/Slide/Kodak Elite Chrome 400.xmp": {
+      "sha256": "89bad70b18dc90add55ac85bcf96e344fefa70a6f59d0e43f3f476b79cf71a66",
+      "size": 2913,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eterna500t-endura-lights.npz": {
+      "sha256": "d4ed854d57714370e0ad31bf58277e3c215ad503f5181c0f2edba57b9c50bc7d",
+      "size": 148498,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eterna500t-endura.npz": {
+      "sha256": "44fa153698b9305c70649f098b2980656a5ccab7a2733f66bd24b3377110df77",
+      "size": 213380,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eterna500t-lights.npz": {
+      "sha256": "605b2e2cd00b956eaa7c2474d10736b96f5b5c9b793797f69308d7cd1eb082cf",
+      "size": 148679,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eterna500t-supra-lights.npz": {
+      "sha256": "f4d095618f378027480586ecd672ed43028d9d0ac81d2c4e7d4753a5acd4b579",
+      "size": 151796,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eterna500t-supra.npz": {
+      "sha256": "5dca72837e8ffc1db29bac89fc7f2b59fe6d2cc7912661a5713944a540241b6f",
+      "size": 213618,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eterna500t.npz": {
+      "sha256": "bf82a700e50f761bd2f90cb00556ad83b63582f4bf87c2ccef0258484d802416",
+      "size": 213495,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eternavivid-endura-lights.npz": {
+      "sha256": "ca9ddf9d464001ebc90d2fece83f56a23374a425d2ba91258517b1ec5de058fe",
+      "size": 148617,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eternavivid-endura.npz": {
+      "sha256": "b9594a15e0f1ffb9cb53a97e5c7340955360c930bd9f3b054ee46fa74e3f16d8",
+      "size": 213633,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eternavivid-lights.npz": {
+      "sha256": "57f32e6cbfbb067822f7cb5e89c99470f06d18f94da485fb985bc849fdcaaf62",
+      "size": 148922,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eternavivid-supra-lights.npz": {
+      "sha256": "70ce55b7ebcd973b51cd6e8ecc6aef70070469b70cdb1e69347fda484fcc4433",
+      "size": 151274,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eternavivid-supra.npz": {
+      "sha256": "b47ace3329c91084b181fa7c044921d6e7f9109bc22b11ce9f2730a695c30f70",
+      "size": 213656,
+      "mode": 420
+    },
+    "tone_relay/assets/film/eternavivid.npz": {
+      "sha256": "097f03db4ae5c60b59ed6573430d3e483f98fe925f6148d54252fa14a78e9849",
+      "size": 213679,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fp100c.npz": {
+      "sha256": "1d3fdd6c10f13b80edafda9c997472bc68ae9cabf895ed0910f646058fe1b32c",
+      "size": 212305,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji400h-2383-lights.npz": {
+      "sha256": "c62aed442d226d05583b7a2e9973aa5c73b5bf6f8fbcb1797b1afadf4d9b324f",
+      "size": 148788,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji400h-2383.npz": {
+      "sha256": "af163bd550b73b52f44ab9342c2c78c27e3a303317d3a7bf3485a01dd3646d0e",
+      "size": 214041,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji400h-endura-lights.npz": {
+      "sha256": "5e0079e94a9bd2971262b5caa89e988a1aa115f06eb6f6911ea38d7ed8cf46d5",
+      "size": 148776,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji400h-endura.npz": {
+      "sha256": "68371d912af688ef9f390cf3d613a317dbd01d1a09044718a7e740489d7b44c5",
+      "size": 213844,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji400h-lights.npz": {
+      "sha256": "776663476701b703e1bb1a6c22718957579d76af4588e7d008efcf2210b064da",
+      "size": 151134,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji400h.npz": {
+      "sha256": "2c7d55b040ac90f046e46cbc0ef47fc48b40035afc06cecd7fa60140c6d50590",
+      "size": 213959,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji_c200-2383-lights.npz": {
+      "sha256": "95b63416b8ce9d4fc812233cabca7daf5e73f360421ede232c8fe90337b10c07",
+      "size": 148580,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji_c200-2383.npz": {
+      "sha256": "c2153cf591e3fc58040ae2a9999cd1e7de8f12ce93629e25c08d0c1494d80453",
+      "size": 213950,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji_c200-lights.npz": {
+      "sha256": "fa85237b039065941b7f68686b318ccf438c33b10c5716a493a95b683fbd10bf",
+      "size": 148671,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji_c200-supra-lights.npz": {
+      "sha256": "b02d51619c180364407dba03dce1a64a22bd08b3a52569bbb4af2a2df097c302",
+      "size": 150589,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji_c200-supra.npz": {
+      "sha256": "7728a494a09949e801fdcda0c3604a9c52b2c06c0d3f8485fda0a144b8729f7e",
+      "size": 213830,
+      "mode": 420
+    },
+    "tone_relay/assets/film/fuji_c200.npz": {
+      "sha256": "887648579e07d7014717023f4214344b48e2d05bed3d60e5fb0a3f6ebdbc3fe9",
+      "size": 214013,
+      "mode": 420
+    },
+    "tone_relay/assets/film/gold200-2383-lights.npz": {
+      "sha256": "1131c71a13bdf843ca3b49c7fd8e02f2358021f4e74265aebde9dcbf18292133",
+      "size": 148245,
+      "mode": 420
+    },
+    "tone_relay/assets/film/gold200-2383.npz": {
+      "sha256": "af79e6d8f2ac09787d3e67bfa685fcdcc3535709203ba65dc5a3269c5d54f298",
+      "size": 213584,
+      "mode": 420
+    },
+    "tone_relay/assets/film/gold200-lights.npz": {
+      "sha256": "35990222a5dfbb9640cbcde965d90ee4ec84b8326bb85dfe7195eea0021ee383",
+      "size": 148381,
+      "mode": 420
+    },
+    "tone_relay/assets/film/gold200-supra-lights.npz": {
+      "sha256": "2948e309155cd4c89042750cd84174710f82971e49ab15270a1738d9145fddea",
+      "size": 151326,
+      "mode": 420
+    },
+    "tone_relay/assets/film/gold200-supra.npz": {
+      "sha256": "a4b664e794fa0b26fa8d828cd63ce5b82798e490e1863eb7646ba07e32b7281c",
+      "size": 213661,
+      "mode": 420
+    },
+    "tone_relay/assets/film/gold200.npz": {
+      "sha256": "0abdc60866d17663d804a99aa1f4d55dca0b050b92e778c7c410ba9d9d2a57d6",
+      "size": 213654,
+      "mode": 420
+    },
+    "tone_relay/assets/film/instax.npz": {
+      "sha256": "8ebf7cb61b3832a5aca31b217501648a8abf02b2ef889c63f17047ef1793b10b",
+      "size": 209791,
+      "mode": 420
+    },
+    "tone_relay/assets/film/kodachrome64.npz": {
+      "sha256": "f7a65f966bbc1439af6487b202e09f3bbca55a153214fcbb2843e911ceb200f3",
+      "size": 214989,
+      "mode": 420
+    },
+    "tone_relay/assets/film/natura1600-2383-lights.npz": {
+      "sha256": "356daebe834322f74fb05609c80764c6d5a79e908e6d987de29637ce2e73433b",
+      "size": 148779,
+      "mode": 420
+    },
+    "tone_relay/assets/film/natura1600-2383.npz": {
+      "sha256": "44b088f7f7ccc89d83c0b90910c9b815e3e559f931f37089aab71fa4e3e620a1",
+      "size": 213753,
+      "mode": 420
+    },
+    "tone_relay/assets/film/natura1600-endura-lights.npz": {
+      "sha256": "15dcc621a5bb929f2042bc512b9571f29d06bff6a5ffe39433e26d3d40a422e5",
+      "size": 148534,
+      "mode": 420
+    },
+    "tone_relay/assets/film/natura1600-endura.npz": {
+      "sha256": "3bf1a3186ea651223c3d637ffe9f1622d6cb6ecf63e50f64d9560d333f19eeb9",
+      "size": 213623,
+      "mode": 420
+    },
+    "tone_relay/assets/film/natura1600-lights.npz": {
+      "sha256": "87daf5a0a90bf819fabdae46909b3747f3d1b5de4b8930b9b2ea5aad4c4b4a02",
+      "size": 149221,
+      "mode": 420
+    },
+    "tone_relay/assets/film/natura1600.npz": {
+      "sha256": "e4a80edb9ea4a77467d8f450edc25c7fafd9adf234b2da4b37487d170b20b51d",
+      "size": 213192,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra160-2383-lights.npz": {
+      "sha256": "6641d6f1dbbc561605f3abdf00dee16ee1262418623d7e110abb5817f24b7615",
+      "size": 147275,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra160-2383.npz": {
+      "sha256": "aa220244108c2ed5699325806cbcc6103f647dac10feddbf7591c61cba4ce4df",
+      "size": 213617,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra160-lights.npz": {
+      "sha256": "ad5989c62d717d58e5fdf455e58b2c7695a930e1eea735c45dc458ef8929d234",
+      "size": 147797,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra160-supra-lights.npz": {
+      "sha256": "75d15397ba24cfc9b6a9ade2c3652c9a9e4573c42e613ffeae3dc4bfe0dc31bc",
+      "size": 150473,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra160-supra.npz": {
+      "sha256": "3d7b28f17d3e91b87fa036a7f4ccb00fa2330303c8748d7b6529faf7c3f3eca9",
+      "size": 213887,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra160.npz": {
+      "sha256": "1cf896fb07986c6672ba0939949a5feab1fa561a224817d74fcf95607245fdbd",
+      "size": 213859,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra400-2383-lights.npz": {
+      "sha256": "84519d4bb6bf4903ec3bc1697147530b9c4fc6211e3c83ec430dae23bd7175da",
+      "size": 148137,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra400-2383.npz": {
+      "sha256": "06302b39cc6e671161f8a300d6d6526174a956ebed0074057a6a1b095ed659e1",
+      "size": 213398,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra400-lights.npz": {
+      "sha256": "14a6c6c10ba4ddc892010c6efb4705c5818c3d34f422752ce7b2a7383e51ced1",
+      "size": 148416,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra400-supra-lights.npz": {
+      "sha256": "5607898f97c56cdd131827855fa4fbaf959a91fb6bf70d65783f1f980c19f68e",
+      "size": 150920,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra400-supra.npz": {
+      "sha256": "7b2b5d588e78a29b90aecac36937de31687b04dc2a1d4e44850680299eb374ce",
+      "size": 213483,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra400.npz": {
+      "sha256": "c16998e5f237b63bde4b5c3e7deacc7774ab9aecdf8f991a693487a018d12d2f",
+      "size": 213499,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra800-2383-lights.npz": {
+      "sha256": "2ed041641bf08cf648f57fd87990ea35dddb91f69ac52a1dd99dea0bae8e6158",
+      "size": 148723,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra800-2383.npz": {
+      "sha256": "f43ccd35cb2370bee9b97677b84f2c5984dd881c258bb7f6ae2723e50d6d7706",
+      "size": 213336,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra800-lights.npz": {
+      "sha256": "6130153badcefa6ca7bddbebc4c90690a746eb89668ccc21fd97d9eabfac30b9",
+      "size": 148774,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra800-supra-lights.npz": {
+      "sha256": "64bfa57f762c24f9a3f2b4dfb141a2ba499a05e2be31600649b85ffdf5444bbc",
+      "size": 151889,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra800-supra.npz": {
+      "sha256": "65e46ed5e9a4118966d44011d25d6265d63bab0b6e96033505e597597c65a278",
+      "size": 213534,
+      "mode": 420
+    },
+    "tone_relay/assets/film/portra800.npz": {
+      "sha256": "20d13bc6de4928eddb8f7be7311f761dae7026c3b41b8e6033a0076f0034092f",
+      "size": 213372,
+      "mode": 420
+    },
+    "tone_relay/assets/film/provia100f.npz": {
+      "sha256": "9928312a452c25b461eb8174e61e3f5b1aeae3b9d971ca527b8353098bfe650b",
+      "size": 214404,
+      "mode": 420
+    },
+    "tone_relay/assets/film/reala100-2383-lights.npz": {
+      "sha256": "fd25791399b5ac074356b612e6c3c9de46e48f5494e831d939c305906cafd0eb",
+      "size": 148264,
+      "mode": 420
+    },
+    "tone_relay/assets/film/reala100-2383.npz": {
+      "sha256": "1d9cdb129bdb005c25cf104736f5f8ae08cae46cc844d8a9c29b45bcdad8570b",
+      "size": 214043,
+      "mode": 420
+    },
+    "tone_relay/assets/film/reala100-lights.npz": {
+      "sha256": "cf7e3a67dcf2cbb2a57a3d7b476a5f154a8638af0db3080392b98bcfc2da43fb",
+      "size": 148869,
+      "mode": 420
+    },
+    "tone_relay/assets/film/reala100-supra-lights.npz": {
+      "sha256": "5014eee5f3ca23f73277bbfbb2413cc23431e220601a56495bb0205bf704e918",
+      "size": 150125,
+      "mode": 420
+    },
+    "tone_relay/assets/film/reala100-supra.npz": {
+      "sha256": "4eb8dda4e11c8b334560c2f9c5d0e84b6f76956ead9f1cc0d17ab4028a3f2a8b",
+      "size": 213948,
+      "mode": 420
+    },
+    "tone_relay/assets/film/reala100.npz": {
+      "sha256": "0d81054367de090f70a5df4537c4fb0c0f547608d6e8a45dacf70ef4c4b00f5c",
+      "size": 214148,
+      "mode": 420
+    },
+    "tone_relay/assets/film/superia400-2383-lights.npz": {
+      "sha256": "2d5dc85eb4aed15b15c373de95dabd83d6bad6a3e7dc115183973c19eed3ce1a",
+      "size": 148813,
+      "mode": 420
+    },
+    "tone_relay/assets/film/superia400-2383.npz": {
+      "sha256": "779a17b9d9793b466c09a5ec28075ed7e2df48ed240d43af4b21e23917b90f3b",
+      "size": 213649,
+      "mode": 420
+    },
+    "tone_relay/assets/film/superia400-lights.npz": {
+      "sha256": "34534da031d2bae40270a204f9e9671fa07bd9c2ba8ec5a7ad21ad879bca33d2",
+      "size": 148813,
+      "mode": 420
+    },
+    "tone_relay/assets/film/superia400-supra-lights.npz": {
+      "sha256": "1bed99542a538411a6aab8c40d5c51b7f57cc6735ee88337efe946b82fd8933e",
+      "size": 150296,
+      "mode": 420
+    },
+    "tone_relay/assets/film/superia400-supra.npz": {
+      "sha256": "1d4b1b9379fcc1d60434251bd274e48219e294f5c1ea892d6e136cabd4871bf9",
+      "size": 213719,
+      "mode": 420
+    },
+    "tone_relay/assets/film/superia400.npz": {
+      "sha256": "be8009d2ba06a38f6633389eabc3343042200b1dd03c6ff7b2a27bc7c4daca6d",
+      "size": 213773,
+      "mode": 420
+    },
+    "tone_relay/assets/film/trix400.npz": {
+      "sha256": "797cca376a0513cfdb5018cb14b08548656c1a20e271fec9d6b8ba3af9177411",
+      "size": 92029,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ultramax400-2383-lights.npz": {
+      "sha256": "20732916d9f5cad04bd0779bde70f1d9cbcbd76ac8963c0ad03bf7bf0a5a4294",
+      "size": 148733,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ultramax400-2383.npz": {
+      "sha256": "3649e9f6a2dc914d62e4eeedea16e3cda3dc5a8b837063f7770c1c4bebcd02ea",
+      "size": 213302,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ultramax400-lights.npz": {
+      "sha256": "62d7ecb2be2402b14ab31ab784a814016c69d17758404e0a8fd868ee5da98719",
+      "size": 148718,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ultramax400-supra-lights.npz": {
+      "sha256": "0c9bc4359e08e51566c0d4562066f8aeccbac94e1e2de6746e8480c35e472f7d",
+      "size": 151971,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ultramax400-supra.npz": {
+      "sha256": "358f229f8d2ed3c68b792c57ca74236b53b686d148c50149bb3d82d4e9a4ed35",
+      "size": 213578,
+      "mode": 420
+    },
+    "tone_relay/assets/film/ultramax400.npz": {
+      "sha256": "bd0785d638d8f3defa30dfda695936c9c111f2ea1818045c0924449801b085b8",
+      "size": 213449,
+      "mode": 420
+    },
+    "tone_relay/assets/film/velvia50.npz": {
+      "sha256": "bf94bd9615a0cde1362896cc86fca08097c3dd46103a8d4618470a29c40a4416",
+      "size": 214273,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision200t-endura-lights.npz": {
+      "sha256": "7f3f12d60572feba512b473e4f3d2dfa47e954961ea39c2b99ff127865af2719",
+      "size": 148056,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision200t-endura.npz": {
+      "sha256": "cf9e55a404c6bf7bd21ade5f9ddc78e9aff717671e8ee269d06f4121b4fd41a7",
+      "size": 212973,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision200t-lights.npz": {
+      "sha256": "57389186197149864f51a55371c06f891d718d7d6c695b605e76670ace27edcc",
+      "size": 148076,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision200t-supra-lights.npz": {
+      "sha256": "236d41866c72d966dd149bb79c3f6733f6b90acd5031d88a9c1bfacd73a8fa85",
+      "size": 152434,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision200t-supra.npz": {
+      "sha256": "0afaf5a94051081f84023035f239c3aa84e1849b22442d3541e00561ad813bcb",
+      "size": 213355,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision200t.npz": {
+      "sha256": "a6afaea796c87a7a7fc5cedc3cd8622a055fc8b4b572a645402c1971a4517f1b",
+      "size": 212957,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision250d-endura-lights.npz": {
+      "sha256": "7c5134979b29883b0fb57f9cbfa005fb67330976e35265dfd5072562a2d35481",
+      "size": 147954,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision250d-endura.npz": {
+      "sha256": "4c8a1fbd20164a88a94b172d36e9d97962fb916c50bbfc325625fe27841c32b8",
+      "size": 213183,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision250d-lights.npz": {
+      "sha256": "3b5767afc072306f0783917c94efa8615dbd8b6d222537de69f86eba4352de62",
+      "size": 148097,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision250d-supra-lights.npz": {
+      "sha256": "686ad4e1e8d8aa8395ef4236655e451fe3b520c37027084f5738af4224c9294a",
+      "size": 152409,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision250d-supra.npz": {
+      "sha256": "7db68ba426256dabff902e3c9b3ac54baaaa39391dfaa52fe36dc13b8a163a2a",
+      "size": 213590,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision250d.npz": {
+      "sha256": "926f007375db044e3aaf15200c436601828110bcf7ef4652eeb273c6f37d8c7e",
+      "size": 213115,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision500t-endura-lights.npz": {
+      "sha256": "4d56088ff4b5d9ede58f3bba2c26f1000387f22b83ddb361a1f26d7c6c6ab8f8",
+      "size": 147733,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision500t-endura.npz": {
+      "sha256": "e4c586ea24f29104013505016bbbdf1e3e29b2057b1a7632d8791368290f563c",
+      "size": 213329,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision500t-lights.npz": {
+      "sha256": "b1bdbb868a37a906c5ed014309b36ad26443fbdf114740dd5011c6bdaa8543e5",
+      "size": 147595,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision500t-supra-lights.npz": {
+      "sha256": "b36d53366172fde38d52b81e67ca817242f0b41019292cf21a311f11c3078b45",
+      "size": 152124,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision500t-supra.npz": {
+      "sha256": "be8ad84b40f52b2531695cb692a20f654eee7f0e8fab27d990cc40a665321fcf",
+      "size": 213618,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision500t.npz": {
+      "sha256": "bb48d0c5c494feec78d4b7c51840c9c836ae0ba4cf007824ebae51eabe06fa38",
+      "size": 213183,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision50d-endura-lights.npz": {
+      "sha256": "88b047300f3d8665656f7445fb5566e894968ad9568a67fba9257454105999f0",
+      "size": 147927,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision50d-endura.npz": {
+      "sha256": "2965cdf2a915f0b05f29fb0bdc3c58b7f24d4b2213c4c8d43b11d47724674a00",
+      "size": 213208,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision50d-lights.npz": {
+      "sha256": "efd2e6dd286b6e0ff4ec64da228715f5c7f38661e9b2850e6b48639d1fdeee3e",
+      "size": 148118,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision50d-supra-lights.npz": {
+      "sha256": "fcf291738f388d5e7a40e4b11b77096a97f648c5d95f8ace4d8a6f925800bd77",
+      "size": 152590,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision50d-supra.npz": {
+      "sha256": "1e732d379877764c2451ada1fa6a776f6aa0cb7593da2f12e6664dc6f83d6f91",
+      "size": 213629,
+      "mode": 420
+    },
+    "tone_relay/assets/film/vision50d.npz": {
+      "sha256": "608eee27aa8825b23ce8e9cb8df2dd713d97fd14c815d94ed58db788d586f8fa",
+      "size": 213180,
+      "mode": 420
+    },
+    "tone_relay/assets/icon.png": {
+      "sha256": "c042f1f9abc57659361026cb48e4e11378bbbaca51ec5122c5654496ec000889",
+      "size": 60083,
+      "mode": 420
+    },
+    "tone_relay/assets/lama.onnx": {
+      "sha256": "96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607",
+      "size": 106284165,
+      "mode": 420
+    },
+    "tone_relay/assets/person.onnx": {
+      "sha256": "552d8a984054e59b5d773d24b9b12022b22046ceb2bbc4c9aaeaceb36a9ddf24",
+      "size": 6163938,
+      "mode": 420
+    },
+    "tone_relay/assets/person_detection_mediapipe_2023mar.onnx": {
+      "sha256": "47fd5599d6fa17608f03e0eb0ae230baa6e597d7e8a2c8199fe00abea55a701f",
+      "size": 11990159,
+      "mode": 420
+    },
+    "tone_relay/assets/portrait.onnx": {
+      "sha256": "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+      "size": 16454560,
+      "mode": 420
+    },
+    "tone_relay/assets/pose_estimation_mediapipe_2023mar.onnx": {
+      "sha256": "9d89c599319a18fb7d2e28451a883476164543182bafca5f09eb2cf767ed2f3f",
+      "size": 5557238,
+      "mode": 420
+    },
+    "tone_relay/assets/skyseg.onnx": {
+      "sha256": "a682db3cf218f6c46e3010f09a3aa3c1d2b2d68c28a2a5825592a2b4997b69d5",
+      "size": 88071979,
+      "mode": 420
+    },
+    "tone_relay/assets/u2netp.onnx": {
+      "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+      "size": 4574861,
+      "mode": 420
+    }
+  }
+}

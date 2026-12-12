@@ -1,0 +1,202 @@
+"""Bounded, cancellable processing of a collection of source photos."""
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from threading import Lock
+
+import numpy as np
+
+from .color import Color, Match, build_cube, fit_match
+from .edit_state import EditSettings
+from .exports import Formats, OUTPUT_SUFFIXES, export_photo, safe_stem
+from .film import Film
+from .film_negative import Negative
+from .imaging import Optics, RAW_EXTS, load_photo
+from .lut_input import CubeLook
+from .raw_engine import LEGACY, RawOptions
+from .retouch import Analysis, Retouch
+from .scene_match import SceneSample, sample_scene
+
+@dataclass(frozen=True)
+class BatchPhoto:
+    source: Path
+    preview: np.ndarray | None
+    grade: Color
+    optics: Optics
+    portrait: Retouch
+    strokes: tuple
+    analysis: Analysis | None
+    match: Match | None
+    tone: float
+    chroma: float
+    protect: float
+    match_mode: str = 'scene'
+    fitted_mode: str | None = None
+    film: Film = Film()
+    raw: RawOptions = LEGACY
+    negative: Negative = Negative()
+
+@dataclass(frozen=True)
+class BatchReference:
+    pixels: np.ndarray | CubeLook | SceneSample
+    mode: str
+    anchor: BatchPhoto
+    tone: float
+    chroma: float
+    protect: float
+
+@dataclass(frozen=True)
+class BatchProgress:
+    done: int
+    text: str
+
+@dataclass
+class BatchResult:
+    photo: BatchPhoto
+    fit: Match | None = None
+    outputs: list = field(default_factory=list)
+    problems: list = field(default_factory=list)
+
+def _pixels(entry, size):
+    if entry.preview is not None:
+        return entry.preview
+    return load_photo(entry.source, size, raw_options=entry.raw, negative=entry.negative).image
+
+def _plan_matcher(reference, size):
+    if reference is None:
+        return None
+    if isinstance(reference.pixels, CubeLook):
+        match = Match(lut=reference.pixels)
+        return lambda _photo: match
+    if reference.mode == 'aligned':
+        # The currently selected original is the paired calibration image.
+        match = fit_match(_pixels(reference.anchor, size), reference.pixels, 'aligned')
+        return lambda _photo: match
+    if reference.mode == 'scene':
+        statistics = (reference.pixels if isinstance(reference.pixels, SceneSample) else sample_scene(reference.pixels))
+        return lambda photo: fit_match(_pixels(photo, size), statistics, 'scene')
+    return lambda photo: fit_match(_pixels(photo, size), reference.pixels, 'distribution')
+
+def _claim_stem(photo, suffix, reserved):
+    base = safe_stem(photo.source.stem + suffix)
+    name = base
+    serial = 2
+    while any((name + tail).casefold() in reserved for tail in OUTPUT_SUFFIXES):
+        count = f'_{serial:02d}'
+        name = base[:96-len(count)] + count
+        serial += 1
+    reserved.update((name + tail).casefold() for tail in OUTPUT_SUFFIXES)
+    return name
+
+def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progress, state, *, render_workers=1):
+    suffix = photo.source.suffix.lower()
+    if formats.raw_dng and suffix in RAW_EXTS:
+        try:
+            result.outputs.extend(export_photo(
+                photo.source, folder, stem,
+                Formats(raw_dng=True, embed_original=formats.embed_original),
+                cube, adobe_path=adobe_path, progress=progress, state=state,
+            ))
+        except Exception as error:
+            result.problems.append(f'保留 RAW 的 DNG · {error}')
+
+    rendered = replace(formats, raw_dng=False, embed_original=False)
+    if rendered.any_output:
+        try:
+            result.outputs.extend(export_photo(
+                photo.source, folder, stem,
+                rendered,
+                cube, photo.optics, photo.portrait, photo.strokes, photo.analysis,
+                adobe_path, progress, state=state, render_workers=render_workers,
+            ))
+        except Exception as error:
+            result.problems.append(f'顯影匯出 · {error}')
+
+    if not result.outputs and not result.problems:
+        result.problems.append('此來源適合匯出線性 DNG 或 TIFF。')
+
+def process_batch(photos, reference=None, *, destination=None, suffix='_ToneRelay',
+                  formats=None, adobe_path=None, preview_side=1560,
+                  progress=lambda _event: None, cancelled=lambda: False, workers=1):
+    if cancelled():
+        return []
+    matcher = _plan_matcher(reference, preview_side)
+    folder = Path(destination).resolve() if destination is not None else None
+    if folder is not None and (formats is None or not folder.is_dir()):
+        raise ValueError('請選擇匯出格式與已存在的資料夾。')
+    reserved = {item.name.casefold() for item in folder.iterdir()} if folder is not None else set()
+
+    photos = tuple(photos)
+    results = {}
+    progress_lock = Lock()
+    completed = 0
+
+    def process_one(index, photo, stem):
+        heading = f'{index}/{len(photos)} · {photo.source.name}'
+        def report(text):
+            with progress_lock:
+                progress(BatchProgress(completed, f'{heading}\n{text}'))
+        report('分析參考色調…' if matcher else '準備匯出照片…')
+        result = BatchResult(photo)
+        try:
+            fit = matcher(photo) if matcher is not None else None
+            settings = reference if reference is not None else photo
+            cube = None
+            if fit is not None or folder is not None:
+                cube = build_cube(fit if fit is not None else photo.match,
+                                  settings.tone, settings.chroma, settings.protect, photo.grade,
+                                  film=photo.film)
+            result.fit = fit
+            if folder is not None:
+                mode = reference.mode if fit is not None else photo.match_mode
+                state = EditSettings(photo.grade, photo.optics, photo.portrait, photo.strokes,
+                                     fit if fit is not None else photo.match, round(settings.tone*100),
+                                     round(settings.chroma*100), round(settings.protect*100),
+                                     mode, mode if fit is not None else photo.fitted_mode, photo.film,
+                                     photo.raw, photo.negative)
+                export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
+        except Exception as error:
+            result.problems.append(str(error) or type(error).__name__)
+        return result
+
+    def finish(index, result):
+        nonlocal completed
+        results[index] = result
+        with progress_lock:
+            completed += 1
+            progress(BatchProgress(completed, f'{completed}/{len(photos)} · {result.photo.source.name}'))
+
+    queue = iter(enumerate(photos, start=1))
+
+    def next_photo():
+        if cancelled():
+            return None
+        item = next(queue, None)
+        if item is None:
+            return None
+        index, photo = item
+        stem = _claim_stem(photo, suffix, reserved) if folder is not None else None
+        return index, photo, stem
+
+    workers = max(1, min(int(workers), 4, len(photos)))
+    if workers == 1:
+        while (item := next_photo()) is not None:
+            finish(item[0], process_one(*item))
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            active = {}
+
+            def submit():
+                item = next_photo()
+                if item is not None:
+                    active[executor.submit(process_one, *item)] = item[0]
+
+            for _ in range(workers):
+                submit()
+            while active:
+                done, _ = wait(active, return_when=FIRST_COMPLETED)
+                for future in done:
+                    finish(active.pop(future), future.result())
+                for _ in done:
+                    submit()
+    return [results[index] for index in sorted(results)]

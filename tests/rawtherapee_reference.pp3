@@ -1,0 +1,18 @@
+[Resize]
+Enabled=true
+Scale=0.25
+AppliesTo=Full image
+Method=Lanczos
+DataSpecified=3
+LongEdge=1320
+
+[Color Management]
+OutputProfile=RTv4_sRGB
+
+[LensProfile]
+LcMode=none
+UseDistortion=false
+UseVignette=false
+
+[PostDemosaicSharpening]
+Enabled=false

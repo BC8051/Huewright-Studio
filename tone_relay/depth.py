@@ -1,0 +1,70 @@
+"""Relative depth masks from a locally installed Depth Anything V2 Small."""
+import logging
+from threading import Lock
+
+import cv2
+import numpy as np
+
+from .color import as_float, smoothstep
+from .compute import CPU, LABELS, inference_providers, inference_session
+from .model_store import store
+
+DEPTH_KINDS = frozenset(('depth_near', 'depth_far'))
+_MEAN = np.array([.485, .456, .406], np.float32)
+_STD = np.array([.229, .224, .225], np.float32)
+_SIDE = 518
+_LOCK = Lock()
+_SESSIONS = {}
+_FAILED = set()
+_LOG = logging.getLogger(__name__)
+
+
+def ready():
+    manager = store()
+    return manager is not None and manager.model_path('depth') is not None
+
+
+def clear_sessions():
+    with _LOCK:
+        _SESSIONS.clear()
+        _FAILED.clear()
+
+
+def depth_map(image, *, gpu=True):
+    manager = store()
+    path = manager.model_path('depth') if manager is not None else None
+    if path is None:
+        raise ValueError('請先在本機 AI 模型中心下載 Depth Anything V2 Small')
+    import onnxruntime as ort
+
+    h, w = image.shape[:2]
+    scale = _SIDE / max(h, w)
+    width, height = (max(14, min(_SIDE, 14 * round(size * scale / 14))) for size in (w, h))
+    sample = as_float(cv2.resize(image, (width, height), interpolation=cv2.INTER_CUBIC))
+    rgb = np.ascontiguousarray(((sample - _MEAN) / _STD).transpose(2, 0, 1)[None])
+    choices = inference_providers(ort, gpu)
+    with _LOCK:
+        for provider in choices:
+            key = path, provider
+            if key in _FAILED:
+                continue
+            try:
+                if key not in _SESSIONS:
+                    _SESSIONS[key] = inference_session(ort, path, provider)
+                relative = _SESSIONS[key].run(['predicted_depth'], {'pixel_values': rgb})[0][0]
+                if relative.shape != (height, width) or not np.isfinite(relative).all():
+                    raise ValueError('深度模型回傳格式無效')
+                break
+            except Exception as error:
+                if provider == CPU:
+                    raise RuntimeError(f'Depth Anything V2 Small 無法推論 · {error}') from error
+                _LOG.warning('Depth Anything V2 %s unavailable: %s', provider, error)
+                _SESSIONS.pop(key, None)
+                _FAILED.add(key)
+    near, far = np.percentile(relative, [96, 4])
+    return np.clip((relative - far) / max(float(near - far), 1.e-5), 0, 1), LABELS[provider]
+
+
+def near_matte(image, gpu):
+    depth, _ = depth_map(image, gpu=gpu)
+    return smoothstep(.32, .72, depth).astype(np.float32)

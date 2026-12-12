@@ -1,0 +1,55 @@
+{
+  "version": "2.0.0-beta.1+hif.wb.7",
+  "build": 20009,
+  "archives": {
+    "full_source": {
+      "name": "ToneRelay_2.0.0-beta.1_Source.zip",
+      "sha256": "989f87d9af20462e1e894653e37323c460213286afcb08f5f1002ac5e79b9c87",
+      "size": 242318276
+    },
+    "macos_cumulative": {
+      "name": "ToneRelay_Build20009_Mac_AppleSilicon_Cumulative.zip",
+      "sha256": "798641ef93425628d6801ee8a7135c80cc2c72ece643622526b4f8d604a62d1a",
+      "size": 165803
+    },
+    "windows_cumulative": {
+      "name": "ToneRelay_Build20009_Windows_x64_Cumulative.zip",
+      "sha256": "49e61883138ae7da7c290e2b80db5f20caf33ada69400b8e2503314859515a6e",
+      "size": 162555
+    },
+    "engineering_harness": {
+      "name": "ToneRelay_AI_Engineering_Harness_Starter.zip",
+      "sha256": "811f79c61c757f23b2e747f370cda6c866dc6e9a62e40b7a5cb1154efa40151c",
+      "size": 17072
+    }
+  },
+  "shared_overlay": {
+    "tone_relay/__init__.py": "39e97b477487ece315adea72cb7bd582862d0f7aceed576932eeba97c621c09b",
+    "tone_relay/ai_masks.py": "a88680c9228aee75d6246a40572585e63281fb608c5c855c9c2c190e3e5ed09d",
+    "tone_relay/background.py": "2403b872919b5cb2397d6d11a4d134b9724c619e5ad36314e6f92d6db64e854b",
+    "tone_relay/batch.py": "801f32490785315c65237459e6b8de4b13694764bdfb97221ec6de902ef99239",
+    "tone_relay/buffers.py": "c1fcf7694d97e93e6dc8b34ab5b7092af29a1ee5fe7ed5905f85eeeeb39e3cda",
+    "tone_relay/compute.py": "a4174957fd27c3cba2b48e9aae764dd09883d287e02975eda893a68d50e5c7f5",
+    "tone_relay/denoise.py": "51c394c97c8eebf5a9e0d116e59da1548cc7cca40fabb7624ba2a949a0023780",
+    "tone_relay/depth.py": "7c9995feb3bcbbed729726515bf69df413adb4c03ea3a67e0d35a06e8cbaba9f",
+    "tone_relay/desktop.py": "39586283bc6a131f532afc32e9962c2554cbc76edbfced4d3186ca03bd45d8d6",
+    "tone_relay/develop_dialog.py": "af2c3fb435821d4d1e411964aef3ec92f4a652ddaecbe50a3876ccee8b5d27b4",
+    "tone_relay/edit_state.py": "8fb01f4d35d1112809473dc468071fe8377fd5deb2b1daad3ae9d3974d568389",
+    "tone_relay/exports.py": "4314879b66ea612b4c6d82a2b1f450984630bb4863cf24fd9a001280e0fa6625",
+    "tone_relay/film_negative.py": "c61e1f9529ccb7f31a792fb9f68c356663b91fca411eda9e64af6725b19570c8",
+    "tone_relay/flyaway_repair.py": "b215d020ef4fd1fff356d1cc94b4b771aa6ebac8e8991383a957a3e115a6e38d",
+    "tone_relay/flyaways.py": "8fbafa8110ac0c81a72df110da25bd30b215aeb39749c10ae02dd2d14405b1cc",
+    "tone_relay/grade_choices.py": "dc326d428d1c52731737295c275bb7f13dfb9e54885362a52f7002dc242af789",
+    "tone_relay/grade_widgets.py": "e7a16a04b8e98157cf876c7042145fe9c7a20b61e6087d0ff15de0924162853c",
+    "tone_relay/imaging.py": "d2b9b341b77a5f6efd33c4a06bfa49cd75599366979b8edc55cd490c4a45a3a6",
+    "tone_relay/model_dialog.py": "8bb250b7914ba5514d90b888c3145b5cfc7531a72991bbb1ac86d602b364714a",
+    "tone_relay/model_store.py": "15cc4081d413156d1f5053c38a395bf18bbc65b984f8f5cddf12aea27acd4443",
+    "tone_relay/preview.py": "083c3cfed461e7c8221efce85e91f38f478bb706a2c7fdb254fa0a3f17e359b1",
+    "tone_relay/raw_develop.py": "68b9caa66bf189ba416460b1c5d2bdbc6698615cbf5ed43bfd2070b37f5a17f0",
+    "tone_relay/raw_engine.py": "2f83f8d8f22e2e0b8630665cba46ffd9de7b6ff712d0574f5258282f45ad54bc",
+    "tone_relay/retouch.py": "a0ead8b978721cb8249a622803622b22e9c6fa382f2c010e98b426292571d23c",
+    "tone_relay/scene_match.py": "6bc35211cae06b1545ba5bc73c0615dfa20e6af3cd642aeb7c445e349989de64",
+    "tone_relay/widgets.py": "3762569204ab1b63ff3d62ad962a126fe2928dfb265f55c96f46c640988ffe65"
+  },
+  "macos_launcher_sha256": "1be6a9365d16ad964fc0ca39092ed465cdec1674b91ca801a42267a5fff8d423"
+}
