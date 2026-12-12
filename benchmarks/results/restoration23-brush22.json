@@ -1,0 +1,157 @@
+{
+  "revision": "b4abf23158211f372497d688ac3bdf03abd508ff",
+  "platform": "Linux",
+  "arch": "x86_64",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "opencv": "4.13.0",
+  "ort": "1.23.2",
+  "weights": "lama-fp32-c3c0c9e4",
+  "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/",
+  "fixtures": {
+    "camera.png": "b0793d2adda0fa6ae899c03989482bff9a42d3d5690fc7e3648f2795d730c23a",
+    "coffee.png": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+    "rocket.jpg": "c2dd0de7c538df8d111e479619b129464d0269d0ae5fd18ca91d33a7fdfea95c"
+  },
+  "module_sha256": {
+    "retouch.py": "f0dcf961c0a4a27a4a121cb710651af5ddd48fbe6b98fd7ffac22b818de7b759",
+    "background.py": "2403b872919b5cb2397d6d11a4d134b9724c619e5ad36314e6f92d6db64e854b",
+    "lama.py": "9ce740934e4d9269fe3c3da3e751b5c5c3685a4a72d3460c4a46c36210267e94"
+  },
+  "results": [
+    {
+      "case": "tripod",
+      "route": "brush",
+      "file": "camera.png",
+      "start": [
+        272,
+        399
+      ],
+      "end": [
+        320,
+        403
+      ],
+      "radius": 22,
+      "input_sha256": "854049b659c987c9b32189090a042cf28ef570d30905ce40afc592ba433958bc",
+      "selection_pixels": 3691,
+      "changed_pixels": 3690,
+      "outside_changed": 0,
+      "output_sha256": "bd8b6aca6c4cd28a5fb75d4f309cb9ff9f3a3868ff48e8a23cc4e82f8e43c552",
+      "seconds": 7.0778,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "held_out": 2019,
+      "psnr_db": 21.16525,
+      "rmse_rgb": 0.0874455,
+      "ssim_y": 0.468237
+    },
+    {
+      "case": "saucer",
+      "route": "brush",
+      "file": "coffee.png",
+      "start": [
+        434,
+        306
+      ],
+      "end": [
+        460,
+        302
+      ],
+      "radius": 24,
+      "input_sha256": "a545e16ec8a1babdf1ad3a39269979f35b4199677fcefcc04bb1ef14d19030ed",
+      "selection_pixels": 3085,
+      "changed_pixels": 3085,
+      "outside_changed": 0,
+      "output_sha256": "09fd843405a5a97784c6ea2af8462cc2a7e7a22a963187f750fefc110c07c01d",
+      "seconds": 3.19267,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "held_out": 1669,
+      "psnr_db": 26.29221,
+      "rmse_rgb": 0.0484607,
+      "ssim_y": 0.683933
+    },
+    {
+      "case": "sky",
+      "route": "brush",
+      "file": "rocket.jpg",
+      "start": [
+        113,
+        77
+      ],
+      "end": [
+        146,
+        207
+      ],
+      "radius": 22,
+      "input_sha256": "fb5288fdb68136e8fe595018de6f32bd163bc9ee5b760efc283fdfbb85c36bc2",
+      "selection_pixels": 7522,
+      "changed_pixels": 7522,
+      "outside_changed": 0,
+      "output_sha256": "7928361c1a20da764b8dced27cfc9b26715b3a49c3f4a196775286b56a9570ec",
+      "seconds": 3.5817,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "held_out": 4530,
+      "psnr_db": 43.77842,
+      "rmse_rgb": 0.0064726,
+      "ssim_y": 0.985369
+    },
+    {
+      "case": "tower-removal",
+      "route": "brush",
+      "file": "camera.png",
+      "start": [
+        421,
+        120
+      ],
+      "end": [
+        421,
+        174
+      ],
+      "radius": 21,
+      "input_sha256": "0724ffeb6b266d80150ee974184c428361e327ec41efbc778afe345ab134e6e9",
+      "selection_pixels": 3695,
+      "changed_pixels": 3695,
+      "outside_changed": 0,
+      "output_sha256": "c45174bcc90c58dab2ba340a4b12217a669cdda9bc9be1bd02936c12d726667e",
+      "seconds": 3.86668,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1
+    },
+    {
+      "case": "spoon-removal",
+      "route": "brush",
+      "file": "coffee.png",
+      "start": [
+        366,
+        273
+      ],
+      "end": [
+        362,
+        290
+      ],
+      "radius": 45,
+      "input_sha256": "fd1e6014ef20908b5d9c0ed120e5c2a4a7920c2677ca2c64da1787f899388d1c",
+      "selection_pixels": 7950,
+      "changed_pixels": 7950,
+      "outside_changed": 0,
+      "output_sha256": "255edda8893b848c4f5e46d4e52d831620acfd40d7e8e2f38ea8a3bce512c90e",
+      "seconds": 4.29316,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1
+    }
+  ],
+  "process_peak_rss_kib": 1069768
+}
