@@ -1,0 +1,321 @@
+{
+  "anchor": "b4abf23158211f372497d688ac3bdf03abd508ff",
+  "adapter": "e95a91e6551c1294238186b6632be04e3bf59243",
+  "platform": "linux",
+  "arch": "x86_64",
+  "python": "3.12.16",
+  "opencv": "4.13.0",
+  "numpy": "2.3.5",
+  "cpu_trials": [
+    {
+      "method": "subject",
+      "sha256": "50a57872cc739192446da2a934159f957c81af8b5a161dfda8e3daa51660ca67",
+      "ort": "1.23.2",
+      "provider": "CPUExecutionProvider",
+      "repeats_requested": 2,
+      "records": [
+        {
+          "photo": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+          "shape": [
+            512,
+            512,
+            3
+          ],
+          "seconds": [
+            8.849123623000196,
+            6.855011366000326
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 2052759552,
+          "min": 2.0482053386672305e-08,
+          "max": 1.0,
+          "partial_pixels": 2130
+        },
+        {
+          "photo": "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b",
+          "shape": [
+            667,
+            1000,
+            3
+          ],
+          "seconds": [
+            6.158566975999747,
+            6.837834915000258
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 2212405248,
+          "min": 3.406783966042326e-09,
+          "max": 1.0,
+          "partial_pixels": 5129
+        }
+      ]
+    },
+    {
+      "method": "mod",
+      "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9",
+      "ort": "1.23.2",
+      "provider": "CPUExecutionProvider",
+      "repeats_requested": 6,
+      "records": [
+        {
+          "photo": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+          "shape": [
+            512,
+            512,
+            3
+          ],
+          "seconds": [
+            0.4130467840000165,
+            0.37818828900026347,
+            0.5665302779998456,
+            0.41835063500002434,
+            0.32800300799999604,
+            0.3464761149998594
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 303243264,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 8045,
+          "mean_abs_vs_subject": 0.1246352344751358
+        },
+        {
+          "photo": "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b",
+          "shape": [
+            667,
+            1000,
+            3
+          ],
+          "seconds": [
+            0.5088317909999205,
+            0.6456283510001413,
+            0.5171637630000987,
+            0.44136311600004774,
+            0.5019579230001909,
+            0.7110176950000096
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 354230272,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 8262,
+          "mean_abs_vs_subject": 0.0031457142904400826
+        }
+      ]
+    },
+    {
+      "method": "mod_fp16",
+      "sha256": "25f165da9bfd30830a575f1f0490f1acd995975cb349bc02f3d79332e1fe5cf6",
+      "ort": "1.23.2",
+      "provider": "CPUExecutionProvider",
+      "repeats_requested": 2,
+      "records": [
+        {
+          "photo": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+          "shape": [
+            512,
+            512,
+            3
+          ],
+          "seconds": [
+            0.48091489800026466,
+            0.4482381669999995
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 248414208,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 8037,
+          "mean_abs_vs_mod": 0.00018857239047065377,
+          "mean_abs_vs_subject": 0.12462229281663895
+        },
+        {
+          "photo": "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b",
+          "shape": [
+            667,
+            1000,
+            3
+          ],
+          "seconds": [
+            0.6341136129999541,
+            0.6243294629998672
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 335654912,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 8269,
+          "mean_abs_vs_mod": 2.7106249035568908e-05,
+          "mean_abs_vs_subject": 0.0031700218096375465
+        }
+      ]
+    },
+    {
+      "method": "mod_quantized",
+      "sha256": "92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a",
+      "ort": "1.23.2",
+      "provider": "CPUExecutionProvider",
+      "repeats_requested": 2,
+      "records": [
+        {
+          "photo": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+          "shape": [
+            512,
+            512,
+            3
+          ],
+          "seconds": [
+            0.5900350860001708,
+            0.3015423209999426
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 333271040,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 10777,
+          "mean_abs_vs_mod": 0.15397047996520996,
+          "mean_abs_vs_subject": 0.03770466148853302
+        },
+        {
+          "photo": "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b",
+          "shape": [
+            667,
+            1000,
+            3
+          ],
+          "seconds": [
+            0.7358128979999492,
+            0.4148067420001098
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 406958080,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 7792,
+          "mean_abs_vs_mod": 0.007309493608772755,
+          "mean_abs_vs_subject": 0.006206373684108257
+        }
+      ]
+    },
+    {
+      "method": "vit",
+      "sha256": "bf28d2e0be2c073286e88d60ad649d7123da2749a2d99133fd1098d5887e0225",
+      "ort": "1.23.2",
+      "provider": "CPUExecutionProvider",
+      "repeats_requested": 2,
+      "records": [
+        {
+          "photo": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+          "shape": [
+            512,
+            512,
+            3
+          ],
+          "seconds": [
+            1.3497636890001559,
+            1.107647611000175
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 571711488,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 2439,
+          "mean_abs_vs_mod": 0.1249215304851532,
+          "mean_abs_vs_subject": 0.0016722198342904449
+        },
+        {
+          "photo": "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b",
+          "shape": [
+            667,
+            1000,
+            3
+          ],
+          "seconds": [
+            2.872734330000185,
+            2.7243673670000135
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 944623616,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 7393,
+          "mean_abs_vs_mod": 0.003223333740606904,
+          "mean_abs_vs_subject": 0.0014456649078056216
+        }
+      ]
+    },
+    {
+      "method": "vit8",
+      "sha256": "8216103d998864e122333e17d7d346feb1d6558d96bf08695a9838dba4f114e0",
+      "ort": "1.23.2",
+      "provider": "CPUExecutionProvider",
+      "repeats_requested": 2,
+      "records": [
+        {
+          "photo": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+          "shape": [
+            512,
+            512,
+            3
+          ],
+          "seconds": [
+            1.1286257300002944,
+            0.8429352809998818
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 570462208,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 2207,
+          "mean_abs_vs_mod": 0.12507657706737518,
+          "mean_abs_vs_subject": 0.001857096329331398,
+          "mean_abs_vs_vit": 0.0006777653470635414
+        },
+        {
+          "photo": "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b",
+          "shape": [
+            667,
+            1000,
+            3
+          ],
+          "seconds": [
+            2.5364282729997285,
+            2.362807607999912
+          ],
+          "repeat_max_abs_delta": 0.0,
+          "peak_rss_bytes": 1127071744,
+          "min": 0.0,
+          "max": 1.0,
+          "partial_pixels": 7365,
+          "mean_abs_vs_mod": 0.0035385910887271166,
+          "mean_abs_vs_subject": 0.0016346873017027974,
+          "mean_abs_vs_vit": 0.0005610285443253815
+        }
+      ]
+    },
+    {
+      "method": "hr",
+      "sha256": "c0216070c15542b7197bcf13eb3ea07af0fc5595c591037b7c9766c3cc6470f0",
+      "ort": "1.23.2",
+      "provider": "CPUExecutionProvider",
+      "repeats_requested": 2,
+      "records": [
+        {
+          "photo": "23eea6cda5f0e180fe58433149321cdbcb031311228f722ca177e55de987ae0d",
+          "shape": [
+            512,
+            512,
+            3
+          ],
+          "seconds": [],
+          "repeat_max_abs_delta": null,
+          "error": "RuntimeException",
+          "allocation_failure": true,
+          "failed_seconds": 22.222242671999993,
+          "peak_rss_bytes": 2216878080
+        }
+      ],
+      "RLIMIT_AS_bytes": 3221225472
+    }
+  ]
+}
