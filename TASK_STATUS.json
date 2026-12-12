@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "release": "2.3.0-rc.1",
+  "build": 20300,
+  "base_sha": "b4abf23158211f372497d688ac3bdf03abd508ff",
+  "integration_branch": "studio/2.3",
+  "tasks": [
+    {"id": "editor", "agent": "root", "phases": [0, 10, 11, 12, 13, 14], "branch": "studio/2.3", "worktree": "ToneRelay-Studio", "status": "in_progress", "checkpoint_sha": "b4abf23158211f372497d688ac3bdf03abd508ff", "tests": [], "uncommitted": ["tone_relay/desktop.py", "tone_relay/tool_search.py", "tone_relay/workspace_style.py", "tone_relay/__init__.py"], "next": "Integrate tool search, adjustable panels and the feature branches, then run Qt and native validation."},
+    {"id": "light-handles", "agent": "gizmo", "phases": [2, 13], "branch": "feature/23-gizmo", "worktree": "tr23-gizmo", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/light_gizmo.py", "tone_relay/widgets.py", "tests/test_light_gizmo23.py"], "next": "Verify synchronized Canvas gestures and persist the tested patch."},
+    {"id": "light-shafts", "agent": "shafts", "phases": [2, 3, 13], "branch": "feature/23-shafts", "worktree": "tr23-shafts", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/relight.py", "tone_relay/studio_controls.py", "tone_relay/imaging.py", "benchmarks/lighting23.py", "benchmarks/results/lighting23-linux.json"], "next": "Save the Tyndall presets, depth occlusion and photographic evidence."},
+    {"id": "removal-studio", "agent": "removal", "phases": [4, 5, 7, 11, 13], "branch": "feature/23-removal", "worktree": "tr23-removal", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/removal_panel.py", "tone_relay/removal.py", "tone_relay/retouch.py", "tone_relay/background.py", "tone_relay/edit_state.py", "tone_relay/lama.py"], "next": "Verify selection, protected regions and persisted high-resolution repair."},
+    {"id": "people-models", "agent": "people", "phases": [5, 6, 9, 13], "branch": "feature/23-people", "worktree": "tr23-people", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/people.py", "tone_relay/portrait_pose.py", "tone_relay/builtin_models.py", "benchmarks/people23.py", "benchmarks/results/people23-linux.json", "tests/test_people23.py"], "next": "Verify individual instance masks on ground-truth photos and complete model metadata."},
+    {"id": "github-updates", "agent": "updates", "phases": [8, 13], "branch": "feature/23-updates", "worktree": "tr23-updates", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/update_center.py", "tone_relay/updates.py", "tone_relay/ui_strings.json", "tests/test_updates23.py"], "next": "Persist the offline suite and the actual public Releases API check."},
+    {"id": "release", "agent": "release", "phases": [0, 8, 12, 13, 14], "branch": "feature/23-release", "worktree": "tr23-release", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": [], "next": "Verify and sync the exact-commit native packaging and manifest workflow."}
+  ]
+}
