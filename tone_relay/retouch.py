@@ -7,7 +7,8 @@ import numpy as np
 from PIL import Image
 
 from .ai_masks import person_probability
-from .color import as_float, smoothstep, to_u16
+from .color import (as_float, exposure_luminance, linear_to_srgb, smoothstep,
+                    srgb_to_linear, to_u16)
 from .flyaway_repair import repair_flyaways
 from .flyaways import detect_flyaways
 from .imaging import LUMA, resize_photo, scale_map
@@ -48,6 +49,8 @@ class Retouch:
     hair_grain: float = 0.
     under_eye_tone: float = 0.
     under_eye_relief: float = 0.
+    local_dodge: float = 0.
+    local_burn: float = 0.
 
     @property
     def hair_geometry(self):
@@ -258,6 +261,26 @@ def _guided_skin(lightness, skin, sigma):
     edge = variance/(variance+.022**2)
     return _skin_blur(edge, skin, sigma)*lightness + _skin_blur((1-edge)*mean, skin, sigma)
 
+def _local_skin_exposure(rgb, skin, safe, faces, dodge, burn, scale):
+    """Estimate small illumination irregularities without filtering the output signal."""
+    if not (dodge or burn) or not np.any(safe > .1):
+        return np.zeros_like(skin)
+    face_radius = max(faces[:, 2] * skin.shape[1], default=120 * scale)
+    sigma = float(np.clip(face_radius * .029, 2 * scale, 11 * scale))
+    light = srgb_to_linear(rgb) @ LUMA
+    detail = np.log2(np.maximum(light, np.float32(.006)))
+    local = _skin_blur(detail, skin, sigma)
+    reference = _skin_blur(local, skin, sigma * 3.1)
+    delta = reference - local
+    # Limit corrections across strong contrast, where a visible edge is more
+    # likely than uneven skin illumination. Keep the existing feature mask.
+    magnitude = np.abs(delta)
+    gate = smoothstep(.035, .10, magnitude) * (1 - smoothstep(.50, .95, magnitude))
+    confidence = smoothstep(.43, .91, skin) * safe
+    amount = np.where(delta >= 0, dodge, burn)
+    return (np.clip(delta, -.40, .40) * gate * confidence * amount).astype(np.float32)
+
+
 def _spot_strokes(detection, dimensions, max_radius, limit, amount):
     height, width = dimensions
     mask = np.asarray(detection, dtype=np.uint8)
@@ -427,8 +450,9 @@ def _adjustment_maps(small, analysis, cfg):
             smooth_delta += .057*np.tanh((broad-base)/.057)*(cfg.skin_even*.60-cfg.skin_relief*.41)
         smooth_delta *= safe_skin
     cold = safe_skin * cfg.cool_skin * smoothstep(.19,.38,luma) * (1 - smoothstep(.74,.94,luma))
-    strength_maps = [smooth_delta, cold, red_amount, shine,
-                     eyes * cfg.eye_light * .085, white * cfg.eye_white, pupil_gate * cfg.redeye]
+    local_exposure = _local_skin_exposure(rgb, skin, safe_skin, analysis.faces, cfg.local_dodge, cfg.local_burn, scale)
+    strength_maps = [smooth_delta, cold, red_amount, shine, eyes * cfg.eye_light * .085,
+                     white * cfg.eye_white, pupil_gate * cfg.redeye, local_exposure]
     auto = []
     if cfg.acne > 0 and len(analysis.faces):
         high_luma = cv2.GaussianBlur(luma, (0, 0), 2.9 * scale) - luma
@@ -454,8 +478,8 @@ def _auto_adjust(image, maps):
     out = np.empty_like(image)
     for y in range(0, h, 128):
         stop = min(h, y + 128)
-        smooth_delta, cold, red, shine, bright, eye_white, pupil = [
-            scale_map(m, (h, w), y, stop) for m in maps[:7]]
+        smooth_delta, cold, red, shine, bright, eye_white, pupil, local_exposure = [
+            scale_map(m, (h, w), y, stop) for m in maps[:8]]
         rgb = as_float(image[y:stop])
         rgb += smooth_delta[..., None]
         if np.any(cold):
@@ -473,8 +497,16 @@ def _auto_adjust(image, maps):
         rgb = rgb * (1 - .40 * eye_white[..., None]) + luma[..., None] * (.41 * eye_white[..., None])
         pupil_target = np.minimum(luma, (rgb[..., 1] + rgb[..., 2]) * .44)[..., None]
         rgb += (pupil_target - rgb) * pupil[..., None]
-        if len(maps) > 7:
-            rgb += np.stack([scale_map(m, (h, w), y, stop) for m in maps[7:]], axis=-1)
+        if len(maps) > 8:
+            rgb += np.stack([scale_map(m, (h, w), y, stop) for m in maps[8:]], axis=-1)
+        active = np.abs(local_exposure) > 1e-6
+        if np.any(active):
+            pixels = srgb_to_linear(np.clip(rgb[active], 0., 1.))
+            peak = pixels.max(axis=-1)
+            gain = np.exp2(local_exposure[active])
+            mapped = exposure_luminance(peak, gain)
+            factor = np.divide(mapped, peak, out=gain, where=peak > 1e-7)
+            rgb[active] = linear_to_srgb(pixels * factor[..., None])
         out[y:stop] = to_u16(rgb)
     return out
 

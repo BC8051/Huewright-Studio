@@ -6,6 +6,7 @@ import os
 from pathlib import Path, PurePosixPath
 import plistlib
 import posixpath
+import re
 import runpy
 import shutil
 import stat
@@ -36,6 +37,10 @@ def verify_seed(path, lock):
 
 def extract_seed(path, lock, stage):
     verify_seed(path, lock)
+    extract_archive(path, stage)
+
+
+def extract_archive(path, stage):
     with ZipFile(path) as archive:
         for member in archive.infolist():
             name = PurePosixPath(member.filename)
@@ -132,10 +137,11 @@ def smoke_test(platform, resources, is_mac):
     test = ROOT / 'tests/packaged_smoke.py'
     command = [str(python), '-B', '-s', '-X', 'utf8', '-c',
                'import runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")', str(test)]
-    subprocess.run(command, cwd=resources, env=environment, timeout=360, check=True)
+    subprocess.run(command, cwd=resources, env=environment, timeout=540, check=True)
 
 
-def build(target, seeds, out, signer, identity, models=None, verify_runtime=False):
+def build(target, seeds, out, signer, identity, models=None, verify_runtime=False, *,
+          commit=None, include_source=False):
     release = out / f'ToneRelay_{VERSION}_{target}.zip'
     is_mac = target.startswith('Mac')
     with TemporaryDirectory(prefix='tonerelay-build-', dir=out) as folder:
@@ -152,7 +158,18 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             embed(models, resources / 'tone_relay/assets')
         for name in ('ToneRelay.py', 'requirements.txt'):
             shutil.copy2(ROOT / name, resources)
+        (resources / 'BUILD_INFO.json').write_text(json.dumps(
+            {'version': VERSION, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
         docs = stage if is_mac else platform
+        if VERSION == '2.2.0':
+            validations = resources / 'scripts'
+            validations.mkdir(exist_ok=True)
+            shutil.copy2(ROOT / 'scripts/validate_hardware.py', validations)
+            launcher = 'Run_Full_Validation_Mac.command' if is_mac else 'Run_Full_Validation_Windows.cmd'
+            shutil.copy2(ROOT / launcher, docs)
+            shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
+            for guide in ('VALIDATION-2.2.md', 'INSTALL.zh-TW.md', 'INSTALL.zh-CN.md', 'INSTALL.en.md'):
+                shutil.copy2(ROOT / 'docs/studio' / guide, docs)
         for name in ('快速使用.txt', '第三方來源.txt', 'CHANGELOG.md'):
             shutil.copy2(ROOT / name, docs)
         for name in ('INSTALL.md', 'THIRD_PARTY.md', 'KNOWN_ISSUES.md'):
@@ -174,26 +191,51 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             (platform / 'BUILD.txt').write_text(f'ToneRelay {VERSION} / Build {BUILD} / Windows x64\n', encoding='utf-8')
         if is_mac:
             sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
-        if verify_runtime:
-            smoke_test(platform, resources, is_mac)
         write_archive(stage, release)
+        if include_source:
+            source(out, assets_from=resources, commit=commit)
+    if verify_runtime:
+        with TemporaryDirectory(prefix='tonerelay-final-', dir=out) as folder:
+            stage = Path(folder)
+            extract_archive(release, stage)
+            application = stage / 'ToneRelay.app'
+            platform = application / 'Contents' if is_mac else stage / 'ToneRelay'
+            resources = platform / ('Resources' if is_mac else 'resources')
+            if is_mac:
+                subprocess.run(['codesign', '--verify', '--deep', '--strict', application], check=True)
+            if commit:
+                assert json.loads((resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))['commit'] == commit
+            print(f'Testing re-extracted final ZIP {release.name}', flush=True)
+            smoke_test(platform, resources, is_mac)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
 
 
-def source(out):
+def source(out, *, assets_from=ROOT, commit=None):
     release = out / f'ToneRelay_{VERSION}_Source.zip'
+    assert_assets(assets_from)
     with TemporaryDirectory(prefix='tonerelay-source-', dir=out) as folder:
         stage = Path(folder)
         project = stage / 'ToneRelay'
         project.mkdir()
         for name in ('tone_relay', 'tests', 'scripts', 'docs', 'release', 'harness', 'benchmarks', '.github', '.codex'):
             shutil.copytree(ROOT / name, project / name,
-                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe'))
+                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
+        for name in ASSET_LOCK['files']:
+            target = project / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.is_file():
+                shutil.copy2(assets_from / name, target)
+        assert_assets(project)
         for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
                      'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
                      'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
                      'SOURCE_ASSETS.json', '.gitignore'):
             shutil.copy2(ROOT / name, project)
+        for name in ('Run_Full_Validation_Mac.command', 'Run_Full_Validation_Windows.cmd'):
+            if (ROOT / name).is_file():
+                shutil.copy2(ROOT / name, project)
+        (project / 'BUILD_INFO.json').write_text(json.dumps(
+            {'version': VERSION, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
         write_archive(stage, release)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
 
@@ -207,7 +249,13 @@ def main():
     parser.add_argument('--sign-identity', default='-', help='macOS codesign identity')
     parser.add_argument('--full-models', type=Path, help='Directory prepared by scripts/stage_models.py')
     parser.add_argument('--verify-runtime', action='store_true', help='Test the embedded executable on its native OS')
+    parser.add_argument('--commit', help='Commit to record in the package')
+    parser.add_argument('--include-source', action='store_true', help='Also build a source ZIP from the recovered assets')
     args = parser.parse_args()
+    if args.commit and not re.fullmatch('[a-f0-9]{40}', args.commit):
+        parser.error('--commit must be a full Git commit SHA')
+    if args.include_source and args.target != ['Mac_AppleSilicon']:
+        parser.error('--include-source requires a single Mac_AppleSilicon target')
     if any(target != 'source' for target in args.target) and args.seeds is None:
         parser.error('--seeds is required for desktop builds')
     if args.verify_runtime and args.full_models is None:
@@ -217,10 +265,10 @@ def main():
     for target in args.target:
         if target == 'source':
             assert_assets()
-            source(out)
+            source(out, commit=args.commit)
         else:
             build(target, args.seeds, out, args.mac_signer, args.sign_identity, args.full_models,
-                  args.verify_runtime)
+                  args.verify_runtime, commit=args.commit, include_source=args.include_source)
 
 
 if __name__ == '__main__':

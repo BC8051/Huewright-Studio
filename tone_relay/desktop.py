@@ -22,7 +22,7 @@ from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QDesktopServi
                            QKeySequence, QPixmap)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox,
                                QDialog, QDialogButtonBox, QFileDialog, QFileSystemModel, QFrame,
-                               QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget,
+                               QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListView, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
                                QPushButton, QScrollArea, QSpinBox, QStackedWidget, QTabBar, QTreeView,
                                QVBoxLayout, QWidget)
@@ -38,7 +38,7 @@ from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
-from .edit_state import EditSettings, EditStore, file_signature
+from .edit_state import CatalogMark, EditSettings, EditStore, file_signature
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset
 from .film_negative import Negative
@@ -60,6 +60,7 @@ from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, le
                       pose_guides, protected_clothing)
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
+from .studio_controls import StudioControls
 from .widgets import Canvas, DetailImage, Histogram, Knob, Palette, STYLE, label, photo_image, photo_pixmap
 
 ASSETS = Path(__file__).with_name('assets')
@@ -141,6 +142,7 @@ class Edit:
     match_revision: int = 0
     signature: tuple[int, int] | None = None
     settings_ready: bool = False
+    catalog_mark: CatalogMark = CatalogMark()
     film: Film = field(default_factory=Film)
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
@@ -466,6 +468,7 @@ class MainWindow(QMainWindow):
         except (OSError, sqlite3.Error):
             self.catalog = None
         self.pending_saves = {}
+        self.pending_marks = {}
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
         self.save_timer.timeout.connect(self._save_catalog)
@@ -478,6 +481,7 @@ class MainWindow(QMainWindow):
         self.closing = False
         self.busy_jobs = set()
         self.photos = []
+        self.display_paths = ()
         self.photo_index = {}
         self.imported_paths = {}
         self.folder = None
@@ -768,6 +772,16 @@ class MainWindow(QMainWindow):
         self.strip_status = label('已加入照片', 'Meta')
         self.strip_status.setContentsMargins(9, 3, 8, 3)
         workspace.addWidget(self.strip_status)
+        filter_row = QHBoxLayout()
+        self.rating_filter = combo([('所有星等', 0), *((f'★ {n} 以上', n) for n in range(1, 6))])
+        self.rating_filter.setAccessibleName('星等篩選')
+        self.tag_filter = QLineEdit()
+        self.tag_filter.setPlaceholderText('篩選標籤')
+        self.rating_filter.currentIndexChanged.connect(self._filter_catalog)
+        self.tag_filter.textChanged.connect(self._filter_catalog)
+        filter_row.addWidget(self.rating_filter)
+        filter_row.addWidget(self.tag_filter, 1)
+        workspace.addLayout(filter_row)
         workspace.addWidget(self.list)
         body.addWidget(stage, 1)
 
@@ -810,6 +824,11 @@ class MainWindow(QMainWindow):
         self.relight_model_hint = label('', 'Meta', True)
         controls.addWidget(self.relight_model_hint)
         controls.addWidget(button('開啟模型庫…', self._model_center))
+        self.studio_controls = StudioControls()
+        self.studio_controls.changed.connect(self._change_studio_controls)
+        self.studio_controls.gesture_finished.connect(self._finish_drag_edit)
+        controls.addWidget(self.studio_controls)
+        controls.addWidget(section('單光源'))
         defaults = Optics()
         for key, text, minimum, maximum in (
                 ('relight', '打光強度', 0, 100),
@@ -1099,6 +1118,14 @@ class MainWindow(QMainWindow):
         self.invert_light = QCheckBox('反轉遮罩')
         self.invert_light.toggled.connect(lambda: self._light_adjusted())
         layout.addWidget(self.invert_light)
+        self.light_operation = combo([('單一遮罩', 'none'), ('聯集', 'union'),
+                                      ('交集', 'intersection'), ('扣除', 'subtract')])
+        self.light_operation.setAccessibleName('遮罩組合')
+        self.light_operand = combo([(name, kind) for kind, name in AI_MASK_LABELS.items()])
+        self.light_operand.setAccessibleName('組合遮罩')
+        for control in (self.light_operation, self.light_operand):
+            control.currentIndexChanged.connect(lambda: self._light_adjusted())
+            layout.addWidget(control)
         self.light_exposure = Knob('曝光 EV', -400, 400, 50, divisor=100)
         self.light_feather = Knob('羽化', 0, 100, 70, suffix='%')
         self.light_knobs = {'exposure': self.light_exposure}
@@ -1433,6 +1460,7 @@ class MainWindow(QMainWindow):
         skin.addLayout(preset_row)
         skin.addWidget(section('皮膚與瑕疵'))
         effects(skin, (('smooth', '紋理磨皮'), ('skin_even', '均勻明暗'), ('skin_relief', '皮膚立體'),
+                       ('local_dodge', 'AI 局部加亮'), ('local_burn', 'AI 局部壓暗'),
                        ('cool_skin', '冷白皮'), ('redness', '退紅斑'), ('acne', '修痘'),
                        ('shine', '壓油光'), ('hand_soft', '手部柔膚'), ('backdrop', '棚拍清斑')))
         skin.addWidget(section('頭髮'))
@@ -1520,6 +1548,11 @@ class MainWindow(QMainWindow):
         photos.addAction('上一層資料夾', self._parent_folder)
         self.develop_action = photos.addAction('RAW 顯影與底片轉正…', self._develop_options)
         photos.addSeparator()
+        self.rating_menu = photos.addMenu('照片評分')
+        for rating in range(6):
+            title = '清除評分' if not rating else f'★ {rating}'
+            self.rating_menu.addAction(title, lambda checked=False, r=rating: self._set_photo_mark(rating=r))
+        self.tag_action = photos.addAction('設定標籤…', self._tag_photos)
         self.select_all_action = QAction('選取全部照片', self)
         self.select_all_action.setShortcuts(QKeySequence.StandardKey.SelectAll)
         self.select_all_action.triggered.connect(self.list.selectAll)
@@ -1637,7 +1670,7 @@ class MainWindow(QMainWindow):
                 return
             self._message('拖入的檔案沒有支援的照片格式。')
             return
-        self._register_photos(paths, self._stored_settings(paths))
+        self._register_photos(paths, *self._stored_settings(paths))
         first_new = next((path for path in paths if path not in self.imported_paths), paths[0])
         self.imported_paths.update(dict.fromkeys(paths))
         self.settings.setValue('input_folder', str(paths[0].parent))
@@ -1645,13 +1678,14 @@ class MainWindow(QMainWindow):
 
     def _stored_settings(self, paths):
         if self.catalog is None:
-            return {}
+            return {}, {}
+        candidates = tuple(path for path in paths if path not in self.photo_index)
         try:
-            return self.catalog.read_many(path for path in paths if path not in self.photo_index)
+            return self.catalog.read_many(candidates), self.catalog.read_marks(candidates)
         except sqlite3.Error:
-            return {}
+            return {}, {}
 
-    def _register_photos(self, paths, stored):
+    def _register_photos(self, paths, stored, marks):
         for path in paths:
             try:
                 signature = file_signature(path)
@@ -1661,13 +1695,46 @@ class MainWindow(QMainWindow):
             if existing is not None and existing.signature == signature:
                 continue
             entry = QListWidgetItem(path.name)
-            entry.setToolTip(str(path))
             entry.setTextAlignment(Qt.AlignmentFlag.AlignHCenter)
-            shot = Edit(path, entry, signature=signature)
+            shot = Edit(path, entry, signature=signature, catalog_mark=marks.get(path, CatalogMark()))
+            self._mark_label(shot)
             if path in stored:
                 PhotoChange.apply(shot, **stored[path].changes())
                 shot.settings_ready = True
             self.photo_index[path] = shot
+
+    @staticmethod
+    def _mark_label(shot):
+        mark = shot.catalog_mark
+        shot.entry.setText(f'★{mark.rating} {shot.path.name}' if mark.rating else shot.path.name)
+        shot.entry.setToolTip(f'{shot.path}\n{mark.tag}' if mark.tag else str(shot.path))
+
+    def _filter_catalog(self, *_):
+        self._display_photos(self.display_paths)
+
+    def _set_photo_mark(self, **changes):
+        selected = self._selected_photos()
+        for shot in selected:
+            info = replace(shot.catalog_mark, **changes)
+            if info == shot.catalog_mark:
+                continue
+            shot.catalog_mark = info
+            self._mark_label(shot)
+            if self.catalog is not None and shot.signature is not None:
+                self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), info)
+        if self.pending_marks:
+            self.save_timer.start(450)
+        if (self.rating_filter.currentData() or 0) or self.tag_filter.text().strip():
+            self._filter_catalog()
+
+    def _tag_photos(self):
+        selected = self._selected_photos()
+        if not selected:
+            return
+        previous = selected[0].catalog_mark.tag
+        tag, accepted = QInputDialog.getText(self, tr('設定照片標籤'), tr('標籤'), text=previous)
+        if accepted:
+            self._set_photo_mark(tag=tag.strip()[:80])
 
     def open_folder(self):
         base = str(self.folder or Path(self.settings.value('browse_root', str(Path.home()))))
@@ -1703,10 +1770,12 @@ class MainWindow(QMainWindow):
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
             try:
-                saved = catalog.read_many(path for path in paths if path not in known) if catalog else {}
+                candidates = tuple(path for path in paths if path not in known)
+                saved = catalog.read_many(candidates) if catalog else {}
+                marks = catalog.read_marks(candidates) if catalog else {}
             except sqlite3.Error:
-                saved = {}
-            return paths, saved
+                saved, marks = {}, {}
+            return paths, saved, marks
 
         def completed(result, error):
             if request != self.folder_request:
@@ -1714,14 +1783,14 @@ class MainWindow(QMainWindow):
             if error:
                 self._alert('無法讀取照片資料夾', error)
                 return
-            paths, stored = result
+            paths, stored, marks = result
             self.folder = directory
             self.settings.setValue('last_photo_folder', str(directory))
             if root:
                 self.settings.setValue('browse_root', str(directory.parent))
                 self.folder_tree.setRootIndex(self.folder_model.setRootPath(str(directory.parent)))
                 self._highlight_folder(str(directory.parent))
-            self._register_photos(paths, stored)
+            self._register_photos(paths, stored, marks)
             self._set_gallery(True)
             hidden = self.folder_hidden.get(directory, ())
             self._display_photos(path for path in paths if path not in hidden)
@@ -1735,9 +1804,13 @@ class MainWindow(QMainWindow):
         self._display_photos(self.imported_paths, focus=focus)
 
     def _display_photos(self, paths, focus=None):
+        self.display_paths = tuple(paths)
+        minimum = self.rating_filter.currentData() or 0
+        tag = self.tag_filter.text().strip()
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
-        photos = [self.photo_index[path] for path in paths if path in self.photo_index]
+        photos = [self.photo_index[path] for path in self.display_paths
+                  if path in self.photo_index and self.photo_index[path].catalog_mark.matches(minimum, tag)]
         row = next((i for i, shot in enumerate(photos) if shot.path == target), 0 if photos else -1)
         with QSignalBlocker(self.list):
             while self.list.count():
@@ -1767,6 +1840,8 @@ class MainWindow(QMainWindow):
         set_tooltip(self.strip_status, str(self.folder) if self.folder else '')
         self.select_all_action.setEnabled(bool(self.photos))
         self.copy_action.setEnabled(bool(self.current and self.current.settings_ready))
+        self.rating_menu.setEnabled(bool(selected))
+        self.tag_action.setEnabled(bool(selected))
         self.paste_action.setEnabled(idle and bool(selected) and self.settings_clipboard is not None)
         self.reset_photo_action.setEnabled(idle and bool(selected))
         set_text(self.reset_photo_action, f'{RESET_PHOTO_TITLE}（{len(selected)} 張）' if len(selected) > 1
@@ -1810,6 +1885,8 @@ class MainWindow(QMainWindow):
                 self.list.setCurrentItem(item, QItemSelectionModel.SelectionFlag.ClearAndSelect)
         self._sync_photo_menu()
         menu = QMenu(view)
+        menu.addMenu(self.rating_menu)
+        menu.addAction(self.tag_action)
         for action in (self.select_all_action, self.copy_action, self.paste_action, self.reset_photo_action,
                        self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
             menu.addAction(action)
@@ -1891,7 +1968,7 @@ class MainWindow(QMainWindow):
         else:
             for path in removed:
                 self.imported_paths.pop(path, None)
-        self._display_photos(shot.path for shot in self.photos if shot.path not in removed)
+        self._display_photos(path for path in self.display_paths if path not in removed)
         self._message(f'已從照片清單移除 {len(removed)} 張')
 
     def _queue_thumbnails(self, *_):
@@ -1953,11 +2030,13 @@ class MainWindow(QMainWindow):
             self.save_timer.start(450)
 
     def _save_catalog(self):
-        if not self.pending_saves:
+        if not self.pending_saves and not self.pending_marks:
             return
         snapshot = tuple(self.pending_saves.values())
+        marks = tuple(self.pending_marks.values())
         self.pending_saves.clear()
-        self._job(lambda _: self.catalog.save_many(snapshot),
+        self.pending_marks.clear()
+        self._job(lambda _: self.catalog.save_many(snapshot, marks=marks),
                   lambda _result, error: self._message('無法儲存本機照片設定') if error else None, busy=False)
 
     def _save_selected_sidecars(self):
@@ -2579,7 +2658,7 @@ class MainWindow(QMainWindow):
                         self._record_edit(title, (change,))
                     if self.current is shot:
                         self._queue_preview(1)
-                        self._message('追色已套用')
+                        self._message(self._fit_note(result))
             self._sync()
         def work(_status):
             if isinstance(ref, CubeLook):
@@ -2650,7 +2729,9 @@ class MainWindow(QMainWindow):
         self._queue_preview(1)
 
     def _sync_engine_status(self):
-        set_text(self.engine_status, accelerator.label())
+        provider = self.display_ai_mattes.get('_relight_backend')
+        backend = accelerator.label()
+        set_text(self.engine_status, f'{backend} · 深度推論 {provider}' if provider else backend)
         set_tooltip(self.engine_status, accelerator.detail[:350] if accelerator.enabled else '')
         active = self.current is not None and self.current.optics.denoise > 0
         set_text(self.denoise_status, f'AI 降噪 · {backend_label(accelerator.enabled)}' if active else 'AI 降噪待使用')
@@ -2886,6 +2967,12 @@ class MainWindow(QMainWindow):
         for control in controls:
             control.setEnabled(mask is not None)
         self.redraw_light_button.setEnabled(mask is not None and not mask.is_ai)
+        with QSignalBlocker(self.light_operation), QSignalBlocker(self.light_operand):
+            self.light_operation.setCurrentIndex(self.light_operation.findData(mask.operation) if mask else 0)
+            operand = self.light_operand.findData(mask.operand) if mask else -1
+            self.light_operand.setCurrentIndex(max(0, operand))
+        self.light_operation.setEnabled(mask is not None)
+        self.light_operand.setEnabled(bool(mask and mask.operation != 'none'))
         self.light_exposure.default = 0 if mask and mask.is_ai else 50
         self.light_feather.default = 28 if mask and mask.is_ai else 70
         for key, knob in self.light_knobs.items():
@@ -2955,8 +3042,12 @@ class MainWindow(QMainWindow):
         if mask is None or self.syncing:
             return
         masks = list(self.current.optics.masks)
+        operation = self.light_operation.currentData()
+        operand = self.light_operand.currentData() if operation != 'none' else ''
+        self.light_operand.setEnabled(operation != 'none')
         masks[self.light_picker.currentRow()] = replace(
             mask, feather=self.light_feather.value / 100, inverted=self.invert_light.isChecked(),
+            operation=operation, operand=operand,
             **{key: control.value / 100 for key, control in self.light_knobs.items()})
         if self._change_photo('局部遮罩調整', knob=knob, optics=replace(self.current.optics, masks=tuple(masks))):
             self._queue_preview()
@@ -2998,7 +3089,8 @@ class MainWindow(QMainWindow):
                                       '偵測中…' if mask.is_ai and matte is None else
                                       '這張照片未辨識到此區域' if mask.is_ai and not np.any(matte > .50) else '')
             if self.show_light_range.isChecked() and (matte is not None or not mask.is_ai):
-                opacity = mask.coverage((h, w), matte=mask.prepare_matte(matte))
+                primary, secondary = mask.matte_inputs(self.display_ai_mattes)
+                opacity = mask.coverage((h, w), matte=primary, operand=secondary)
         else:
             self.light_status.clear()
         warning = self.clipping_toggle.isChecked() and self.preview_pixels is not None
@@ -3307,9 +3399,18 @@ class MainWindow(QMainWindow):
                 self._record_edit('RAW 顯影與底片轉正', changes)
                 self._sync()
 
+    def _change_studio_controls(self, title, knob, changes):
+        if self.current is None:
+            return
+        if self._change_photo(title, knob=knob, optics=replace(self.current.optics, **changes)):
+            self.studio_controls.display(self.current.optics)
+            self._queue_preview()
+
     def _sync_relight(self, photo_ready):
         model = self.models.active('depth')
         set_text(self.relight_model_hint, f'深度模型：{model.label}' if model else '請先在模型庫安裝深度模型。')
+        self.studio_controls.display(self.current.optics if photo_ready and self.current else Optics())
+        self.studio_controls.setEnabled(bool(model and photo_ready))
         for name, knob in self.optical_knobs.items():
             if name.startswith('relight'):
                 knob.setEnabled(bool(model and photo_ready))

@@ -159,22 +159,25 @@ class MaskThumbnails(QListWidget):
                         entry.setText(name)
                 entry.setToolTip(name)
                 matte = mattes.get(mask.kind) if mask.is_ai else None
-                signature = (mask.kind, mask.start, mask.end, mask.feather, mask.inverted)
+                operand = mattes.get(mask.operand) if mask.operation != 'none' else None
+                signature = (mask.kind, mask.start, mask.end, mask.feather, mask.inverted,
+                             mask.operation, mask.operand)
                 if slot >= len(self._cached):
-                    self._cached.append((None, None))
-                old, previous = self._cached[slot]
-                if old != signature or previous is not matte:
-                    entry.setIcon(self._thumbnail(mask, matte))
-                    self._cached[slot] = (signature, matte)
+                    self._cached.append((None, None, None))
+                old, previous, previous_operand = self._cached[slot]
+                if old != signature or previous is not matte or previous_operand is not operand:
+                    entry.setIcon(self._thumbnail(mask, matte, operand))
+                    self._cached[slot] = (signature, matte, operand)
             self.setCurrentRow(min(max(0, row), len(masks) - 1) if masks else -1)
         self.setVisible(bool(masks))
         if masks:
             self.setFixedHeight(min(238, 58*len(masks) + 6))
 
-    def _thumbnail(self, mask, matte):
+    def _thumbnail(self, mask, matte, operand):
         if self._gray is None or (mask.is_ai and matte is None):
             return mask_type_icon(mask.kind)
-        alpha = mask.coverage(self._gray.shape, matte=mask.prepare_matte(matte)).astype(np.float32)[..., None]
+        alpha = mask.coverage(self._gray.shape, matte=mask.prepare_matte(matte),
+                              operand=mask.prepare_matte(operand)).astype(np.float32)[..., None]
         lifted = _TEAL * .69 + self._gray[..., None] * .34
         rgb = np.ascontiguousarray(np.clip(self._gray[..., None] * (1 - alpha) + lifted * alpha, 0, 255),
                                    dtype=np.uint8)

@@ -22,7 +22,8 @@ from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
 from .depth import depth_map
-from .relight import apply_light, light_field
+from .relight import (LightShafts, StudioLight, apply_light, apply_studio_light, light_field,
+                      studio_active, studio_fields, studio_needs_subject)
 from .raw_develop import _embedded_preview, develop_camera_raw
 from .raw_engine import LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -42,6 +43,7 @@ XYZ_D50_TO_SRGB = np.array([
     [0.0719453, -0.2289914, 1.4052427],
 ], dtype=np.float32)
 MASK_GRADES = ('exposure', 'contrast', 'highlights', 'shadows', 'saturation', 'temperature', 'tint')
+MASK_OPERATIONS = ('none', 'union', 'intersection', 'subtract')
 
 @dataclass(frozen=True)
 class AsShotWB:
@@ -339,6 +341,8 @@ class LightMask:
     saturation: float = 0.
     temperature: float = 0.
     tint: float = 0.
+    operation: str = 'none'
+    operand: str = ''
 
     @property
     def is_ai(self):
@@ -356,7 +360,24 @@ class LightMask:
             matte = cv2.GaussianBlur(matte, (0, 0), sigma)
         return Image.fromarray(matte)
 
-    def coverage(self, shape, y=0, stop=None, *, matte=None):
+    def matte_inputs(self, mattes):
+        return (self.prepare_matte(mattes.get(self.kind)),
+                self.prepare_matte(mattes.get(self.operand)) if self.operation != 'none' else None)
+
+    def coverage(self, shape, y=0, stop=None, *, matte=None, operand=None):
+        result = self._coverage(shape, y, stop, matte)
+        if operand is None:
+            return result
+        other = scale_map(operand, shape, y, shape[0] if stop is None else stop)
+        if self.operation == 'union':
+            return np.maximum(result, other)
+        if self.operation == 'intersection':
+            return np.minimum(result, other)
+        if self.operation == 'subtract':
+            return np.maximum(result - other, 0.)
+        return result
+
+    def _coverage(self, shape, y, stop, matte):
         height, width = shape
         stop = height if stop is None else stop
         if self.is_ai:
@@ -404,12 +425,27 @@ class Optics:
     relight_distance: float = .28
     relight_warmth: float = 0.
     relight_shadows: float = 0.
+    studio_lights: tuple[StudioLight, ...] = ()
+    light_shafts: LightShafts = LightShafts()
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
-                    or any(mask.active for mask in self.masks))
+                    or studio_active(self) or any(mask.active for mask in self.masks))
+
+def render_mask_requests(optics, *, include_overlays=False):
+    """Include the subject matte needed for light placement or shaft occlusion."""
+    masks = optics.masks if include_overlays else tuple(mask for mask in optics.masks if mask.active)
+    extra = tuple(mask.operand for mask in masks if mask.operation != 'none' and mask.operand in AI_MASK_LABELS)
+    needs_subject = studio_needs_subject(optics) or bool(optics.light_shafts.amount)
+    if needs_subject:
+        extra += ('subject',)
+    existing = {mask.kind for mask in masks}
+    masks += tuple(LightMask(kind, (0., 0.), (1., 1.), exposure=0.)
+                   for kind in dict.fromkeys(extra) if kind not in existing)
+    return masks
+
 
 def _orientation(image, tag):
     if tag in (2, 5, 7):
@@ -728,7 +764,7 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
 
-def _spatial_maps(image, cube, optics, light):
+def _spatial_maps(image, cube, optics, light, studio):
     glow = halation = clarity = haze = grain = bloom = None
     if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom:
         small = resize_photo(image, 1100)
@@ -740,9 +776,13 @@ def _spatial_maps(image, cube, optics, light):
             if light is not None:
                 h, w = lightness.shape
                 linear = apply_light(linear, scale_map(light, (h, w), 0, h), optics)
+            if studio is not None:
+                h, w = lightness.shape
+                planes = tuple(scale_map(plane, (h, w), 0, h) for plane in studio)
+                linear = apply_studio_light(linear, planes, optics.light_shafts)
         if optics.glow or optics.halation:
             presence = smoothstep(optics.threshold, min(1., optics.threshold + .21),
-                                  linear_to_srgb(linear @ LUMA) if light is not None else lightness)
+                                  linear_to_srgb(linear @ LUMA) if light is not None or studio is not None else lightness)
             energy = (linear @ LUMA) * presence
             sigma = max(.65, side * (.0016 + .016 * optics.radius))
             glow = Image.fromarray(cv2.GaussianBlur(energy, (0, 0), sigma * 2.))
@@ -774,8 +814,8 @@ def scale_map(image, target_shape, y, stop):
 
 def _local_grade(result, masks, shape, y, stop):
     adjustments = {}
-    for mask, matte in masks:
-        coverage = mask.coverage(shape, y, stop, matte=matte)
+    for mask, (matte, operand) in masks:
+        coverage = mask.coverage(shape, y, stop, matte=matte, operand=operand)
         for field in MASK_GRADES:
             change = getattr(mask, field)
             if change:
@@ -816,18 +856,19 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     if identity and not optics.active and image.dtype == np.uint16:
         return image
     mapper = accelerator.apply if use_gpu else apply_cube
-    light = None
-    if optics.relight:
-        if depth is None:
-            depth, _ = depth_map(image, gpu=use_gpu and accelerator.enabled)
-        light = Image.fromarray(light_field(depth, optics))
-    glow, halo, clarity, haze, grain, bloom = _spatial_maps(image, cube, optics, light)
+    enabled_masks = tuple(mask for mask in optics.masks if mask.active)
+    ai_mattes = (resolve_ai_mattes(image, render_mask_requests(optics), gpu=use_gpu and accelerator.enabled,
+                                  require_active=True) if ai_mattes is None else ai_mattes)
+    studio_enabled = studio_active(optics)
+    if depth is None and (optics.relight or studio_enabled):
+        depth, _ = depth_map(image, gpu=use_gpu and accelerator.enabled)
+    light = Image.fromarray(light_field(depth, optics)) if optics.relight else None
+    studio = (tuple(Image.fromarray(plane) for plane in studio_fields(depth, optics, subject=ai_mattes.get('subject')))
+              if studio_enabled else None)
+    glow, halo, clarity, haze, grain, bloom = _spatial_maps(image, cube, optics, light, studio)
     texture_sigma = max(.60, max(h, w) * .00072)
     padding = int(np.ceil(texture_sigma * 4)) if optics.texture else 0
-    enabled_masks = tuple(mask for mask in optics.masks if mask.active)
-    ai_mattes = (resolve_ai_mattes(image, enabled_masks, gpu=use_gpu and accelerator.enabled, require_active=True)
-                 if ai_mattes is None else ai_mattes)
-    masks = tuple((mask, mask.prepare_matte(ai_mattes.get(mask.kind))) for mask in enabled_masks)
+    masks = tuple((mask, mask.matte_inputs(ai_mattes)) for mask in enabled_masks)
     if optics.vignette:
         xx = ((np.arange(w, dtype=np.float32) + .5) / w * 2 - 1) ** 2
         yy = ((np.arange(h, dtype=np.float32) + .5) / h * 2 - 1) ** 2
@@ -852,7 +893,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
         if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
-                or light is not None):
+                or light is not None or studio is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop)
@@ -862,6 +903,9 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 result = _local_grade(result, masks, (h, w), y, stop)
             if light is not None:
                 result = apply_light(result, scale_map(light, (h, w), y, stop), optics)
+            if studio is not None:
+                planes = tuple(scale_map(plane, (h, w), y, stop) for plane in studio)
+                result = apply_studio_light(result, planes, optics.light_shafts)
             if glow is not None:
                 white = scale_map(glow, (h, w), y, stop)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop)[..., None] * optics.halation
