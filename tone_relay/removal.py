@@ -1,0 +1,288 @@
+"""Source-aligned repair selections. Only confirmed regions enter the edit stack."""
+from base64 import b64decode, b64encode
+from dataclasses import dataclass, replace
+from hashlib import sha256
+import logging
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+import zlib
+
+import cv2
+import numpy as np
+
+from .background import restore_region
+from .color import as_float, to_u16
+from .model_store import LAMA_COMPACT, LAMA_FP32, store
+
+LIMIT = 1800
+METHODS = ('lama', 'heal', 'clone', 'solid', 'blur')
+_LOG = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Selection:
+    width: int
+    height: int
+    alpha: str
+    method: str
+    model: str = ''
+    color: tuple = (245, 245, 245)
+    seed: int = 9137
+
+    @classmethod
+    def make(cls, mask, method, color=(245, 245, 245), seed=9137):
+        if mask.ndim != 2 or mask.dtype != np.uint8 or max(mask.shape) > LIMIT:
+            raise ValueError('Invalid selection mask')
+        version = ''
+        if method == 'lama':
+            manager = store()
+            model = manager.active('inpaint') if manager else LAMA_COMPACT
+            if model is None:
+                raise ValueError('請先在模型庫安裝 LaMa。')
+            version = model.version
+        return cls(mask.shape[1], mask.shape[0], b64encode(
+            zlib.compress(np.ascontiguousarray(mask), 3)).decode('ascii'), method, version, color, seed)
+
+    def mask(self):
+        if (type(self.width) is not int or type(self.height) is not int
+                or min(self.width, self.height) < 1 or max(self.width, self.height) > LIMIT
+                or self.method not in METHODS or not isinstance(self.alpha, str)
+                or (self.method == 'lama' and self.model not in (LAMA_COMPACT.version, LAMA_FP32.version))
+                or type(self.seed) is not int or not 0 <= self.seed <= 2**32 - 1
+                or len(self.color) != 3 or any(type(c) is not int or not 0 <= c <= 255 for c in self.color)):
+            raise ValueError('Invalid repair selection')
+        size = self.width * self.height
+        data = zlib.decompressobj()
+        raw = data.decompress(b64decode(self.alpha, validate=True), size + 1)
+        if len(raw) != size or not data.eof or data.unused_data or data.unconsumed_tail:
+            raise ValueError('Invalid repair mask size')
+        return np.frombuffer(raw, np.uint8).reshape(self.height, self.width)
+
+
+def decode_selection(item):
+    region = Selection(**{**item, 'color': tuple(item['color'])})
+    region.mask()
+    return region
+
+
+def compose_mask(base, changes, people, keep, grow, feather):
+    """Manual keeps and protected people always win, including at feathered edges."""
+    remove = base.copy()
+    protected = np.zeros_like(base)
+    for person in people:
+        if person.id in keep:
+            protected[person.mask >= .20] = 255
+        else:
+            remove[person.mask >= .42] = 255
+    remove[changes > 0] = 255
+    remove[changes < 0] = 0
+    if grow:
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * abs(grow) + 1,) * 2)
+        remove = (cv2.dilate if grow > 0 else cv2.erode)(remove, kernel)
+    if feather:
+        smooth = cv2.GaussianBlur(remove, (2 * feather + 1,) * 2, max(.5, feather * .5))
+        remove = np.minimum(remove, smooth)  # feather inside the confirmed footprint
+    if keep:
+        protected = cv2.dilate(protected, np.ones((3, 3), np.uint8))
+    remove[(protected != 0) | (changes < 0)] = 0
+    return remove, protected
+
+
+def _cached_fill(region, mask, selection, progress):
+    """Cache *only* selected output pixels, content-addressed by input, mask and model."""
+    manager = store()
+    path = None
+    keep = mask > 0
+    size = int(np.count_nonzero(keep)) * 6
+    if manager and size <= 96 * 1024 * 1024:
+        key = sha256(str(('tr23-r1', region.shape, selection.model, selection.seed)).encode())
+        key.update(np.ascontiguousarray(region))
+        key.update(np.ascontiguousarray(mask))
+        path = manager.root.parent / 'repairs-v1' / (key.hexdigest() + '.rgb16')
+        try:
+            if path.stat().st_size == size + 32:
+                with path.open('rb') as fp:
+                    digest = fp.read(32)
+                    raw = fp.read(size)
+                    if len(raw) == size and sha256(raw).digest() == digest:
+                        return np.frombuffer(raw, '<u2').reshape(-1, 3)
+        except OSError:
+            pass
+    model = LAMA_FP32 if selection.model == LAMA_FP32.version else LAMA_COMPACT
+    directory = manager.location(model) if manager else Path(__file__).with_name('assets')
+    if not directory:
+        raise ValueError('請重新安裝這筆修復使用的 LaMa 版本。')
+    result = restore_region(region, mask, progress=progress,
+                            required_model=directory / model.files[0].name, seed=selection.seed)
+    rgb = to_u16(result[keep])
+    if path:
+        temp = None
+        try:
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            payload = np.ascontiguousarray(rgb.astype('<u2', copy=False))
+            with NamedTemporaryFile(dir=path.parent, delete=False) as fp:
+                temp = Path(fp.name)
+                fp.write(sha256(payload).digest())
+                fp.write(payload)
+            os.replace(temp, path)
+        except OSError:
+            _LOG.warning('Could not persist this repair to the local cache.')
+        finally:
+            if temp:
+                temp.unlink(missing_ok=True)
+    return rgb
+
+
+def _repair(region, alpha, stroke, neural, progress):
+    """Blend native pixels in place. A coarse contextual pass guides large holes."""
+    selection = stroke.selection
+    keep = alpha > 0
+    if keep.all() or not keep.any():
+        return
+    if selection.method == 'lama' and neural:
+        repaired = _cached_fill(region, alpha, selection, progress)
+    else:
+        # Fast preview / local healing. The settled render will use pinned weights.
+        repaired = to_u16(restore_region(region, alpha, neural=False)[keep])
+    old = region[keep]
+    weight = alpha[keep, None].astype(np.float32) * (stroke.strength / 255)
+    region[keep] = np.rint(old + (repaired.astype(np.float32) - old) * weight).astype(np.uint16)
+
+
+def _repair_tiles(image, alpha, stroke, neural, progress):
+    """Process large masks in bounded native tiles with overlapping context.
+
+    Produce a low-frequency guide for interiors with no clean 512px donor.
+    Reconstruct edges at sensor resolution, fading residuals over tile margins.
+    """
+    h, w = alpha.shape
+    if w * h <= 2_000_000 and max(w, h) <= 1920:
+        _repair(image, alpha, stroke, neural, progress)
+        return
+    ratio = min(1., 1080 / max(w, h))
+    small = (max(1, round(w * ratio)), max(1, round(h * ratio)))
+    guide = cv2.resize(image, small, interpolation=cv2.INTER_AREA)
+    coarse = cv2.resize(alpha, small, interpolation=cv2.INTER_AREA)
+    # Composite opacity once, after reconstruction at native resolution.
+    if np.any(coarse):
+        _repair(guide, np.uint8(coarse > 0) * 255, replace(stroke, strength=1.), neural, progress)
+    output = image.copy()
+    boxes = []
+    for y in range(0, h, 768):
+        for x in range(0, w, 768):
+            if np.any(alpha[y:y+768, x:x+768]):
+                boxes.append((x, y))
+    for number, (x, y) in enumerate(boxes):
+        if progress:
+            progress(number, len(boxes))
+        y0, x0 = max(0, y-112), max(0, x-112)
+        y1, x1 = min(h, y+880), min(w, x+880)
+        block = image[y0:y1, x0:x1]
+        local = alpha[y0:y1, x0:x1]
+        v, u = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        low = cv2.remap(guide, (u+.5)*small[0]/w-.5, (v+.5)*small[1]/h-.5,
+                        cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        # Include full-context details wherever enough surrounding donors exist.
+        if np.count_nonzero(local) < local.size * .47:
+            patch = block.copy()
+            _repair(patch, np.uint8(local > 0) * 255, replace(stroke, strength=1.), neural, None)
+            dx = np.minimum(u-x if x else 80, x+767-u if x+768<w else 80)
+            dy = np.minimum(v-y if y else 80, y+767-v if y+768<h else 80)
+            blend = np.clip(np.minimum(dx, dy)/80, 0., 1.)[..., None]
+            low = np.rint(low+(patch.astype(np.float32)-low)*blend).astype(np.uint16)
+        # Write non-overlapping cores cut from overlapping context. Feather to
+        # the common guide at each internal boundary for an exact handoff.
+        inside = (local > 0) & (u >= x) & (u < x+768) & (v >= y) & (v < y+768)
+        weight = local[inside, None].astype(np.float32) * (stroke.strength / 255)
+        prior = block[inside]
+        output[y0:y1, x0:x1][inside] = np.rint(
+            prior + (low[inside].astype(np.float32)-prior)*weight).astype(np.uint16)
+    if progress:
+        progress(len(boxes), len(boxes))
+    image[:] = output
+
+
+def apply_selection(image, stroke, neural=True, progress=None):
+    selection = stroke.selection
+    if selection is None or stroke.strength <= 0:
+        return
+    h, w = image.shape[:2]
+    # Nearest sampling keeps protected pixels strictly out of the support.
+    alpha = cv2.resize(selection.mask(), (w, h), interpolation=cv2.INTER_NEAREST_EXACT)
+    x, y, width, height = cv2.boundingRect(alpha)
+    if not width:
+        return
+    if selection.method in ('lama', 'heal'):
+        margin = max(32, min(224, max(width, height)//2 + selection.seed % 23))
+        box = np.s_[max(y-margin, 0):min(y+height+margin, h),
+                    max(x-margin, 0):min(x+width+margin, w)]
+        _repair_tiles(image[box], alpha[box], stroke, neural, progress)
+        return
+    if selection.method == 'clone':
+        if not stroke.points or stroke.source is None:
+            return
+        dx, dy = np.rint((np.array(stroke.source) - stroke.points[0]) * [w - 1, h - 1]).astype(int)
+        source = image.copy()
+    elif selection.method == 'blur':
+        # Mask-normalised defocus avoids ghosting bright foreground into the background.
+        ratio = min(1., LIMIT / max(w, h))
+        size = max(1, round(w*ratio)), max(1, round(h*ratio))
+        sample = as_float(cv2.resize(image, size, interpolation=cv2.INTER_AREA))
+        a = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA).astype(np.float32) / 255.
+        sigma = max(1, min(size)/65)
+        smooth = cv2.GaussianBlur(sample * a[..., None], (0, 0), sigma)
+        donor = to_u16(smooth / np.maximum(.001, cv2.GaussianBlur(a, (0, 0), sigma)[..., None]))
+        back = cv2.resize(donor, (w, h), interpolation=cv2.INTER_LINEAR)
+    for row in range(y, y+height, 128):
+        part = np.s_[row:min(y+height, row+128), x:x+width]
+        target = image[part]
+        strength = alpha[part].astype(np.float32) * (stroke.strength / 255)
+        if selection.method == 'clone':
+            xx = np.arange(x, x+width) + dx
+            yy = np.arange(row, row+len(target)) + dy
+            strength *= ((xx >= 0) & (xx < w))[None, :] & ((yy >= 0) & (yy < h))[:, None]
+            donor = source[np.clip(yy, 0, h-1)[:, None], np.clip(xx, 0, w-1)[None, :]]
+        elif selection.method == 'blur':
+            donor = back[part]
+        else:
+            donor = np.array(selection.color, np.float32) * 257.
+        target[:] = np.rint(target + (np.float32(donor)-target)*strength[..., None]).astype(np.uint16)
+
+
+def write_cutout(path, pixels, mask, warp=None, backdrop=None):
+    """Export an independent 16-bit sRGB PNG. Refuse to replace any existing file."""
+    from .exports import _publish, _png_chunk, SRGB_PROFILE
+    h, w = pixels.shape[:2]
+    if path.suffix.lower() != '.png':
+        raise ValueError('PNG')
+    alpha = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
+    if warp is not None:
+        alpha = warp.apply(alpha)
+    if backdrop is None:
+        bgra = cv2.cvtColor(pixels, cv2.COLOR_RGB2BGRA)
+        bgra[..., 3] = np.uint16(255-alpha) * 257
+        bgra[alpha == 255, :3] = 0
+    else:
+        bh, bw = backdrop.shape[:2]
+        scale = min(bh / h, bw / w)
+        cw, ch = max(1, round(w * scale)), max(1, round(h * scale))
+        x0, y0 = (bw - cw)//2, (bh - ch)//2
+        fitted = cv2.resize(backdrop[y0:y0+ch, x0:x0+cw], (w, h))
+        bgra = cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR)
+        for y in range(0, h, 128):
+            a = alpha[y:y+128, :, None].astype(np.float32) / 255
+            prior = bgra[y:y+128]
+            donor = fitted[y:y+len(a), :, ::-1]
+            prior[:] = np.rint(prior + (np.float32(donor)-prior)*a).astype(np.uint16)
+    ok, encoded = cv2.imencode('.png', bgra, [cv2.IMWRITE_PNG_COMPRESSION, 4])
+    if not ok:
+        raise ValueError('PNG')
+    with TemporaryDirectory(dir=path.parent) as directory:
+        target = Path(directory) / path.name
+        data = memoryview(encoded).cast('B')
+        with target.open('wb') as stream:
+            stream.write(data[:33])
+            stream.write(_png_chunk(b'iCCP', b'sRGB ICC\0\0' + zlib.compress(SRGB_PROFILE.tobytes())))
+            stream.write(data[33:])
+        _publish([target], path.parent)
