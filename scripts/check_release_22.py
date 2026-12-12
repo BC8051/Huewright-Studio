@@ -1,11 +1,22 @@
 """Verify the draft against the test receipts from the final, re-extracted archives."""
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 import sys
 
 TARGETS = ('Mac_AppleSilicon', 'Mac_Intel', 'Windows_x64')
 VERSION = '2.2.0'
+TEST_MARKERS = (
+    b'Testing re-extracted final ZIP',
+    b'Native application launcher opened and closed the final ZIP editor',
+    b'Catalog saved and application closed cleanly',
+    b'14 embedded variants visible',
+    b'cat.hif: 10-bit decode with Pillow-HEIF 1.9.0',
+    b'RGB_12__128x128.heif: 12-bit decode with Pillow-HEIF 1.9.0',
+    b'X-T5.RAF: native FP32 preview',
+    b'a7RV-lossless-large.ARW: native FP32 preview',
+    b'70D-full.CR2: native FP32 preview',
+)
 
 
 def verify(draft, evidence, commit):
@@ -29,19 +40,12 @@ def verify(draft, evidence, commit):
         if {entry['file'] for entry in files} != expected:
             raise ValueError(f'Unexpected files in {name}')
         log_name = f'{target}-test.txt'
-        with (evidence / log_name).open('rb') as read:
-            log = file_digest(read, 'sha256').hexdigest()
-        log_text = (evidence / log_name).read_text(encoding='utf-8')
-        if (assets[log_name]['digest'] != f'sha256:{log}'
-                or 'Testing re-extracted final ZIP' not in log_text
-                or 'Native application launcher opened and closed the final ZIP editor' not in log_text
-                or 'RawPy 0.28.0 · LibRaw 0.22.2' not in log_text
-                or 'Catalog saved and application closed cleanly' not in log_text
-                or '14 embedded variants visible' not in log_text
-                or 'cat.hif: 10-bit decode with Pillow-HEIF 1.9.0' not in log_text
-                or 'RGB_12__128x128.heif: 12-bit decode with Pillow-HEIF 1.9.0' not in log_text
-                or not all(f'{fixture}: native FP32 preview' in log_text for fixture in
-                           ('X-T5.RAF', 'a7RV-lossless-large.ARW', '70D-full.CR2'))):
+        # The Windows build and the bundled UTF-8 Python can share the same log.
+        # Verify the original bytes and match the ASCII evidence without transcoding.
+        log = (evidence / log_name).read_bytes()
+        decoder = any(b'RawPy 0.28.0' in line and b'LibRaw 0.22.2' in line for line in log.splitlines())
+        if (assets[log_name]['digest'] != f'sha256:{sha256(log).hexdigest()}'
+                or not decoder or not all(marker in log for marker in TEST_MARKERS)):
             raise ValueError(f'Missing verified final-runtime evidence: {target}')
         for record in files:
             asset = assets[record['file']]

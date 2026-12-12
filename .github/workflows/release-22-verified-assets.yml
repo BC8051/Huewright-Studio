@@ -1,0 +1,54 @@
+name: Finalize tested ToneRelay 2.2 archives
+on:
+  push:
+    branches: [studio/2.2-publish]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'BC8051/ToneRelay-Studio' && github.ref == 'refs/heads/studio/2.2-publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: v2.2.0-rc.1
+      VERIFIED_SHA: b4abf23158211f372497d688ac3bdf03abd508ff
+      BUILDER_RUN: '48954304798'
+      VERIFIER_RUN: '48954304790'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - name: Check the exact source and native runner results
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$VERIFIED_SHA"
+          git diff --exit-code "$VERIFIED_SHA" HEAD -- benchmarks docs/studio MODEL_REGISTRY.json LICENSES.md
+          gh api "repos/$GH_REPO/actions/runs/$VERIFIER_RUN" | jq -e --arg sha "$VERIFIED_SHA" \
+            '.head_sha == $sha and .path == ".github/workflows/verify.yml" and .conclusion == "success"'
+          gh api "repos/$GH_REPO/actions/runs/$BUILDER_RUN" | jq -e --arg sha "$VERIFIED_SHA" \
+            '.head_sha == $sha and .path == ".github/workflows/release-22.yml"'
+          gh api "repos/$GH_REPO/actions/runs/$BUILDER_RUN/jobs" | jq -e '
+            .jobs as $jobs |
+            all(["Mac_AppleSilicon", "Mac_Intel", "Windows_x64"][];
+                . as $target | any($jobs[];
+                  .name == ("Package and test " + $target) and .conclusion == "success"))'
+      - name: Check raw log and ZIP digests and publish the prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --dir evidence \
+            --pattern 'Windows_x64.json' --pattern 'Mac_*.json' --pattern '*-test.txt'
+          gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")" > draft.json
+          python3 scripts/check_release_22.py draft.json evidence "$VERIFIED_SHA"
+          python3 -m zipfile -c evidence/ToneRelay_2.2.0_Benchmarks.zip benchmarks docs/studio
+          gh release upload "$RELEASE_TAG" --clobber evidence/SHA256SUMS.txt \
+            evidence/RELEASE_TEST_REPORT.md evidence/ToneRelay_2.2.0_Benchmarks.zip MODEL_REGISTRY.json LICENSES.md
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          gh release view "$RELEASE_TAG" --json url,tagName,isDraft,isPrerelease
