@@ -25,6 +25,7 @@ class RawEngine22Tests(TestCase):
         self.assertEqual(classify_cfa(corrupt, 'RGB'), 'Other CFA')
         stripes = np.array([[0, 1], [2, 1]]).repeat(2, 0).repeat(2, 1)
         self.assertEqual(classify_cfa(stripes, 'RGB'), 'Other CFA')
+        self.assertEqual(classify_cfa(np.array([[3, 0], [2, 1]]), 'RGBE'), 'RGBE')
         self.assertEqual(classify_cfa(LAYOUT.astype(float), 'RGB'), 'Invalid CFA')
         self.assertEqual(classify_cfa(LAYOUT.ravel(), 'RGB'), 'Invalid CFA')
 

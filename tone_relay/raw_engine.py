@@ -110,6 +110,8 @@ def classify_cfa(pattern, letters, *, stacked=False, linear_dng=False):
         return 'RYYB' if channels == {'R', 'Y', 'B'} else 'Other CFA'
     if 'W' in channels:
         return 'RGBW'
+    if channels == {'R', 'G', 'B', 'E'}:
+        return 'RGBE'
     if channels != {'R', 'G', 'B'}:
         return 'Other CFA'
     if _is_bayer(names):

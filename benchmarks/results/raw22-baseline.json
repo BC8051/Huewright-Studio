@@ -1,0 +1,258 @@
+{
+  "revision": "v2.1-27e3073",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "x86_64",
+  "cpu_threads_available": 9,
+  "opencv_threads": 2,
+  "omp_threads": "1",
+  "rawpy": "0.28.0",
+  "libraw": [
+    0,
+    22,
+    2
+  ],
+  "opencv": "4.13.0",
+  "numpy": "2.3.5",
+  "libraw_demosaic_packs": {
+    "DEMOSAIC_PACK_GPL2": false,
+    "DEMOSAIC_PACK_GPL3": false
+  },
+  "preview_side": 1320,
+  "records": [
+    {
+      "file": "XT5.RAF",
+      "settings": {
+        "engine": "fp32",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 2.4853,
+      "full_s": 12.3065,
+      "preview_shape": [
+        882,
+        1320,
+        3
+      ],
+      "full_shape": [
+        5178,
+        7752,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 25.72,
+      "MAE_u16": 1678.404,
+      "P95_abs_u16": 7122.0,
+      "full_pixel_sha256": "a915890e6dd98a34ae8aced8b34916d8e1ff890469503acd330ba5fc95050ac2",
+      "method": "FP32 X-Trans edge",
+      "sensor": "X-Trans",
+      "black": [
+        1020.0,
+        1020.0,
+        1020.0,
+        1020.0
+      ],
+      "white": [
+        16383.0,
+        16383.0,
+        16383.0,
+        16383.0
+      ],
+      "iso": 125.0,
+      "clipped_sample_fraction": 0.0,
+      "fallback": "",
+      "partial_mask_pixels": 0,
+      "fully_clipped_mask_pixels": 0,
+      "estimated_mask_pixels": 0,
+      "input_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "original_preserved": true
+    },
+    {
+      "file": "XT5.RAF",
+      "settings": {
+        "engine": "legacy",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 3.4205,
+      "full_s": 26.4008,
+      "preview_shape": [
+        882,
+        1320,
+        3
+      ],
+      "full_shape": [
+        5178,
+        7752,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 46.093,
+      "MAE_u16": 160.132,
+      "P95_abs_u16": 575.0,
+      "full_pixel_sha256": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+      "input_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "original_preserved": true
+    },
+    {
+      "file": "a7RV-lossless-large.ARW",
+      "settings": {
+        "engine": "fp32",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 1.7362,
+      "full_s": 20.9945,
+      "preview_shape": [
+        880,
+        1320,
+        3
+      ],
+      "full_shape": [
+        6374,
+        9566,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 28.482,
+      "MAE_u16": 1612.437,
+      "P95_abs_u16": 5153.0,
+      "full_pixel_sha256": "292ac6e73c302b6016571f63008a32e1b2511144e65eee5244cf1cd7d5368f5e",
+      "method": "FP32 edge-directed Bayer",
+      "sensor": "Bayer",
+      "black": [
+        512.0,
+        512.0,
+        512.0,
+        512.0
+      ],
+      "white": [
+        15360.0,
+        15360.0,
+        15360.0,
+        15360.0
+      ],
+      "iso": 100.0,
+      "clipped_sample_fraction": 1.913940446832768e-05,
+      "fallback": "",
+      "partial_mask_pixels": 17,
+      "fully_clipped_mask_pixels": 0,
+      "estimated_mask_pixels": 17,
+      "input_sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "original_preserved": true
+    },
+    {
+      "file": "a7RV-lossless-large.ARW",
+      "settings": {
+        "engine": "legacy",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 3.4099,
+      "full_s": 12.3511,
+      "preview_shape": [
+        880,
+        1320,
+        3
+      ],
+      "full_shape": [
+        6374,
+        9566,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 41.494,
+      "MAE_u16": 321.016,
+      "P95_abs_u16": 1167.0,
+      "full_pixel_sha256": "3315efb00e8dbcfd959c4d20a058b7183530d99145b8cc135747aa0878fb5073",
+      "input_sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "original_preserved": true
+    },
+    {
+      "file": "70D-full.CR2",
+      "settings": {
+        "engine": "fp32",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 0.8399,
+      "full_s": 6.5437,
+      "preview_shape": [
+        881,
+        1320,
+        3
+      ],
+      "full_shape": [
+        3670,
+        5496,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 31.208,
+      "MAE_u16": 960.28,
+      "P95_abs_u16": 3586.0,
+      "full_pixel_sha256": "d6483a43d5773e7ab48bf1ccb0f9a4229be3721c00253474a47bcea6f6cf1a2d",
+      "method": "FP32 edge-directed Bayer",
+      "sensor": "Bayer",
+      "black": [
+        2048.0,
+        2048.0,
+        2048.0,
+        2048.0
+      ],
+      "white": [
+        12277.0,
+        12277.0,
+        12277.0,
+        12277.0
+      ],
+      "iso": 100.0,
+      "clipped_sample_fraction": 3.3712900935632157e-06,
+      "fallback": "",
+      "partial_mask_pixels": 3,
+      "fully_clipped_mask_pixels": 0,
+      "estimated_mask_pixels": 2,
+      "input_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "original_preserved": true
+    },
+    {
+      "file": "70D-full.CR2",
+      "settings": {
+        "engine": "legacy",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 1.214,
+      "full_s": 4.3355,
+      "preview_shape": [
+        881,
+        1320,
+        3
+      ],
+      "full_shape": [
+        3670,
+        5496,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 39.427,
+      "MAE_u16": 345.597,
+      "P95_abs_u16": 1290.0,
+      "full_pixel_sha256": "460d6313b76f6e9482e1c92c66866bd1d38e5b2b3fa6dc7a876967996366a7c7",
+      "input_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "original_preserved": true
+    }
+  ],
+  "process_peak_rss_kib": 1531064
+}
