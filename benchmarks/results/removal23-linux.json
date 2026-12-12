@@ -1,0 +1,38 @@
+{
+  "platform": "Linux",
+  "backend": "CPU",
+  "model": "lama-compact-96846d47",
+  "model_sha256": "96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607",
+  "selection": "circle center 438 321 radius 10 in 1200-wide preview",
+  "scope": "ROI precision and file integrity, not restoration quality",
+  "samples": [
+    {
+      "sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "shape": [
+        5178,
+        7752,
+        3
+      ],
+      "decode_seconds": 13.444,
+      "repair_seconds": 6.923,
+      "selected": 13276,
+      "changed": 13276,
+      "changed_outside": 0,
+      "input_sha_unchanged": true
+    },
+    {
+      "sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "shape": [
+        6374,
+        9566,
+        3
+      ],
+      "decode_seconds": 10.214,
+      "repair_seconds": 3.353,
+      "selected": 20001,
+      "changed": 20001,
+      "changed_outside": 0,
+      "input_sha_unchanged": true
+    }
+  ]
+}
