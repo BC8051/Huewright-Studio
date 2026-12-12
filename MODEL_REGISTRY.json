@@ -22,7 +22,8 @@
     "memory_mib": 768,
     "bundled": "models/depth/fp32-c3b67641/model.onnx",
     "installation": "full-release-or-on-demand",
-    "purpose": "Local relative depth for relighting and near/far masks."
+    "purpose": "Local relative depth for relighting and near/far masks.",
+    "paper": "https://arxiv.org/abs/2406.09414"
   },
   {
     "family": "depth",
@@ -47,7 +48,8 @@
     "memory_mib": 576,
     "bundled": "models/depth/q4-c3b67641/model_q4.onnx",
     "installation": "full-release-or-on-demand",
-    "purpose": "Local relative depth for relighting and near/far masks."
+    "purpose": "Local relative depth for relighting and near/far masks.",
+    "paper": "https://arxiv.org/abs/2406.09414"
   },
   {
     "family": "subject",
@@ -65,7 +67,8 @@
     "source": "https://github.com/xuebinqin/U-2-Net",
     "memory_mib": 256,
     "bundled": "u2netp.onnx",
-    "installation": "bundled-or-on-demand"
+    "installation": "bundled-or-on-demand",
+    "paper": "https://arxiv.org/abs/2005.09007"
   },
   {
     "family": "inpaint",
@@ -86,7 +89,8 @@
     "installation": "full-release-or-on-demand",
     "provider_status": "Verified CPU inference. Native GPU paths pending.",
     "purpose": "Background repair and existing stray-hair inpainting.",
-    "training_review": "Original Big LaMa checkpoint as referenced by the ONNX model card. Dataset-level patent and redistribution review outstanding."
+    "training_review": "Original Big LaMa checkpoint as referenced by the ONNX model card. Dataset-level patent and redistribution review outstanding.",
+    "paper": "https://arxiv.org/abs/2109.07161"
   },
   {
     "family": "inpaint",
@@ -104,7 +108,8 @@
     "memory_mib": 3072,
     "bundled": "lama.onnx",
     "installation": "bundled",
-    "provider_status": "Compact storage with FP32 CPU inference."
+    "provider_status": "Compact storage with FP32 CPU inference.",
+    "paper": "https://arxiv.org/abs/2109.07161"
   },
   {
     "family": "subject",

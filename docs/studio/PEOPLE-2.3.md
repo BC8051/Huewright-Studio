@@ -35,3 +35,9 @@ Linux CPU with OpenCV 4.13.0 and two OpenCV threads. Four tests passed. The expl
 | Median time per photo | 0.080 s | 1.149 s |
 
 Visual review found missing tiny pedestrians, occasional merged silhouettes in dense groups, and false positives on displays and horseback scenes. An additional fine tile sweep on the four distant samples produced no gain for people under 64 px and is excluded. Scene context, depth, shadows, reflections, accessories and subject preference remain uncertain. No independent ground truth for protection intent or hidden backgrounds was used. Check or repair masks manually. No automatic deletion. Real cosplay, white wigs, full-size restoration quality, GPU and hardware stress acceptance are pending. Revert to 2.2 in a separate copy if needed and back up the catalog before switching.
+
+## Model Library
+
+The existing 14 rows remain searchable by model, task, license and filename. Select **Person instances** to inspect the two stages, then **Details** for their source, publication and expected SHA-256. **Verify files** rehashes files on a worker. **Benchmark Current Photo** on either stage measures the combined pipeline with no edits or metadata recorded. It uses a proxy up to 1320 pixels along its longest edge. Review the resulting masks in the removal workspace before any repair.
+
+The Linux offscreen dialog opened in Traditional Chinese, Simplified Chinese and English. The 2.2 and 2.3 model-library tests passed, including empty queries, mismatched bytes, trigger routing and digest display. The verified two-stage detector was also executed on COCO image 872 using a synchronous local test harness for the dialog's job callback. First and repeat CPU runs were 1.45 and 1.26 seconds at 621 × 640. These observations do not certify native asynchronous execution or accelerator performance.
