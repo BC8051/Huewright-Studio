@@ -42,7 +42,7 @@ class DevelopDialog(QDialog):
         raw_box = QGroupBox('RAW 顯影')
         raw_box.setEnabled(shot.photo.is_raw)
         raw = QVBoxLayout(raw_box)
-        self.engine = self._combo(raw, (('Legacy', 'legacy'), ('RAW Engine 2.0 · FP32', 'fp32')), shot.raw.engine)
+        self.engine = self._combo(raw, (('Legacy', 'legacy'), ('RAW Engine 2.2 · FP32', 'fp32')), shot.raw.engine)
         choices = [('自動', 'auto'), ('FP32 邊緣／色差', 'edge'), ('FP32 線性插值', 'linear'),
                    ('LibRaw AHD／Markesteijn 對照', 'ahd')]
         if rawpy.flags.get('DEMOSAIC_PACK_GPL2'):
