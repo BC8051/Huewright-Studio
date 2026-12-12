@@ -16,7 +16,9 @@ Development starts from the exact v2.1 tree at commit 27e3073d276f197d27872d58af
 
 Full-frame checks use verified CC0 sensor fixtures from [raw.pixls.us](https://raw.pixls.us/). Controlled color comparisons are tests of the algorithm on known changes. Sensor calibration and agreement with commercial editors require their own measurements. The hosted native logs, raw benchmark records, and release checksum file identify the exact build and platform. Source tests and final packaged tests are tracked separately.
 
-The one-click device tools create isolated profiles and report executed hardware. The two-hour workflow, 100 distinct RAW batch and broad real portrait set remain pending. Synthetic catalog stress validates the UI queue and storage behavior for that dataset. User photos and reports stay on the device unless the user shares them.
+The one-click device tools create isolated profiles and report executed hardware. The Linux rehearsal of the final editor loaded a 500-image synthetic catalog, exercised continuous edit, undo and redo for three minutes, and cancelled a three-RAW batch after one valid output. The two-hour workflow, 100 distinct RAW batch and broad real portrait set remain pending. Synthetic catalog stress validates the UI queue and storage behavior for that dataset. User photos and reports stay on the device unless the user shares them.
+
+`pip-audit` identified CVE-2026-28231 in the Pillow-HEIF 1.2.0 seed. The current packaging step removes that distribution, including its recorded native libraries, and restores a hash-locked 1.9.0 wheel for the target ABI. A second `pip-audit` query found no advisories against the independently locked Python package versions for the three targets. This check covers Python package advisories. The final-ZIP smoke checks an upstream 10-bit camera HIF and 12-bit HEIF fixture through the editor's actual 16-bit import path. [Security advisory](https://github.com/advisories/GHSA-5gjj-6r7v-ph3x)
 
 ## Build and rollback
 

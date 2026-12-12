@@ -1,5 +1,6 @@
 """Build standalone desktop archives using hash-locked ToneRelay 1.8.1 runtimes."""
 import argparse
+import csv
 from hashlib import file_digest
 import json
 import os
@@ -12,6 +13,8 @@ import shutil
 import stat
 import subprocess
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+from urllib.request import Request, urlopen
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 from materialize_assets import LOCK as ASSET_LOCK, assert_assets
@@ -88,6 +91,53 @@ def ensure_common_assets(resources, seeds):
     assert_assets(resources)
 
 
+def install_heif_update(site_packages, seeds, wheel_lock):
+    """Replace the exact HEIF distribution in the 1.8.1 seed before code signing."""
+    if not site_packages.is_dir():
+        raise ValueError(f'Missing embedded site-packages: {site_packages}')
+    old_info = site_packages / 'pillow_heif-1.2.0.dist-info'
+    with TemporaryDirectory(prefix='tonerelay-heif-') as temporary:
+        temporary = Path(temporary)
+        wheel = seeds / wheel_lock['filename']
+        if not wheel.is_file():
+            wheel = temporary / wheel.name
+            request = Request(wheel_lock['url'], headers={'Accept-Encoding': 'identity'})
+            with urlopen(request, timeout=60) as response:
+                wheel.write_bytes(response.read(wheel_lock['size'] + 1))
+        verify_seed(wheel, wheel_lock)
+        unpacked = temporary / 'wheel'
+        extract_archive(wheel, unpacked)
+        for data_directory in unpacked.glob('*.data'):
+            folders = list(data_directory.iterdir())
+            if len(folders) != 1 or folders[0].name != 'platlib':
+                raise ValueError('Unsupported wheel relocation in the HEIF update')
+            for library in folders[0].iterdir():
+                library.rename(unpacked / library.name)
+            wheel_record = unpacked / 'pillow_heif-1.9.0.dist-info' / 'RECORD'
+            prefix = folders[0].relative_to(unpacked).as_posix() + '/'
+            with wheel_record.open(newline='', encoding='utf-8') as stream:
+                rows = list(csv.reader(stream))
+            for row in rows:
+                row[0] = row[0].removeprefix(prefix)
+            with wheel_record.open('w', newline='', encoding='utf-8') as stream:
+                csv.writer(stream).writerows(rows)
+            shutil.rmtree(data_directory)
+
+        # A wheel may install hashed Windows DLL names outside its package directory.
+        with (old_info / 'RECORD').open(newline='', encoding='utf-8') as record:
+            entries = [row[0] for row in csv.reader(record) if row]
+        for entry in entries:
+            name = PurePosixPath(entry)
+            if name.is_absolute() or '..' in name.parts or '\\' in entry:
+                raise ValueError(f'Unexpected path in the seed HEIF wheel: {entry}')
+            site_packages.joinpath(*name.parts).unlink(missing_ok=True)
+        shutil.rmtree(site_packages / 'pillow_heif', ignore_errors=True)
+        shutil.rmtree(old_info)
+        shutil.copytree(unpacked, site_packages, dirs_exist_ok=True)
+        if not (site_packages / 'pillow_heif-1.9.0.dist-info' / 'METADATA').is_file():
+            raise ValueError('Updated HEIF wheel has no version metadata')
+
+
 def write_archive(tree, out):
     temp = out.with_suffix('.partial')
     try:
@@ -134,6 +184,19 @@ def smoke_test(platform, resources, is_mac):
     for name in ('PYTHONHOME', 'PYTHONPATH', 'QT_PLUGIN_PATH'):
         environment.pop(name, None)
     environment.update(QT_QPA_PLATFORM='offscreen', OMP_NUM_THREADS='3', OPENBLAS_NUM_THREADS='2')
+    launcher = platform / ('MacOS/ToneRelay' if is_mac else 'ToneRelay.exe')
+    with TemporaryDirectory(prefix='tonerelay-launch-') as directory:
+        probe = Path(directory).resolve()
+        subprocess.run([str(launcher)], cwd=resources, timeout=60, check=True,
+                       env={**environment, 'TONERELAY_STARTUP_CHECK': str(probe)})
+        # The Windows launcher starts its bundled Python process and returns immediately.
+        receipt = probe / 'startup-ok.txt'
+        deadline = monotonic() + 40
+        while not receipt.is_file() and monotonic() < deadline:
+            sleep(.2)
+        if not receipt.is_file() or receipt.read_text(encoding='ascii').strip() != f'{VERSION} {BUILD}':
+            raise RuntimeError(f'The final archive launcher did not start and close ToneRelay: {launcher.name}')
+        print('Native application launcher opened and closed the final ZIP editor', flush=True)
     test = ROOT / 'tests/packaged_smoke.py'
     command = [str(python), '-B', '-s', '-X', 'utf8', '-c',
                'import runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")', str(test)]
@@ -151,6 +214,10 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         application = stage / 'ToneRelay.app'
         platform = application / 'Contents' if is_mac else stage / 'ToneRelay'
         resources = platform / ('Resources' if is_mac else 'resources')
+        if 'heif_wheel' in lock:
+            site_packages = (resources / 'runtime/python/lib/python3.12/site-packages' if is_mac
+                             else platform / 'runtime/python/Lib/site-packages')
+            install_heif_update(site_packages, seeds, lock['heif_wheel'])
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
         ensure_common_assets(resources, seeds)

@@ -9,6 +9,7 @@ from time import monotonic, sleep
 import numpy as np
 import onnxruntime
 from PIL import Image
+import pillow_heif
 from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 import tifffile
@@ -40,6 +41,24 @@ def wait_for(app, condition):
 def file_sha(path):
     with path.open('rb') as handle:
         return file_digest(handle, 'sha256').hexdigest()
+
+
+def check_heif():
+    assert pillow_heif.__version__ == '1.9.0', pillow_heif.__version__
+    folder = os.environ.get('TR_RAW_QA')
+    if not folder:
+        return
+    for name, bits, size in (('cat.hif', 10, (4240, 2832)), ('RGB_12__128x128.heif', 12, (128, 128))):
+        path = Path(folder) / name
+        before = file_sha(path)
+        with path.open('rb') as source:
+            container = pillow_heif.open_heif(source, convert_hdr_to_8bit=False, hdr_to_16bit=True)
+            assert container.info['bit_depth'] == bits
+        preview = load_photo(path, 440)
+        assert preview.size == size and preview.image.dtype == np.uint16, name
+        assert np.count_nonzero(preview.image % 257) > preview.image.size // 2, name
+        assert file_sha(path) == before, name
+        print(f'{name}: {bits}-bit decode with Pillow-HEIF {pillow_heif.__version__}', flush=True)
 
 
 def raw_roundtrip(out):
@@ -76,6 +95,7 @@ def raw_roundtrip(out):
 def main():
     assert __version__ == '2.2.0' and __build__ == 20200
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
+    check_heif()
     with TemporaryDirectory(prefix='tonerelay-qa-') as directory:
         root = Path(directory)
         app = QApplication([])

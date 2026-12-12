@@ -34,8 +34,11 @@ def verify(draft, evidence, commit):
         log_text = (evidence / log_name).read_text(encoding='utf-8')
         if (assets[log_name]['digest'] != f'sha256:{log}'
                 or 'Testing re-extracted final ZIP' not in log_text
+                or 'Native application launcher opened and closed the final ZIP editor' not in log_text
                 or 'Catalog saved and application closed cleanly' not in log_text
                 or '14 embedded variants visible' not in log_text
+                or 'cat.hif: 10-bit decode with Pillow-HEIF 1.9.0' not in log_text
+                or 'RGB_12__128x128.heif: 12-bit decode with Pillow-HEIF 1.9.0' not in log_text
                 or not all(f'{fixture}: native FP32 preview' in log_text for fixture in
                            ('X-T5.RAF', 'a7RV-lossless-large.ARW', '70D-full.CR2'))):
             raise ValueError(f'Missing verified final-runtime evidence: {target}')
@@ -52,7 +55,8 @@ def verify(draft, evidence, commit):
         f'Tested commit {commit}. Build 20200.\n\n'
         '| Target | Re-extracted archive runtime | Evidence |\n| --- | --- | --- |\n'
         + '\n'.join(tested) + '\n\n'
-        'The staged runtime used its included Qt and ONNX Runtime. It decoded the pinned CC0 RAW fixtures, '
+        'The native launcher opened and closed the app. The staged runtime used its included Qt and ONNX Runtime. '
+        'It decoded the pinned CC0 RAW and 10/12-bit HEIF fixtures, '
         'ran the depth and segmentation models, exercised non-destructive editing and exported TIFF. '
         'GitHub archive digests matched the native builders.\n\n'
         'Physical Apple M4 and RTX 3080 GPU validation remains pending. See the hardware acceptance '

@@ -1,5 +1,3 @@
-## Build 20009 — Native preview stability
-
 ## 2.2.0 RC 1 · Build 20200
 
 - Native-grid X-Trans previews and stricter CFA and partial-highlight handling.
@@ -7,6 +5,7 @@
 - Multi-light effects, depth-occluded shafts and optical diffusion.
 - BiRefNet Lite, four Model Library profiles and AI mask combinations.
 - Local portrait Dodge and Burn, photo ratings and tags, export sharpening and encoding options.
+- Updated the bundled HEIF decoder to Pillow-HEIF 1.9.0 and added packaged 10- and 12-bit import checks.
 - Native re-extracted ZIP tests and one-click physical hardware validation tools. Hardware acceptance is pending.
 
 [繁體中文](CHANGELOG.zh-TW.md) · [简体中文](CHANGELOG.zh-CN.md)
@@ -18,6 +17,7 @@
 - Added Depth Anything V2–based point lighting to Light Studio. The edit can be saved and reversed, and is applied to previews and rendered exports.
 - Added full offline release packaging for Apple Silicon, Intel Mac, and Windows x64. The full package selects Depth Anything V2 Small FP32 and LaMa FP32. Compact alternatives are included.
 
+## Build 20009 — Native preview stability
 
 - 防護 RAW/HIF 解碼與全尺寸預覽的緩衝區生命週期，跨解碼器與 GUI 之前取得 NumPy 所有的連續 RGB16。
 - 100% 比較預覽的可視裁切改於 Qt 下一輪事件準備；paintEvent 只繪製已分離的 QImage，暫未準備時沿用一般預覽。

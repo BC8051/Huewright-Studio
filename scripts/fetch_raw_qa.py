@@ -1,4 +1,4 @@
-"""Stage the three CC0 RAW regression fixtures with exact byte verification."""
+"""Stage the CC0 RAW and upstream HEIF regression fixtures by exact digest."""
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import file_digest
@@ -14,6 +14,12 @@ FIXTURES = (
     ('70D-full.CR2', 784, 'Canon%20-%20EOS%2070D%20-%20RAW.CR2',
      24646050, '00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e'),
 )
+HEIF_FIXTURES = (
+    ('cat.hif', 'heif_other/cat.hif', 2641920,
+     '3a396202a8bb50c5cccbfd89d3cf6ef0a0fa47794afd785693d882edc2eb30b7'),
+    ('RGB_12__128x128.heif', 'heif/RGB_12__128x128.heif', 18468,
+     '92c048d4bead7eebd3e0da5cb13a2e286cccbde3acb23580ee9c5f6b4cfde812'),
+)
 
 
 def sha(path):
@@ -21,12 +27,11 @@ def sha(path):
         return file_digest(data, 'sha256').hexdigest()
 
 
-def fetch(directory, record):
-    name, identifier, original, size, digest = record
+def fetch(directory, name, url, size, digest):
     path = directory / name
     if path.is_file() and path.stat().st_size == size and sha(path) == digest:
         return path
-    request = Request(f'https://raw.pixls.us/getfile.php/{identifier}/nice/{original}',
+    request = Request(url,
                       headers={'User-Agent': 'ToneRelay-Studio-RAW-QA/2.2', 'Accept-Encoding': 'identity'})
     with NamedTemporaryFile(dir=directory, delete=False) as stream:
         temporary = Path(stream.name)
@@ -36,11 +41,11 @@ def fetch(directory, record):
                 while block := response.read(1 << 20):
                     total += len(block)
                     if total > size:
-                        raise ValueError(f'Unexpected RAW fixture size for {name}')
+                        raise ValueError(f'Unexpected image fixture size for {name}')
                     stream.write(block)
             stream.close()
             if total != size or sha(temporary) != digest:
-                raise ValueError(f'Unexpected RAW fixture digest for {name}')
+                raise ValueError(f'Unexpected image fixture digest for {name}')
             temporary.replace(path)
         finally:
             stream.close()
@@ -50,9 +55,13 @@ def fetch(directory, record):
 
 def stage(directory):
     directory.mkdir(parents=True, exist_ok=True)
+    raw = [(name, f'https://raw.pixls.us/getfile.php/{identifier}/nice/{original}', size, digest)
+           for name, identifier, original, size, digest in FIXTURES]
+    upstream = 'https://raw.githubusercontent.com/bigcat88/pillow_heif/v1.9.0/tests/images/'
+    heif = [(name, upstream + original, size, digest) for name, original, size, digest in HEIF_FIXTURES]
     with ThreadPoolExecutor(max_workers=3) as pool:
-        for path in pool.map(lambda record: fetch(directory, record), FIXTURES):
-            print(f'{path.name}: verified CC0 RAW fixture', flush=True)
+        for path in pool.map(lambda record: fetch(directory, *record), raw + heif):
+            print(f'{path.name}: verified image fixture', flush=True)
 
 
 if __name__ == '__main__':

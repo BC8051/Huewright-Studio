@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QC
                                QVBoxLayout, QWidget)
 from shiboken6 import isValid
 
-from . import __version__
+from . import __build__, __version__
 from .adobe import read_photo_settings, save_raw_sidecar
 from .batch import BatchPhoto, BatchProgress, BatchReference, BatchResult, export_groups, process_batch
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -3945,12 +3945,25 @@ def main():
     app.setStyle('Fusion')
     app.setStyleSheet(STYLE)
     app.setWindowIcon(QIcon(str(ASSETS / 'icon.png')))
-    window = MainWindow()
+    check_dir = os.environ.get('TONERELAY_STARTUP_CHECK')
+    if check_dir:
+        probe = Path(check_dir)
+        settings = QSettings(str(probe / 'launch.ini'), QSettings.Format.IniFormat)
+        window = MainWindow(settings=settings, data_dir=probe)
+    else:
+        window = MainWindow()
     window.show()
-    if '--demo' in sys.argv:
+    if check_dir:
+        QTimer.singleShot(100, window.close)
+    elif '--demo' in sys.argv:
         QTimer.singleShot(0, window.open_demo)
     else:
         recent_folder = window.settings.value('last_photo_folder')
         if recent_folder and Path(recent_folder).is_dir():
             QTimer.singleShot(0, lambda: window.browse_folder(Path(recent_folder), root=True))
-    sys.exit(app.exec())
+    result = app.exec()
+    if check_dir and result == 0 and window.catalog is not None and not window.isVisible() and not window.jobs:
+        receipt = probe / 'startup-ok.pending'
+        receipt.write_text(f'{__version__} {__build__}\n', encoding='ascii')
+        receipt.replace(probe / 'startup-ok.txt')
+    sys.exit(result)
