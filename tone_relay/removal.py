@@ -29,6 +29,14 @@ class Selection:
     model: str = ''
     color: tuple = (245, 245, 245)
     seed: int = 9137
+    candidates: tuple = ()
+
+    def regenerate(self):
+        """Change context and donor grain. Keep the eight latest choices."""
+        variants = self.candidates or (self.seed,)
+        seed = (variants[-1] + 7) % 2**32
+        return replace(self, seed=seed, candidates=(*variants[-7:], seed))
+
 
     @classmethod
     def make(cls, mask, method, color=(245, 245, 245), seed=9137):
@@ -50,6 +58,8 @@ class Selection:
                 or self.method not in METHODS or not isinstance(self.alpha, str)
                 or (self.method == 'lama' and self.model not in (LAMA_COMPACT.version, LAMA_FP32.version))
                 or type(self.seed) is not int or not 0 <= self.seed <= 2**32 - 1
+                or len(self.candidates) > 8 or (self.candidates and self.seed not in self.candidates)
+                or any(type(seed) is not int or not 0 <= seed < 2**32 for seed in self.candidates)
                 or len(self.color) != 3 or any(type(c) is not int or not 0 <= c <= 255 for c in self.color)):
             raise ValueError('Invalid repair selection')
         size = self.width * self.height
@@ -61,7 +71,8 @@ class Selection:
 
 
 def decode_selection(item):
-    region = Selection(**{**item, 'color': tuple(item['color'])})
+    region = Selection(**{**item, 'color': tuple(item['color']),
+                          'candidates': tuple(item.get('candidates', ()))})
     region.mask()
     return region
 

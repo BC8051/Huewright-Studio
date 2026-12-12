@@ -66,6 +66,17 @@ def run(app, w, fixture):
         w._redo()
         wait(app, rendered)
         np.testing.assert_array_equal(w.preview_pixels, after)
+        panel.retry.click()
+        wait(app, rendered)
+        assert not w.preview_failed and panel.candidates.count() == 2
+        panel.candidates.activated.emit(0)
+        wait(app, rendered)
+        np.testing.assert_array_equal(w.preview_pixels, after)
+        panel.strength.set_value(40)
+        panel.mix.click()
+        wait(app, rendered)
+        assert w.current.strokes[-1].strength == .4
+        np.testing.assert_array_equal(w.preview_pixels[expected == 0], before[expected == 0])
         panel.delete.click()
         wait(app, rendered)
         np.testing.assert_array_equal(w.preview_pixels, before)

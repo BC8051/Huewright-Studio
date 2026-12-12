@@ -188,7 +188,12 @@ class RemovalPanel(QScrollArea):
         self.history = QComboBox()
         self.retry = _button('重新修補', self._retry)
         self.delete = _button('刪除區域', self._delete)
+        self.candidates = QComboBox()
+        self.candidates.activated.connect(self._candidate)
+        self.mix = _button('套用目前強度至此區域', self._mix)
         layout.addWidget(self.history)
+        layout.addWidget(self.candidates)
+        layout.addWidget(self.mix)
         _row(layout, self.retry, self.delete)
         layout.addStretch()
         self.history.currentIndexChanged.connect(self._history)
@@ -236,7 +241,7 @@ class RemovalPanel(QScrollArea):
         else:
             hint = '先選取背景，再用筆刷修正邊緣。透明 PNG 會保留主體。'
             action = '另存 PNG…' if self.bg_method.currentData() in ('transparent', 'photo') else '套用背景'
-        self.strength.setVisible(action != '另存 PNG…')
+        self.strength.setVisible(action != '另存 PNG…' or self.history.count() > 0)
         self.choose_color.setVisible(self.bg_method.currentData() == 'solid')
         self.choose_color.setStyleSheet('border-left: 15px solid ' + self.solid.name())
         set_text(self.hint, hint)
@@ -286,7 +291,30 @@ class RemovalPanel(QScrollArea):
     def _history(self):
         index = self.history.currentData()
         self.delete.setEnabled(index is not None)
-        self.retry.setEnabled(index is not None and self.editor.current.strokes[index].selection.method == 'lama')
+        self.mix.setVisible(index is not None)
+        self.strength.setVisible(index is not None or self.tabs.currentIndex() != 2
+                                 or self.bg_method.currentData() not in ('transparent', 'photo'))
+        selected = self.editor.current.strokes[index].selection if index is not None else None
+        self.retry.setEnabled(selected is not None and selected.method == 'lama')
+        self.candidates.clear()
+        if selected and selected.candidates:
+            for n, seed in enumerate(selected.candidates, 1):
+                self.candidates.addItem(f"{tr('修復候選')}  {n}  ·  {seed}", seed)
+            self.candidates.setCurrentIndex(selected.candidates.index(selected.seed))
+        self.candidates.setVisible(self.candidates.count() > 1)
+
+    def _candidate(self, item):
+        index = self.history.currentData()
+        strokes = list(self.editor.current.strokes)
+        selection = strokes[index].selection
+        strokes[index] = replace(strokes[index], selection=replace(selection, seed=selection.candidates[item]))
+        self._save('修復候選', tuple(strokes))
+
+    def _mix(self):
+        index = self.history.currentData()
+        strokes = list(self.editor.current.strokes)
+        strokes[index] = replace(strokes[index], strength=self.strength.value/100)
+        self._save('修復強度', tuple(strokes))
 
     def _delete(self):
         index = self.history.currentData()
@@ -297,7 +325,7 @@ class RemovalPanel(QScrollArea):
         index = self.history.currentData()
         strokes = list(self.editor.current.strokes)
         selection = strokes[index].selection
-        strokes[index] = replace(strokes[index], selection=replace(selection, seed=(selection.seed+7) % 2**32))
+        strokes[index] = replace(strokes[index], selection=selection.regenerate())
         self._save('重新修補', tuple(strokes))
 
     def _save(self, title, strokes):
@@ -343,7 +371,9 @@ class RemovalPanel(QScrollArea):
     def _controls(self):
         self.pick.setEnabled(not self.cancel)
         self.auto_dust.setEnabled(not self.cancel)
-        self.detect.setEnabled(not self.cancel)
+        # Re-running detection must not silently discard hand-picked subjects.
+        self.detect.setVisible(not self.people)
+        self.detect.setEnabled(not self.cancel and not self.people)
         self.select_bg.setEnabled(not self.cancel)
         self.stop.setVisible(bool(self.cancel))
         for widget in (self.individual, self.toggle, self.all, self.none, self.restore):

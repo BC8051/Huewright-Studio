@@ -48,6 +48,19 @@ class RegionTests(unittest.TestCase):
                 self.assertFalse(np.array_equal(out, before))
                 np.testing.assert_array_equal(self.rgb, before)
 
+    def test_candidate_count_bound_and_reopen(self):
+        from tone_relay.model_store import LAMA_COMPACT
+        region = replace(Selection.make(self.mask, 'heal'), method='lama', model=LAMA_COMPACT.version)
+        for i in range(12):
+            region = region.regenerate()
+        self.assertEqual(len(set(region.candidates)), 8)
+        selected = replace(region, seed=region.candidates[2])
+        stroke = Stroke('region', ((.2, .3),), .01, .38, selection=selected)
+        saved = decode_state(encode_state(EditSettings(strokes=(stroke,))))
+        self.assertEqual(saved.strokes[0], stroke)
+        with self.assertRaises(ValueError):
+            replace(selected, seed=0).mask()
+
     def test_invalid_regions_rejected_before_render(self):
         region = Selection.make(self.mask, 'solid')
         for bad in [replace(region, width=10000), replace(region, color=(1000, 0, 0)),
