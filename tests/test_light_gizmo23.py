@@ -175,10 +175,11 @@ class VisualLightingTests(TestCase):
         self.panel.shaft_enabled.click()
         self.assertFalse(self.gizmo.handles())
 
-    def test_installed_depth_model_live_edit_and_clean_export(self):
+    def check_installed_depth_model_live_edit_and_clean_export(self):
+        # Explicitly selected by the re-extracted package smoke test.
         demo = ASSETS / 'demo_source.jpg'
-        if not demo.is_file() or not self.win.models.active('depth'):
-            self.skipTest('Local demo and approved depth weights required for inference and export')
+        self.assertTrue(demo.is_file() and self.win.models.active('depth'),
+                        'Local demo and approved depth weights required for inference and export')
         with Image.open(demo) as image:
             image.thumbnail((440, 440))
             image.save(self.source)

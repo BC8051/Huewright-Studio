@@ -237,7 +237,7 @@ def main():
         visual_checks = runpy.run_path(str(test_dir / 'test_light_gizmo23.py'))['VisualLightingTests']
         suite = TestSuite(visual_checks(name) for name in (
             'test_rotated_photo_navigation_and_history',
-            'test_installed_depth_model_live_edit_and_clean_export',
+            'check_installed_depth_model_live_edit_and_clean_export',
         ))
         outcome = TextTestRunner(verbosity=2).run(suite)
         assert outcome.wasSuccessful() and outcome.testsRun == 2 and not outcome.skipped
