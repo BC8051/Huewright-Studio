@@ -1,5 +1,17 @@
 ## Build 20009 — Native preview stability
 
+## 2.2.0 RC 1 · Build 20200
+
+- Native-grid X-Trans previews and stricter CFA and partial-highlight handling.
+- Robust multi-reference scene matching and bounded monotone tone fits.
+- Multi-light effects, depth-occluded shafts and optical diffusion.
+- BiRefNet Lite, four Model Library profiles and AI mask combinations.
+- Local portrait Dodge and Burn, photo ratings and tags, export sharpening and encoding options.
+- Native re-extracted ZIP tests and one-click physical hardware validation tools. Hardware acceptance is pending.
+
+[繁體中文](CHANGELOG.zh-TW.md) · [简体中文](CHANGELOG.zh-CN.md)
+
+
 ## 2.1.0 · Build 20100
 
 - Added an in-app Model Library with embedded and installed models, version switching, verified install, and rollback.

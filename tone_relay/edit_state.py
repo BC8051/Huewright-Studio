@@ -17,6 +17,7 @@ from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
 from .imaging import MASK_GRADES, MASK_OPERATIONS, LightMask, Optics
 from .lut_input import CubeLook
+from .optical_diffusion import DIFFUSION_MODES
 from .raw_engine import LEGACY, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
@@ -241,7 +242,8 @@ def decode_state(encoded):
                             **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]})
                   for m in optics.get('masks', ())[:12] if m['kind'] in ('linear', 'radial', *AI_MASK_LABELS))
     optics_limits = {**RELIGHT_LIMITS,
-                     **dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius'), (0., 1.))}
+                     **dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius',
+                                      'diffusion_amount', 'diffusion_radius'), (0., 1.))}
     studio_lights, light_shafts = decode_studio_lighting(optics)
     portrait = data.get('portrait', {})
     develop = data.get('raw', {})
@@ -254,8 +256,12 @@ def decode_state(encoded):
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep'))
     return EditSettings(
         _load_grade(data.get('grade', {})),
-        Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts'), optics_limits),
-               masks=masks, studio_lights=studio_lights, light_shafts=light_shafts),
+        Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
+                                         'diffusion_mode', 'diffusion_scope'), optics_limits),
+               masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
+               diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
+               else 'black_mist',
+               diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),
         Retouch(**_fields(Retouch, portrait, ('shape',)),
                 shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
                               protect_clothes=bool(shape.get('protect_clothes', True)))),

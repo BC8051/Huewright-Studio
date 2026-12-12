@@ -1,4 +1,8 @@
-# Development status · Build 20100
+# Development status · Build 20200
+
+Build 20200 is the 2.2 release candidate. See the [development and verification record](docs/studio/DEVELOPMENT-2.2.md) for integrated changes, benchmarks, open items and device acceptance.
+
+## Development status · Build 20100
 
 - Model Library is available from the main toolbar in all three UI languages. It shows 13 packaged variants and supports verified install, switching and rollback for managed variants.
 - Local depth-based point lighting is integrated with the shared renderer and persisted edit settings. Generative relighting and physical GPU measurements are still open.

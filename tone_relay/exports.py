@@ -26,6 +26,7 @@ from .raw_engine import LEGACY
 from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
+from .relight import studio_active
 from .retouch import Retouch, render_retouch
 
 ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
@@ -396,7 +397,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             image = render_retouch(image, retouch, strokes, analysis)
             effective = state.film.apply_optics(optics) if state is not None else optics
             depth = None
-            if effective.relight:
+            if effective.relight or studio_active(effective):
                 progress('估計場景深度 · Depth Anything V2 Small')
                 depth, provider = depth_map(image, gpu=accelerator.enabled)
                 progress(f'AI 打光 · {provider}')

@@ -1,5 +1,7 @@
 """Use the packaged Qt runtime and local ONNX weights without downloading any assets."""
+import os
 import platform
+from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
@@ -11,16 +13,19 @@ from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 import tifffile
 
-from tone_relay import __version__
+from tone_relay import __build__, __version__
+from tone_relay.ai_masks import clear_model_sessions, subject_probability
 from tone_relay.color import build_cube
 from tone_relay.color_gpu import accelerator
-from tone_relay.depth import depth_map
+from tone_relay.depth import clear_sessions, depth_map
 from tone_relay.desktop import ASSETS, MainWindow
-from tone_relay.edit_state import EditSettings, decode_state, encode_state
+from tone_relay.edit_state import CatalogMark, EditSettings, decode_state, encode_state
 from tone_relay.exports import Formats, export_photo
-from tone_relay.lama import SIDE, inpaint_patch
+from tone_relay.lama import SIDE, clear_session, inpaint_patch
 from tone_relay.model_dialog import ModelDialog
-from tone_relay.model_store import DEPTH_FP32, DEPTH_Q4, FULL_PACKAGE_MODELS, LAMA_FP32
+from tone_relay.model_store import BIREFNET, DEPTH_FP32, DEPTH_Q4, FULL_PACKAGE_MODELS, LAMA_FP32, SUBJECT
+from tone_relay.imaging import load_photo
+from tone_relay.raw_engine import RawOptions
 
 
 def wait_for(app, condition):
@@ -32,8 +37,44 @@ def wait_for(app, condition):
         sleep(.015)
 
 
+def file_sha(path):
+    with path.open('rb') as handle:
+        return file_digest(handle, 'sha256').hexdigest()
+
+
+def raw_roundtrip(out):
+    folder = os.environ.get('TR_RAW_QA')
+    if not folder:
+        print('RAW fixtures were not supplied to this developer smoke test', flush=True)
+        return
+    samples = (
+        ('X-T5.RAF', 'b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3', (5178, 7752)),
+        ('a7RV-lossless-large.ARW', 'c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d', (6374, 9566)),
+        ('70D-full.CR2', '00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e', (3670, 5496)),
+    )
+    settings = EditSettings(raw=RawOptions('fp32'))
+    for name, sha, dimensions in samples:
+        path = Path(folder) / name
+        before = file_sha(path)
+        assert before == sha
+        begin = monotonic()
+        preview = load_photo(path, 1320, raw_options=settings.raw)
+        assert preview.is_raw and preview.diagnostics is not None
+        assert preview.diagnostics.method.startswith('FP32')
+        assert max(preview.image.shape[:2]) == 1320
+        target, = export_photo(path, out, path.stem, Formats(tiff=True), build_cube(), state=settings)
+        with tifffile.TiffFile(target) as tiff:
+            page = tiff.pages[0]
+            assert page.dtype == np.uint16 and page.shape == (*dimensions, 3), (name, page.shape, page.dtype)
+            assert 34675 in page.tags, name
+        assert file_sha(path) == before
+        target.unlink()
+        print(f'{name}: native FP32 preview and full {dimensions[1]} × {dimensions[0]} 16-bit ICC TIFF '
+              f'with original SHA-256 preserved ({monotonic()-begin:.2f}s)', flush=True)
+
+
 def main():
-    assert __version__ == '2.1.0'
+    assert __version__ == '2.2.0' and __build__ == 20200
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
     with TemporaryDirectory(prefix='tonerelay-qa-') as directory:
         root = Path(directory)
@@ -59,9 +100,9 @@ def main():
                 dialog.reject()
         QTimer.singleShot(50, read_library)
         window.model_library_button.click()
-        assert len(dialog_rows) == 13, dialog_rows
+        assert len(dialog_rows) == 14, dialog_rows
         assert all('內附版' in row for row in dialog_rows), dialog_rows
-        print('Opened Model Library from the main window; 13 embedded variants visible', flush=True)
+        print('Opened Model Library from the main window; 14 embedded variants visible', flush=True)
 
         source = root / 'source.png'
         with Image.open(ASSETS / 'demo_source.jpg') as picture:
@@ -98,6 +139,36 @@ def main():
         wait_for(app, lambda: window.last_preview == window.preview_revision)
         np.testing.assert_array_equal(window.preview_pixels, lit)
 
+        window.studio_controls.add_light.click()
+        wait_for(app, lambda: window.last_preview == window.preview_revision)
+        assert not window.preview_failed
+        assert len(photo.optics.studio_lights) == 1
+        studio_pixels = window.preview_pixels.copy()
+        assert not np.array_equal(studio_pixels, lit)
+        window.studio_controls.add_light.click()
+        window.studio_controls.light_kind.setCurrentIndex(window.studio_controls.light_kind.findData('spot'))
+        window.studio_controls.shaft_knobs['amount'][0].slider.setValue(34)
+        window.optical_knobs['diffusion_amount'].slider.setValue(28)
+        wait_for(app, lambda: window.last_preview == window.preview_revision)
+        assert not window.preview_failed, window.status.text()
+        state = EditSettings.from_edit(photo)
+        assert len(state.optics.studio_lights) == 2 and state.optics.light_shafts.amount == .34
+        assert state.optics.diffusion_amount == .28
+        assert decode_state(encode_state(state)).optics == state.optics
+        studio_path, = export_photo(source, root, 'studio', Formats(tiff=True), build_cube(),
+                                    state.optics, state=state)
+        np.testing.assert_array_equal(tifffile.imread(studio_path), window.preview_pixels)
+        window.list.setCurrentRow(0)
+        window.rating_menu.actions()[4].trigger()
+        window._set_photo_mark(tag='test collection')
+        assert photo.catalog_mark == CatalogMark(4, 'test collection')
+        window.rating_filter.setCurrentIndex(5)
+        assert not window.photos
+        window.rating_filter.setCurrentIndex(4)
+        assert window.photos == [photo]
+        wait_for(app, lambda: window.current is photo and window.last_preview == window.preview_revision)
+        print('Multi-light, spot, shafts and diffusion matched 16-bit export; album filter operated', flush=True)
+
         window.models.activate(DEPTH_Q4)
         quantized, provider = depth_map(original_preview, gpu=False)
         assert provider == 'CPU' and np.ptp(quantized) > .25
@@ -118,7 +189,21 @@ def main():
         window.close()
         wait_for(app, lambda: not window.isVisible())
         assert window.catalog.read_many([photo.path])[photo.path].optics == state.optics
+        assert window.catalog.read_marks([photo.path])[photo.path] == CatalogMark(4, 'test collection')
         print('Catalog saved and application closed cleanly', flush=True)
+        clear_session()
+        clear_sessions()
+        clear_model_sessions()
+        window.models.activate(BIREFNET)
+        begin = monotonic()
+        probability, provider, used = subject_probability(original_preview, gpu=False, strict=True)
+        assert used is BIREFNET and provider == 'CPU'
+        assert probability.ndim == 2 and np.isfinite(probability).all() and np.ptp(probability) > .3
+        window.models.rollback('subject')
+        assert window.models.active('subject') is SUBJECT
+        print(f'Real BiRefNet Lite CPU inference and subject rollback: {monotonic()-begin:.2f}s', flush=True)
+        clear_model_sessions()
+        raw_roundtrip(root)
 
 
 if __name__ == '__main__':

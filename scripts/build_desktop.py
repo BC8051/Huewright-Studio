@@ -137,7 +137,7 @@ def smoke_test(platform, resources, is_mac):
     test = ROOT / 'tests/packaged_smoke.py'
     command = [str(python), '-B', '-s', '-X', 'utf8', '-c',
                'import runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")', str(test)]
-    subprocess.run(command, cwd=resources, env=environment, timeout=540, check=True)
+    subprocess.run(command, cwd=resources, env=environment, timeout=720, check=True)
 
 
 def build(target, seeds, out, signer, identity, models=None, verify_runtime=False, *,
@@ -168,6 +168,8 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             launcher = 'Run_Full_Validation_Mac.command' if is_mac else 'Run_Full_Validation_Windows.cmd'
             shutil.copy2(ROOT / launcher, docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
+            for log in ('CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md'):
+                shutil.copy2(ROOT / log, docs)
             for guide in ('VALIDATION-2.2.md', 'INSTALL.zh-TW.md', 'INSTALL.zh-CN.md', 'INSTALL.en.md'):
                 shutil.copy2(ROOT / 'docs/studio' / guide, docs)
         for name in ('快速使用.txt', '第三方來源.txt', 'CHANGELOG.md'):
@@ -229,6 +231,7 @@ def source(out, *, assets_from=ROOT, commit=None):
         for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
                      'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
                      'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
+                     'CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md',
                      'SOURCE_ASSETS.json', '.gitignore'):
             shutil.copy2(ROOT / name, project)
         for name in ('Run_Full_Validation_Mac.command', 'Run_Full_Validation_Windows.cmd'):

@@ -2,6 +2,15 @@
 
 [繁體中文](INSTALL.zh-TW.md) · [简体中文](INSTALL.zh-CN.md) · **English**
 
+## ToneRelay Studio 2.2 RC 1 · Build 20200
+
+Download the full Apple Silicon, Intel Mac or Windows x64 ZIP from [GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1). Extract the entire ZIP, then launch ToneRelay.app on Mac or ToneRelay.exe on Windows. The application and 14 supported model variants work offline. The Mac packages carry ad-hoc signatures.
+
+Close 2.1 and back up the local catalog, settings and custom models before upgrading. Keep a copy of the 2.1 application. To roll back, close 2.2, restore the pre-upgrade catalog backup and open 2.1. Resaving newer edits in the previous version drops fields that version does not support.
+
+Open Light Studio for multiple lights, volumetric light and optical diffusion. See the [model guide](MODELS.en.md) and [device validation guide](VALIDATION-2.2.md).
+
+
 ## Build 20010
 
 - **Mac Apple Silicon.** Fully extract the cumulative ZIP and open `Install_ToneRelay_All.command`. Select the folder containing a compatible `ToneRelay.app` or the original 1.8.1 Apple Silicon ZIP. The updater creates an app in Downloads. This preview is ad-hoc signed and pending notarization.

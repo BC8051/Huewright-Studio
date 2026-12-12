@@ -1,0 +1,61 @@
+"""Stage the three CC0 RAW regression fixtures with exact byte verification."""
+from argparse import ArgumentParser
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import file_digest
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.request import Request, urlopen
+
+FIXTURES = (
+    ('X-T5.RAF', 6122, 'Fujifilm%20-%20X-T5%20-%2014bit%2014bit%20compressed%20%283%3A2%29.RAF',
+     43113376, 'b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3'),
+    ('a7RV-lossless-large.ARW', 6232, 'Sony%20-%20ILCE-7RM5%20-%2014bit%20%284%3A3%29.ARW',
+     85950464, 'c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d'),
+    ('70D-full.CR2', 784, 'Canon%20-%20EOS%2070D%20-%20RAW.CR2',
+     24646050, '00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e'),
+)
+
+
+def sha(path):
+    with path.open('rb') as data:
+        return file_digest(data, 'sha256').hexdigest()
+
+
+def fetch(directory, record):
+    name, identifier, original, size, digest = record
+    path = directory / name
+    if path.is_file() and path.stat().st_size == size and sha(path) == digest:
+        return path
+    request = Request(f'https://raw.pixls.us/getfile.php/{identifier}/nice/{original}',
+                      headers={'User-Agent': 'ToneRelay-Studio-RAW-QA/2.2', 'Accept-Encoding': 'identity'})
+    with NamedTemporaryFile(dir=directory, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            with urlopen(request, timeout=45) as response:
+                total = 0
+                while block := response.read(1 << 20):
+                    total += len(block)
+                    if total > size:
+                        raise ValueError(f'Unexpected RAW fixture size for {name}')
+                    stream.write(block)
+            stream.close()
+            if total != size or sha(temporary) != digest:
+                raise ValueError(f'Unexpected RAW fixture digest for {name}')
+            temporary.replace(path)
+        finally:
+            stream.close()
+            temporary.unlink(missing_ok=True)
+    return path
+
+
+def stage(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for path in pool.map(lambda record: fetch(directory, record), FIXTURES):
+            print(f'{path.name}: verified CC0 RAW fixture', flush=True)
+
+
+if __name__ == '__main__':
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    stage(parser.parse_args().directory)

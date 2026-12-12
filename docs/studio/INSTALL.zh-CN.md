@@ -2,6 +2,15 @@
 
 [繁體中文](INSTALL.zh-TW.md) · **简体中文** · [English](INSTALL.en.md)
 
+## ToneRelay Studio 2.2 RC 1 · Build 20200
+
+从 [GitHub 发布页](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) 下载 Apple Silicon、Intel Mac 或 Windows x64 的完整 ZIP。Mac 解压后打开 ToneRelay.app，Windows 保留所有解压文件夹后打开 ToneRelay.exe。应用与 14 个受支持模型可以离线运行。Mac 版采用 ad-hoc 签名。
+
+请先关闭 2.1 备份本地照片目录数据库、设置和自定义模型，保留 2.1 的程序副本。回滚时关闭 2.2，恢复升级前的备份后打开 2.1。旧版重存含新版功能的编辑会省略该功能参数。
+
+在“光影工作室”可使用多光源、体积光和光学扩散。[模型指南](MODELS.zh-CN.md)和[验收指南](VALIDATION-2.2.md)提供操作步骤。
+
+
 ## Build 20010
 
 - **Mac Apple Silicon**。完整解压累计更新 ZIP，双击 `Install_ToneRelay_All.command`。选择包含兼容 `ToneRelay.app` 的文件夹或原始 1.8.1 Apple Silicon ZIP。新版存放在“下载”文件夹。这是 ad-hoc 签名的测试版，尚未经过 Apple 公证。

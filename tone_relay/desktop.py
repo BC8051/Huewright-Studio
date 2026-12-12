@@ -362,7 +362,7 @@ class ExportDialog(QDialog):
             self.take_portrait.toggled.connect(lambda enabled: self.tiff.setChecked(True) if enabled else None)
         self.png = QCheckBox('PNG · 16-bit 無損')
         self.jpeg = QCheckBox('JPEG · 高品質')
-        self.webp = QCheckBox('WebP · 無損 8-bit')
+        self.webp = QCheckBox('WebP · 8-bit')
         self.psd = QCheckBox('PSD · 16-bit 平面影像')
         grid = QGridLayout()
         for index, check in enumerate((self.linear, self.tiff, self.png, self.psd, self.jpeg, self.webp)):
@@ -425,15 +425,17 @@ class ExportDialog(QDialog):
         if self.formats.raw_dng and self.needs_converter and not (self.converter or find_dnglab()):
             QMessageBox.warning(self, tr('需要 RAW 轉換器'), tr('請安裝或指定 Adobe DNG Converter。'))
             return
-        if (self.finish.edge.value() or self.finish.mark.isChecked()) and not self.formats.flattened:
-            QMessageBox.warning(self, tr('請選擇格式'), tr('請勾選支援尺寸或浮水印的輸出格式。'))
+        if (self.finish.edge.value() or self.finish.mark.isChecked()
+                or self.finish.sharpening().active) and not self.formats.flattened:
+            QMessageBox.warning(self, tr('請選擇格式'), tr('請勾選支援尺寸、銳化或浮水印的輸出格式。'))
             return
         try:
             mark = self.finish.watermark()
         except (OSError, ValueError, ImageCms.PyCMSError) as error:
             QMessageBox.warning(self, tr('匯出浮水印'), tr(str(error)))
             return
-        self.formats = replace(self.formats, long_edge=self.finish.edge.value(), watermark=mark)
+        self.formats = replace(self.formats, long_edge=self.finish.edge.value(), watermark=mark,
+                               sharpening=self.finish.sharpening(), encoding=self.finish.encoding())
         self.finish.save()
         self.accept()
 
@@ -849,6 +851,19 @@ class MainWindow(QMainWindow):
                 ('bloom_knee', '輝光柔化區間', 0, 100, 35),
                 ('bloom_radius', '擴散半徑', 0, 100, 45)):
             knob = Knob(text, minimum, maximum, default, suffix='%')
+            self._bind_edit_knob(knob, self._grade_changed)
+            self.optical_knobs[key] = knob
+            controls.addWidget(knob)
+        controls.addWidget(section('光學擴散'))
+        self.diffusion_mode = combo([('黑柔擴散', 'black_mist'), ('微光擴散', 'glimmer'), ('Orton 柔焦', 'orton')])
+        self.diffusion_mode.setAccessibleName('擴散效果')
+        self.diffusion_scope = combo([('全圖', ''), *((label, name) for name, label in AI_MASK_LABELS.items())])
+        self.diffusion_scope.setAccessibleName('擴散範圍')
+        for picker in (self.diffusion_mode, self.diffusion_scope):
+            picker.currentIndexChanged.connect(self._diffusion_changed)
+            controls.addWidget(picker)
+        for key, title, default in (('diffusion_amount', '擴散強度', 0), ('diffusion_radius', '擴散半徑', 35)):
+            knob = Knob(title, 0, 100, default, suffix='%')
             self._bind_edit_knob(knob, self._grade_changed)
             self.optical_knobs[key] = knob
             controls.addWidget(knob)
@@ -3399,6 +3414,13 @@ class MainWindow(QMainWindow):
                 self._record_edit('RAW 顯影與底片轉正', changes)
                 self._sync()
 
+    def _diffusion_changed(self, *_):
+        if self.current is not None and self.current.photo is not None:
+            optics = replace(self.current.optics, diffusion_mode=self.diffusion_mode.currentData(),
+                             diffusion_scope=self.diffusion_scope.currentData())
+            if self._change_photo('光學擴散', optics=optics):
+                self._queue_preview()
+
     def _change_studio_controls(self, title, knob, changes):
         if self.current is None:
             return
@@ -3409,7 +3431,11 @@ class MainWindow(QMainWindow):
     def _sync_relight(self, photo_ready):
         model = self.models.active('depth')
         set_text(self.relight_model_hint, f'深度模型：{model.label}' if model else '請先在模型庫安裝深度模型。')
-        self.studio_controls.display(self.current.optics if photo_ready and self.current else Optics())
+        optics = self.current.optics if photo_ready and self.current else Optics()
+        self.studio_controls.display(optics)
+        with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
+            self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
+            self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
         self.studio_controls.setEnabled(bool(model and photo_ready))
         for name, knob in self.optical_knobs.items():
             if name.startswith('relight'):

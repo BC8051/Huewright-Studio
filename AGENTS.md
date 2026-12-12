@@ -21,3 +21,5 @@ Scoped implementation + review + reproducible relevant tests + recorded native p
 ## Studio branches
 
 Build 20009 is the verified source anchor in `BASELINE.json`. Keep the stable app branch compatible and perform feature work in Studio branches. Review `DEVELOPMENT_STATUS.md` and the applicable research before changing an engine. Configure agents under `.codex/agents/` when a task explicitly calls for parallel reviews. The primary agent owns integration and reconciles results against tests and the actual diff.
+
+For Build 20200, use the verified v2.1 tag and record the released commit in the generated BUILD_INFO file. The architecture and scope of each track are recorded in docs/studio/DEVELOPMENT-2.2.md. Isolate parallel worktrees, integrate the shared editor in one place, and rerun the actual application tests after cherry-picks. Read and verify the final ZIP in a new directory on its native runner. Keep the RC as a prerelease until physical M4 and RTX 3080 validation is recorded.

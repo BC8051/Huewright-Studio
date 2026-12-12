@@ -22,6 +22,7 @@ from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
 from .depth import depth_map
+from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_studio_light, light_field,
                       studio_active, studio_fields, studio_needs_subject)
 from .raw_develop import _embedded_preview, develop_camera_raw
@@ -427,12 +428,16 @@ class Optics:
     relight_shadows: float = 0.
     studio_lights: tuple[StudioLight, ...] = ()
     light_shafts: LightShafts = LightShafts()
+    diffusion_mode: str = 'black_mist'
+    diffusion_amount: float = 0.
+    diffusion_radius: float = .35
+    diffusion_scope: str = ''
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
-                    or studio_active(self) or any(mask.active for mask in self.masks))
+                    or self.diffusion_amount or studio_active(self) or any(mask.active for mask in self.masks))
 
 def render_mask_requests(optics, *, include_overlays=False):
     """Include the subject matte needed for light placement or shaft occlusion."""
@@ -441,6 +446,8 @@ def render_mask_requests(optics, *, include_overlays=False):
     needs_subject = studio_needs_subject(optics) or bool(optics.light_shafts.amount)
     if needs_subject:
         extra += ('subject',)
+    if optics.diffusion_amount and optics.diffusion_scope in AI_MASK_LABELS:
+        extra += (optics.diffusion_scope,)
     existing = {mask.kind for mask in masks}
     masks += tuple(LightMask(kind, (0., 0.), (1., 1.), exposure=0.)
                    for kind in dict.fromkeys(extra) if kind not in existing)
@@ -714,6 +721,8 @@ def _read_raw(path, preview_side, options, negative, progress):
                             return image, (w, h), False, None, None
     baseline_ev = _dng_baseline_ev(path) if is_dng else None
     with open_raw(path) as raw:
+        # Surface decoder failures before optional white balance probes.
+        raw.unpack()
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
             camera_raw = not is_dng or pattern is not None
@@ -765,13 +774,13 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
 
 def _spatial_maps(image, cube, optics, light, studio):
-    glow = halation = clarity = haze = grain = bloom = None
-    if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom:
+    glow = halation = clarity = haze = grain = bloom = diffusion = None
+    if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom or optics.diffusion_amount:
         small = resize_photo(image, 1100)
         rgb = apply_cube(small, cube)
         lightness = rgb @ LUMA
         side = max(small.shape[:2])
-        if optics.glow or optics.halation or optics.bloom:
+        if optics.glow or optics.halation or optics.bloom or optics.diffusion_amount:
             linear = srgb_to_linear(rgb)
             if light is not None:
                 h, w = lightness.shape
@@ -792,6 +801,9 @@ def _spatial_maps(image, cube, optics, light, studio):
             field = diffuse(linear, LUMA, optics.bloom_threshold,
                             optics.bloom_knee, optics.bloom_radius)
             bloom = tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
+        if optics.diffusion_amount:
+            field = diffusion_field(linear, optics.diffusion_mode, optics.diffusion_radius)
+            diffusion = tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
         if optics.clarity:
             clarity = Image.fromarray(cv2.GaussianBlur(lightness, (0, 0), max(1., side * .011)))
         if optics.dehaze:
@@ -804,7 +816,7 @@ def _spatial_maps(image, cube, optics, light, studio):
         dimensions = tuple(max(2, round(side / max(h, w) * density)) for side in (h, w))
         noise = np.random.default_rng(2309).standard_normal(dimensions, dtype=np.float32)
         grain = Image.fromarray(noise)
-    return glow, halation, clarity, haze, grain, bloom
+    return glow, halation, clarity, haze, grain, bloom, diffusion
 
 def scale_map(image, target_shape, y, stop):
     h, w = target_shape
@@ -865,7 +877,14 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     light = Image.fromarray(light_field(depth, optics)) if optics.relight else None
     studio = (tuple(Image.fromarray(plane) for plane in studio_fields(depth, optics, subject=ai_mattes.get('subject')))
               if studio_enabled else None)
-    glow, halo, clarity, haze, grain, bloom = _spatial_maps(image, cube, optics, light, studio)
+    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio)
+    diffusion_mask = None
+    if diffusion is not None and optics.diffusion_scope:
+        selected = ai_mattes.get(optics.diffusion_scope)
+        if selected is not None:
+            diffusion_mask = Image.fromarray(selected)
+        else:
+            diffusion = None
     texture_sigma = max(.60, max(h, w) * .00072)
     padding = int(np.ceil(texture_sigma * 4)) if optics.texture else 0
     masks = tuple((mask, mask.matte_inputs(ai_mattes)) for mask in enabled_masks)
@@ -893,7 +912,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
         if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
-                or light is not None or studio is not None):
+                or light is not None or studio is not None or diffusion is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop)
@@ -915,6 +934,10 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 # Linear-light screen blend gives a display-referred roll-off
                 # at white while retaining chroma transported by the blur.
                 result += np.maximum(0., 1. - result) * spread * optics.bloom
+            if diffusion is not None:
+                field = np.stack([scale_map(channel, (h, w), y, stop) for channel in diffusion], axis=-1)
+                alpha = scale_map(diffusion_mask, (h, w), y, stop) if diffusion_mask is not None else None
+                result = apply_diffusion(result, field, optics.diffusion_mode, optics.diffusion_amount, mask=alpha)
             if optics.vignette:
                 falloff = smoothstep(inner, outer, xx[None, :] + yy[y:stop, None])
                 result *= 1 - falloff[..., None] * optics.vignette * .72
