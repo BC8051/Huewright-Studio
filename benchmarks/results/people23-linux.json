@@ -1,0 +1,416 @@
+{
+  "backend": "OpenCV DNN CPU",
+  "cv2": "4.13.0",
+  "os": "Linux",
+  "annotation_sha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+  "records": [
+    {
+      "id": 785,
+      "sha256": "83981537a7baeafbeb9c8cb67b3484dc26433f574b3685d021fa537e277e4726",
+      "kind": "single",
+      "people": 1,
+      "small": 0,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.894546323805621
+        ],
+        "seconds": 0.23637369500011118
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.8909202747496839
+        ],
+        "seconds": 1.1987241470001209
+      }
+    },
+    {
+      "id": 872,
+      "sha256": "c2aa138ee3a59b057a7ba6fc5a6a18e62af531aa7dab78a7bfd33c1cd7e55eb6",
+      "kind": "group",
+      "people": 2,
+      "small": 0,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.7873028500276702
+        ],
+        "seconds": 0.10366881599998123
+      },
+      "current": {
+        "predictions": 2,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.798373355349834
+        ],
+        "seconds": 1.5886268039998868
+      }
+    },
+    {
+      "id": 885,
+      "sha256": "1c67b783f78b18ddb5dd20aaba4d4aacaf98e5277051688a96da096afa9cdf1f",
+      "kind": "crowd",
+      "people": 8,
+      "small": 5,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.5802764033441392
+        ],
+        "seconds": 0.08261836900010167
+      },
+      "current": {
+        "predictions": 2,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 1.1725008659998366
+      }
+    },
+    {
+      "id": 1000,
+      "sha256": "24bb77a31928404e45a0454b06f6a0bd54a8db103590c9d7917288a1e0269f05",
+      "kind": "crowd",
+      "people": 12,
+      "small": 2,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.8009264285455796
+        ],
+        "seconds": 0.1578005490000578
+      },
+      "current": {
+        "predictions": 5,
+        "hits": 5,
+        "small_hits": 0,
+        "matched_iou": [
+          0.9139388414684677,
+          0.7906275976724855,
+          0.7472442963342733,
+          0.6584926389804439,
+          0.5801286092548229
+        ],
+        "seconds": 1.4164836069999183
+      }
+    },
+    {
+      "id": 1268,
+      "sha256": "8e85a2e71ee512fe748a3a3be9bb40b8591e8c501c0f3896efcb5be5999ec236",
+      "kind": "group",
+      "people": 4,
+      "small": 0,
+      "baseline": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.07350506600005247
+      },
+      "current": {
+        "predictions": 3,
+        "hits": 2,
+        "small_hits": 0,
+        "matched_iou": [
+          0.930736997781612,
+          0.7895241137016927
+        ],
+        "seconds": 1.4159410839999964
+      }
+    },
+    {
+      "id": 2473,
+      "sha256": "2f1bfa7634a64f7999ba5488ec904ad1f85bbc63d0fe4b9fe35f52abbf8c5f4f",
+      "kind": "group",
+      "people": 4,
+      "small": 2,
+      "baseline": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.061988838000161195
+      },
+      "current": {
+        "predictions": 2,
+        "hits": 2,
+        "small_hits": 0,
+        "matched_iou": [
+          0.8903556034482759,
+          0.741067615658363
+        ],
+        "seconds": 1.2361289309999393
+      }
+    },
+    {
+      "id": 7281,
+      "sha256": "57f3508e600d3370320487dde8665f208f11612a11caac0801c7f5fc19188ac3",
+      "kind": "crowd",
+      "people": 10,
+      "small": 8,
+      "baseline": {
+        "predictions": 1,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.0826287349998438
+      },
+      "current": {
+        "predictions": 4,
+        "hits": 3,
+        "small_hits": 1,
+        "matched_iou": [
+          0.7900175472801716,
+          0.7161832474925454,
+          0.5125673249551167
+        ],
+        "seconds": 0.9725478479999765
+      }
+    },
+    {
+      "id": 8021,
+      "sha256": "235537407867a7b894e78b3aecb55b33b14b64cbb23ca376a00d34c62a1a63a6",
+      "kind": "group",
+      "people": 3,
+      "small": 0,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.7344979755243165
+        ],
+        "seconds": 0.11329913200006558
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.6731796545344946
+        ],
+        "seconds": 1.1153265860000374
+      }
+    },
+    {
+      "id": 9483,
+      "sha256": "c7e6e15f4db067c3e09ab8605759be9d850e2d5c45ea4dfb9cda8f5d85308ea4",
+      "kind": "single",
+      "people": 1,
+      "small": 0,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.9503695326267063
+        ],
+        "seconds": 0.0959966779998922
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.9526929249875024
+        ],
+        "seconds": 1.1195207230000506
+      }
+    },
+    {
+      "id": 12280,
+      "sha256": "158ef0b15ff392039468263fa18735f81b39de9e8a7753e1e1aba7037262da56",
+      "kind": "distant",
+      "people": 3,
+      "small": 2,
+      "baseline": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.06366167200008022
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.7559343979283556
+        ],
+        "seconds": 1.0930115549999755
+      }
+    },
+    {
+      "id": 13348,
+      "sha256": "8371f759628048bd294db70d9fbacb6d4f2558a12c25337fa04fea6418c9922a",
+      "kind": "distant",
+      "people": 6,
+      "small": 6,
+      "baseline": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.06271054400008325
+      },
+      "current": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 1.1193855209999128
+      }
+    },
+    {
+      "id": 13659,
+      "sha256": "b357d19dee467587a8788ac4e5b45677f4fde1b62726c690795e188ae75d822b",
+      "kind": "crowd",
+      "people": 5,
+      "small": 0,
+      "baseline": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.0687964670000838
+      },
+      "current": {
+        "predictions": 3,
+        "hits": 3,
+        "small_hits": 0,
+        "matched_iou": [
+          0.9039220236713855,
+          0.8767000256607647,
+          0.8159396657154505
+        ],
+        "seconds": 1.1600092869998662
+      }
+    },
+    {
+      "id": 14473,
+      "sha256": "1b0fad3e8260366a27f9cb20fdd0f9d7c669bb40a535f6364b8c2e1c03d7b5c2",
+      "kind": "distant",
+      "people": 7,
+      "small": 7,
+      "baseline": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.08397657499995148
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 1.073414269000068
+      }
+    },
+    {
+      "id": 19924,
+      "sha256": "b0bb42c6674456ecd9155b790a6a595646aacfe45ce80bd7667ac75fb7fe8bc8",
+      "kind": "single",
+      "people": 1,
+      "small": 0,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.8706828847811512
+        ],
+        "seconds": 0.06940402999998696
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.8706276738394738
+        ],
+        "seconds": 1.1383633010000267
+      }
+    },
+    {
+      "id": 22705,
+      "sha256": "01627a2e4b79593b0debcffcdcf9b6c795d0d9e71aa2a3e9e22a9db05a70bc85",
+      "kind": "single",
+      "people": 1,
+      "small": 0,
+      "baseline": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.8751231153875294
+        ],
+        "seconds": 0.07790561499996329
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 1,
+        "small_hits": 0,
+        "matched_iou": [
+          0.8759265227199484
+        ],
+        "seconds": 1.1373733819998506
+      }
+    },
+    {
+      "id": 28993,
+      "sha256": "9d582d15dc1a53b419f8c32253d4eb1bbe0fa20ada973e4d24e72af55b880a83",
+      "kind": "distant",
+      "people": 9,
+      "small": 9,
+      "baseline": {
+        "predictions": 0,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 0.06343819899984737
+      },
+      "current": {
+        "predictions": 1,
+        "hits": 0,
+        "small_hits": 0,
+        "matched_iou": [],
+        "seconds": 1.3421279039998808
+      }
+    }
+  ],
+  "baseline": {
+    "hits": 8,
+    "predictions": 9,
+    "annotated": 77,
+    "recall": 0.1038961038961039,
+    "precision": 0.8888888888888888,
+    "small_hits": 0,
+    "small_total": 41,
+    "median_seconds": 0.08026199200003248,
+    "mean_matched_iou": 0.8117156892553392
+  },
+  "current": {
+    "hits": 22,
+    "predictions": 29,
+    "annotated": 77,
+    "recall": 0.2857142857142857,
+    "precision": 0.7586206896551724,
+    "small_hits": 1,
+    "small_total": 41,
+    "median_seconds": 1.1491862939999464,
+    "mean_matched_iou": 0.7943227705993258
+  }
+}

@@ -25,6 +25,7 @@ from verify_macos import verify_app
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = runpy.run_path(str(ROOT / 'tone_relay/__init__.py'))
 VERSION, BUILD = RELEASE['__version__'], RELEASE['__build__']
+RELEASE_ID = RELEASE.get('__release__', VERSION)
 LOCK = json.loads((ROOT / 'scripts/runtime-lock.json').read_text(encoding='utf-8'))
 
 
@@ -211,7 +212,7 @@ def smoke_test(platform, resources, is_mac):
     test = ROOT / 'tests/packaged_smoke.py'
     command = [str(python), '-B', '-s', '-X', 'utf8', '-c',
                'import runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")', str(test)]
-    subprocess.run(command, cwd=resources, env=environment, timeout=720, check=True)
+    subprocess.run(command, cwd=resources, env=environment, timeout=1050, check=True)
 
 
 def build(target, seeds, out, signer, identity, models=None, verify_runtime=False, *,
@@ -249,15 +250,17 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         for name in ('ToneRelay.py', 'requirements.txt'):
             shutil.copy2(ROOT / name, resources)
         (resources / 'BUILD_INFO.json').write_text(json.dumps(
-            {'version': VERSION, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
+            {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
         docs = stage if is_mac else platform
-        if VERSION == '2.2.0':
+        if BUILD >= 20200:
             validations = resources / 'scripts'
             validations.mkdir(exist_ok=True)
             shutil.copy2(ROOT / 'scripts/validate_hardware.py', validations)
             launcher = 'Run_Full_Validation_Mac.command' if is_mac else 'Run_Full_Validation_Windows.cmd'
             shutil.copy2(ROOT / launcher, docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
+            if BUILD >= 20300:
+                shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.md', docs)
             for log in ('CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md'):
                 shutil.copy2(ROOT / log, docs)
             for guide in ('VALIDATION-2.2.md', 'INSTALL.zh-TW.md', 'INSTALL.zh-CN.md', 'INSTALL.en.md'):
@@ -283,7 +286,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             if target == 'Mac_AppleSilicon':
                 shutil.copy2(launcher, platform / 'MacOS/ToneRelay')
         else:
-            (platform / 'BUILD.txt').write_text(f'ToneRelay {VERSION} / Build {BUILD} / Windows x64\n', encoding='utf-8')
+            (platform / 'BUILD.txt').write_text(f'ToneRelay {RELEASE_ID} / Build {BUILD} / Windows x64\n', encoding='utf-8')
         if is_mac:
             sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
         write_archive(stage, release)
@@ -298,8 +301,10 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             resources = platform / ('Resources' if is_mac else 'resources')
             if is_mac:
                 subprocess.run(['codesign', '--verify', '--deep', '--strict', application], check=True)
-            if commit:
-                assert json.loads((resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))['commit'] == commit
+            build_info = json.loads((resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))
+            if build_info != {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}:
+                raise ValueError('Unexpected build metadata in final archive')
+            print(f'Release input {target} {RELEASE_ID} Build {BUILD} {commit}', flush=True)
             print(f'Testing re-extracted final ZIP {release.name}', flush=True)
             smoke_test(platform, resources, is_mac)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
@@ -331,7 +336,15 @@ def source(out, *, assets_from=ROOT, commit=None):
             if (ROOT / name).is_file():
                 shutil.copy2(ROOT / name, project)
         (project / 'BUILD_INFO.json').write_text(json.dumps(
-            {'version': VERSION, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
+            {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
+        # Never omit tracked app code, tests or scripts from a published source ZIP.
+        if commit and (ROOT / '.git').exists():
+            tracked = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z'])
+            for raw in filter(None, tracked.split(b'\0')):
+                file = raw.decode('utf-8')
+                path = project / file
+                if not path.is_file() or checksum(path) != checksum(ROOT / file):
+                    raise ValueError(f'Incomplete source archive staging: {file}')
         write_archive(stage, release)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
 

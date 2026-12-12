@@ -443,7 +443,7 @@ def render_mask_requests(optics, *, include_overlays=False):
     """Include the subject matte needed for light placement or shaft occlusion."""
     masks = optics.masks if include_overlays else tuple(mask for mask in optics.masks if mask.active)
     extra = tuple(mask.operand for mask in masks if mask.operation != 'none' and mask.operand in AI_MASK_LABELS)
-    needs_subject = studio_needs_subject(optics) or bool(optics.light_shafts.amount)
+    needs_subject = studio_needs_subject(optics) or optics.light_shafts.active
     if needs_subject:
         extra += ('subject',)
     if optics.diffusion_amount and optics.diffusion_scope in AI_MASK_LABELS:

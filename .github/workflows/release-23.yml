@@ -1,0 +1,187 @@
+name: ToneRelay 2.3 RC native builds
+on:
+  push:
+    branches: [studio/2.3]
+
+concurrency:
+  group: tonerelay-v2.3-rc-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GH_REPO: ${{ github.repository }}
+  RELEASE_TAG: v2.3.0-rc.1
+
+jobs:
+  draft:
+    if: github.repository == 'BC8051/ToneRelay-Studio' && contains(github.event.head_commit.message, '[package-23]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Screen reachable Git history and pinned release inputs
+        run: python3 scripts/audit_sources.py --history
+      - name: Reserve only an unpublished candidate on the current branch head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/studio/2.3" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" | jq -e --arg ref "refs/tags/$RELEASE_TAG" 'all(.[]; .ref != $ref)'
+          title="ToneRelay Studio 2.3 RC 1 · Build 20300"
+          gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")" > existing.json
+          if [ -s existing.json ]; then
+            jq -es 'length == 1 and .[0].draft and .[0].prerelease' existing.json
+            gh release edit "$RELEASE_TAG" --target "$GITHUB_SHA" --title "$title" --notes-file docs/studio/RELEASE-2.3.md
+          else
+            gh release create "$RELEASE_TAG" --draft --prerelease --target "$GITHUB_SHA" \
+              --title "$title" --notes-file docs/studio/RELEASE-2.3.md
+          fi
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,targetCommitish |
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .isPrerelease and .targetCommitish == $sha'
+
+  native:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: Mac_AppleSilicon
+          - runner: macos-15-intel
+            target: Mac_Intel
+          - runner: windows-2022
+            target: Windows_x64
+    name: Package and test ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    env:
+      TR_TARGET: ${{ matrix.target }}
+      TR_RAW_QA: ${{ github.workspace }}/fixtures
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - if: matrix.target == 'Mac_Intel'
+        name: Build and verify the pinned Intel RAW runtime
+        run: python scripts/build_intel_rawpy.py seeds
+      - name: Download runtime seeds from the original release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release download v1.8.1 --dir seeds --clobber --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" \
+                --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip; then exit 0; fi
+            sleep "$((5 * attempt))"
+          done
+          exit 1
+      - name: Restore locked model weights and CC0 RAW fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/stage_models.py weights
+          for attempt in 1 2 3; do
+            if python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((3 * attempt))"
+          done
+          exit 1
+      - name: Build, re-extract and test the final artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          set -- --seeds seeds --out dist --target "$TR_TARGET" \
+            --full-models weights --verify-runtime --commit "$GITHUB_SHA"
+          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then set -- "$@" --include-source; fi
+          python scripts/build_desktop.py "$@" 2>&1 | tee "dist/$TR_TARGET-test.txt"
+          python harness/tools/release_manifest.py --output "dist/$TR_TARGET.json" dist/*.zip
+      - name: Upload tested ZIPs and runner evidence to the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,targetCommitish |
+              jq -e --arg sha "$GITHUB_SHA" '.isDraft and .isPrerelease and .targetCommitish == $sha'
+            if gh release upload "$RELEASE_TAG" --clobber dist/*.zip "dist/$TR_TARGET.json" "dist/$TR_TARGET-test.txt"; then
+              exit 0
+            fi
+            sleep "$((5 * attempt))"
+          done
+          exit 1
+
+  publish:
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require all four matching source regression jobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 120); do
+            gh api --method GET "repos/$GH_REPO/actions/runs" -f "head_sha=$GITHUB_SHA" -f branch=studio/2.3 \
+              -f event=push --jq '[.workflow_runs[] | select(.path == ".github/workflows/verify.yml")][0]' > regression.json
+            state="$(jq -r 'if .status == "completed" then .conclusion else "pending" end' regression.json)"
+            if [ "$state" = success ]; then
+              run_id="$(jq -er --arg sha "$GITHUB_SHA" 'select(.head_sha==$sha) | .id' regression.json)"
+              gh api "repos/$GH_REPO/actions/runs/$run_id/jobs" | jq -e '
+                .jobs as $jobs |
+                all(["ubuntu-24.04", "macos-15", "macos-15-intel", "windows-2022"][];
+                  . as $runner | any($jobs[]; .name == ("test (" + $runner + ")") and .conclusion == "success"))'
+              echo "SOURCE_RUN=$run_id" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            if [ "$state" != pending ]; then echo "Regression run result: $state"; exit 1; fi
+            sleep 12
+          done
+          exit 1
+      - name: Check uploaded bytes before making the RC visible
+        shell: bash
+        run: |
+          set -euo pipefail
+          read_draft() {
+            gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")" > draft.json
+          }
+          gh release download "$RELEASE_TAG" --dir evidence \
+            --pattern 'Windows_x64.json' --pattern 'Mac_*.json' --pattern '*-test.txt'
+          read_draft
+          python3 scripts/check_release_23.py draft.json evidence "$GITHUB_SHA"
+          echo >> evidence/RELEASE_TEST_REPORT.md
+          echo "[Source checks]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$SOURCE_RUN) · [Native checks]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)" >> evidence/RELEASE_TEST_REPORT.md
+          python3 -m zipfile -c evidence/ToneRelay_2.3.0_Benchmarks.zip benchmarks docs/studio
+          cp MODEL_REGISTRY.json LICENSES.md evidence/
+          gh release upload "$RELEASE_TAG" --clobber evidence/SHA256SUMS.txt evidence/UPDATE_MANIFEST.json \
+            evidence/RELEASE_TEST_REPORT.md evidence/ToneRelay_2.3.0_Benchmarks.zip evidence/MODEL_REGISTRY.json evidence/LICENSES.md
+          read_draft
+          python3 scripts/check_release_23.py draft.json evidence "$GITHUB_SHA" --final
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/studio/2.3" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" | jq -e --arg ref "refs/tags/$RELEASE_TAG" 'all(.[]; .ref != $ref)'
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          gh release view "$RELEASE_TAG" --json url,tagName,isDraft,isPrerelease,targetCommitish
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$GITHUB_SHA"

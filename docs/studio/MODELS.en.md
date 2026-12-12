@@ -1,6 +1,12 @@
-# ToneRelay 2.2 RC Model Library
+# ToneRelay Studio Model Library
 
 [繁體中文](MODELS.zh-TW.md) · [简体中文](MODELS.zh-CN.md) · **English**
+
+## ToneRelay Studio 2.3 RC 1 · Build 20300
+
+2.3 RC ships the existing 14 model variants. Search by task, license or version. To use experimental MODNet, download or import it in the Portrait alpha matting category. Open AI Removal & Repair → Background, select MODNet and select the background. It uses CPU inference. The general subject option is still available.
+
+[MODNet · SHA-256](../../MODEL_REGISTRY.json)
 
 ## Quality profiles
 

@@ -16,4 +16,20 @@ The verified starting point is [2.2.0 RC 1](https://github.com/BC8051/ToneRelay-
 | Update notifications | updates | `feature/23-updates` | Version channels, deferred checks, offline and rate limiting |
 | Verification and packaging | release | `feature/23-release` | Public-source audit, ZIP re-extraction, platform receipt and manifest verification |
 
-The v2.2 base was cloned from GitHub and its release commit matched. SHA-256-pinned X-T5, a7R V, 70D and two HEIF fixtures were staged. The Linux test environment was installed from `requirements.txt`. The first feature test receipts will be appended as their commits are saved.
+The v2.2 base was cloned from GitHub and its release commit matched. SHA-256-pinned X-T5, a7R V, 70D and two HEIF fixtures were staged. The Linux test environment was installed from `requirements.txt`. The 2.3 source and feature checkpoints were preserved on GitHub before packaging.
+
+## Verified feature checkpoints
+
+| Task | GitHub checkpoint | Scope of validation |
+| --- | --- | --- |
+| light-handles | [35dddcda00](https://github.com/BC8051/ToneRelay-Studio/commit/35dddcda006484bd58b4c2459bd09da2b033389f) | 4 Qt tests × scale 1, 1.5 and 2; EXIF, pan, 100%, history and exact TIFF |
+| light-shafts | [5caac024b9](https://github.com/BC8051/ToneRelay-Studio/commit/5caac024b93975da8427ef41cd28d1972487f9c8) | 18 lighting tests and five real-image TIFF comparisons |
+| removal-studio | [da8fdd95a9](https://github.com/BC8051/ToneRelay-Studio/commit/da8fdd95a912e347998441976d9d1a0969ab6280) | 7 tests, real two-person confirmation and MODNet Qt; full 40/61 MP masked regions |
+| people-models | [8a06c90f9b](https://github.com/BC8051/ToneRelay-Studio/commit/8a06c90f9bedb891542080fd13dbbb055eb6f790) | 16 annotated real photos, 22/77 matches at mask IoU ≥ 0.5; 8 model-library tests |
+| github-updates | [ac895a9740](https://github.com/BC8051/ToneRelay-Studio/commit/ac895a9740738e28cd18ae92e7d36ec13de5108d) | 11 scoped tests, public API live 200/304 and Qt offline replay |
+| release | [2ff878d0d2](https://github.com/BC8051/ToneRelay-Studio/commit/2ff878d0d2f26dd359caf59fd8af2173536ed456) | 4 release audit tests, 2 Git history tests, scripted native workflows and provenance |
+| device-validation | [aa9a0ad37e](https://github.com/BC8051/ToneRelay-Studio/commit/aa9a0ad37eb138ab7ebf0ec9f49a858a8d4a2e10) | 6 validation tests, local CPU Qt and real-data tests |
+| portrait-alpha | [53cad8ab14](https://github.com/BC8051/ToneRelay-Studio/commit/53cad8ab14df0b6495dc06ebe30a350ef9b86e47) | Actual 12 MODNet FP32 CPU runs with repeated exact output; optional installer/import Qt proof |
+| restoration-study | [83f1d431c6](https://github.com/BC8051/ToneRelay-Studio/commit/83f1d431c65a2a570559c5eeeb6cbe45f65d040d) | 20 actual region/legacy cases, exterior passed; mixed structural quality |
+
+Linux integration passed 113 unit tests, interactive Qt checks and the packaged test suite run directly from source with pinned weights. The native packaging jobs report their own evidence for the actual extracted ZIPs. Physical GPU validation is open.

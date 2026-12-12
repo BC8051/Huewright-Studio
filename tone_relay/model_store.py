@@ -67,7 +67,7 @@ SUBJECT = ModelVersion(
     'subject', 'u2netp-309c8469', 'U²-Net-P · 主體與背景', (
         ModelFile('u2netp.onnx', 4574861, '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
                   'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx'),
-    ), 'Apache-2.0', 'https://github.com/xuebinqin/U-2-Net', 256, 'u2netp.onnx',
+    ), 'Apache-2.0', 'https://github.com/xuebinqin/U-2-Net', 256, 'u2netp.onnx', paper='https://arxiv.org/abs/2005.09007',
 )
 _LAMA = 'https://huggingface.co/Carve/LaMa-ONNX'
 _LAMA_REV = 'c3c0c9e468934d62e79c329e35d82dd09ff8c444'
@@ -75,12 +75,12 @@ LAMA_FP32 = ModelVersion(
     'inpaint', 'lama-fp32-c3c0c9e4', 'LaMa FP32 · 高精度補景', (
         ModelFile('lama_fp32.onnx', 208044816, '1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6',
                   f'{_LAMA}/resolve/{_LAMA_REV}/lama_fp32.onnx'),
-    ), 'Apache-2.0', _LAMA, 3072,
+    ), 'Apache-2.0', _LAMA, 3072, paper='https://arxiv.org/abs/2109.07161',
 )
 LAMA_COMPACT = ModelVersion(
     'inpaint', 'lama-compact-96846d47', 'LaMa · 輕量權重', (
         ModelFile('lama.onnx', 106284165, '96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607', ''),
-    ), 'Apache-2.0', _LAMA, 3072, 'lama.onnx',
+    ), 'Apache-2.0', _LAMA, 3072, 'lama.onnx', paper='https://arxiv.org/abs/2109.07161',
 )
 _BIREFNET = 'https://huggingface.co/CoderViking/birefnet-lite-onnx'
 _BIREFNET_REV = 'dc06453148f01ef4131f17e9b791345e32e8ee78'
@@ -91,7 +91,16 @@ BIREFNET = ModelVersion(
                   f'{_BIREFNET}/resolve/{_BIREFNET_REV}/birefnet-lite-1024.onnx'),
     ), 'MIT', _BIREFNET, 4096, paper='https://arxiv.org/abs/2401.03407',
 )
-REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET)
+_MODNET = 'https://huggingface.co/Xenova/modnet'
+_MODNET_REV = 'fa2fa546052fba4c08921230a26cc69a333fca12'
+MODNET = ModelVersion(
+    'portrait_alpha', 'modnet-fp32-fa2fa546', 'MODNet · 人像透明度 FP32（實驗性）', (
+        ModelFile('model.onnx', 25888640,
+                  '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9',
+                  f'{_MODNET}/resolve/{_MODNET_REV}/onnx/model.onnx'),
+    ), 'Apache-2.0', _MODNET, 1024, paper='https://arxiv.org/abs/2011.11961',
+)
+REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, MODNET)
 FULL_PACKAGE_MODELS = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, BIREFNET)
 QUALITY_PROFILES = {
     'lite': ('Lite', DEPTH_Q4, SUBJECT, LAMA_COMPACT),

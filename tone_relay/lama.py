@@ -18,7 +18,7 @@ _session_path = None
 _failed = set()
 
 
-def inpaint_region(image, mask):
+def inpaint_region(image, mask, *, required_model=None):
     """Fit a local RGB crop to the fixed model input and return its repaired pixels."""
     height, width = mask.shape
     scale = min(1., SIDE / max(height, width))
@@ -28,7 +28,7 @@ def inpaint_region(image, mask):
         mask = cv2.resize(mask, (w, h), interpolation=cv2.INTER_AREA)
     top, left = (SIDE - h) // 2, (SIDE - w) // 2
     pad = (top, SIDE - h - top, left, SIDE - w - left, cv2.BORDER_REFLECT_101)
-    filled = inpaint_patch(cv2.copyMakeBorder(image, *pad), cv2.copyMakeBorder(mask, *pad))
+    filled = inpaint_patch(cv2.copyMakeBorder(image, *pad), cv2.copyMakeBorder(mask, *pad), required_model=required_model)
     if filled is None:
         return None
     filled = filled[top:top+h, left:left+w]

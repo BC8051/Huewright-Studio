@@ -16,6 +16,7 @@ from .portrait_landmarks import face_outlines
 from .portrait_segments import PortraitSegments, at_shape, segment_portrait
 from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
+from .removal import Selection, apply_selection
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
@@ -67,6 +68,7 @@ class Stroke:
     radius: float
     strength: float
     source: tuple[float, float] | None = None
+    selection: Selection | None = None
 
 @dataclass
 class Analysis:
@@ -511,6 +513,8 @@ def _auto_adjust(image, maps):
     return out
 
 def _apply_stroke(image, stroke, *, neural=True, progress=None):
+    if stroke.kind == 'region':
+        return apply_selection(image, stroke, neural, progress)
     if not stroke.points or stroke.strength <= 0:
         return
     h, w = image.shape[:2]

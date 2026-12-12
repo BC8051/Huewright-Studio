@@ -2,6 +2,12 @@
 
 **繁體中文** · [简体中文](INSTALL.zh-CN.md) · [English](INSTALL.en.md)
 
+## ToneRelay Studio 2.3 RC 1 · Build 20300
+
+在 [2.3 發行頁](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1) 下載對應平台 ZIP，解壓至新資料夾後開啟 ToneRelay.app 或 ToneRelay.exe。保留整個解壓目錄。Mac 封裝採 ad-hoc 簽章，公證尚待完成。先關閉舊版，備份照片目錄、XMP 與模型。回滾時開啟舊安裝及升級前備份。新修復區域需在 2.3 編輯。
+
+在說明選單開啟更新中心，暫停自動檢查可使用離線模式。[版本功能](RELEASE-2.3.md) · [驗收與已知限制](STATUS-2.3.md)
+
 ## ToneRelay Studio 2.2 RC 1 · Build 20200
 
 從 [GitHub 發行頁](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) 選擇 Apple Silicon、Intel Mac 或 Windows x64 的完整 ZIP。Mac 解壓後開啟 ToneRelay.app，Windows 請保留解壓的所有資料夾並開啟 ToneRelay.exe。程式與 14 個受支援模型可離線使用。Mac 版採 ad-hoc 簽章。

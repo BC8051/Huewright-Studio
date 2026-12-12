@@ -1,6 +1,8 @@
 """Display-linear lights and scattering estimated from relative inverse depth."""
 from dataclasses import dataclass, fields
 from math import cos, isfinite, pi, radians, sin
+from threading import local
+from weakref import ref
 
 import cv2
 import numpy as np
@@ -10,6 +12,7 @@ from .color import exposure_luminance, smoothstep, srgb_to_linear
 RELIGHT_LIMITS = dict.fromkeys((
     'relight', 'relight_x', 'relight_y', 'relight_radius', 'relight_distance', 'relight_shadows',
 ), (0., 1.))
+RELIGHT_LIMITS.update(relight_x=(-1., 2.), relight_y=(-1., 2.))
 
 
 def light_field(depth, optics):
@@ -59,11 +62,14 @@ STUDIO_LIGHT_SCOPES = ('all', 'near', 'far', 'subject', 'background')
 SHAFT_SCOPES = ('all', 'near', 'far', 'background')
 MAX_STUDIO_LIGHTS = 4
 STUDIO_LIGHT_LIMITS = {
-    **dict.fromkeys(('x', 'y', 'distance', 'strength', 'size', 'softness'), (0., 1.)),
+    **dict.fromkeys(('distance', 'strength', 'size', 'softness'), (0., 1.)),
+    'x': (-1., 2.), 'y': (-1., 2.),
     'azimuth': (0., 359.), 'tilt': (0., 75.), 'cone': (5., 85.), 'temperature': (2000., 10000.),
 }
 SHAFT_LIMITS = {
-    **dict.fromkeys(('amount', 'x', 'y', 'spread', 'density'), (0., 1.)),
+    **dict.fromkeys(('amount', 'spread', 'density', 'width', 'spacing', 'softness', 'haze',
+                     'occlusion', 'depth_fade', 'anisotropy', 'particles'), (0., 1.)),
+    'x': (-1., 2.), 'y': (-1., 2.), 'length': (.05, 3.), 'count': (1, 16), 'seed': (0, 9999),
     'azimuth': (0., 359.), 'temperature': (2000., 10000.),
 }
 _COLOR_WAVELENGTHS_NM = np.array([610., 545., 460.], np.float64)
@@ -85,6 +91,7 @@ class StudioLight:
     temperature: int = 6500
     color: tuple[float, float, float] = (1., 1., 1.)
     scope: str = 'all'
+    enabled: bool = True
 
 
 @dataclass(frozen=True)
@@ -97,6 +104,45 @@ class LightShafts:
     density: float = .55
     temperature: int = 6500
     scope: str = 'background'
+    enabled: bool = True
+    legacy: bool = False
+    length: float = .87
+    width: float = .55
+    count: int = 5
+    spacing: float = .77
+    softness: float = .54
+    haze: float = .10
+    occlusion: float = 1.
+    depth_fade: float = .58
+    anisotropy: float = .36
+    particles: float = .12
+    seed: int = 23
+    parallel: bool = False
+    color: tuple[float, float, float] = (1., 1., 1.)
+
+    @property
+    def active(self):
+        return bool(self.enabled and self.amount and self.density)
+
+
+# A preset is one atomic edit. Its parameters stay editable without an
+# implicit reset when a saved image is loaded, or another tab is selected.
+SHAFT_PRESETS = (
+    ('森林斜光', LightShafts(amount=.68, x=.19, y=.04, azimuth=57, spread=.28, count=7,
+                            width=.48, spacing=.88, temperature=5250, particles=.23)),
+    ('室內窗光', LightShafts(amount=.59, x=.12, y=.16, azimuth=38, spread=.15, count=3,
+                            width=.83, softness=.33, parallel=True, temperature=5750)),
+    ('教堂光束', LightShafts(amount=.73, x=.81, y=.05, azimuth=126, spread=.12, count=4,
+                            length=1.1, density=.82, softness=.43, temperature=4350)),
+    ('舞台聚光燈', LightShafts(amount=.85, x=.5, y=.03, azimuth=90, spread=.18, count=1,
+                               width=.73, softness=.31, density=.77, temperature=7650)),
+    ('逆光薄霧', LightShafts(amount=.51, x=.71, y=.05, azimuth=116, spread=.74, count=3,
+                           haze=.84, density=.86, width=.84, temperature=4250, softness=.94)),
+    ('柔和環境光', LightShafts(amount=.28, x=.35, y=.01, azimuth=76, spread=.9, count=1,
+                             haze=.67, width=1., density=.48, softness=1., particles=0.)),
+    ('平行光束', LightShafts(amount=.64, x=.63, y=.06, azimuth=110, spread=.24, count=6,
+                           parallel=True, spacing=.94, softness=.44, particles=.04)),
+)
 
 
 def _bounded(value, default, bounds):
@@ -127,30 +173,42 @@ def decode_studio_lighting(optics_data):
             color = row.get('color')
             if not isinstance(color, (tuple, list)) or len(color) != 3:
                 color = default.color
+            # Older records had only on-image sources. Keep their original bounds.
+            bounds = STUDIO_LIGHT_LIMITS
+            if 'enabled' not in row:
+                bounds = dict(bounds, x=(0., 1.), y=(0., 1.))
             lights.append(StudioLight(
-                kind=row['kind'],
+                kind=row['kind'], enabled=row.get('enabled') is not False,
                 scope=scope if scope in STUDIO_LIGHT_SCOPES else 'all',
                 color=tuple(_bounded(value, 1., (0., 1.)) for value in color),
-                **_settings_values(row, default, STUDIO_LIGHT_LIMITS),
+                **_settings_values(row, default, bounds),
             ))
     shaft_row = optics_data.get('light_shafts')
     shafts = LightShafts()
     if isinstance(shaft_row, dict):
         scope = shaft_row.get('scope')
+        values = _settings_values(shaft_row, shafts, SHAFT_LIMITS)
+        color = shaft_row.get('color')
+        if not isinstance(color, (tuple, list)) or len(color) != 3:
+            color = shafts.color
+        # Keep already-edited 2.2 photos visually unchanged until shaft controls are edited.
+        legacy = shaft_row.get('legacy', values['amount'] > 0) is True
         shafts = LightShafts(scope=scope if scope in SHAFT_SCOPES else shafts.scope,
-                             **_settings_values(shaft_row, shafts, SHAFT_LIMITS))
+                             enabled=shaft_row.get('enabled') is not False, legacy=legacy,
+                             color=tuple(_bounded(v, 1., (0., 1.)) for v in color),
+                             parallel=shaft_row.get('parallel') is True, **values)
     return tuple(lights), shafts
 
 
 def studio_active(optics):
-    return bool((optics.light_shafts.amount and optics.light_shafts.density)
-                or any(light.strength for light in optics.studio_lights))
+    return bool(optics.light_shafts.active
+                or any(light.enabled and light.strength for light in optics.studio_lights))
 
 
 def studio_needs_subject(optics):
-    return bool((optics.light_shafts.amount and optics.light_shafts.density
+    return bool((optics.light_shafts.active
                  and optics.light_shafts.scope == 'background')
-                or any(light.strength and light.scope in ('subject', 'background')
+                or any(light.enabled and light.strength and light.scope in ('subject', 'background')
                        for light in optics.studio_lights))
 
 
@@ -245,7 +303,7 @@ def _scope_weight(scope, near, subject):
     return 1.
 
 
-def _shaft_alpha(shafts, screen, near, subject):
+def _legacy_shaft_alpha(shafts, screen, near, subject):
     """Integrate an approximate beam in screen space with an occlusion mask."""
     h, w = near.shape
     px, py = screen
@@ -275,11 +333,110 @@ def _shaft_alpha(shafts, screen, near, subject):
     return np.clip(.70 * shafts.amount * alpha, 0., 1.)
 
 
+_SURFACE_CACHE = local()
+
+
+def _cached_surface(depth):
+    # Preview workers reuse the same immutable depth plane until a portrait
+    # edit, model or photo changes. Limit this to one 518px surface per worker.
+    if depth.flags.writeable or max(depth.shape) > 518:
+        return _surface(depth)
+    cached = getattr(_SURFACE_CACHE, 'last', None)
+    if cached is None or cached[0]() is not depth:
+        cached = _SURFACE_CACHE.last = (ref(depth), _surface(depth))
+    return cached[1]
+
+
+def _shaft_visibility(shafts, near, subject, dx, dy, along, direction):
+    """Account for silhouettes between the light entry and each depth pixel."""
+    if not shafts.occlusion:
+        return 1.
+    h, w = near.shape
+    # Absolute depth at the source is ambiguous in one photograph. A lamp
+    # placed on a canopy should still emit through gaps. Trace from each
+    # visible sample toward the source and weight nearer occluders higher.
+    occluder = near if subject is None else np.maximum(near, subject)
+    blockage = np.zeros_like(near)
+    if shafts.parallel:
+        path_x, path_y = along * cos(direction), along * sin(direction)
+    else:
+        path_x, path_y = dx, dy
+    for t in np.linspace(.05, .94, 24):
+        x = dx + (shafts.x * w - .5) - float(t) * path_x
+        y = dy + (shafts.y * h - .5) - float(t) * path_y
+        sample = cv2.remap(occluder, np.broadcast_to(x, near.shape), np.broadcast_to(y, near.shape),
+                           cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+        sample *= 1. - .80 * smoothstep(.65, .96, float(t))
+        np.maximum(blockage, sample, out=blockage)
+    return 1. - .94 * shafts.occlusion * blockage
+
+
+def _shaft_alpha(shafts, screen, near, subject):
+    """Artist-directed single-scattering approximation on the inverse-depth grid."""
+    if shafts.legacy:
+        return _legacy_shaft_alpha(shafts, screen, near, subject)
+    h, w = near.shape
+    size = max(h, w)
+    px, py = screen
+    dx, dy = px - shafts.x * w, py - shafts.y * h
+    direction = radians(shafts.azimuth)
+    along = dx * cos(direction) + dy * sin(direction)
+    across = dy * cos(direction) - dx * sin(direction)
+    optical_path = np.maximum(along, 0.) / size
+    half_angle = radians(7. + 69. * shafts.spread)
+    if shafts.parallel:
+        offset = across / (.38 * size * sin(half_angle))
+    else:
+        offset = np.arctan2(across, np.maximum(along, .5)) / half_angle
+
+    # Sample the closest opening in a row of slits. No unbounded per-ray
+    # loops, procedural texture assets, or noise tied to output tile offsets.
+    count = shafts.count
+    pitch = 2. * (.26 + .74 * shafts.spacing) / count
+    index = np.clip(np.rint(offset / pitch + .5 * (count - 1)), 0, count - 1).astype(np.int32)
+    origin = (index.astype(np.float32) - .5 * (count - 1)) * pitch
+    radius = (.045 + .45 * shafts.width) * (pitch if count > 1 else 2.)
+    edge = np.abs(offset - origin) / radius
+    beams = 1. - smoothstep(.85 - .77 * shafts.softness, 1.15 + .77 * shafts.softness, edge)
+    generator = np.random.default_rng(shafts.seed)
+    if count > 1 and not shafts.parallel:
+        beams *= generator.uniform(.78, 1., count).astype(np.float32)[index]
+    glow = .52 * shafts.haze * np.exp(-1.25 * offset**2)
+    beams += (1. - beams) * glow
+    beams *= smoothstep(0., max(.007, .026 * shafts.length), optical_path)
+    beams *= 1. - smoothstep(.74 - .22 * shafts.softness, 1., optical_path / shafts.length)
+
+    # Beer–Lambert transmission. Directionality uses a bounded, relative
+    # Henyey–Greenstein lobe with a screen-space projected scattering cosine.
+    tau = shafts.density * (1.25 + 1.5 * optical_path)
+    scatter = -np.expm1(-tau) * np.exp(-optical_path * (.35 + .85 * shafts.depth_fade))
+    g = .68 * shafts.anisotropy
+    mu = np.clip(along / np.maximum(np.hypot(along, across), .5), -1., 1.)
+    phase = (1. - g*g) / np.power(1. + g*g - 2. * g * mu, 1.5)
+    scatter *= 2. * phase / (1. + phase)
+    scatter *= _shaft_visibility(shafts, near, subject, dx, dy, along, direction)
+    alpha = cv2.GaussianBlur(beams * scatter, (0, 0), .42 + .77 * shafts.softness)
+    # Apply local holdout after blurring to avoid leaking into a face. Keep a
+    # little atmospheric light on mid-depth surfaces even behind a dark edge.
+    # Near-only scope deliberately includes near surfaces. Multiplying by
+    # (1 - near) here would cancel that scope exactly on a binary depth edge.
+    if shafts.scope != 'near':
+        alpha *= 1. - shafts.occlusion * near
+    alpha *= _scope_weight(shafts.scope, near, subject)
+    if subject is not None and shafts.scope != 'background':
+        alpha *= 1. - shafts.occlusion * subject
+    if shafts.particles:
+        dust = generator.random(near.shape, dtype=np.float32)
+        alpha *= 1. + shafts.particles * (.12 * (dust - .5) + 1.25 * smoothstep(.988, 1., dust))
+    return np.clip(.62 * shafts.amount * alpha, 0., .82)
+
+
 def _normalised_matte(values, shape=None):
     pixels = np.asarray(values, dtype=np.float32)
     if pixels.ndim != 2 or not pixels.size or not np.isfinite(pixels).all():
         raise ValueError('Studio lighting needs a finite, nonempty 2D depth map or matte')
-    pixels = np.clip(pixels, 0., 1.)
+    if pixels.min() < 0. or pixels.max() > 1.:
+        pixels = np.clip(pixels, 0., 1.)
     if shape is not None and pixels.shape != shape:
         h, w = shape
         pixels = cv2.resize(pixels, (w, h), interpolation=cv2.INTER_LINEAR)
@@ -298,9 +455,9 @@ def studio_fields(depth, optics, *, subject=None):
               np.arange(h, dtype=np.float32)[:, None] + .5)
     near = smoothstep(.44, .76, depth)
     fields = np.ones((4, h, w), dtype=np.float32)
-    lights = tuple(light for light in optics.studio_lights[:MAX_STUDIO_LIGHTS] if light.strength)
+    lights = tuple(light for light in optics.studio_lights[:MAX_STUDIO_LIGHTS] if light.enabled and light.strength)
     if lights:
-        surface = _surface(depth)
+        surface = _cached_surface(depth)
         for light in lights:
             irradiance = _illumination(light, surface, screen)
             irradiance = cv2.GaussianBlur(irradiance, (0, 0), .32 + min(h, w) * .008 * light.softness)
@@ -308,7 +465,7 @@ def studio_fields(depth, optics, *, subject=None):
             fields[:3] += irradiance[None, ...] * _lamp_color(light.temperature, light.color)[:, None, None]
     np.minimum(fields[:3], 10., out=fields[:3])
     shafts = optics.light_shafts
-    fields[3] = _shaft_alpha(shafts, screen, near, subject) if shafts.amount and shafts.density else 0.
+    fields[3] = _shaft_alpha(shafts, screen, near, subject) if shafts.active else 0.
     return tuple(fields)
 
 
@@ -326,8 +483,8 @@ def apply_studio_light(rgb, planes, shafts):
     neutral = base * np.divide(mapped, peak, out=np.ones_like(peak), where=peak > 1e-7)[..., None]
     protection = smoothstep(.63, .99, peak)[..., None]
     lifted += protection * (neutral - lifted)
-    if shafts.amount and shafts.density:
-        scatter = planes[3][..., None] * _lamp_color(shafts.temperature)
+    if shafts.active:
+        scatter = planes[3][..., None] * _lamp_color(shafts.temperature, shafts.color)
         lifted += (1. - lifted) * (1. - .80 * protection) * scatter
     np.clip(lifted, 0., 1., out=lifted)
     np.copyto(lifted, base, where=(peak >= 1.)[..., None])

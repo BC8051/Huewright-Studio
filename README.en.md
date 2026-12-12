@@ -2,6 +2,10 @@
 
 [繁體中文](README.md) · [简体中文](README.zh-CN.md) · **English**
 
+## ToneRelay Studio 2.3 RC 1 · Build 20300
+
+[2.3 candidate downloads](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1) · [Release notes](docs/studio/RELEASE-2.3.md) · [Acceptance status](docs/studio/STATUS-2.3.md) · [Development progress](DEVELOPMENT_PROGRESS.md)
+
 ## ToneRelay 2.2 release candidate
 
 [Full 2.2 installers](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) · [Installation and rollback](docs/studio/INSTALL.en.md) · [Model Library](docs/studio/MODELS.en.md) · [Changelog](CHANGELOG.md)

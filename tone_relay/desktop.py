@@ -16,7 +16,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
 import cv2
 import numpy as np
 from PIL import ImageCms
-from PySide6.QtCore import (QDir, QItemSelectionModel, QObject, QRunnable, QSettings, QSignalBlocker, QSize,
+from PySide6.QtCore import (QByteArray, QDir, QItemSelectionModel, QObject, QRunnable, QSettings, QSignalBlocker, QSize,
                             QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot)
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QDesktopServices, QIcon, QImage,
                            QKeySequence, QPixmap)
@@ -24,11 +24,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QC
                                QDialog, QDialogButtonBox, QFileDialog, QFileSystemModel, QFrame,
                                QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListView, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
-                               QPushButton, QScrollArea, QSpinBox, QStackedWidget, QTabBar, QTreeView,
+                               QPushButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTabBar, QTreeView,
                                QVBoxLayout, QWidget)
 from shiboken6 import isValid
 
-from . import __build__, __version__
+from . import __build__, __release__, __version__
 from .adobe import read_photo_settings, save_raw_sidecar
 from .batch import BatchPhoto, BatchProgress, BatchReference, BatchResult, export_groups, process_batch
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -49,6 +49,7 @@ from .imaging import (LightMask, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo
                       quick_kelvin_preview, resize_photo, thumbnail_photo)
 from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, localize,
                    set_language, set_text, set_tooltip, tr)
+from .light_gizmo import LightGizmo
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
@@ -56,12 +57,16 @@ from .output_dialog import OutputFinishControls
 from .portrait_pose import lower_leg_segments
 from .preview import PreviewProgress, PreviewRenderer
 from .raw_engine import LEGACY, RawOptions
+from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, length_legs,
                       pose_guides, protected_clothing)
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from .studio_controls import StudioControls
+from .tool_search import ToolSearch
+from .update_center import UpdateCenter
 from .widgets import Canvas, DetailImage, Histogram, Knob, Palette, STYLE, label, photo_image, photo_pixmap
+from .workspace_style import WORKSPACE_STYLE
 
 ASSETS = Path(__file__).with_name('assets')
 PREVIEW = 1560
@@ -447,6 +452,8 @@ class MainWindow(QMainWindow):
         self.resize(1380, 865)
         self.settings = settings if settings is not None else QSettings('ToneRelay', 'ToneRelay')
         self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
+        self.updates = UpdateCenter(self, automatic=settings is None)
+        self.focus_mode = False
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(2)
         self.preview_pool = QThreadPool(self)
@@ -568,17 +575,15 @@ class MainWindow(QMainWindow):
                                   Qt.TransformationMode.SmoothTransformation))
         top.addWidget(logo)
         top.addWidget(label('拾色 RAW', 'Brand'))
-        top.addWidget(label('ToneRelay', 'Meta'))
+        top.addSpacing(8)
+        self.search_button = button('搜尋工具…', self._search_tools)
+        self.search_button.setObjectName('ToolSearchButton')
+        top.addWidget(self.search_button)
         top.addStretch(1)
-        self.nav = QButtonGroup(self)
-        self.nav.setExclusive(True)
-        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光影工作室')):
-            tab = button(name, role='Tab', checkable=True)
-            self.nav.addButton(tab, index)
-            top.addWidget(tab)
-        self.nav.button(0).setChecked(True)
-        self.nav.idClicked.connect(self._change_page)
-        top.addStretch(1)
+        self.toolbar_undo = button('復原', self._undo, 'Quiet')
+        self.toolbar_redo = button('重做', self._redo, 'Quiet')
+        top.addWidget(self.toolbar_undo)
+        top.addWidget(self.toolbar_redo)
         self.model_library_button = button('模型庫', self._model_center)
         self.model_library_button.setObjectName('ModelLibraryButton')
         top.addWidget(self.model_library_button)
@@ -589,14 +594,39 @@ class MainWindow(QMainWindow):
         top.addWidget(self.export_button)
         layout.addWidget(header)
 
+        workspaces = QFrame()
+        workspaces.setObjectName('WorkspaceTabs')
+        tabs = QHBoxLayout(workspaces)
+        tabs.setContentsMargins(9, 4, 9, 4)
+        tabs.setSpacing(3)
+        self.nav = QButtonGroup(self)
+        self.nav.setExclusive(True)
+        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光影工作室', 'AI 移除與修復')):
+            tab = button(name, role='WorkspaceTab', checkable=True)
+            self.nav.addButton(tab, index)
+            tabs.addWidget(tab)
+        self.nav.button(0).setChecked(True)
+        self.nav.idClicked.connect(self._change_page)
+        tabs.addStretch(1)
+        self.focus_button = button('專注檢視', self._set_focus_view, 'Quiet', checkable=True)
+        set_tooltip(self.focus_button, '暫時收起側欄與縮圖，放大照片工作區。')
+        tabs.addWidget(self.focus_button)
+        layout.addWidget(workspaces)
+
         body = QHBoxLayout()
-        body.setContentsMargins(9, 9, 9, 9)
-        body.setSpacing(9)
+        body.setContentsMargins(9, 8, 9, 8)
+        body.setSpacing(0)
         layout.addLayout(body, 1)
+        self.workspace_splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.workspace_splitter.setChildrenCollapsible(False)
+        self.workspace_splitter.setHandleWidth(8)
+        body.addWidget(self.workspace_splitter)
 
         left = QFrame()
+        self.folder_panel = left
         left.setObjectName('Side')
-        left.setFixedWidth(228)
+        left.setMinimumWidth(175)
+        left.setMaximumWidth(370)
         rail = QVBoxLayout(left)
         rail.setContentsMargins(12, 14, 12, 12)
         rail.setSpacing(9)
@@ -637,7 +667,7 @@ class MainWindow(QMainWindow):
         rail.addWidget(self.ref_name)
         rail.addWidget(button('選擇參考照或 LUT…', self.open_reference))
         rail.addWidget(button('開啟示範照片', self.open_demo, 'Quiet'))
-        body.addWidget(left)
+        self.workspace_splitter.addWidget(left)
 
         stage = QFrame()
         stage.setObjectName('Stage')
@@ -667,11 +697,13 @@ class MainWindow(QMainWindow):
                                   Qt.TransformationMode.SmoothTransformation))
         centered.addWidget(mark, 0, Qt.AlignmentFlag.AlignHCenter)
         centered.addWidget(label('載入要處理的照片', 'EmptyTitle'), 0, Qt.AlignmentFlag.AlignHCenter)
-        centered.addWidget(label('拖入照片，或從電腦選取 RAW、JPEG 或 TIFF。', 'Muted'),
-                           0, Qt.AlignmentFlag.AlignHCenter)
+        drop_hint = label('拖入照片，或從電腦選取 RAW、JPEG 或 TIFF。', 'Muted', True)
+        drop_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        centered.addWidget(drop_hint)
         centered.addSpacing(10)
         centered.addWidget(button('選擇照片…', self.open_photos, 'Primary'), 0, Qt.AlignmentFlag.AlignHCenter)
         centered.addWidget(button('先試用示範', self.open_demo, 'Quiet'), 0, Qt.AlignmentFlag.AlignHCenter)
+        centered.addWidget(button('快速上手', self._quick_start, 'Quiet'), 0, Qt.AlignmentFlag.AlignHCenter)
         centered.addStretch()
         self.stage_stack.addWidget(empty)
         self.stage_stack.addWidget(self.canvas)
@@ -703,6 +735,7 @@ class MainWindow(QMainWindow):
         tools.setContentsMargins(8, 6, 8, 6)
         tools.setSpacing(4)
         self.gallery_toggle = button('格狀檢視', self._set_gallery, 'Tab', checkable=True)
+        set_tooltip(self.gallery_toggle, '切換整個資料夾的照片格狀檢視與單張修圖。')
         tools.addWidget(self.gallery_toggle)
         self.photo_controls = QWidget()
         photo_tools = QHBoxLayout(self.photo_controls)
@@ -718,6 +751,8 @@ class MainWindow(QMainWindow):
             photo_tools.addWidget(b)
         self.modes.button(1).setChecked(True)
         self.modes.idClicked.connect(self._set_view)
+        for index, description in enumerate(('顯示目前照片的原圖。', '在照片上拖曳分割線，比對原圖與效果。', '顯示套用全部編輯後的照片。')):
+            set_tooltip(self.modes.button(index), description)
         photo_tools.addStretch(1)
         photo_tools.addWidget(button('−', lambda: self.canvas.zoom_to(self.canvas.zoom / 1.25), 'Quiet'))
         self.zoom_text = button('適合視窗', self.canvas.fit, 'Quiet')
@@ -773,8 +808,14 @@ class MainWindow(QMainWindow):
         self.list.horizontalScrollBar().rangeChanged.connect(self._queue_thumbnails)
         self.strip_status = label('已加入照片', 'Meta')
         self.strip_status.setContentsMargins(9, 3, 8, 3)
-        workspace.addWidget(self.strip_status)
+        self.catalog_bar = QWidget()
+        self.catalog_bar.setObjectName('CatalogBar')
+        catalog_layout = QVBoxLayout(self.catalog_bar)
+        catalog_layout.setContentsMargins(0, 2, 0, 3)
+        catalog_layout.setSpacing(3)
+        catalog_layout.addWidget(self.strip_status)
         filter_row = QHBoxLayout()
+        filter_row.setContentsMargins(8, 0, 8, 0)
         self.rating_filter = combo([('所有星等', 0), *((f'★ {n} 以上', n) for n in range(1, 6))])
         self.rating_filter.setAccessibleName('星等篩選')
         self.tag_filter = QLineEdit()
@@ -783,13 +824,16 @@ class MainWindow(QMainWindow):
         self.tag_filter.textChanged.connect(self._filter_catalog)
         filter_row.addWidget(self.rating_filter)
         filter_row.addWidget(self.tag_filter, 1)
-        workspace.addLayout(filter_row)
+        catalog_layout.addLayout(filter_row)
+        workspace.addWidget(self.catalog_bar)
         workspace.addWidget(self.list)
-        body.addWidget(stage, 1)
+        self.workspace_splitter.addWidget(stage)
 
         right = QFrame()
+        self.editor_panel = right
         right.setObjectName('Side')
-        right.setFixedWidth(339)
+        right.setMinimumWidth(330)
+        right.setMaximumWidth(640)
         sidebar = QVBoxLayout(right)
         sidebar.setContentsMargins(0, 0, 0, 0)
         self.pages = QStackedWidget()
@@ -798,14 +842,23 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self._retouch_panel())
         self.pages.addWidget(self._film_panel())
         self.pages.addWidget(self._light_studio_panel())
+        self.canvas.light_gizmo = LightGizmo(self)
+        self.removal = RemovalPanel(self)
+        self.pages.addWidget(self.removal)
         sidebar.addWidget(self.pages)
-        body.addWidget(right)
+        self.workspace_splitter.addWidget(right)
+        self.workspace_splitter.setStretchFactor(1, 1)
+        self.workspace_splitter.setSizes([210, 788, 362])
+        saved = self.settings.value('workspace/splitter')
+        if isinstance(saved, QByteArray):
+            self.workspace_splitter.restoreState(saved)
 
         footer = QFrame()
         footer.setObjectName('Footer')
         bar = QHBoxLayout(footer)
         bar.setContentsMargins(13, 4, 13, 4)
         self.file_status = label('尚未載入照片', 'Meta')
+        self.file_status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.status = label('就緒', 'Meta')
         self.engine_status = label(accelerator.label(), 'Meta')
         self.progress = QProgressBar()
@@ -813,8 +866,8 @@ class MainWindow(QMainWindow):
         self.progress.setTextVisible(False)
         self.progress.setFixedWidth(74)
         self.progress.hide()
-        bar.addWidget(self.file_status)
-        bar.addStretch(1)
+        bar.addWidget(self.file_status, 1)
+        bar.addWidget(self.updates.badge)
         bar.addWidget(self.engine_status)
         bar.addWidget(self.progress)
         bar.addWidget(self.status)
@@ -834,8 +887,8 @@ class MainWindow(QMainWindow):
         defaults = Optics()
         for key, text, minimum, maximum in (
                 ('relight', '打光強度', 0, 100),
-                ('relight_x', '燈光水平位置', 0, 100),
-                ('relight_y', '燈光垂直位置', 0, 100),
+                ('relight_x', '燈光水平位置', -100, 200),
+                ('relight_y', '燈光垂直位置', -100, 200),
                 ('relight_radius', '照射範圍', 0, 100),
                 ('relight_distance', '燈光距離', 0, 100),
                 ('relight_warmth', '燈光暖度', -100, 100),
@@ -1589,6 +1642,21 @@ class MainWindow(QMainWindow):
         for action in (self.select_all_action, self.copy_action, self.paste_action, self.reset_photo_action,
                        self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
             photos.addAction(action)
+        view_menu = self.menuBar().addMenu('檢視')
+        self.focus_action = view_menu.addAction('專注檢視')
+        self.focus_action.setCheckable(True)
+        self.focus_action.setShortcut(QKeySequence('Ctrl+Alt+F'))
+        self.focus_action.triggered.connect(self._set_focus_view)
+        self.folder_action = view_menu.addAction('顯示照片資料夾')
+        self.editor_action = view_menu.addAction('顯示調整面板')
+        for action, key in ((self.folder_action, 'folders'), (self.editor_action, 'editor')):
+            action.setCheckable(True)
+            action.setChecked(self.settings.value(f'workspace/{key}', True, type=bool))
+            action.triggered.connect(lambda shown, name=key: self._set_panel_preference(name, shown))
+        self.grid_action = view_menu.addAction('格狀檢視')
+        self.grid_action.setCheckable(True)
+        self.grid_action.setShortcut(QKeySequence('Ctrl+Shift+G'))
+        self.grid_action.triggered.connect(self._set_gallery)
         compute = self.menuBar().addMenu('運算')
         self.compute_group = QActionGroup(self)
         mode = self.settings.value('color_compute', 'auto')
@@ -1609,16 +1677,104 @@ class MainWindow(QMainWindow):
             action.triggered.connect(lambda _checked, code=code: self._select_language(code))
             language_menu.addAction(action)
         help_menu = self.menuBar().addMenu('說明')
+        self.search_action = help_menu.addAction('修圖工具搜尋', self._search_tools)
+        self.search_action.setShortcut(QKeySequence('Ctrl+K'))
+        shortcut = self.search_action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        set_tooltip(self.search_button, f'搜尋工具並開啟對應面板（{shortcut}）')
+        help_menu.addAction('快速上手', self._quick_start)
+        help_menu.addAction(self.updates.action)
+        help_menu.addSeparator()
         about = QAction('關於拾色 RAW', self)
         about.triggered.connect(lambda: QMessageBox.information(
-            self, tr('關於拾色 RAW'), tr(f'拾色 RAW · ToneRelay {__version__}\n\n照片與修飾在本機處理。'
-            '\nRAW DNG 帶全域色彩描述檔。線性 DNG 和 TIFF 帶全部局部修飾。')))
+            self, tr('關於拾色 RAW'), f'ToneRelay Studio {__release__} · Build {__build__}\n\n'
+            + tr('照片與修飾在本機處理。')))
         help_menu.addAction(about)
+
+    def _set_panel_preference(self, panel, shown):
+        self.settings.setValue(f'workspace/{panel}', shown)
+        if shown and self.focus_mode:
+            self._set_focus_view(False)
+        else:
+            self._sync_workspace()
+
+    def _set_focus_view(self, enabled):
+        self.focus_mode = enabled
+        self.focus_button.setChecked(enabled)
+        self.focus_action.setChecked(enabled)
+        self._sync_workspace()
+
+    def _sync_workspace(self):
+        self.folder_panel.setVisible(self.folder_action.isChecked() and not self.focus_mode)
+        self.editor_panel.setVisible(self.editor_action.isChecked() and not self.focus_mode)
+        self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or not self.focus_mode))
+        self.list.setVisible(bool(self.photos) and not self.focus_mode and not self.gallery_open)
+        self.photo_controls.setVisible(self.current is not None and not self.gallery_open)
+        self.gallery_toggle.setEnabled(bool(self.photos) or self.gallery_open)
+        self.grid_action.setEnabled(self.gallery_toggle.isEnabled())
+
+    def _quick_start(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle('快速上手')
+        dialog.resize(500, 310)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(10)
+        for title, hint in (
+                ('開啟照片', '拖曳 RAW 或其他影像到視窗。使用格狀檢視瀏覽資料夾，雙擊一張照片開始修圖。'),
+                ('找到工具', '點擊上方的搜尋工具，可直接跳到丁達爾、去背、人物移除或曲線。'),
+                ('查看與復原', '使用原圖、比較與效果檢查變更。雙擊滑桿恢復預設值，使用上方復原與重做逐步調整。'),
+                ('匯出複本', '在匯出面板設定畫質、大小與浮水印。ToneRelay 將編輯儲存在目錄中，來源照片保持原樣。')):
+            layout.addWidget(label(title, 'Section'))
+            layout.addWidget(label(hint, 'Muted', True))
+        layout.addStretch(1)
+        layout.addWidget(button('開始修圖', dialog.accept, 'Primary'), 0, Qt.AlignmentFlag.AlignRight)
+        exec_localized(dialog)
+
+    def _search_tools(self):
+        search = ToolSearch(self)
+        if search.exec():
+            self._open_tool(search.selection)
+
+    def _open_tool(self, key):
+        actions = {
+            'open': self.open_photos,
+            'grid': lambda: self._set_gallery(True) if self.photos else self._message('先加入照片以開啟格狀檢視。'),
+            'models': self._model_center,
+            'updates': self.updates.show_center,
+            'negative': self._develop_options,
+            'export': self._export,
+        }
+        if key in actions:
+            actions[key]()
+            return
+
+        fine = {'exposure': 0, 'curve': 1, 'hsl': 2, 'denoise': 3, 'mask': 4}
+        if key in fine:
+            self._change_page(1)
+            self.fine_tabs.setCurrentIndex(fine[key])
+            if key == 'hsl':
+                self.color_tools.setCurrentIndex(1)
+        elif key in ('skin', 'hair', 'body'):
+            self._change_page(2)
+            self.portrait_tabs.button(2 if key == 'body' else 0).click()
+            if key == 'hair':
+                self.pages.currentWidget().ensureWidgetVisible(self.retouch_knobs['flyaway'], 0, 40)
+        elif key in ('light', 'shafts'):
+            self._change_page(4)
+            self.studio_controls.setCurrentIndex(int(key == 'shafts'))
+            self.pages.currentWidget().verticalScrollBar().setValue(0)
+        elif key in ('people', 'brush', 'box', 'heal', 'clone', 'background'):
+            self._change_page(5)
+            self.removal.choose(key)
+        elif key in ('match', 'film'):
+            self._change_page(0 if key == 'match' else 3)
 
     def _select_language(self, code):
         self.language = set_language(code)
         self.settings.setValue('ui_language', self.language)
         localize(self)
+        self.updates.retranslate()
+        self.removal.retranslate()
         self._refresh_light_thumbnails()
         self.canvas.update()
 
@@ -1873,9 +2029,9 @@ class MainWindow(QMainWindow):
             return
         self.gallery_open = enabled
         self.gallery_toggle.setChecked(enabled)
+        self.grid_action.setChecked(enabled)
         set_text(self.gallery_toggle, '單張檢視' if enabled else '格狀檢視')
-        self.photo_controls.setVisible(not enabled)
-        self.list.setVisible(not enabled)
+        self._sync_workspace()
         if enabled:
             self.detail_timer.stop()
             self.preview_activity.hide()
@@ -2432,14 +2588,25 @@ class MainWindow(QMainWindow):
         else:
             set_text(self.face_status, '尚未分析目前照片。')
         self.syncing = False
+        self._sync_workspace()
+        self.removal.sync()
 
     def _change_page(self, index):
+        self._finish_drag_edit()
+        if self.focus_mode:
+            self._set_focus_view(False)
+        if not self.editor_action.isChecked():
+            self.editor_action.setChecked(True)
+            self._set_panel_preference('editor', True)
         if self.gallery_open and self.current:
             self._set_gallery(False)
         film_was_visible = self.pages.currentIndex() == 3
         self._cancel_grade_tool()
+        self.nav.button(index).setChecked(True)
         self.pages.setCurrentIndex(index)
         self._portrait_page_changed(self.portrait_tabs.checkedId())
+        self.removal.sync()
+        self.canvas.update()
         self._refresh_grade_overlay()
         if index == 3 and not self.film_dir_loaded:
             self.film_dir_loaded = True
@@ -3475,6 +3642,10 @@ class MainWindow(QMainWindow):
         self.redo_action.setEnabled(idle and bool(redo_title) and self.drag_edit is None)
         self.undo_button.setEnabled(self.undo_action.isEnabled())
         set_tooltip(self.undo_button, self.undo_action.text())
+        for button_, action in ((self.toolbar_undo, self.undo_action), (self.toolbar_redo, self.redo_action)):
+            button_.setEnabled(action.isEnabled())
+            shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+            button_.setToolTip(f'{action.text()}  ·  {shortcut}')
 
     def _undo(self):
         self._step_history(forward=False)
@@ -3901,6 +4072,8 @@ class MainWindow(QMainWindow):
             self.setEnabled(False)
             event.ignore()
             return
+        self.updates.stop()
+        self.settings.setValue('workspace/splitter', self.workspace_splitter.saveState())
         super().closeEvent(event)
 
 _crash_file = None
@@ -3943,7 +4116,7 @@ def main():
     app.setApplicationVersion(__version__)
     app.setOrganizationName('ToneRelay')
     app.setStyle('Fusion')
-    app.setStyleSheet(STYLE)
+    app.setStyleSheet(STYLE + WORKSPACE_STYLE)
     app.setWindowIcon(QIcon(str(ASSETS / 'icon.png')))
     check_dir = os.environ.get('TONERELAY_STARTUP_CHECK')
     if check_dir:

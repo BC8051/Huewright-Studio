@@ -1,3 +1,9 @@
+## 2.3.0 RC 1 · Build 20300
+
+- Added draggable light controls and a dedicated Tyndall tab.
+- Added AI Removal & Repair, experimental people removal and optional MODNet alpha matting.
+- Added GitHub update notifications, trilingual tool search, resizable side panels and Focus view.
+
 ## 2.2.0 RC 1 · Build 20200
 
 - Native-grid X-Trans previews and stricter CFA and partial-highlight handling.

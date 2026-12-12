@@ -22,6 +22,7 @@ from .raw_engine import LEGACY, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
+from .removal import decode_selection
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -251,9 +252,10 @@ def decode_state(encoded):
     shape = portrait.get('shape', {})
     strokes = tuple(Stroke(s['kind'], tuple(_pair(p) for p in s['points'][:4096]),
                            _number(s['radius'], .0001, .25), _number(s['strength'], 0, 1),
-                           _pair(s['source']) if s.get('source') is not None else None)
+                           _pair(s['source']) if s.get('source') is not None else None,
+                           decode_selection(s['selection']) if s['kind'] == 'region' else None)
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
-                    ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep'))
+                    ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     return EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',

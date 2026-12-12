@@ -134,7 +134,7 @@ def _anchors():
 ANCHORS = _anchors()
 
 
-def _people(rgb):
+def _people(rgb, *, with_scores=False, threshold=.51):
     height, width = rgb.shape[:2]
     scale = 224 / max(height, width)
     size = max(1, round(width * scale)), max(1, round(height * scale))
@@ -147,7 +147,7 @@ def _people(rgb):
     locations, confidence = net.forward(net.getUnconnectedOutLayersNames())
     locations = locations.reshape(-1, 12)
     scores = _sigmoid(confidence.ravel())
-    candidates = np.flatnonzero((scores > .51) & np.all(locations[:, 2:4] > 0, axis=1))
+    candidates = np.flatnonzero((scores > threshold) & np.all(locations[:, 2:4] > 0, axis=1))
     if not len(candidates):
         return ()
     offset = np.array((left, top), dtype=np.float32)
@@ -155,10 +155,13 @@ def _people(rgb):
     boxes = locations[candidates, :4].copy()
     boxes[:, :2] += anchors - offset - boxes[:, 2:4] / 2
     boxes /= scale
-    keep = cv2.dnn.NMSBoxes(boxes.tolist(), scores[candidates].tolist(), .51, .32, top_k=12)
+    keep = cv2.dnn.NMSBoxes(boxes.tolist(), scores[candidates].tolist(), threshold, .32, top_k=12)
     keep = np.asarray(keep).ravel().astype(np.intp)
     points = locations[candidates[keep], 4:].reshape(-1, 4, 2)
-    return (points + anchors[keep, None] - offset) / scale
+    mapped = (points + anchors[keep, None] - offset) / scale
+    if with_scores:
+        return tuple(zip(mapped, scores[candidates[keep]]))
+    return mapped
 
 
 def _landmarks(rgb, detection):

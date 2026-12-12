@@ -20,6 +20,13 @@ HEIF_FIXTURES = (
     ('RGB_12__128x128.heif', 'heif/RGB_12__128x128.heif', 18468,
      '92c048d4bead7eebd3e0da5cb13a2e286cccbde3acb23580ee9c5f6b4cfde812'),
 )
+# COCO validation image 872 is listed under CC BY 2.0 (license ID 4).
+# This fixture is used by native Qt tests and stays outside the application ZIP.
+PEOPLE_FIXTURE = (
+    '000000000872.jpg',
+    'https://huggingface.co/datasets/merve/coco/resolve/9e50abcdc1361852f34841af4939cbcd2d37c92f/val2017/000000000872.jpg',
+    317669, 'c2aa138ee3a59b057a7ba6fc5a6a18e62af531aa7dab78a7bfd33c1cd7e55eb6',
+)
 
 
 def sha(path):
@@ -60,7 +67,7 @@ def stage(directory):
     upstream = 'https://raw.githubusercontent.com/bigcat88/pillow_heif/v1.9.0/tests/images/'
     heif = [(name, upstream + original, size, digest) for name, original, size, digest in HEIF_FIXTURES]
     with ThreadPoolExecutor(max_workers=3) as pool:
-        for path in pool.map(lambda record: fetch(directory, *record), raw + heif):
+        for path in pool.map(lambda record: fetch(directory, *record), raw + heif + [PEOPLE_FIXTURE]):
             print(f'{path.name}: verified image fixture', flush=True)
 
 

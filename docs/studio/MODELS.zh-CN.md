@@ -1,6 +1,12 @@
-# ToneRelay 2.2 RC 模型库
+# ToneRelay Studio 模型库
 
 [繁體中文](MODELS.zh-TW.md) · **简体中文** · [English](MODELS.en.md)
+
+## ToneRelay Studio 2.3 RC 1 · Build 20300
+
+2.3 RC 内置已有的 14 种模型，可按用途、授权与版本查找。试用 MODNet 时，在模型库选择「人像透明度蒙版」，下载或导入后打开「AI 移除与修复 → 去背景」，选择 MODNet 并选取背景。模型使用本机 CPU，原有背景蒙版仍可使用。
+
+[MODNet · SHA-256](../../MODEL_REGISTRY.json)
 
 ## 质量配置
 

@@ -5,12 +5,200 @@
   "base_sha": "b4abf23158211f372497d688ac3bdf03abd508ff",
   "integration_branch": "studio/2.3",
   "tasks": [
-    {"id": "editor", "agent": "root", "phases": [0, 10, 11, 12, 13, 14], "branch": "studio/2.3", "worktree": "ToneRelay-Studio", "status": "in_progress", "checkpoint_sha": "b4abf23158211f372497d688ac3bdf03abd508ff", "tests": [], "uncommitted": ["tone_relay/desktop.py", "tone_relay/tool_search.py", "tone_relay/workspace_style.py", "tone_relay/__init__.py"], "next": "Integrate tool search, adjustable panels and the feature branches, then run Qt and native validation."},
-    {"id": "light-handles", "agent": "gizmo", "phases": [2, 13], "branch": "feature/23-gizmo", "worktree": "tr23-gizmo", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/light_gizmo.py", "tone_relay/widgets.py", "tests/test_light_gizmo23.py"], "next": "Verify synchronized Canvas gestures and persist the tested patch."},
-    {"id": "light-shafts", "agent": "shafts", "phases": [2, 3, 13], "branch": "feature/23-shafts", "worktree": "tr23-shafts", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/relight.py", "tone_relay/studio_controls.py", "tone_relay/imaging.py", "benchmarks/lighting23.py", "benchmarks/results/lighting23-linux.json"], "next": "Save the Tyndall presets, depth occlusion and photographic evidence."},
-    {"id": "removal-studio", "agent": "removal", "phases": [4, 5, 7, 11, 13], "branch": "feature/23-removal", "worktree": "tr23-removal", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/removal_panel.py", "tone_relay/removal.py", "tone_relay/retouch.py", "tone_relay/background.py", "tone_relay/edit_state.py", "tone_relay/lama.py"], "next": "Verify selection, protected regions and persisted high-resolution repair."},
-    {"id": "people-models", "agent": "people", "phases": [5, 6, 9, 13], "branch": "feature/23-people", "worktree": "tr23-people", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/people.py", "tone_relay/portrait_pose.py", "tone_relay/builtin_models.py", "benchmarks/people23.py", "benchmarks/results/people23-linux.json", "tests/test_people23.py"], "next": "Verify individual instance masks on ground-truth photos and complete model metadata."},
-    {"id": "github-updates", "agent": "updates", "phases": [8, 13], "branch": "feature/23-updates", "worktree": "tr23-updates", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": ["tone_relay/update_center.py", "tone_relay/updates.py", "tone_relay/ui_strings.json", "tests/test_updates23.py"], "next": "Persist the offline suite and the actual public Releases API check."},
-    {"id": "release", "agent": "release", "phases": [0, 8, 12, 13, 14], "branch": "feature/23-release", "worktree": "tr23-release", "status": "in_progress", "checkpoint_sha": null, "tests": [], "uncommitted": [], "next": "Verify and sync the exact-commit native packaging and manifest workflow."}
+    {
+      "id": "editor",
+      "agent": "root",
+      "phases": [
+        0,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "branch": "studio/2.3",
+      "worktree": "ToneRelay-Studio",
+      "status": "in_progress",
+      "checkpoint_sha": "0131a797e6ed5a6ed2819084c12cb3994345821a",
+      "tests": [
+        "113 Linux tests, real RAW/HEIF, native-shaped Qt workflow, 2.3 packaged smoke from source; GUI aliases and panel tests"
+      ],
+      "uncommitted": [],
+      "next": "Record hosted runner receipts and hardware verification gaps.",
+      "evidence": "docs/studio/STATUS-2.3.md"
+    },
+    {
+      "id": "light-handles",
+      "agent": "gizmo",
+      "phases": [
+        2,
+        13
+      ],
+      "branch": "feature/23-gizmo",
+      "worktree": "tr23-gizmo",
+      "status": "verified_scope",
+      "checkpoint_sha": "35dddcda006484bd58b4c2459bd09da2b033389f",
+      "tests": [
+        "4 Qt tests × scale 1, 1.5 and 2; EXIF, pan, 100%, history and exact TIFF"
+      ],
+      "uncommitted": [],
+      "next": "Check physical Retina, monitor changes and handle overlap at high zoom.",
+      "evidence": "docs/studio/GIZMO-2.3.md"
+    },
+    {
+      "id": "light-shafts",
+      "agent": "shafts",
+      "phases": [
+        2,
+        3,
+        13
+      ],
+      "branch": "feature/23-shafts",
+      "worktree": "tr23-shafts",
+      "status": "verified_scope",
+      "checkpoint_sha": "5caac024b93975da8427ef41cd28d1972487f9c8",
+      "tests": [
+        "18 lighting tests and five real-image TIFF comparisons"
+      ],
+      "uncommitted": [],
+      "next": "Validate beam appearance with explicit foreground and scene-depth ground truth.",
+      "evidence": "docs/studio/LIGHTING-2.3.md"
+    },
+    {
+      "id": "removal-studio",
+      "agent": "removal",
+      "phases": [
+        4,
+        5,
+        7,
+        11,
+        13
+      ],
+      "branch": "feature/23-removal",
+      "worktree": "tr23-removal",
+      "status": "verified_scope",
+      "checkpoint_sha": "da8fdd95a912e347998441976d9d1a0969ab6280",
+      "tests": [
+        "7 tests, real two-person confirmation and MODNet Qt; full 40/61 MP masked regions"
+      ],
+      "uncommitted": [],
+      "next": "Validate overlapping silhouettes, white wigs, repeated patterns and large region quality.",
+      "evidence": "docs/studio/REMOVAL-2.3.md"
+    },
+    {
+      "id": "people-models",
+      "agent": "people",
+      "phases": [
+        5,
+        6,
+        9,
+        13
+      ],
+      "branch": "feature/23-people",
+      "worktree": "tr23-people",
+      "status": "verified_scope",
+      "checkpoint_sha": "8a06c90f9bedb891542080fd13dbbb055eb6f790",
+      "tests": [
+        "16 annotated real photos, 22/77 matches at mask IoU ≥ 0.5; 8 model-library tests"
+      ],
+      "uncommitted": [],
+      "next": "Improve the 1/41 matched subjects under 64 pixels and verify physical inference.",
+      "evidence": "docs/studio/PEOPLE-2.3.md"
+    },
+    {
+      "id": "github-updates",
+      "agent": "updates",
+      "phases": [
+        8,
+        13
+      ],
+      "branch": "feature/23-updates",
+      "worktree": "tr23-updates",
+      "status": "verified_scope",
+      "checkpoint_sha": "ac895a9740738e28cd18ae92e7d36ec13de5108d",
+      "tests": [
+        "11 scoped tests, public API live 200/304 and Qt offline replay"
+      ],
+      "uncommitted": [],
+      "next": "Check notification of the next published release.",
+      "evidence": "docs/studio/UPDATES-2.3.md"
+    },
+    {
+      "id": "release",
+      "agent": "release",
+      "phases": [
+        0,
+        8,
+        12,
+        13,
+        14
+      ],
+      "branch": "feature/23-release",
+      "worktree": "tr23-release",
+      "status": "in_progress",
+      "checkpoint_sha": "2ff878d0d2f26dd359caf59fd8af2173536ed456",
+      "tests": [
+        "4 release audit tests, 2 Git history tests, scripted native workflows and provenance"
+      ],
+      "uncommitted": [],
+      "next": "Record three verified native ZIP receipts and public RC asset hashes.",
+      "evidence": "scripts/check_release_23.py"
+    },
+    {
+      "id": "device-validation",
+      "agent": "release",
+      "phases": [
+        10,
+        13
+      ],
+      "worktree": "tr23-qa",
+      "branch": "feature/23-qa",
+      "checkpoint_sha": "aa9a0ad37eb138ab7ebf0ec9f49a858a8d4a2e10",
+      "status": "in_progress",
+      "tests": [
+        "6 validation tests, local CPU Qt and real-data tests"
+      ],
+      "uncommitted": [],
+      "next": "Run physical M4/RTX 3080, 100 distinct RAWs, 500 real photos and 120-minute test.",
+      "evidence": "docs/studio/VALIDATION-2.2.md"
+    },
+    {
+      "id": "portrait-alpha",
+      "agent": "updates",
+      "phases": [
+        6,
+        9,
+        13
+      ],
+      "worktree": "tr23-research",
+      "branch": "feature/23-matting",
+      "checkpoint_sha": "53cad8ab14df0b6495dc06ebe30a350ef9b86e47",
+      "status": "verified_scope",
+      "tests": [
+        "Actual 12 MODNet FP32 CPU runs with repeated exact output; optional installer/import Qt proof"
+      ],
+      "uncommitted": [],
+      "next": "Verify challenging edges, white wigs and physical/macOS/Windows behavior.",
+      "evidence": "docs/studio/MATTING-2.3.md"
+    },
+    {
+      "id": "restoration-study",
+      "agent": "gizmo",
+      "phases": [
+        6,
+        7,
+        13
+      ],
+      "worktree": "tr23-restoration",
+      "branch": "feature/23-restoration-research",
+      "checkpoint_sha": "83f1d431c65a2a570559c5eeeb6cbe45f65d040d",
+      "status": "verified_scope",
+      "tests": [
+        "20 actual region/legacy cases, exterior passed; mixed structural quality"
+      ],
+      "uncommitted": [],
+      "next": "Test alternatives when weights, rights, context and compute can be verified.",
+      "evidence": "docs/studio/RESTORATION-RESEARCH-2.3.md"
+    }
   ]
 }

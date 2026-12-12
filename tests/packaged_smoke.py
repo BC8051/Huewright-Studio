@@ -1,10 +1,12 @@
 """Use the packaged Qt runtime and local ONNX weights without downloading any assets."""
 import os
 import platform
+import runpy
 from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
+from unittest import TestSuite, TextTestRunner
 
 import numpy as np
 import onnxruntime
@@ -15,7 +17,7 @@ from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 import tifffile
 
-from tone_relay import __build__, __version__
+from tone_relay import __build__, __release__, __version__
 from tone_relay.ai_masks import clear_model_sessions, subject_probability
 from tone_relay.color import build_cube
 from tone_relay.color_gpu import accelerator
@@ -94,7 +96,7 @@ def raw_roundtrip(out):
 
 
 def main():
-    assert __version__ == '2.2.0' and __build__ == 20200
+    assert (__version__, __release__, __build__) == ('2.3.0', '2.3.0-rc.1', 20300)
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
     assert rawpy.__version__ == '0.28.0', rawpy.__version__
     print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)
@@ -103,6 +105,8 @@ def main():
         root = Path(directory)
         app = QApplication([])
         app.setQuitOnLastWindowClosed(False)
+        test_dir = Path(__file__).resolve().parent
+        runpy.run_path(str(test_dir / 'test_updates23.py'))['simulate_update_check']()
         window = MainWindow(settings=QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat),
                             data_dir=root)
         # A hosted runner may have no usable hardware device.
@@ -123,8 +127,8 @@ def main():
                 dialog.reject()
         QTimer.singleShot(50, read_library)
         window.model_library_button.click()
-        assert len(dialog_rows) == 14, dialog_rows
-        assert all('內附版' in row for row in dialog_rows), dialog_rows
+        assert len(dialog_rows) == 15, dialog_rows
+        assert sum('內附版' in row for row in dialog_rows) == 14, dialog_rows
         print('Opened Model Library from the main window; 14 embedded variants visible', flush=True)
 
         source = root / 'source.png'
@@ -134,6 +138,8 @@ def main():
         original_file = source.read_bytes()
         window.add_files([str(source)])
         wait_for(app, lambda: window.current is not None and window.preview_pixels is not None)
+        wait_for(app, lambda: window.last_preview == window.preview_revision)
+        runpy.run_path(str(test_dir / 'workspace23_smoke.py'))['exercise_workspace'](app, window)
         photo = window.current
         original_preview = window.preview_pixels.copy()
         window.nav.button(4).click()
@@ -227,6 +233,30 @@ def main():
         print(f'Real BiRefNet Lite CPU inference and subject rollback: {monotonic()-begin:.2f}s', flush=True)
         clear_model_sessions()
         raw_roundtrip(root)
+
+        visual_checks = runpy.run_path(str(test_dir / 'test_light_gizmo23.py'))['VisualLightingTests']
+        suite = TestSuite(visual_checks(name) for name in (
+            'test_rotated_photo_navigation_and_history',
+            'test_installed_depth_model_live_edit_and_clean_export',
+        ))
+        outcome = TextTestRunner(verbosity=2).run(suite)
+        assert outcome.wasSuccessful() and outcome.testsRun == 2 and not outcome.skipped
+        qa_dir = os.environ.get('TR_RAW_QA')
+        if qa_dir:
+            sample = Path(qa_dir) / '000000000872.jpg'
+            pin = 'c2aa138ee3a59b057a7ba6fc5a6a18e62af531aa7dab78a7bfd33c1cd7e55eb6'
+            assert file_sha(sample) == pin
+            # Open a new window and catalog for the removal workflow.
+            prefs = QSettings(str(root / 'removal.ini'), QSettings.Format.IniFormat)
+            removal_window = MainWindow(settings=prefs, data_dir=root / 'removal')
+            removal_window.show()
+            try:
+                runpy.run_path(str(test_dir / 'removal23_smoke.py'))['run'](app, removal_window, sample)
+                assert file_sha(sample) == pin
+            finally:
+                removal_window.close()
+                wait_for(app, lambda: not removal_window.jobs and not removal_window.isVisible())
+            print('2.3 interaction checks passed', flush=True)
 
 
 if __name__ == '__main__':

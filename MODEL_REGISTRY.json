@@ -22,7 +22,8 @@
     "memory_mib": 768,
     "bundled": "models/depth/fp32-c3b67641/model.onnx",
     "installation": "full-release-or-on-demand",
-    "purpose": "Local relative depth for relighting and near/far masks."
+    "purpose": "Local relative depth for relighting and near/far masks.",
+    "paper": "https://arxiv.org/abs/2406.09414"
   },
   {
     "family": "depth",
@@ -47,7 +48,8 @@
     "memory_mib": 576,
     "bundled": "models/depth/q4-c3b67641/model_q4.onnx",
     "installation": "full-release-or-on-demand",
-    "purpose": "Local relative depth for relighting and near/far masks."
+    "purpose": "Local relative depth for relighting and near/far masks.",
+    "paper": "https://arxiv.org/abs/2406.09414"
   },
   {
     "family": "subject",
@@ -65,7 +67,8 @@
     "source": "https://github.com/xuebinqin/U-2-Net",
     "memory_mib": 256,
     "bundled": "u2netp.onnx",
-    "installation": "bundled-or-on-demand"
+    "installation": "bundled-or-on-demand",
+    "paper": "https://arxiv.org/abs/2005.09007"
   },
   {
     "family": "inpaint",
@@ -86,7 +89,8 @@
     "installation": "full-release-or-on-demand",
     "provider_status": "Verified CPU inference. Native GPU paths pending.",
     "purpose": "Background repair and existing stray-hair inpainting.",
-    "training_review": "Original Big LaMa checkpoint as referenced by the ONNX model card. Dataset-level patent and redistribution review outstanding."
+    "training_review": "Original Big LaMa checkpoint as referenced by the ONNX model card. Dataset-level patent and redistribution review outstanding.",
+    "paper": "https://arxiv.org/abs/2109.07161"
   },
   {
     "family": "inpaint",
@@ -104,7 +108,8 @@
     "memory_mib": 3072,
     "bundled": "lama.onnx",
     "installation": "bundled",
-    "provider_status": "Compact storage with FP32 CPU inference."
+    "provider_status": "Compact storage with FP32 CPU inference.",
+    "paper": "https://arxiv.org/abs/2109.07161"
   },
   {
     "family": "subject",
@@ -131,5 +136,27 @@
     "input": "input_image float32 RGB NCHW [1,3,1024,1024], ImageNet normalized",
     "output": "output_image float32 logits [1,1,1024,1024], converted with sigmoid",
     "provider_status": "Verified Linux ONNX Runtime CPU; native GPU paths still require on-device evidence."
+  },
+  {
+    "family": "portrait_alpha",
+    "version": "modnet-fp32-fa2fa546",
+    "label": "MODNet · 人像透明度 FP32（實驗性）",
+    "files": [
+      {
+        "name": "model.onnx",
+        "size": 25888640,
+        "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9",
+        "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/Xenova/modnet",
+    "source_revision": "fa2fa546052fba4c08921230a26cc69a333fca12",
+    "paper": "https://arxiv.org/abs/2011.11961",
+    "memory_mib": 1024,
+    "bundled": null,
+    "installation": "experimental-on-demand",
+    "purpose": "Opt-in portrait alpha for background cutouts",
+    "provider_status": "ONNX Runtime CPU path tested on Linux."
   }
 ]

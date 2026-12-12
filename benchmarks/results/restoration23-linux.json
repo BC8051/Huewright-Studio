@@ -1,0 +1,412 @@
+{
+  "revision": "6a2d5a86105cb22297040caf111b350b4c3f95bc",
+  "platform": "Linux",
+  "arch": "x86_64",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "opencv": "4.13.0",
+  "ort": "1.23.2",
+  "weights": "lama-fp32-c3c0c9e4",
+  "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.25.2/skimage/data/",
+  "fixtures": {
+    "camera.png": "b0793d2adda0fa6ae899c03989482bff9a42d3d5690fc7e3648f2795d730c23a",
+    "coffee.png": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+    "rocket.jpg": "c2dd0de7c538df8d111e479619b129464d0269d0ae5fd18ca91d33a7fdfea95c"
+  },
+  "module_sha256": {
+    "retouch.py": "b944759a63a3e3f7eb9f52823a0ebd3b3b680a29c911028fdbffc88f897025f9",
+    "background.py": "6b2d3f248fdcf44f0e4a9195e6f612d74932f4234c5e1c25c6064b254549adce",
+    "lama.py": "f9ab5c0e984278e257eed2475fea0004e2fe86b5df6dffc7fede295931d73670",
+    "removal.py": "37f44471d469a04b6c24f94cfcf4192ba0bbfb82eba13fe6e174d533b90163da"
+  },
+  "results": [
+    {
+      "case": "tripod",
+      "route": "brush",
+      "file": "camera.png",
+      "start": [
+        272,
+        399
+      ],
+      "end": [
+        320,
+        403
+      ],
+      "radius": 22,
+      "input_sha256": "854049b659c987c9b32189090a042cf28ef570d30905ce40afc592ba433958bc",
+      "selection_pixels": 3691,
+      "changed_pixels": 3690,
+      "outside_changed": 0,
+      "output_sha256": "bd8b6aca6c4cd28a5fb75d4f309cb9ff9f3a3868ff48e8a23cc4e82f8e43c552",
+      "seconds": 6.58239,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "held_out": 2019,
+      "psnr_db": 21.16525,
+      "rmse_rgb": 0.0874455,
+      "ssim_y": 0.468237
+    },
+    {
+      "case": "saucer",
+      "route": "brush",
+      "file": "coffee.png",
+      "start": [
+        434,
+        306
+      ],
+      "end": [
+        460,
+        302
+      ],
+      "radius": 24,
+      "input_sha256": "a545e16ec8a1babdf1ad3a39269979f35b4199677fcefcc04bb1ef14d19030ed",
+      "selection_pixels": 3085,
+      "changed_pixels": 3085,
+      "outside_changed": 0,
+      "output_sha256": "09fd843405a5a97784c6ea2af8462cc2a7e7a22a963187f750fefc110c07c01d",
+      "seconds": 3.01996,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "held_out": 1669,
+      "psnr_db": 26.29221,
+      "rmse_rgb": 0.0484607,
+      "ssim_y": 0.683933
+    },
+    {
+      "case": "sky",
+      "route": "brush",
+      "file": "rocket.jpg",
+      "start": [
+        113,
+        77
+      ],
+      "end": [
+        146,
+        207
+      ],
+      "radius": 22,
+      "input_sha256": "fb5288fdb68136e8fe595018de6f32bd163bc9ee5b760efc283fdfbb85c36bc2",
+      "selection_pixels": 7522,
+      "changed_pixels": 7522,
+      "outside_changed": 0,
+      "output_sha256": "7928361c1a20da764b8dced27cfc9b26715b3a49c3f4a196775286b56a9570ec",
+      "seconds": 3.50184,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "held_out": 4530,
+      "psnr_db": 43.77842,
+      "rmse_rgb": 0.0064726,
+      "ssim_y": 0.985369
+    },
+    {
+      "case": "tower-removal",
+      "route": "brush",
+      "file": "camera.png",
+      "start": [
+        421,
+        120
+      ],
+      "end": [
+        421,
+        174
+      ],
+      "radius": 21,
+      "input_sha256": "0724ffeb6b266d80150ee974184c428361e327ec41efbc778afe345ab134e6e9",
+      "selection_pixels": 3695,
+      "changed_pixels": 3695,
+      "outside_changed": 0,
+      "output_sha256": "c45174bcc90c58dab2ba340a4b12217a669cdda9bc9be1bd02936c12d726667e",
+      "seconds": 3.28027,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1
+    },
+    {
+      "case": "spoon-removal",
+      "route": "brush",
+      "file": "coffee.png",
+      "start": [
+        366,
+        273
+      ],
+      "end": [
+        362,
+        290
+      ],
+      "radius": 45,
+      "input_sha256": "fd1e6014ef20908b5d9c0ed120e5c2a4a7920c2677ca2c64da1787f899388d1c",
+      "selection_pixels": 7950,
+      "changed_pixels": 7950,
+      "outside_changed": 0,
+      "output_sha256": "255edda8893b848c4f5e46d4e52d831620acfd40d7e8e2f38ea8a3bce512c90e",
+      "seconds": 3.29042,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1
+    },
+    {
+      "case": "tripod",
+      "route": "region",
+      "file": "camera.png",
+      "start": [
+        272,
+        399
+      ],
+      "end": [
+        320,
+        403
+      ],
+      "radius": 22,
+      "input_sha256": "854049b659c987c9b32189090a042cf28ef570d30905ce40afc592ba433958bc",
+      "selection_pixels": 3691,
+      "changed_pixels": 3691,
+      "outside_changed": 0,
+      "output_sha256": "3fa0453a05d95ceb73e0be574bd62ec186b74c6ae4322470d670f5e1a4408867",
+      "seconds": 3.03008,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "replay_seconds": 0.00106,
+      "replay_exact_without_inference": true,
+      "held_out": 2019,
+      "psnr_db": 21.34107,
+      "rmse_rgb": 0.0856932,
+      "ssim_y": 0.483265
+    },
+    {
+      "case": "saucer",
+      "route": "region",
+      "file": "coffee.png",
+      "start": [
+        434,
+        306
+      ],
+      "end": [
+        460,
+        302
+      ],
+      "radius": 24,
+      "input_sha256": "a545e16ec8a1babdf1ad3a39269979f35b4199677fcefcc04bb1ef14d19030ed",
+      "selection_pixels": 3085,
+      "changed_pixels": 3085,
+      "outside_changed": 0,
+      "output_sha256": "a9884c40031b62bcb316d9894913caef7ff23e97889cbbaf293ace2bb2dbbfe3",
+      "seconds": 3.30186,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "replay_seconds": 0.00091,
+      "replay_exact_without_inference": true,
+      "held_out": 1669,
+      "psnr_db": 26.04703,
+      "rmse_rgb": 0.0498481,
+      "ssim_y": 0.647174
+    },
+    {
+      "case": "sky",
+      "route": "region",
+      "file": "rocket.jpg",
+      "start": [
+        113,
+        77
+      ],
+      "end": [
+        146,
+        207
+      ],
+      "radius": 22,
+      "input_sha256": "fb5288fdb68136e8fe595018de6f32bd163bc9ee5b760efc283fdfbb85c36bc2",
+      "selection_pixels": 7522,
+      "changed_pixels": 7522,
+      "outside_changed": 0,
+      "output_sha256": "df30be578e57d20ac2688de9349b781dc42d5982afe2d9796cacba7330f0cacf",
+      "seconds": 3.44338,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "replay_seconds": 0.00148,
+      "replay_exact_without_inference": true,
+      "held_out": 4530,
+      "psnr_db": 44.29768,
+      "rmse_rgb": 0.006097,
+      "ssim_y": 0.985155
+    },
+    {
+      "case": "tower-removal",
+      "route": "region",
+      "file": "camera.png",
+      "start": [
+        421,
+        120
+      ],
+      "end": [
+        421,
+        174
+      ],
+      "radius": 21,
+      "input_sha256": "0724ffeb6b266d80150ee974184c428361e327ec41efbc778afe345ab134e6e9",
+      "selection_pixels": 3695,
+      "changed_pixels": 3695,
+      "outside_changed": 0,
+      "output_sha256": "0ad56f537ac2247cd0827e9f4edcb0e0c62ca298c5b6beb6510858bc191e3129",
+      "seconds": 3.20688,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "replay_seconds": 0.00094,
+      "replay_exact_without_inference": true
+    },
+    {
+      "case": "spoon-removal",
+      "route": "region",
+      "file": "coffee.png",
+      "start": [
+        366,
+        273
+      ],
+      "end": [
+        362,
+        290
+      ],
+      "radius": 45,
+      "input_sha256": "fd1e6014ef20908b5d9c0ed120e5c2a4a7920c2677ca2c64da1787f899388d1c",
+      "selection_pixels": 7950,
+      "changed_pixels": 7950,
+      "outside_changed": 0,
+      "output_sha256": "c7c75ffdd2c1ff6c165046618523319a233fb4352cb8293fe8692ad9e71adef3",
+      "seconds": 3.19972,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "passes": 1,
+      "replay_seconds": 0.00109,
+      "replay_exact_without_inference": true
+    },
+    {
+      "case": "tripod",
+      "route": "heal",
+      "file": "camera.png",
+      "start": [
+        272,
+        399
+      ],
+      "end": [
+        320,
+        403
+      ],
+      "radius": 22,
+      "input_sha256": "854049b659c987c9b32189090a042cf28ef570d30905ce40afc592ba433958bc",
+      "selection_pixels": 3691,
+      "changed_pixels": 3691,
+      "outside_changed": 0,
+      "output_sha256": "101f7c402ada548eb01601d4b12927fc896971c0ffa1bafebf7dab4011da7dcf",
+      "seconds": 0.00663,
+      "held_out": 2019,
+      "psnr_db": 14.75372,
+      "rmse_rgb": 0.1829423,
+      "ssim_y": 0.108074
+    },
+    {
+      "case": "saucer",
+      "route": "heal",
+      "file": "coffee.png",
+      "start": [
+        434,
+        306
+      ],
+      "end": [
+        460,
+        302
+      ],
+      "radius": 24,
+      "input_sha256": "a545e16ec8a1babdf1ad3a39269979f35b4199677fcefcc04bb1ef14d19030ed",
+      "selection_pixels": 3085,
+      "changed_pixels": 3085,
+      "outside_changed": 0,
+      "output_sha256": "079d2a41c4c7e9e92843556f5c66e88af225a15a97488cfaef4db20b5b092ab3",
+      "seconds": 0.00559,
+      "held_out": 1669,
+      "psnr_db": 17.71708,
+      "rmse_rgb": 0.1300606,
+      "ssim_y": 0.483682
+    },
+    {
+      "case": "sky",
+      "route": "heal",
+      "file": "rocket.jpg",
+      "start": [
+        113,
+        77
+      ],
+      "end": [
+        146,
+        207
+      ],
+      "radius": 22,
+      "input_sha256": "fb5288fdb68136e8fe595018de6f32bd163bc9ee5b760efc283fdfbb85c36bc2",
+      "selection_pixels": 7522,
+      "changed_pixels": 7521,
+      "outside_changed": 0,
+      "output_sha256": "fbe6c1174caf6f6801285b191b245681c1c195191960fcff58506344b306e82c",
+      "seconds": 0.01301,
+      "held_out": 4530,
+      "psnr_db": 39.74809,
+      "rmse_rgb": 0.0102943,
+      "ssim_y": 0.973653
+    },
+    {
+      "case": "tower-removal",
+      "route": "heal",
+      "file": "camera.png",
+      "start": [
+        421,
+        120
+      ],
+      "end": [
+        421,
+        174
+      ],
+      "radius": 21,
+      "input_sha256": "0724ffeb6b266d80150ee974184c428361e327ec41efbc778afe345ab134e6e9",
+      "selection_pixels": 3695,
+      "changed_pixels": 3683,
+      "outside_changed": 0,
+      "output_sha256": "2a436cd0a5a96b6f413965e5c614cf962ed1c70284c2460935902bfe1c893a94",
+      "seconds": 0.00648
+    },
+    {
+      "case": "spoon-removal",
+      "route": "heal",
+      "file": "coffee.png",
+      "start": [
+        366,
+        273
+      ],
+      "end": [
+        362,
+        290
+      ],
+      "radius": 45,
+      "input_sha256": "fd1e6014ef20908b5d9c0ed120e5c2a4a7920c2677ca2c64da1787f899388d1c",
+      "selection_pixels": 7950,
+      "changed_pixels": 7950,
+      "outside_changed": 0,
+      "output_sha256": "30315f908e0796b114633449e5f37c28482928e30349198ac84acfd55ef29c3f",
+      "seconds": 0.01327
+    }
+  ],
+  "process_peak_rss_kib": 1071428
+}
