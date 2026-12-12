@@ -32,6 +32,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
       - run: python -m pip install -r requirements.txt
       - run: python -W error::SyntaxWarning -m compileall -q tone_relay scripts tests
+      - run: python scripts/fetch_ci_subject.py
       - run: python harness/tools/selftest.py
       - run: python harness/tools/verify.py --project . --output qa-results
       - run: python tests/qt_smoke.py
@@ -45,6 +46,8 @@ jobs:
   preview-patches:
     if: github.event_name == 'push' && github.ref == 'refs/heads/studio/phase-1'
     needs: test
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -59,3 +62,18 @@ jobs:
           name: ToneRelay-cumulative-preview
           path: dist/
           if-no-files-found: error
+      - name: Stage the cumulative previews as a private draft release
+        if: github.repository == 'BC8051/ToneRelay-Studio'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$(python -c 'from tone_relay import __build__; print(__build__)')"
+          tag="studio-preview-build-$build"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" \
+              --title "ToneRelay Studio Build $build cumulative preview" \
+              --notes "GitHub-hosted regression matrix passed. Native installer launches and physical GPU validation remain open." \
+              dist/*.zip dist/SHA256-MANIFEST.json
+          fi
