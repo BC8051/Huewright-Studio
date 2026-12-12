@@ -1,4 +1,4 @@
-"""Export sizing and watermark controls shared by the single and batch dialogs."""
+"""Shared output finishing controls for single-photo and batch exports."""
 from io import BytesIO
 from math import ceil
 from pathlib import Path
@@ -7,12 +7,12 @@ import numpy as np
 from PIL import Image, ImageCms, ImageOps
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath
-from PySide6.QtWidgets import (QColorDialog, QComboBox, QFileDialog, QFontComboBox, QFormLayout,
+from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QFontComboBox, QFormLayout,
                                QGroupBox, QHBoxLayout, QLineEdit, QPushButton, QSpinBox, QVBoxLayout,
                                QWidget)
 
 from .i18n import set_text, tr
-from .output_finish import ANCHORS, Watermark, apply_watermark, resize_output
+from .output_finish import ANCHORS, EncodingOptions, Sharpening, Watermark, finish_output, resize_output
 from .widgets import label, photo_pixmap
 
 _ANCHOR_LABELS = ('左上', '上方', '右上', '左方', '中央', '右方', '左下', '下方', '右下')
@@ -82,8 +82,30 @@ class OutputFinishControls(QWidget):
         self.edge.setValue(settings.value('export_long_edge', 0, type=int))
         size = QFormLayout()
         size.addRow(label('輸出長邊上限'), self.edge)
+        self.sharp_medium = self._choice(size, '輸出銳化', 'export_sharpen_medium',
+                                         [('關閉', 'none'), ('螢幕', 'screen'),
+                                          ('霧面相紙', 'matte'), ('亮面相紙', 'glossy')])
+        self.sharp_strength = self._spin(size, '銳化強度', 'export_sharpen_strength', 0, 100, 60, '%')
         box.addLayout(size)
-        box.addWidget(label('尺寸與浮水印適用 JPEG、PNG、TIFF、WebP 與 PSD。', 'Muted', True))
+        box.addWidget(label('尺寸、銳化與浮水印適用 JPEG、PNG、TIFF、WebP 與 PSD。', 'Muted', True))
+
+        encoder = QGroupBox('輸出編碼')
+        encoding = QFormLayout(encoder)
+        self.jpeg_quality = self._spin(encoding, 'JPEG 品質', 'export_jpeg_quality', 1, 100, 96)
+        self.jpeg_sampling = self._choice(encoding, 'JPEG 色度取樣', 'export_jpeg_subsampling',
+                                         [('4:4:4', 0), ('4:2:2', 1), ('4:2:0', 2)])
+        self.webp_mode = self._choice(encoding, 'WebP 壓縮', 'export_webp_lossless',
+                                      [('無損', True), ('有損', False)])
+        self.webp_quality = self._spin(encoding, 'WebP 品質', 'export_webp_quality', 0, 100, 80)
+        self.webp_mode.currentIndexChanged.connect(self._sync_webp)
+        self._sync_webp()
+        self.tiff_mode = self._choice(encoding, 'TIFF 壓縮', 'export_tiff_compression',
+                                      [('Deflate · 無損', 'deflate'), ('不壓縮', 'none')])
+        self.png_compression = self._spin(encoding, 'PNG 壓縮等級', 'export_png_compression', 0, 9, 4)
+        self.capture_metadata = QCheckBox('保留拍攝與著作資料')
+        self.capture_metadata.setChecked(settings.value('export_preserve_metadata', False, type=bool))
+        encoding.addRow(self.capture_metadata)
+        box.addWidget(encoder)
 
         self.mark = QGroupBox('匯出浮水印')
         self.mark.setCheckable(True)
@@ -133,9 +155,9 @@ class OutputFinishControls(QWidget):
         self.inset = self._percent(rows, '邊距（短邊比例）', 'inset', 0, 20, 3)
         self.preview = label()
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        group.addWidget(self.preview)
+        box.addWidget(self.preview)
         self.note = label('', 'Meta', True)
-        group.addWidget(self.note)
+        box.addWidget(self.note)
         self.preview_timer = QTimer(self)
         self.preview_timer.setSingleShot(True)
         self.preview_timer.timeout.connect(self._preview)
@@ -145,17 +167,43 @@ class OutputFinishControls(QWidget):
         self.font.currentFontChanged.connect(self._queue_preview)
         self.graphic.textChanged.connect(self._queue_preview)
         self.anchor.currentIndexChanged.connect(self._queue_preview)
-        for control in (self.width, self.opacity, self.inset):
+        self.sharp_medium.currentIndexChanged.connect(self._queue_preview)
+        for control in (self.width, self.opacity, self.inset, self.edge, self.sharp_strength):
             control.valueChanged.connect(self._queue_preview)
         self._queue_preview()
 
-    def _percent(self, rows, title, key, minimum, maximum, default):
+    def _choice(self, rows, title, key, choices):
+        control = QComboBox()
+        for text, value in choices:
+            control.addItem(text, value)
+        default = choices[0][1]
+        selection = self.settings.value(key, default, type=type(default))
+        control.setCurrentIndex(max(0, control.findData(selection)))
+        rows.addRow(label(title), control)
+        return control
+
+    def _spin(self, rows, title, key, minimum, maximum, default, suffix=''):
         knob = QSpinBox()
         knob.setRange(minimum, maximum)
-        knob.setSuffix('%')
-        knob.setValue(self.settings.value('watermark_' + key, default, type=int))
+        knob.setSuffix(suffix)
+        knob.setValue(self.settings.value(key, default, type=int))
         rows.addRow(label(title), knob)
         return knob
+
+    def _percent(self, rows, title, key, minimum, maximum, default):
+        return self._spin(rows, title, 'watermark_' + key, minimum, maximum, default, '%')
+
+    def _sync_webp(self):
+        self.webp_quality.setEnabled(not self.webp_mode.currentData())
+
+    def sharpening(self):
+        return Sharpening(self.sharp_medium.currentData(), self.sharp_strength.value() / 100.)
+
+    def encoding(self):
+        return EncodingOptions(jpeg_quality=self.jpeg_quality.value(), jpeg_subsampling=self.jpeg_sampling.currentData(),
+                               webp_lossless=self.webp_mode.currentData(), webp_quality=self.webp_quality.value(),
+                               tiff_compression=self.tiff_mode.currentData(), png_compression=self.png_compression.value(),
+                               preserve_metadata=self.capture_metadata.isChecked())
 
     def _pick_color(self):
         chosen = QColorDialog.getColor(self.ink, self, tr('文字顏色'))
@@ -171,12 +219,16 @@ class OutputFinishControls(QWidget):
 
     def _queue_preview(self, *_):
         enabled = self.mark.isChecked()
+        self.sharp_strength.setEnabled(self.sharp_medium.currentData() != 'none')
         self.text_fields.setVisible(enabled and self.mode.currentData() == 'text')
         self.image_fields.setVisible(enabled and self.mode.currentData() == 'image')
-        self.preview.setVisible(enabled and self.sample is not None)
-        self.note.setVisible(enabled)
-        if enabled:
+        preview = self.sample is not None and (enabled or self.sharpening().active)
+        self.preview.setVisible(preview)
+        self.note.setVisible(enabled or preview)
+        if enabled or preview:
             self.preview_timer.start(45)
+        else:
+            self.preview_timer.stop()
 
     def watermark(self, *, preview=False):
         if not self.mark.isChecked():
@@ -208,13 +260,12 @@ class OutputFinishControls(QWidget):
                          self.inset.value()/100, self.anchor.currentData())
 
     def _preview(self):
-        if not self.mark.isChecked():
-            return
         try:
             mark = self.watermark(preview=True)
             if self.sample is not None:
-                self.preview.setPixmap(photo_pixmap(apply_watermark(self.sample, mark), 370))
-            set_text(self.note, '浮水印位置預覽')
+                pixels = finish_output(self.sample, self.edge.value(), mark, sharpening=self.sharpening())
+                self.preview.setPixmap(photo_pixmap(pixels, 370))
+            set_text(self.note, '輸出效果縮圖預覽')
         except (OSError, ValueError, ImageCms.PyCMSError) as error:
             self.preview.clear()
             set_text(self.note, str(error))
@@ -225,6 +276,15 @@ class OutputFinishControls(QWidget):
                   'watermark_font': self.font.currentFont().family(), 'watermark_color': self.ink.name(),
                   'watermark_logo': self.graphic.text(), 'watermark_anchor': self.anchor.currentData(),
                   'watermark_width': self.width.value(), 'watermark_opacity': self.opacity.value(),
-                  'watermark_inset': self.inset.value()}
+                  'watermark_inset': self.inset.value(),
+                  'export_sharpen_medium': self.sharp_medium.currentData(),
+                  'export_sharpen_strength': self.sharp_strength.value(),
+                  'export_jpeg_quality': self.jpeg_quality.value(),
+                  'export_jpeg_subsampling': self.jpeg_sampling.currentData(),
+                  'export_webp_lossless': self.webp_mode.currentData(),
+                  'export_webp_quality': self.webp_quality.value(),
+                  'export_tiff_compression': self.tiff_mode.currentData(),
+                  'export_png_compression': self.png_compression.value(),
+                  'export_preserve_metadata': self.capture_metadata.isChecked()}
         for key, value in values.items():
             self.settings.setValue(key, value)

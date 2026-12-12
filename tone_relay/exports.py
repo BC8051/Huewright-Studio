@@ -21,10 +21,11 @@ from .color import as_float, srgb_to_linear, to_u16
 from .color_gpu import accelerator
 from .depth import depth_map
 from .edit_state import EditSettings
+from .export_metadata import embed_export_metadata, read_metadata
 from .raw_engine import LEGACY
 from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo
 from .lr_profile import creative_profile, make_look, photo_xmp
-from .output_finish import Watermark, finish_output
+from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
 from .retouch import Retouch, render_retouch
 
 ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
@@ -46,6 +47,8 @@ class Formats:
     psd: bool = False
     long_edge: int = 0
     watermark: Watermark | None = None
+    sharpening: Sharpening = Sharpening()
+    encoding: EncodingOptions = EncodingOptions()
 
     @property
     def flattened(self):
@@ -218,17 +221,20 @@ def write_cube(path, cube):
         file.write(f'TITLE "ToneRelay"\nLUT_3D_SIZE {len(cube)}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n')
         np.savetxt(file, values, fmt='%.8f')
 
-def write_rendered_tiff(path, image, packet=None):
+def write_rendered_tiff(path, image, packet=None, *, compression='deflate', capture_tags=()):
     tags = () if packet is None else ((700, 'B', len(packet), packet, True),)
-    tifffile.imwrite(path, image, photometric='rgb', metadata=None, compression='deflate', predictor=2,
+    compressed = compression != 'none'
+    tifffile.imwrite(path, image, photometric='rgb', metadata=None,
+                     compression=compression if compressed else None, predictor=2 if compressed else None,
                      iccprofile=SRGB_PROFILE.tobytes(), software='ToneRelay',
-                     rowsperstrip=64, extratags=tags)
+                     rowsperstrip=64, extratags=tags + capture_tags)
 
 def _png_chunk(kind, payload):
     return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind + payload))
 
-def write_png16(path, image, packet):
-    ok, encoded = cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_PNG_COMPRESSION, 4])
+def write_png16(path, image, packet, *, compression=4, exif=None):
+    ok, encoded = cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR),
+                               [cv2.IMWRITE_PNG_COMPRESSION, compression])
     if not ok:
         raise ValueError('無法編碼 16-bit PNG。')
     block = memoryview(encoded).cast('B')
@@ -237,6 +243,8 @@ def write_png16(path, image, packet):
         file.write(block[:33])
         file.write(_png_chunk(b'iCCP', b'sRGB ICC\0\0' + zlib.compress(SRGB_PROFILE.tobytes())))
         file.write(_png_chunk(b'iTXt', b'XML:com.adobe.xmp\0\0\0\0\0' + packet))
+        if exif is not None:
+            file.write(_png_chunk(b'eXIf', exif[6:]))
         file.write(block[33:])
 
 def _resource_block(number, payload):
@@ -326,6 +334,14 @@ def safe_stem(stem):
         stem = '_' + stem
     return stem
 
+
+def _encoder_rgb8(image):
+    output = np.empty(image.shape, dtype=np.uint8)
+    for start in range(0, len(image), 128):
+        stripe = image[start:start + 128].astype(np.uint32)
+        output[start:start + 128] = (stripe + 128) // 257
+    return Image.fromarray(output)
+
 def export_photo(source, destination, stem, formats, cube, optics=Optics(), retouch=Retouch(),
                  strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
                  state=None, render_workers=1):
@@ -392,18 +408,26 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 write_linear_dng(dng, image, rendered_packet(state))
                 raw_page(dng)
                 outputs.append(dng)
-            if formats.flattened and (formats.long_edge or formats.watermark is not None):
-                progress('正在調整輸出尺寸與浮水印…')
-                image = finish_output(image, formats.long_edge, formats.watermark)
+            if formats.flattened and (formats.long_edge or formats.watermark is not None or formats.sharpening.active):
+                progress('正在處理輸出尺寸、銳化與浮水印…')
+                image = finish_output(image, formats.long_edge, formats.watermark, sharpening=formats.sharpening)
+            exif, capture_tags = None, ()
+            encoding = formats.encoding
+            if formats.flattened and encoding.preserve_metadata:
+                metadata = read_metadata(source)
+                packet, exif, capture_tags = embed_export_metadata(packet, metadata, image.shape)
+                if not any(metadata):
+                    progress('來源沒有可匯出的拍攝和著作資料。')
             if formats.tiff:
                 progress('正在寫入 16-bit TIFF…')
                 tif = stage / (stem + '_Rendered.tif')
-                write_rendered_tiff(tif, image, packet)
+                write_rendered_tiff(tif, image, packet, compression=encoding.tiff_compression,
+                                    capture_tags=capture_tags)
                 outputs.append(tif)
             if formats.png:
                 progress('正在寫入 16-bit PNG…')
                 target = stage / (stem + '_Rendered.png')
-                write_png16(target, image, packet)
+                write_png16(target, image, packet, compression=encoding.png_compression, exif=exif)
                 outputs.append(target)
             if formats.psd:
                 progress('正在寫入 16-bit 平面 PSD…')
@@ -411,17 +435,21 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 write_psd16(target, image, packet)
                 outputs.append(target)
             if formats.jpeg or formats.webp:
-                rgb = Image.fromarray(((image.astype(np.uint32) + 128) // 257).astype(np.uint8))
+                rgb = _encoder_rgb8(image)
                 metadata = {'icc_profile': SRGB_PROFILE.tobytes(), 'xmp': packet}
+                if exif is not None:
+                    metadata['exif'] = exif
                 if formats.jpeg:
                     progress('正在寫入 JPEG…')
                     target = stage / (stem + '_Rendered.jpg')
-                    rgb.save(target, quality=96, subsampling=0, **metadata)
+                    rgb.save(target, quality=encoding.jpeg_quality, subsampling=encoding.jpeg_subsampling,
+                             **metadata)
                     outputs.append(target)
                 if formats.webp:
                     progress('正在寫入 WebP…')
                     target = stage / (stem + '_Rendered.webp')
-                    rgb.save(target, lossless=True, method=4, **metadata)
+                    rgb.save(target, lossless=encoding.webp_lossless, quality=encoding.webp_quality,
+                             method=4, **metadata)
                     outputs.append(target)
         if formats.cube:
             target = stage / (stem + '.cube')
