@@ -1,5 +1,12 @@
 ## Build 20009 — Native preview stability
 
+## 2.1.0 · Build 20100
+
+- Added an in-app Model Library with embedded and installed models, version switching, verified install, and rollback.
+- Added Depth Anything V2–based point lighting to Light Studio. The edit can be saved and reversed, and is applied to previews and rendered exports.
+- Added full offline release packaging for Apple Silicon, Intel Mac, and Windows x64. The full package selects Depth Anything V2 Small FP32 and LaMa FP32. Compact alternatives are included.
+
+
 - 防護 RAW/HIF 解碼與全尺寸預覽的緩衝區生命週期，跨解碼器與 GUI 之前取得 NumPy 所有的連續 RGB16。
 - 100% 比較預覽的可視裁切改於 Qt 下一輪事件準備；paintEvent 只繪製已分離的 QImage，暫未準備時沿用一般預覽。
 - 波形、RGB Parade、向量示波器改預先產生獨立 Qt 影像，不在視窗重繪時反覆建立 NumPy RGBA 圖。

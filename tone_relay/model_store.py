@@ -1,4 +1,4 @@
-"""Versioned, explicitly downloaded local inference assets."""
+"""Versioned local inference assets and read-only packaged model weights."""
 from contextlib import contextmanager
 from dataclasses import dataclass
 from hashlib import file_digest
@@ -72,7 +72,13 @@ LAMA_FP32 = ModelVersion(
                   f'{_LAMA}/resolve/{_LAMA_REV}/lama_fp32.onnx'),
     ), 'Apache-2.0', _LAMA, 3072,
 )
-REGISTRY = (DEPTH_FP32, DEPTH_Q4, SUBJECT, LAMA_FP32)
+LAMA_COMPACT = ModelVersion(
+    'inpaint', 'lama-compact-96846d47', 'LaMa · 輕量權重', (
+        ModelFile('lama.onnx', 106284165, '96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607', ''),
+    ), 'Apache-2.0', _LAMA, 3072, 'lama.onnx',
+)
+REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT)
+FULL_PACKAGE_MODELS = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32)
 _REGISTRY = {(item.family, item.version): item for item in REGISTRY}
 _ASSETS = Path(__file__).with_name('assets')
 _LOCK = RLock()
@@ -101,7 +107,7 @@ def _verify(path, part):
         stamp = path.stat()
         return stamp.st_size == part.size and _digest(path, stamp.st_size, stamp.st_mtime_ns,
                                                      stamp.st_ctime_ns) == part.sha256
-    except (FileNotFoundError, IsADirectoryError):
+    except OSError:
         return False
 
 
@@ -116,8 +122,9 @@ def store():
 
 
 class ModelStore:
-    def __init__(self, root):
+    def __init__(self, root, *, assets=_ASSETS):
         self.root = Path(root)
+        self.assets = Path(assets)
 
     @contextmanager
     def _mutation(self):
@@ -160,17 +167,27 @@ class ModelStore:
         except (FileNotFoundError, ValueError):
             return {}
 
+    def bundled_directory(self, model):
+        folder = self.assets if model.bundled else self.assets / 'models' / model.family / model.version
+        return folder if all(_verify(folder / file.name, file) for file in model.files) else None
+
+    def location(self, model):
+        return self.directory(model) if self.installed(model) else self.bundled_directory(model)
+
+    def default(self, family):
+        return next((item for item in REGISTRY
+                     if item.family == family and self.bundled_directory(item) is not None), None)
+
     def active(self, family):
         model = _REGISTRY.get((family, self._read_state(family).get('current')))
-        return model if model is not None and self.installed(model) else None
+        return model if model is not None and self.location(model) is not None else self.default(family)
 
     def model_path(self, family):
         model = self.active(family)
         if model is not None:
-            return self.directory(model) / model.files[0].name
-        bundled = next((item for item in REGISTRY if item.family == family and item.bundled), None)
-        if bundled is not None and _verify(_ASSETS / bundled.bundled, bundled.files[0]):
-            return _ASSETS / bundled.bundled
+            folder = self.location(model)
+            if folder is not None:
+                return folder / model.files[0].name
         return None
 
     def _write_state(self, family, current, previous):
@@ -188,22 +205,26 @@ class ModelStore:
 
     def can_rollback(self, family):
         model = _REGISTRY.get((family, self._read_state(family).get('previous')))
-        return model is not None and self.installed(model)
+        return model is not None and self.location(model) is not None
 
     def rollback(self, family):
         with self._mutation():
             old = self._read_state(family)
             model = _REGISTRY.get((family, old.get('previous')))
-            if model is None or not self.installed(model):
+            if model is None or self.location(model) is None:
                 raise ValueError('上一個模型版本尚未安裝')
             self._write_state(family, model.version, old.get('current'))
 
     def _activate(self, model):
-        if not self.installed(model):
+        if self.location(model) is None:
             raise ValueError('模型未安裝或完整性校驗失敗')
         old = self._read_state(model.family)
         if old.get('current') != model.version:
-            self._write_state(model.family, model.version, old.get('current'))
+            previous = old.get('current')
+            if previous is None:
+                default = self.default(model.family)
+                previous = default.version if default is not None and default is not model else None
+            self._write_state(model.family, model.version, previous)
 
     def activate(self, model):
         with self._mutation():
@@ -221,7 +242,7 @@ class ModelStore:
             current = self._read_state(model.family)
             if current.get('current') == model.version:
                 previous = _REGISTRY.get((model.family, current.get('previous')))
-                restore = previous.version if previous is not None and self.installed(previous) else None
+                restore = previous.version if previous is not None and self.location(previous) is not None else None
                 self._write_state(model.family, restore, None)
             folder = self.directory(model)
             for part in model.files:

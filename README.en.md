@@ -2,6 +2,10 @@
 
 [繁體中文](README.md) · [简体中文](README.zh-CN.md) · **English**
 
+## ToneRelay 2.1
+
+[Full desktop packages and Model Library guide](docs/studio/MODELS.en.md) · [GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.1)
+
 ToneRelay Studio is a native offline RAW photo editor for macOS and Windows. It supports nondestructive editing, reference color matching, portrait retouching, film looks, and batch export.
 
 - `main` contains the verified Build 20009 source. [BASELINE.json](BASELINE.json) records the source and both cumulative patch checksums.

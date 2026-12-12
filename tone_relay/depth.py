@@ -30,11 +30,14 @@ def clear_sessions():
         _FAILED.clear()
 
 
-def depth_map(image, *, gpu=True):
+def depth_map(image, *, gpu=True, cache=None):
     manager = store()
     path = manager.model_path('depth') if manager is not None else None
     if path is None:
-        raise ValueError('請先在本機 AI 模型中心下載 Depth Anything V2 Small')
+        raise ValueError('請先在模型庫安裝 Depth Anything V2 Small')
+    key = path, gpu
+    if cache is not None and cache.get('_depth_key') == key:
+        return cache['_depth_result']
     import onnxruntime as ort
 
     h, w = image.shape[:2]
@@ -45,13 +48,13 @@ def depth_map(image, *, gpu=True):
     choices = inference_providers(ort, gpu)
     with _LOCK:
         for provider in choices:
-            key = path, provider
-            if key in _FAILED:
+            session_key = path, provider
+            if session_key in _FAILED:
                 continue
             try:
-                if key not in _SESSIONS:
-                    _SESSIONS[key] = inference_session(ort, path, provider)
-                relative = _SESSIONS[key].run(['predicted_depth'], {'pixel_values': rgb})[0][0]
+                if session_key not in _SESSIONS:
+                    _SESSIONS[session_key] = inference_session(ort, path, provider)
+                relative = _SESSIONS[session_key].run(['predicted_depth'], {'pixel_values': rgb})[0][0]
                 if relative.shape != (height, width) or not np.isfinite(relative).all():
                     raise ValueError('深度模型回傳格式無效')
                 break
@@ -59,12 +62,17 @@ def depth_map(image, *, gpu=True):
                 if provider == CPU:
                     raise RuntimeError(f'Depth Anything V2 Small 無法推論 · {error}') from error
                 _LOG.warning('Depth Anything V2 %s unavailable: %s', provider, error)
-                _SESSIONS.pop(key, None)
-                _FAILED.add(key)
+                _SESSIONS.pop(session_key, None)
+                _FAILED.add(session_key)
     near, far = np.percentile(relative, [96, 4])
-    return np.clip((relative - far) / max(float(near - far), 1.e-5), 0, 1), LABELS[provider]
+    depth = np.clip((relative - far) / max(float(near - far), 1.e-5), 0, 1).astype(np.float32, copy=False)
+    depth.setflags(write=False)
+    result = depth, LABELS[provider]
+    if cache is not None:
+        cache.update(_depth_key=key, _depth_result=result)
+    return result
 
 
-def near_matte(image, gpu):
-    depth, _ = depth_map(image, gpu=gpu)
+def near_matte(image, gpu, cache=None):
+    depth, _ = depth_map(image, gpu=gpu, cache=cache)
     return smoothstep(.32, .72, depth).astype(np.float32)

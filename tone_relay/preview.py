@@ -6,6 +6,7 @@ from .buffers import owned_rgb16
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_rgb
+from .depth import depth_map
 from .grade_widgets import ScopeData
 from .imaging import render_color, resize_photo
 from .retouch import has_retouch, plan_hair, render_retouch, retouch_warp
@@ -91,11 +92,25 @@ class PreviewRenderer:
             self.denoise_settings = None
             self.denoised = None
         effective = replace(effective, denoise=0.) if effective.denoise else effective
-        report('渲染照片…')
-        mattes = ((cached_ai or {}) if self.live else
+        mattes = (dict(cached_ai or {}) if self.live else
                   resolve_ai_mattes(self.adjusted, effective.masks, self.ai_cache,
                                     progress=report, gpu=accelerator.enabled))
+        depth = None
+        if effective.relight:
+            if self.live:
+                depth = mattes.get('_relight_depth')
+                if depth is None:
+                    # The first drag has no depth yet. Start inference when the edit settles.
+                    effective = replace(effective, relight=0.)
+            else:
+                if '_depth_result' not in self.ai_cache:
+                    report('估計場景深度 · Depth Anything V2 Small')
+                depth, provider = depth_map(self.adjusted, gpu=accelerator.enabled, cache=self.ai_cache)
+                mattes['_relight_depth'] = depth
+                report(f'AI 打光 · {provider}')
+        report('渲染照片…')
         pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes,
+                              depth=depth,
                               progress=(lambda done, total: report('色彩渲染區塊', done, total)) if progress else None)
         pixels = owned_rgb16(pixels)
         return pixels, self.warp, ScopeData.sample(pixels) if self.scopes else None, self.hair_plan, mattes

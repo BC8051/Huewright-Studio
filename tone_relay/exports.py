@@ -18,6 +18,8 @@ import tifffile
 
 from .adobe import adobe_look, editable_packet, rendered_packet
 from .color import as_float, srgb_to_linear, to_u16
+from .color_gpu import accelerator
+from .depth import depth_map
 from .edit_state import EditSettings
 from .raw_engine import LEGACY
 from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo
@@ -377,7 +379,12 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             progress('正在套用局部修飾和顏色…')
             image = render_retouch(image, retouch, strokes, analysis)
             effective = state.film.apply_optics(optics) if state is not None else optics
-            image = render_color(image, cube, effective, workers=render_workers)
+            depth = None
+            if effective.relight:
+                progress('估計場景深度 · Depth Anything V2 Small')
+                depth, provider = depth_map(image, gpu=accelerator.enabled)
+                progress(f'AI 打光 · {provider}')
+            image = render_color(image, cube, effective, workers=render_workers, depth=depth)
             packet = rendered_packet()
             if formats.linear_dng:
                 progress('正在寫入 16-bit 線性 DNG…')

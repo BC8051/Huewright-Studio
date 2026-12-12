@@ -1,4 +1,5 @@
 """Local model download, integrity, version switching and benchmark UI."""
+from dataclasses import dataclass
 from threading import Event
 from time import perf_counter
 import os
@@ -7,8 +8,8 @@ import cv2
 import numpy as np
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QProgressBar,
-                               QPushButton, QVBoxLayout)
+from PySide6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QHeaderView, QProgressBar,
+                               QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from .i18n import set_text, tr
 from .ai_masks import clear_model_sessions
@@ -16,8 +17,36 @@ from .color_gpu import accelerator
 from .compute import LABELS
 from .depth import clear_sessions, depth_map
 from .lama import SIDE, clear_session as clear_inpaint_session, inpaint_patch
-from .model_store import DownloadPaused, REGISTRY
+from .model_store import DownloadPaused, ModelVersion, REGISTRY
 from .widgets import label
+
+
+@dataclass(frozen=True)
+class BuiltinModel:
+    label: str
+    purpose: str
+    filename: str
+    license: str
+    source: str
+
+
+_BUILTINS = (
+    BuiltinModel('PPHumanSeg', '人物遮罩', 'person.onnx', 'Apache-2.0',
+                 'https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg'),
+    BuiltinModel('SkySeg', '天空遮罩', 'skyseg.onnx', 'MIT', 'https://huggingface.co/JianyuanWang/skyseg'),
+    BuiltinModel('MediaPipe Selfie', '皮膚、頭髮及衣物遮罩', 'portrait.onnx', 'Apache-2.0',
+                 'https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX'),
+    BuiltinModel('MediaPipe Person Detection', '主要人物定位', 'person_detection_mediapipe_2023mar.onnx',
+                 'Apache-2.0', 'https://github.com/opencv/opencv_zoo/tree/main/models/person_detection_mediapipe'),
+    BuiltinModel('MediaPipe Pose', '人體骨架', 'pose_estimation_mediapipe_2023mar.onnx', 'Apache-2.0',
+                 'https://github.com/opencv/opencv_zoo/tree/main/models/pose_estimation_mediapipe'),
+    BuiltinModel('MediaPipe Face Mesh V2', '眼睛與唇部輪廓', 'face_mesh_v2.onnx', 'Apache-2.0',
+                 'https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker'),
+    BuiltinModel('YuNet', '人臉偵測', 'face.onnx', 'MIT',
+                 'https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet'),
+    BuiltinModel('FFDNet', '色彩與亮度降噪', 'ffdnet_color.onnx', 'MIT', 'https://huggingface.co/deepinv/FFDNet'),
+)
+_PURPOSE = {'depth': 'AI 打光、深度遮罩', 'subject': '主體與背景遮罩', 'inpaint': '背景修復、去雜毛'}
 
 
 class ModelDialog(QDialog):
@@ -27,13 +56,26 @@ class ModelDialog(QDialog):
         self.image = image
         self.cancel = Event()
         self.operation = False
-        self.setWindowTitle('本機 AI 模型中心')
-        self.resize(670, 380)
+        self.setWindowTitle('模型庫')
+        self.resize(790, 625)
         box = QVBoxLayout(self)
-        self.choice = QComboBox()
-        for model in REGISTRY:
-            self.choice.addItem(model.label, model)
-        box.addWidget(self.choice)
+        self.choice = QTreeWidget()
+        self.choice.setObjectName('ModelLibraryList')
+        self.choice.setRootIsDecorated(False)
+        self.choice.setUniformRowHeights(True)
+        self.choice.setHeaderLabels([tr(header) for header in ('模型', '用途', '狀態')])
+        self.choice.header().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        self.choice.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.choice.header().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self.items = {}
+        for model in (*REGISTRY, *_BUILTINS):
+            purpose = _PURPOSE[model.family] if isinstance(model, ModelVersion) else model.purpose
+            row = QTreeWidgetItem((tr(model.label), tr(purpose), ''))
+            row.setData(0, Qt.ItemDataRole.UserRole, model)
+            self.choice.addTopLevelItem(row)
+            self.items[model] = row
+        self.choice.setCurrentItem(self.choice.topLevelItem(0))
+        box.addWidget(self.choice, 1)
         self.info = label('', 'Meta', True)
         self.info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         box.addWidget(self.info)
@@ -43,15 +85,15 @@ class ModelDialog(QDialog):
         except ImportError:
             providers = 'ONNX Runtime 未安裝'
         box.addWidget(label(f'CPU 邏輯核心 {os.cpu_count() or "未知"} · 可嘗試的推論後端 {providers}', 'Meta', True))
-        box.addWidget(label('下載完成後可離線使用。', 'Meta'))
+        box.addWidget(label('內附與已安裝的模型可離線使用。', 'Meta'))
         first, second = QHBoxLayout(), QHBoxLayout()
         self.download = self._button(first, '下載／續傳', lambda: self._install())
         self.import_model = self._button(first, '從資料夾匯入…', self._import)
         self.activate = self._button(first, '啟用此版', lambda: self._mutate('已啟用', self.store.activate))
         self.rollback = self._button(second, '回滾', self._rollback)
         self.remove_model = self._button(second, '移除本機版', lambda: self._mutate('已移除', self.store.remove))
-        self.bundled = self._button(second, '改用內附 LaMa',
-                                    lambda: self._mutate('已改用內附 LaMa', lambda _: self.store.deactivate('inpaint')))
+        self.bundled = self._button(second, '回復預設模型',
+                                    lambda: self._mutate('已回復預設模型', lambda model: self.store.deactivate(model.family)))
         self.bench = self._button(second, '測試目前照片', self._bench)
         box.addLayout(first)
         box.addLayout(second)
@@ -60,14 +102,13 @@ class ModelDialog(QDialog):
         box.addWidget(self.bar)
         self.status = label('', 'Meta', True)
         box.addWidget(self.status)
-        box.addStretch()
         bottom = QHBoxLayout()
         self.pause = self._button(bottom, '暫停下載', self.cancel.set)
         self.pause.setEnabled(False)
         bottom.addStretch()
         self._button(bottom, '關閉', self.reject)
         box.addLayout(bottom)
-        self.choice.currentIndexChanged.connect(self._sync)
+        self.choice.currentItemChanged.connect(self._sync)
         self._sync()
 
     @staticmethod
@@ -84,23 +125,47 @@ class ModelDialog(QDialog):
         else:
             super().reject()
 
-    def _sync(self):
-        item = self.choice.currentData()
-        active = self.store.active(item.family)
-        installed = self.store.installed(item)
-        state = '運作中' if active is item else '已安裝' if installed else '內附版' if item.bundled else '未下載'
-        set_text(self.info, f'{item.version} · {state} · {item.size / 2**20:.1f} MiB\n'
-                          f'{item.license} · RAM 預算約 {item.memory_mib} MiB\n{item.source}')
-        self.choice.setEnabled(not self.operation)
-        self.download.setEnabled(not self.operation and not installed)
-        self.import_model.setEnabled(not self.operation and not installed)
-        self.activate.setEnabled(not self.operation and installed and active is not item)
-        self.remove_model.setEnabled(not self.operation and installed)
-        self.rollback.setEnabled(not self.operation and self.store.can_rollback(item.family))
-        self.bundled.setVisible(item.family == 'inpaint')
-        self.bundled.setEnabled(not self.operation and active is not None)
-        self.bench.setEnabled(not self.operation and item.family in {'depth', 'inpaint'}
-                              and active is item and self.image is not None)
+    def _selected(self):
+        return self.choice.currentItem().data(0, Qt.ItemDataRole.UserRole)
+
+    def _sync(self, *_):
+        active = {family: self.store.active(family) for family in _PURPOSE}
+        present = {}
+        for item, row in self.items.items():
+            if isinstance(item, ModelVersion):
+                local = self.store.installed(item)
+                bundled = self.store.bundled_directory(item) is not None
+                present[item] = local, bundled
+                origin = '已安裝' if local else '內附版' if bundled else '未安裝'
+                state = tr(origin)
+                if active[item.family] is item:
+                    state += ' · ' + tr('使用中')
+            else:
+                path = self.store.assets / item.filename
+                state = tr('內附版' if path.is_file() else '缺少檔案')
+            row.setText(2, state)
+
+        item = self._selected()
+        managed = isinstance(item, ModelVersion)
+        local, bundled = present.get(item, (False, False))
+        if managed:
+            set_text(self.info, f'{item.version} · {item.size / 2**20:.1f} MiB · {item.license}\n'
+                                f'記憶體預算約 {item.memory_mib} MiB\n{item.source}')
+        else:
+            path = self.store.assets / item.filename
+            size = f'{path.stat().st_size / 2**20:.1f} MiB · ' if path.is_file() else ''
+            set_text(self.info, f'{item.filename} · {size}{item.license}\n{item.source}')
+
+        idle = not self.operation
+        self.choice.setEnabled(idle)
+        self.download.setEnabled(idle and managed and not (bundled or local) and all(f.url for f in item.files))
+        self.import_model.setEnabled(idle and managed)
+        self.activate.setEnabled(idle and managed and (local or bundled) and active[item.family] is not item)
+        self.remove_model.setEnabled(idle and local)
+        self.rollback.setEnabled(idle and managed and self.store.can_rollback(item.family))
+        self.bundled.setEnabled(idle and managed and active[item.family] is not self.store.default(item.family))
+        self.bench.setEnabled(idle and managed and item.family in {'depth', 'inpaint'}
+                              and active[item.family] is item and self.image is not None)
 
     @staticmethod
     def _release_cache():
@@ -133,7 +198,7 @@ class ModelDialog(QDialog):
         self.parent()._job(work, completed, busy=False, progress=update)
 
     def _install(self, folder=None):
-        model = self.choice.currentData()
+        model = self._selected()
 
         def work(report):
             try:
@@ -152,7 +217,7 @@ class ModelDialog(QDialog):
             self._install(folder)
 
     def _mutate(self, title, action):
-        model = self.choice.currentData()
+        model = self._selected()
 
         def work(_):
             self._release_cache()
@@ -165,9 +230,9 @@ class ModelDialog(QDialog):
         self._mutate('已回滾', lambda model: self.store.rollback(model.family))
 
     def _bench(self):
-        model = self.choice.currentData()
+        model = self._selected()
         if model.family == 'inpaint':
-            path = self.store.directory(model) / model.files[0].name
+            path = self.store.location(model) / model.files[0].name
 
             def test_inpaint(_):
                 image = cv2.resize(self.image, (SIDE, SIDE), interpolation=cv2.INTER_AREA)
@@ -176,8 +241,8 @@ class ModelDialog(QDialog):
                 begin = perf_counter()
                 result = inpaint_patch(image, mask, required_model=path)
                 if result is None:
-                    raise RuntimeError('LaMa FP32 無法完成推論')
-                return f'LaMa FP32 · CPU · 512 × 512 · {perf_counter() - begin:.2f} 秒'
+                    raise RuntimeError('LaMa 無法完成推論')
+                return f'{tr(model.label)} · CPU · 512 × 512 · {perf_counter() - begin:.2f} 秒'
 
             self._run(test_inpaint)
             return

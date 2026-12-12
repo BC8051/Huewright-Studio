@@ -328,3 +328,6 @@ seeds/
 /tone_relay/assets/pose_estimation_mediapipe_2023mar.onnx
 /tone_relay/assets/skyseg.onnx
 /tone_relay/assets/u2netp.onnx
+
+# Pinned release weights are assembled outside the source tree.
+/tone_relay/assets/models/

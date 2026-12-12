@@ -97,9 +97,9 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
                     raise ValueError('匯出此深度遮罩需要先安裝 Depth Anything V2 Small')
                 continue
             base = 'depth_near'
-            if known.get('_depth_path') != path:
+            if known.get('_depth_matte_key') != (path, gpu):
                 known.pop(base, None)
-                known['_depth_path'] = path
+                known['_depth_matte_key'] = path, gpu
         else:
             base = 'subject' if kind == 'background' else kind
         if base not in known:
@@ -116,7 +116,7 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
                              'depth_near': 'Depth Anything V2 Small'}[base]
                     progress(f'建立遮罩 · {model}')
                 if base == 'depth_near':
-                    probability = near_matte(image, gpu)
+                    probability = near_matte(image, gpu, known)
                 else:
                     probability = person_probability(image) if base == 'person' else _u2net(image, base)
                 known[base] = _refine_edges(image, probability)

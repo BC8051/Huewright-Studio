@@ -21,6 +21,8 @@ from .buffers import owned_rgb16
 from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
+from .depth import depth_map
+from .relight import apply_light, light_field
 from .raw_develop import _embedded_preview, develop_camera_raw
 from .raw_engine import LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -395,11 +397,18 @@ class Optics:
     bloom_threshold: float = .42
     bloom_knee: float = .35
     bloom_radius: float = .45
+    relight: float = 0.
+    relight_x: float = .38
+    relight_y: float = .30
+    relight_radius: float = .55
+    relight_distance: float = .28
+    relight_warmth: float = 0.
+    relight_shadows: float = 0.
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
-                    or self.dehaze or self.grain or self.denoise or self.bloom
+                    or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
                     or any(mask.active for mask in self.masks))
 
 def _orientation(image, tag):
@@ -719,22 +728,28 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
 
-def _spatial_maps(image, cube, optics):
+def _spatial_maps(image, cube, optics, light):
     glow = halation = clarity = haze = grain = bloom = None
     if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom:
         small = resize_photo(image, 1100)
         rgb = apply_cube(small, cube)
         lightness = rgb @ LUMA
         side = max(small.shape[:2])
+        if optics.glow or optics.halation or optics.bloom:
+            linear = srgb_to_linear(rgb)
+            if light is not None:
+                h, w = lightness.shape
+                linear = apply_light(linear, scale_map(light, (h, w), 0, h), optics)
         if optics.glow or optics.halation:
-            presence = smoothstep(optics.threshold, min(1., optics.threshold + .21), lightness)
-            energy = (srgb_to_linear(rgb) @ LUMA) * presence
+            presence = smoothstep(optics.threshold, min(1., optics.threshold + .21),
+                                  linear_to_srgb(linear @ LUMA) if light is not None else lightness)
+            energy = (linear @ LUMA) * presence
             sigma = max(.65, side * (.0016 + .016 * optics.radius))
             glow = Image.fromarray(cv2.GaussianBlur(energy, (0, 0), sigma * 2.))
             halo = np.clip(cv2.GaussianBlur(energy, (0, 0), sigma) - energy * .58, 0, 1)
             halation = Image.fromarray(halo)
         if optics.bloom:
-            field = diffuse(srgb_to_linear(rgb), LUMA, optics.bloom_threshold,
+            field = diffuse(linear, LUMA, optics.bloom_threshold,
                             optics.bloom_knee, optics.bloom_radius)
             bloom = tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
         if optics.clarity:
@@ -788,7 +803,8 @@ def _local_grade(result, masks, shape, y, stop):
     return result
 
 
-def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None, progress=None):
+def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
+                 depth=None, progress=None):
     if optics.denoise:
         from .denoise import denoise_rgb
 
@@ -800,7 +816,12 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     if identity and not optics.active and image.dtype == np.uint16:
         return image
     mapper = accelerator.apply if use_gpu else apply_cube
-    glow, halo, clarity, haze, grain, bloom = _spatial_maps(image, cube, optics)
+    light = None
+    if optics.relight:
+        if depth is None:
+            depth, _ = depth_map(image, gpu=use_gpu and accelerator.enabled)
+        light = Image.fromarray(light_field(depth, optics))
+    glow, halo, clarity, haze, grain, bloom = _spatial_maps(image, cube, optics, light)
     texture_sigma = max(.60, max(h, w) * .00072)
     padding = int(np.ceil(texture_sigma * 4)) if optics.texture else 0
     enabled_masks = tuple(mask for mask in optics.masks if mask.active)
@@ -830,7 +851,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             base = scale_map(clarity, (h, w), y, stop)
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
-        if glow is not None or optics.vignette or masks or haze is not None or bloom is not None:
+        if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
+                or light is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop)
@@ -838,6 +860,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 result = np.maximum((result - alpha[..., None] * .74) / (1 - alpha[..., None]), 0.)
             if masks:
                 result = _local_grade(result, masks, (h, w), y, stop)
+            if light is not None:
+                result = apply_light(result, scale_map(light, (h, w), y, stop), optics)
             if glow is not None:
                 white = scale_map(glow, (h, w), y, stop)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop)[..., None] * optics.halation

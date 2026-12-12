@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 from materialize_assets import assert_assets
+from stage_models import embed
 from verify_macos import verify_app
 
 
@@ -94,7 +95,20 @@ def sign_mac(application, target, signer, identity, log):
                            stdout=stream, stderr=subprocess.STDOUT, check=True)
 
 
-def build(target, seeds, out, signer, identity):
+def smoke_test(platform, resources, is_mac):
+    python = (resources / 'runtime/python/bin/python3.12' if is_mac
+              else platform / 'runtime/python/python.exe')
+    environment = os.environ.copy()
+    for name in ('PYTHONHOME', 'PYTHONPATH', 'QT_PLUGIN_PATH'):
+        environment.pop(name, None)
+    environment.update(QT_QPA_PLATFORM='offscreen', OMP_NUM_THREADS='3', OPENBLAS_NUM_THREADS='2')
+    test = ROOT / 'tests/packaged_smoke.py'
+    command = [str(python), '-B', '-s', '-X', 'utf8', '-c',
+               'import runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")', str(test)]
+    subprocess.run(command, cwd=resources, env=environment, timeout=360, check=True)
+
+
+def build(target, seeds, out, signer, identity, models=None, verify_runtime=False):
     release = out / f'ToneRelay_{VERSION}_{target}.zip'
     is_mac = target.startswith('Mac')
     with TemporaryDirectory(prefix='tonerelay-build-', dir=out) as folder:
@@ -105,7 +119,10 @@ def build(target, seeds, out, signer, identity):
         platform = application / 'Contents' if is_mac else stage / 'ToneRelay'
         resources = platform / ('Resources' if is_mac else 'resources')
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe'))
+                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
+        assert_assets(resources)
+        if models is not None:
+            embed(models, resources / 'tone_relay/assets')
         for name in ('ToneRelay.py', 'requirements.txt'):
             shutil.copy2(ROOT / name, resources)
         docs = stage if is_mac else platform
@@ -113,6 +130,10 @@ def build(target, seeds, out, signer, identity):
             shutil.copy2(ROOT / name, docs)
         for name in ('INSTALL.md', 'THIRD_PARTY.md', 'KNOWN_ISSUES.md'):
             shutil.copy2(ROOT / 'docs' / name, docs)
+        if models is not None:
+            for name in ('MODELS.zh-TW.md', 'MODELS.zh-CN.md', 'MODELS.en.md'):
+                shutil.copy2(ROOT / 'docs/studio' / name, docs)
+            shutil.copy2(ROOT / 'LICENSES.md', docs)
         if is_mac:
             info = platform / 'Info.plist'
             properties = plistlib.loads(info.read_bytes())
@@ -126,6 +147,8 @@ def build(target, seeds, out, signer, identity):
             (platform / 'BUILD.txt').write_text(f'ToneRelay {VERSION} / Build {BUILD} / Windows x64\n', encoding='utf-8')
         if is_mac:
             sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
+        if verify_runtime:
+            smoke_test(platform, resources, is_mac)
         write_archive(stage, release)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
 
@@ -140,7 +163,7 @@ def source(out):
             shutil.copytree(ROOT / name, project / name,
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe'))
         for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
-                     'README.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
+                     'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
                      'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
                      'SOURCE_ASSETS.json', '.gitignore'):
             shutil.copy2(ROOT / name, project)
@@ -155,17 +178,22 @@ def main():
     parser.add_argument('--target', choices=tuple(LOCK) + ('source',), action='append', required=True)
     parser.add_argument('--mac-signer', type=Path, help='Path to rcodesign. On macOS, defaults to codesign.')
     parser.add_argument('--sign-identity', default='-', help='macOS codesign identity')
+    parser.add_argument('--full-models', type=Path, help='Directory prepared by scripts/stage_models.py')
+    parser.add_argument('--verify-runtime', action='store_true', help='Test the embedded executable on its native OS')
     args = parser.parse_args()
     if any(target != 'source' for target in args.target) and args.seeds is None:
         parser.error('--seeds is required for desktop builds')
-    assert_assets()
+    if args.verify_runtime and args.full_models is None:
+        parser.error('--verify-runtime requires --full-models')
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     for target in args.target:
         if target == 'source':
+            assert_assets()
             source(out)
         else:
-            build(target, args.seeds, out, args.mac_signer, args.sign_identity)
+            build(target, args.seeds, out, args.mac_signer, args.sign_identity, args.full_models,
+                  args.verify_runtime)
 
 
 if __name__ == '__main__':

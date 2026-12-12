@@ -573,6 +573,9 @@ class MainWindow(QMainWindow):
         self.nav.button(0).setChecked(True)
         self.nav.idClicked.connect(self._change_page)
         top.addStretch(1)
+        self.model_library_button = button('模型庫', self._model_center)
+        self.model_library_button.setObjectName('ModelLibraryButton')
+        top.addWidget(self.model_library_button)
         self.batch_export_button = button('批次匯出…', self._export_batch)
         top.addWidget(self.batch_export_button)
         self.export_button = button('匯出…', self._export, 'Primary')
@@ -802,7 +805,25 @@ class MainWindow(QMainWindow):
         layout.addWidget(footer)
 
     def _light_studio_panel(self):
-        view, controls = page('光影工作室', '輝光依高光能量擴散，保留高光層次。')
+        view, controls = page('光影工作室', '依照片估計的相對深度配置燈光。')
+        controls.addWidget(label('AI 打光', 'Section'))
+        self.relight_model_hint = label('', 'Meta', True)
+        controls.addWidget(self.relight_model_hint)
+        controls.addWidget(button('開啟模型庫…', self._model_center))
+        defaults = Optics()
+        for key, text, minimum, maximum in (
+                ('relight', '打光強度', 0, 100),
+                ('relight_x', '燈光水平位置', 0, 100),
+                ('relight_y', '燈光垂直位置', 0, 100),
+                ('relight_radius', '照射範圍', 0, 100),
+                ('relight_distance', '燈光距離', 0, 100),
+                ('relight_warmth', '燈光暖度', -100, 100),
+                ('relight_shadows', '陰影對比', 0, 100)):
+            knob = Knob(text, minimum, maximum, round(getattr(defaults, key) * 100), suffix='%')
+            self._bind_edit_knob(knob, self._grade_changed)
+            self.optical_knobs[key] = knob
+            controls.addWidget(knob)
+        controls.addWidget(label('輝光', 'Section'))
         for key, text, minimum, maximum, default in (
                 ('bloom', '多尺度輝光', 0, 100, 0),
                 ('bloom_threshold', '高光門檻', 1, 95, 42),
@@ -1530,7 +1551,7 @@ class MainWindow(QMainWindow):
             action.triggered.connect(lambda _checked, value=key: self._set_compute_mode(value))
             compute.addAction(action)
         compute.addSeparator()
-        compute.addAction('本機 AI 模型中心…', self._model_center)
+        compute.addAction('開啟模型庫…', self._model_center)
         language_menu = self.menuBar().addMenu('語言')
         self.language_group = QActionGroup(self)
         for code, title in LANGUAGES:
@@ -2278,6 +2299,7 @@ class MainWindow(QMainWindow):
         self._sync_wheel()
         self._sync_points()
         self._sync_light_masks()
+        self._sync_relight(ready)
         self._sync_film()
         if not ready:
             set_text(self.file_status, '正在載入來源照片' if shot in self.loading else '尚未載入照片')
@@ -2882,7 +2904,7 @@ class MainWindow(QMainWindow):
             return
         kind = mask.kind if mask else self.light_kind.currentData()
         if kind in DEPTH_KINDS and not depth_ready():
-            self._message('請從「運算 → 本機 AI 模型中心」下載 Depth Anything V2 Small。')
+            self._message('請先在模型庫安裝 Depth Anything V2 Small。')
             return
         if kind in AI_MASK_LABELS:
             entry = LightMask(kind, (.5, .5), (.75, .5), exposure=0., feather=.28)
@@ -3285,15 +3307,24 @@ class MainWindow(QMainWindow):
                 self._record_edit('RAW 顯影與底片轉正', changes)
                 self._sync()
 
+    def _sync_relight(self, photo_ready):
+        model = self.models.active('depth')
+        set_text(self.relight_model_hint, f'深度模型：{model.label}' if model else '請先在模型庫安裝深度模型。')
+        for name, knob in self.optical_knobs.items():
+            if name.startswith('relight'):
+                knob.setEnabled(bool(model and photo_ready))
+
     def _model_center(self):
         image = self.current.photo.image if self.current is not None and self.current.photo is not None else None
         families = {model.family for model in REGISTRY}
-        before = {name: self.models.active(name) for name in families}
+        before = {name: self.models.model_path(name) for name in families}
         exec_localized(ModelDialog(self, self.models, image))
-        if any(before[name] != self.models.active(name) for name in families):
+        self._sync_relight(image is not None)
+        if any(before[name] != self.models.model_path(name) for name in families):
             self.preview_renderer = PreviewRenderer()
             self.live_renderer = PreviewRenderer(live=True)
             self.detail_renderer = None
+            self.display_ai_mattes = {}
             self._queue_preview(1)
 
     def _undo_can_cancel_match(self):

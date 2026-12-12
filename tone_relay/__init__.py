@@ -1,2 +1,2 @@
-__version__ = '2.0.0-beta.2'
-__build__ = 20010
+__version__ = '2.1.0'
+__build__ = 20100
