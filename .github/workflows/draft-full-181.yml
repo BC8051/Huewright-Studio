@@ -1,0 +1,26 @@
+name: Prepare the full ToneRelay 1.8.1 release
+on:
+  push:
+    branches: ['release/1.8.1']
+    paths: ['.github/workflows/draft-full-181.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository == 'BC8051/ToneRelay-Studio'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Open a draft against the verified original version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.8.1 >/dev/null 2>&1; then
+            gh release view v1.8.1 --json url,isDraft
+          else
+            gh release create v1.8.1 --draft --verify-tag --latest=false \
+              --title "ToneRelay 1.8.1 · Full offline installers" \
+              --notes-file docs/RELEASE_1.8.1.md
+          fi

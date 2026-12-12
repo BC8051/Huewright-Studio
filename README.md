@@ -2,6 +2,8 @@
 
 **繁體中文** · [简体中文](README.zh-CN.md) · [English](README.en.md)
 
+[新增與管理模型 · Mac／Windows](docs/MODELS.md)
+
 - 主程式從 [ToneRelay.py](ToneRelay.py) 啟動。桌面介面、RAW 顯影、調色及匯出程式碼都在 [tone_relay/](tone_relay/)。
 - 這份原始碼取自原版 macOS Apple Silicon 與 Windows x64 的 1.8.1 安裝包。30 份原始 Python 檔、依賴清單和 WGSL 程式碼逐檔比對完全一致。兩份 ZIP 與程式檔的 SHA-256 記載於 [SOURCE_MANIFEST.json](SOURCE_MANIFEST.json)。
 
