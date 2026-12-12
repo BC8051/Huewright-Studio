@@ -25,7 +25,7 @@ def wait(app, ready, timeout=120):
     return monotonic()-start
 
 
-def run(app, w, fixture):
+def run(app, w, fixture, modnet=False):
     w.add_files([str(fixture)])
     wait(app, lambda: w.current and w.preview_pixels is not None)
     w._change_page(5)
@@ -93,6 +93,20 @@ def run(app, w, fixture):
         panel.select_bg.click()
         wait(app, lambda: panel.cancel is None)
         assert panel.mask.any()
+        if modnet:
+            from tone_relay.model_store import MODNET
+            original = panel.mask.copy()
+            panel.bg_source.setCurrentIndex(panel.bg_source.findData('portrait'))
+            panel.select_bg.click()
+            wait(app, lambda: panel.cancel is None)
+            np.testing.assert_array_equal(panel.mask, original)
+            w.models.install(MODNET, source=modnet)
+            panel.select_bg.click()
+            wait(app, lambda: panel.cancel is None)
+            assert 'MODNet FP32' in panel.message.text(), panel.message.text()
+            assert panel.mask.shape == original.shape and (panel.mask != original).any()
+            assert np.any((panel.mask > 0) & (panel.mask < 255))
+            print('Portrait alpha:', panel.message.text(), flush=True)
         panel.bg_method.setCurrentIndex(panel.bg_method.findData('blur'))
         panel.apply.click()
         wait(app, rendered)
@@ -140,7 +154,10 @@ def run(app, w, fixture):
 if __name__ == '__main__':
     parser = ArgumentParser()
     parser.add_argument('--people', type=Path)
+    parser.add_argument('--modnet', type=Path, help='Directory containing the offline MODNet FP32 model.onnx')
     args = parser.parse_args()
+    if args.modnet and not args.people:
+        parser.error('--modnet requires --people with a real photograph')
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)
     with TemporaryDirectory() as tmp:
@@ -157,7 +174,7 @@ if __name__ == '__main__':
         window._alert = lambda *message: errors.append(message)
         window.show()
         try:
-            run(app, window, fixture)
+            run(app, window, fixture, args.modnet)
             assert not errors, errors
         finally:
             window.close()

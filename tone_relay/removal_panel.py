@@ -146,6 +146,8 @@ class RemovalPanel(QScrollArea):
         self.pick = _button('AI 點選物件', self._picking)
         self.pick.setCheckable(True)
         _row(objects, self.pick, self.auto_dust)
+        self.bg_source = _combo([('一般主體', 'subject'), ('人像髮絲 · MODNet（實驗）', 'portrait')])
+        background.addWidget(self.bg_source)
         self.select_bg = _button('AI 選取背景', self._detect)
         background.addWidget(self.select_bg)
         self.bg_method = _combo([('輸出透明 PNG', 'transparent'), ('模糊背景', 'blur'),
@@ -375,6 +377,7 @@ class RemovalPanel(QScrollArea):
         self.detect.setVisible(not self.people)
         self.detect.setEnabled(not self.cancel and not self.people)
         self.select_bg.setEnabled(not self.cancel)
+        self.bg_source.setEnabled(not self.cancel)
         self.stop.setVisible(bool(self.cancel))
         for widget in (self.individual, self.toggle, self.all, self.none, self.restore):
             widget.setVisible(bool(self.people))
@@ -447,10 +450,11 @@ class RemovalPanel(QScrollArea):
         from .ai_masks import subject_probability, _refine_edges
         from .color_gpu import accelerator
         self._after()
-        self._reset()
         source = self.source
         detecting = self.tabs.currentIndex() == 0
+        portrait = self.bg_source.currentData() == 'portrait'
         event = self.cancel = Event()
+        self.apply.setEnabled(False)
         gpu = accelerator.enabled
         self._controls()
         set_text(self.message, '正在辨識人物…' if detecting else '正在建立背景遮罩…')
@@ -458,9 +462,18 @@ class RemovalPanel(QScrollArea):
         def work(report):
             if detecting:
                 return detect_people(source, lambda a,b: report((a,b)), event.is_set)
+            if portrait:
+                from .portrait_matte import available, portrait_alpha
+                if not available():
+                    return None
+                matte, backend = portrait_alpha(source)
+                if matte.shape != source.shape[:2] or not np.isfinite(matte).all():
+                    raise RuntimeError('MODNet · Invalid alpha')
+                return np.uint8(np.rint(255*(1-np.clip(matte, 0, 1)))), backend
             probability, provider, model = subject_probability(source, gpu=gpu)
             matte = _refine_edges(source, probability, soft_edge=True)
-            return cv2.resize(np.uint8(np.rint(255*(1-matte))), source.shape[1::-1]), model, provider
+            matte = cv2.resize(matte, source.shape[1::-1])
+            return np.uint8(np.rint(255*(1-matte))), f'{model.version} · {provider}'
 
         def done(result, error):
             if self.cancel is not event:
@@ -475,9 +488,11 @@ class RemovalPanel(QScrollArea):
                     self.message.setText(f'MediaPipe · CPU  ·  {len(result)}')
                 else:
                     set_text(self.message, '未辨識到人物。可改用筆刷或套索。')
+            elif result is None:
+                set_text(self.message, '請先在模型庫安裝 MODNet，或選用一般主體。')
             else:
-                self.base, model, provider = result
-                self.message.setText(f'{model.version} · {provider}')
+                self.base, backend = result
+                self.message.setText(backend)
             self._controls()
             self._refresh()
 
