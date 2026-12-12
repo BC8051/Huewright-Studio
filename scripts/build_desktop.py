@@ -1,7 +1,7 @@
 """Build standalone desktop archives using hash-locked ToneRelay 1.8.1 runtimes."""
 import argparse
 import csv
-from hashlib import file_digest
+from hashlib import file_digest, sha1
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -12,6 +12,7 @@ import runpy
 import shutil
 import stat
 import subprocess
+import tarfile
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from urllib.request import Request, urlopen
@@ -310,6 +311,69 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
 
 
+def source_path(root, name):
+    path = root / name
+    if (not name or '\\' in name or ':' in name or '..' in PurePosixPath(name).parts
+            or PurePosixPath(name).is_absolute() or path.is_symlink()
+            or not path.resolve().is_relative_to(root.resolve())):
+        raise ValueError(f'Invalid source member: {name}')
+    return path
+
+
+def stage_commit(root, project, commit):
+    """Export tracked files only, including newly added root documents and new modules."""
+    git = ['git', '-C', str(root)]
+    head = subprocess.check_output([*git, 'rev-parse', 'HEAD'], text=True).strip()
+    if commit != head or subprocess.run([*git, 'diff', '--quiet', '--no-ext-diff', head, '--']).returncode:
+        raise ValueError('The release source must be a clean checkout of the requested commit')
+    records = subprocess.check_output([*git, 'ls-tree', '-rz', head])
+    expected = {}
+    for entry in filter(None, records.split(b'\0')):
+        info, name = entry.split(b'\t', 1)
+        mode, kind, blob = info.decode('ascii').split()
+        if mode not in ('100644', '100755') or kind != 'blob':
+            raise ValueError(f'Unsupported source entry: {name!r}')
+        expected[name.decode('utf-8')] = (mode, blob)
+    bundle = project.parent / 'source.tar'
+    subprocess.run([*git, 'archive', '--format=tar', f'--output={bundle}', head], check=True)
+    files = {}
+    with tarfile.open(bundle, 'r:') as archive:
+        for member in archive:
+            if member.isdir():
+                continue
+            if not member.isfile() or member.name not in expected:
+                raise ValueError(f'Unexpected source member: {member.name}')
+            path = source_path(project, member.name)
+            mode, blob = expected.pop(member.name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with archive.extractfile(member) as original, path.open('xb') as out:
+                shutil.copyfileobj(original, out)
+            # Git SHA-1 identifies the tracked blob. Use SHA-256 for the release manifest.
+            data = path.read_bytes()
+            identity = sha1(f'blob {len(data)}\0'.encode() + data, usedforsecurity=False).hexdigest()
+            if identity != blob:
+                raise ValueError(f'Changed source member: {member.name}')
+            path.chmod(int(mode[-3:], 8))
+            files[member.name] = checksum(path)
+    bundle.unlink()
+    if expected:
+        raise ValueError(f'Incomplete source archive staging: {next(iter(expected))}')
+    return files
+
+
+def stage_unpacked(root, project, commit):
+    info = json.loads((root / 'BUILD_INFO.json').read_text(encoding='utf-8'))
+    if info.get('commit') != commit or not info.get('source_files'):
+        raise ValueError('Rebuild the pinned source from its clean Git checkout')
+    for name, digest in info['source_files'].items():
+        path = source_path(project, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_path(root, name), path)
+        if checksum(path) != digest:
+            raise ValueError(f'Changed unpacked source member: {name}')
+    return info['source_files']
+
+
 def source(out, *, assets_from=ROOT, commit=None):
     release = out / f'ToneRelay_{VERSION}_Source.zip'
     assert_assets(assets_from)
@@ -317,34 +381,32 @@ def source(out, *, assets_from=ROOT, commit=None):
         stage = Path(folder)
         project = stage / 'ToneRelay'
         project.mkdir()
-        for name in ('tone_relay', 'tests', 'scripts', 'docs', 'release', 'harness', 'benchmarks', '.github', '.codex'):
-            shutil.copytree(ROOT / name, project / name,
-                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
+        info = {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}
+        if commit:
+            stage_files = stage_commit if (ROOT / '.git').exists() else stage_unpacked
+            info['source_files'] = stage_files(ROOT, project, commit)
+        else:
+            # Unversioned local builds can retain edits without including arbitrary root files.
+            for name in ('tone_relay', 'tests', 'scripts', 'docs', 'release', 'harness', 'benchmarks', '.github', '.codex'):
+                shutil.copytree(ROOT / name, project / name,
+                                ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
+            for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
+                         'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
+                         'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
+                         'CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md',
+                         'SOURCE_ASSETS.json', '.gitignore'):
+                shutil.copy2(ROOT / name, project)
+            for name in ('Run_Full_Validation_Mac.command', 'Run_Full_Validation_Windows.cmd',
+                         'DEVELOPMENT_PROGRESS.md', 'TASK_STATUS.json', 'HANDOFF.md'):
+                if (ROOT / name).is_file():
+                    shutil.copy2(ROOT / name, project)
         for name in ASSET_LOCK['files']:
             target = project / name
             target.parent.mkdir(parents=True, exist_ok=True)
             if not target.is_file():
                 shutil.copy2(assets_from / name, target)
         assert_assets(project)
-        for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
-                     'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
-                     'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
-                     'CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md',
-                     'SOURCE_ASSETS.json', '.gitignore'):
-            shutil.copy2(ROOT / name, project)
-        for name in ('Run_Full_Validation_Mac.command', 'Run_Full_Validation_Windows.cmd'):
-            if (ROOT / name).is_file():
-                shutil.copy2(ROOT / name, project)
-        (project / 'BUILD_INFO.json').write_text(json.dumps(
-            {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
-        # Never omit tracked app code, tests or scripts from a published source ZIP.
-        if commit and (ROOT / '.git').exists():
-            tracked = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z'])
-            for raw in filter(None, tracked.split(b'\0')):
-                file = raw.decode('utf-8')
-                path = project / file
-                if not path.is_file() or checksum(path) != checksum(ROOT / file):
-                    raise ValueError(f'Incomplete source archive staging: {file}')
+        (project / 'BUILD_INFO.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
         write_archive(stage, release)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
 
