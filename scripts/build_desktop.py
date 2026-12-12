@@ -13,11 +13,13 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
+from materialize_assets import assert_assets
 from verify_macos import verify_app
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = runpy.run_path(str(ROOT / 'tone_relay/__init__.py'))['__version__']
+RELEASE = runpy.run_path(str(ROOT / 'tone_relay/__init__.py'))
+VERSION, BUILD = RELEASE['__version__'], RELEASE['__build__']
 LOCK = json.loads((ROOT / 'scripts/runtime-lock.json').read_text(encoding='utf-8'))
 
 
@@ -114,9 +116,15 @@ def build(target, seeds, out, signer, identity):
         if is_mac:
             info = platform / 'Info.plist'
             properties = plistlib.loads(info.read_bytes())
-            properties['CFBundleShortVersionString'] = '2.0.0'
-            properties['CFBundleVersion'] = '20001'
+            properties['CFBundleShortVersionString'] = VERSION.split('-', 1)[0]
+            properties['CFBundleVersion'] = str(BUILD)
             info.write_bytes(plistlib.dumps(properties))
+            launcher = ROOT / 'release/build20009/macos/ToneRelay'
+            if target == 'Mac_AppleSilicon':
+                shutil.copy2(launcher, platform / 'MacOS/ToneRelay')
+        else:
+            (platform / 'BUILD.txt').write_text(f'ToneRelay {VERSION} / Build {BUILD} / Windows x64\n', encoding='utf-8')
+        if is_mac:
             sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
         write_archive(stage, release)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
@@ -128,10 +136,13 @@ def source(out):
         stage = Path(folder)
         project = stage / 'ToneRelay'
         project.mkdir()
-        for name in ('tone_relay', 'tests', 'scripts', 'docs'):
+        for name in ('tone_relay', 'tests', 'scripts', 'docs', 'release', 'harness', 'benchmarks', '.github', '.codex'):
             shutil.copytree(ROOT / name, project / name,
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe'))
-        for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt'):
+        for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
+                     'README.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
+                     'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
+                     'SOURCE_ASSETS.json', '.gitignore'):
             shutil.copy2(ROOT / name, project)
         write_archive(stage, release)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
@@ -147,6 +158,7 @@ def main():
     args = parser.parse_args()
     if any(target != 'source' for target in args.target) and args.seeds is None:
         parser.error('--seeds is required for desktop builds')
+    assert_assets()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     for target in args.target:

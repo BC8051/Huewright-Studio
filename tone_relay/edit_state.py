@@ -237,6 +237,7 @@ def decode_state(encoded):
                             _number(m['feather'], 0, 1), bool(m['inverted']),
                             **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]})
                   for m in optics.get('masks', ())[:12] if m['kind'] in ('linear', 'radial', *AI_MASK_LABELS))
+    bloom_limits = dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius'), (0., 1.))
     portrait = data.get('portrait', {})
     develop = data.get('raw', {})
     negative = data.get('negative', {})
@@ -247,7 +248,7 @@ def decode_state(encoded):
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep'))
     return EditSettings(
-        _load_grade(data.get('grade', {})), Optics(**_fields(Optics, optics, ('masks',)), masks=masks),
+        _load_grade(data.get('grade', {})), Optics(**_fields(Optics, optics, ('masks',), bloom_limits), masks=masks),
         Retouch(**_fields(Retouch, portrait, ('shape',)),
                 shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
                               protect_clothes=bool(shape.get('protect_clothes', True)))),

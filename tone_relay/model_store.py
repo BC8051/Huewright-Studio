@@ -64,7 +64,15 @@ SUBJECT = ModelVersion(
                   'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx'),
     ), 'Apache-2.0', 'https://github.com/xuebinqin/U-2-Net', 256, 'u2netp.onnx',
 )
-REGISTRY = (DEPTH_FP32, DEPTH_Q4, SUBJECT)
+_LAMA = 'https://huggingface.co/Carve/LaMa-ONNX'
+_LAMA_REV = 'c3c0c9e468934d62e79c329e35d82dd09ff8c444'
+LAMA_FP32 = ModelVersion(
+    'inpaint', 'lama-fp32-c3c0c9e4', 'LaMa FP32 · 高精度補景', (
+        ModelFile('lama_fp32.onnx', 208044816, '1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6',
+                  f'{_LAMA}/resolve/{_LAMA_REV}/lama_fp32.onnx'),
+    ), 'Apache-2.0', _LAMA, 3072,
+)
+REGISTRY = (DEPTH_FP32, DEPTH_Q4, SUBJECT, LAMA_FP32)
 _REGISTRY = {(item.family, item.version): item for item in REGISTRY}
 _ASSETS = Path(__file__).with_name('assets')
 _LOCK = RLock()
@@ -200,6 +208,13 @@ class ModelStore:
     def activate(self, model):
         with self._mutation():
             self._activate(model)
+
+    def deactivate(self, family):
+        """Return to the built-in path without deleting downloaded weights."""
+        with self._mutation():
+            prior = self._read_state(family)
+            if prior.get('current') is not None:
+                self._write_state(family, None, prior['current'])
 
     def remove(self, model):
         with self._mutation():

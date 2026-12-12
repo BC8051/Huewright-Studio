@@ -15,6 +15,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
 
 import cv2
 import numpy as np
+from PIL import ImageCms
 from PySide6.QtCore import (QDir, QItemSelectionModel, QObject, QRunnable, QSettings, QSignalBlocker, QSize,
                             QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot)
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QDesktopServices, QIcon, QImage,
@@ -46,9 +47,12 @@ from .grade_widgets import ColorScopes, ColorWheel, CurveEditor
 from .ai_masks import AI_MASK_LABELS
 from .imaging import (LightMask, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
                       quick_kelvin_preview, resize_photo, thumbnail_photo)
+from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, localize,
+                   set_language, set_text, set_tooltip, tr)
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
-from .model_store import configure_store
+from .model_store import REGISTRY, configure_store
+from .output_dialog import OutputFinishControls
 from .portrait_pose import lower_leg_segments
 from .preview import PreviewProgress, PreviewRenderer
 from .raw_engine import LEGACY, RawOptions
@@ -105,7 +109,7 @@ class RelativeWarmthKnob(Knob):
         self.slider.setPageStep(10*self.SCALE)
         self.box.setSingleStep(1)
         self.box.setFixedWidth(70)
-        self.box.setToolTip('顯影後的相對暖度；0 為不額外調色。不是 RAW 色溫。')
+        set_tooltip(self.box, '顯影後的相對暖度；0 為不額外調色。不是 RAW 色溫。')
 
     def set_value(self, value):
         with QSignalBlocker(self.slider), QSignalBlocker(self.box):
@@ -269,13 +273,13 @@ class BatchActivity(QDialog):
     def _cancel(self):
         self.cancellation.set()
         self.stop.setDisabled(True)
-        self.detailed.setText('正在完成已開始的照片，接著停止。')
+        set_text(self.detailed, '正在完成已開始的照片，接著停止。')
 
     def reject(self):
         self._cancel()
 
     def set_progress(self, event):
-        self.detailed.setText(event.text)
+        set_text(self.detailed, event.text)
         self.bar.setValue(event.done)
 
 class ExportDialog(QDialog):
@@ -366,6 +370,11 @@ class ExportDialog(QDialog):
         main.addWidget(self.cube_box)
         if edited_pixels:
             main.addWidget(label('在 Adobe 保留磨皮、塑形與局部光影時，請選含全部修飾的輸出。', 'Muted', True))
+        pixels = window.preview_pixels if shot is window.current else None
+        if pixels is None and shot.photo is not None:
+            pixels = shot.photo.image
+        self.finish = OutputFinishControls(window.settings, pixels)
+        main.addWidget(self.finish)
         worker_row = QHBoxLayout()
         worker_row.addWidget(label('平行工作', 'Section'))
         self.worker_picker = combo([(f'{count} 個', count) for count in range(1, 5)])
@@ -380,23 +389,23 @@ class ExportDialog(QDialog):
             self.converter_status = label(self.converter or '尚未找到 RAW 轉換器。', 'Muted', True)
             main.addWidget(self.converter_status)
         controls = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        controls.button(QDialogButtonBox.StandardButton.Ok).setText('開始匯出')
+        set_text(controls.button(QDialogButtonBox.StandardButton.Ok), '開始匯出')
         controls.button(QDialogButtonBox.StandardButton.Ok).setObjectName('Primary')
-        controls.button(QDialogButtonBox.StandardButton.Cancel).setText('取消')
+        set_text(controls.button(QDialogButtonBox.StandardButton.Cancel), '取消')
         controls.accepted.connect(self.check)
         controls.rejected.connect(self.reject)
         shell.addWidget(controls)
 
     def choose_folder(self):
-        selection = QFileDialog.getExistingDirectory(self, '選擇輸出資料夾', self.folder.text())
+        selection = QFileDialog.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
         if selection:
             self.folder.setText(selection)
 
     def pick_converter(self):
-        result, _ = QFileDialog.getOpenFileName(self, '選擇 Adobe DNG Converter')
+        result, _ = QFileDialog.getOpenFileName(self, tr('選擇 Adobe DNG Converter'))
         if result:
             self.converter = result
-            self.converter_status.setText(result)
+            set_text(self.converter_status, result)
 
     def check(self):
         folder = Path(self.folder.text()).expanduser()
@@ -406,23 +415,34 @@ class ExportDialog(QDialog):
                                self.webp.isChecked(), self.psd.isChecked())
         self.workers = self.worker_picker.currentData()
         if (not self.batch and not self.filename.text().strip()) or not self.folder.text().strip() or not folder.is_dir():
-            QMessageBox.warning(self, '請檢查匯出位置', '請填寫檔名與已存在的資料夾。')
+            QMessageBox.warning(self, tr('請檢查匯出位置'), tr('請填寫檔名與已存在的資料夾。'))
             return
         if not self.formats.any_output:
-            QMessageBox.warning(self, '請選擇格式', '至少勾選一種匯出格式。')
+            QMessageBox.warning(self, tr('請選擇格式'), tr('至少勾選一種匯出格式。'))
             return
         if self.formats.raw_dng and self.needs_converter and not (self.converter or find_dnglab()):
-            QMessageBox.warning(self, '需要 RAW 轉換器', '請安裝或指定 Adobe DNG Converter。')
+            QMessageBox.warning(self, tr('需要 RAW 轉換器'), tr('請安裝或指定 Adobe DNG Converter。'))
             return
+        if (self.finish.edge.value() or self.finish.mark.isChecked()) and not self.formats.flattened:
+            QMessageBox.warning(self, tr('請選擇格式'), tr('請勾選支援尺寸或浮水印的輸出格式。'))
+            return
+        try:
+            mark = self.finish.watermark()
+        except (OSError, ValueError, ImageCms.PyCMSError) as error:
+            QMessageBox.warning(self, tr('匯出浮水印'), tr(str(error)))
+            return
+        self.formats = replace(self.formats, long_edge=self.finish.edge.value(), watermark=mark)
+        self.finish.save()
         self.accept()
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         self.setWindowTitle('拾色 RAW · ToneRelay')
         self.setMinimumSize(1030, 670)
         self.resize(1380, 865)
-        self.settings = QSettings('ToneRelay', 'ToneRelay')
+        self.settings = settings if settings is not None else QSettings('ToneRelay', 'ToneRelay')
+        self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(2)
         self.preview_pool = QThreadPool(self)
@@ -433,7 +453,8 @@ class MainWindow(QMainWindow):
         self.detail_pool.setMaxThreadCount(1)
         self.thumbnail_pool = QThreadPool(self)
         self.thumbnail_pool.setMaxThreadCount(1)
-        data_path = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+        data_path = (Path(data_dir) if data_dir is not None else
+                     Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
         self.film_dir = data_path / 'film-presets'
         self.user_films = {}
@@ -520,6 +541,7 @@ class MainWindow(QMainWindow):
         self._build()
         self._menu()
         self._sync()
+        localize(self)
 
     def _build(self):
         shell = QWidget()
@@ -544,7 +566,7 @@ class MainWindow(QMainWindow):
         top.addStretch(1)
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
-        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬')):
+        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光影工作室')):
             tab = button(name, role='Tab', checkable=True)
             self.nav.addButton(tab, index)
             top.addWidget(tab)
@@ -693,7 +715,7 @@ class MainWindow(QMainWindow):
         photo_tools.addWidget(self.zoom_text)
         photo_tools.addWidget(button('＋', lambda: self.canvas.zoom_to(self.canvas.zoom * 1.25), 'Quiet'))
         native = button('100%', self.canvas.actual_size)
-        native.setToolTip('每個原始像素對應一個螢幕像素')
+        set_tooltip(native, '每個原始像素對應一個螢幕像素')
         photo_tools.addWidget(native)
         workspace.addWidget(toolbar)
 
@@ -756,6 +778,7 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self._fine_panel())
         self.pages.addWidget(self._retouch_panel())
         self.pages.addWidget(self._film_panel())
+        self.pages.addWidget(self._light_studio_panel())
         sidebar.addWidget(self.pages)
         body.addWidget(right)
 
@@ -778,10 +801,24 @@ class MainWindow(QMainWindow):
         bar.addWidget(self.status)
         layout.addWidget(footer)
 
+    def _light_studio_panel(self):
+        view, controls = page('光影工作室', '輝光依高光能量擴散，保留高光層次。')
+        for key, text, minimum, maximum, default in (
+                ('bloom', '多尺度輝光', 0, 100, 0),
+                ('bloom_threshold', '高光門檻', 1, 95, 42),
+                ('bloom_knee', '輝光柔化區間', 0, 100, 35),
+                ('bloom_radius', '擴散半徑', 0, 100, 45)):
+            knob = Knob(text, minimum, maximum, default, suffix='%')
+            self._bind_edit_knob(knob, self._grade_changed)
+            self.optical_knobs[key] = knob
+            controls.addWidget(knob)
+        controls.addStretch()
+        return view
+
     def _match_panel(self):
         view, controls = page('參考追色', '選一張參考照片，追目前照片或套用整批。')
         self.mode_combo = combo(MATCH_MODES)
-        self.mode_combo.setToolTip('跨場景會保留來源物件的色相。整體色盤會把參考的色彩分布套到主體和背景。')
+        set_tooltip(self.mode_combo, '跨場景會保留來源物件的色相。整體色盤會把參考的色彩分布套到主體和背景。')
         self.mode_combo.currentIndexChanged.connect(self._match_mode_changed)
         controls.addWidget(self.mode_combo)
         actions = QHBoxLayout()
@@ -820,7 +857,7 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.scopes)
         next_line = QHBoxLayout()
         self.clipping_toggle = QCheckBox('亮暗溢位')
-        self.clipping_toggle.setToolTip('藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
+        set_tooltip(self.clipping_toggle, '藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
         self.clipping_toggle.toggled.connect(self._refresh_grade_overlay)
         self.clip_readout = label('', 'Meta')
         next_line.addWidget(self.clipping_toggle)
@@ -901,7 +938,7 @@ class MainWindow(QMainWindow):
         base_color, mixer, wheels, point = tool_layouts
         self.neutral_button = button('白平衡滴管', self._arm_neutral_picker, checkable=True)
         neutral_row = QHBoxLayout()
-        self.neutral_button.setToolTip('顯影後的中性取樣校色；不改寫 RAW Kelvin。')
+        set_tooltip(self.neutral_button, '顯影後的中性取樣校色；不改寫 RAW Kelvin。')
         neutral_row.addWidget(self.neutral_button, 1)
         neutral_row.addWidget(button('重設白平衡', self._reset_neutral, 'Quiet'))
         base_color.addLayout(neutral_row)
@@ -918,7 +955,7 @@ class MainWindow(QMainWindow):
         self.kelvin_knob.box.setSingleStep(50)
         self.kelvin_knob.slider.setSingleStep(50)
         self.kelvin_knob.slider.setPageStep(500)
-        self.kelvin_knob.box.setToolTip('RAW 目標色溫；雙擊滑桿回到拍攝時白平衡。')
+        set_tooltip(self.kelvin_knob.box, 'RAW 目標色溫；雙擊滑桿回到拍攝時白平衡。')
         self._bind_edit_knob(self.kelvin_knob, self._kelvin_changed)
         self.kelvin_knob.hide()
         base_color.addWidget(self.kelvin_knob)
@@ -977,7 +1014,7 @@ class MainWindow(QMainWindow):
             self.optical_knobs[key] = knob
             effects.addWidget(knob)
             if key == 'denoise':
-                knob.setToolTip('FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
+                set_tooltip(knob, 'FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
                 self.denoise_status = label('AI 降噪待使用', 'Meta')
                 effects.addWidget(self.denoise_status)
         self._light_mask_controls(local)
@@ -1140,7 +1177,7 @@ class MainWindow(QMainWindow):
                 if not all(term in fields for term in query):
                     continue
                 item = QListWidgetItem(('★ ' if favorite else '') + preset.title)
-                item.setToolTip(f'{preset.title}\n{preset.category} · {preset.credit}')
+                set_tooltip(item, f'{preset.title}\n{preset.category} · {preset.credit}')
                 item.setData(Qt.ItemDataRole.UserRole, preset)
                 self.film_list.addItem(item)
                 if previous is not None and previous.key == preset.key:
@@ -1179,7 +1216,7 @@ class MainWindow(QMainWindow):
         preset = self._selected_film()
         idle = self.batch_job is None and self.export_job is None
         self.film_favorite.setEnabled(preset is not None)
-        self.film_favorite.setText('取消收藏' if preset and preset.key in self.film_favorites else '收藏')
+        set_text(self.film_favorite, '取消收藏' if preset and preset.key in self.film_favorites else '收藏')
         self.film_apply.setEnabled(bool(preset and self.current and self.current.photo and idle))
         self.film_apply_batch.setEnabled(bool(preset and idle and self._selected_photos()))
 
@@ -1187,12 +1224,12 @@ class MainWindow(QMainWindow):
         self._sync_film_buttons()
         shown = self._selected_film()
         count = self.film_list.count()
-        self.film_credit.setText(f'{count} 款 · {shown.credit}' if shown else '沒有符合的底片預設')
+        set_text(self.film_credit, f'{count} 款 · {shown.credit}' if shown else '沒有符合的底片預設')
         shot = self.current
         trial = self._trial_film(shot) if shot else None
         state = (trial or shot.film) if shot else Film()
         preset = state.preset
-        self.film_current.setText(f'試看 · {trial.preset.title}' if trial else
+        set_text(self.film_current, f'試看 · {trial.preset.title}' if trial else
                                   f'已套用 · {preset.title}' if preset else '尚未套用底片預設')
         self.film_controls.setEnabled(bool(shot and shot.photo and preset))
         self.film_clear.setEnabled(bool(shot and shot.photo and shot.film.preset))
@@ -1209,7 +1246,7 @@ class MainWindow(QMainWindow):
             knob.set_value(getattr(state, key) * 100)
 
     def _edit_film(self, knob, prop):
-        self._update_film(knob.slider.accessibleName(), knob, **{prop: knob.value / 100})
+        self._update_film(knob.name, knob, **{prop: knob.value / 100})
 
     def _set_film_paper(self, *_):
         self._update_film('底片輸出相紙', paper=self.film_paper.currentData())
@@ -1267,8 +1304,8 @@ class MainWindow(QMainWindow):
         self._queue_preview(1)
 
     def _import_films(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, '匯入底片預設', '',
-                                               'LUT／XMP (*.cube *.CUBE *.xmp *.XMP)')
+        paths, _ = QFileDialog.getOpenFileNames(self, tr('匯入底片預設'), '',
+                                               tr('LUT／XMP (*.cube *.CUBE *.xmp *.XMP)'))
         if paths:
             self._load_film_files(tuple(map(Path, paths)), keep_copy=True)
 
@@ -1407,7 +1444,7 @@ class MainWindow(QMainWindow):
         effects(body, (('collar_light', '鎖骨提亮'),))
         body.addWidget(section('臀腿'))
         self.clothes_protection = QCheckBox('腿部塑形時保護裙襬與衣物')
-        self.clothes_protection.setToolTip('固定裙襬與連到上腿的布料。分開辨識到的襪靴可隨小腿調整。')
+        set_tooltip(self.clothes_protection, '固定裙襬與連到上腿的布料。分開辨識到的襪靴可隨小腿調整。')
         self.clothes_protection.setChecked(True)
         self.clothes_protection.toggled.connect(self._protection_changed)
         body.addWidget(self.clothes_protection)
@@ -1494,12 +1531,27 @@ class MainWindow(QMainWindow):
             compute.addAction(action)
         compute.addSeparator()
         compute.addAction('本機 AI 模型中心…', self._model_center)
+        language_menu = self.menuBar().addMenu('語言')
+        self.language_group = QActionGroup(self)
+        for code, title in LANGUAGES:
+            action = QAction(title, self.language_group)
+            action.setCheckable(True)
+            action.setChecked(code == self.language)
+            action.triggered.connect(lambda _checked, code=code: self._select_language(code))
+            language_menu.addAction(action)
         help_menu = self.menuBar().addMenu('說明')
         about = QAction('關於拾色 RAW', self)
         about.triggered.connect(lambda: QMessageBox.information(
-            self, '關於拾色 RAW', f'拾色 RAW · ToneRelay {__version__}\n\n照片與修飾在本機處理。'
-            '\nRAW DNG 帶全域色彩描述檔。線性 DNG 和 TIFF 帶全部局部修飾。'))
+            self, tr('關於拾色 RAW'), tr(f'拾色 RAW · ToneRelay {__version__}\n\n照片與修飾在本機處理。'
+            '\nRAW DNG 帶全域色彩描述檔。線性 DNG 和 TIFF 帶全部局部修飾。')))
         help_menu.addAction(about)
+
+    def _select_language(self, code):
+        self.language = set_language(code)
+        self.settings.setValue('ui_language', self.language)
+        localize(self)
+        self._refresh_light_thumbnails()
+        self.canvas.update()
 
     def _job(self, work, complete, busy=True, *, pool=None, progress=None):
         self.next_job += 1
@@ -1530,28 +1582,28 @@ class MainWindow(QMainWindow):
         if self.closing:
             return
         if key == self.export_job:
-            self.status.setText(str(event))
+            set_text(self.status, str(event))
         elif key == self.batch_job and isinstance(event, BatchProgress):
             if self.batch_cancel.is_set():
-                self.status.setText('處理完目前照片後停止…')
+                set_text(self.status, '處理完目前照片後停止…')
             else:
                 self.batch_progress.set_progress(event)
-                self.status.setText(event.text.splitlines()[0])
+                set_text(self.status, event.text.splitlines()[0])
         elif key in self.jobs and self.jobs[key][2] is not None:
             self.jobs[key][2](event)
 
     def _message(self, text):
         if self.export_job is None and self.batch_job is None:
-            self.status.setText(text)
+            set_text(self.status, text)
 
     def _alert(self, title, error):
         self._message(title)
         box = QMessageBox(QMessageBox.Icon.Warning, title, error, parent=self)
-        box.exec()
+        exec_localized(box)
 
     def open_photos(self):
-        names, _ = QFileDialog.getOpenFileNames(self, '選擇來源照片',
-                                                self.settings.value('input_folder', str(Path.home())), FILTER)
+        names, _ = QFileDialog.getOpenFileNames(self, tr('選擇來源照片'),
+                                                self.settings.value('input_folder', str(Path.home())), tr(FILTER))
         if names:
             self.add_files(names)
 
@@ -1598,7 +1650,7 @@ class MainWindow(QMainWindow):
 
     def open_folder(self):
         base = str(self.folder or Path(self.settings.value('browse_root', str(Path.home()))))
-        selected = QFileDialog.getExistingDirectory(self, '選擇照片資料夾', base)
+        selected = QFileDialog.getExistingDirectory(self, tr('選擇照片資料夾'), base)
         if selected:
             self.browse_folder(Path(selected), root=True)
 
@@ -1690,13 +1742,13 @@ class MainWindow(QMainWindow):
         selected = self._selected_photos()
         idle = self.batch_job is None and self.export_job is None
         name = (self.folder.name or str(self.folder)) if self.folder else '已加入照片'
-        self.strip_status.setText(f'{name} · {len(self.photos)} 張 · 已選 {len(selected)}')
-        self.strip_status.setToolTip(str(self.folder) if self.folder else '')
+        set_text(self.strip_status, f'{name} · {len(self.photos)} 張 · 已選 {len(selected)}')
+        set_tooltip(self.strip_status, str(self.folder) if self.folder else '')
         self.select_all_action.setEnabled(bool(self.photos))
         self.copy_action.setEnabled(bool(self.current and self.current.settings_ready))
         self.paste_action.setEnabled(idle and bool(selected) and self.settings_clipboard is not None)
         self.reset_photo_action.setEnabled(idle and bool(selected))
-        self.reset_photo_action.setText(f'{RESET_PHOTO_TITLE}（{len(selected)} 張）' if len(selected) > 1
+        set_text(self.reset_photo_action, f'{RESET_PHOTO_TITLE}（{len(selected)} 張）' if len(selected) > 1
                                         else RESET_PHOTO_TITLE)
         self.remove_photo_action.setEnabled(idle and bool(selected))
         self.develop_action.setEnabled(idle and self.current is not None and self.current.photo is not None)
@@ -1710,7 +1762,7 @@ class MainWindow(QMainWindow):
             return
         self.gallery_open = enabled
         self.gallery_toggle.setChecked(enabled)
-        self.gallery_toggle.setText('單張檢視' if enabled else '格狀檢視')
+        set_text(self.gallery_toggle, '單張檢視' if enabled else '格狀檢視')
         self.photo_controls.setVisible(not enabled)
         self.list.setVisible(not enabled)
         if enabled:
@@ -1740,7 +1792,7 @@ class MainWindow(QMainWindow):
         for action in (self.select_all_action, self.copy_action, self.paste_action, self.reset_photo_action,
                        self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
             menu.addAction(action)
-        menu.exec(view.viewport().mapToGlobal(position))
+        exec_localized(menu, view.viewport().mapToGlobal(position))
 
     def _copy_photo_settings(self):
         if self.current is None or not self.current.settings_ready:
@@ -1926,8 +1978,8 @@ class MainWindow(QMainWindow):
         self._sync()
 
     def open_reference(self):
-        names, _ = QFileDialog.getOpenFileNames(self, '選擇一至八張參考照片或一個 sRGB LUT',
-                                               self.settings.value('input_folder', str(Path.home())), REFERENCE_FILTER)
+        names, _ = QFileDialog.getOpenFileNames(self, tr('選擇一至八張參考照片或一個 sRGB LUT'),
+                                               self.settings.value('input_folder', str(Path.home())), tr(REFERENCE_FILTER))
         if len(names) == 1:
             self._load_reference(Path(names[0]))
         elif names:
@@ -1951,7 +2003,7 @@ class MainWindow(QMainWindow):
             actions.accepted.connect(dialog.accept)
             actions.rejected.connect(dialog.reject)
             entries.addWidget(actions, len(paths), 0, 1, 2)
-            if dialog.exec() == QDialog.DialogCode.Accepted:
+            if exec_localized(dialog) == QDialog.DialogCode.Accepted:
                 weights = tuple(amount.value() for amount in controls)
                 if any(weights):
                     self._load_reference(paths[0], paths=paths, weights=weights)
@@ -1979,13 +2031,13 @@ class MainWindow(QMainWindow):
                 self.reference, colors = result
                 self.reference_file = path
                 if isinstance(self.reference, CubeLook):
-                    self.ref_image.setText(f'{len(self.reference.table)}³ LUT\n{self.reference.name}')
+                    set_text(self.ref_image, f'{len(self.reference.table)}³ LUT\n{self.reference.name}')
                 else:
                     preview = photo_pixmap(self.reference.image, 198)
                     self.ref_image.setPixmap(preview.scaled(198, 113, Qt.AspectRatioMode.KeepAspectRatio,
                                                              Qt.TransformationMode.SmoothTransformation))
-                self.ref_name.setText(f'{len(paths)} 張參考照片 · 跨場景' if paths else path.name)
-                self.ref_name.setToolTip('\n'.join(f'{name.name} · {weight}%' for name, weight in zip(paths, weights))
+                set_text(self.ref_name, f'{len(paths)} 張參考照片 · 跨場景' if paths else path.name)
+                set_tooltip(self.ref_name, '\n'.join(f'{name.name} · {weight}%' for name, weight in zip(paths, weights))
                                          if paths else str(path))
                 self.swatches.set_colors(colors)
                 self._message('參考照片已載入')
@@ -2046,7 +2098,7 @@ class MainWindow(QMainWindow):
         self.canvas.grade_overlay = QPixmap()
         self._sync()
         if self.gallery_open:
-            self.file_status.setText(shot.path.name if shot is not None else '尚未載入照片')
+            set_text(self.file_status, shot.path.name if shot is not None else '尚未載入照片')
             return
         if shot is None:
             self.canvas.set_images(QImage(), QImage())
@@ -2125,8 +2177,8 @@ class MainWindow(QMainWindow):
         w, h = shot.photo.size
         diag = shot.photo.diagnostics
         engine = f'   ·   {diag.method}' if diag else ''
-        self.file_status.setText(f'{shot.path.name}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
-        self.file_status.setToolTip(diag.fallback if diag else '')
+        set_text(self.file_status, f'{shot.path.name}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
+        set_tooltip(self.file_status, diag.fallback if diag else '')
         self._refresh_mask()
         self._queue_preview(10)
         if self.pages.currentIndex() == 2:
@@ -2158,12 +2210,12 @@ class MainWindow(QMainWindow):
         wb = shot.photo.as_shot_wb if ready else None
         if wb is not None:
             approx = '約 ' if wb.estimated else ''
-            self.as_shot_temp.setText(f'拍攝時色溫（As Shot）：{approx}{wb.kelvin} K')
-            self.as_shot_source.setText(wb.source + ('；估算值，可能與 Lightroom 不同。' if wb.estimated
+            set_text(self.as_shot_temp, f'拍攝時色溫（As Shot）：{approx}{wb.kelvin} K')
+            set_text(self.as_shot_source, wb.source + ('；估算值，可能與 Lightroom 不同。' if wb.estimated
                                                      else '；相機記錄的色溫設定。'))
         else:
-            self.as_shot_temp.setText('拍攝時色溫（As Shot）：—')
-            self.as_shot_source.setText('載入 RAW 後顯示相機白平衡資料。' if not ready else
+            set_text(self.as_shot_temp, '拍攝時色溫（As Shot）：—')
+            set_text(self.as_shot_source, '載入 RAW 後顯示相機白平衡資料。' if not ready else
                                         ('此 RAW 無可用的色溫資料或相機色彩矩陣。' if shot.photo.is_raw else
                                          '此影像已顯影；不推測 RAW 拍攝色溫。'))
         # A true Kelvin control is only available when capture calibration is valid.
@@ -2186,13 +2238,13 @@ class MainWindow(QMainWindow):
                 note += ' 已保留舊版暖度；第一次修改色溫時會移除舊暖度。'
             if shot.grade.neutral_balance != (1., 1., 1.) or abs(shot.grade.tint) > 1e-8:
                 note += ' 滴管／色調仍屬額外顯影後校色。'
-            self.kelvin_note.setText(note)
+            set_text(self.kelvin_note, note)
         elif pending_unsupported:
-            self.kelvin_note.setText('指定的 RAW 色溫無法套用；目前以拍攝白平衡顯影。請重設白平衡。')
+            set_text(self.kelvin_note, '指定的 RAW 色溫無法套用；目前以拍攝白平衡顯影。請重設白平衡。')
         elif wb is not None:
-            self.kelvin_note.setText('此 RAW 缺少有效色彩校準；只提供相對暖度調整。')
+            set_text(self.kelvin_note, '此 RAW 缺少有效色彩校準；只提供相對暖度調整。')
         else:
-            self.kelvin_note.setText('')
+            set_text(self.kelvin_note, '')
         idle = self.export_job is None and self.batch_job is None
         ready_reference = self.reference is not None and not self.reference_loading
         ref_is_lut = isinstance(self.reference, CubeLook)
@@ -2228,41 +2280,41 @@ class MainWindow(QMainWindow):
         self._sync_light_masks()
         self._sync_film()
         if not ready:
-            self.file_status.setText('正在載入來源照片' if shot in self.loading else '尚未載入照片')
+            set_text(self.file_status, '正在載入來源照片' if shot in self.loading else '尚未載入照片')
         if not ready or not self.reference:
-            self.match_note.setText('先載入來源與參考照片。')
+            set_text(self.match_note, '先載入來源與參考照片。')
         elif shot in self.matching:
-            self.match_note.setText('正在分析參考色調…')
+            set_text(self.match_note, '正在分析參考色調…')
         elif shot.match and shot.reference_epoch != self.reference_epoch:
-            self.match_note.setText('目前仍用上一組追色。可用新的參考照重新分析。')
+            set_text(self.match_note, '目前仍用上一組追色。可用新的參考照重新分析。')
         elif shot.match and shot.fitted_mode != shot.match_mode:
-            self.match_note.setText('按「分析並追色」重新擬合。')
+            set_text(self.match_note, '按「分析並追色」重新擬合。')
         elif shot.match:
-            self.match_note.setText(self._fit_note(shot.match))
+            set_text(self.match_note, self._fit_note(shot.match))
         else:
             fallback = '依目前 LUT 套用顏色。' if ref_is_lut else '按「分析並追色」開始。'
-            self.match_note.setText(fallback)
+            set_text(self.match_note, fallback)
         if shot in self.detecting:
-            self.face_status.setText('正在偵測人像與可用的關節位置…')
+            set_text(self.face_status, '正在偵測人像與可用的關節位置…')
         elif analysis is not None:
             count = len(analysis.faces)
             if self.portrait_tabs.checkedId() == 2 and analysis.pose_checked:
                 if analysis.pose is None:
                     person = analysis.person is not None and np.mean(analysis.person >= .50) > .008
-                    self.face_status.setText('已偵測人物。可用皮膚遮罩與筆刷，身形關節不足。' if count or person else
+                    set_text(self.face_status, '已偵測人物。可用皮膚遮罩與筆刷，身形關節不足。' if count or person else
                                              '未找到清楚的人物，可使用局部筆刷。')
                 elif not lower_legs:
-                    self.face_status.setText('已找到主要人物。畫面中可辨識的膝蓋與小腿不足。')
+                    set_text(self.face_status, '已找到主要人物。畫面中可辨識的膝蓋與小腿不足。')
                 elif not length:
-                    self.face_status.setText('可調小腿寬度。腿長需要同一側的髖部與可用腿段。')
+                    set_text(self.face_status, '可調小腿寬度。腿長需要同一側的髖部與可用腿段。')
                 elif length[0].cropped:
-                    self.face_status.setText('可調小腿寬度與可見腿長。裁切邊緣會保持固定。')
+                    set_text(self.face_status, '可調小腿寬度與可見腿長。裁切邊緣會保持固定。')
                 else:
-                    self.face_status.setText('已定位主要人物，可調整身形比例。')
+                    set_text(self.face_status, '已定位主要人物，可調整身形比例。')
             else:
-                self.face_status.setText(f'已建立人物遮罩 · {count} 張臉' if count else '分析完成，可預覽皮膚遮罩。')
+                set_text(self.face_status, f'已建立人物遮罩 · {count} 張臉' if count else '分析完成，可預覽皮膚遮罩。')
         else:
-            self.face_status.setText('尚未分析目前照片。')
+            set_text(self.face_status, '尚未分析目前照片。')
         self.syncing = False
 
     def _change_page(self, index):
@@ -2328,7 +2380,7 @@ class MainWindow(QMainWindow):
     def _zoom_changed(self, scale):
         if not hasattr(self, 'zoom_text'):
             return
-        self.zoom_text.setText('適合視窗' if scale == 1 and not self.canvas.one_to_one
+        set_text(self.zoom_text, '適合視窗' if scale == 1 and not self.canvas.one_to_one
                               else f'{self.canvas.native_scale():.0%}')
         if (self.stage_stack.currentWidget() is self.canvas and self.current
                 and self.current not in self.detecting and self.drag_edit is None
@@ -2352,7 +2404,7 @@ class MainWindow(QMainWindow):
                 remain = (monotonic() - began) * (event.total - event.completed) / count
                 if remain >= 1:
                     text += f' · 本階段約剩 {round(remain)} 秒'
-        self.preview_caption.setText(text)
+        set_text(self.preview_caption, text)
         self.preview_bar.setRange(0, event.total)
         if event.total:
             self.preview_bar.setValue(event.completed)
@@ -2516,7 +2568,7 @@ class MainWindow(QMainWindow):
         self._job(work, completed)
 
     def _tone_changed(self, knob):
-        if self._change_photo(knob.slider.accessibleName(), knob=knob, tone=self.tone.value,
+        if self._change_photo(knob.name, knob=knob, tone=self.tone.value,
                               chroma=self.chroma.value, skin=self.protect.value):
             self._queue_preview()
 
@@ -2529,7 +2581,7 @@ class MainWindow(QMainWindow):
 
     def _hue_selected(self, index):
         self.hsl_group = index
-        self.hue_label.setText(f'{HUES[index]}色')
+        set_text(self.hue_label, f'{HUES[index]}色')
         values = self.current.grade.hsl[index] if self.current else (0., 0., 0.)
         for knob, value, gain in zip(self.hsl_knobs, values, (60, 100, 100)):
             knob.set_value(value * gain)
@@ -2559,7 +2611,7 @@ class MainWindow(QMainWindow):
         hsl[self.hsl_group] = tuple(knob.value / scale for knob, scale in zip(self.hsl_knobs,(60,100,100)))
         grade = replace(self.current.grade, **values, hsl=tuple(hsl))
         optics = replace(self.current.optics, **{name:control.value / 100 for name, control in self.optical_knobs.items()})
-        if self._change_photo(knob.slider.accessibleName(), knob=knob, grade=grade, optics=optics):
+        if self._change_photo(knob.name, knob=knob, grade=grade, optics=optics):
             self._queue_preview()
 
     def _reset_grade(self):
@@ -2576,10 +2628,10 @@ class MainWindow(QMainWindow):
         self._queue_preview(1)
 
     def _sync_engine_status(self):
-        self.engine_status.setText(accelerator.label())
-        self.engine_status.setToolTip(accelerator.detail[:350] if accelerator.enabled else '')
+        set_text(self.engine_status, accelerator.label())
+        set_tooltip(self.engine_status, accelerator.detail[:350] if accelerator.enabled else '')
         active = self.current is not None and self.current.optics.denoise > 0
-        self.denoise_status.setText(f'AI 降噪 · {backend_label(accelerator.enabled)}' if active else 'AI 降噪待使用')
+        set_text(self.denoise_status, f'AI 降噪 · {backend_label(accelerator.enabled)}' if active else 'AI 降噪待使用')
 
     def _fine_tab_changed(self, index):
         self._finish_drag_edit()
@@ -2610,7 +2662,7 @@ class MainWindow(QMainWindow):
         if self.current is None:
             return
         curves = replace(self.current.grade.curves, **{self.curve_channel.currentData(): points})
-        title = f'{self.curve_channel.currentText()}曲線'
+        title = f'{combo_label(self.curve_channel)}曲線'
         if self._change_photo(title, gesture=gesture, grade=replace(self.current.grade, curves=curves)):
             self.curve_editor.set_curve(self.curve_channel.currentIndex(), points)
             self._queue_preview(35)
@@ -2620,7 +2672,7 @@ class MainWindow(QMainWindow):
             return
         channels = list(self.current.grade.levels)
         channels[self.curve_channel.currentIndex()] = levels
-        title = f'{self.curve_channel.currentText()}色階'
+        title = f'{combo_label(self.curve_channel)}色階'
         if self._change_photo(title, knob=knob, grade=replace(self.current.grade, levels=tuple(channels))):
             self._sync_curve()
             self._queue_preview(35)
@@ -2665,7 +2717,7 @@ class MainWindow(QMainWindow):
         wheels[self.wheel_picker.currentIndex()] = wheel
         values = {key: control.value / 100 for key, control in self.grading_knobs.items()}
         grade = replace(self.current.grade, wheels=tuple(wheels), **values)
-        title = f'{self.wheel_picker.currentText()}色彩分級'
+        title = f'{combo_label(self.wheel_picker)}色彩分級'
         if self._change_photo(title, knob=knob, gesture=gesture, grade=grade):
             self.color_wheel.set_color(wheel.hue, wheel.saturation)
             self._queue_preview()
@@ -2920,7 +2972,7 @@ class MainWindow(QMainWindow):
         if tab == 4 and (mask := self._active_light_mask()) is not None:
             matte = self.display_ai_mattes.get(mask.kind)
             self.canvas.light_outline = None if mask.is_ai else mask
-            self.light_status.setText('需要下載 Depth Anything V2 Small' if mask.kind in DEPTH_KINDS and not depth_ready() else
+            set_text(self.light_status, '需要下載 Depth Anything V2 Small' if mask.kind in DEPTH_KINDS and not depth_ready() else
                                       '偵測中…' if mask.is_ai and matte is None else
                                       '這張照片未辨識到此區域' if mask.is_ai and not np.any(matte > .50) else '')
             if self.show_light_range.isChecked() and (matte is not None or not mask.is_ai):
@@ -3050,7 +3102,7 @@ class MainWindow(QMainWindow):
             shape = Reshape(**{key: control.value / 100 for key, control in self.shape_knobs.items()},
                             protect_clothes=self.clothes_protection.isChecked())
             portrait = Retouch(**effects, shape=shape)
-            if not self._change_photo(knob.slider.accessibleName(), knob=knob, portrait=portrait):
+            if not self._change_photo(knob.name, knob=knob, portrait=portrait):
                 return
             if portrait != Retouch():
                 self._request_detection()
@@ -3063,7 +3115,7 @@ class MainWindow(QMainWindow):
             return
         smooth, redness, cool = self.skin_preset_picker.currentData()
         portrait = replace(self.current.portrait, smooth=smooth, redness=redness, cool_skin=cool)
-        if self._change_photo(self.skin_preset_picker.currentText(), portrait=portrait):
+        if self._change_photo(combo_label(self.skin_preset_picker), portrait=portrait):
             self._sync()
             self._request_detection()
             self._queue_preview()
@@ -3097,7 +3149,7 @@ class MainWindow(QMainWindow):
             fields.update(self.face_preset.currentData())
             shape = replace(self.current.portrait.shape, **fields)
             portrait = replace(self.current.portrait, shape=shape)
-            if self._change_photo(self.face_preset.currentText(), portrait=portrait):
+            if self._change_photo(combo_label(self.face_preset), portrait=portrait):
                 self._sync()
                 self._request_detection()
                 self._queue_preview()
@@ -3105,7 +3157,7 @@ class MainWindow(QMainWindow):
     def _brush_selected(self):
         index = self.brush_picker.currentIndex()
         _, key, description = BRUSHES[index]
-        self.brush_hint.setText(description)
+        set_text(self.brush_hint, description)
         self.canvas.brush = key if self.pages.currentIndex() == 2 and self.portrait_tabs.checkedId() == 3 else None
         self.canvas.radius = self.brush_radius.value / 1000
         if self.canvas.brush:
@@ -3133,7 +3185,7 @@ class MainWindow(QMainWindow):
         original = tuple(map(self._input_point, points))
         stroke = Stroke(brush, original, self.canvas.radius, self.brush_strength.value / 100,
                         self.clone_point if brush == 'clone' else None)
-        if self._change_photo(self.brush_picker.currentText(), strokes=self.current.strokes + (stroke,)):
+        if self._change_photo(combo_label(self.brush_picker), strokes=self.current.strokes + (stroke,)):
             self._queue_preview(1)
 
     def _bind_edit_knob(self, knob, callback):
@@ -3218,7 +3270,7 @@ class MainWindow(QMainWindow):
             return
         selected = self._selected_photos()
         dialog = DevelopDialog(self, shot, len(selected))
-        result = dialog.exec()
+        result = exec_localized(dialog)
         if result == QDialog.DialogCode.Accepted:
             raw, negative = dialog.changes()
             self._finish_drag_edit()
@@ -3235,8 +3287,14 @@ class MainWindow(QMainWindow):
 
     def _model_center(self):
         image = self.current.photo.image if self.current is not None and self.current.photo is not None else None
-        ModelDialog(self, self.models, image).exec()
-        self._queue_preview(1)
+        families = {model.family for model in REGISTRY}
+        before = {name: self.models.active(name) for name in families}
+        exec_localized(ModelDialog(self, self.models, image))
+        if any(before[name] != self.models.active(name) for name in families):
+            self.preview_renderer = PreviewRenderer()
+            self.live_renderer = PreviewRenderer(live=True)
+            self.detail_renderer = None
+            self._queue_preview(1)
 
     def _undo_can_cancel_match(self):
         request = self.matching.get(self.current)
@@ -3253,12 +3311,12 @@ class MainWindow(QMainWindow):
         else:
             undo_title = self.undo_history[-1].title if self.undo_history else ''
         redo_title = self.redo_history[-1].title if self.redo_history else ''
-        self.undo_action.setText(f'復原「{undo_title}」' if undo_title else '復原')
-        self.redo_action.setText(f'重做「{redo_title}」' if redo_title else '重做')
+        set_text(self.undo_action, f'復原「{undo_title}」' if undo_title else '復原')
+        set_text(self.redo_action, f'重做「{redo_title}」' if redo_title else '重做')
         self.undo_action.setEnabled(idle and bool(undo_title))
         self.redo_action.setEnabled(idle and bool(redo_title) and self.drag_edit is None)
         self.undo_button.setEnabled(self.undo_action.isEnabled())
-        self.undo_button.setToolTip(self.undo_action.text())
+        set_tooltip(self.undo_button, self.undo_action.text())
 
     def _undo(self):
         self._step_history(forward=False)
@@ -3350,11 +3408,13 @@ class MainWindow(QMainWindow):
             temperatures = (decoded[0].wb_kelvin or wb.kelvin,
                             options[0].wb_kelvin or wb.kelvin)
 
+        renderer = self.live_renderer
+
         def work(_):
             if temperatures is not None:
                 source = quick_kelvin_preview(snapshot[0], *temperatures)
-                return self.live_renderer.render(source, *snapshot[1:], cached_ai=cached_ai)
-            return self.live_renderer.render(*snapshot, cached_ai=cached_ai)
+                return renderer.render(source, *snapshot[1:], cached_ai=cached_ai)
+            return renderer.render(*snapshot, cached_ai=cached_ai)
 
         def complete(output, error):
             self.live_running = False
@@ -3383,6 +3443,8 @@ class MainWindow(QMainWindow):
         source_changed = shot.decoded_options != options
         original = (shot.compare_photo if shot.decoded_options is not None
                     and _comparison_options(shot.decoded_options) == options else None)
+        renderer = self.preview_renderer
+
         def work(report):
             def stage(event):
                 if abort.is_set():
@@ -3397,7 +3459,7 @@ class MainWindow(QMainWindow):
                                             progress=lambda *event: stage(PreviewProgress(*event))))
                 stage(PreviewProgress('更新色溫預覽…'))
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
-            result = self.preview_renderer.render(source, *snapshot[1:], progress=stage)
+            result = renderer.render(source, *snapshot[1:], progress=stage)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             return decoded_photo, result
@@ -3437,7 +3499,7 @@ class MainWindow(QMainWindow):
                         self.canvas.update()
                     self.histogram.set_values(pixels)
                     self.scopes.set_data(scope_data)
-                    self.clip_readout.setText(f'黑 {scope_data.blacks:.1%}   白 {scope_data.whites:.1%}')
+                    set_text(self.clip_readout, f'黑 {scope_data.blacks:.1%}   白 {scope_data.whites:.1%}')
                     self.curve_editor.histogram = scope_data.histogram
                     self.curve_editor.update()
                     self._refresh_mask()
@@ -3509,7 +3571,7 @@ class MainWindow(QMainWindow):
             paired=shot.match_mode == 'aligned' and not isinstance(self.reference, CubeLook),
             stylize_portraits=shot.portrait != Retouch(),
         )
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        if exec_localized(dialog) != QDialog.DialogCode.Accepted:
             return
         destination = Path(dialog.folder.text()).expanduser()
         self.settings.setValue('output_folder', str(destination))
@@ -3599,7 +3661,7 @@ class MainWindow(QMainWindow):
             reveal = notice.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole) if destination else None
             done = notice.addButton('完成', QMessageBox.ButtonRole.AcceptRole)
             notice.setDefaultButton(done)
-            notice.exec()
+            exec_localized(notice)
             if reveal is not None and notice.clickedButton() is reveal:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(destination)))
 
@@ -3615,7 +3677,7 @@ class MainWindow(QMainWindow):
         if not Path(output_folder).is_dir():
             output_folder = str(Path.home())
         dialog = ExportDialog(self, shot, output_folder, self.settings.value('adobe_converter'))
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        if exec_localized(dialog) != QDialog.DialogCode.Accepted:
             return
         folder = Path(dialog.folder.text()).expanduser()
         self.settings.setValue('output_folder', str(folder))
@@ -3654,7 +3716,7 @@ class MainWindow(QMainWindow):
             reveal = dialog.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole)
             done = dialog.addButton('完成', QMessageBox.ButtonRole.AcceptRole)
             dialog.setDefaultButton(done)
-            dialog.exec()
+            exec_localized(dialog)
             if dialog.clickedButton() is reveal:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
         self.export_job = self._job(work, completed)
@@ -3662,11 +3724,11 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         if self.batch_job is not None:
-            self.status.setText('批次處理仍在進行。')
+            set_text(self.status, '批次處理仍在進行。')
             event.ignore()
             return
         if self.export_job is not None:
-            self.status.setText('匯出仍在進行。')
+            set_text(self.status, '匯出仍在進行。')
             event.ignore()
             return
         self._finish_drag_edit()

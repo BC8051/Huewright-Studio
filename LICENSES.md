@@ -1,0 +1,5 @@
+# Third-party licenses and model provenance
+
+- The [existing application license inventory](docs/THIRD_PARTY.md), [original notices](第三方來源.txt) and [asset licenses](tone_relay/assets/) are preserved. The pinned runtimes retain the package notices and matching dynamic libraries. This migration assigns no new license to ToneRelay's original code.
+- LaMa original publication and project are Apache-2.0. The Carve ONNX publisher identifies its export as Apache-2.0. ToneRelay downloads the pinned FP32 weight directly after an explicit request and checks length and SHA‑256. The [model registry](MODEL_REGISTRY.json) has the exact revision. [LaMa](https://github.com/advimman/lama) · [Carve pin](https://huggingface.co/Carve/LaMa-ONNX/tree/c3c0c9e468934d62e79c329e35d82dd09ff8c444)
+- Candidate matting, segmentation and generative packages do not enter the shipped registry before the source, checkpoint, training-data restrictions and dependencies have been reviewed. The new build uses the existing app dependencies and [upstream runtime lock](scripts/runtime-lock.json).

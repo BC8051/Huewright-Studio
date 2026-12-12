@@ -22,6 +22,7 @@ from .edit_state import EditSettings
 from .raw_engine import LEGACY
 from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo
 from .lr_profile import creative_profile, make_look, photo_xmp
+from .output_finish import Watermark, finish_output
 from .retouch import Retouch, render_retouch
 
 ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
@@ -41,10 +42,16 @@ class Formats:
     jpeg: bool = False
     webp: bool = False
     psd: bool = False
+    long_edge: int = 0
+    watermark: Watermark | None = None
+
+    @property
+    def flattened(self):
+        return self.tiff or self.png or self.jpeg or self.webp or self.psd
 
     @property
     def rendered(self):
-        return self.linear_dng or self.tiff or self.png or self.jpeg or self.webp or self.psd
+        return self.linear_dng or self.flattened
 
     @property
     def any_output(self):
@@ -378,6 +385,9 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 write_linear_dng(dng, image, rendered_packet(state))
                 raw_page(dng)
                 outputs.append(dng)
+            if formats.flattened and (formats.long_edge or formats.watermark is not None):
+                progress('正在調整輸出尺寸與浮水印…')
+                image = finish_output(image, formats.long_edge, formats.watermark)
             if formats.tiff:
                 progress('正在寫入 16-bit TIFF…')
                 tif = stage / (stem + '_Rendered.tif')

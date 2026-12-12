@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPen, Q
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QListWidget, QListWidgetItem, QToolButton, QWidget
 
 from .color import as_float
+from .i18n import tr
 
 
 _SWATCHES = ('#d87879', '#df9669', '#e0bd69', '#76ae84', '#59b9b0', '#739ed3', '#a08ace', '#cb7daa')
@@ -147,7 +148,7 @@ class MaskThumbnails(QListWidget):
                 self.takeItem(self.count() - 1)
             del self._cached[len(masks):]
             for slot, mask in enumerate(masks):
-                name = f'{labels[mask.kind]} {slot + 1}'
+                name = f'{tr(labels[mask.kind])} {slot + 1}'
                 if slot == self.count():
                     entry = QListWidgetItem(name)
                     entry.setSizeHint(QSize(180, 58))

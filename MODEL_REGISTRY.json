@@ -1,0 +1,89 @@
+[
+  {
+    "family": "depth",
+    "version": "fp32-c3b67641",
+    "label": "Depth Anything V2 Small · 標準 FP32",
+    "files": [
+      {
+        "name": "model.onnx",
+        "size": 127382,
+        "sha256": "345f249eda90f33e0548890f2fe1e89662c1dbb5a8b7c10a50492558f65e85a3",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model.onnx"
+      },
+      {
+        "name": "model.onnx_data",
+        "size": 98798080,
+        "sha256": "c4fba31e921953367d8c5348b92296b2bf41f9cef9745ffaca01e2b1653e6d08",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model.onnx_data"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX",
+    "memory_mib": 768,
+    "bundled": null,
+    "installation": "on-demand"
+  },
+  {
+    "family": "depth",
+    "version": "q4-c3b67641",
+    "label": "Depth Anything V2 Small · 輕量 Q4",
+    "files": [
+      {
+        "name": "model_q4.onnx",
+        "size": 159342,
+        "sha256": "240aa10a7691795f238550b76ca45388c60f8509a449df83742924fba613a2d6",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model_q4.onnx"
+      },
+      {
+        "name": "model_q4.onnx_data",
+        "size": 27466240,
+        "sha256": "c85da8524066a1f7e8fdfe33501688d1b7226284b362ce22c00e650a6a51d652",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model_q4.onnx_data"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX",
+    "memory_mib": 576,
+    "bundled": null,
+    "installation": "on-demand"
+  },
+  {
+    "family": "subject",
+    "version": "u2netp-309c8469",
+    "label": "U²-Net-P · 主體與背景",
+    "files": [
+      {
+        "name": "u2netp.onnx",
+        "size": 4574861,
+        "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+        "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://github.com/xuebinqin/U-2-Net",
+    "memory_mib": 256,
+    "bundled": "u2netp.onnx",
+    "installation": "on-demand"
+  },
+  {
+    "family": "inpaint",
+    "version": "lama-fp32-c3c0c9e4",
+    "label": "LaMa FP32 · 高精度補景",
+    "files": [
+      {
+        "name": "lama_fp32.onnx",
+        "size": 208044816,
+        "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+        "url": "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/Carve/LaMa-ONNX",
+    "memory_mib": 3072,
+    "bundled": null,
+    "installation": "on-demand",
+    "provider_status": "Verified CPU inference. Native GPU paths pending.",
+    "purpose": "Background repair and existing stray-hair inpainting.",
+    "training_review": "Original Big LaMa checkpoint as referenced by the ONNX model card. Dataset-level patent and redistribution review outstanding."
+  }
+]

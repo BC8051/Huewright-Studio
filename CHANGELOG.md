@@ -42,3 +42,11 @@
 - 保留原圖快取、縮放與分割線位置；過期原尺寸渲染不可發布。
 - 比較基準只重設 RAW Kelvin，其他顯影設定（例如顯影引擎或負片模式）沿用既有行為。
 - 通過 14 項使用實際修改函式的模擬流程測試；尚未在 macOS 實機及真實 RAW 驗證。
+
+## 2.0.0-beta.2 · Build 20010
+
+**繁體中文**。在 App 切換三語。新增光影工作室多尺度輝光、LaMa FP32 選用權重、單張與批次匯出浮水印及線性光縮圖。沿用 Build 20009 的 RAW 白平衡、原圖緩衝區與記憶體防護。
+
+**简体中文**。应用内支持三种语言。增加多尺度辉光、可选 LaMa FP32 权重、单张与批量水印及线性光缩小。保留 Build 20009 的 RAW 白平衡、原图缓冲区和内存防护修正。
+
+**English.** Added live language selection, multi-scale bloom, optional LaMa FP32, export watermarks, and linear-light output reduction. Kept the Build 20009 white-balance, original buffer, and memory-handling changes.

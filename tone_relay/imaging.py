@@ -15,6 +15,7 @@ import png
 import rawpy
 import tifffile
 
+from .bloom import diffuse
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
 from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
@@ -390,11 +391,16 @@ class Optics:
     grain_size: float = .40
     masks: tuple[LightMask, ...] = ()
     denoise: float = 0.
+    bloom: float = 0.
+    bloom_threshold: float = .42
+    bloom_knee: float = .35
+    bloom_radius: float = .45
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
-                    or self.dehaze or self.grain or self.denoise or any(mask.active for mask in self.masks))
+                    or self.dehaze or self.grain or self.denoise or self.bloom
+                    or any(mask.active for mask in self.masks))
 
 def _orientation(image, tag):
     if tag in (2, 5, 7):
@@ -714,8 +720,8 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
 
 def _spatial_maps(image, cube, optics):
-    glow = halation = clarity = haze = grain = None
-    if optics.glow or optics.halation or optics.clarity or optics.dehaze:
+    glow = halation = clarity = haze = grain = bloom = None
+    if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom:
         small = resize_photo(image, 1100)
         rgb = apply_cube(small, cube)
         lightness = rgb @ LUMA
@@ -727,6 +733,10 @@ def _spatial_maps(image, cube, optics):
             glow = Image.fromarray(cv2.GaussianBlur(energy, (0, 0), sigma * 2.))
             halo = np.clip(cv2.GaussianBlur(energy, (0, 0), sigma) - energy * .58, 0, 1)
             halation = Image.fromarray(halo)
+        if optics.bloom:
+            field = diffuse(srgb_to_linear(rgb), LUMA, optics.bloom_threshold,
+                            optics.bloom_knee, optics.bloom_radius)
+            bloom = tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
         if optics.clarity:
             clarity = Image.fromarray(cv2.GaussianBlur(lightness, (0, 0), max(1., side * .011)))
         if optics.dehaze:
@@ -739,7 +749,7 @@ def _spatial_maps(image, cube, optics):
         dimensions = tuple(max(2, round(side / max(h, w) * density)) for side in (h, w))
         noise = np.random.default_rng(2309).standard_normal(dimensions, dtype=np.float32)
         grain = Image.fromarray(noise)
-    return glow, halation, clarity, haze, grain
+    return glow, halation, clarity, haze, grain, bloom
 
 def scale_map(image, target_shape, y, stop):
     h, w = target_shape
@@ -790,7 +800,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     if identity and not optics.active and image.dtype == np.uint16:
         return image
     mapper = accelerator.apply if use_gpu else apply_cube
-    glow, halo, clarity, haze, grain = _spatial_maps(image, cube, optics)
+    glow, halo, clarity, haze, grain, bloom = _spatial_maps(image, cube, optics)
     texture_sigma = max(.60, max(h, w) * .00072)
     padding = int(np.ceil(texture_sigma * 4)) if optics.texture else 0
     enabled_masks = tuple(mask for mask in optics.masks if mask.active)
@@ -820,7 +830,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             base = scale_map(clarity, (h, w), y, stop)
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
-        if glow is not None or optics.vignette or masks or haze is not None:
+        if glow is not None or optics.vignette or masks or haze is not None or bloom is not None:
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop)
@@ -832,6 +842,11 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 white = scale_map(glow, (h, w), y, stop)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop)[..., None] * optics.halation
                 result += (1 - result) * (white + warm * np.array([.74, .19, .047], dtype=np.float32))
+            if bloom is not None:
+                spread = np.stack([scale_map(channel, (h, w), y, stop) for channel in bloom], axis=-1)
+                # Linear-light screen blend gives a display-referred roll-off
+                # at white while retaining chroma transported by the blur.
+                result += np.maximum(0., 1. - result) * spread * optics.bloom
             if optics.vignette:
                 falloff = smoothstep(inner, outer, xx[None, :] + yy[y:stop, None])
                 result *= 1 - falloff[..., None] * optics.vignette * .72

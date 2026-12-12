@@ -9,6 +9,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGroupBox,
                                QHBoxLayout, QProgressBar, QPushButton, QVBoxLayout)
 
+from .i18n import set_text
 from .film_negative import Negative
 from .imaging import load_photo
 from .raw_engine import LEGACY, RawOptions
@@ -82,7 +83,7 @@ class DevelopDialog(QDialog):
         controls.addStretch()
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Apply | QDialogButtonBox.StandardButton.Close)
         self.apply_button = buttons.button(QDialogButtonBox.StandardButton.Apply)
-        self.apply_button.setText('套用')
+        set_text(self.apply_button, '套用')
         self.apply_button.clicked.connect(self.accept)
         buttons.rejected.connect(self.reject)
         controls.addWidget(buttons)
@@ -130,13 +131,13 @@ class DevelopDialog(QDialog):
     def _pick_base(self):
         self.canvas.pick_color = True
         self.canvas.update()
-        self.status.setText('在未曝光的片基點一下，避開齒孔、相框和影像區。')
+        set_text(self.status, '在未曝光的片基點一下，避開齒孔、相框和影像區。')
 
     def _sample_base(self, point):
         self.sample = tuple(point) if point is not None else None
         self.canvas.pick_color = False
         self.canvas.update()
-        self.status.setText('已更新片基取樣。可重新試算。')
+        set_text(self.status, '已更新片基取樣。可重新試算。')
 
     def _overlay(self):
         self.canvas.grade_overlay = QPixmap()
@@ -159,7 +160,7 @@ class DevelopDialog(QDialog):
         self.stop_button.setEnabled(True)
         self.progress.setRange(0, 0)
         self.progress.show()
-        self.status.setText('讀取來源影像…')
+        set_text(self.status, '讀取來源影像…')
         base = self.base
 
         def work(report):
@@ -182,7 +183,7 @@ class DevelopDialog(QDialog):
             self.apply_button.setEnabled(True)
             self.progress.hide()
             if error or self.cancel.is_set():
-                self.status.setText(error or '已取消試算')
+                set_text(self.status, error or '已取消試算')
                 return
             self.base, self.result = result
             self.canvas.set_images(photo_image(self.base.image), photo_image(self.result.image))
@@ -190,14 +191,14 @@ class DevelopDialog(QDialog):
             diag = self.result.diagnostics
             self.overlay.setEnabled(diag is not None and diag.mask is not None)
             if diag is None:
-                self.status.setText('Legacy／掃描顯影完成')
+                set_text(self.status, 'Legacy／掃描顯影完成')
             else:
                 sensor = diag.sensor
                 fraction = (f'\n碰到白電平的原始取樣 {diag.sensor_saturated:.4%}'
                             if diag.sensor_saturated is not None else '')
                 iso = f' · ISO {sensor.iso:g}' if sensor.iso else ''
                 levels = ', '.join(f'{b:g}→{w:g}' for b, w in zip(sensor.black, sensor.white))
-                self.status.setText(f'{sensor.family} · {diag.method}{iso}\n黑／白電平 {levels}{fraction}'
+                set_text(self.status, f'{sensor.family} · {diag.method}{iso}\n黑／白電平 {levels}{fraction}'
                                     f'\n{diag.fallback}'.rstrip())
             self._overlay()
             self._sync()
@@ -207,6 +208,6 @@ class DevelopDialog(QDialog):
                 name, done, total = event
                 self.progress.setRange(0, total)
                 self.progress.setValue(done)
-                self.status.setText(f'{name} {done}/{total}' if total else name)
+                set_text(self.status, f'{name} {done}/{total}' if total else name)
 
         self.parent()._job(work, completed, busy=False, progress=update)

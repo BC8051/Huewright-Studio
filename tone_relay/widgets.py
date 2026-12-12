@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QSiz
                                QVBoxLayout, QWidget)
 
 from .buffers import owned_rgb16
+from .i18n import tr
 
 ACCENT = '#e7b678'
 
@@ -127,11 +128,14 @@ class Knob(QWidget):
         super().__init__()
         self.divisor = divisor
         self.default = default
+        self.name = name
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 1, 0, 1)
         layout.setSpacing(7)
         title = label(name)
-        title.setFixedWidth(70)
+        title.setMinimumWidth(70)
+        title.setMaximumWidth(116)
+        title.setWordWrap(True)
         self.slider = ResetSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(minimum, maximum)
         self.slider.setToolTip('雙擊滑桿恢復預設值')
@@ -410,8 +414,11 @@ class Canvas(QWidget):
     def _view_point(self, pt, rect):
         return QPointF(rect.x() + pt[0] * rect.width(), rect.y() + pt[1] * rect.height())
 
-    def _draw_tag(self, painter, x, y, text):
+    def _draw_tag(self, painter, x, y, text, *, right=False):
+        text = tr(text)
         w = painter.fontMetrics().horizontalAdvance(text) + 16
+        if right:
+            x -= w
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(13, 14, 15, 184))
         painter.drawRoundedRect(QRectF(x, y, w, 24), 5, 5)
@@ -531,7 +538,7 @@ class Canvas(QWidget):
                              Qt.AlignmentFlag.AlignCenter, '↔')
             if outside.width() > 125:
                 self._draw_tag(painter, outside.left() + 9, outside.top() + 9, '原圖')
-                self._draw_tag(painter, outside.right() - 59, outside.top() + 9, '套用後')
+                self._draw_tag(painter, outside.right() - 9, outside.top() + 9, '套用後', right=True)
         self._draw_light_guide(painter, box)
         lines, markers = self.pose_guides
         if lines or markers:

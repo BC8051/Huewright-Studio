@@ -1,0 +1,49 @@
+name: Native desktop packages
+on:
+  workflow_dispatch:
+    inputs:
+      seed_release:
+        description: Private release containing the SHA-locked 1.8.1 seed ZIPs and original source asset archive
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: Mac_AppleSilicon
+          - runner: windows-2022
+            target: Windows_x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TR_SEED_RELEASE: ${{ inputs.seed_release }}
+      TR_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Get pinned assets and seed
+        shell: bash
+        run: |
+          gh release download "$TR_SEED_RELEASE" --dir seeds --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" --pattern ToneRelay_2.0.0-beta.1_Source.zip
+          python scripts/materialize_assets.py seeds/ToneRelay_2.0.0-beta.1_Source.zip
+      - name: Build and verify package
+        shell: bash
+        run: |
+          python scripts/build_desktop.py --seeds seeds --out dist --target "$TR_TARGET"
+          python scripts/build_cumulative.py --out dist --target "$TR_TARGET"
+          python harness/tools/release_manifest.py --output dist/SHA256-MANIFEST.json dist/*.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ToneRelay-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
