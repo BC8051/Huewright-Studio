@@ -1,4 +1,4 @@
-"""Display-linear lights and scattering estimated from relative inverse depth."""
+"""Display-linear lights and a screen-space approximation of volume scattering."""
 from dataclasses import dataclass, fields
 from math import cos, isfinite, pi, radians, sin
 from threading import local
@@ -60,6 +60,8 @@ def apply_light(rgb, field, optics):
 STUDIO_LIGHT_KINDS = ('point', 'directional', 'spot', 'softbox', 'ring')
 STUDIO_LIGHT_SCOPES = ('all', 'near', 'far', 'subject', 'background')
 SHAFT_SCOPES = ('all', 'near', 'far', 'background')
+SHAFT_MASK_MODES = ('none', 'protect', 'restore')
+SHAFT_FIELD_SIZE = 768
 MAX_STUDIO_LIGHTS = 4
 STUDIO_LIGHT_LIMITS = {
     **dict.fromkeys(('distance', 'strength', 'size', 'softness'), (0., 1.)),
@@ -71,6 +73,7 @@ SHAFT_LIMITS = {
                      'occlusion', 'depth_fade', 'anisotropy', 'particles'), (0., 1.)),
     'x': (-1., 2.), 'y': (-1., 2.), 'length': (.05, 3.), 'count': (1, 16), 'seed': (0, 9999),
     'azimuth': (0., 359.), 'temperature': (2000., 10000.),
+    'mask_x': (0., 1.), 'mask_y': (0., 1.), 'mask_rx': (.025, 1.), 'mask_ry': (.025, 1.),
 }
 _COLOR_WAVELENGTHS_NM = np.array([610., 545., 460.], np.float64)
 _PLANCK_FACTORS = 1.4387769e7 / _COLOR_WAVELENGTHS_NM
@@ -103,7 +106,7 @@ class LightShafts:
     spread: float = .50
     density: float = .55
     temperature: int = 6500
-    scope: str = 'background'
+    scope: str = 'all'
     enabled: bool = True
     legacy: bool = False
     length: float = .87
@@ -111,37 +114,49 @@ class LightShafts:
     count: int = 5
     spacing: float = .77
     softness: float = .54
-    haze: float = .10
+    haze: float = .08
     occlusion: float = 1.
     depth_fade: float = .58
     anisotropy: float = .36
-    particles: float = .12
+    particles: float = .08
     seed: int = 23
     parallel: bool = False
     color: tuple[float, float, float] = (1., 1., 1.)
+    engine: str = 'procedural'
+    use_depth: bool = False
+    protect_subject: bool = False
+    mask_mode: str = 'none'
+    mask_x: float = .5
+    mask_y: float = .5
+    mask_rx: float = .17
+    mask_ry: float = .24
 
     @property
     def active(self):
         return bool(self.enabled and self.amount and self.density)
 
+    @property
+    def procedural(self):
+        return self.engine == 'procedural' and not self.legacy
+
 
 # A preset is one atomic edit. Its parameters stay editable without an
 # implicit reset when a saved image is loaded, or another tab is selected.
 SHAFT_PRESETS = (
-    ('森林斜光', LightShafts(amount=.68, x=.19, y=.04, azimuth=57, spread=.28, count=7,
-                            width=.48, spacing=.88, temperature=5250, particles=.23)),
-    ('室內窗光', LightShafts(amount=.59, x=.12, y=.16, azimuth=38, spread=.15, count=3,
-                            width=.83, softness=.33, parallel=True, temperature=5750)),
-    ('教堂光束', LightShafts(amount=.73, x=.81, y=.05, azimuth=126, spread=.12, count=4,
-                            length=1.1, density=.82, softness=.43, temperature=4350)),
-    ('舞台聚光燈', LightShafts(amount=.85, x=.5, y=.03, azimuth=90, spread=.18, count=1,
-                               width=.73, softness=.31, density=.77, temperature=7650)),
-    ('逆光薄霧', LightShafts(amount=.51, x=.71, y=.05, azimuth=116, spread=.74, count=3,
-                           haze=.84, density=.86, width=.84, temperature=4250, softness=.94)),
-    ('柔和環境光', LightShafts(amount=.28, x=.35, y=.01, azimuth=76, spread=.9, count=1,
-                             haze=.67, width=1., density=.48, softness=1., particles=0.)),
-    ('平行光束', LightShafts(amount=.64, x=.63, y=.06, azimuth=110, spread=.24, count=6,
-                           parallel=True, spacing=.94, softness=.44, particles=.04)),
+    ('森林斜光', LightShafts(amount=.50, x=.19, y=.04, azimuth=57, spread=.28, count=5,
+                            width=.54, spacing=.78, temperature=5500, particles=.18, softness=.69)),
+    ('室內窗光', LightShafts(amount=.43, x=.12, y=.16, azimuth=38, spread=.15, count=3,
+                            width=.83, softness=.60, parallel=True, temperature=6100)),
+    ('教堂光束', LightShafts(amount=.62, x=.81, y=.05, azimuth=126, spread=.12, count=4,
+                            length=1.1, density=.78, softness=.62, temperature=5200)),
+    ('舞台聚光燈', LightShafts(amount=.72, x=.5, y=.03, azimuth=90, spread=.18, count=1,
+                               width=.72, softness=.45, density=.70, temperature=7450)),
+    ('逆光薄霧', LightShafts(amount=.37, x=.71, y=.05, azimuth=116, spread=.66, count=2,
+                           haze=.60, density=.66, width=.84, temperature=5400, softness=.94)),
+    ('柔和環境光', LightShafts(amount=.23, x=.35, y=.01, azimuth=76, spread=.9, count=1,
+                             haze=.56, width=1., density=.47, softness=1., particles=0.)),
+    ('平行光束', LightShafts(amount=.55, x=.63, y=.06, azimuth=110, spread=.24, count=5,
+                           parallel=True, spacing=.76, softness=.65, particles=.04)),
 )
 
 
@@ -191,23 +206,44 @@ def decode_studio_lighting(optics_data):
         color = shaft_row.get('color')
         if not isinstance(color, (tuple, list)) or len(color) != 3:
             color = shafts.color
-        # Keep already-edited 2.2 photos visually unchanged until shaft controls are edited.
+        # The previous schema has no engine key. Preserve its exact renderer.
         legacy = shaft_row.get('legacy', values['amount'] > 0) is True
-        shafts = LightShafts(scope=scope if scope in SHAFT_SCOPES else shafts.scope,
+        engine = shaft_row.get('engine')
+        if engine not in ('procedural', 'studio23'):
+            engine = 'studio23' if values['amount'] else 'procedural'
+        mask_mode = shaft_row.get('mask_mode')
+        shafts = LightShafts(scope=scope if scope in SHAFT_SCOPES else
+                             ('background' if legacy or engine == 'studio23' else shafts.scope),
                              enabled=shaft_row.get('enabled') is not False, legacy=legacy,
                              color=tuple(_bounded(v, 1., (0., 1.)) for v in color),
-                             parallel=shaft_row.get('parallel') is True, **values)
+                             parallel=shaft_row.get('parallel') is True, engine=engine,
+                             use_depth=shaft_row.get('use_depth') is True,
+                             protect_subject=shaft_row.get('protect_subject') is True,
+                             mask_mode=mask_mode if mask_mode in SHAFT_MASK_MODES else 'none', **values)
     return tuple(lights), shafts
 
 
 def studio_active(optics):
-    return bool(optics.light_shafts.active
+    return optics.light_shafts.active or studio_needs_depth(optics)
+
+
+def studio_needs_depth(optics):
+    shafts = optics.light_shafts
+    return bool((shafts.active and not shafts.procedural)
                 or any(light.enabled and light.strength for light in optics.studio_lights))
 
 
+def shaft_uses_depth(shafts):
+    return shafts.active and shafts.procedural and (shafts.use_depth or shafts.scope in ('near', 'far'))
+
+
+def shaft_uses_subject(shafts):
+    return shafts.active and shafts.procedural and (shafts.protect_subject or shafts.scope == 'background')
+
+
 def studio_needs_subject(optics):
-    return bool((optics.light_shafts.active
-                 and optics.light_shafts.scope == 'background')
+    shafts = optics.light_shafts
+    return bool((shafts.active and not shafts.procedural and shafts.scope == 'background')
                 or any(light.enabled and light.strength and light.scope in ('subject', 'background')
                        for light in optics.studio_lights))
 
@@ -443,7 +479,113 @@ def _normalised_matte(values, shape=None):
     return pixels
 
 
-def studio_fields(depth, optics, *, subject=None):
+def shaft_grid(frame_shape):
+    """Use one bounded sampling grid for proxy, settled and native renders."""
+    longest = max(frame_shape)
+    return tuple(max(1, round(side * SHAFT_FIELD_SIZE / longest)) for side in frame_shape)
+
+
+def _shaft_openings(shafts, offset, distance):
+    """Soft, variably sized apertures with deterministic low-frequency density."""
+    generator = np.random.default_rng(shafts.seed)
+    count = shafts.count
+    pitch = (1.32 + .72 * shafts.spacing) / max(1, count)
+    centers = (np.arange(count) - (count - 1) * .5) * pitch
+    if count > 1:
+        centers += generator.uniform(-.28, .28, count) * pitch
+    gains = generator.uniform(.58, 1., count)
+    radii = generator.uniform(.72, 1.22, count) * (.24 + .53 * shafts.width) * pitch
+    beam = np.zeros_like(offset)
+    for center, radius, gain in zip(centers, radii, gains):
+        spread = radius * (1. + .60 * shafts.softness + .45 * distance)
+        core = np.abs(offset - center) / spread
+        beam += gain * np.exp(-1.65 * core**2) * (1. - smoothstep(1.4, 2.25, core))
+    # Two smooth fields vary the density longitudinally without per-pixel noise
+    # or visible stipple. Their phases depend on the settings, not image size.
+    first, second = generator.uniform(0., 2 * pi, 2)
+    density = (np.sin(16. * distance + 2.9 * offset + first)
+               + .45 * np.sin(31. * distance - 5.1 * offset + second))
+    haze = shafts.haze * .34 * np.exp(-1.8 * offset**2) * (1. - smoothstep(.74, 1.35, np.abs(offset)))
+    return (1. - np.exp(-beam) + haze) * (1. + (.07 + .16 * shafts.particles) * density)
+
+
+def _shaft_holdouts(shafts, shape, depth, subject):
+    if depth is not None:
+        depth = smoothstep(.44, .83, _normalised_matte(depth, shape))
+    if subject is not None:
+        subject = _normalised_matte(subject, shape)
+    manual = None
+    if shafts.mask_mode != 'none':
+        h, w = shape
+        x = ((np.arange(w, dtype=np.float32)[None, :] + .5) / w - shafts.mask_x) / shafts.mask_rx
+        y = ((np.arange(h, dtype=np.float32)[:, None] + .5) / h - shafts.mask_y) / shafts.mask_ry
+        manual = 1. - smoothstep(.58, 1., np.hypot(x, y))
+        if shafts.mask_mode == 'restore':
+            depth = depth * (1. - manual) if depth is not None else None
+            subject = subject * (1. - manual) if subject is not None else None
+            manual = None
+    return depth, subject, manual
+
+
+def procedural_shaft_field(shafts, shape, *, depth=None, subject=None):
+    """Compute optical opacity on a fixed image-space lattice without model inputs."""
+    h, w = shape
+    if not shafts.active:
+        return np.zeros(shape, dtype=np.float32)
+    size = max(h, w)
+    x = np.arange(w, dtype=np.float32)[None, :] + .5 - shafts.x * w
+    y = np.arange(h, dtype=np.float32)[:, None] + .5 - shafts.y * h
+    azimuth = radians(shafts.azimuth)
+    along = x * cos(azimuth) + y * sin(azimuth)
+    across = y * cos(azimuth) - x * sin(azimuth)
+    distance = np.maximum(along / size, 0.)
+    span = radians(7. + 69. * shafts.spread)
+    if shafts.parallel:
+        offset = across / (.38 * size * sin(span))
+    else:
+        offset = np.arctan2(across, np.maximum(along, .5)) / span
+
+    field = _shaft_openings(shafts, offset, distance)
+    field *= smoothstep(0., .024 + .035 * shafts.softness, distance)
+    field *= 1. - smoothstep(.57 - .24 * shafts.softness, 1., distance / shafts.length)
+    # Single-scattering approximation. The entry term accounts for the path
+    # length through haze. The exponential models transmission to the camera.
+    path = shafts.density * (1.1 + 1.1 * distance)
+    phase_cosine = np.clip(along / np.maximum(np.hypot(along, across), .5), 0., 1.)
+    g = .55 * shafts.anisotropy
+    phase = (1. - g*g) / np.power(1. + g*g - 2. * g * phase_cosine, 1.5)
+    field *= (-np.expm1(-path) * np.exp(-distance * (.64 + 1.75 * shafts.depth_fade))
+              * (2. * phase / (1. + phase)))
+    depth, subject, manual = _shaft_holdouts(shafts, shape, depth, subject)
+    if depth is not None or subject is not None:
+        blocker = (np.maximum(depth, subject) if depth is not None and subject is not None else
+                   depth if depth is not None else subject)
+        shadow = _shaft_visibility(shafts, blocker, None, x, y, along, azimuth)
+        if shafts.occlusion:
+            field *= cv2.GaussianBlur(shadow, (0, 0), max(.6, size * (.0017 + .0024 * shafts.softness)))
+    if depth is not None:
+        if shafts.scope == 'near':
+            field *= depth
+        else:
+            field *= 1. - (1. if shafts.scope == 'far' else shafts.occlusion) * depth
+    if subject is not None:
+        field *= 1. - (1. if shafts.scope == 'background' else shafts.occlusion) * subject
+    if manual is not None:
+        field *= 1. - manual
+    return np.clip(-np.expm1(-2.0 * shafts.amount * field), 0., 1.)
+
+
+def apply_procedural_shafts(rgb, opacity, shafts):
+    """Mix scene and scattered light in display-linear RGB, preserving range."""
+    peak = rgb.max(axis=-1)
+    # Keep delicate shadows and specular highlights from taking on a color cast.
+    protected = smoothstep(0., .115, peak) * (1. - smoothstep(.58, .985, peak))
+    weight = (.77 * opacity * protected)[..., None]
+    white = .70 * (.69 + .31 * _lamp_color(shafts.temperature)) * srgb_to_linear(shafts.color)
+    return rgb + weight * (white - rgb)
+
+
+def studio_fields(depth, optics, *, subject=None, include_shafts=True):
     """Return three RGB gain maps and a shaft alpha map at depth resolution."""
     depth = _normalised_matte(depth)
     h, w = depth.shape
@@ -465,7 +607,11 @@ def studio_fields(depth, optics, *, subject=None):
             fields[:3] += irradiance[None, ...] * _lamp_color(light.temperature, light.color)[:, None, None]
     np.minimum(fields[:3], 10., out=fields[:3])
     shafts = optics.light_shafts
-    fields[3] = _shaft_alpha(shafts, screen, near, subject) if shafts.active else 0.
+    if shafts.active and include_shafts:
+        fields[3] = (procedural_shaft_field(shafts, depth.shape, depth=depth, subject=subject)
+                     if shafts.procedural else _shaft_alpha(shafts, screen, near, subject))
+    else:
+        fields[3] = 0.
     return tuple(fields)
 
 
@@ -483,11 +629,11 @@ def apply_studio_light(rgb, planes, shafts):
     neutral = base * np.divide(mapped, peak, out=np.ones_like(peak), where=peak > 1e-7)[..., None]
     protection = smoothstep(.63, .99, peak)[..., None]
     lifted += protection * (neutral - lifted)
-    if shafts.active:
+    if shafts.active and not shafts.procedural:
         scatter = planes[3][..., None] * _lamp_color(shafts.temperature, shafts.color)
         lifted += (1. - lifted) * (1. - .80 * protection) * scatter
     np.clip(lifted, 0., 1., out=lifted)
     np.copyto(lifted, base, where=(peak >= 1.)[..., None])
     unlit = np.all(gain == 1., axis=-1) & (planes[3] == 0.)
     np.copyto(lifted, rgb, where=unlit[..., None])
-    return lifted
+    return apply_procedural_shafts(lifted, planes[3], shafts) if shafts.active and shafts.procedural else lifted

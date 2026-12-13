@@ -123,7 +123,8 @@ class StudioLightingTests(unittest.TestCase):
             self.assertLess(occluded[62, 48], unobstructed[62, 48] * .12)
             self.assertEqual(occluded[42, 48], 0.)
             self.assertGreater(occluded[62, 32], unobstructed[62, 32] * .92)
-        default_scope = rig(shafts=LightShafts(amount=.8, x=.5, y=.12, spread=.95, density=.75))
+        default_scope = rig(shafts=LightShafts(amount=.8, x=.5, y=.12, spread=.95, density=.75,
+                                              scope='background', engine='studio23'))
         self.assertTrue(studio_needs_subject(default_scope))
         guarded = studio_fields(plane, default_scope, subject=blocker)[3]
         self.assertEqual(guarded[42, 48], 0.)

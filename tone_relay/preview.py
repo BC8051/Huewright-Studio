@@ -1,15 +1,13 @@
 """Reusable stages for the settled preview and the low-latency drag preview."""
 from dataclasses import dataclass, replace
 
-from .ai_masks import resolve_ai_mattes
 from .buffers import owned_rgb16
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_rgb
-from .depth import depth_map
 from .grade_widgets import ScopeData
-from .imaging import render_color, render_mask_requests, resize_photo
-from .relight import LightShafts, studio_active, studio_needs_subject
+from .imaging import render_color, resize_photo, resolve_render_depth, resolve_render_mattes
+from .relight import LightShafts, studio_needs_subject
 from .retouch import has_retouch, plan_hair, render_retouch, retouch_warp
 
 
@@ -39,7 +37,8 @@ class PreviewRenderer:
         self.denoise_settings = None
         self.denoised = None
 
-    def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *, progress=None):
+    def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
+               frame_shape=None, progress=None):
         def report(stage, completed=0, total=0):
             if progress is not None:
                 progress(PreviewProgress(stage, completed, total))
@@ -93,28 +92,26 @@ class PreviewRenderer:
             self.denoise_settings = None
             self.denoised = None
         effective = replace(effective, denoise=0.) if effective.denoise else effective
-        mattes = (dict(cached_ai or {}) if self.live else
-                  resolve_ai_mattes(self.adjusted, render_mask_requests(effective, include_overlays=True), self.ai_cache,
-                                    progress=report, gpu=accelerator.enabled))
-        depth = None
-        if effective.relight or studio_active(effective):
-            if self.live:
-                depth = mattes.get('_relight_depth')
-                if depth is None:
-                    # The first drag has no depth yet. Start inference when the edit settles.
-                    effective = replace(effective, relight=0., studio_lights=(), light_shafts=LightShafts())
-                elif studio_needs_subject(effective) and 'subject' not in mattes:
-                    effective = replace(effective, studio_lights=(), light_shafts=LightShafts())
-            else:
-                if '_depth_result' not in self.ai_cache:
-                    report('估計場景深度 · Depth Anything V2 Small')
-                depth, provider = depth_map(self.adjusted, gpu=accelerator.enabled, cache=self.ai_cache)
+        if self.live:
+            mattes = dict(cached_ai or {})
+            depth = mattes.get('_relight_depth')
+            shafts = effective.light_shafts if effective.light_shafts.procedural else LightShafts()
+            if depth is None:
+                # Preview the procedural shafts while optional model work settles.
+                effective = replace(effective, relight=0., studio_lights=(), light_shafts=shafts)
+            elif studio_needs_subject(effective) and 'subject' not in mattes:
+                effective = replace(effective, studio_lights=(), light_shafts=shafts)
+        else:
+            mattes = resolve_render_mattes(self.adjusted, effective, self.ai_cache,
+                                           include_overlays=True, progress=report, gpu=accelerator.enabled)
+            depth, provider = resolve_render_depth(self.adjusted, effective, self.ai_cache,
+                                                   gpu=accelerator.enabled, progress=report)
+            if depth is not None:
                 mattes['_relight_depth'] = depth
                 mattes['_relight_backend'] = provider
-                report(f'AI 打光 · {provider}')
         report('渲染照片…')
         pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes,
-                              depth=depth,
+                              depth=depth, frame_shape=frame_shape or source.shape[:2],
                               progress=(lambda done, total: report('色彩渲染區塊', done, total)) if progress else None)
         pixels = owned_rgb16(pixels)
         return pixels, self.warp, ScopeData.sample(pixels) if self.scopes else None, self.hair_plan, mattes
