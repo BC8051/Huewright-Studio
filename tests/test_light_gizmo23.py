@@ -182,6 +182,7 @@ class VisualLightingTests(TestCase):
 
     def test_procedural_rays_live_without_depth_and_manual_holdout_undo(self):
         Image.new('RGB', (720, 580), (106, 106, 106)).save(self.source)
+        self.win.models.assets = self.root / 'empty-model-assets'
         self._open()
         self._settle()
         source = self.win.preview_pixels.copy()
@@ -209,7 +210,13 @@ class VisualLightingTests(TestCase):
         self.assertNotEqual(self.shot.optics.light_shafts.mask_x, before.mask_x)
         self._drag('mask_size', 24, 18)
         self.assertGreater(self.shot.optics.light_shafts.mask_rx, before.mask_rx)
+        self._settle()
+        self.assertTrue(self.gizmo.handles())
         updated = self.shot.optics.light_shafts
+        state = EditSettings.from_edit(self.shot)
+        rendered, = export_photo(self.source, self.root, 'offline-shafts', Formats(tiff=True),
+                                 build_cube(), state.optics, state=state)
+        np.testing.assert_array_equal(tifffile.imread(rendered), self.win.preview_pixels)
         self.shot.optics = replace(self.shot.optics, light_shafts=replace(updated, engine='studio23'))
         self.panel.display(self.shot.optics)
         self.assertTrue(self.panel.upgrade_shafts.isVisible())

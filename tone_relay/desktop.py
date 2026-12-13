@@ -3792,7 +3792,8 @@ class MainWindow(QMainWindow):
                                             progress=lambda *event: stage(PreviewProgress(*event))))
                 stage(PreviewProgress('更新色溫預覽…'))
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
-            result = renderer.render(source, *snapshot[1:], frame_shape=frame_shape, progress=stage)
+            shape = decoded_photo.size[::-1] if decoded_photo is not None else frame_shape
+            result = renderer.render(source, *snapshot[1:], frame_shape=shape, progress=stage)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             return decoded_photo, result

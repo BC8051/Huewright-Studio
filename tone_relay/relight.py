@@ -144,15 +144,16 @@ class LightShafts:
 # A preset is one atomic edit. Its parameters stay editable without an
 # implicit reset when a saved image is loaded, or another tab is selected.
 SHAFT_PRESETS = (
-    ('森林自然光束', LightShafts(amount=.50, x=.19, y=.04, azimuth=57, spread=.28, count=5,
-                            width=.54, spacing=.78, temperature=5500, particles=.18, softness=.69)),
-    ('室內窗光', LightShafts(amount=.43, x=.12, y=.16, azimuth=38, spread=.15, count=3,
-                            width=.83, softness=.60, parallel=True, window_aperture=True, temperature=5800)),
-    ('電影感體積光', LightShafts(amount=.62, x=.81, y=.05, azimuth=126, spread=.12, count=4,
-                            length=1.1, density=.78, softness=.62, temperature=5200)),
+    ('森林自然光束', LightShafts(amount=.52, x=.19, y=.04, azimuth=57, spread=.28, count=5,
+                                width=.43, spacing=.78, temperature=5550, particles=.18, softness=.69)),
+    ('室內窗光', LightShafts(amount=.54, x=.12, y=.16, azimuth=38, spread=.15, count=3,
+                            width=.72, density=.67, softness=.60, parallel=True,
+                            window_aperture=True, temperature=5650, haze=.13)),
+    ('電影感體積光', LightShafts(amount=.66, x=.81, y=.05, azimuth=126, spread=.22, count=4,
+                                length=1.1, density=.78, width=.40, softness=.62, temperature=5200)),
     ('舞台聚光燈', LightShafts(amount=.72, x=.5, y=.03, azimuth=90, spread=.18, count=1,
                                width=.72, softness=.45, density=.70, temperature=7450)),
-    ('日系逆光人像', LightShafts(amount=.37, x=.71, y=.05, azimuth=116, spread=.66, count=2,
+    ('日系逆光人像', LightShafts(amount=.32, x=.71, y=.05, azimuth=116, spread=.66, count=2,
                               haze=.60, density=.66, width=.84, temperature=5400, softness=.94,
                               mask_mode='protect', mask_x=.5, mask_y=.44, mask_rx=.16, mask_ry=.21)),
     ('柔和環境光', LightShafts(amount=.23, x=.35, y=.01, azimuth=76, spread=.9, count=1,
@@ -508,10 +509,10 @@ def _shaft_openings(shafts, offset, distance):
     if count > 1:
         centers += generator.uniform(-.28, .28, count) * pitch
     gains = generator.uniform(.58, 1., count)
-    radii = generator.uniform(.72, 1.22, count) * (.24 + .53 * shafts.width) * pitch
+    radii = generator.uniform(.74, 1.21, count) * (.20 + .49 * shafts.width) * pitch
     beam = np.zeros_like(offset)
     for center, radius, gain in zip(centers, radii, gains):
-        spread = radius * (1. + .60 * shafts.softness + .45 * distance)
+        spread = radius * (1. + .44 * shafts.softness + .36 * distance)
         core = np.abs(offset - center) / spread
         beam += gain * np.exp(-1.65 * core**2) * (1. - smoothstep(1.4, 2.25, core))
     # Two smooth fields vary the density longitudinally without per-pixel noise
@@ -593,10 +594,12 @@ def procedural_shaft_field(shafts, shape, *, depth=None, subject=None):
 def apply_procedural_shafts(rgb, opacity, shafts):
     """Mix scene and scattered light in display-linear RGB, preserving range."""
     peak = rgb.max(axis=-1)
-    # Keep delicate shadows and specular highlights from taking on a color cast.
-    protected = smoothstep(0., .115, peak) * (1. - smoothstep(.58, .985, peak))
+    # Permit light in the air across a dark room while preserving the
+    # underlying shadow detail and protecting the highlight shoulder.
+    shadow = .12 + .88 * smoothstep(0., .092, peak)
+    protected = shadow * (1. - smoothstep(.58, .985, peak))
     weight = (.77 * opacity * protected)[..., None]
-    white = .70 * (.69 + .31 * _lamp_color(shafts.temperature)) * srgb_to_linear(shafts.color)
+    white = .84 * (.65 + .35 * _lamp_color(shafts.temperature)) * srgb_to_linear(shafts.color)
     return rgb + weight * (white - rgb)
 
 
