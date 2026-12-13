@@ -312,6 +312,9 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             properties = plistlib.loads(info.read_bytes())
             properties['CFBundleShortVersionString'] = VERSION.split('-', 1)[0]
             properties['CFBundleVersion'] = str(BUILD)
+            properties['CFBundleIdentifier'] += '.lensblurpreview'
+            properties['CFBundleDisplayName'] = 'ToneRelay Lens Blur Preview'
+            properties['CFBundleName'] = 'ToneRelay Lens Blur Preview'
             info.write_bytes(plistlib.dumps(properties))
             launcher = ROOT / 'release/build20009/macos/ToneRelay'
             if target == 'Mac_AppleSilicon':
@@ -319,6 +322,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         else:
             (platform / 'BUILD.txt').write_text(f'ToneRelay {RELEASE_ID} / Build {BUILD} / Windows x64\n', encoding='utf-8')
         if is_mac:
+            shutil.copy2(ROOT / 'docs/studio/LENS-BLUR-MAC-PREVIEW.md', stage)
             sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
         write_archive(stage, release)
         if include_source:

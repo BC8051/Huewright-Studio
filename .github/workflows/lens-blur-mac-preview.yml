@@ -1,0 +1,109 @@
+name: Lens Blur Apple Silicon Preview
+on:
+  push:
+    branches: [integration/231-lens-blur-mac-test]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lens-blur-mac-preview
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'BC8051/ToneRelay-Studio'
+    runs-on: macos-15
+    timeout-minutes: 55
+    env:
+      GH_REPO: BC8051/ToneRelay-Studio
+      TR_RAW_QA: ${{ github.workspace }}/fixtures
+      TONERELAY_OFFLINE: '1'
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: '1'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify integration base and fetch locked dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p dist evidence seeds
+          for attempt in 1 2 3; do
+            if gh release download v1.8.1 --dir seeds --clobber --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep "$((attempt * 3))"
+          done
+          python scripts/stage_models.py weights
+          for attempt in 1 2 3; do
+            if python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          exit 1
+      - name: Build complete archive and test it after clean extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/build_desktop.py --seeds seeds --out dist --target Mac_AppleSilicon \
+            --full-models weights --commit "$GITHUB_SHA" --verify-runtime 2>&1 | tee evidence/build.log
+          mv dist/ToneRelay_2.3.1_Mac_AppleSilicon.zip dist/ToneRelay_2.3.1_LensBlurPreview_Mac_AppleSilicon.zip
+          PYTHONPATH=scripts python - <<'PY'
+          from build_desktop import extract_archive
+          from pathlib import Path
+          archive = next(Path('dist').glob('*.zip'))
+          extract_archive(archive, Path('reextracted'))
+          PY
+          app="$PWD/reextracted/ToneRelay.app"
+          resources="$app/Contents/Resources"
+          codesign --verify --deep --strict "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist" | sed 's/.*\.//')" = lensblurpreview
+          cp "$resources/BUILD_INFO.json" evidence/BUILD_INFO.json
+          python -c 'import json, os; assert json.load(open("evidence/BUILD_INFO.json"))["commit"] == os.environ["GITHUB_SHA"]'
+          (
+            cd "$resources"
+            "$resources/runtime/python/bin/python3.12" -B -s -X utf8 -c \
+              'import runpy, sys; sys.argv.pop(0); runpy.run_path(sys.argv[0], run_name="__main__")' \
+              "$GITHUB_WORKSPACE/tests/lens_blur_package_smoke.py" "$TR_RAW_QA/X-T5.RAF" \
+              "$GITHUB_WORKSPACE/evidence/lens-blur-raw.json"
+            "$resources/runtime/python/bin/python3.12" -B -s -X utf8 -c \
+              'import sys, unittest; loader=unittest.TestLoader(); p=sys.argv[1]; s=loader.discover(p, "test_lens*.py"); assert s.countTestCases() >= 26 and not loader.errors, loader.errors; r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful() or bool(r.skipped))' "$GITHUB_WORKSPACE/tests"
+          ) 2>&1 | tee evidence/lens-blur.log
+          cp docs/studio/LENS-BLUR-MAC-PREVIEW.md dist/
+          cp evidence/{BUILD_INFO.json,lens-blur-raw.json} dist/
+          (
+            cd dist
+            shasum -a 256 *.zip | tee SHA256SUMS.txt
+            {
+              echo "### Lens Blur Preview passed hosted Apple Silicon archive checks"
+              echo
+              echo "Source: \`$GITHUB_SHA\`"
+              echo
+              echo 'Physical Apple M4 and RTX 3080, Lightroom parity and notarization remain open.'
+              echo
+              cat SHA256SUMS.txt
+            } >> "$GITHUB_STEP_SUMMARY"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ToneRelay-LensBlurPreview-Mac-AppleSilicon
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ToneRelay-LensBlurPreview-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30

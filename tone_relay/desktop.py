@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QC
                                QVBoxLayout, QWidget)
 from shiboken6 import isValid
 
-from . import __build__, __release__, __version__
+from . import __build__, __release__, __test_channel__, __version__
 from .adobe import read_photo_settings, save_raw_sidecar
 from .batch import BatchPhoto, BatchProgress, BatchReference, BatchResult, export_groups, process_batch
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -450,7 +450,7 @@ class ExportDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
-        self.setWindowTitle('拾色 RAW · ToneRelay')
+        self.setWindowTitle(f'拾色 RAW · ToneRelay — {__test_channel__}')
         self.setMinimumSize(1030, 670)
         self.resize(1380, 865)
         self.settings = settings if settings is not None else QSettings('ToneRelay', 'ToneRelay')
@@ -1706,7 +1706,7 @@ class MainWindow(QMainWindow):
         help_menu.addSeparator()
         about = QAction('關於拾色 RAW', self)
         about.triggered.connect(lambda: QMessageBox.information(
-            self, tr('關於拾色 RAW'), f'ToneRelay Studio {__release__} · Build {__build__}\n\n'
+            self, tr('關於拾色 RAW'), f'ToneRelay Studio {__release__} · Build {__build__} · {__test_channel__}\n\n'
             + tr('照片與修飾在本機處理。')))
         help_menu.addAction(about)
 
@@ -4293,7 +4293,7 @@ def _enable_crash_log():
         return
     try:
         if sys.platform == 'darwin':
-            folder = Path.home() / 'Library' / 'Logs' / 'ToneRelay'
+            folder = Path.home() / 'Library' / 'Logs' / 'ToneRelay-Lens-Blur-Preview'
         elif os.name == 'nt':
             folder = Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'ToneRelay' / 'Logs'
         else:
@@ -4331,7 +4331,10 @@ def main():
         settings = QSettings(str(probe / 'launch.ini'), QSettings.Format.IniFormat)
         window = MainWindow(settings=settings, data_dir=probe)
     else:
-        window = MainWindow()
+        profile = Path.home() / "Library" / "Application Support" / "ToneRelay-Lens-Blur-Preview"
+        profile.mkdir(parents=True, exist_ok=True)
+        settings = QSettings(str(profile / "preferences.ini"), QSettings.Format.IniFormat)
+        window = MainWindow(settings=settings, data_dir=profile)
     window.show()
     if check_dir:
         QTimer.singleShot(100, window.close)
