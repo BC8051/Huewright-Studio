@@ -238,9 +238,11 @@ def main():
         suite = TestSuite(visual_checks(name) for name in (
             'test_rotated_photo_navigation_and_history',
             'check_installed_depth_model_live_edit_and_clean_export',
+            'test_offline_light_live_drag_and_export',
+            'test_procedural_rays_live_without_depth_and_manual_holdout_undo',
         ))
         outcome = TextTestRunner(verbosity=2).run(suite)
-        assert outcome.wasSuccessful() and outcome.testsRun == 2 and not outcome.skipped
+        assert outcome.wasSuccessful() and outcome.testsRun == 4 and not outcome.skipped
         qa_dir = os.environ.get('TR_RAW_QA')
         if qa_dir:
             sample = Path(qa_dir) / '000000000872.jpg'
@@ -259,6 +261,7 @@ def main():
                 removal_window.close()
                 wait_for(app, lambda: not removal_window.jobs and not removal_window.isVisible())
             print('2.3 interaction checks passed', flush=True)
+            print('2.3.1 offline lighting and repair checks passed', flush=True)
 
 
 if __name__ == '__main__':

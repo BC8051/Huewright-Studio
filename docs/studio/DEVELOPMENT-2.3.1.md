@@ -5,6 +5,7 @@
 | Upgrade and rollback baseline | `v2.3.0-rc.1` (Build 20300), `3207ad4fba3358561beeba64c0365b20d090f32f` |
 | 2.3 handoff and integration base | `studio/2.3`, `ef2d57fca4a7f65989dd3b456c698191d7b1ae69` |
 | New integration branch | `studio/2.3.1` |
+| Remote head at handoff | `922d801d3fced511f54c07efe3ae839bff557bb7` |
 | Release identity | `v2.3.1`, Build 20301 |
 
 The integration base adds checkpoint records to the published 2.3 source. Build 20009 remains the historical source anchor in [BASELINE.json](../../BASELINE.json). The Build 20200 baseline remains the [verified v2.1 tree](DEVELOPMENT-2.2.md).
@@ -27,3 +28,16 @@ The private lighting reference supplied for 2.3.1 defines four visual checks. Fo
 - Keep the source SHA separate from subsequent evidence commits. Verify release assets against the staged SHA and test receipts before publishing. Restore from the original 2.3 installation and a saved copy of its catalog/settings if a rollback is needed.
 
 Follow [the checkpoint ledger](../../TASK_STATUS.json) and [handoff](../../HANDOFF.md) for current results.
+
+## Implementation and verification
+
+- [Procedural light and canvas controls](LIGHTING-2.3.1.md) records the model-free workflow, the 2.3 replay, the four licensed comparisons and full-resolution RAW timings. Newly added canvas lights use a flat image plane by default. Saved depth-backed lights still use their saved renderer.
+- [LaMa repair](REMOVAL-2.3.1.md) records the two reproduced failures, known model contracts, retry behavior and 16-bit output checks.
+- The compact update feed requires all four valid assets. The Update Center retains legacy manifest caches and channel preferences. The migration test starts from Build 20300, opens its saved photo and profile in Build 20301, and reopens the original backup in Build 20300.
+- Track final-archive results and remaining release gates in [issue #12](https://github.com/BC8051/ToneRelay-Studio/issues/12). Keep the verified source commit in `BUILD_INFO.json` and final device receipts in the evidence branch.
+
+## Final-archive device checks
+
+From a fully extracted download, run `Run_Full_Validation_Mac.command` or `Run_Full_Validation_Windows.cmd` with `--archive <path to the downloaded ZIP>`. The local report records the embedded source SHA, ZIP SHA-256, hardware and backend observations. Supply the read-only RAW and group-photo fixtures described in [the hardware guide](VALIDATION-2.2.md). Keep the extracted app and the gallery backup in separate folders.
+
+Compare each report with `RELEASE_INDEX.json` in the evidence branch. On the M4, verify the hardware inventory and measured Metal execution. On the RTX 3080, verify the GPU inventory and actual profiled device dispatch for any claimed CUDA path. An available provider alone cannot establish GPU execution. Review model quality, stability and signing before publishing. After publication, compare the public artifact metadata and tag SHA with the evidence index.

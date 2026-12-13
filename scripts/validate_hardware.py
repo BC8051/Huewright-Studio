@@ -305,15 +305,23 @@ def verify_beam(app, window, work):
     window.modes.button(2).click()
     panel, canvas = window.studio_controls, window.canvas
     if not panel.isEnabled():
-        raise SkipValidation('Depth weights needed for interactive lighting')
+        raise SkipValidation('A developed photo is required for interactive lighting')
     before = window.preview_pixels.copy()
+    existing_depth = window.display_ai_mattes.get('_relight_depth')
     panel.setCurrentIndex(1)
     panel.apply_preset.click()
     wait_for(app, lambda: preview_ready(window), 'Beam preset did not render')
     preset = window.preview_pixels.copy()
     require(not np.array_equal(before, preset), 'Applying the beam preset did not change any pixel')
-    depth = window.display_ai_mattes.get('_relight_depth')
-    require(depth is not None, 'Expected a cached depth field')
+    require(window.display_ai_mattes.get('_relight_depth') is existing_depth,
+            'The procedural preset changed the existing depth cache')
+    depth = existing_depth
+    if panel.depth_occlusion.isEnabled():
+        panel.depth_occlusion.click()
+        wait_for(app, lambda: preview_ready(window), 'Depth-assisted beam did not render')
+        depth = window.display_ai_mattes.get('_relight_depth')
+        require(depth is not None, 'Expected a cached depth field from the installed model')
+        preset = window.preview_pixels.copy()
     point = canvas.light_gizmo.handles()['origin']
     target = point + QPointF(67, 40)
     count = len(window.undo_history)
@@ -340,7 +348,8 @@ def verify_beam(app, window, work):
     require(np.array_equal(after, window.preview_pixels), 'Redo did not restore the dragged beam')
     return {'preset_changed_samples': int(np.count_nonzero(before != preset)),
             'drag_changed_samples': int(np.count_nonzero(preset != after)),
-            'device_pixel_ratio': canvas.devicePixelRatioF(), 'depth_reused': True,
+            'device_pixel_ratio': canvas.devicePixelRatioF(), 'depth_reused': depth is not None,
+            'offline_preset_verified': True,
             'preview_matches_tiff': True, 'single_undo_and_redo': True}
 
 
@@ -716,6 +725,7 @@ def main():
     parser.add_argument('--batch-count', type=int, default=0, help='Export up to this many distinct RAW inputs')
     parser.add_argument('--cancel-after', type=int, help='Request cancellation after this many completed batch exports')
     parser.add_argument('--stress-minutes', type=float, default=0., help='Continuous photo switching duration')
+    parser.add_argument('--archive', type=Path, help='The downloaded ZIP to identify in the report')
     parser.add_argument('--report-dir', type=Path, default=Path.home() / 'ToneRelay-Validation')
     parser.add_argument('--reveal-report', action='store_true', help='Reveal the completed report in Finder or Explorer')
     args = parser.parse_args()
@@ -725,8 +735,11 @@ def main():
         parser.error('--cancel-after requires a larger --batch-count')
     if args.people_photo is not None and not args.people_photo.is_file():
         parser.error('Provide a readable local image for --people-photo')
+    if args.archive is not None and (not args.archive.is_file() or args.archive.suffix.lower() != '.zip'):
+        parser.error('Provide the downloaded ZIP for --archive')
     redactions = [Path.home(), ROOT, *args.raw]
-    redactions.extend(path for path in (args.raw_dir, args.catalog, args.people_photo) if path is not None)
+    redactions.extend(path for path in (args.raw_dir, args.catalog, args.people_photo, args.archive)
+                      if path is not None)
     with TemporaryDirectory(prefix='tonerelay-validation-') as directory:
         work = Path(directory)
         report = Report(args.report_dir.expanduser(), [*redactions, work])
@@ -740,6 +753,9 @@ def main():
         print(f'Validation report / 驗證報告: {report.path}', flush=True)
         cancelled = False
         try:
+            if args.archive is not None:
+                report.data['archive'] = {'name': args.archive.name, 'size': args.archive.stat().st_size,
+                                          'sha256': sha256(args.archive)}
             run(args, report, work)
         except KeyboardInterrupt:
             cancelled = True

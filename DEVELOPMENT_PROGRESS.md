@@ -2,6 +2,21 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## 2.3.1 Build 20301
+
+The remote head at handoff was `922d801d3fced511f54c07efe3ae839bff557bb7`. Development resumed from a clean checkout on `studio/2.3.1`. The earlier worktree still contains the modified engineering note, hardware validator, package smoke test and local model link. Its lighting feature worktree contains the original untracked benchmark and note. The new checkout carries reviewed versions of the benchmark, validation and package test changes. The model path is recreated with digest-verified assets.
+
+| Verification | Remote checkpoint | Result |
+| --- | --- | --- |
+| Procedural shafts | [10294ed](https://github.com/BC8051/ToneRelay-Studio/commit/10294ed5a7bbff899e8a95b8b92b7aaf37d48415) | 29 lighting tests, including Qt canvas edits and 16-bit TIFF |
+| LaMa failure and retry | [a74e774](https://github.com/BC8051/ToneRelay-Studio/commit/a74e7743aa1a653a9486182c1bd6c6d79eb6c8ba) | Both failures reproduced in Build 20300. 22 scoped tests and the pinned Compact and FP32 Qt repair tests passed. |
+| Basic canvas lights | [f9b9fad](https://github.com/BC8051/ToneRelay-Studio/commit/f9b9fad89a05a7e8306b09d9de32003e6a8ea25b) | 30 integrated lighting tests passed. Model-free light drag and TIFF, optional depth and prior settings were exercised. |
+| Update and profile replay | `studio/2.3.1` | The update-policy, release and validation suites passed. Build 20300 saved the profile, Build 20301 replayed it, and Build 20300 reopened the backup. Prior light output, film favorites, ratings, tags, model selection and the update channel were retained. |
+
+See the [engineering record](docs/studio/DEVELOPMENT-2.3.1.md) and [candidate tracker](https://github.com/BC8051/ToneRelay-Studio/issues/12) for final-archive evidence. Physical GPU acceptance and signing status belong to the candidate's test index. The Build 20300 archive and profile backup provide rollback.
+
+Linux integration passed 138 source tests with zero skips, the offscreen RAW editor run, the color-matching smoke, the packaging smoke executed from source with the locked weights, and Build 20300 profile upgrade and rollback. The original 2.3 GitHub assets matched the three pinned migration inputs. Native launcher and exact GitHub ZIP verification are run separately at the candidate commit.
+
 ## 2.3.0 Build 20300
 
 The verified starting point is [2.2.0 RC 1](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) at `b4abf23158211f372497d688ac3bdf03abd508ff`. The 2.3 integration branch is [studio/2.3](https://github.com/BC8051/ToneRelay-Studio/tree/studio/2.3). The repository is public. Existing release tags remain the rollback points.

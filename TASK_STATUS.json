@@ -1,232 +1,85 @@
 {
   "schema_version": 1,
-  "release": "2.3.0-rc.1",
-  "build": 20300,
-  "base_sha": "b4abf23158211f372497d688ac3bdf03abd508ff",
-  "integration_branch": "studio/2.3",
+  "release": "2.3.1",
+  "build": 20301,
+  "base_sha": "922d801d3fced511f54c07efe3ae839bff557bb7",
+  "integration_branch": "studio/2.3.1",
+  "previous_release": {
+    "tag": "v2.3.0-rc.1",
+    "build": 20300,
+    "commit_sha": "3207ad4fba3358561beeba64c0365b20d090f32f",
+    "status_history": "https://github.com/BC8051/ToneRelay-Studio/blob/studio/2.3/TASK_STATUS.json"
+  },
   "tasks": [
     {
-      "id": "editor",
-      "agent": "root",
-      "phases": [
-        0,
-        10,
-        11,
-        12,
-        13,
-        14
-      ],
-      "branch": "studio/2.3",
-      "worktree": "ToneRelay-Studio",
-      "status": "released_rc",
-      "checkpoint_sha": "3207ad4fba3358561beeba64c0365b20d090f32f",
+      "id": "lighting-231",
+      "agent": "Codex",
+      "branch": "studio/2.3.1",
+      "status": "verified_source",
+      "checkpoint_sha": "f9b9fad89a05a7e8306b09d9de32003e6a8ea25b",
       "tests": [
-        "115 source tests passed on four platforms, with zero skips",
-        "Re-extracted installs passed real RAW, HEIF, Qt, lighting, people removal, model and export workflows."
+        "30 Linux lighting tests including model-free Qt drag, legacy replay, preview and TIFF.",
+        "Licensed photo comparisons, optional cached depth and subject protection, 40 and 61 MP RAW render and export."
       ],
       "uncommitted": [],
-      "next": "Review the RC on representative physical hardware.",
-      "evidence": "docs/studio/STATUS-2.3.md"
+      "next": "Verify the final downloaded archives and record physical display and device acceptance.",
+      "evidence": "docs/studio/LIGHTING-2.3.1.md"
     },
     {
-      "id": "light-handles",
-      "agent": "gizmo",
-      "phases": [
-        2,
-        13
-      ],
-      "branch": "feature/23-gizmo",
-      "worktree": "tr23-gizmo",
-      "status": "verified_scope",
-      "checkpoint_sha": "35dddcda006484bd58b4c2459bd09da2b033389f",
+      "id": "lama-repair-231",
+      "agent": "Codex",
+      "branch": "studio/2.3.1",
+      "status": "verified_source",
+      "checkpoint_sha": "a74e7743aa1a653a9486182c1bd6c6d79eb6c8ba",
       "tests": [
-        "4 Qt tests × scale 1, 1.5 and 2; EXIF, pan, 100%, history and exact TIFF"
+        "Both failures reproduced in the 2.3 editor. 22 scoped unit tests passed.",
+        "Real Compact and FP32 Qt tests covered failure, cancellation, retry, undo, redo, catalog reopen and TIFF."
       ],
       "uncommitted": [],
-      "next": "Check physical Retina, monitor changes and handle overlap at high zoom.",
-      "evidence": "docs/studio/GIZMO-2.3.md"
+      "next": "Repeat the bundled-model checks on each downloaded native ZIP.",
+      "evidence": "docs/studio/REMOVAL-2.3.1.md"
     },
     {
-      "id": "light-shafts",
-      "agent": "shafts",
-      "phases": [
-        2,
-        3,
-        13
-      ],
-      "branch": "feature/23-shafts",
-      "worktree": "tr23-shafts",
-      "status": "verified_scope",
-      "checkpoint_sha": "5caac024b93975da8427ef41cd28d1972487f9c8",
+      "id": "updates-and-profile-231",
+      "agent": "Codex",
+      "branch": "studio/2.3.1",
+      "status": "verified_source",
+      "checkpoint_sha": "f9b9fad89a05a7e8306b09d9de32003e6a8ea25b",
       "tests": [
-        "18 lighting tests and five real-image TIFF comparisons"
+        "Compact feed, legacy cache, channel, platform, retry and offline tests passed.",
+        "Actual GitHub Build 20300 metadata matched the pinned size and digest for all three platforms.",
+        "Source replay of the real Build 20300 profile in Build 20301 and rollback preserved settings and TIFF pixels."
       ],
       "uncommitted": [],
-      "next": "Validate beam appearance with explicit foreground and scene-depth ground truth.",
-      "evidence": "docs/studio/LIGHTING-2.3.md"
-    },
-    {
-      "id": "removal-studio",
-      "agent": "removal",
-      "phases": [
-        4,
-        5,
-        7,
-        11,
-        13
-      ],
-      "branch": "feature/23-removal",
-      "worktree": "tr23-removal",
-      "status": "verified_scope",
-      "checkpoint_sha": "da8fdd95a912e347998441976d9d1a0969ab6280",
-      "tests": [
-        "7 tests, real two-person confirmation and MODNet Qt; full 40/61 MP masked regions"
-      ],
-      "uncommitted": [],
-      "next": "Validate overlapping silhouettes, white wigs, repeated patterns and large region quality.",
-      "evidence": "docs/studio/REMOVAL-2.3.md"
-    },
-    {
-      "id": "people-models",
-      "agent": "people",
-      "phases": [
-        5,
-        6,
-        9,
-        13
-      ],
-      "branch": "feature/23-people",
-      "worktree": "tr23-people",
-      "status": "verified_scope",
-      "checkpoint_sha": "8a06c90f9bedb891542080fd13dbbb055eb6f790",
-      "tests": [
-        "16 annotated real photos, 22/77 matches at mask IoU ≥ 0.5; 8 model-library tests"
-      ],
-      "uncommitted": [],
-      "next": "Improve the 1/41 matched subjects under 64 pixels and verify physical inference.",
-      "evidence": "docs/studio/PEOPLE-2.3.md"
-    },
-    {
-      "id": "github-updates",
-      "agent": "updates",
-      "phases": [
-        8,
-        13
-      ],
-      "branch": "feature/23-updates",
-      "worktree": "tr23-updates",
-      "status": "verified_scope",
-      "checkpoint_sha": "ac895a9740738e28cd18ae92e7d36ec13de5108d",
-      "tests": [
-        "11 scoped tests, public API live 200/304 and Qt offline replay"
-      ],
-      "uncommitted": [],
-      "next": "Check notification of the next published release.",
-      "evidence": "docs/studio/UPDATES-2.3.md"
-    },
-    {
-      "id": "release",
-      "agent": "release",
-      "phases": [
-        0,
-        8,
-        12,
-        13,
-        14
-      ],
-      "branch": "feature/23-release",
-      "worktree": "tr23-release",
-      "status": "released_rc",
-      "checkpoint_sha": "d1c35794071d46f1434fa7a9f37c0c1a59d12c2b",
-      "tests": [
-        "All three native ZIP tests passed at the tagged SHA",
-        "Exact artifact digests, checksums, report and update manifest verified by the publication workflow."
-      ],
-      "uncommitted": [],
-      "next": "Keep the RC tag immutable. Use a new tag for software changes.",
-      "evidence": "scripts/check_release_23.py"
-    },
-    {
-      "id": "device-validation",
-      "agent": "release",
-      "phases": [
-        10,
-        13
-      ],
-      "worktree": "tr23-qa",
-      "branch": "feature/23-qa",
-      "checkpoint_sha": "98cb6cfaf560f90e60224c26e40c716774133886",
-      "status": "in_progress",
-      "tests": [
-        "17/17 Linux short acceptance checks. 500 generated gallery entries, 2390 switches and 239 edit/undo/redo cycles in 180.05 seconds.",
-        "Physical testing and full stress thresholds remain open."
-      ],
-      "uncommitted": [],
-      "next": "Run physical M4/RTX 3080, 100 distinct RAWs, 500 real photos and 120-minute test.",
-      "evidence": "docs/studio/QA-2.3-LINUX.md"
-    },
-    {
-      "id": "portrait-alpha",
-      "agent": "updates",
-      "phases": [
-        6,
-        9,
-        13
-      ],
-      "worktree": "tr23-research",
-      "branch": "feature/23-matting",
-      "checkpoint_sha": "53cad8ab14df0b6495dc06ebe30a350ef9b86e47",
-      "status": "verified_scope",
-      "tests": [
-        "Actual 12 MODNet FP32 CPU runs with repeated exact output; optional installer/import Qt proof"
-      ],
-      "uncommitted": [],
-      "next": "Verify challenging edges, white wigs and physical/macOS/Windows behavior.",
-      "evidence": "docs/studio/MATTING-2.3.md"
-    },
-    {
-      "id": "restoration-study",
-      "agent": "gizmo",
-      "phases": [
-        6,
-        7,
-        13
-      ],
-      "worktree": "tr23-restoration",
-      "branch": "feature/23-restoration-research",
-      "checkpoint_sha": "83f1d431c65a2a570559c5eeeb6cbe45f65d040d",
-      "status": "verified_scope",
-      "tests": [
-        "20 actual region/legacy cases, exterior passed; mixed structural quality"
-      ],
-      "uncommitted": [],
-      "next": "Test alternatives when weights, rights, context and compute can be verified.",
-      "evidence": "docs/studio/RESTORATION-RESEARCH-2.3.md"
+      "next": "Use the same migration fixture with the released and candidate native executables.",
+      "evidence": "tests/upgrade231_smoke.py"
     }
   ],
   "delivery": {
-    "status": "published_prerelease",
-    "commit_sha": "3207ad4fba3358561beeba64c0365b20d090f32f",
-    "release_url": "https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1",
-    "pr_url": "https://github.com/BC8051/ToneRelay-Studio/pull/11",
-    "source_matrix": {
-      "run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/48997444472",
-      "result": "success",
-      "tests_per_runner": 115,
-      "skipped_per_runner": 0
+    "status": "staging_native_candidate",
+    "asset_format": "Three complete native archives and one rebuildable source archive",
+    "upgrade_from_20300": "manual",
+    "tracking_issue": "https://github.com/BC8051/ToneRelay-Studio/issues/12",
+    "source_branch": "studio/2.3.1",
+    "evidence_branch": "evidence/2.3.1",
+    "evidence_path": "docs/studio/releases/2.3.1",
+    "physical_validation": {
+      "Apple M4": "pending",
+      "NVIDIA RTX 3080": "pending",
+      "Developer ID notarization": "pending"
     },
-    "re_extracted_package_matrix": {
-      "run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/48997444432",
-      "result": "success",
-      "targets": [
-        "Mac_AppleSilicon",
-        "Mac_Intel",
-        "Windows_x64"
-      ]
-    },
-    "checksums_url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/v2.3.0-rc.1/SHA256SUMS.txt",
-    "report_url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/v2.3.0-rc.1/RELEASE_TEST_REPORT.md",
-    "update_manifest_url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/v2.3.0-rc.1/UPDATE_MANIFEST.json",
-    "physical_validation": "pending Apple M4 and RTX 3080"
+    "next": "Stage and verify the four exact GitHub downloads, then complete physical and signing acceptance before publication."
+  },
+  "prior_worktree": {
+    "base_sha": "1bf85303c27b231aa2007502c1e2ec41a2ec13c6",
+    "uncommitted": [
+      "ToneRelay-Studio/docs/studio/DEVELOPMENT-2.3.1.md",
+      "ToneRelay-Studio/scripts/validate_hardware.py",
+      "ToneRelay-Studio/tests/packaged_smoke.py",
+      "ToneRelay-Studio/tone_relay/assets/models",
+      "tr231-lighting/benchmarks/lighting231.py",
+      "tr231-lighting/docs/studio/LIGHTING-2.3.1.md"
+    ],
+    "recovery": "Reviewed revisions are in studio/2.3.1. Regenerate the local model directory from the asset and model locks."
   }
 }

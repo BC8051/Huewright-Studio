@@ -57,19 +57,27 @@ def run(mode, root):
             window._select_language('en')
             window.models.activate(DEPTH_Q4)
             window.nav.button(4).click()
+            window.studio_controls.add_light.click()
             window.studio_controls.shaft_knobs['amount'][0].slider.setValue(34)
             wait(app, ready)
             window._set_photo_mark(rating=4, tag='Release test')
             window.settings.setValue('film_favorites', ['release-test-favorite'])
+            window.updates.show_center()
+            window.updates.channel.setCurrentIndex(1)
+            window.updates.center.close()
         else:
             assert window.language == 'en'
             assert window.models.active('depth') is DEPTH_Q4
             assert window.current.catalog_mark == CatalogMark(4, 'Release test')
             assert window.film_favorites == {'release-test-favorite'}
+            assert window.updates._get('beta', False)
             np.testing.assert_array_equal(window.preview_pixels, np.load(root / 'legacy.npy'))
         assert not window.preview_failed, window.status.text()
         state = EditSettings.from_edit(window.current)
         assert state.optics.light_shafts.amount == .34
+        assert len(state.optics.studio_lights) == 1
+        if mode == 'upgrade':
+            assert state.optics.studio_lights[0].use_depth
         result, = export_photo(source, root, mode, Formats(tiff=True), build_cube(), state.optics,
                                state.portrait, state.strokes, state=state)
         np.testing.assert_array_equal(tifffile.imread(result), window.preview_pixels)

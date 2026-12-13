@@ -4,13 +4,12 @@ import json
 from pathlib import Path
 import platform
 import re
-import subprocess
 from tempfile import TemporaryDirectory
 from time import monotonic
 
 from build_desktop import (
     ROOT, BUILD, RELEASE_ID, VERSION, assert_assets, checksum, embedded_runtime,
-    embedded_test, extract_archive, source_path, verify_downloaded_runtime, verify_seed,
+    embedded_test, extract_archive, source_path, stage_commit, verify_downloaded_runtime, verify_seed,
 )
 from tone_relay.updates import platform_id
 
@@ -30,12 +29,11 @@ def source_download(archive, commit, stage):
     if (info.get('version'), info.get('release'), info.get('build'), info.get('commit')) != (
             VERSION, RELEASE_ID, BUILD, commit):
         raise ValueError('Source archive version or commit mismatch')
-    source_files = info['source_files']
-    expected = subprocess.check_output(['git', '-C', str(ROOT), 'ls-tree', '-rz',
-                                         '--name-only', commit]).decode('utf-8').strip('\0').split('\0')
-    if set(source_files) != set(expected):
-        raise ValueError('Archived source file list differs from the release commit')
-    for name, digest in source_files.items():
+    with TemporaryDirectory(prefix='tonerelay-source-reference-') as reference:
+        expected = stage_commit(ROOT, Path(reference) / 'ToneRelay', commit)
+    if info['source_files'] != expected:
+        raise ValueError('Archived source manifest differs from the release commit')
+    for name, digest in expected.items():
         if checksum(source_path(source, name)) != digest:
             raise ValueError(f'Unexpected source file digest: {name}')
     assert_assets(source)

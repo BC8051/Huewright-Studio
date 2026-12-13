@@ -1,0 +1,86 @@
+{
+  "baseline_source": "3207ad4fba3358561beeba64c0365b20d090f32f",
+  "candidate_source": "f9b9fad89a05a7e8306b09d9de32003e6a8ea25b",
+  "qt_legacy_reproduction": {
+    "fixture": "COCO 872",
+    "large_selection_pixels": 87892,
+    "preview_failed": true,
+    "selection_lost_after_failure": true,
+    "stroke_added_before_success": true,
+    "one_time_session_error_persisted_within_process": true
+  },
+  "qt_candidate": {
+    "fixture": "COCO 872",
+    "passed_scoped_unit_tests": 22,
+    "compact_cpu_qt_recovery_seconds": 16.86,
+    "fp32_cpu_qt_spot_seconds": 5.88,
+    "retained_selection_cancel_retry": true,
+    "reopen_undo_redo_exact_tiff": true
+  },
+  "full_resolution_canon_70d": {
+    "baseline": {
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "onnxruntime": "1.23.2",
+      "source_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "model": "lama-compact-96846d47",
+      "model_sha256": "96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607",
+      "seed": 9137,
+      "backend": "CPUExecutionProvider",
+      "decode_seconds": 4.979,
+      "repair_seconds": 9.753,
+      "shape": [
+        3670,
+        5496,
+        3
+      ],
+      "mask_rect_xyxy": [
+        557,
+        678,
+        745,
+        739
+      ],
+      "mask_size_wh": [
+        1800,
+        1200
+      ],
+      "selected_pixels": 106764,
+      "inside_changed": 0,
+      "outside_changed": 0,
+      "source_sha256_unchanged": true,
+      "result_sha256": "460d6313b76f6e9482e1c92c66866bd1d38e5b2b3fa6dc7a876967996366a7c7",
+      "error": "operands could not be broadcast together with remapped shapes [original->remapped]: (512,)  and requested shape (512,1)"
+    },
+    "fixed": {
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "onnxruntime": "1.23.2",
+      "source_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "model": "lama-compact-96846d47",
+      "model_sha256": "96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607",
+      "seed": 9137,
+      "backend": "CPUExecutionProvider",
+      "decode_seconds": 4.19,
+      "repair_seconds": 23.987,
+      "shape": [
+        3670,
+        5496,
+        3
+      ],
+      "mask_rect_xyxy": [
+        557,
+        678,
+        745,
+        739
+      ],
+      "mask_size_wh": [
+        1800,
+        1200
+      ],
+      "selected_pixels": 106764,
+      "inside_changed": 106764,
+      "outside_changed": 0,
+      "source_sha256_unchanged": true,
+      "result_sha256": "ad65e16f3fec85a17bfc773b46aad8d3f0161fa634859a55a17fd698cebc4959",
+      "error": ""
+    }
+  }
+}
