@@ -2,6 +2,10 @@
 
 [繁體中文](INSTALL.zh-TW.md) · [简体中文](INSTALL.zh-CN.md) · **English**
 
+## ToneRelay Studio 2.3.1 · Build 20301
+
+Choose the complete ZIP for your system in the [2.3.1 release notes](RELEASE-2.3.1.md). Users of 2.3 must download this version manually. Quit 2.3 and back up your catalog, settings, presets, XMP sidecars and models. Extract to a new directory and open ToneRelay.app or ToneRelay.exe from it. Roll back with the 2.3 installation and the pre-upgrade backup.
+
 ## ToneRelay Studio 2.3 RC 1 · Build 20300
 
 Choose the ZIP for your platform on the [2.3 release page](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1). Extract it to a new directory and open ToneRelay.app or ToneRelay.exe from the extracted package. Mac builds use ad-hoc signing and await notarization. Close the old app and back up the catalog, sidecars and models before upgrading. To roll back, open the older app with your pre-upgrade backups. Edit new repair regions in 2.3.

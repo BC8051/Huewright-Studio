@@ -190,18 +190,35 @@ def sign_mac(application, target, signer, identity, log):
                            stdout=stream, stderr=subprocess.STDOUT, check=True)
 
 
-def smoke_test(platform, resources, is_mac):
-    python = (resources / 'runtime/python/bin/python3.12' if is_mac
-              else platform / 'runtime/python/python.exe')
+def embedded_runtime(stage, target):
+    is_mac = target.startswith('Mac')
+    platform = stage / ('ToneRelay.app/Contents' if is_mac else 'ToneRelay')
+    return platform, platform / ('Resources' if is_mac else 'resources')
+
+
+def embedded_environment():
     environment = os.environ.copy()
     for name in ('PYTHONHOME', 'PYTHONPATH', 'QT_PLUGIN_PATH'):
         environment.pop(name, None)
     environment.update(QT_QPA_PLATFORM='offscreen', OMP_NUM_THREADS='3', OPENBLAS_NUM_THREADS='2')
+    return environment
+
+
+def embedded_test(platform, resources, is_mac, test, *args):
+    python = (resources / 'runtime/python/bin/python3.12' if is_mac
+              else platform / 'runtime/python/python.exe')
+    command = [str(python), '-B', '-s', '-X', 'utf8', '-c',
+               'import runpy, sys; sys.argv.pop(0); runpy.run_path(sys.argv[0], run_name="__main__")',
+               str(test), *map(str, args)]
+    subprocess.run(command, cwd=resources, env=embedded_environment(), timeout=1050, check=True)
+
+
+def smoke_test(platform, resources, is_mac):
     launcher = platform / ('MacOS/ToneRelay' if is_mac else 'ToneRelay.exe')
     with TemporaryDirectory(prefix='tonerelay-launch-') as directory:
         probe = Path(directory).resolve()
         subprocess.run([str(launcher)], cwd=resources, timeout=60, check=True,
-                       env={**environment, 'TONERELAY_STARTUP_CHECK': str(probe)})
+                       env={**embedded_environment(), 'TONERELAY_STARTUP_CHECK': str(probe)})
         # The Windows launcher starts its bundled Python process and returns immediately.
         receipt = probe / 'startup-ok.txt'
         deadline = monotonic() + 40
@@ -210,10 +227,21 @@ def smoke_test(platform, resources, is_mac):
         if not receipt.is_file() or receipt.read_text(encoding='ascii').strip() != f'{VERSION} {BUILD}':
             raise RuntimeError(f'The final archive launcher did not start and close ToneRelay: {launcher.name}')
         print('Native application launcher opened and closed the final ZIP editor', flush=True)
-    test = ROOT / 'tests/packaged_smoke.py'
-    command = [str(python), '-B', '-s', '-X', 'utf8', '-c',
-               'import runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")', str(test)]
-    subprocess.run(command, cwd=resources, env=environment, timeout=1050, check=True)
+    embedded_test(platform, resources, is_mac, ROOT / 'tests/packaged_smoke.py')
+
+
+def verify_downloaded_runtime(stage, target, commit):
+    is_mac = target.startswith('Mac')
+    platform, resources = embedded_runtime(stage, target)
+    if is_mac:
+        subprocess.run(['codesign', '--verify', '--deep', '--strict', platform.parent], check=True)
+        subprocess.run(['codesign', '-dv', platform.parent], check=True)
+    build_info = json.loads((resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))
+    if build_info != {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}:
+        raise ValueError('Unexpected build metadata in final archive')
+    assert_assets(resources)
+    print(f'Release input {target} {RELEASE_ID} Build {BUILD} {commit}', flush=True)
+    smoke_test(platform, resources, is_mac)
 
 
 def build(target, seeds, out, signer, identity, models=None, verify_runtime=False, *,
@@ -260,7 +288,9 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             launcher = 'Run_Full_Validation_Mac.command' if is_mac else 'Run_Full_Validation_Windows.cmd'
             shutil.copy2(ROOT / launcher, docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
-            if BUILD >= 20300:
+            if BUILD >= 20301:
+                shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.1.md', docs)
+            elif BUILD >= 20300:
                 shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.md', docs)
             for log in ('CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md'):
                 shutil.copy2(ROOT / log, docs)
@@ -297,17 +327,8 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         with TemporaryDirectory(prefix='tonerelay-final-', dir=out) as folder:
             stage = Path(folder)
             extract_archive(release, stage)
-            application = stage / 'ToneRelay.app'
-            platform = application / 'Contents' if is_mac else stage / 'ToneRelay'
-            resources = platform / ('Resources' if is_mac else 'resources')
-            if is_mac:
-                subprocess.run(['codesign', '--verify', '--deep', '--strict', application], check=True)
-            build_info = json.loads((resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))
-            if build_info != {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}:
-                raise ValueError('Unexpected build metadata in final archive')
-            print(f'Release input {target} {RELEASE_ID} Build {BUILD} {commit}', flush=True)
             print(f'Testing re-extracted final ZIP {release.name}', flush=True)
-            smoke_test(platform, resources, is_mac)
+            verify_downloaded_runtime(stage, target, commit)
     print(f'{release.name} {release.stat().st_size:,} bytes · {checksum(release)}', flush=True)
 
 

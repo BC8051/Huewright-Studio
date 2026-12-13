@@ -1,3 +1,8 @@
+## 2.3.1 · Build 20301
+- Added four offline procedural volume-light presets, controllable shaft geometry and manual foreground protection. Saved 2.3 lighting remains reproducible.
+- Fixed LaMa tile overlap, transient inference recovery and repair confirmation. Failed or canceled repairs preserve the selection.
+- Updated release discovery for verified four-file releases. 2.3 users must upgrade manually once.
+
 ## 2.3.0 RC 1 · Build 20300
 
 - Added draggable light controls and a dedicated Tyndall tab.

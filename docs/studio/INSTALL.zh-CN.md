@@ -2,6 +2,10 @@
 
 [繁體中文](INSTALL.zh-TW.md) · **简体中文** · [English](INSTALL.en.md)
 
+## ToneRelay Studio 2.3.1 · Build 20301
+
+从 [2.3.1 版本说明](RELEASE-2.3.1.md) 选择对应平台的完整程序。2.3 用户这次需要手动下载，升级前请退出旧版并备份本地目录、设置、预设、XMP 与模型。将完整 ZIP 解压到新文件夹，再从中启动 ToneRelay.app 或 ToneRelay.exe。回滚时使用 2.3 安装包和升级前的备份。
+
 ## ToneRelay Studio 2.3 RC 1 · Build 20300
 
 从 [2.3 发布页](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1) 下载对应平台 ZIP，解压至新文件夹后打开 ToneRelay.app 或 ToneRelay.exe。保留完整解压目录。Mac 包使用临时签名，尚待公证。升级前关闭旧版并备份照片目录、XMP 与模型。回滚时使用旧安装及升级前的备份。新版修复区域请在 2.3 编辑。
