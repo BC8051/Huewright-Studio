@@ -125,6 +125,7 @@ class LightShafts:
     engine: str = 'procedural'
     use_depth: bool = False
     protect_subject: bool = False
+    window_aperture: bool = False
     mask_mode: str = 'none'
     mask_x: float = .5
     mask_y: float = .5
@@ -143,16 +144,17 @@ class LightShafts:
 # A preset is one atomic edit. Its parameters stay editable without an
 # implicit reset when a saved image is loaded, or another tab is selected.
 SHAFT_PRESETS = (
-    ('森林斜光', LightShafts(amount=.50, x=.19, y=.04, azimuth=57, spread=.28, count=5,
+    ('森林自然光束', LightShafts(amount=.50, x=.19, y=.04, azimuth=57, spread=.28, count=5,
                             width=.54, spacing=.78, temperature=5500, particles=.18, softness=.69)),
     ('室內窗光', LightShafts(amount=.43, x=.12, y=.16, azimuth=38, spread=.15, count=3,
-                            width=.83, softness=.60, parallel=True, temperature=6100)),
-    ('教堂光束', LightShafts(amount=.62, x=.81, y=.05, azimuth=126, spread=.12, count=4,
+                            width=.83, softness=.60, parallel=True, window_aperture=True, temperature=5800)),
+    ('電影感體積光', LightShafts(amount=.62, x=.81, y=.05, azimuth=126, spread=.12, count=4,
                             length=1.1, density=.78, softness=.62, temperature=5200)),
     ('舞台聚光燈', LightShafts(amount=.72, x=.5, y=.03, azimuth=90, spread=.18, count=1,
                                width=.72, softness=.45, density=.70, temperature=7450)),
-    ('逆光薄霧', LightShafts(amount=.37, x=.71, y=.05, azimuth=116, spread=.66, count=2,
-                           haze=.60, density=.66, width=.84, temperature=5400, softness=.94)),
+    ('日系逆光人像', LightShafts(amount=.37, x=.71, y=.05, azimuth=116, spread=.66, count=2,
+                              haze=.60, density=.66, width=.84, temperature=5400, softness=.94,
+                              mask_mode='protect', mask_x=.5, mask_y=.44, mask_rx=.16, mask_ry=.21)),
     ('柔和環境光', LightShafts(amount=.23, x=.35, y=.01, azimuth=76, spread=.9, count=1,
                              haze=.56, width=1., density=.47, softness=1., particles=0.)),
     ('平行光束', LightShafts(amount=.55, x=.63, y=.06, azimuth=110, spread=.24, count=5,
@@ -219,6 +221,7 @@ def decode_studio_lighting(optics_data):
                              parallel=shaft_row.get('parallel') is True, engine=engine,
                              use_depth=shaft_row.get('use_depth') is True,
                              protect_subject=shaft_row.get('protect_subject') is True,
+                             window_aperture=shaft_row.get('window_aperture') is True,
                              mask_mode=mask_mode if mask_mode in SHAFT_MASK_MODES else 'none', **values)
     return tuple(lights), shafts
 
@@ -485,6 +488,17 @@ def shaft_grid(frame_shape):
     return tuple(max(1, round(side * SHAFT_FIELD_SIZE / longest)) for side in frame_shape)
 
 
+def shaft_entrance_shear(shafts):
+    """Tilt the entrance of parallel beams toward a vertical window plane."""
+    if not (shafts.procedural and shafts.parallel and shafts.window_aperture):
+        return 0.
+    angle = radians(shafts.azimuth)
+    align = cos(angle)
+    # Blend toward a perpendicular entrance for nearly vertical rays, where
+    # an intersection with a vertical window is ill-conditioned.
+    return sin(angle) * align / max(align**2, .18)
+
+
 def _shaft_openings(shafts, offset, distance):
     """Soft, variably sized apertures with deterministic low-frequency density."""
     generator = np.random.default_rng(shafts.seed)
@@ -538,7 +552,8 @@ def procedural_shaft_field(shafts, shape, *, depth=None, subject=None):
     azimuth = radians(shafts.azimuth)
     along = x * cos(azimuth) + y * sin(azimuth)
     across = y * cos(azimuth) - x * sin(azimuth)
-    distance = np.maximum(along / size, 0.)
+    entrance = shaft_entrance_shear(shafts)
+    distance = np.maximum((along - entrance * across) / size, 0.)
     span = radians(7. + 69. * shafts.spread)
     if shafts.parallel:
         offset = across / (.38 * size * sin(span))
@@ -560,7 +575,7 @@ def procedural_shaft_field(shafts, shape, *, depth=None, subject=None):
     if depth is not None or subject is not None:
         blocker = (np.maximum(depth, subject) if depth is not None and subject is not None else
                    depth if depth is not None else subject)
-        shadow = _shaft_visibility(shafts, blocker, None, x, y, along, azimuth)
+        shadow = _shaft_visibility(shafts, blocker, None, x, y, distance * size, azimuth)
         if shafts.occlusion:
             field *= cv2.GaussianBlur(shadow, (0, 0), max(.6, size * (.0017 + .0024 * shafts.softness)))
     if depth is not None:

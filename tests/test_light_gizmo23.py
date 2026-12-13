@@ -1,6 +1,7 @@
 """Pointer gestures in the real Qt window, plus optional local model/export parity."""
 
 import os
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
@@ -98,7 +99,7 @@ class VisualLightingTests(TestCase):
         Image.new('RGB', (840, 560), 'navy').save(self.source, exif=exif)
         self._open()
         # Exercise editing geometry synchronously without requesting any model inference.
-        self.panel.setEnabled(True)
+        self.panel.set_depth_available(True)
         self.assertEqual(self.shot.photo.size, (560, 840))
         self.panel.add_light.click()
         self.canvas.actual_size()
@@ -126,7 +127,8 @@ class VisualLightingTests(TestCase):
     def test_legacy_and_directional_emitters(self):
         Image.new('RGB', (880, 760), 'navy').save(self.source)
         self._open()
-        self.panel.setEnabled(True)
+        self.panel.set_depth_available(True)
+        self.win.optical_knobs['relight'].setEnabled(True)
         self.win.optical_knobs['relight'].slider.setValue(50)
         self._drag('origin', 25, 18)
         self.assertEqual(round(self.shot.optics.relight_x * 100),
@@ -146,7 +148,7 @@ class VisualLightingTests(TestCase):
     def test_pins_selection_visibility_and_shaft_presets(self):
         Image.new('RGB', (560, 840), 'navy').save(self.source)
         self._open()
-        self.panel.setEnabled(True)
+        self.panel.set_depth_available(True)
         self.panel.add_light.click()
         first = self.gizmo.handles()['origin']
         self.panel.add_light.click()
@@ -168,12 +170,53 @@ class VisualLightingTests(TestCase):
             self.panel.apply_preset.click()
             with self.subTest(preset=preset):
                 handles = self.gizmo.handles()
-                self.assertEqual(set(handles), {'origin', 'length', 'spread', 'width', 'density'})
+                names = {'origin', 'length', 'spread', 'width', 'density'}
+                if self.shot.optics.light_shafts.mask_mode != 'none':
+                    names.update(('mask_center', 'mask_size'))
+                self.assertEqual(set(handles), names)
                 for name, point in handles.items():
                     self.assertEqual(self.gizmo._hit(point)[1], name)
                 self.assertFalse(self.canvas.grab().isNull())
         self.panel.shaft_enabled.click()
         self.assertFalse(self.gizmo.handles())
+
+    def test_procedural_rays_live_without_depth_and_manual_holdout_undo(self):
+        Image.new('RGB', (720, 580), (106, 106, 106)).save(self.source)
+        self._open()
+        self._settle()
+        source = self.win.preview_pixels.copy()
+        self.assertIsNone(self.win.models.active('depth'))
+        self.assertTrue(self.panel.isEnabled())
+        self.assertFalse(self.panel.add_light.isEnabled())
+        self.panel.setCurrentIndex(1)
+        self.assertTrue(self.panel.shaft_enabled.isEnabled())
+        self.panel.shaft_preset.setCurrentIndex(4)
+        self.panel.apply_preset.click()
+        self._settle()
+        self.assertFalse(np.array_equal(self.win.preview_pixels, source))
+        self.assertNotIn('_relight_depth', self.win.display_ai_mattes)
+        self.assertNotIn('subject', self.win.display_ai_mattes)
+        self.canvas.actual_size()
+        self.canvas.pan = QPointF(15, -10)
+        self._drag('origin', 27, 17, live=True)
+        self._drag('length', -51, 20, cancel=True)
+        before = self.shot.optics.light_shafts
+        self._drag('mask_center', 79, 22, live=True)
+        self.assertNotEqual(self.shot.optics.light_shafts.mask_x, before.mask_x)
+        self.win._undo()
+        self.assertEqual(self.shot.optics.light_shafts, before)
+        self.win._redo()
+        self.assertNotEqual(self.shot.optics.light_shafts.mask_x, before.mask_x)
+        self._drag('mask_size', 24, 18)
+        self.assertGreater(self.shot.optics.light_shafts.mask_rx, before.mask_rx)
+        updated = self.shot.optics.light_shafts
+        self.shot.optics = replace(self.shot.optics, light_shafts=replace(updated, engine='studio23'))
+        self.panel.display(self.shot.optics)
+        self.assertTrue(self.panel.upgrade_shafts.isVisible())
+        self.panel.upgrade_shafts.click()
+        self.assertEqual(self.shot.optics.light_shafts, updated)
+        self.win._undo()
+        self.assertEqual(self.shot.optics.light_shafts.engine, 'studio23')
 
     def check_installed_depth_model_live_edit_and_clean_export(self):
         # Explicitly selected by the re-extracted package smoke test.

@@ -14,7 +14,7 @@ from tone_relay.edit_state import EditSettings, decode_state, encode_state
 from tone_relay.exports import Formats, export_photo
 from tone_relay.imaging import Optics, load_photo, render_color, scale_map
 from tone_relay.preview import PreviewRenderer
-from tone_relay.relight import LightShafts, decode_studio_lighting, procedural_shaft_field, shaft_grid
+from tone_relay.relight import LightShafts, decode_studio_lighting, procedural_shaft_field, shaft_grid, SHAFT_PRESETS
 from tone_relay.retouch import Retouch
 
 
@@ -89,9 +89,19 @@ class ProceduralShafts(unittest.TestCase):
         rows = list(range(0, shape[0], 96)) + [shape[0]]
         tiled = np.concatenate([scale_map(map_image, shape, a, b) for a, b in zip(rows, rows[1:])])
         np.testing.assert_allclose(whole, tiled, atol=1e-6, rtol=0.)
-        single = render_color(self.source, build_cube(), self.optics, use_gpu=False, workers=1)
-        tiled = render_color(self.source, build_cube(), self.optics, use_gpu=False, workers=4)
+        large = np.full((*shape, 3), 18000, np.uint16)
+        single = render_color(large, build_cube(), self.optics, use_gpu=False, workers=1)
+        tiled = render_color(large, build_cube(), self.optics, use_gpu=False, workers=4)
         np.testing.assert_array_equal(single, tiled)
+
+    def test_window_profile_limits_rays_to_the_aperture_front(self):
+        shafts = replace(SHAFT_PRESETS[1][1], x=.47, y=.5, azimuth=42)
+        actual = procedural_shaft_field(shafts, self.shape)
+        x = int(self.shape[1] * shafts.x)
+        self.assertEqual(actual[:, :x].max(), 0.)
+        self.assertGreater(actual[:, x:].max(), .053)
+        uniform_entrance = procedural_shaft_field(replace(shafts, window_aperture=False), self.shape)
+        self.assertGreater(uniform_entrance[:, :x].max(), .02)
 
     def test_an_older_edit_replays_the_old_engine_even_when_disabled(self):
         record = asdict(replace(self.shafts, enabled=False, scope='background'))
