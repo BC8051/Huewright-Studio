@@ -1,4 +1,5 @@
 """Local LaMa inference with pinned model contracts and bounded recovery."""
+from concurrent.futures import CancelledError
 import logging
 from pathlib import Path
 from threading import Lock
@@ -89,10 +90,14 @@ def _infer(path, rgb, gap, check):
                 _session = _session_key = None
                 _session = _open_session(path)
                 _session_key = key
+                if check:
+                    check()
             stage = '執行推論'
             result = _session.run(['output'], {'image': rgb, 'mask': gap})[0]
             if result.shape != rgb.shape or result.dtype != np.float32 or not np.isfinite(result).all():
                 raise RepairError('LaMa 回傳不相容或無效的影像資料。')
+        except CancelledError:
+            raise
         except RepairError:
             _session = _session_key = None
             raise

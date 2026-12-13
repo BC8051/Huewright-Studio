@@ -251,7 +251,9 @@ def main():
             removal_window = MainWindow(settings=prefs, data_dir=root / 'removal')
             removal_window.show()
             try:
-                runpy.run_path(str(test_dir / 'removal23_smoke.py'))['run'](app, removal_window, sample)
+                removal_checks = runpy.run_path(str(test_dir / 'removal23_smoke.py'))
+                removal_checks['run'](app, removal_window, sample)
+                removal_checks['verify_repair_recovery'](app, removal_window, sample)
                 assert file_sha(sample) == pin
             finally:
                 removal_window.close()

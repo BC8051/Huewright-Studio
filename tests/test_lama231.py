@@ -68,6 +68,17 @@ class LaMaTests(TestCase):
             lama.inpaint_patch(self.source, self.mask, required_model=self.path)
             self.assertEqual(start.call_count, 2)
 
+    def test_cancel_after_session_open_preserves_the_valid_session(self):
+        stop = Mock(side_effect=[None, CancelledError])
+        healthy = Mock()
+        healthy.run.return_value = [self.result]
+        with patch.object(lama, '_open_session', return_value=healthy) as start:
+            with self.assertRaises(CancelledError):
+                lama.inpaint_patch(self.source, self.mask, required_model=self.path, check=stop)
+            healthy.run.assert_not_called()
+            lama.inpaint_patch(self.source, self.mask, required_model=self.path)
+            self.assertEqual(start.call_count, 1)
+
     def test_invalid_result_and_input_do_not_retry_or_fallback(self):
         result = Mock()
         result.run.return_value = [np.full_like(self.result, np.nan)]

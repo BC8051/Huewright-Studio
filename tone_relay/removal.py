@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from .background import restore_region
-from .color import as_float, to_u16
+from .color import as_float, smoothstep, to_u16
 from .lama import RepairError
 from .model_store import LAMA_COMPACT, LAMA_FP32, ModelStore, store
 
@@ -76,6 +76,23 @@ def decode_selection(item):
                           'candidates': tuple(item.get('candidates', ()))})
     region.mask()
     return region
+
+
+def spot_selection(shape, points, radius):
+    h, w = shape
+    scale = min(1., LIMIT / max(h, w))
+    h, w = max(1, round(h * scale)), max(1, round(w * scale))
+    points = np.rint(np.array(points) * [w - 1, h - 1]).astype(np.int32)
+    radius = max(2, round(radius * min(w, h)))
+    mask = np.zeros((h, w), np.uint8)
+    cv2.polylines(mask, [points], False, 255, radius * 2, lineType=cv2.LINE_8)
+    cv2.circle(mask, tuple(points[0]), radius, 255, -1)
+    cv2.circle(mask, tuple(points[-1]), radius, 255, -1)
+    if mask.all():
+        raise RepairError('請在選區周圍留一些背景。')
+    distance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    mask = np.rint(255 * smoothstep(0, max(1.6, min(7., radius * .22)), distance)).astype(np.uint8)
+    return Selection.make(mask, 'lama')
 
 
 def compose_mask(base, changes, people, keep, grow, feather):

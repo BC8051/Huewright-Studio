@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QHBoxLayout,
                                QPushButton, QScrollArea, QTabBar, QVBoxLayout, QWidget)
 
-from .i18n import set_text, tr
+from .i18n import set_text, set_tooltip, tr
 from .imaging import load_photo, resize_photo
 from .removal import LIMIT, Selection, compose_mask, dust_candidates, select_at, write_cutout
 from .retouch import Stroke
@@ -99,6 +99,7 @@ class RemovalPanel(QScrollArea):
         self.editor = window
         self.overlay = _Overlay(window.canvas)
         self.cancel = None
+        self.repairing = False
         self.photo = self.source = self.mask = None
         self.people, self.keep, self.pinned = [], set(), set()
         self.active = False
@@ -157,7 +158,7 @@ class RemovalPanel(QScrollArea):
         background.addWidget(self.choose_color)
         self.message = label('', 'Meta', True)
         layout.addWidget(self.message)
-        self.stop = _button('停止辨識', self._cancel)
+        self.stop = _button('停止辨識', self._stop)
         layout.addWidget(self.stop)
         self.form = _combo([('筆刷', 'brush'), ('矩形框選', 'box'), ('套索', 'lasso')])
         self.subtract = QCheckBox('扣除選區')
@@ -292,12 +293,19 @@ class RemovalPanel(QScrollArea):
 
     def _history(self):
         index = self.history.currentData()
-        self.delete.setEnabled(index is not None)
+        self.history.setEnabled(not self.repairing)
+        self.candidates.setEnabled(not self.repairing)
+        self.delete.setEnabled(index is not None and not self.repairing)
+        self.mix.setEnabled(not self.repairing)
         self.mix.setVisible(index is not None)
         self.strength.setVisible(index is not None or self.tabs.currentIndex() != 2
                                  or self.bg_method.currentData() not in ('transparent', 'photo'))
-        selected = self.editor.current.strokes[index].selection if index is not None else None
-        self.retry.setEnabled(selected is not None and selected.method == 'lama')
+        shot = self.editor.current
+        selected = shot.strokes[index].selection if shot is not None and index is not None and index < len(shot.strokes) else None
+        self.retry.setEnabled(selected is not None and selected.method == 'lama' and not self.repairing)
+        metadata = (f'LaMa · {selected.model} · seed {selected.seed}'
+                    if selected and selected.method == 'lama' else '')
+        set_tooltip(self.history, metadata)
         self.candidates.clear()
         if selected and selected.candidates:
             for n, seed in enumerate(selected.candidates, 1):
@@ -330,11 +338,48 @@ class RemovalPanel(QScrollArea):
         strokes[index] = replace(strokes[index], selection=selection.regenerate())
         self._save('重新修補', tuple(strokes))
 
-    def _save(self, title, strokes):
-        if self.editor._change_photo(title, strokes=strokes):
+    def _save(self, title, strokes, *, applied=None):
+        if self.cancel is not None:
+            return
+
+        def update():
             self._history_items()
             self._after()
-            self.editor._queue_preview(1)
+            if applied is not None:
+                applied()
+
+        if not any(s.selection and s.selection.method == 'lama' for s in strokes):
+            if self.editor._change_photo(title, strokes=strokes):
+                update()
+                self.editor._queue_preview(1)
+            return
+
+        event = self.cancel = Event()
+        self.repairing = True
+        self._controls()
+        self._history()
+        self.apply.setEnabled(False)
+        set_text(self.message, '正在準備修復…')
+
+        def completed(error):
+            if self.cancel is not event:
+                return
+            self.cancel = None
+            self.repairing = False
+            if error:
+                self._history()
+                set_text(self.message, f'修復未套用。{error}')
+            else:
+                set_text(self.message, '修復已套用，可復原。')
+                update()
+            self._controls()
+            self._refresh()
+
+        def progress(value):
+            if self.cancel is event and value.total and value.stage.startswith('LaMa'):
+                set_text(self.message, f'LaMa · CPU · 修復區塊 {value.completed} / {value.total}')
+
+        self.editor._prepare_repair(title, strokes, event, completed, progress)
 
     def _reset(self):
         self._cancel()
@@ -379,6 +424,10 @@ class RemovalPanel(QScrollArea):
         self.select_bg.setEnabled(not self.cancel)
         self.bg_source.setEnabled(not self.cancel)
         self.stop.setVisible(bool(self.cancel))
+        set_text(self.stop, '取消修復' if self.repairing else '停止辨識')
+        for widget in (self.form, self.subtract, self.method, self.bg_method, self.radius,
+                       self.strength, self.grow, self.feather, self.toggle, self.all, self.none, self.restore):
+            widget.setEnabled(not self.repairing)
         for widget in (self.individual, self.toggle, self.all, self.none, self.restore):
             widget.setVisible(bool(self.people))
         prev = self.individual.currentIndex()
@@ -391,11 +440,21 @@ class RemovalPanel(QScrollArea):
 
     def _cancel(self):
         if self.cancel is not None:
+            repairing = self.repairing
             self.cancel.set()
             self.cancel = None
+            self.repairing = False
             self.message.clear()
             self._controls()
+            if repairing:
+                self._history()
             self._refresh()
+
+    def _stop(self):
+        repairing = self.repairing
+        self._cancel()
+        if repairing:
+            set_text(self.message, '已取消修復。選區與歷史保持原狀。')
 
     def _picking(self):
         self._after()
@@ -615,6 +674,8 @@ class RemovalPanel(QScrollArea):
         self._refresh()
 
     def _commit(self):
+        if self.cancel is not None:
+            return
         tab = self.tabs.currentIndex()
         method = ('lama', self.method.currentData(), self.bg_method.currentData())[tab]
         if self.mask is None or not np.any(self.mask):
@@ -639,11 +700,15 @@ class RemovalPanel(QScrollArea):
         if len(strokes) >= 2000 or len(region.alpha) + sum(len(s.selection.alpha) for s in strokes if s.selection) > 5_000_000:
             set_text(self.message, '區域資料過大。請先另存修圖結果。')
             return
-        self._save('AI 移除與修復', strokes+(stroke,))
-        self.history.setCurrentIndex(self.history.count()-1)
-        self._reset()
-        if method == 'lama':
-            set_text(self.message, 'LaMa · CPU · 補景為推估內容，可復原。')
+        def applied():
+            self.history.setCurrentIndex(self.history.count()-1)
+            self._reset()
+            if method == 'lama':
+                set_text(self.message, 'LaMa · CPU · 補景為推估內容，可復原。')
+            elif method == 'heal':
+                set_text(self.message, '傳統修復已套用，可復原。')
+
+        self._save('AI 移除與修復', strokes+(stroke,), applied=applied)
 
     def _export(self, replace_background):
         background = None
