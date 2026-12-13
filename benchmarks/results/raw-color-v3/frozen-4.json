@@ -1,0 +1,93 @@
+{
+  "frozen_tiff": "b763932ae5ca4b850b5cf46d9b7f97cc91a88d4d627d574e35fb764368b69471",
+  "omp": "4",
+  "trials": [
+    {
+      "model_ms": 254.9589029999879,
+      "total_ms": 1140.039576000163,
+      "input": "2f22dcaa024a7207e79a4d14867b70e9ef60a241cb8a20e7315f53bf6964b31e",
+      "segmentation": "f5b562f2bf6496fd674e77adea1830a1eb459e603002acd8f04d72322c975c96",
+      "look": {
+        "lift": -0.01271734433152349,
+        "contrast": 0.06649999999999999,
+        "tint_a": -0.0108,
+        "warmth_b": 0.00881727066105474,
+        "saturation": 0.07193954202469466,
+        "strength": 1.0,
+        "skin": 1.0,
+        "hair": 1.0,
+        "wardrobe": 1.0
+      },
+      "auto": false,
+      "grade": "6cd1095d9974e6bb61fb851a44b77132568ceaa4c0d1c2cee367a3897df7821e"
+    },
+    {
+      "model_ms": 150.11242199989283,
+      "total_ms": 379.35264899988397,
+      "input": "2f22dcaa024a7207e79a4d14867b70e9ef60a241cb8a20e7315f53bf6964b31e",
+      "segmentation": "f5b562f2bf6496fd674e77adea1830a1eb459e603002acd8f04d72322c975c96",
+      "look": {
+        "lift": -0.01271734433152349,
+        "contrast": 0.06649999999999999,
+        "tint_a": -0.0108,
+        "warmth_b": 0.00881727066105474,
+        "saturation": 0.07193954202469466,
+        "strength": 1.0,
+        "skin": 1.0,
+        "hair": 1.0,
+        "wardrobe": 1.0
+      },
+      "auto": false,
+      "grade": "6cd1095d9974e6bb61fb851a44b77132568ceaa4c0d1c2cee367a3897df7821e"
+    },
+    {
+      "model_ms": 145.31267500001377,
+      "total_ms": 373.28808899997057,
+      "input": "2f22dcaa024a7207e79a4d14867b70e9ef60a241cb8a20e7315f53bf6964b31e",
+      "segmentation": "f5b562f2bf6496fd674e77adea1830a1eb459e603002acd8f04d72322c975c96",
+      "look": {
+        "lift": -0.01271734433152349,
+        "contrast": 0.06649999999999999,
+        "tint_a": -0.0108,
+        "warmth_b": 0.00881727066105474,
+        "saturation": 0.07193954202469466,
+        "strength": 1.0,
+        "skin": 1.0,
+        "hair": 1.0,
+        "wardrobe": 1.0
+      },
+      "auto": false,
+      "grade": "6cd1095d9974e6bb61fb851a44b77132568ceaa4c0d1c2cee367a3897df7821e"
+    },
+    {
+      "model_ms": 143.96681099992747,
+      "total_ms": 372.0072329999766,
+      "input": "2f22dcaa024a7207e79a4d14867b70e9ef60a241cb8a20e7315f53bf6964b31e",
+      "segmentation": "f5b562f2bf6496fd674e77adea1830a1eb459e603002acd8f04d72322c975c96",
+      "look": {
+        "lift": -0.01271734433152349,
+        "contrast": 0.06649999999999999,
+        "tint_a": -0.0108,
+        "warmth_b": 0.00881727066105474,
+        "saturation": 0.07193954202469466,
+        "strength": 1.0,
+        "skin": 1.0,
+        "hair": 1.0,
+        "wardrobe": 1.0
+      },
+      "auto": false,
+      "grade": "6cd1095d9974e6bb61fb851a44b77132568ceaa4c0d1c2cee367a3897df7821e"
+    }
+  ],
+  "varying": [],
+  "warm_model_ms": {
+    "median": 145.31267500001377,
+    "p95": 149.63244729990492
+  },
+  "warm_total_ms": {
+    "median": 373.28808899997057,
+    "p95": 378.7461929998926
+  },
+  "model_digest": "b330da59b7f1ea4f1f0c96e921e93cfbcec38e8a207d001a99cb49ba0417a8cd",
+  "process_peak_kib_linux": 309124
+}

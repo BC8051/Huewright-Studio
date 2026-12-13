@@ -51,3 +51,21 @@ Bash, new outputs and scratch TIFF required. [Full results](benchmarks/results/r
 [0.22.2 OMP1](benchmarks/results/raw-color-v3/repeat-0222-1.json) · [OMP4](benchmarks/results/raw-color-v3/repeat-0222-4.json) · [0.21.4 OMP1](benchmarks/results/raw-color-v3/repeat-0214-1.json) · [corrected Legacy trial](benchmarks/results/raw-color-v3/legacy-0214-1.json) · [OMP4](benchmarks/results/raw-color-v3/repeat-0214-4.json). One fresh process per build/thread setting, three independent opens per mode. First old-build comparison with the new TIFF failed shape validation (5184 vs 5178 rows). The comparator now records different shapes and skips only that cross-version subtraction. Repeated Legacy separately. Compare only like-sized trials within build.
 
 On this X-T5, each build has repeatable unpack and LINEAR control. Default ProPhoto gamma 1 with Blend or Clip, half-size Blend and the Legacy application path all vary at 4 threads. At 1 thread every tested mode was exact. With LibRaw 0.22.2, four-thread Legacy runs 2 and 3 differ from the first at 3,921,666 and 3,906,493 pixels. Only 15,006 and 11,305 pixels exceed 257 codes in any channel. Half-sized linear ProPhoto differences exceed that threshold at 553,377 and 559,699 pixels. Native ToneRelay FP32 rendered hashes match across all six trials. Never extrapolate to other builds or substitute the LINEAR control as a default. The 7752×5178 frozen reference is uncompressed sRGB16 TIFF (explicit convention, no embedded profile), SHA-256 b763932ae5ca4b850b5cf46d9b7f97cc91a88d4d627d574e35fb764368b69471.
+
+### Learned reference proposal A · reject automatic use
+
+Use `python -m pip install -r research/raw_color_v3/requirements.txt`. The [v2.3.0 source package](https://github.com/BC8051/ToneRelay-Studio/releases/download/v2.3.0/ToneRelay_2.3.0_Source.zip) was downloaded and SHA-256 verified. Its portrait asset matches SOURCE_ASSETS.json and the upstream ONNX at 6db8421a7150ac20558f2c24675078eb3a1a04d0. Offline inference after staging.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m research.raw_color_v3.stage ../source.zip
+for n in 1 4; do OMP_NUM_THREADS=$n python -m research.raw_color_v3.evaluate frozen ../fixtures ../frozen-$n.json; done
+python -m research.raw_color_v3.evaluate paired ../fixtures ../paired.json
+python -m pytest -q research/raw_color_v3
+```
+
+[OMP1](benchmarks/results/raw-color-v3/frozen-1.json) and [OMP4](benchmarks/results/raw-color-v3/frozen-4.json) — all eight fresh 960 px resizes, foreground inference, reference fits and explicit preview renders from the same fixed TIFF match across thread groups. Single-process cold run plus three warm calls each. This is a color replay, not a Lens Blur or GPU test. Eight unit tests passed including a CIEDE2000 verification vector, zero strength, immutable input, independent repeated rendering, equal RGB at protected and unprotected positions, failed model lookup and bounds.
+
+[Paired results](benchmarks/results/raw-color-v3/paired.json). One COCO 872 photo and three CC0 RAW-derived references, no training overlap. Two independent known linear RGB looks plus identity, each under three single-reference conditions, consensus and an adverse reference. Manually chosen face, arm, shirt and cap interiors have original RGB as target. Tree and grass interiors have the known graded target. Pixels outside those boxes have no assigned target. For the ten nonidentity setups, averaging the two background ROI medians per case and then cases, ΔE00 was 6.553 unchanged, 5.400 for scene22, 7.868 for the masked learned preview. The learned auto gate accepted an opposing minority in one case, ignoring the intended majority. It also false-triggered on identity. Reject this estimator for production. The semantic union preserved the four interior controls, warranting an independent ablation with the original fitter. This evidence is extremely small and correlated. No success rate or probability.
+
+The private example is a cropped screenshot with no paired goal. Use `python -m research.raw_color_v3.evaluate private /path/to/image.png ../private.json` with the original 1659×1176 file. Keep its outputs off GitHub. The reference rectangle excludes overlay icons. Assume encoded sRGB. No camera calibration or absolute accuracy inference.

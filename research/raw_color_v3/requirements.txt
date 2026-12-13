@@ -1,0 +1,4 @@
+-r ../../requirements.txt
+pytest==9.2.0
+scikit-image==0.26.0
+scipy==1.17.0
