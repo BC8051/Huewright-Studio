@@ -31,6 +31,7 @@ TOOLS = (
     Tool('body', '身形', '人像修飾', 'body reshape 腿長 腿长 胸圍 胸围'),
     Tool('film', '底片模擬', '底片模擬', 'film lut preset 膠片 胶片 底片模拟'),
     Tool('negative', 'RAW 顯影與底片轉正…', '照片', 'negative develop 顯影 显影 轉正 转正'),
+    Tool('lens', '鏡頭模糊', '鏡頭模糊', 'lens blur focus depth bokeh 镜头模糊 景深 散景'),
     Tool('light', 'AI 打光', '光影工作室', 'relight light 灯光 燈光'),
     Tool('shafts', '丁達爾／體積光', '光影工作室', 'tyndall god rays volumetric 丁达尔 体积光 光束'),
     Tool('people', '移除路人', 'AI 移除與修復', 'people remove person distraction 人物 路人 移除路人'),
