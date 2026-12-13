@@ -1,0 +1,83 @@
+{
+  "source_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "rawpy": "0.25.1",
+  "libraw": [
+    0,
+    21,
+    4
+  ],
+  "flags": {
+    "DNGLOSSYCODEC": true,
+    "DNGDEFLATECODEC": true,
+    "OPENMP": true,
+    "LCMS": true,
+    "REDCINECODEC": true,
+    "RAWSPEED": false,
+    "DEMOSAIC_PACK_GPL2": false,
+    "DEMOSAIC_PACK_GPL3": false,
+    "X3FTOOLS": true,
+    "6BY9RPI": true
+  },
+  "omp_threads": "1",
+  "cv_threads": 2,
+  "trials": 3,
+  "rows": {
+    "legacy": {
+      "hashes": [
+        "2f2ba0289e53d1b47229d23d2e0b4ec2bf370c221566c7805ee215760424948f",
+        "2f2ba0289e53d1b47229d23d2e0b4ec2bf370c221566c7805ee215760424948f",
+        "2f2ba0289e53d1b47229d23d2e0b4ec2bf370c221566c7805ee215760424948f"
+      ],
+      "seconds": [
+        28.5359,
+        29.0743,
+        33.0065
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        },
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        }
+      ],
+      "shape": [
+        5184,
+        7752,
+        3
+      ],
+      "settings": {
+        "method": "Legacy",
+        "fallback": ""
+      },
+      "frozen_tiff_sha256": "b763932ae5ca4b850b5cf46d9b7f97cc91a88d4d627d574e35fb764368b69471",
+      "frozen_rgb16_srgb": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+      "vs_frozen": {
+        "incomparable_shapes": [
+          [
+            5178,
+            7752,
+            3
+          ],
+          [
+            5184,
+            7752,
+            3
+          ]
+        ]
+      },
+      "exact": true
+    }
+  },
+  "preserved": true,
+  "peak_rss_kib_linux": 1207528
+}

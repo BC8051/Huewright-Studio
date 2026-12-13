@@ -1,0 +1,288 @@
+{
+  "revision": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "x86_64",
+  "cpu_threads_available": 9,
+  "opencv_threads": 2,
+  "omp_threads": "1",
+  "rawpy": "0.28.0",
+  "libraw": [
+    0,
+    22,
+    2
+  ],
+  "opencv": "4.13.0",
+  "numpy": "2.3.5",
+  "libraw_demosaic_packs": {
+    "DEMOSAIC_PACK_GPL2": false,
+    "DEMOSAIC_PACK_GPL3": false
+  },
+  "preview_side": 1320,
+  "records": [
+    {
+      "file": "X-T5.RAF",
+      "settings": {
+        "engine": "fp32",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 6.5636,
+      "full_s": 11.7847,
+      "preview_shape": [
+        882,
+        1320,
+        3
+      ],
+      "full_shape": [
+        5178,
+        7752,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 48.681,
+      "MAE_u16": 69.127,
+      "P95_abs_u16": 260.0,
+      "full_pixel_sha256": "f0986484a07fd8931b0b07a82430011667334a6bf94aca01aecbe98b2f527c66",
+      "method": "FP32 edge-directed X-Trans",
+      "sensor": "X-Trans",
+      "black": [
+        1020.0,
+        1020.0,
+        1020.0,
+        1020.0
+      ],
+      "white": [
+        16383.0,
+        16383.0,
+        16383.0,
+        16383.0
+      ],
+      "iso": 125.0,
+      "clipped_sample_fraction": 0.0,
+      "fallback": "",
+      "partial_mask_pixels": 0,
+      "fully_clipped_mask_pixels": 0,
+      "estimated_mask_pixels": 0,
+      "export_roundtrip": {
+        "tiff_pixel_exact": true,
+        "linear_dng_max_delta_u16": 6,
+        "seconds": 15.6829
+      },
+      "input_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "original_preserved": true
+    },
+    {
+      "file": "X-T5.RAF",
+      "settings": {
+        "engine": "legacy",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 3.7348,
+      "full_s": 29.2223,
+      "preview_shape": [
+        882,
+        1320,
+        3
+      ],
+      "full_shape": [
+        5178,
+        7752,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 46.093,
+      "MAE_u16": 160.132,
+      "P95_abs_u16": 575.0,
+      "full_pixel_sha256": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+      "export_roundtrip": {
+        "tiff_pixel_exact": true,
+        "linear_dng_max_delta_u16": 6,
+        "seconds": 31.5625
+      },
+      "input_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "original_preserved": true
+    },
+    {
+      "file": "a7RV-lossless-large.ARW",
+      "settings": {
+        "engine": "fp32",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 1.7801,
+      "full_s": 21.3225,
+      "preview_shape": [
+        880,
+        1320,
+        3
+      ],
+      "full_shape": [
+        6374,
+        9566,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 28.482,
+      "MAE_u16": 1612.437,
+      "P95_abs_u16": 5153.0,
+      "full_pixel_sha256": "dc345a998d33f9503099354b1fc8b28e6cf3e736ca90994a88903af65ae1300b",
+      "method": "FP32 edge-directed Bayer",
+      "sensor": "Bayer",
+      "black": [
+        512.0,
+        512.0,
+        512.0,
+        512.0
+      ],
+      "white": [
+        15360.0,
+        15360.0,
+        15360.0,
+        15360.0
+      ],
+      "iso": 100.0,
+      "clipped_sample_fraction": 1.913940446832768e-05,
+      "fallback": "",
+      "partial_mask_pixels": 17,
+      "fully_clipped_mask_pixels": 0,
+      "estimated_mask_pixels": 17,
+      "export_roundtrip": {
+        "tiff_pixel_exact": true,
+        "linear_dng_max_delta_u16": 6,
+        "seconds": 31.7034
+      },
+      "input_sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "original_preserved": true
+    },
+    {
+      "file": "a7RV-lossless-large.ARW",
+      "settings": {
+        "engine": "legacy",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 3.7394,
+      "full_s": 13.9552,
+      "preview_shape": [
+        880,
+        1320,
+        3
+      ],
+      "full_shape": [
+        6374,
+        9566,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 41.494,
+      "MAE_u16": 321.016,
+      "P95_abs_u16": 1167.0,
+      "full_pixel_sha256": "3315efb00e8dbcfd959c4d20a058b7183530d99145b8cc135747aa0878fb5073",
+      "export_roundtrip": {
+        "tiff_pixel_exact": true,
+        "linear_dng_max_delta_u16": 6,
+        "seconds": 24.0827
+      },
+      "input_sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "original_preserved": true
+    },
+    {
+      "file": "70D-full.CR2",
+      "settings": {
+        "engine": "fp32",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 0.9761,
+      "full_s": 7.3946,
+      "preview_shape": [
+        881,
+        1320,
+        3
+      ],
+      "full_shape": [
+        3670,
+        5496,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 31.208,
+      "MAE_u16": 960.28,
+      "P95_abs_u16": 3586.0,
+      "full_pixel_sha256": "159a1f9271a73680e240ebf0c1f5505a39acb3ab9404f9d8d9a5b32fe0d144bb",
+      "method": "FP32 edge-directed Bayer",
+      "sensor": "Bayer",
+      "black": [
+        2048.0,
+        2048.0,
+        2048.0,
+        2048.0
+      ],
+      "white": [
+        12277.0,
+        12277.0,
+        12277.0,
+        12277.0
+      ],
+      "iso": 100.0,
+      "clipped_sample_fraction": 3.3712900935632157e-06,
+      "fallback": "",
+      "partial_mask_pixels": 3,
+      "fully_clipped_mask_pixels": 0,
+      "estimated_mask_pixels": 1,
+      "export_roundtrip": {
+        "tiff_pixel_exact": true,
+        "linear_dng_max_delta_u16": 6,
+        "seconds": 9.6095
+      },
+      "input_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "original_preserved": true
+    },
+    {
+      "file": "70D-full.CR2",
+      "settings": {
+        "engine": "legacy",
+        "method": "auto",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 1.1999,
+      "full_s": 4.0019,
+      "preview_shape": [
+        881,
+        1320,
+        3
+      ],
+      "full_shape": [
+        3670,
+        5496,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 39.427,
+      "MAE_u16": 345.597,
+      "P95_abs_u16": 1290.0,
+      "full_pixel_sha256": "460d6313b76f6e9482e1c92c66866bd1d38e5b2b3fa6dc7a876967996366a7c7",
+      "export_roundtrip": {
+        "tiff_pixel_exact": true,
+        "linear_dng_max_delta_u16": 6,
+        "seconds": 5.7958
+      },
+      "input_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "original_preserved": true
+    }
+  ],
+  "process_peak_rss_kib": 3913856
+}

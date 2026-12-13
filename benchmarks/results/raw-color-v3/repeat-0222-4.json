@@ -1,0 +1,405 @@
+{
+  "source_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "rawpy": "0.28.0",
+  "libraw": [
+    0,
+    22,
+    2
+  ],
+  "flags": {
+    "DNGLOSSYCODEC": true,
+    "DNGDEFLATECODEC": true,
+    "OPENMP": true,
+    "LCMS": true,
+    "REDCINECODEC": true,
+    "RAWSPEED": false,
+    "DEMOSAIC_PACK_GPL2": false,
+    "DEMOSAIC_PACK_GPL3": false,
+    "X3FTOOLS": true,
+    "6BY9RPI": true
+  },
+  "omp_threads": "4",
+  "cv_threads": 2,
+  "trials": 3,
+  "rows": {
+    "unpack": {
+      "hashes": [
+        "4e4e197f19ef62419a02ec32bbd525eb8510fa6e253f97379d3d3c7f5da0c890",
+        "4e4e197f19ef62419a02ec32bbd525eb8510fa6e253f97379d3d3c7f5da0c890",
+        "4e4e197f19ef62419a02ec32bbd525eb8510fa6e253f97379d3d3c7f5da0c890"
+      ],
+      "seconds": [
+        0.6903,
+        0.6755,
+        0.6461
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        },
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        }
+      ],
+      "shape": [
+        5178,
+        7752
+      ],
+      "settings": {
+        "format": "RAF",
+        "family": "X-Trans",
+        "size": [
+          7752,
+          5178
+        ],
+        "letters": "RGBG",
+        "black": [
+          1020.0,
+          1020.0,
+          1020.0,
+          1020.0
+        ],
+        "white": [
+          16383.0,
+          16383.0,
+          16383.0,
+          16383.0
+        ],
+        "balance": [
+          635.0,
+          302.0,
+          489.0,
+          0.0
+        ],
+        "native_white": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "iso": 125.0,
+        "orientation": 0,
+        "cfa": [
+          [
+            1,
+            1,
+            0,
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            1,
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            1,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            1,
+            2,
+            0,
+            1
+          ]
+        ]
+      },
+      "exact": true
+    },
+    "legacy": {
+      "hashes": [
+        "d5196d5c410089d581a0dba5d88a33143d86d2010632f3572401ebc00091dd7c",
+        "0103923556f22a9ae8fb3a9c0b4bd1ab2daf73d36abc87b1da32fc8def36f974",
+        "e4381043b6bdcb9adde73164a4d2a354a9ed82ff8c66e50424971eb8b4c10289"
+      ],
+      "seconds": [
+        12.5025,
+        13.5038,
+        12.3808
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 3921666,
+          "changed_rows": 4271,
+          "any_channel_gt_257": 15006,
+          "max_abs_code": 6087,
+          "mae_code": 0.21571430151617882
+        },
+        {
+          "changed_pixels": 3906493,
+          "changed_rows": 4278,
+          "any_channel_gt_257": 11305,
+          "max_abs_code": 6087,
+          "mae_code": 0.17564401991543435
+        }
+      ],
+      "shape": [
+        5178,
+        7752,
+        3
+      ],
+      "settings": {
+        "method": "Legacy",
+        "fallback": ""
+      },
+      "frozen_tiff_sha256": "b763932ae5ca4b850b5cf46d9b7f97cc91a88d4d627d574e35fb764368b69471",
+      "frozen_rgb16_srgb": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+      "vs_frozen": {
+        "changed_pixels": 701902,
+        "changed_rows": 4119,
+        "any_channel_gt_257": 24334,
+        "max_abs_code": 5589,
+        "mae_code": 0.2832316671323717
+      },
+      "exact": false
+    },
+    "blend": {
+      "hashes": [
+        "e5aaf63aba6cdc7cfed4e385dafa770e7283f3839ec2b1d29ef9de2f04760f76",
+        "d0b02fde14d77db6f9a8bf9daec12123e82143d85e8cc8783645021c1bccd4a3",
+        "0ceeb4a8098f08b48b295aaea64e3c224fca9357e7ae7abf96260f1d2201e36e"
+      ],
+      "seconds": [
+        7.9426,
+        7.3408,
+        7.7508
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 16653,
+          "changed_rows": 146,
+          "any_channel_gt_257": 60,
+          "max_abs_code": 678,
+          "mae_code": 0.006536346318731188
+        },
+        {
+          "changed_pixels": 42050,
+          "changed_rows": 129,
+          "any_channel_gt_257": 140,
+          "max_abs_code": 741,
+          "mae_code": 0.013723425747549601
+        }
+      ],
+      "shape": [
+        5178,
+        7752,
+        3
+      ],
+      "settings": {
+        "use_camera_wb": "True",
+        "no_auto_bright": "True",
+        "gamma": "(1.0, 1.0)",
+        "output_bps": "16",
+        "output_color": "ColorSpace.ProPhoto",
+        "half_size": "False",
+        "highlight_mode": "HighlightMode.Blend"
+      },
+      "exact": false
+    },
+    "clip": {
+      "hashes": [
+        "5bcedebe48d3bc73d671505f1c40ee4ff7df7df8cd9e5884c78118bbdff30e8a",
+        "279b54e7e824f40c1039f8901494cd85b75561b3bf07f87124dec37bb6929163",
+        "bb64c6629c90e490b169b89cfd3eecf6ac39df13ada92a87ce0948a9e571e592"
+      ],
+      "seconds": [
+        7.4329,
+        7.5597,
+        7.2201
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 7549,
+          "changed_rows": 122,
+          "any_channel_gt_257": 158,
+          "max_abs_code": 847,
+          "mae_code": 0.004532261733408643
+        },
+        {
+          "changed_pixels": 9055,
+          "changed_rows": 125,
+          "any_channel_gt_257": 142,
+          "max_abs_code": 847,
+          "mae_code": 0.004754841837665454
+        }
+      ],
+      "shape": [
+        5178,
+        7752,
+        3
+      ],
+      "settings": {
+        "use_camera_wb": "True",
+        "no_auto_bright": "True",
+        "gamma": "(1.0, 1.0)",
+        "output_bps": "16",
+        "output_color": "ColorSpace.ProPhoto",
+        "half_size": "False",
+        "highlight_mode": "HighlightMode.Clip"
+      },
+      "exact": false
+    },
+    "half": {
+      "hashes": [
+        "7f33a2807f228bec83fffaa452f9f5485461f667cd195888b105181c6434445b",
+        "a9e8bdb16feabc6aa30e55ccab75e206c75d303e36a3dd40455b7271802748fb",
+        "ee80901a7ed5bb67c45ebf3d56dec23d41a10e8a6b86c1a5aa13847f8eefc81e"
+      ],
+      "seconds": [
+        0.8895,
+        0.6896,
+        0.7691
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 3263857,
+          "changed_rows": 2330,
+          "any_channel_gt_257": 553377,
+          "max_abs_code": 12966,
+          "mae_code": 23.934976149391268
+        },
+        {
+          "changed_pixels": 3156839,
+          "changed_rows": 2347,
+          "any_channel_gt_257": 559699,
+          "max_abs_code": 13576,
+          "mae_code": 23.87900119356017
+        }
+      ],
+      "shape": [
+        2589,
+        3876,
+        3
+      ],
+      "settings": {
+        "use_camera_wb": "True",
+        "no_auto_bright": "True",
+        "gamma": "(1.0, 1.0)",
+        "output_bps": "16",
+        "output_color": "ColorSpace.ProPhoto",
+        "half_size": "True",
+        "highlight_mode": "HighlightMode.Blend"
+      },
+      "exact": false
+    },
+    "linear": {
+      "hashes": [
+        "01e62fe9d4abe45a17dff29813aff1c259dd6ac930cc984dc76eea187d7eaea4",
+        "01e62fe9d4abe45a17dff29813aff1c259dd6ac930cc984dc76eea187d7eaea4",
+        "01e62fe9d4abe45a17dff29813aff1c259dd6ac930cc984dc76eea187d7eaea4"
+      ],
+      "seconds": [
+        1.5884,
+        1.6267,
+        1.6172
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        },
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        }
+      ],
+      "shape": [
+        5178,
+        7752,
+        3
+      ],
+      "settings": {
+        "use_camera_wb": "True",
+        "no_auto_bright": "True",
+        "gamma": "(1.0, 1.0)",
+        "output_bps": "16",
+        "output_color": "ColorSpace.ProPhoto",
+        "half_size": "False",
+        "highlight_mode": "HighlightMode.Blend",
+        "demosaic_algorithm": "DemosaicAlgorithm.LINEAR"
+      },
+      "exact": true
+    },
+    "fp32": {
+      "hashes": [
+        "f0986484a07fd8931b0b07a82430011667334a6bf94aca01aecbe98b2f527c66",
+        "f0986484a07fd8931b0b07a82430011667334a6bf94aca01aecbe98b2f527c66",
+        "f0986484a07fd8931b0b07a82430011667334a6bf94aca01aecbe98b2f527c66"
+      ],
+      "seconds": [
+        9.2354,
+        9.3217,
+        9.8669
+      ],
+      "vs_first": [
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        },
+        {
+          "changed_pixels": 0,
+          "changed_rows": 0,
+          "any_channel_gt_257": 0,
+          "max_abs_code": 0,
+          "mae_code": 0.0
+        }
+      ],
+      "shape": [
+        5178,
+        7752,
+        3
+      ],
+      "settings": {
+        "method": "FP32 edge-directed X-Trans",
+        "fallback": ""
+      },
+      "exact": true
+    }
+  },
+  "preserved": true,
+  "peak_rss_kib_linux": 1267640
+}

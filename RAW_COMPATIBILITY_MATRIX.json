@@ -718,5 +718,368 @@
       }
     ]
   },
-  "measured": []
+  "receipts": [
+    "benchmarks/results/raw-color-v3/raw22.json",
+    "benchmarks/results/raw-color-v3/ingest.json"
+  ],
+  "measured": [
+    {
+      "make": "Fujifilm",
+      "model": "X-T5",
+      "mode": "14-bit compressed RAF, 3:2",
+      "container": "RAF",
+      "codec_basis": "Source catalogue and QA label, no bitstream audit",
+      "rawpy": "0.28.0",
+      "libraw": [
+        0,
+        22,
+        2
+      ],
+      "isp": {
+        "fp32": {
+          "method": "FP32 edge-directed X-Trans",
+          "fallback": "",
+          "full_shape": [
+            5178,
+            7752,
+            3
+          ],
+          "preview_shape": [
+            882,
+            1320,
+            3
+          ],
+          "pixel_sha256": "f0986484a07fd8931b0b07a82430011667334a6bf94aca01aecbe98b2f527c66",
+          "export": {
+            "tiff_pixel_exact": true,
+            "linear_dng_max_delta_u16": 6,
+            "seconds": 15.6829
+          }
+        },
+        "legacy": {
+          "method": "Legacy",
+          "fallback": "",
+          "full_shape": [
+            5178,
+            7752,
+            3
+          ],
+          "preview_shape": [
+            882,
+            1320,
+            3
+          ],
+          "pixel_sha256": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+          "export": {
+            "tiff_pixel_exact": true,
+            "linear_dng_max_delta_u16": 6,
+            "seconds": 31.5625
+          }
+        }
+      },
+      "file": "X-T5.RAF",
+      "url": "https://raw.pixls.us/getfile.php/6122/nice/Fujifilm%20-%20X-T5%20-%2014bit%2014bit%20compressed%20%283%3A2%29.RAF",
+      "license": "CC0-1.0",
+      "sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "sampling": {
+        "format": "RAF",
+        "family": "X-Trans",
+        "size": [
+          7752,
+          5178
+        ],
+        "pattern": [
+          [
+            1,
+            1,
+            0,
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            1,
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            2,
+            1
+          ],
+          [
+            1,
+            1,
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            1,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            1,
+            2,
+            0,
+            1
+          ]
+        ],
+        "letters": "RGBG",
+        "black": [
+          1020.0,
+          1020.0,
+          1020.0,
+          1020.0
+        ],
+        "white": [
+          16383.0,
+          16383.0,
+          16383.0,
+          16383.0
+        ],
+        "balance": [
+          635.0,
+          302.0,
+          489.0,
+          0.0
+        ],
+        "native_white": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "iso": 125.0,
+        "orientation": 0,
+        "top_margin": 6,
+        "left_margin": 0
+      }
+    },
+    {
+      "make": "Sony",
+      "model": "ILCE-7RM5",
+      "mode": "14-bit ARW, QA fixture labelled lossless large",
+      "container": "ARW",
+      "codec_basis": "Source catalogue and QA label, no bitstream audit",
+      "rawpy": "0.28.0",
+      "libraw": [
+        0,
+        22,
+        2
+      ],
+      "isp": {
+        "fp32": {
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "full_shape": [
+            6374,
+            9566,
+            3
+          ],
+          "preview_shape": [
+            880,
+            1320,
+            3
+          ],
+          "pixel_sha256": "dc345a998d33f9503099354b1fc8b28e6cf3e736ca90994a88903af65ae1300b",
+          "export": {
+            "tiff_pixel_exact": true,
+            "linear_dng_max_delta_u16": 6,
+            "seconds": 31.7034
+          }
+        },
+        "legacy": {
+          "method": "Legacy",
+          "fallback": "",
+          "full_shape": [
+            6374,
+            9566,
+            3
+          ],
+          "preview_shape": [
+            880,
+            1320,
+            3
+          ],
+          "pixel_sha256": "3315efb00e8dbcfd959c4d20a058b7183530d99145b8cc135747aa0878fb5073",
+          "export": {
+            "tiff_pixel_exact": true,
+            "linear_dng_max_delta_u16": 6,
+            "seconds": 24.0827
+          }
+        }
+      },
+      "file": "a7RV-lossless-large.ARW",
+      "url": "https://raw.pixls.us/getfile.php/6232/nice/Sony%20-%20ILCE-7RM5%20-%2014bit%20%284%3A3%29.ARW",
+      "license": "CC0-1.0",
+      "sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "sampling": {
+        "format": "ARW",
+        "family": "Bayer",
+        "size": [
+          9566,
+          6374
+        ],
+        "pattern": [
+          [
+            0,
+            1
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "letters": "RGBG",
+        "black": [
+          512.0,
+          512.0,
+          512.0,
+          512.0
+        ],
+        "white": [
+          15360.0,
+          15360.0,
+          15360.0,
+          15360.0
+        ],
+        "balance": [
+          2536.0,
+          1024.0,
+          1778.0,
+          1024.0
+        ],
+        "native_white": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "iso": 100.0,
+        "orientation": 0,
+        "top_margin": 0,
+        "left_margin": 0
+      }
+    },
+    {
+      "make": "Canon",
+      "model": "EOS 70D",
+      "mode": "full RAW CR2",
+      "container": "CR2",
+      "codec_basis": "Source catalogue and QA label, no bitstream audit",
+      "rawpy": "0.28.0",
+      "libraw": [
+        0,
+        22,
+        2
+      ],
+      "isp": {
+        "fp32": {
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "full_shape": [
+            3670,
+            5496,
+            3
+          ],
+          "preview_shape": [
+            881,
+            1320,
+            3
+          ],
+          "pixel_sha256": "159a1f9271a73680e240ebf0c1f5505a39acb3ab9404f9d8d9a5b32fe0d144bb",
+          "export": {
+            "tiff_pixel_exact": true,
+            "linear_dng_max_delta_u16": 6,
+            "seconds": 9.6095
+          }
+        },
+        "legacy": {
+          "method": "Legacy",
+          "fallback": "",
+          "full_shape": [
+            3670,
+            5496,
+            3
+          ],
+          "preview_shape": [
+            881,
+            1320,
+            3
+          ],
+          "pixel_sha256": "460d6313b76f6e9482e1c92c66866bd1d38e5b2b3fa6dc7a876967996366a7c7",
+          "export": {
+            "tiff_pixel_exact": true,
+            "linear_dng_max_delta_u16": 6,
+            "seconds": 5.7958
+          }
+        }
+      },
+      "file": "70D-full.CR2",
+      "url": "https://raw.pixls.us/getfile.php/784/nice/Canon%20-%20EOS%2070D%20-%20RAW.CR2",
+      "license": "CC0-1.0",
+      "sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "sampling": {
+        "format": "CR2",
+        "family": "Bayer",
+        "size": [
+          5496,
+          3670
+        ],
+        "pattern": [
+          [
+            0,
+            1
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "letters": "RGBG",
+        "black": [
+          2048.0,
+          2048.0,
+          2048.0,
+          2048.0
+        ],
+        "white": [
+          12277.0,
+          12277.0,
+          12277.0,
+          12277.0
+        ],
+        "balance": [
+          2241.0,
+          1024.0,
+          1628.0,
+          1024.0
+        ],
+        "native_white": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "iso": 100.0,
+        "orientation": 0,
+        "top_margin": 38,
+        "left_margin": 72
+      }
+    }
+  ]
 }

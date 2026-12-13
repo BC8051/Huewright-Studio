@@ -39,13 +39,45 @@ def historical():
                 preview_limit=report['preview_side'], samples=rows)
 
 
+def measured():
+    d = RESULTS/'raw-color-v3'
+    bench = json.loads((d/'raw22.json').read_text())
+    meta = json.loads((d/'ingest.json').read_text())
+    labels = {'X-T5.RAF': ('Fujifilm','X-T5','14-bit compressed RAF, 3:2'),
+              'a7RV-lossless-large.ARW': ('Sony','ILCE-7RM5','14-bit ARW, QA fixture labelled lossless large'),
+              '70D-full.CR2': ('Canon','EOS 70D','full RAW CR2')}
+    rows = []
+    for item in meta:
+        name = item['file']
+        make, model, mode = labels[name]
+        isp = {}
+        for r in bench['records']:
+            if r['file'] != name:
+                continue
+            if r['input_sha256'] != item['sha256'] or not r['original_preserved']:
+                raise ValueError('Mismatched input')
+            isp[r['settings']['engine']] = dict(
+                method=r.get('method','Legacy'), fallback=r.get('fallback',''),
+                full_shape=r['full_shape'], preview_shape=r['preview_shape'],
+                pixel_sha256=r['full_pixel_sha256'], export=r['export_roundtrip'])
+        if set(isp) != {'legacy','fp32'}:
+            raise ValueError('Missing measured route')
+        rows.append(dict(make=make,model=model,mode=mode,container=Path(name).suffix[1:],
+                         codec_basis='Source catalogue and QA label, no bitstream audit',
+                         rawpy=bench['rawpy'],libraw=bench['libraw'],isp=isp,
+                         **{k: item[k] for k in ('file','url','license','sha256','sampling')}))
+    return rows
+
+
 def build():
     return dict(schema=1, policy='Unlisted combinations unverified. Scope is a test backlog only. '
                 'Null codec means unknown. Preview, fallback, errors and full renders are distinct.',
                 scope={k: v.split('|') for k, v in SCOPE.items()},
                 sampling_scope=['Bayer', 'X-Trans', 'Quad Bayer', 'Nona Bayer', 'RGBW', 'RYYB',
                                 'RGBE', 'Foveon', 'Super CCD', 'EXR', 'Monochrome', 'multiframe',
-                                'composite', 'linear RGB'], historical_only=historical(), measured=[])
+                                'composite', 'linear RGB'], historical_only=historical(),
+                receipts=['benchmarks/results/raw-color-v3/'+f+'.json' for f in ('raw22','ingest')],
+                measured=measured())
 
 
 if __name__ == '__main__':

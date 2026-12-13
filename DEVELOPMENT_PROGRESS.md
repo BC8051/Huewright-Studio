@@ -98,3 +98,5 @@ See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remo
 - From `ba517cada2fa0a5017079428c0c4e1a8280d1192` — Release and source audit, 34 regression tests and offscreen color smoke passed after staging subject asset. Indexed 16 historical samples with 12 native FP32 previews, 3 Legacy fallbacks and 1 failure. Next — Replay three pinned RAWs, color22 and the X-T5 thread matrix.
 
 - From `3ee9873de96fa721f8f68d734da75af1b8a8ae13` — Reran color22 before prototype development, verified three original hashes. Four contract tests and 20 CFA trials passed sample preservation. Independent chromatic edges regressed. Next — Complete repeatability and full-size export measurements. Run paired and unpaired semantic comparisons.
+
+- From `0e6fcadc93668601f06a18190abdc2d79ad5c139` — Measured six full RAW pipelines, exact TIFF and rendered DNG ≤6 codes. Both LibRaw builds vary at OMP4 after stable unpack. Measured native FP32 is repeatable on the X-T5 fixture. Next — Test row scheduling and tile reads independently in a pinned, non-shipping LibRaw build. Replay fixed TIFF through AI.

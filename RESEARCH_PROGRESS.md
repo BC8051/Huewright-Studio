@@ -30,3 +30,24 @@ python -m pytest -q research/raw_color_v3/test_contract.py
 [Color22 rerun](benchmarks/results/raw-color-v3/color22.json) using original source, three raw.pixls.us digests, five fits each. Known Bradford grade with two overlapping crops and an opposing outlier. Median pixel ΔE76 2.1 → 2.2, Fuji 1.809 → 1.460, Sony 4.548 → 1.652, Canon 3.508 → 1.499. This compares two older algorithms. Fuji differs slightly from the historic 1.420 result at the same input digest. Cause unassigned. Unpaired metric measures change only. All input bytes unchanged.
 
 [Contract](COLOR_SCIENCE_RESEARCH_DATABASE.md) and [synthetic results](benchmarks/results/raw-color-v3/cfa.json). Four tests passed including all 65,536 codes, tagged domains, malformed values, orientation and 20 CFA trials. Compare 240×300 known FP32 truth, 10 px inset, one phase per layout. All sampled values retained. Edge reduced weave RMSE on X-Trans 0.1787 → 0.1250 and Bayer 0.1872 → 0.1127. Independent chromatic edges regressed 0.1607 → 0.2041 and 0.1549 → 0.2079 respectively. On X-Trans diagonal gray the P95 channel-error span worsened despite lower RMSE. Keep both comparators. These are stress patterns without an optical transfer function, not high-ISO or hair measurements.
+
+### RAW22, normalized inputs and repeatability
+
+```bash
+export PYTHONPATH=. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=2
+D=benchmarks/results/raw-color-v3
+python benchmarks/raw22.py --revision ba517cada2fa0a5017079428c0c4e1a8280d1192 --raw ../fixtures/{X-T5.RAF,a7RV-lossless-large.ARW,70D-full.CR2} --report ../raw22-new.json --legacy --verify-export
+python -m research.raw_color_v3.ingest ../fixtures > ../ingest-new.json
+python -m pip install --target ../oldlib --no-deps rawpy==0.25.1
+export OMP_DYNAMIC=FALSE
+run_repeat() { OMP_NUM_THREADS="$1" python -m research.raw_color_v3.repeat ../fixtures/X-T5.RAF "../$2-$1.json" ../fixtures/fixed.tif "${@:3}"; }
+run_repeat 1 0222 --freeze
+run_repeat 4 0222
+for n in 1 4; do PYTHONPATH=../oldlib:. run_repeat "$n" 0214 --modes unpack legacy blend clip half linear; done
+```
+
+Bash, new outputs and scratch TIFF required. [Full results](benchmarks/results/raw-color-v3/raw22.json) · [sensor metadata](benchmarks/results/raw-color-v3/ingest.json). All six renders round-trip RGB16 exactly through TIFF. Rendered linear DNG reopens within 6 codes. Original digests preserved. 1320 px preview against reduced full output, FP32 / Legacy PSNR dB, X-T5 48.681 / 46.093, ILCE-7RM5 28.482 / 41.494, 70D 31.208 / 39.427. Investigate Bayer preview phase reduction before changing defaults. No calibration verdict. Peak 3,913,856 KiB. Shared Linux AMD EPYC 9V74 CPU, overlapping tasks. Timings are diagnostic. All three 640 px FP32 frames contained negative components and survived +2/−2 EV exactly. None exceeded one at original exposure. Mode labels follow fixture records, not inferred from extensions.
+
+[0.22.2 OMP1](benchmarks/results/raw-color-v3/repeat-0222-1.json) · [OMP4](benchmarks/results/raw-color-v3/repeat-0222-4.json) · [0.21.4 OMP1](benchmarks/results/raw-color-v3/repeat-0214-1.json) · [corrected Legacy trial](benchmarks/results/raw-color-v3/legacy-0214-1.json) · [OMP4](benchmarks/results/raw-color-v3/repeat-0214-4.json). One fresh process per build/thread setting, three independent opens per mode. First old-build comparison with the new TIFF failed shape validation (5184 vs 5178 rows). The comparator now records different shapes and skips only that cross-version subtraction. Repeated Legacy separately. Compare only like-sized trials within build.
+
+On this X-T5, each build has repeatable unpack and LINEAR control. Default ProPhoto gamma 1 with Blend or Clip, half-size Blend and the Legacy application path all vary at 4 threads. At 1 thread every tested mode was exact. With LibRaw 0.22.2, four-thread Legacy runs 2 and 3 differ from the first at 3,921,666 and 3,906,493 pixels. Only 15,006 and 11,305 pixels exceed 257 codes in any channel. Half-sized linear ProPhoto differences exceed that threshold at 553,377 and 559,699 pixels. Native ToneRelay FP32 rendered hashes match across all six trials. Never extrapolate to other builds or substitute the LINEAR control as a default. The 7752×5178 frozen reference is uncompressed sRGB16 TIFF (explicit convention, no embedded profile), SHA-256 b763932ae5ca4b850b5cf46d9b7f97cc91a88d4d627d574e35fb764368b69471.
