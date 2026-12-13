@@ -71,12 +71,13 @@
         "Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects.",
         "Offline Qt with three pinned models passed. Two preview and batch pairs matched exactly after catalog reopen. Source hashes unchanged.",
         "22 Lens tests passed. Seven RGB16 proofs rerun and checked. More backlit strands survive at 100 percent. Antler tips still need refinement.",
-        "26 Lens tests passed. Real Qt reopen and TIFF parity repeated. Checked manual antler refinement, stale live data and single export cancellation."
+        "26 Lens tests passed. Real Qt reopen and TIFF parity repeated. Checked manual antler refinement, stale live data and single export cancellation.",
+        "164 tests with zero skips, four hosted jobs, X-T5 Qt, color and combined six-format checks passed. Recorded CPU timing and unchanged hashes on three cameras."
       ],
       "uncommitted": [],
       "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
-      "checkpoint_sha": "19f0dab8f3ada13cc423386364467fe060390bb4",
-      "next": "Review full regressions, hosted checks, evidence, integration and rollback. Physical device and Lightroom review remain open."
+      "checkpoint_sha": "8ca614ad1f96cf76a9df3213f77ab8347ffa833b",
+      "next": "Isolate observed X-T5 RGB variability. Remaining local diagnostic tests/lens_blur_repeat.py compares frozen RGB with repeated RAW decode."
     }
   ],
   "delivery": {

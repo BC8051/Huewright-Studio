@@ -69,3 +69,19 @@ Replayed eight hand-traced Focus strokes with Auto Mask on the white wig crop vi
 26 Lens tests passed on Linux including Qt cancel, cancellation at the render and publication boundaries with no staged files left behind, lighting inputs before defocus, and rejection of stale live maps across sources and model switches. Re-ran the real offline Qt smoke. Both edited TIFFs again matched settled previews exactly. The three-entry preview analysis cache holds weak source references. A switch to another source never reuses the previous frame's planes. Model center changes rebuild the renderer.
 
 Single rendered Lens exports now expose a cancel button. Cancellation is cooperative between model and render stages and tiles. Already published separate RAW groups are kept. Existing batch stop semantics finish current photos before stopping.
+
+## Application source 8ca614ad1f96cf76a9df3213f77ab8347ffa833b
+
+[Actions 49057247969](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49057247969) passed all four jobs on ubuntu-24.04, macos-15, macos-15-intel and windows-2022. The two superseded runs at ee9d09d and 19f0dab were canceled by branch concurrency. They are not counted. Hosted tests run offscreen with the CI subject fixture. Local Linux x86-64 with pinned assets separately passed the source audit, compile check, three harness self-tests and 164 discovered unittests with zero skipped, including 26 Lens tests. The X-T5 RAW Qt smoke and color22 smoke passed. Four panel tests each passed at QT_SCALE_FACTOR=1.5 and 2 in addition to the default.
+
+The [combined local regression](../../tests/lens_blur_combined.py) ran with the real recognized face and body pose from the pink costume sample at 901 × 1200. Skin corrections, body and shoulder adjustment, manual warp, depth relight, light shafts, subject-scoped Black Mist, Bloom and Lens Blur rendered together. Preview maps changed after geometry edits. TIFF and PNG decoded exactly to settled RGB16 with digest 1d330f7e8ad9cf69772c8e2705d3a86e9a4b6ced3201cb1a38ed463843ffa777. JPEG and WebP decoded to the expected size. Linear DNG passed raw_page inspection and PSD passed a signature check only. Source digest unchanged.
+
+[Final CPU receipts](../../benchmarks/results/lens-blur/8ca614a/) use the same hardware, models and full-size commands above. A 960 × 640 portrait with optional MODNet took 2516 ms to analyze. With five parameter edits, live median/p95 were 93.47/126.18 ms, settled 1013.11/1118.77 ms. Cold analysis and the first independent preview call were timed separately. Peak RSS was 939 MiB. The RAW runs below use FP32 and U²-Net-P, no MODNet, Cat Eye off, Blur Amount 50% and Boost 35%. These measurements exclude physical GPU acceleration. The Sony run overlapped other local tests.
+
+| Source | RGB16 output | Elapsed | Peak process RSS | Source digest |
+| --- | --- | ---: | ---: | --- |
+| EOS 70D | 5496 × 3670 | 27.01 s | 861 MiB | unchanged |
+| X-T5 | 7752 × 5178 | 71.35 s | 1144 MiB | unchanged |
+| a7R V | 9566 × 6374 | 197.54 s | 1445 MiB | unchanged |
+
+The Canon and Sony TIFF pixel arrays matched the previous revised run exactly. Fujifilm differed in 993,058 channel values, with 518 above 255 codes of difference, maximum 5589 and mean absolute difference 0.01372 of 65535. Source hash and settings are identical. Do not claim bit-exact RAW determinism.
