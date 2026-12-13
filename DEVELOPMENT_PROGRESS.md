@@ -96,3 +96,9 @@ Each row records the last verified remote SHA before the work in that row. Resol
 - User accepted the Lens Blur visual result and requested ToneRelay Studio 2.3. The compatible GitHub tag is v2.3.0, Build 20301; the public release title uses 2.3. No preview profile, no export/cache preference changes.
 - The candidate workflow stages exactly four ZIPs in a new draft, verifies re-downloaded contents on the three hosted native runners, tests Lens Blur on pinned RAW and checks the genuine Build 20300 upgrade/rollback. Prior drafts, the RC and its tag are not changed by this workflow.
 - Do not confuse hosted native verification with Apple M4 or RTX 3080 device acceptance or Developer ID notarization. The candidate workflow never publishes. Record the exact commit and receipts in the evidence branch and issue #12.
+
+### Lighting Lab Preview (issue #14)
+- Base: published v2.3.0 at 0993c18d616a12d338710dd32d84f76c2177f2c9. Isolated integration/lighting-lab-preview. Owner: Dot; parallel GPT-6.3 Astra xhigh implementation for scene rays and relighting.
+- Reproduced the cause in source review: the released procedural field selects seeded geometry, not sources inferred from photo luminance. Design: add a scene-aware mode while preserving existing saved procedural and legacy settings.
+- Refer to the public DFT Rays and Clipdrop controls, but do not claim matching internal algorithms or redistribute unreviewed model weights.
+- Published 2.3 remains untouched. No new test result or package at this checkpoint. Next: integrate both work streams, run local scene and UI regressions, compare pinned photos and validate re-extracted Apple Silicon artifact.

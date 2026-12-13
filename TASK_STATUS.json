@@ -112,5 +112,17 @@
       "tr231-lighting/docs/studio/LIGHTING-2.3.1.md"
     ],
     "recovery": "Reviewed revisions are in studio/2.3.1. Regenerate the local model directory from the asset and model locks."
+  },
+  "lighting_lab_preview": {
+    "id": "lighting-lab-preview",
+    "status": "in_progress",
+    "owner": "Dot with GPT-6.3 Astra xhigh lighting workstreams",
+    "base_sha": "0993c18d616a12d338710dd32d84f76c2177f2c9",
+    "branch": "integration/lighting-lab-preview",
+    "tracking_issue": "https://github.com/BC8051/ToneRelay-Studio/issues/14",
+    "release_unchanged": "v2.3.0 / Build 20301",
+    "checkpoint": "Public reference behaviors and preview packaging design recorded. No new renderer or native result at this checkpoint.",
+    "tests": [],
+    "next": "Integrate renderer and look controls, run local regressions, then publish only an isolated read-only Actions artifact."
   }
 }
