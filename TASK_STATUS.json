@@ -64,12 +64,13 @@
         "Verified branch, dependency locks, pinned U²-Net-P, depth FP32 and three RAW fixture digests. Reviewed Adobe control contracts and model terms.",
         "11 standalone optics, focus, brush and tile tests passed on Linux CPU.",
         "16 Lens Blur tests passed and FP32 plus U²-Net-P CPU inference ran on a locked portrait.",
-        "3 Qt Lens Blur and 5 existing light gizmo tests passed offscreen. UI tests inject deterministic maps."
+        "3 Qt Lens Blur and 5 existing light gizmo tests passed offscreen. UI tests inject deterministic maps.",
+        "157 Linux tests, RAW Qt and color smokes passed. Three RAW to 16-bit TIFF exports preserved source SHA-256. Draft PR #13."
       ],
       "uncommitted": [],
       "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
-      "checkpoint_sha": "0c1ff523baff71acb5d17161dcf3deeff5e878d6",
-      "next": "Check full RAW, refine soft edges on real photos, verify the source matrix and publish PR evidence."
+      "checkpoint_sha": "b0eabc168020cea162ea9d7399a313f2bf8a3c69",
+      "next": "Address soft-edge and performance limitations, repeat measurements and run the hosted matrix."
     }
   ],
   "delivery": {

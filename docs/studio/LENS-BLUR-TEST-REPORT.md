@@ -13,3 +13,17 @@ Linux x86-64, Python 3.12.16, AMD EPYC 9V74 virtual CPU. Installed repository re
 ## Qt workspace
 
 Linux offscreen `python -m unittest discover -s tests -p test_lens_panel.py` passed three tests. Real MainWindow, simulated maps, two temporary photos, translated controls, range drag and numeric input, area and brush gestures, visual mode exit, history, reset and sync. The existing five tests in test_light_gizmo23.py passed. The clean checkout lacks the packaged icon, producing Qt null pixmap diagnostics. Native display acceptance is still required.
+
+## Initial CPU receipts
+
+At source 0c1ff52 use `PYTHONPATH=. python benchmarks/lens_blur.py PHOTO MODELS OUT`. For RAW add `--raw`. For five full aperture TIFFs on a photo add `--proofs`. Set OMP_NUM_THREADS=4 and OPENBLAS_NUM_THREADS=2. ModelStore root MODELS contains pinned FP32. The bundled U²-Net-P comes from scripts/fetch_ci_subject.py. Inputs are [CC0 RAW pins](../../scripts/fetch_raw_qa.py) and the [lighting benchmark](../../benchmarks/lighting231.py) backlit portrait under the [Unsplash license](https://unsplash.com/license). Keep photos outside the repository. [Raw receipts](../../benchmarks/results/lens-blur/) include digests, configuration and timing samples.
+
+| Source | Output | Wall time incl. RAW decode and TIFF write | Process peak RSS |
+| --- | --- | ---: | ---: |
+| Canon EOS 70D | 5496 × 3670 | 50.55 s | 925 MiB |
+| Fujifilm X-T5 | 7752 × 5178 | 114.62 s | 1171 MiB |
+| Sony a7R V | 9566 × 6374 | 155.36 s | 1451 MiB |
+
+Each was one separate CPU run. Reopened non-constant RGB16 TIFF and verified source hash before/after. RSS includes readback. No RAW quality claim. Some concurrent Qt test activity occurred on the shared Linux VM. On the 960 × 640 portrait, CPU cold analysis was 1539 ms. Over five parameter edits median/p95 were 84.7/94.15 ms live and 1048/1213 ms settled. The original already has optical bokeh. Inspection revealed loss of some fine backlit hair and a nearer shoulder outside the automatic range. Primary subject faces stayed sharp in the inspected preview. Adobe output unavailable.
+
+At the GUI checkpoint b0eabc1 the Linux harness passed 157 tests, zero skips. The harness's separate Qt stage was skipped without --raw. Ran tests/qt_smoke.py --raw ../fixtures/X-T5.RAF and tests/color22_smoke.py separately, both passed. Three lens panel tests passed at each of QT_SCALE_FACTOR=1, 1.5 and 2. Source audit passed. [Draft PR #13](https://github.com/BC8051/ToneRelay-Studio/pull/13) targets studio/2.3.1.
