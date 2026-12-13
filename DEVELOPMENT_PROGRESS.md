@@ -60,3 +60,9 @@ The first Apple Silicon package run reached the complete-source check and reject
 The release tag targets `3207ad4fba3358561beeba64c0365b20d090f32f`. Linux, Apple Silicon, Intel Mac and Windows x64 completed 115 source tests per runner with zero skips. All three re-extracted desktop ZIPs completed the native launcher, real RAW and HEIF input, lighting drag and export, individual people selection and local LaMa removal, model switching, undo/redo and clean close checks. The GitHub publication job verified the uploaded ZIP digests against the three runner manifests.
 
 The [Linux short acceptance results](https://github.com/BC8051/ToneRelay-Studio/blob/98cb6cfaf560f90e60224c26e40c716774133886/docs/studio/QA-2.3-LINUX.md) cover a generated 500-photo catalog, a canceled RAW batch, and 180.05 seconds of repeated editing. Physical M4 and RTX 3080, 100 distinct RAW exports and the 120-minute run remain pending. [PR #11](https://github.com/BC8051/ToneRelay-Studio/pull/11) is a draft. This ledger update changes documentation only.
+
+## Lens Blur · Codex · feature/231-lens-blur
+
+Each row records the last verified remote SHA before the work in that row. Resolve the current tip with `git ls-remote origin refs/heads/feature/231-lens-blur`.
+
+- From `efdd39fc59dd14e0837b0224196430b6296f400e` — Verified branch, dependency locks, pinned U²-Net-P, depth FP32 and three RAW fixture digests. Reviewed Adobe control contracts and model terms. Next step — Implement independent CPU optics and synthetic contract tests.

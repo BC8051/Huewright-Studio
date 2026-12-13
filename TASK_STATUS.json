@@ -53,6 +53,20 @@
       "uncommitted": [],
       "next": "Use the same migration fixture with the released and candidate native executables.",
       "evidence": "tests/upgrade231_smoke.py"
+    },
+    {
+      "id": "lens-blur-231",
+      "agent": "Codex Lens Blur",
+      "branch": "feature/231-lens-blur",
+      "base_sha": "efdd39fc59dd14e0837b0224196430b6296f400e",
+      "status": "in_progress",
+      "tests": [
+        "Verified branch, dependency locks, pinned U²-Net-P, depth FP32 and three RAW fixture digests. Reviewed Adobe control contracts and model terms."
+      ],
+      "uncommitted": [],
+      "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
+      "checkpoint_sha": "efdd39fc59dd14e0837b0224196430b6296f400e",
+      "next": "Implement independent CPU optics and synthetic contract tests."
     }
   ],
   "delivery": {
