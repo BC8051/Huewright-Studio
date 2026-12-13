@@ -128,11 +128,27 @@ def focus_range(depth, settings, subject=None):
         values = depth
         weights = np.ones_like(depth) if subject is None else cv2.resize(subject, (w, h))**3
         if weights.max() < .05:
-            weights = np.ones_like(depth)
+            weights = .1 + depth**2
+        else:
+            count, labels, stats, _ = cv2.connectedComponentsWithStats((weights > .18).astype(np.uint8))
+            if count > 1:
+                main = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
+                weights = weights * (labels == main)
     # Fit the dominant depth cluster, excluding outliers and bystanders.
     hist = np.histogram(values, 128, (0, 1), weights=weights)[0]
     peak = (np.convolve(hist, np.hanning(19), 'same').argmax() + .5) / 128
-    hist[np.abs((np.arange(128) + .5) / 128 - peak) > .14] = 0
+    # Retain contiguous shoulder depth. Exclude isolated depth clusters.
+    reach = .14
+    if settings.mode == 'subject':
+        smooth = np.convolve(hist, np.ones(5), 'same')
+        occupied = np.flatnonzero(smooth > .008*smooth.max())
+        for group in np.split(occupied, np.flatnonzero(np.diff(occupied) > 3) + 1):
+            if group.size and group[0] <= int(peak*128) <= group[-1]:
+                hist[:group[0]] = 0
+                hist[group[-1]+1:] = 0
+                reach = .32
+                break
+    hist[np.abs((np.arange(128) + .5) / 128 - peak) > reach] = 0
     cdf = np.cumsum(hist)
     low, high = (np.searchsorted(cdf, cdf[-1] * np.array([.08, .92])) + .5) / 128
     return max(0., float(low) - .04), min(1., float(high) + .04)
@@ -180,8 +196,11 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     radius = max(h, w) * .023 * settings.amount
     # Align reduction grids to the frame origin. Cover the widest pupil,
     # resampling filter, local highlight detector and edge guidance support.
-    scale = 2 ** max(0, int(math.log2(max(1., radius / 8))))
-    pad = math.ceil(radius * 1.25 + 4 * scale + 24)
+    max_node = 2.
+    while max_node < radius:
+        max_node *= 1.85 if live else 1.42
+    scale = 2 ** max(0, int(math.log2(max(1., max_node / (4 if live else 8)))))
+    pad = math.ceil(max_node + 3 * scale + 34)
     out = np.empty_like(image, dtype=np.uint16 if visualize else image.dtype)
     total = math.ceil(h / tile) * math.ceil(w / tile)
     count = 0
@@ -195,20 +214,36 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             box = top, left, end, edge
             rgb = as_float(image[top:end, left:edge])
             z = sample_plane(depth, (h, w), box)
+            split = None
             if refine is not None:
-                z = refine(rgb, z, (h, w), box)
+                z, split = refine(rgb, z, (h, w), box)
             coc = signed_coc(z, interval)
+            if split is not None:
+                opacity, fg, bg = split
+                front, rear = signed_coc(fg, interval), signed_coc(bg, interval)
+                if settings.strokes:
+                    from .depth_refinement import correct
+                    front = correct(image, rgb, front, box, settings.strokes)
+                    rear = correct(image, rgb, rear, box, settings.strokes)
             if settings.strokes:
                 from .depth_refinement import correct
                 coc = correct(image, rgb, coc, box, settings.strokes)
             core = np.s_[y-top:bottom-top, x-left:right-left]
             if visualize:
                 output = depth_view(z[core], coc[core])
-            elif not np.any(coc):
+                if split is not None:
+                    a = opacity[core][..., None]
+                    output = np.rint(a * depth_view(fg[core], front[core]) +
+                                     (1.-a) * depth_view(bg[core], rear[core])).astype(np.uint16)
+            elif not np.any(coc) and split is None:
                 output = image[y:bottom, x:right]
             else:
-                linear = composite(srgb_to_linear(rgb), coc * radius, settings, (h, w),
-                                   (top, left), live=live)
+                linear = srgb_to_linear(rgb)
+                if split is not None:
+                    from .depth_refinement import emitters
+                    split = emitters(linear, opacity, front * radius, rear * radius)
+                linear = composite(linear, coc * radius, settings, (h, w),
+                                   (top, left), live=live, split=split)
                 output = linear_to_srgb(linear[core])
                 if image.dtype == np.uint16:
                     output = to_u16(output)

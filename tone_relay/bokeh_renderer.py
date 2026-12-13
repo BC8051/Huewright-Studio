@@ -95,7 +95,26 @@ def _filter_layer(data, radius, settings, frame, origin, live):
     return blurred
 
 
-def composite(rgb, radii, settings, frame, origin, *, live=False):
+def _support(radii, left, right, node, split, live):
+    # Bound work to emitters that can contribute to this radius. Include
+    # two halos for filtered cumulative visibility under foreground spill.
+    inside = (radii > left) & (radii < right)
+    selection = None
+    if split is not None:
+        idx, _, front, rear, _, _ = split
+        selection = ((front > left) & (front < right)) | ((rear > left) & (rear < right))
+        inside[idx] = selection
+    x, y, w, h = cv2.boundingRect(inside.view(np.uint8))
+    if not w:
+        return None
+    step = 2 ** max(0, int(math.log2(max(1., abs(node) / (4 if live else 8)))))
+    pad = 2 * math.ceil(abs(node)) + 4*step
+    x0, y0 = max(0, x-pad)//step*step, max(0, y-pad)//step*step
+    roi = np.s_[y0:y+h+pad, x0:x+w+pad]
+    return roi, y0, x0
+
+
+def composite(rgb, radii, settings, frame, origin, *, live=False, split=None):
     """Split each emitter between adjacent signed CoC samples.
 
     The fifth channel tracks all surfaces up to this plane. Nearer surfaces
@@ -103,30 +122,57 @@ def composite(rgb, radii, settings, frame, origin, *, live=False):
     outward across focused detail while a fully sharp occluder blocks the rear.
     """
     far, near = float(radii.min()), float(radii.max())
+    if split is not None:
+        idx, opacity, front, rear, fg, bg = split
+        far = min(far, float(rear.min()))
+        near = max(near, float(front.max()))
     nodes = [0., 1., 2.]
     while nodes[-1] < max(-far, near):
         nodes.append(nodes[-1] * (1.85 if live else 1.42))
     nodes = [-r for r in nodes[:0:-1]] + nodes
-    result = np.zeros_like(rgb)
+    composite_rgb = np.zeros_like(rgb)
     light = _radiance(rgb, radii, settings.boost)
-    valid = np.zeros_like(radii, dtype=bool)
+    coverage = np.zeros_like(radii, dtype=bool)
     for i, node in enumerate(nodes):
         left = nodes[i-1] if i else node - 1
         right = nodes[i+1] if i+1 < len(nodes) else node + 1
         if far >= right or near <= left:
             continue
-        tail = np.clip((right - radii) / (right - node), 0., 1.)
-        mass = np.minimum(tail, np.maximum((radii - left) / (node - left), 0.))
-        if not mass.any():
+        support = _support(radii, left, right, node, split, live)
+        if support is None:
             continue
+        roi, y0, x0 = support
+        result, valid = composite_rgb[roi], coverage[roi]
+
+        def basis(values):
+            total = np.clip((right - values) / (right - node), 0., 1.)
+            return np.minimum(total, np.maximum((values - left) / (node - left), 0.)), total
+
+        mass, tail = basis(radii[roi])
+        if split is not None:
+            keep = ((idx[0] >= y0) & (idx[0] < y0 + mass.shape[0]) &
+                    (idx[1] >= x0) & (idx[1] < x0 + mass.shape[1]))
+            points = idx[0][keep] - y0, idx[1][keep] - x0
+            fm, ft = basis(front[keep])
+            bm, bt = basis(rear[keep])
+            a = opacity[keep]
+            mass[points] = a*fm + (1.-a)*bm
+            tail[points] = a*ft + (1.-a)*bt
+            contribution = fg[keep]*fm[:, None] + bg[keep]*bm[:, None]
         if not node:
-            color = rgb
+            color = rgb[roi]
+            if split is not None:
+                color = color.copy()
+                color[points] = contribution / np.maximum(mass[points][:, None], 1e-7)
             alpha = mass / np.maximum(tail, 1e-7)
         else:
             data = np.empty((*mass.shape, 5), np.float32)
-            data[..., :3] = light * mass[..., None]
+            np.multiply(light[roi], mass[..., None], out=data[..., :3])
+            if split is not None:
+                data[..., :3][points] = contribution
             data[..., 3], data[..., 4] = mass, tail
-            layer = _filter_layer(data, abs(node), settings, frame, origin, live)
+            position = origin[0]+y0, origin[1]+x0
+            layer = _filter_layer(data, abs(node), settings, frame, position, live)
             density = np.maximum(layer[..., 3], 0.)
             alpha = np.clip(density / np.maximum(layer[..., 4], 1e-6), 0., 1.)
             color = layer[..., :3] / np.maximum(density[..., None], 1e-6)
@@ -145,5 +191,5 @@ def composite(rgb, radii, settings, frame, origin, *, live=False):
         alpha[~valid & (alpha > 0)] = 1.
         result += (color - result) * alpha[..., None]
         valid |= alpha > 0
-    result[~valid] = rgb[~valid]
-    return np.maximum(result, 0.)
+    composite_rgb[~coverage] = rgb[~coverage]
+    return np.maximum(composite_rgb, 0.)

@@ -121,3 +121,35 @@ class LensTests(unittest.TestCase):
         self.assertEqual(s, decode_lens(asdict(s)))
         output = render_lens(self.rgb, self.z+1, s, refine=edge_refiner(alpha=rgb[..., 1]))
         self.assertGreater(output[81, 184, 0], 0)
+
+    def test_matte_radiance_and_tile_edges(self):
+        from tone_relay.depth_refinement import edge_refiner, emitters
+        from tone_relay.color import linear_to_srgb, to_u16
+        alpha = self.z.copy()
+        alpha[:, :181] = 1
+        alpha[:, 181:190] = np.linspace(.95, .05, 9)
+        alpha[::3, 190:196] = .6
+        rgb = np.dstack((alpha, .2+alpha*.3, 1.-alpha))
+        image = to_u16(linear_to_srgb(rgb))
+        z = (alpha > .5).astype(np.float32)
+        idx, _, _, _, fg, bg = emitters(rgb, alpha, z, 1-z)
+        np.testing.assert_allclose(fg+bg, rgb[idx], atol=1e-6)
+        self.assertGreaterEqual(fg.min(), 0.)
+        self.assertGreaterEqual(bg.min(), 0.)
+        refine = edge_refiner(alpha=alpha)
+        a = render_lens(image, z, self.s, refine=refine)
+        b = render_lens(image, z, self.s, refine=refine, tile=93)
+        np.testing.assert_allclose(a, b, atol=4)
+        np.testing.assert_allclose(a[:, :160], image[:, :160], atol=1)
+        self.assertGreater(a[81, 192, 0], 25000)  # fine partial strand
+        self.assertLess(a[82, 192, 0], 15000)  # space immediately below
+
+    def test_connected_subject_and_separate_bystander(self):
+        z = self.z.copy()
+        z[:, :100] = np.linspace(.65, 1., 100)
+        z[:, -60:] = .24
+        mask = (z > .1).astype(np.float32)
+        lo, hi = focus_range(z, LensBlur(), mask)
+        self.assertGreater(lo, .45)
+        self.assertLess(lo, .67)
+        self.assertGreater(hi, .97)

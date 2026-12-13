@@ -120,22 +120,24 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
     key = (dep, sub, mat, gpu)
     if cache.get('key') == key:
         return cache['maps']
+    from .imaging import resize_photo
+    # Match the editor's analysis grid. The render still consumes the full RGB16 frame.
+    sample = resize_photo(image, 1560)
     stage('鏡頭模糊 · 深度分析')
     if device:
         depth, provider = device_plane(path, image.shape[:2]), 'GDepth'
     else:
-        depth, provider = depth_map(image, gpu=gpu, cache=cache, model=dep[0])
+        depth, provider = depth_map(sample, gpu=gpu, cache=cache, model=dep[0])
     stage('鏡頭模糊 · 主體分析')
     if cache.get('subject_key') != (sub, gpu):
-        cache['subject_result'] = subject_probability(image, gpu=gpu, strict=True, selection=sub)
+        cache['subject_result'] = subject_probability(sample, gpu=gpu, strict=True, selection=sub)
         cache['subject_key'] = sub, gpu
     probability, subject_provider, used = cache['subject_result']
     alpha, alpha_provider = None, None
     if mat:
         stage('鏡頭模糊 · 人像透明度')
         if cache.get('alpha_key') != mat:
-            from .imaging import resize_photo
-            cache['alpha_result'] = portrait_alpha(resize_photo(image, 1536), weight=mat[1])
+            cache['alpha_result'] = portrait_alpha(resize_photo(sample, 1536), weight=mat[1])
             cache['alpha_key'] = mat
         alpha, alpha_provider = cache['alpha_result']
     for plane in (depth, probability, alpha):

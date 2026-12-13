@@ -23,7 +23,7 @@ def edge_refiner(subject=None, alpha=None):
         radius = max(1, min(6, round(max(frame)/520)))
         z = guided(guide, z, radius)
         if subject is None and alpha is None:
-            return z
+            return z, None
         plane = alpha if alpha is not None else subject
         matte = guided(guide, sample_plane(plane, frame, box), radius)
         # Local two-sided depth reconstruction only at transitions. A mask
@@ -35,8 +35,47 @@ def edge_refiner(subject=None, alpha=None):
         a = near / np.maximum(fg, 1e-5)
         b = (mean(z) - near) / np.maximum(1. - fg, 1e-5)
         confidence = np.minimum(1., np.minimum(fg, 1. - fg) * 12)
-        return np.clip(z + confidence * (matte - fg) * (a - b), 0., 1.)
+        refined = np.clip(z + confidence * (matte - fg) * (a - b), 0., 1.)
+        if alpha is None:
+            return refined, None
+        # A segmentation probability alone is not an opacity measurement.
+        # Borrow two local depths only where the portrait matte has support
+        # on both sides. Leave distant surfaces and depth within faces alone.
+        opacity = .7 * sample_plane(alpha, frame, box) + .3 * matte
+        def local(x):
+            return cv2.blur(x, (31, 31))
+        opaque = opacity**4
+        empty = (1.-opacity)**4
+        f, g = local(opaque), local(empty)
+        front = local(opaque*z) / np.maximum(f, 1e-6)
+        back = local(empty*z) / np.maximum(g, 1e-6)
+        supported = (f > .012) & (g > .012) & (front > back+.07)
+        front = np.where(supported, front, refined)
+        back = np.where(supported, back, refined)
+        z = np.where(opacity > .5, front, back)
+        return z, (opacity, front, back) if supported.any() else None
     return refine
+
+
+def emitters(linear, opacity, front, rear):
+    """Recover a sparse pair of emitters with conserved incident energy.
+
+    Local background radiance is constrained so the residual foreground
+    stays nonnegative. No additional texture is synthesized.
+    """
+    indices = np.nonzero((opacity > .001) & (opacity < .999) & (abs(front-rear) > 1e-4))
+    if not indices[0].size:
+        return None
+    a = opacity[indices]
+    weights = (1.-opacity)**4
+    estimate = cv2.blur(linear * weights[..., None], (19, 19))[indices]
+    support = cv2.blur(weights, (19, 19))[indices]
+    estimate /= np.maximum(support[:, None], 1e-6)
+    rgb = linear[indices]
+    estimate[support < .008] = rgb[support < .008]
+    bg = np.minimum((1.-a[:, None])*estimate, rgb)
+    bg = np.maximum(bg, rgb - a[:, None] * np.maximum(1., rgb))
+    return indices, a, front[indices], rear[indices], rgb-bg, bg
 
 
 def correct(image, rgb, coc, box, strokes):
