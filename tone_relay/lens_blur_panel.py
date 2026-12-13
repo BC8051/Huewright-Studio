@@ -278,6 +278,11 @@ class LensPanel(QWidget):
         self.show_maps(self.maps)
 
     def show_maps(self, maps):
+        key = None if maps is None else (id(maps), self.settings.mode, self.settings.region,
+                                        self.settings.low, self.settings.high)
+        if maps is not None and self.maps is maps and getattr(self, '_band_key', None) == key:
+            return
+        self._band_key = key
         self.maps = maps
         s = self.settings
         if maps is None:

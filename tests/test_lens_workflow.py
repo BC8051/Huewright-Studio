@@ -102,3 +102,41 @@ class Workflow(unittest.TestCase):
             self.assertRaises(ValueError, device_plane, path, (32, 64))
             image.save(path)
             self.assertRaises(ValueError, device_plane, path, (32, 64))
+
+    def test_lens_cancel_removes_staging(self):
+        with TemporaryDirectory() as tmp, patch('tone_relay.lens_analysis.analyze', return_value=self.maps):
+            path = Path(tmp)/'source.tif'
+            tifffile.imwrite(path, self.source, photometric='rgb')
+            digest = sha256(path.read_bytes()).digest()
+            for at in ('鏡頭模糊 · CPU', '正在整理輸出檔案'):
+                def stop(message):
+                    if message.startswith(at):
+                        raise InterruptedError()
+                with self.assertRaises(InterruptedError):
+                    export_photo(path, tmp, 'out', Formats(tiff=True, png=True), build_cube(),
+                                 self.optics, progress=stop)
+                self.assertEqual(list(Path(tmp).iterdir()), [path])
+                self.assertEqual(sha256(path.read_bytes()).digest(), digest)
+
+    def test_independent_masks_and_depth_precede_defocus(self):
+        with patch('tone_relay.imaging.resolve_render_mattes', return_value={}) as masks, \
+                patch('tone_relay.imaging.resolve_render_depth', return_value=(None, None)) as depth:
+            result = render_color(self.source, build_cube(), self.optics, lens_maps=self.maps)
+            self.assertFalse(np.array_equal(result, self.source))
+            for call in (masks, depth):
+                self.assertEqual(call.call_count, 1)
+                self.assertIs(call.call_args.args[0], self.source)
+
+    def test_live_rejects_wrong_maps_and_lru_is_bounded(self):
+        renderer, live = PreviewRenderer(scopes=False), PreviewRenderer(live=True)
+        args = (None,), self.optics, Retouch(), (), None
+        sources = [self.source.copy() for _ in range(5)]
+        with patch('tone_relay.lens_analysis.analyze', return_value=self.maps):
+            *_, planes = renderer.render(sources[0], *args)
+            self.assertIs(live.render(sources[0], *args, cached_ai=planes)[-1]['_lens'], self.maps)
+            self.assertNotIn('_lens', live.render(sources[1], *args, cached_ai=planes)[-1])
+            changed = Optics(lens=replace(self.s, depth_model='replacement'))
+            self.assertNotIn('_lens', live.render(sources[0], (None,), changed, *args[2:], cached_ai=planes)[-1])
+            for source in sources[1:]:
+                renderer.render(source, *args)
+            self.assertLessEqual(len(renderer.lens_cache), 3)

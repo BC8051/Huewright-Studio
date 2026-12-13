@@ -1,5 +1,6 @@
 """Reusable stages for the settled preview and the low-latency drag preview."""
 from dataclasses import dataclass, replace
+from weakref import ref
 
 from .buffers import owned_rgb16
 from .color import build_cube
@@ -34,8 +35,21 @@ class PreviewRenderer:
         self.hair_geometry = None
         self.hair_plan = None
         self.ai_cache = {}
+        self.lens_cache = []
         self.denoise_settings = None
         self.denoised = None
+
+    def _lens_cache(self, alignment):
+        # Bound the working set independently of the editor's thumbnail cache.
+        # Weak source references never pin a RAW frame or a retouched copy.
+        for i, (source, key, cache) in enumerate(self.lens_cache):
+            if source() is self.source and key == alignment:
+                self.lens_cache.insert(0, self.lens_cache.pop(i))
+                return cache
+        cache = {}
+        self.lens_cache = [(ref(self.source), alignment, cache)] + [
+            row for row in self.lens_cache if row[0]() is not None][:2]
+        return cache
 
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
                frame_shape=None, progress=None, lens_view=False, lens_path=None):
@@ -115,15 +129,20 @@ class PreviewRenderer:
                 mattes['_relight_backend'] = provider
         lens_maps = mattes.get('_lens')
         if effective.lens.active or (lens_view and effective.lens.enabled):
+            alignment = id(source), portrait, strokes, id(analysis)
+            lens = effective.lens
+            key = alignment, lens.depth_model, lens.subject_model, lens.alpha_model
             if self.live:
-                if lens_maps is None:
+                if lens_maps is None or mattes.get('_lens_key') != key:
+                    lens_maps = None
+                    mattes.pop('_lens', None)
                     effective = replace(effective, lens=replace(effective.lens, enabled=False))
             else:
                 from .lens_analysis import analyze
                 lens_maps = analyze(self.adjusted, effective.lens, gpu=accelerator.enabled,
-                                    cache=self.ai_cache.setdefault('_lens_cache', {}), progress=report,
+                                    cache=self._lens_cache(alignment), progress=report,
                                     path=lens_path, geometry_changed=self.warp is not None or bool(strokes))
-                mattes['_lens'] = lens_maps
+                mattes['_lens'], mattes['_lens_key'] = lens_maps, key
         report('渲染照片…')
         pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes,
                               depth=depth, frame_shape=frame_shape or source.shape[:2],

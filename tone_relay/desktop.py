@@ -881,6 +881,11 @@ class MainWindow(QMainWindow):
         bar.addWidget(self.updates.badge)
         bar.addWidget(self.engine_status)
         bar.addWidget(self.progress)
+        self.lens_export_stop = QPushButton('取消鏡頭模糊匯出')
+        self.lens_export_stop.hide()
+        self.lens_export_stop.clicked.connect(self._cancel_lens_export)
+        self.lens_export_abort = None
+        bar.addWidget(self.lens_export_stop)
         bar.addWidget(self.status)
         layout.addWidget(footer)
 
@@ -4181,6 +4186,12 @@ class MainWindow(QMainWindow):
         self._sync()
         progress.show()
 
+    def _cancel_lens_export(self):
+        if self.lens_export_abort is not None:
+            self.lens_export_abort.set()
+            self.lens_export_stop.hide()
+            set_text(self.status, '等待目前運算停止…')
+
     def _export(self):
         shot = self.current
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
@@ -4202,14 +4213,25 @@ class MainWindow(QMainWindow):
         photo = self._snapshot(shot)
         state = EditSettings.from_edit(shot)
         self._message('正在準備輸出…')
+        abort = Event() if photo.optics.lens.active and formats.rendered else None
+        self.lens_export_abort = abort
+        self.lens_export_stop.setVisible(abort is not None)
         def work(report):
+            def checked_report(message):
+                if abort is not None and abort.is_set():
+                    raise CancelledError('已取消鏡頭模糊匯出')
+                report(message)
             result = BatchResult(photo)
-            export_groups(photo, result, folder, stem, formats, build_cube(*args, film=photo.film), converter, report,
-                          state, render_workers=render_workers)
+            export_groups(photo, result, folder, stem, formats, build_cube(*args, film=photo.film), converter,
+                          checked_report if abort is not None else report, state, render_workers=render_workers)
             return result.outputs, result.problems
         def completed(result, error):
-            self.export_job = None
+            self.export_job = self.lens_export_abort = None
+            self.lens_export_stop.hide()
             self._sync()
+            if abort is not None and abort.is_set() and result and not result[0] and not error:
+                self._message('已取消鏡頭模糊匯出')
+                return
             if not error and result is not None and not result[0]:
                 error = '\n'.join(result[1])
             if error:

@@ -61,3 +61,11 @@ Linux, local FP32 depth, U²-Net-P and MODNet. Ran `PYTHONPATH=. QT_QPA_PLATFORM
 ## Strand support
 
 A diagnostic crop showed MODNet resolving individual backlit strands that were absent in the relative depth estimate. Cached depth from a nearby eroded, opaque portrait core can now support partial emitters beyond the local filter radius. Distant alpha specks cannot borrow that plane. The new test covers a strand, gap, distant speck and tile parity. 22 Lens tests passed. [Second seven-photo run](../../benchmarks/results/lens-blur/strand-photos.json) passed all input and output digest checks. At 100% several long illuminated strands on the left are now distinct. Very fine ends still soften. The white costume antler is absent in most of the portrait alpha and remains partially blurred. Manual refinement is appropriate here.
+
+## Manual replay, cancellation and alignment
+
+Replayed eight hand-traced Focus strokes with Auto Mask on the white wig crop via `PYTHONPATH=. python benchmarks/lens_blur_refine.py ../proof ../models` after running the default photo suite into ../proof. [Paths, settings and digest](../../benchmarks/results/lens-blur/white-manual.json). Several tips sharpened. Part of the background post still coincides with the left antler, so this is not a fully automatic pass.
+
+26 Lens tests passed on Linux including Qt cancel, cancellation at the render and publication boundaries with no staged files left behind, lighting inputs before defocus, and rejection of stale live maps across sources and model switches. Re-ran the real offline Qt smoke. Both edited TIFFs again matched settled previews exactly. The three-entry preview analysis cache holds weak source references. A switch to another source never reuses the previous frame's planes. Model center changes rebuild the renderer.
+
+Single rendered Lens exports now expose a cancel button. Cancellation is cooperative between model and render stages and tiles. Already published separate RAW groups are kept. Existing batch stop semantics finish current photos before stopping.

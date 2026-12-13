@@ -916,6 +916,13 @@ def _local_grade(result, masks, shape, y, stop):
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
                  lens_view=False, lens_progress=None):
+    # Match the settled preview. Derive independent masks and illumination
+    # from the edited scene before denoising and spatially varying defocus.
+    if optics.lens.active and not lens_view:
+        if ai_mattes is None:
+            ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
+        if depth is _AUTO_DEPTH:
+            depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
     if optics.denoise:
         from .denoise import denoise_rgb
 

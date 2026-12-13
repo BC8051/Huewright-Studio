@@ -70,12 +70,13 @@
         "Validated pinned actions, branch scope, read-only permissions and four runner configuration.",
         "Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects.",
         "Offline Qt with three pinned models passed. Two preview and batch pairs matched exactly after catalog reopen. Source hashes unchanged.",
-        "22 Lens tests passed. Seven RGB16 proofs rerun and checked. More backlit strands survive at 100 percent. Antler tips still need refinement."
+        "22 Lens tests passed. Seven RGB16 proofs rerun and checked. More backlit strands survive at 100 percent. Antler tips still need refinement.",
+        "26 Lens tests passed. Real Qt reopen and TIFF parity repeated. Checked manual antler refinement, stale live data and single export cancellation."
       ],
       "uncommitted": [],
       "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
-      "checkpoint_sha": "e01c2ae2b382f8e1f4860b58304bedd684ba2e0a",
-      "next": "Check live cache, export cancellation and scope of independent light masks before final regression run."
+      "checkpoint_sha": "19f0dab8f3ada13cc423386364467fe060390bb4",
+      "next": "Review full regressions, hosted checks, evidence, integration and rollback. Physical device and Lightroom review remain open."
     }
   ],
   "delivery": {

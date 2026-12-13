@@ -142,3 +142,22 @@ class LensPanelTests(unittest.TestCase):
         result = transfer(self.p.settings.preset('ring'), target, interval=(.2, .8))
         self.assertEqual(result, replace(target, enabled=True, amount=.62, boost=.32, shape='ring',
                                          mode='manual', low=.2, high=.8))
+
+    def test_single_lens_export_cancel(self):
+        from PySide6.QtWidgets import QDialog
+        from tone_relay.exports import Formats
+        w = self.w
+        with patch('tone_relay.desktop.ExportDialog') as dialog, \
+                patch('tone_relay.desktop.exec_localized', return_value=QDialog.DialogCode.Accepted), \
+                patch.object(w, '_alert') as alert:
+            d = dialog.return_value
+            d.folder.text.return_value = str(self.root)
+            d.filename.text.return_value = 'cancel'
+            d.formats, d.converter, d.workers = Formats(tiff=True), None, 1
+            w._export()
+            self.assertTrue(w.lens_export_stop.isVisible())
+            w.lens_export_stop.click()
+            self.wait(lambda: w.export_job is None)
+            self.assertFalse(w.lens_export_stop.isVisible())
+            self.assertFalse((self.root/'cancel_Rendered.tif').exists())
+            alert.assert_not_called()
