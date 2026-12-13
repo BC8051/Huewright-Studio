@@ -106,3 +106,5 @@ See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remo
 - From `b3422aa0088414a0c76ff1a9062657898dd2be8d` — Standalone LibRaw A/B repeated. With four threads, paired rows and full wavefront each matched three serial comparisons. Immutable reads were stable but changed 340731 pixels. Next — Verify semantic protection ablation and cross-subject limitations. Expand X-Trans fixtures before integration.
 
 - From `2d8bfdc709e9c4f183e2fec148574f1f99dbb4d1` — B preserved small subject interiors on two photos and left controlled background error close to baseline. Full-strength protection regressed an intended global grade. 44 tests plus three subtests passed. Next — Index experiments, model licenses and integration gates. Keep A out of automatic use.
+
+- From `3ae76aacd697be22927edc3208890bf30ce447d9` — 16 result digests verified, seven research comparisons indexed. 44 tests and three subtests passed. Linux only. No application changes. Next — Resume with HANDOFF.md. Extend RAF serial equivalence to other fixtures, validate adjustable person protection on hair edges, and reject the current automatic estimator.

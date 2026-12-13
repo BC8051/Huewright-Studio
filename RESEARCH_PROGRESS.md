@@ -2,6 +2,13 @@
 
 Owner Codex RAW/Color · issue key raw-color-v3 · branch `research/raw-color-engine-v3`. Research only. Released reference [v2.3.0](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0) Build 20301 points to 0993c18d616a12d338710dd32d84f76c2177f2c9. GitHub latest release and tag checked. Base and starting remote SHA ba517cada2fa0a5017079428c0c4e1a8280d1192 is the studio/2.3.1 Lens Blur merge. Only __init__.py differs under tone_relay between those two trees. The default branch main is older. No application, release or Lighting Lab edits.
 
+## 結論與交接
+
+- [RAW 研究庫](docs/RAW_ENGINE_RESEARCH_DATABASE.md) 及 [樣本矩陣](RAW_COMPATIBILITY_MATRIX.json) 記錄三份本輪實測與十六份歷史樣本。四執行緒順序實驗在一份 X-T5 RAF 與單執行緒基準一致。沒有更換產品內的 LibRaw。
+- [色彩契約](COLOR_SCIENCE_RESEARCH_DATABASE.md) 及 [追色研究庫](AI_COLOR_MATCHING_RESEARCH_DATABASE.md) 分開記錄可重複性、風格誤差及人物保留。A 不適合自動整合。B 僅建議繼續做可調的語意保護測試。
+- [實驗索引](EXPERIMENTS.json) 對應七組實驗與十六份結果。[模型清單](MODEL_CANDIDATES.json) 將本機實測與文獻候選分開。安裝研究依賴後，執行 `python -m research.raw_color_v3.verify` 核對記錄，無需下載資料或模型。重新量測請依下方指令使用新輸出檔。
+- Recorded issue key raw-color-v3 in the branch task ledger. The shell had no GitHub write credentials. Each checkpoint used the connected GitHub Git API with an expected parent. Full tree digests matched the local tree before ref advancement and after remote fetch. No forced updates. The ledger records the previous verified SHA to avoid self-reference. Verify the tip with `git ls-remote origin refs/heads/research/raw-color-engine-v3`. Six prior experimental checkpoints verified. No pending source changes on other worktrees in this environment.
+
 ## Gap audit before experiments
 
 - The RAW 2.2 report already separates algorithm paths and includes real samples. The compatibility fixture field “verified” refers to file provenance, even for HERO7 with a failed unpack. Preserve per-path errors and fallback. New claims require mode, digest, pipeline and version. No per-brand inference.

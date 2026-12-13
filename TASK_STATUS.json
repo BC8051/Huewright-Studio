@@ -90,20 +90,22 @@
       "agent": "Codex RAW/Color",
       "branch": "research/raw-color-engine-v3",
       "base_sha": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
-      "status": "research_only",
+      "status": "p0_evidence_recorded",
       "tests": [
         "Release and source audit, 34 regression tests and offscreen color smoke passed after staging subject asset. Indexed 16 historical samples with 12 native FP32 previews, 3 Legacy fallbacks and 1 failure.",
         "Reran color22 before prototype development, verified three original hashes. Four contract tests and 20 CFA trials passed sample preservation. Independent chromatic edges regressed.",
         "Measured six full RAW pipelines, exact TIFF and rendered DNG ≤6 codes. Both LibRaw builds vary at OMP4 after stable unpack. Measured native FP32 is repeatable on the X-T5 fixture.",
         "Four more tests passed. Eight fixed-TIFF AI renders match. Learned proposal A loses to scene22 on controlled background grades and is rejected.",
         "Standalone LibRaw A/B repeated. With four threads, paired rows and full wavefront each matched three serial comparisons. Immutable reads were stable but changed 340731 pixels.",
-        "B preserved small subject interiors on two photos and left controlled background error close to baseline. Full-strength protection regressed an intended global grade. 44 tests plus three subtests passed."
+        "B preserved small subject interiors on two photos and left controlled background error close to baseline. Full-strength protection regressed an intended global grade. 44 tests plus three subtests passed.",
+        "16 result digests verified, seven research comparisons indexed. 44 tests and three subtests passed. Linux only. No application changes."
       ],
       "uncommitted": [],
       "evidence": "RESEARCH_PROGRESS.md",
       "checksum_note": "Verified remote parent. Resolve current tip via git ls-remote.",
-      "checkpoint_sha": "2d8bfdc709e9c4f183e2fec148574f1f99dbb4d1",
-      "next": "Index experiments, model licenses and integration gates. Keep A out of automatic use."
+      "checkpoint_sha": "3ae76aacd697be22927edc3208890bf30ce447d9",
+      "next": "Resume with HANDOFF.md. Extend RAF serial equivalence to other fixtures, validate adjustable person protection on hair edges, and reject the current automatic estimator.",
+      "integration": "no production merge, no release"
     }
   ],
   "delivery": {

@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "scope": "P0 Linux CPU research only",
+  "reproduction": "RESEARCH_PROGRESS.md",
+  "environment": "Python 3.12.16, research/raw_color_v3/requirements.txt, AMD EPYC 9V74, shared host. Concurrent timings are not throughput guarantees.",
+  "baseline": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
+  "experiments": [
+    {
+      "id": "legacy-color",
+      "commit": "0e6fcadc93668601f06a18190abdc2d79ad5c139",
+      "entry": "benchmarks/color22.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/color22.json": "4bd53445d833263e13de9958dd31febb77f71fd6fa4276704659f7fb6ecf5cf9"
+      },
+      "finding": "Historical 2.1 vs 2.2 known Bradford change plus unrelated scene, no calibrated color claim."
+    },
+    {
+      "id": "precision",
+      "commit": "0e6fcadc93668601f06a18190abdc2d79ad5c139",
+      "entry": "research/raw_color_v3/cfa.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/cfa.json": "1a8e9d0e1f77f4737501718560d7de230c7ef949191a2f0a7e9d7d18b5095731"
+      },
+      "finding": "Known synthetic RGB, edge improves weave and loses on color edges."
+    },
+    {
+      "id": "raw",
+      "commit": "9715f49785f5a3342b1c5c81bbf29a699e53abd7",
+      "entry": "benchmarks/raw22.py + research/raw_color_v3/ingest.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/raw22.json": "80bbde01517c9c019477d1990a79d38b4ac6f5429081a03aa49f811bfdf69b17",
+        "benchmarks/results/raw-color-v3/ingest.json": "229130c7e68bc148ca81e4700f1f648241169b61da0af1a852517d2c21e68c2d"
+      },
+      "finding": "Three RAW samples and six full-size TIFF and rendered DNG roundtrips."
+    },
+    {
+      "id": "repeat",
+      "commit": "9715f49785f5a3342b1c5c81bbf29a699e53abd7",
+      "entry": "research/raw_color_v3/repeat.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/repeat-0214-1.json": "df700f94fe19f0cb3a5692ae99062a47828cfe2c70b8996183c386ef8414caac",
+        "benchmarks/results/raw-color-v3/legacy-0214-1.json": "4be7e11013b0edbe16bc9a38cc097c696ea74a9457d9eb33253acded359bca74",
+        "benchmarks/results/raw-color-v3/repeat-0214-4.json": "bbe2d5006060345a645f263768292e70ec99ab859f0fa957e8dac60391ee6e16",
+        "benchmarks/results/raw-color-v3/repeat-0222-1.json": "3b23d920173df8f3afd377556e41d489c9f0a748d3038d568e952f421fe06bcd",
+        "benchmarks/results/raw-color-v3/repeat-0222-4.json": "75f3f7f6ba77935c51fa1eb13be4ce16de8cbc471da214c59a16a8120f5e3d11"
+      },
+      "finding": "First old-build shape comparison failed. Separate old OMP1 Legacy retry succeeded. Stock OMP4 variation at both versions, no cross-shape subtraction."
+    },
+    {
+      "id": "schedule",
+      "commit": "2d8bfdc709e9c4f183e2fec148574f1f99dbb4d1",
+      "entry": "research/raw_color_v3/intervention.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/intervention.json": "2eddeb1b7d046bce3202b4a6299b7291f52d5e5ff89b274394855c3213508817",
+        "benchmarks/results/raw-color-v3/wave.json": "52b0c6e37709386b6d6f72c7dabfbc0590595b6bced4fae2729849bd55cddfd0"
+      },
+      "finding": "Paired half-size rows and a full-size wavefront recovered serial results on the pinned RAF. Reject snapshot due to pixel differences."
+    },
+    {
+      "id": "A",
+      "commit": "b3422aa0088414a0c76ff1a9062657898dd2be8d",
+      "entry": "research/raw_color_v3/evaluate.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/frozen-1.json": "9f53531df219f5da22105163800a7feead5b0f5e9c05fb1158ec13946cffa98d",
+        "benchmarks/results/raw-color-v3/frozen-4.json": "483e73576421341453d3048b814b941d23e842f882481cd52ac2d5a9b39d3d66",
+        "benchmarks/results/raw-color-v3/paired.json": "e3dd70178f4c563b5f47c4e2f748a7d11cbb3ade7d04b5e7e41aa5bc09b4ce66"
+      },
+      "finding": "Frozen replay passed. Reject automatic learned style estimation. Minority selection and synthetic domain bias."
+    },
+    {
+      "id": "B",
+      "commit": "3ae76aacd697be22927edc3208890bf30ce447d9",
+      "entry": "research/raw_color_v3/guard.py + holdout.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/guard.json": "6bd5740bf8b57bb7a1764934008ece7d65042b48a0ccfcf56055f5e888f8bc81",
+        "benchmarks/results/raw-color-v3/holdout.json": "7f786fe21c57c95326d0e5303e0320ae5caba54ff1e6a21b15fce1e7c477f657"
+      },
+      "finding": "Retain controllable person protection for expanded testing. Background transfer remains limited."
+    }
+  ],
+  "private_evidence": "Local screenshot comparison only, no target accuracy or uploaded pixels.",
+  "open": [
+    "P1 and P2",
+    "GPU and native desktop validation",
+    "physical color calibration",
+    "external editor interoperability",
+    "portrait edges and out-of-domain scenes"
+  ]
+}

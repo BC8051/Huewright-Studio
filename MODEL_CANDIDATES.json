@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "purpose": "P0 candidates, no model packaging. Null means unresolved or unmeasured. Code license does not establish checkpoint rights.",
+  "timing": "Linux CPU frozen TIFF run, 960 px long edge. Model path includes digest and resize. RAM is process peak including TIFF decode. Warm summary n=3. No hardware acceleration claims.",
+  "candidates": [
+    {
+      "name": "MediaPipe Selfie Multiclass 256 ONNX",
+      "paper": "https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter#models",
+      "doi": null,
+      "code": "https://github.com/google-ai-edge/mediapipe",
+      "code_revision": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
+      "adapter": "ToneRelay tone_relay/portrait_segments.py at code_revision. The MediaPipe source was not compiled.",
+      "license": "Apache-2.0 per converter card and ToneRelay third-party notice",
+      "weight_source": "https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX",
+      "weight_revision": "6db8421a7150ac20558f2c24675078eb3a1a04d0",
+      "weight_file": "onnx/model.onnx",
+      "weight_sha256": "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+      "bytes": 16454560,
+      "weight_rights": "existing project asset under recorded notice, no new redistribution",
+      "contract": "Float32 NHWC RGB 1x256x256x3 to 1x256x256x6 logits. Softmax. Test repo [-1,1] and card [0,1].",
+      "status": "measured in A and B, CPU only",
+      "constraint": "Head crops disabled in this experiment. Hair may be labelled as clothing.",
+      "peak_ram_kib": 309264,
+      "peak_vram_mib": null,
+      "latency_ms": [
+        {
+          "omp": "1",
+          "cold": 464.5267399998829,
+          "warm": {
+            "median": 148.46616199997698,
+            "p95": 165.93261499999699
+          }
+        },
+        {
+          "omp": "4",
+          "cold": 254.9589029999879,
+          "warm": {
+            "median": 145.31267500001377,
+            "p95": 149.63244729990492
+          }
+        }
+      ],
+      "deployment": {
+        "CPU": "tested via OpenCV DNN",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "tested via OpenCV DNN"
+      }
+    },
+    {
+      "name": "A ridge look estimator",
+      "paper": null,
+      "doi": null,
+      "code": "research/raw_color_v3/semantic.py",
+      "code_revision": "b3422aa0088414a0c76ff1a9062657898dd2be8d",
+      "license": "project research only",
+      "weight_source": "train(), deterministic 240 procedural palettes × 5 grades, seed 314159",
+      "weight_revision": "b3422aa0088414a0c76ff1a9062657898dd2be8d",
+      "weight_sha256": "b330da59b7f1ea4f1f0c96e921e93cfbcec38e8a207d001a99cb49ba0417a8cd",
+      "weight_rights": "self-generated, no external data",
+      "contract": "17 features to 5 bounded Oklab look controls. Hash concatenated float64 mean, std and coefficient arrays, little endian C order.",
+      "status": "measured, rejected for automatic grading",
+      "constraint": "Single-hue and exposure bias. Aggregate fit and rendering time includes segmentation on two inputs.",
+      "peak_ram_kib": 309264,
+      "peak_vram_mib": null,
+      "latency_ms": [
+        {
+          "omp": "1",
+          "cold": 1437.5355119998403,
+          "warm": {
+            "median": 391.54639100001987,
+            "p95": 392.8966619000903
+          }
+        },
+        {
+          "omp": "4",
+          "cold": 1140.039576000163,
+          "warm": {
+            "median": 373.28808899997057,
+            "p95": 378.7461929998926
+          }
+        }
+      ],
+      "deployment": {
+        "CPU": "tested NumPy",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      },
+      "adapter": "research only"
+    },
+    {
+      "name": "Deep Photo Style Transfer",
+      "paper": "https://research.adobe.com/publication/deep-photo-style-transfer/",
+      "doi": "10.1109/CVPR.2017.740",
+      "code": "https://github.com/luanfujun/deep-photo-styletransfer",
+      "code_revision": "4801fa2dca2e2b52847c377f451246a39eae154a",
+      "license": "academic noncommercial, upstream README",
+      "license_file_sha256": null,
+      "weight_source": "https://github.com/luanfujun/deep-photo-styletransfer/tree/4801fa2dca2e2b52847c377f451246a39eae154a",
+      "weight_revision": null,
+      "weight_sha256": null,
+      "weight_rights": "unverified",
+      "contract": "RGB content, style, semantic correspondences to image",
+      "status": "literature and code metadata only",
+      "constraint": "No commercial integration. Compare spill and structure only.",
+      "peak_ram_kib": null,
+      "peak_vram_mib": null,
+      "latency_ms": null,
+      "adapter": "none",
+      "deployment": {
+        "CPU": "not tested",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      }
+    },
+    {
+      "name": "HDRNet",
+      "paper": "https://groups.csail.mit.edu/graphics/hdrnet/",
+      "doi": "10.1145/3072959.3073592",
+      "code": "https://github.com/google/hdrnet",
+      "code_revision": "e9a5bf59a232ee7562d02a6cf4dc5cef6191b6c6",
+      "license": "Apache-2.0 code",
+      "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "weight_source": "https://github.com/google/hdrnet/tree/e9a5bf59a232ee7562d02a6cf4dc5cef6191b6c6",
+      "weight_revision": null,
+      "weight_sha256": null,
+      "weight_rights": "unverified",
+      "contract": "low-res input to bilateral affine grid, full-res slicing",
+      "status": "literature and code metadata only",
+      "constraint": "TensorFlow custom ops. Check separately by checkpoint domain, especially linear HDR+.",
+      "peak_ram_kib": null,
+      "peak_vram_mib": null,
+      "latency_ms": null,
+      "adapter": "none",
+      "deployment": {
+        "CPU": "not tested",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      }
+    },
+    {
+      "name": "Image-Adaptive-3DLUT",
+      "paper": "https://pubmed.ncbi.nlm.nih.gov/32976094/",
+      "doi": "10.1109/TPAMI.2020.3026740",
+      "code": "https://github.com/HuiZeng/Image-Adaptive-3DLUT",
+      "code_revision": "b491f6df64a588864739a157db271e5c848e1805",
+      "license": "Apache-2.0 code",
+      "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "weight_source": "https://github.com/HuiZeng/Image-Adaptive-3DLUT/tree/b491f6df64a588864739a157db271e5c848e1805",
+      "weight_revision": null,
+      "weight_sha256": null,
+      "weight_rights": "unverified",
+      "contract": "low-res image to coefficients over global 3D LUTs",
+      "status": "literature and code metadata only",
+      "constraint": "No spatial distinction for equal RGB. Verify dataset and pretrained checkpoint terms.",
+      "peak_ram_kib": null,
+      "peak_vram_mib": null,
+      "latency_ms": null,
+      "adapter": "none",
+      "deployment": {
+        "CPU": "not tested",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      }
+    },
+    {
+      "name": "Deep White-Balance Editing",
+      "paper": "https://openaccess.thecvf.com/content_CVPR_2020/papers/Afifi_Deep_White-Balance_Editing_CVPR_2020_paper.pdf",
+      "doi": "10.1109/CVPR42600.2020.00147",
+      "code": "https://github.com/mahmoudnafifi/Deep_White_Balance",
+      "code_revision": "d70afa227c94152fd8421db75b3ee6ac06a417dc",
+      "license": "CC BY-NC-SA 4.0",
+      "license_file_sha256": "e66c269d4819aaab34b49ef5220c4ddab6756f21bb5180761a4eb8561f2b7bbd",
+      "weight_source": "https://github.com/mahmoudnafifi/Deep_White_Balance/tree/d70afa227c94152fd8421db75b3ee6ac06a417dc",
+      "weight_revision": null,
+      "weight_sha256": null,
+      "weight_rights": "unverified",
+      "contract": "rendered RGB to WB variants",
+      "status": "literature and code metadata only",
+      "constraint": "Research only. Rendered corrections cannot substitute for sensor WB.",
+      "peak_ram_kib": null,
+      "peak_vram_mib": null,
+      "latency_ms": null,
+      "adapter": "none",
+      "deployment": {
+        "CPU": "not tested",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      }
+    },
+    {
+      "name": "NamedCurves",
+      "paper": "https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/08963.pdf",
+      "doi": "10.1007/978-3-031-73209-6_6",
+      "code": "https://github.com/davidserra9/namedcurves",
+      "code_revision": "35af8380137807d83881e9198b35b567af2c96c1",
+      "license": "no root LICENSE verified",
+      "license_file_sha256": null,
+      "weight_source": "https://github.com/davidserra9/namedcurves/releases/tag/v1.0",
+      "weight_revision": null,
+      "weight_sha256": null,
+      "weight_rights": "unverified",
+      "contract": "RGB to color-specific curves and output",
+      "status": "literature and code metadata only",
+      "constraint": "Color names are not object classes. Rights unresolved.",
+      "peak_ram_kib": null,
+      "peak_vram_mib": null,
+      "latency_ms": null,
+      "adapter": "none",
+      "deployment": {
+        "CPU": "not tested",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      }
+    },
+    {
+      "name": "SA-LUT",
+      "paper": "https://ry3ng.github.io/SA-LUT/",
+      "doi": "10.1109/ICCV51701.2025.01700",
+      "code": "https://github.com/Ry3nG/SA-LUT",
+      "code_revision": "c4701138cec6a5029c66d9c9fd1daa221ea6c54f",
+      "license": "S-Lab 1.0 noncommercial",
+      "license_file_sha256": "9214fbf1fe98a2dfd49ead7e5dd98c17238bbf935000b82f71b6a1d7deffab32",
+      "weight_source": "https://huggingface.co/zrgong/SA-LUT",
+      "weight_revision": null,
+      "weight_sha256": null,
+      "weight_rights": "unverified",
+      "contract": "reference, content to context map, 4D table and photo",
+      "status": "literature and code metadata only",
+      "constraint": "Check custom quadrilinear CUDA extensions, CPU fallback and commercial permission. No 3D-only equivalence.",
+      "peak_ram_kib": null,
+      "peak_vram_mib": null,
+      "latency_ms": null,
+      "adapter": "none",
+      "deployment": {
+        "CPU": "not tested",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      }
+    },
+    {
+      "name": "AceTone",
+      "paper": "https://openaccess.thecvf.com/content/CVPR2026/papers/Ma_AceTone_Bridging_Words_and_Colors_for_Conditional_Image_Grading_CVPR_2026_paper.pdf",
+      "doi": null,
+      "code": "https://github.com/martian422/AceTone",
+      "code_revision": "916393b3f26bdf89c3d939cc5f2a9a3c115ccbc5",
+      "license": "Apache-2.0 code",
+      "license_file_sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+      "weight_source": "https://huggingface.co/Vivre/AceTone-3B-PST-Preview",
+      "weight_revision": null,
+      "weight_sha256": null,
+      "weight_rights": "unverified",
+      "contract": "conditional grading via LUT tokens",
+      "status": "literature and code metadata only",
+      "constraint": "Tokenizer and full checkpoint are distinct. Check offline memory, weight rights and LUT reconstruction.",
+      "peak_ram_kib": null,
+      "peak_vram_mib": null,
+      "latency_ms": null,
+      "adapter": "none",
+      "deployment": {
+        "CPU": "not tested",
+        "GPU": "not tested",
+        "Metal": "not tested",
+        "CoreML": "not tested",
+        "MLX": "not tested",
+        "CUDA": "not tested",
+        "ONNX": "not tested"
+      }
+    }
+  ]
+}
