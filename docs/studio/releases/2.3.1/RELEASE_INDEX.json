@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "tag": "v2.3.1",
+  "build": 20301,
+  "source_sha": "efdd39fc59dd14e0837b0224196430b6296f400e",
+  "status": "draft",
+  "source_run": 49050795941,
+  "native_run": 49050795940,
+  "draft_url": "https://github.com/BC8051/ToneRelay-Studio/releases/tag/untagged-f713c02da8128587b494",
+  "assets": [
+    {
+      "name": "ToneRelay_2.3.1_Mac_AppleSilicon.zip",
+      "size": 963055723,
+      "sha256": "6f1bee39e2897dc090d3a5fb455d6921fd5369b574e04054253f02fa4ab66ae8",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-f713c02da8128587b494/ToneRelay_2.3.1_Mac_AppleSilicon.zip"
+    },
+    {
+      "name": "ToneRelay_2.3.1_Source.zip",
+      "size": 242858220,
+      "sha256": "280d8cee2bfdb07edc42c7e99e2e61679ac1cb5dbef13c75fdd91b0295d3b0e6",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-f713c02da8128587b494/ToneRelay_2.3.1_Source.zip"
+    },
+    {
+      "name": "ToneRelay_2.3.1_Mac_Intel.zip",
+      "size": 951776653,
+      "sha256": "06cad343fd1ca7c1552d097a0bb79e5ef94816176e227d4b26899196e673246e",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-f713c02da8128587b494/ToneRelay_2.3.1_Mac_Intel.zip"
+    },
+    {
+      "name": "ToneRelay_2.3.1_Windows_x64.zip",
+      "size": 959407202,
+      "sha256": "c2acccba277c361e777b7e3fb68363336e510c5a9d6ce14fd5d5220648b9ae77",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-f713c02da8128587b494/ToneRelay_2.3.1_Windows_x64.zip"
+    }
+  ],
+  "native": [
+    {
+      "target": "Mac_AppleSilicon",
+      "commit": "efdd39fc59dd14e0837b0224196430b6296f400e",
+      "release": "2.3.1",
+      "build": 20301,
+      "files": [
+        {
+          "file": "ToneRelay_2.3.1_Mac_AppleSilicon.zip",
+          "size_bytes": 963055723,
+          "sha256": "6f1bee39e2897dc090d3a5fb455d6921fd5369b574e04054253f02fa4ab66ae8"
+        },
+        {
+          "file": "ToneRelay_2.3.1_Source.zip",
+          "size_bytes": 242858220,
+          "sha256": "280d8cee2bfdb07edc42c7e99e2e61679ac1cb5dbef13c75fdd91b0295d3b0e6"
+        }
+      ],
+      "previous_sha256": "86166aa678cc929400252bb3b3b69174de02affe1b7da0871f4ef81183827873",
+      "os": "macOS-15.8.3-arm64-arm-64bit",
+      "arch": "arm64",
+      "seconds": 241.256,
+      "log_sha256": "4657922469c593284e37c4d0af9714a2e6780148a67f41fae72dc07cce32cddb"
+    },
+    {
+      "target": "Mac_Intel",
+      "commit": "efdd39fc59dd14e0837b0224196430b6296f400e",
+      "release": "2.3.1",
+      "build": 20301,
+      "files": [
+        {
+          "file": "ToneRelay_2.3.1_Mac_Intel.zip",
+          "size_bytes": 951776653,
+          "sha256": "06cad343fd1ca7c1552d097a0bb79e5ef94816176e227d4b26899196e673246e"
+        }
+      ],
+      "previous_sha256": "36ae474ca7e47dee52fcb871229f0f7ce89d5c3f83ed65705d5b163a9c3ba030",
+      "os": "macOS-15.8.3-x86_64-i386-64bit",
+      "arch": "x86_64",
+      "seconds": 301.131,
+      "log_sha256": "fc4efe1a19e33d4f966200bac47daa29b80663c765c38944421f6b55b0c95467"
+    },
+    {
+      "target": "Windows_x64",
+      "commit": "efdd39fc59dd14e0837b0224196430b6296f400e",
+      "release": "2.3.1",
+      "build": 20301,
+      "files": [
+        {
+          "file": "ToneRelay_2.3.1_Windows_x64.zip",
+          "size_bytes": 959407202,
+          "sha256": "c2acccba277c361e777b7e3fb68363336e510c5a9d6ce14fd5d5220648b9ae77"
+        }
+      ],
+      "previous_sha256": "e13582a00edb093673d1e98f02f14b4efa226848067a07a99ba65f73a2abb659",
+      "os": "Windows-2022Server-10.0.20348-SP0",
+      "arch": "AMD64",
+      "seconds": 246.719,
+      "log_sha256": "eac902ceaaa01c8c3d09b801614637a423845a69e4158176ee5eeb58faea74a9"
+    }
+  ],
+  "physical_validation": {
+    "M4": "pending",
+    "RTX 3080": "pending"
+  }
+}
