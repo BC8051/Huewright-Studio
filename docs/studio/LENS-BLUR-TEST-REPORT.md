@@ -85,3 +85,21 @@ The [combined local regression](../../tests/lens_blur_combined.py) ran with the 
 | a7R V | 9566 × 6374 | 197.54 s | 1445 MiB | unchanged |
 
 The Canon and Sony TIFF pixel arrays matched the previous revised run exactly. Fujifilm differed in 993,058 channel values, with 518 above 255 codes of difference, maximum 5589 and mean absolute difference 0.01372 of 65535. Source hash and settings are identical. Do not claim bit-exact RAW determinism.
+
+## Fujifilm repeatability follow-up
+
+A second X-T5 export on the same application source took 85.28 s / 1129 MiB under concurrent load. Its output digest differed again, with the same original digest. The [repeatability diagnostic](../../tests/lens_blur_repeat.py) recorded two independent full-size legacy decodes, then two fresh analyses and renders of one frozen 1560 px RGB buffer per process. Run with the existing pinned environment and OPENBLAS_NUM_THREADS=2.
+
+```sh
+OMP_NUM_THREADS=4 PYTHONPATH=. python tests/lens_blur_repeat.py ../fixtures/X-T5.RAF ../models
+OMP_NUM_THREADS=1 PYTHONPATH=. python tests/lens_blur_repeat.py ../fixtures/X-T5.RAF ../models
+```
+
+| OpenMP configuration | Decoded RGB, depth and subject hashes | Frozen RGB, inference and rendered hashes | Relative focus |
+| --- | --- | --- | --- |
+| [4 threads](../../benchmarks/results/lens-blur/8ca614a/omp-4.json) | different between decodes | identical within the pair | 0.68265625–1.0 |
+| [1 thread](../../benchmarks/results/lens-blur/8ca614a/omp-1.json) | identical within the pair | identical within the pair | 0.68265625–1.0 |
+
+Variation is observable in load_photo before Lens Blur runs. The single-thread result is a diagnostic observation on one fixture. It does not establish the underlying cause or guarantee all RAW decodes are deterministic. Preserve the existing engine and thread settings. For comparisons, decode once to a fixed TIFF and retain its hash. The RAW owner should evaluate repeatability separately.
+
+Full application acceptance remains open. See the [workflow and rollback guide](LENS-BLUR.md) for explicit limitations. No Lightroom result, physical M4/RTX evidence, new model approval, installed package or version change is implied.
