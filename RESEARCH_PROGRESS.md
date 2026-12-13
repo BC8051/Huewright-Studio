@@ -69,3 +69,12 @@ python -m pytest -q research/raw_color_v3
 [Paired results](benchmarks/results/raw-color-v3/paired.json). One COCO 872 photo and three CC0 RAW-derived references, no training overlap. Two independent known linear RGB looks plus identity, each under three single-reference conditions, consensus and an adverse reference. Manually chosen face, arm, shirt and cap interiors have original RGB as target. Tree and grass interiors have the known graded target. Pixels outside those boxes have no assigned target. For the ten nonidentity setups, averaging the two background ROI medians per case and then cases, ΔE00 was 6.553 unchanged, 5.400 for scene22, 7.868 for the masked learned preview. The learned auto gate accepted an opposing minority in one case, ignoring the intended majority. It also false-triggered on identity. Reject this estimator for production. The semantic union preserved the four interior controls, warranting an independent ablation with the original fitter. This evidence is extremely small and correlated. No success rate or probability.
 
 The private example is a cropped screenshot with no paired goal. Use `python -m research.raw_color_v3.evaluate private /path/to/image.png ../private.json` with the original 1659×1176 file. Keep its outputs off GitHub. The reference rectangle excludes overlay icons. Assume encoded sRGB. No camera calibration or absolute accuracy inference.
+
+### Standalone LibRaw interventions
+
+See [mechanism, results and limitations](docs/RAW_ENGINE_RESEARCH_DATABASE.md#x-t5-reproducibility--controlled-source-experiment). Use a clean disposable checkout with g++, make, zlib headers and OpenMP. The second run includes both original control variants. No local library installation or environment-wide thread change.
+
+```bash
+git clone --branch 0.22.2 --depth 1 https://github.com/LibRaw/LibRaw.git ../libraw-p0
+python -m research.raw_color_v3.intervention ../libraw-p0 ../fixtures/X-T5.RAF ../wave-new.json
+```

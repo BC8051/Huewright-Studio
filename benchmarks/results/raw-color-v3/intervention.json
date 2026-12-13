@@ -1,0 +1,167 @@
+{
+  "libraw": "b93f6e45c194f5df9b02a43b1af9a54b4f41f33f",
+  "source_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+  "flags": [
+    "-O2",
+    "-fopenmp",
+    "-I.",
+    "-DUSE_ZLIB"
+  ],
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "runs": [
+    {
+      "half_size": true,
+      "stock_omp1": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+      "seconds_omp1": 2.2605,
+      "groups": {
+        "stock": [
+          {
+            "hash": "5b32a3f64ddc54005d1bd0284f471d133b6890e4e71dcfab9b43a7195c4b7df3",
+            "seconds": 0.7732,
+            "vs_one": {
+              "changed_pixels": 2176861,
+              "changed_rows": 1626,
+              "any_channel_gt_257": 341510,
+              "max_abs_code": 15039,
+              "mae_code": 15.355300427584991
+            }
+          },
+          {
+            "hash": "746a8f8420047a69e017d87f9ab266119555bbc06e3c0d39b746fe7b36bbca12",
+            "seconds": 0.7737,
+            "vs_one": {
+              "changed_pixels": 3278503,
+              "changed_rows": 2320,
+              "any_channel_gt_257": 559871,
+              "max_abs_code": 15039,
+              "mae_code": 24.263448611607707
+            }
+          },
+          {
+            "hash": "fe369f656958450ef076fe13d56806aec7d0a29298317ab38f04328b62d67e5c",
+            "seconds": 0.9286,
+            "vs_one": {
+              "changed_pixels": 2961218,
+              "changed_rows": 2005,
+              "any_channel_gt_257": 539379,
+              "max_abs_code": 15039,
+              "mae_code": 22.872415386841446
+            }
+          }
+        ],
+        "rowpairs": [
+          {
+            "hash": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+            "seconds": 0.7636,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          },
+          {
+            "hash": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+            "seconds": 0.8424,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          },
+          {
+            "hash": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+            "seconds": 0.8414,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "half_size": false,
+      "stock_omp1": "9d140110d06aa8d444d28909e9acc3f2c17f082b04e35fe2c8a89bfaa32e8a50",
+      "seconds_omp1": 25.2828,
+      "groups": {
+        "stock": [
+          {
+            "hash": "6357468c60da89b00d835a7fd0ae1680281444e1e02cc2d1d955cb3c09aa135b",
+            "seconds": 8.5329,
+            "vs_one": {
+              "changed_pixels": 155397,
+              "changed_rows": 185,
+              "any_channel_gt_257": 610,
+              "max_abs_code": 976,
+              "mae_code": 0.057311291799352744
+            }
+          },
+          {
+            "hash": "7a3d295fb4e286d20ecfaa5a04f3de16066465535b674fc72e6791dca357fb18",
+            "seconds": 8.4775,
+            "vs_one": {
+              "changed_pixels": 156563,
+              "changed_rows": 194,
+              "any_channel_gt_257": 608,
+              "max_abs_code": 976,
+              "mae_code": 0.057328249176246834
+            }
+          },
+          {
+            "hash": "b1f57563f9e7efaf08f2920d202c09765e9a0ff7bfdeecb08b45d9e3313f3050",
+            "seconds": 8.6103,
+            "vs_one": {
+              "changed_pixels": 151929,
+              "changed_rows": 183,
+              "any_channel_gt_257": 604,
+              "max_abs_code": 976,
+              "mae_code": 0.056155184014611316
+            }
+          }
+        ],
+        "snapshot": [
+          {
+            "hash": "8b8f8082bf21b3da2ee31a764157729fbf5827df9e22c3f9268a3733e64b2f29",
+            "seconds": 8.7549,
+            "vs_one": {
+              "changed_pixels": 340731,
+              "changed_rows": 5162,
+              "any_channel_gt_257": 1332,
+              "max_abs_code": 976,
+              "mae_code": 0.12449419350184017
+            }
+          },
+          {
+            "hash": "8b8f8082bf21b3da2ee31a764157729fbf5827df9e22c3f9268a3733e64b2f29",
+            "seconds": 8.7606,
+            "vs_one": {
+              "changed_pixels": 340731,
+              "changed_rows": 5162,
+              "any_channel_gt_257": 1332,
+              "max_abs_code": 976,
+              "mae_code": 0.12449419350184017
+            }
+          },
+          {
+            "hash": "8b8f8082bf21b3da2ee31a764157729fbf5827df9e22c3f9268a3733e64b2f29",
+            "seconds": 8.7806,
+            "vs_one": {
+              "changed_pixels": 340731,
+              "changed_rows": 5162,
+              "any_channel_gt_257": 1332,
+              "max_abs_code": 976,
+              "mae_code": 0.12449419350184017
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

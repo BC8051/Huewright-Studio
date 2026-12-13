@@ -102,3 +102,5 @@ See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remo
 - From `0e6fcadc93668601f06a18190abdc2d79ad5c139` — Measured six full RAW pipelines, exact TIFF and rendered DNG ≤6 codes. Both LibRaw builds vary at OMP4 after stable unpack. Measured native FP32 is repeatable on the X-T5 fixture. Next — Test row scheduling and tile reads independently in a pinned, non-shipping LibRaw build. Replay fixed TIFF through AI.
 
 - From `9715f49785f5a3342b1c5c81bbf29a699e53abd7` — Four more tests passed. Eight fixed-TIFF AI renders match. Learned proposal A loses to scene22 on controlled background grades and is rejected. Next — Ablate semantic protection on the original fitter. Verify LibRaw parallel scheduling interventions.
+
+- From `b3422aa0088414a0c76ff1a9062657898dd2be8d` — Standalone LibRaw A/B repeated. With four threads, paired rows and full wavefront each matched three serial comparisons. Immutable reads were stable but changed 340731 pixels. Next — Verify semantic protection ablation and cross-subject limitations. Expand X-Trans fixtures before integration.

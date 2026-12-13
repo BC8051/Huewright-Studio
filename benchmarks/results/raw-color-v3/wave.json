@@ -1,0 +1,202 @@
+{
+  "libraw": "b93f6e45c194f5df9b02a43b1af9a54b4f41f33f",
+  "source_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+  "flags": [
+    "-O2",
+    "-fopenmp",
+    "-I.",
+    "-DUSE_ZLIB"
+  ],
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "runs": [
+    {
+      "half_size": true,
+      "stock_omp1": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+      "seconds_omp1": 2.2608,
+      "groups": {
+        "stock": [
+          {
+            "hash": "2cd84700507a4d55db902b62279aff47983365123219334cf2c70b180732a6f8",
+            "seconds": 0.9632,
+            "vs_one": {
+              "changed_pixels": 3451421,
+              "changed_rows": 2417,
+              "any_channel_gt_257": 579991,
+              "max_abs_code": 12466,
+              "mae_code": 25.25344020500057
+            }
+          },
+          {
+            "hash": "950ca40ab6303d77670a68bc2ad78a375af1305b179079eff62203e12479fb6f",
+            "seconds": 0.7754,
+            "vs_one": {
+              "changed_pixels": 3052603,
+              "changed_rows": 2132,
+              "any_channel_gt_257": 504621,
+              "max_abs_code": 15039,
+              "mae_code": 22.009130609071775
+            }
+          },
+          {
+            "hash": "802a24356197a07a65004e1ce85b07ed1f037cc0ce2fa994ff5e4254c1695d27",
+            "seconds": 0.833,
+            "vs_one": {
+              "changed_pixels": 3417892,
+              "changed_rows": 2398,
+              "any_channel_gt_257": 585658,
+              "max_abs_code": 15039,
+              "mae_code": 25.47618054899516
+            }
+          }
+        ],
+        "rowpairs": [
+          {
+            "hash": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+            "seconds": 0.7669,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          },
+          {
+            "hash": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+            "seconds": 0.8842,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          },
+          {
+            "hash": "0f6515afe2b99643cb19011a0db90a8a204cd78e3382268d2d33cc2315c12977",
+            "seconds": 0.7725,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "half_size": false,
+      "stock_omp1": "9d140110d06aa8d444d28909e9acc3f2c17f082b04e35fe2c8a89bfaa32e8a50",
+      "seconds_omp1": 26.029,
+      "groups": {
+        "stock": [
+          {
+            "hash": "7e7cb703fbcba010fb17743e7cdb6b196f5d6e5bbe9b8cb3dda33dd8f7479013",
+            "seconds": 8.5919,
+            "vs_one": {
+              "changed_pixels": 155411,
+              "changed_rows": 182,
+              "any_channel_gt_257": 608,
+              "max_abs_code": 976,
+              "mae_code": 0.05700482167482946
+            }
+          },
+          {
+            "hash": "8c75a8cbdc6db63a85f96006765dcb89259ac239ae6b19006cb4dcc491763ce5",
+            "seconds": 8.9289,
+            "vs_one": {
+              "changed_pixels": 156918,
+              "changed_rows": 169,
+              "any_channel_gt_257": 749,
+              "max_abs_code": 976,
+              "mae_code": 0.06243741880887664
+            }
+          },
+          {
+            "hash": "eb1681f12546e822579dd7ddf9469102449ec03471481d43285d3c80b9ee8564",
+            "seconds": 8.7078,
+            "vs_one": {
+              "changed_pixels": 155473,
+              "changed_rows": 184,
+              "any_channel_gt_257": 601,
+              "max_abs_code": 976,
+              "mae_code": 0.05699991383460203
+            }
+          }
+        ],
+        "snapshot": [
+          {
+            "hash": "8b8f8082bf21b3da2ee31a764157729fbf5827df9e22c3f9268a3733e64b2f29",
+            "seconds": 8.8369,
+            "vs_one": {
+              "changed_pixels": 340731,
+              "changed_rows": 5162,
+              "any_channel_gt_257": 1332,
+              "max_abs_code": 976,
+              "mae_code": 0.12449419350184017
+            }
+          },
+          {
+            "hash": "8b8f8082bf21b3da2ee31a764157729fbf5827df9e22c3f9268a3733e64b2f29",
+            "seconds": 9.0196,
+            "vs_one": {
+              "changed_pixels": 340731,
+              "changed_rows": 5162,
+              "any_channel_gt_257": 1332,
+              "max_abs_code": 976,
+              "mae_code": 0.12449419350184017
+            }
+          },
+          {
+            "hash": "8b8f8082bf21b3da2ee31a764157729fbf5827df9e22c3f9268a3733e64b2f29",
+            "seconds": 8.9811,
+            "vs_one": {
+              "changed_pixels": 340731,
+              "changed_rows": 5162,
+              "any_channel_gt_257": 1332,
+              "max_abs_code": 976,
+              "mae_code": 0.12449419350184017
+            }
+          }
+        ],
+        "wavefront": [
+          {
+            "hash": "9d140110d06aa8d444d28909e9acc3f2c17f082b04e35fe2c8a89bfaa32e8a50",
+            "seconds": 9.8481,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          },
+          {
+            "hash": "9d140110d06aa8d444d28909e9acc3f2c17f082b04e35fe2c8a89bfaa32e8a50",
+            "seconds": 9.94,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          },
+          {
+            "hash": "9d140110d06aa8d444d28909e9acc3f2c17f082b04e35fe2c8a89bfaa32e8a50",
+            "seconds": 9.7636,
+            "vs_one": {
+              "changed_pixels": 0,
+              "changed_rows": 0,
+              "any_channel_gt_257": 0,
+              "max_abs_code": 0,
+              "mae_code": 0.0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
