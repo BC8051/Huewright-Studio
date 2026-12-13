@@ -153,3 +153,22 @@ class LensTests(unittest.TestCase):
         self.assertGreater(lo, .45)
         self.assertLess(lo, .67)
         self.assertGreater(hi, .97)
+
+    def test_strand_beyond_local_depth_support(self):
+        from tone_relay.lens_analysis import LensMaps
+        z = self.z.copy()
+        z[:, :143] = 1.
+        alpha = z.copy()
+        alpha[80, 143:182] = .82
+        rgb = np.repeat(np.uint16(65535*alpha)[..., None], 3, axis=2)
+        maps = LensMaps(z, alpha, alpha, (), ())
+        a = maps.render(rgb, self.s)
+        b = maps.render(rgb, self.s, tile=89)
+        np.testing.assert_allclose(a, b, atol=3)
+        self.assertGreater(a[80, 179, 0], 46000)
+        self.assertLess(a[81, 179, 0], 12000)
+        # A distant background speck cannot borrow the portrait plane.
+        alpha[80, 300] = .82
+        rgb[80, 300] = 51000
+        fresh = LensMaps(z, alpha, alpha, (), ())
+        self.assertLess(fresh.render(rgb, self.s)[80, 300, 0], 18000)

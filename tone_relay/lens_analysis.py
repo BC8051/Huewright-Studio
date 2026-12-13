@@ -1,6 +1,7 @@
 """Pinned local analysis. A cache belongs to one renderer and adjusted source."""
 from base64 import b64decode
 from dataclasses import dataclass, replace
+from functools import cached_property
 from io import BytesIO
 from pathlib import Path
 from weakref import ref
@@ -12,7 +13,7 @@ from PIL import Image
 
 from .ai_masks import subject_probability
 from .depth import depth_map
-from .depth_refinement import edge_refiner
+from .depth_refinement import edge_refiner, strand_depth
 from .lens_blur import relative_map, render_lens
 from .model_store import REGISTRY, store
 from .portrait_matte import portrait_alpha
@@ -94,9 +95,13 @@ class LensMaps:
     backends: tuple
     versions: tuple
 
+    @cached_property
+    def _refine(self):
+        return edge_refiner(self.subject, self.alpha, strand_depth(self.depth, self.alpha))
+
     def render(self, image, settings, **kwargs):
         return render_lens(image, self.depth, settings, subject=self.subject,
-                           refine=edge_refiner(self.subject, self.alpha), **kwargs)
+                           refine=self._refine, **kwargs)
 
 
 def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):

@@ -16,7 +16,32 @@ def guided(guide, plane, radius):
     return np.clip(mean(slope) * guide + mean(base - slope * luma), 0., 1.)
 
 
-def edge_refiner(subject=None, alpha=None):
+def strand_depth(depth, alpha):
+    """Propagate depth from adjacent opaque cores onto disconnected wisps.
+
+    Work once on the registered matte grid. A fine strand can be dozens of
+    pixels away from any reliable foreground depth in the underlying model.
+    Never grow its opacity or guess a depth from screen position alone.
+    """
+    if alpha is None:
+        return None
+    h, w = alpha.shape
+    z = cv2.resize(depth, (w, h))
+    radius = max(2, round(max(h, w) * .012))
+    core = cv2.erode(alpha, np.ones((2*radius+1,)*2, np.uint8)) > .93
+    if not core.any() or core.all():
+        return None
+    distance, labels = cv2.distanceTransformWithLabels(
+        (~core).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    values = np.zeros(int(labels.max()) + 1, np.float32)
+    values[labels[core]] = cv2.medianBlur(z, 5)[core]
+    anchor = values[labels]
+    anchor[distance > .13*max(h, w)] = 0.
+    anchor.setflags(write=False)
+    return anchor
+
+
+def edge_refiner(subject=None, alpha=None, anchor=None):
     """Use local support for both opacity and depth, preserving subject relief."""
     def refine(rgb, z, frame, box):
         guide = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -50,6 +75,15 @@ def edge_refiner(subject=None, alpha=None):
         front = local(opaque*z) / np.maximum(f, 1e-6)
         back = local(empty*z) / np.maximum(g, 1e-6)
         supported = (f > .012) & (g > .012) & (front > back+.07)
+        if anchor is not None:
+            core = sample_plane(anchor, frame, box)
+            # Preserve the measured depth of objects missed by the matte.
+            # Keep the two-layer model for partially transparent pixels.
+            supported &= (opacity > .002) | (refined < back+.10)
+            strand = ((opacity > .002) & (g > .012) & (core > back+.12)
+                      & (front < core-.035) & (z < core))
+            front = np.where(strand, core, front)
+            supported |= strand
         front = np.where(supported, front, refined)
         back = np.where(supported, back, refined)
         z = np.where(opacity > .5, front, back)

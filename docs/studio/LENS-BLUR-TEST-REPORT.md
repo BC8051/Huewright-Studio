@@ -57,3 +57,7 @@ The revised renderer was tested again on all three full-size RAW files. See [rev
 ## Offline integrated editor
 
 Linux, local FP32 depth, U²-Net-P and MODNet. Ran `PYTHONPATH=. QT_QPA_PLATFORM=offscreen python tests/lens_blur_smoke.py ../fixtures ../models` on the portrait and forest. The native window reused the same maps across amount, aperture and brush changes. Undo/redo and closing/reopening the actual SQLite catalog reproduced the edited preview exactly. Copy/paste and Previous retained style without transferring strokes. The batch invoked analysis separately for both sources. Each RGB16 TIFF matched its 960 px long-edge settled preview byte-for-byte. Both JPEG hashes were unchanged. This comparison is at matched input and preview dimensions.
+
+## Strand support
+
+A diagnostic crop showed MODNet resolving individual backlit strands that were absent in the relative depth estimate. Cached depth from a nearby eroded, opaque portrait core can now support partial emitters beyond the local filter radius. Distant alpha specks cannot borrow that plane. The new test covers a strand, gap, distant speck and tile parity. 22 Lens tests passed. [Second seven-photo run](../../benchmarks/results/lens-blur/strand-photos.json) passed all input and output digest checks. At 100% several long illuminated strands on the left are now distinct. Very fine ends still soften. The white costume antler is absent in most of the portrait alpha and remains partially blurred. Manual refinement is appropriate here.
