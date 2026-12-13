@@ -13,7 +13,6 @@ Read `harness/docs/baseline.md`, `harness/docs/architecture.md`, `harness/docs/q
 - Log commands, environment, commit, results, skipped tests, artifacts, limitations and rollback. Review diffs before merging; report evidence, not estimated completion percentages.
 - Keep Mac and Windows source aligned, with platform adapters and an explicit CPU fallback. Test GPU paths on actual supported hardware before claiming acceleration.
 - Do not upload personal photos, logs, credentials, paid or restricted assets. Do not publish, merge, deploy, delete, or sign releases without the user's authority.
-- Update the task record and short handoff after each work session. Unfinished work is marked BLOCKED or IN PROGRESS, not DONE.
 
 ## Definition of done
 Scoped implementation + review + reproducible relevant tests + recorded native platform status + documented rollback. Release additionally requires package integrity, dependency/license review, native launch/close, import/edit/export checks, and required platform/device evidence. See `harness/docs/quality-gates.md`.
@@ -31,6 +30,8 @@ These rules apply to every ToneRelay version and every agent.
 
 ## Studio branches
 
-Build 20009 is the verified source anchor in `BASELINE.json`. Keep the stable app branch compatible and perform feature work in Studio branches. Review `DEVELOPMENT_STATUS.md` and the applicable research before changing an engine. Configure agents under `.codex/agents/` when a task explicitly calls for parallel reviews. The primary agent owns integration and reconciles results against tests and the actual diff.
+Keep the stable app branch compatible and perform feature work in Studio branches. Establish the release baseline from the applicable version record, the live Git refs and the release artifacts. Review `DEVELOPMENT_STATUS.md` and the applicable research before changing an engine. Configure agents under `.codex/agents/` when a task explicitly calls for parallel reviews. The primary agent owns shared interfaces and checks the integrated diff against the tests.
 
-For Build 20200, use the verified v2.1 tag and record the released commit in the generated BUILD_INFO file. The architecture and scope of each track are recorded in docs/studio/DEVELOPMENT-2.2.md. Isolate parallel worktrees, integrate the shared editor in one place, and rerun the actual application tests after cherry-picks. Read and verify the final ZIP in a new directory on its native runner. Keep the RC as a prerelease until physical M4 and RTX 3080 validation is recorded.
+Rerun application regressions after integration. Package the exact reviewed commit, record it in `BUILD_INFO`, and verify each final downloaded ZIP in a fresh directory on its native platform. A stable desktop release requires acceptance evidence on physical Apple M4 and NVIDIA RTX 3080 systems in addition to hosted native checks. Keep the release in draft or prerelease state while required verification is open.
+
+See [the Build 20009 source anchor](BASELINE.json), [the Build 20200 engineering record](docs/studio/DEVELOPMENT-2.2.md), and [the 2.3.1 release criteria](docs/studio/DEVELOPMENT-2.3.1.md) for version-specific requirements.
