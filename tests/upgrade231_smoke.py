@@ -70,7 +70,8 @@ def run(mode, root):
         assert not window.preview_failed, window.status.text()
         state = EditSettings.from_edit(window.current)
         assert state.optics.light_shafts.amount == .34
-        result, = export_photo(source, root, mode, Formats(tiff=True), build_cube(), state=state)
+        result, = export_photo(source, root, mode, Formats(tiff=True), build_cube(), state.optics,
+                               state.portrait, state.strokes, state=state)
         np.testing.assert_array_equal(tifffile.imread(result), window.preview_pixels)
         if mode == 'seed':
             np.save(root / 'legacy.npy', window.preview_pixels)
