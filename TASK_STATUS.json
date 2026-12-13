@@ -92,13 +92,14 @@
       "base_sha": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
       "status": "research_only",
       "tests": [
-        "Release and source audit, 34 regression tests and offscreen color smoke passed after staging subject asset. Indexed 16 historical samples with 12 native FP32 previews, 3 Legacy fallbacks and 1 failure."
+        "Release and source audit, 34 regression tests and offscreen color smoke passed after staging subject asset. Indexed 16 historical samples with 12 native FP32 previews, 3 Legacy fallbacks and 1 failure.",
+        "Reran color22 before prototype development, verified three original hashes. Four contract tests and 20 CFA trials passed sample preservation. Independent chromatic edges regressed."
       ],
       "uncommitted": [],
       "evidence": "RESEARCH_PROGRESS.md",
       "checksum_note": "Verified remote parent. Resolve current tip via git ls-remote.",
-      "checkpoint_sha": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
-      "next": "Replay three pinned RAWs, color22 and the X-T5 thread matrix."
+      "checkpoint_sha": "3ee9873de96fa721f8f68d734da75af1b8a8ae13",
+      "next": "Complete repeatability and full-size export measurements. Run paired and unpaired semantic comparisons."
     }
   ],
   "delivery": {

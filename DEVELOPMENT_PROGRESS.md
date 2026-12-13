@@ -96,3 +96,5 @@ Each row records the last verified remote SHA before the work in that row. Resol
 See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remote parent. No uncommitted source outside this branch.
 
 - From `ba517cada2fa0a5017079428c0c4e1a8280d1192` — Release and source audit, 34 regression tests and offscreen color smoke passed after staging subject asset. Indexed 16 historical samples with 12 native FP32 previews, 3 Legacy fallbacks and 1 failure. Next — Replay three pinned RAWs, color22 and the X-T5 thread matrix.
+
+- From `3ee9873de96fa721f8f68d734da75af1b8a8ae13` — Reran color22 before prototype development, verified three original hashes. Four contract tests and 20 CFA trials passed sample preservation. Independent chromatic edges regressed. Next — Complete repeatability and full-size export measurements. Run paired and unpaired semantic comparisons.

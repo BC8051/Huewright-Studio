@@ -1,0 +1,182 @@
+[
+  {
+    "cfa": "X-Trans",
+    "target": "slanted",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.02261417917907238,
+    "p95_channel_error_span": 1.7315614968538284e-06,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "slanted",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.0018898948328569531,
+    "p95_channel_error_span": 0.00012582608906086534,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "diagonal",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.22780059278011322,
+    "p95_channel_error_span": 0.4012547731399536,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "diagonal",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.1810840517282486,
+    "p95_channel_error_span": 0.48174849152565,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "weave",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.17868299782276154,
+    "p95_channel_error_span": 0.4167010486125946,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "weave",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.12504801154136658,
+    "p95_channel_error_span": 0.3682820498943329,
+    "out_of_unit": 0.009935064935064936
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "sweep",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.2170550525188446,
+    "p95_channel_error_span": 0.45826467871665955,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "sweep",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.11287934333086014,
+    "p95_channel_error_span": 0.3570210635662079,
+    "out_of_unit": 0.013311688311688311
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "color_edges",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.16072382032871246,
+    "p95_channel_error_span": 0.47145360708236694,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "X-Trans",
+    "target": "color_edges",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.20414994657039642,
+    "p95_channel_error_span": 0.6230061650276184,
+    "out_of_unit": 0.21699675324675324
+  },
+  {
+    "cfa": "Bayer",
+    "target": "slanted",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.012273854576051235,
+    "p95_channel_error_span": 0.0,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "Bayer",
+    "target": "slanted",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.0005955439410172403,
+    "p95_channel_error_span": 5.960464477539063e-08,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "Bayer",
+    "target": "diagonal",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.2417394369840622,
+    "p95_channel_error_span": 0.5465019345283508,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "Bayer",
+    "target": "diagonal",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.03792387992143631,
+    "p95_channel_error_span": 0.12347827106714249,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "Bayer",
+    "target": "weave",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.1872100830078125,
+    "p95_channel_error_span": 0.555483341217041,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "Bayer",
+    "target": "weave",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.11268098652362823,
+    "p95_channel_error_span": 0.29785579442977905,
+    "out_of_unit": 0.046331168831168834
+  },
+  {
+    "cfa": "Bayer",
+    "target": "sweep",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.21378448605537415,
+    "p95_channel_error_span": 0.7098060846328735,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "Bayer",
+    "target": "sweep",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.12594163417816162,
+    "p95_channel_error_span": 0.5325681567192078,
+    "out_of_unit": 0.046785714285714285
+  },
+  {
+    "cfa": "Bayer",
+    "target": "color_edges",
+    "method": "linear",
+    "measured_exact": true,
+    "rmse": 0.1548810750246048,
+    "p95_channel_error_span": 0.6658191084861755,
+    "out_of_unit": 0.0
+  },
+  {
+    "cfa": "Bayer",
+    "target": "color_edges",
+    "method": "edge",
+    "measured_exact": true,
+    "rmse": 0.20792102813720703,
+    "p95_channel_error_span": 0.7269273996353149,
+    "out_of_unit": 0.280762987012987
+  }
+]

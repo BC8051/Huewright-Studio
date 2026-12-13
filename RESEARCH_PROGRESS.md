@@ -16,3 +16,17 @@ Use Linux x86-64, Python 3.12.16 and requirements.txt in an isolated environment
 
 1. `python -m pytest -q tests/test_{color22,raw22,engine2,export22}.py` with pytest 9.2.0. First pass 33 passed plus one ModelTests failure before the U²-Net-P asset arrived. After SHA verification 34 passed plus 3 subtests. One pytest plugin deprecation warning. `python tests/color22_smoke.py` passed including repeated application, undo and redo, with offscreen icon warnings.
 2. `python -m research.raw_color_v3.matrix` builds the status table from immutable historical receipts and, when available, this branch's measurements.
+
+### Color22 replay and precision controls
+
+```bash
+git show v2.1:tone_relay/scene_match.py > ../scene21.py
+D=benchmarks/results/raw-color-v3
+python benchmarks/color22.py --baseline-scene ../scene21.py --output "$D/color22.json" --repeats 5 ../fixtures/{X-T5.RAF,a7RV-lossless-large.ARW,70D-full.CR2}
+python -m research.raw_color_v3.cfa > "$D/cfa.json"
+python -m pytest -q research/raw_color_v3/test_contract.py
+```
+
+[Color22 rerun](benchmarks/results/raw-color-v3/color22.json) using original source, three raw.pixls.us digests, five fits each. Known Bradford grade with two overlapping crops and an opposing outlier. Median pixel ΔE76 2.1 → 2.2, Fuji 1.809 → 1.460, Sony 4.548 → 1.652, Canon 3.508 → 1.499. This compares two older algorithms. Fuji differs slightly from the historic 1.420 result at the same input digest. Cause unassigned. Unpaired metric measures change only. All input bytes unchanged.
+
+[Contract](COLOR_SCIENCE_RESEARCH_DATABASE.md) and [synthetic results](benchmarks/results/raw-color-v3/cfa.json). Four tests passed including all 65,536 codes, tagged domains, malformed values, orientation and 20 CFA trials. Compare 240×300 known FP32 truth, 10 px inset, one phase per layout. All sampled values retained. Edge reduced weave RMSE on X-Trans 0.1787 → 0.1250 and Bayer 0.1872 → 0.1127. Independent chromatic edges regressed 0.1607 → 0.2041 and 0.1549 → 0.2079 respectively. On X-Trans diagonal gray the P95 channel-error span worsened despite lower RMSE. Keep both comparators. These are stress patterns without an optical transfer function, not high-ISO or hair measurements.
