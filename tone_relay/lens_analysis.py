@@ -1,0 +1,147 @@
+"""Pinned local analysis. A cache belongs to one renderer and adjusted source."""
+from base64 import b64decode
+from dataclasses import dataclass, replace
+from io import BytesIO
+from pathlib import Path
+from weakref import ref
+from xml.etree import ElementTree
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from .ai_masks import subject_probability
+from .depth import depth_map
+from .depth_refinement import edge_refiner
+from .lens_blur import relative_map, render_lens
+from .model_store import REGISTRY, store
+from .portrait_matte import portrait_alpha
+
+DEVICE = 'device-gdepth-v1'
+
+
+def _registered(family, version):
+    manager = store()
+    if manager is not None:
+        item = (next((m for m in REGISTRY if m.version == version and m.family == family), None)
+                if version else manager.active(family))
+        if item is not None and manager.model_fits(item):
+            folder = manager.location(item)
+            if folder is not None:
+                return item, folder / item.files[0].name
+    raise ValueError(f'Lens Blur · {version or family} · 請在模型庫安裝或修復模型')
+
+
+def pin_models(settings, manager):
+    """Capture versions on activation. Existing saved versions remain authoritative."""
+    def active(family):
+        item = manager.active(family)
+        return item.version if item else ''
+    return replace(settings, depth_model=settings.depth_model or active('depth'),
+                   subject_model=settings.subject_model or active('subject'))
+
+
+def device_plane(path, frame):
+    """Read explicit optical-axis Google Depth metadata with a shared orientation."""
+    from .imaging import _orientation
+    if not path:
+        raise ValueError('缺少可對位的裝置深度圖')
+    if Path(path).suffix.lower() in ('.heif', '.heic', '.hif'):
+        import pillow_heif
+        heif = pillow_heif.open_heif(path)
+        packet, orientation = heif.info.get('xmp'), 1
+        # Container transforms have already been applied to the main image.
+        # Unlabelled HEIF auxiliary planes can be disparity or linear depth.
+        if (heif.info.get('original_orientation') or 1) != 1:
+            raise ValueError('缺少可對位的裝置深度圖')
+    else:
+        with Image.open(path) as photo:
+            packet = photo.info.get('xmp')
+            orientation = photo.getexif().get(274, 1)
+    if not packet or len(packet) > 32_000_000 or orientation not in range(1, 9):
+        raise ValueError('缺少可對位的裝置深度圖')
+    ns = '{http://ns.google.com/photos/1.0/depthmap/}'
+    fields = {}
+    for node in ElementTree.fromstring(packet).iter():
+        fields.update({k[len(ns):]: v for k, v in node.attrib.items() if k.startswith(ns)})
+        if node.tag.startswith(ns):
+            fields[node.tag[len(ns):]] = node.text
+    near, far = float(fields.get('Near', 0)), float(fields.get('Far', 0))
+    kind = fields.get('Format')
+    if (not 0 < near < far < float('inf') or kind not in ('RangeInverse', 'RangeLinear')
+            or fields.get('MeasureType', 'OpticalAxis') != 'OpticalAxis'
+            or fields.get('Mime') not in ('image/png', 'image/jpeg')):
+        raise ValueError('缺少可對位的裝置深度圖')
+    with Image.open(BytesIO(b64decode(fields['Data'], validate=True))) as plane:
+        if (plane.mode not in ('L', 'I;16') or min(plane.size) < 8 or max(plane.size) > 8192
+                or plane.getexif().get(274, 1) != 1):
+            raise ValueError('缺少可對位的裝置深度圖')
+        z = _orientation(np.asarray(plane), orientation)
+    h, w = frame
+    if abs((z.shape[1] / z.shape[0]) / (w/h) - 1) > .01:
+        raise ValueError('缺少可對位的裝置深度圖')
+    fraction = z.astype(np.float32) / np.iinfo(z.dtype).max
+    if kind == 'RangeInverse':
+        return relative_map(1. - fraction, 'inverse')
+    return relative_map(near + fraction * (far - near), 'metric')
+
+
+@dataclass(frozen=True, eq=False)
+class LensMaps:
+    depth: np.ndarray
+    subject: np.ndarray
+    alpha: np.ndarray | None
+    backends: tuple
+    versions: tuple
+
+    def render(self, image, settings, **kwargs):
+        return render_lens(image, self.depth, settings, subject=self.subject,
+                           refine=edge_refiner(self.subject, self.alpha), **kwargs)
+
+
+def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):
+    """Only cache successful model outputs. Camera depth is invalid after geometry edits."""
+    def stage(text):
+        if progress:
+            progress(text)
+
+    if cache is None:
+        cache = {}
+    if cache.get('source', lambda: None)() is not image:
+        cache.clear()
+        cache['source'] = ref(image)
+
+    device = settings.depth_model == DEVICE
+    if device and geometry_changed:
+        raise ValueError('修飾後請使用 AI 深度')
+    dep = (None, path) if device else _registered('depth', settings.depth_model)
+    sub = _registered('subject', settings.subject_model)
+    mat = _registered('portrait_alpha', settings.alpha_model) if settings.alpha_model else None
+    key = (dep, sub, mat, gpu)
+    if cache.get('key') == key:
+        return cache['maps']
+    stage('鏡頭模糊 · 深度分析')
+    if device:
+        depth, provider = device_plane(path, image.shape[:2]), 'GDepth'
+    else:
+        depth, provider = depth_map(image, gpu=gpu, cache=cache, model=dep[0])
+    stage('鏡頭模糊 · 主體分析')
+    if cache.get('subject_key') != (sub, gpu):
+        cache['subject_result'] = subject_probability(image, gpu=gpu, strict=True, selection=sub)
+        cache['subject_key'] = sub, gpu
+    probability, subject_provider, used = cache['subject_result']
+    alpha, alpha_provider = None, None
+    if mat:
+        stage('鏡頭模糊 · 人像透明度')
+        if cache.get('alpha_key') != mat:
+            from .imaging import resize_photo
+            cache['alpha_result'] = portrait_alpha(resize_photo(image, 1536), weight=mat[1])
+            cache['alpha_key'] = mat
+        alpha, alpha_provider = cache['alpha_result']
+    for plane in (depth, probability, alpha):
+        if plane is not None:
+            plane.setflags(write=False)
+    maps = LensMaps(depth, probability, alpha, (provider, subject_provider, alpha_provider),
+                    (DEVICE if device else dep[0].version, used.version, settings.alpha_model))
+    cache.update(key=key, maps=maps)
+    return maps

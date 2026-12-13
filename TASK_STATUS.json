@@ -62,12 +62,13 @@
       "status": "in_progress",
       "tests": [
         "Verified branch, dependency locks, pinned U²-Net-P, depth FP32 and three RAW fixture digests. Reviewed Adobe control contracts and model terms.",
-        "11 standalone optics, focus, brush and tile tests passed on Linux CPU."
+        "11 standalone optics, focus, brush and tile tests passed on Linux CPU.",
+        "16 Lens Blur tests passed and FP32 plus U²-Net-P CPU inference ran on a locked portrait."
       ],
       "uncommitted": [],
       "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
-      "checkpoint_sha": "6f10f7a9d6690a3f0977241e534446e4f77f61d3",
-      "next": "Integrate pinned local inference, preview, edit replay and full export."
+      "checkpoint_sha": "b146f9a062dc261fec9d4b0e7582124d6f110e4a",
+      "next": "Connect Qt controls, image gestures and selective batch sync. Verify hardware independently."
     }
   ],
   "delivery": {

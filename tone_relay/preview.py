@@ -38,7 +38,7 @@ class PreviewRenderer:
         self.denoised = None
 
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
-               frame_shape=None, progress=None):
+               frame_shape=None, progress=None, lens_view=False, lens_path=None):
         def report(stage, completed=0, total=0):
             if progress is not None:
                 progress(PreviewProgress(stage, completed, total))
@@ -113,9 +113,22 @@ class PreviewRenderer:
             if depth is not None:
                 mattes['_relight_depth'] = depth
                 mattes['_relight_backend'] = provider
+        lens_maps = mattes.get('_lens')
+        if effective.lens.active or (lens_view and effective.lens.enabled):
+            if self.live:
+                if lens_maps is None:
+                    effective = replace(effective, lens=replace(effective.lens, enabled=False))
+            else:
+                from .lens_analysis import analyze
+                lens_maps = analyze(self.adjusted, effective.lens, gpu=accelerator.enabled,
+                                    cache=self.ai_cache.setdefault('_lens_cache', {}), progress=report,
+                                    path=lens_path, geometry_changed=self.warp is not None or bool(strokes))
+                mattes['_lens'] = lens_maps
         report('渲染照片…')
         pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes,
                               depth=depth, frame_shape=frame_shape or source.shape[:2],
+                              lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
+                              lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
                               progress=(lambda done, total: report('色彩渲染區塊', done, total)) if progress else None)
         pixels = owned_rgb16(pixels)
         return pixels, self.warp, ScopeData.sample(pixels) if self.scopes else None, self.hair_plan, mattes
