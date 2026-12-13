@@ -932,9 +932,11 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     light = Image.fromarray(light_field(depth, optics)) if optics.relight else None
     shafts = optics.light_shafts
     subject = ai_mattes.get('subject')
+    use_studio_depth = studio_needs_depth(optics)
     studio = (tuple(Image.fromarray(plane) for plane in studio_fields(
-        depth, optics, subject=subject, include_shafts=not shafts.procedural))
-        if studio_needs_depth(optics) else None)
+        depth if use_studio_depth else None, optics, subject=subject,
+        include_shafts=not shafts.procedural, frame_shape=frame_shape or (h, w)))
+        if use_studio_depth or any(lamp.active for lamp in optics.studio_lights) else None)
     rays = None
     if shafts.active and shafts.procedural:
         rays = Image.fromarray(procedural_shaft_field(

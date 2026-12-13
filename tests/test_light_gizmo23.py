@@ -98,8 +98,6 @@ class VisualLightingTests(TestCase):
         exif[274] = 6
         Image.new('RGB', (840, 560), 'navy').save(self.source, exif=exif)
         self._open()
-        # Exercise editing geometry synchronously without requesting any model inference.
-        self.panel.set_depth_available(True)
         self.assertEqual(self.shot.photo.size, (560, 840))
         self.panel.add_light.click()
         self.canvas.actual_size()
@@ -180,6 +178,31 @@ class VisualLightingTests(TestCase):
         self.panel.shaft_enabled.click()
         self.assertFalse(self.gizmo.handles())
 
+    def test_offline_light_live_drag_and_export(self):
+        Image.new('RGB', (720, 580), (106, 106, 106)).save(self.source)
+        self.win.models.assets = self.root / 'empty-model-assets'
+        self._open()
+        self._settle()
+        original = self.win.preview_pixels.copy()
+        self.assertIsNone(self.win.models.active('depth'))
+        self.assertTrue(self.panel.add_light.isEnabled())
+        self.panel.add_light.click()
+        self._settle()
+        self.assertFalse(self.shot.optics.studio_lights[0].use_depth)
+        self.assertFalse(self.panel.light_depth.isEnabled())
+        lamp_pixels = self.win.preview_pixels.copy()
+        self.assertFalse(np.array_equal(lamp_pixels, original))
+        self._drag('origin', 65, 32, live=True)
+        self._settle()
+        self.assertFalse(np.array_equal(lamp_pixels, self.win.preview_pixels))
+        self.assertNotIn('_relight_depth', self.win.display_ai_mattes)
+        self.assertNotIn('subject', self.win.display_ai_mattes)
+        state = EditSettings.from_edit(self.shot)
+        self.assertEqual(decode_state(encode_state(state)).optics, state.optics)
+        rendered, = export_photo(self.source, self.root, 'offline-light', Formats(tiff=True),
+                                 build_cube(), state.optics, state=state)
+        np.testing.assert_array_equal(tifffile.imread(rendered), self.win.preview_pixels)
+
     def test_procedural_rays_live_without_depth_and_manual_holdout_undo(self):
         Image.new('RGB', (720, 580), (106, 106, 106)).save(self.source)
         self.win.models.assets = self.root / 'empty-model-assets'
@@ -188,7 +211,6 @@ class VisualLightingTests(TestCase):
         source = self.win.preview_pixels.copy()
         self.assertIsNone(self.win.models.active('depth'))
         self.assertTrue(self.panel.isEnabled())
-        self.assertFalse(self.panel.add_light.isEnabled())
         self.panel.setCurrentIndex(1)
         self.assertTrue(self.panel.shaft_enabled.isEnabled())
         self.panel.shaft_preset.setCurrentIndex(4)
@@ -236,6 +258,7 @@ class VisualLightingTests(TestCase):
         self._open()
         self.assertTrue(self.panel.isEnabled())
         self.panel.add_light.click()
+        self.panel.light_depth.click()
         self._settle()
         before = self.win.preview_pixels.copy()
         depth = self.win.display_ai_mattes['_relight_depth']

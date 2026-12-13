@@ -1,4 +1,4 @@
-"""Controls for non-destructive lights and depth-aware light shafts."""
+"""Controls for non-destructive lights and procedural light shafts."""
 from dataclasses import replace
 
 from PySide6.QtCore import QSignalBlocker, Signal
@@ -116,6 +116,9 @@ class StudioControls(QTabWidget):
         editors.setContentsMargins(0, 0, 0, 0)
         self.light_kind = _choice(editors, '類型', _LIGHT_TYPES)
         self.light_scope = _choice(editors, '套用範圍', _SCOPES)
+        self.light_depth = QCheckBox('使用 AI 深度')
+        self.light_depth.setToolTip('使用本機深度模型，讓光源依場景表面起伏變化。')
+        editors.addWidget(self.light_depth)
         editors.addWidget(self.tint)
         self.light_knobs = self._knobs(editors, _LIGHT_PARAMETERS, StudioLight(), self._change_light)
         light_layout.addWidget(self.light_editors)
@@ -200,6 +203,7 @@ class StudioControls(QTabWidget):
             lambda: self._change_light('光源類型', None, 'kind', self.light_kind.currentData()))
         self.light_scope.currentIndexChanged.connect(
             lambda: self._change_light('光源範圍', None, 'scope', self.light_scope.currentData()))
+        self.light_depth.clicked.connect(lambda on: self._change_light('使用 AI 深度', None, 'use_depth', on))
         self.shaft_scope.currentIndexChanged.connect(
             lambda: self._change_shaft('光束範圍', None, 'scope', self.shaft_scope.currentData()))
         self.tint.clicked.connect(self._choose_color)
@@ -294,7 +298,6 @@ class StudioControls(QTabWidget):
         if self.depth_available == available:
             return
         self.depth_available = available
-        self.widget(0).setEnabled(available)
         self._sync_light()
         self._sync_shafts()
 
@@ -313,17 +316,19 @@ class StudioControls(QTabWidget):
         self.remove_light.setVisible(exists)
         self.duplicate_light.setVisible(exists)
         self.duplicate_light.setEnabled(exists and len(self.lights) < MAX_STUDIO_LIGHTS)
-        if not self.depth_available:
-            hint = '多光源使用深度模型。丁達爾可直接使用。'
-        else:
-            hint = ('拖曳數字移動光源，拖曳外圈調整範圍。' if exists else
-                    '先新增光源，再拖曳照片上的控制點。最多可放置四盞燈。')
+        hint = ('拖曳數字移動光源，拖曳外圈調整範圍。' if exists else
+                '先新增光源，再拖曳照片上的控制點。最多可放置四盞燈。')
         set_text(self.light_hint, hint)
         self.add_light.setEnabled(len(self.lights) < MAX_STUDIO_LIGHTS)
         for control in (self.remove_light, self.light_kind, self.light_scope, self.tint):
             control.setEnabled(exists)
         light = self.lights[self.selected] if exists else StudioLight()
         self.light_enabled.setChecked(exists and light.enabled)
+        self.light_depth.setChecked(exists and light.needs_depth)
+        self.light_depth.setEnabled(exists and light.scope not in ('near', 'far')
+                                    and (self.depth_available or light.use_depth))
+        for scope in ('near', 'far'):
+            self.light_scope.model().item(self.light_scope.findData(scope)).setEnabled(self.depth_available)
         with QSignalBlocker(self.light_kind), QSignalBlocker(self.light_scope):
             self.light_kind.setCurrentIndex(self.light_kind.findData(light.kind))
             self.light_scope.setCurrentIndex(self.light_scope.findData(light.scope))
@@ -342,7 +347,8 @@ class StudioControls(QTabWidget):
         if len(self.lights) < MAX_STUDIO_LIGHTS:
             self.selected = len(self.lights)
             x, y = ((.38, .3), (.7, .3), (.3, .7), (.7, .7))[self.selected]
-            self.changed.emit('新增光源', None, {'studio_lights': (*self.lights, StudioLight(x=x, y=y))})
+            lamp = StudioLight(x=x, y=y, use_depth=False)
+            self.changed.emit('新增光源', None, {'studio_lights': (*self.lights, lamp)})
 
     def _duplicate_light(self):
         if self.lights and len(self.lights) < MAX_STUDIO_LIGHTS:

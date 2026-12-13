@@ -128,11 +128,10 @@ class LightGizmo:
             if optics.light_shafts.active or (self.drag and self.drag.target == _SHAFT):
                 return {_SHAFT: optics.light_shafts}, _SHAFT
             return {}, None
-        if not p.depth_available:
-            return {}, None
-        lights = {i: light for i, light in enumerate(optics.studio_lights) if light.enabled}
+        lights = {i: light for i, light in enumerate(optics.studio_lights)
+                  if light.enabled and (p.depth_available or not light.needs_depth)}
         selected = p.selected
-        if optics.relight:
+        if optics.relight and p.depth_available:
             lights[_SINGLE] = StudioLight(x=optics.relight_x, y=optics.relight_y,
                                           distance=optics.relight_distance, size=optics.relight_radius)
             if self.legacy or not optics.studio_lights:

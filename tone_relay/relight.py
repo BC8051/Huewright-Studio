@@ -95,6 +95,15 @@ class StudioLight:
     color: tuple[float, float, float] = (1., 1., 1.)
     scope: str = 'all'
     enabled: bool = True
+    use_depth: bool = True
+
+    @property
+    def active(self):
+        return bool(self.enabled and self.strength)
+
+    @property
+    def needs_depth(self):
+        return self.use_depth or self.scope in ('near', 'far')
 
 
 @dataclass(frozen=True)
@@ -199,6 +208,7 @@ def decode_studio_lighting(optics_data):
                 kind=row['kind'], enabled=row.get('enabled') is not False,
                 scope=scope if scope in STUDIO_LIGHT_SCOPES else 'all',
                 color=tuple(_bounded(value, 1., (0., 1.)) for value in color),
+                use_depth=row.get('use_depth') is not False,
                 **_settings_values(row, default, bounds),
             ))
     shaft_row = optics_data.get('light_shafts')
@@ -228,13 +238,13 @@ def decode_studio_lighting(optics_data):
 
 
 def studio_active(optics):
-    return optics.light_shafts.active or studio_needs_depth(optics)
+    return optics.light_shafts.active or any(light.active for light in optics.studio_lights)
 
 
 def studio_needs_depth(optics):
     shafts = optics.light_shafts
     return bool((shafts.active and not shafts.procedural)
-                or any(light.enabled and light.strength for light in optics.studio_lights))
+                or any(light.active and light.needs_depth for light in optics.studio_lights))
 
 
 def shaft_uses_depth(shafts):
@@ -248,7 +258,7 @@ def shaft_uses_subject(shafts):
 def studio_needs_subject(optics):
     shafts = optics.light_shafts
     return bool((shafts.active and not shafts.procedural and shafts.scope == 'background')
-                or any(light.enabled and light.strength and light.scope in ('subject', 'background')
+                or any(light.active and light.scope in ('subject', 'background')
                        for light in optics.studio_lights))
 
 
@@ -603,30 +613,37 @@ def apply_procedural_shafts(rgb, opacity, shafts):
     return rgb + weight * (white - rgb)
 
 
-def studio_fields(depth, optics, *, subject=None, include_shafts=True):
-    """Return three RGB gain maps and a shaft alpha map at depth resolution."""
-    depth = _normalised_matte(depth)
-    h, w = depth.shape
+def studio_fields(depth, optics, *, subject=None, include_shafts=True, frame_shape=None):
+    """Return RGB gains and shaft alpha on the depth or fixed image grid."""
+    if depth is None:
+        if frame_shape is None or studio_needs_depth(optics):
+            raise ValueError('Studio lighting needs a depth map for this edit')
+        h, w = shaft_grid(frame_shape)
+    else:
+        depth = _normalised_matte(depth)
+        h, w = depth.shape
     if subject is not None:
         subject = _normalised_matte(subject, (h, w))
     if studio_needs_subject(optics) and subject is None:
         raise ValueError('Studio lighting scope needs a subject matte')
     screen = (np.arange(w, dtype=np.float32)[None, :] + .5,
               np.arange(h, dtype=np.float32)[:, None] + .5)
-    near = smoothstep(.44, .76, depth)
+    near = smoothstep(.44, .76, depth) if depth is not None else None
     fields = np.ones((4, h, w), dtype=np.float32)
-    lights = tuple(light for light in optics.studio_lights[:MAX_STUDIO_LIGHTS] if light.enabled and light.strength)
+    lights = tuple(light for light in optics.studio_lights[:MAX_STUDIO_LIGHTS] if light.active)
     if lights:
-        surface = _cached_surface(depth)
+        surface = _cached_surface(depth) if any(light.needs_depth for light in lights) else None
+        height = np.zeros((h, w), dtype=np.float32)
+        flat = height, (0., 0., np.ones_like(height))
         for light in lights:
-            irradiance = _illumination(light, surface, screen)
+            irradiance = _illumination(light, surface if light.needs_depth else flat, screen)
             irradiance = cv2.GaussianBlur(irradiance, (0, 0), .32 + min(h, w) * .008 * light.softness)
             irradiance *= (2.6 * light.strength) * _scope_weight(light.scope, near, subject)
             fields[:3] += irradiance[None, ...] * _lamp_color(light.temperature, light.color)[:, None, None]
     np.minimum(fields[:3], 10., out=fields[:3])
     shafts = optics.light_shafts
     if shafts.active and include_shafts:
-        fields[3] = (procedural_shaft_field(shafts, depth.shape, depth=depth, subject=subject)
+        fields[3] = (procedural_shaft_field(shafts, (h, w), depth=depth, subject=subject)
                      if shafts.procedural else _shaft_alpha(shafts, screen, near, subject))
     else:
         fields[3] = 0.

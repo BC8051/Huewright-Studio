@@ -3707,7 +3707,7 @@ class MainWindow(QMainWindow):
     def _sync_relight(self, photo_ready):
         model = self.models.active('depth')
         set_text(self.relight_model_hint,
-                 f'深度模型：{model.label}' if model else '多光源與深度遮擋可從模型庫安裝深度模型。')
+                 f'深度模型：{model.label}' if model else '光源與光束可離線使用。可從模型庫安裝 AI 深度。')
         optics = self.current.optics if photo_ready and self.current else Optics()
         self.studio_controls.display(optics)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):

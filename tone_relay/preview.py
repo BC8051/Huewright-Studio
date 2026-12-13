@@ -7,7 +7,7 @@ from .color_gpu import accelerator
 from .denoise import denoise_rgb
 from .grade_widgets import ScopeData
 from .imaging import render_color, resize_photo, resolve_render_depth, resolve_render_mattes
-from .relight import LightShafts, studio_needs_subject
+from .relight import LightShafts
 from .retouch import has_retouch, plan_hair, render_retouch, retouch_warp
 
 
@@ -95,12 +95,16 @@ class PreviewRenderer:
         if self.live:
             mattes = dict(cached_ai or {})
             depth = mattes.get('_relight_depth')
-            shafts = effective.light_shafts if effective.light_shafts.procedural else LightShafts()
+            shafts = effective.light_shafts
+            lights = effective.studio_lights
             if depth is None:
-                # Preview the procedural shafts while optional model work settles.
-                effective = replace(effective, relight=0., studio_lights=(), light_shafts=shafts)
-            elif studio_needs_subject(effective) and 'subject' not in mattes:
-                effective = replace(effective, studio_lights=(), light_shafts=shafts)
+                lights = tuple(light for light in lights if not light.needs_depth)
+            if 'subject' not in mattes:
+                lights = tuple(light for light in lights if light.scope not in ('subject', 'background'))
+            if not shafts.procedural and (depth is None or 'subject' not in mattes):
+                shafts = LightShafts()
+            effective = replace(effective, relight=effective.relight if depth is not None else 0.,
+                                studio_lights=lights, light_shafts=shafts)
         else:
             mattes = resolve_render_mattes(self.adjusted, effective, self.ai_cache,
                                            include_overlays=True, progress=report, gpu=accelerator.enabled)
