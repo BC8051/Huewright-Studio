@@ -16,17 +16,19 @@ from tone_relay.updates import (MAX_BODY, RELEASES, INTERVAL, TARGETS, latest_up
                                 platform_id, precedence, read_feed, retry_delay)
 
 
-def fixture(version='2.3.0', build=20300, target='Mac_AppleSilicon'):
+def fixture(version='2.3.0', build=20300, target='Mac_AppleSilicon', *, compact=False):
     tag = f'v{version}'
-    package = 'ToneRelay_' + version.split('-')[0] + f'_{target}.zip'
+    stem = 'ToneRelay_' + version.split('-')[0]
 
     def asset(name):
         return {'name': name, 'size': 15000, 'state': 'uploaded', 'digest': 'sha256:' + '1' * 64,
                 'browser_download_url': f'{RELEASES}/download/{tag}/{name}'}
 
+    assets = [asset(stem + f'_{key}.zip') for key in (*TARGETS, 'Source')] if compact else [
+        asset('UPDATE_MANIFEST.json'), asset(stem + f'_{target}.zip')]
     return {'tag_name': tag, 'name': f'ToneRelay · Build {build}', 'draft': False,
             'html_url': f'{RELEASES}/tag/{tag}', 'published_at': '2026-12-12T02:03:04Z',
-            'prerelease': '-' in version, 'assets': [asset('UPDATE_MANIFEST.json'), asset(package)],
+            'prerelease': '-' in version, 'assets': assets,
             'body': 'Notes <a href="https://example.invalid">link</a>'}
 
 
@@ -63,7 +65,7 @@ def simulate_update_check():
         assert center.badge.isHidden()
         center.skip.click()
         assert not center.badge.isHidden()
-        center._receive(200, json.dumps([fixture('99.1.0')]).encode())
+        center._receive(200, json.dumps([fixture('99.1.0', 20302, compact=True)]).encode())
         assert center.update.version == '99.1.0'
         center.later.click()
         assert center.badge.isHidden()
@@ -75,6 +77,36 @@ def simulate_update_check():
 
 
 class ReleasePolicy(TestCase):
+    def test_compact_release_next_update_on_every_platform_with_cache(self):
+        for target in TARGETS:
+            with self.subTest(target=target):
+                published = fixture('2.3.2', 20302, compact=True)
+                beta = fixture('2.3.3-beta.2', 20303, compact=True)
+                legacy = fixture('2.3.0-rc.1', 20300, target)
+                cached = read_feed(json.dumps([published, beta, legacy]).encode(), target)
+                self.assertEqual([len(row['assets']) for row in cached], [4, 4])
+                stable = latest_update(cached, target, '2.3.1', 20301, False)
+                self.assertEqual(stable.version, '2.3.2')
+                self.assertTrue(stable.download.endswith(f'ToneRelay_2.3.2_{target}.zip'))
+                self.assertEqual(latest_update(cached, target, '2.3.1', 20301, True).version,
+                                 '2.3.3-beta.2')
+
+    def test_compact_rejects_incomplete_or_corrupt_release_even_for_another_platform(self):
+        target = 'Windows_x64'
+        for bad in (dict(state='new'), dict(digest='sha256:' + 'g' * 64),
+                    dict(size=2**31), dict(size=True), dict(size=0),
+                    dict(browser_download_url='https://example.invalid/installer.zip')):
+            with self.subTest(bad=bad):
+                release = fixture('2.3.2', 20302, compact=True)
+                release['assets'][0].update(bad)
+                self.assertIsNone(parse_release(release, target))
+        release = fixture('2.3.2', 20302, compact=True)
+        files = release['assets']
+        for invalid in (files[1:], files[:-1], [*files, files[0]],
+                        [*files[:-1], files[0]], [*files, {'name': 'QA.txt'}]):
+            self.assertIsNone(parse_release(release | {'assets': invalid}, target))
+        self.assertIsNone(parse_release(release | {'draft': True}, target))
+
     def test_supported_platforms_and_exact_asset(self):
         self.assertEqual(platform_id('Darwin', 'arm64'), 'Mac_AppleSilicon')
         self.assertEqual(platform_id('Darwin', 'x86_64'), 'Mac_Intel')
@@ -138,6 +170,24 @@ class UpdateInteraction(TestCase):
 
     def test_packaged_simulation(self):
         simulate_update_check()
+
+    def test_compact_cache_restores_after_legacy_preferences_and_network_error(self):
+        with TemporaryDirectory() as root:
+            with isolated(root) as c:
+                c.show_center()
+                c._receive(200, json.dumps([fixture('2.3.0-rc.1')]).encode())
+                c.channel.setCurrentIndex(1)
+            with isolated(root) as c:
+                c.show_center()
+                self.assertEqual(c.channel.currentIndex(), 1)
+                c._receive(200, json.dumps([fixture('2.3.2', 20302, compact=True)]).encode(), '"compact"')
+                self.assertEqual(c.update.version, '2.3.2')
+            with isolated(root) as c:
+                c._receive(304)
+                self.assertEqual(c.update.version, '2.3.2')
+                c._receive(0)
+                self.assertEqual(c.update.version, '2.3.2')
+                self.assertTrue(c.error)
 
     def test_restart_etag_offline_skip_and_timeout(self):
         with TemporaryDirectory() as root:

@@ -9,6 +9,8 @@
 
 The integration base adds checkpoint records to the published 2.3 source. Build 20009 remains the historical source anchor in [BASELINE.json](../../BASELINE.json). The Build 20200 baseline remains the [verified v2.1 tree](DEVELOPMENT-2.2.md).
 
+The private lighting reference supplied for 2.3.1 defines four visual checks. Forest shafts should be irregular and interrupted by trees. Interior window light should start at the window and recede into the room. Backlit portraits need a thin veil with face and hair detail. Cinematic volume needs distinct shafts and a gradual falloff. The base effect works without model downloads or inference. Optional cached depth and masks can refine occlusion. Use public, licensed photos for published comparisons.
+
 | Track | Scope and acceptance |
 | --- | --- |
 | Procedural light | Verify model-free operation, normalized canvas coordinates, preview and export consistency, legacy replay, licensed real-photo comparisons and 40/61 MP resource measurements. |

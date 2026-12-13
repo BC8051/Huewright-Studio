@@ -87,8 +87,23 @@ def _asset(assets, tag, name):
     return None
 
 
+def _verified_assets(assets, tag, version, target):
+    package = _asset(assets, tag, _package(version, target))
+    if package is None:
+        return ()
+    manifest = _asset(assets, tag, 'UPDATE_MANIFEST.json')
+    if manifest:
+        # Historical settings saved only the manifest and the current platform.
+        return (package, manifest)
+    if len(assets) != len(TARGETS) + 1:
+        return ()
+    others = tuple(_asset(assets, tag, _package(version, item))
+                   for item in (*TARGETS, 'Source') if item != target)
+    return (package, *others) if all(others) else ()
+
+
 def parse_release(entry, target):
-    """Only a published, platform-complete release can produce a clickable URL."""
+    """Require trusted asset metadata for a published compact or legacy release."""
     if not isinstance(entry, dict) or entry.get('draft') is not False or target not in TARGETS:
         return None
     tag, name, date = (entry.get(key) for key in ('tag_name', 'name', 'published_at'))
@@ -111,11 +126,10 @@ def parse_release(entry, target):
     assets = entry.get('assets')
     if entry.get('html_url') != f'{RELEASES}/tag/{tag}' or not isinstance(assets, list):
         return None
-    if not _asset(assets, tag, 'UPDATE_MANIFEST.json'):
+    verified = _verified_assets(assets, tag, version, target)
+    if not verified:
         return None
-    package = _asset(assets, tag, _package(version, target))
-    if not package:
-        return None
+    package = verified[0]
     body = entry.get('body') or ''
     if not isinstance(body, str):
         return None
@@ -140,9 +154,9 @@ def read_feed(payload, target):
                 data = {key: entry[key] for key in ('tag_name', 'name', 'published_at', 'draft',
                                                     'prerelease', 'html_url')}
                 data['body'] = release.notes
+                verified = _verified_assets(entry['assets'], entry['tag_name'], release.version, target)
                 data['assets'] = [{k: asset[k] for k in ('name', 'digest', 'state', 'size', 'browser_download_url')}
-                                  for asset in entry['assets'] if isinstance(asset, dict) and
-                                  asset.get('name') in ('UPDATE_MANIFEST.json', _package(release.version, target))]
+                                  for asset in verified]
                 latest[stable] = release.rank, data
     return [value[1] for value in latest.values()]
 
