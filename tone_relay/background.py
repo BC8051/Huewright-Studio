@@ -27,8 +27,8 @@ def _context_tiles(mask):
 
 def _window(height, width, edges):
     left, top, right, bottom = edges
-    x = np.arange(width, dtype=np.float32)
-    y = np.arange(height, dtype=np.float32)
+    x = np.arange(width, dtype=np.float32)[None, :]
+    y = np.arange(height, dtype=np.float32)[:, None]
     horizontal = (smoothstep(8, 75, x) if left else 1.) * (smoothstep(8, 75, width - 1 - x) if right else 1.)
     vertical = (smoothstep(8, 75, y) if top else 1.) * (smoothstep(8, 75, height - 1 - y) if bottom else 1.)
     return np.broadcast_to(horizontal, (1, width)) * np.broadcast_to(vertical, (height, 1))

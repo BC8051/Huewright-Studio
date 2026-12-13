@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from tone_relay import lama
+from tone_relay.background import _window
 from tone_relay.model_store import LAMA_FP32, ModelStore
 from tone_relay.removal import _pinned_model_path
 
@@ -101,3 +102,12 @@ class LaMaTests(TestCase):
         out = SimpleNamespace(name='output', type='tensor(float)', shape=['batch', 3, 512, 512])
         with self.assertRaisesRegex(lama.RepairError, '數值格式不相容'):
             lama._check_contract(SimpleNamespace(get_inputs=lambda: [rgb, gap], get_outputs=lambda: [out]))
+
+    def test_vertical_overlap_feathers_rows_of_a_nonsquare_tile(self):
+        fade = _window(204, 517, (True, True, True, False))
+        self.assertEqual(fade.shape, (204, 517))
+        self.assertTrue((fade[0] == 0).all())
+        self.assertTrue((fade[:, 0] == 0).all())
+        self.assertTrue((fade[:, -1] == 0).all())
+        np.testing.assert_array_equal(fade[80:, 258], 1.)
+        self.assertTrue((np.diff(fade[:80, 258]) >= 0.).all())
