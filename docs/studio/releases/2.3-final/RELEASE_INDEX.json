@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "tag": "v2.3.0",
+  "build": 20301,
+  "source_sha": "0993c18d616a12d338710dd32d84f76c2177f2c9",
+  "status": "draft",
+  "source_run": 49117004433,
+  "native_run": 49117004432,
+  "draft_url": "https://github.com/BC8051/ToneRelay-Studio/releases/tag/untagged-b3b184a8ba4b7b08ff8d",
+  "assets": [
+    {
+      "name": "ToneRelay_2.3.0_Mac_AppleSilicon.zip",
+      "size": 963080182,
+      "sha256": "4f741f13fe4c3c159b1cdf94772ed3e7417e34a8e1bb81bb95d3942e29b9f086",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-b3b184a8ba4b7b08ff8d/ToneRelay_2.3.0_Mac_AppleSilicon.zip"
+    },
+    {
+      "name": "ToneRelay_2.3.0_Source.zip",
+      "size": 242951638,
+      "sha256": "b645620edd8612aedda4b36e7bbde9723c687eefd101e0fe553b9ec44cb08d5d",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-b3b184a8ba4b7b08ff8d/ToneRelay_2.3.0_Source.zip"
+    },
+    {
+      "name": "ToneRelay_2.3.0_Mac_Intel.zip",
+      "size": 951801123,
+      "sha256": "18714a5f7ee4f9fbf5eb205bbf570a226e06a49d5e0dd9a1c2da486ac372d4f4",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-b3b184a8ba4b7b08ff8d/ToneRelay_2.3.0_Mac_Intel.zip"
+    },
+    {
+      "name": "ToneRelay_2.3.0_Windows_x64.zip",
+      "size": 959431318,
+      "sha256": "7ab6c562944f9aace903bdabe6baf49b9ba02eb001951171a2adbeda5c2f13ad",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/download/untagged-b3b184a8ba4b7b08ff8d/ToneRelay_2.3.0_Windows_x64.zip"
+    }
+  ],
+  "native": [
+    {
+      "target": "Mac_AppleSilicon",
+      "commit": "0993c18d616a12d338710dd32d84f76c2177f2c9",
+      "release": "2.3.0",
+      "build": 20301,
+      "lens_blur": {
+        "platform": "macOS-15.8.3-arm64-arm-64bit",
+        "architecture": "arm64",
+        "release": "2.3.0",
+        "source_raw": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+        "tiff_sha256": "0db94e8eaf9a96e9fb90cda09f11e7b8a19b55876bb57c2879a827f5c076f835",
+        "lens_models": [
+          "fp32-c3b67641",
+          "u2netp-309c8469",
+          ""
+        ],
+        "inference_backends": [
+          "CPU",
+          "CPU",
+          null
+        ],
+        "checks": [
+          "RAW open",
+          "visible Lens Blur change",
+          "Ring and Amount edit",
+          "undo/redo",
+          "catalog persistence",
+          "full-size RGB16 ICC TIFF",
+          "original RAW unchanged"
+        ],
+        "physical_m4_rtx3080": "not tested",
+        "lightroom_parity": "not tested"
+      },
+      "files": [
+        {
+          "file": "ToneRelay_2.3.0_Mac_AppleSilicon.zip",
+          "size_bytes": 963080182,
+          "sha256": "4f741f13fe4c3c159b1cdf94772ed3e7417e34a8e1bb81bb95d3942e29b9f086"
+        },
+        {
+          "file": "ToneRelay_2.3.0_Source.zip",
+          "size_bytes": 242951638,
+          "sha256": "b645620edd8612aedda4b36e7bbde9723c687eefd101e0fe553b9ec44cb08d5d"
+        }
+      ],
+      "previous_sha256": "86166aa678cc929400252bb3b3b69174de02affe1b7da0871f4ef81183827873",
+      "os": "macOS-15.8.3-arm64-arm-64bit",
+      "arch": "arm64",
+      "seconds": 357.749,
+      "log_sha256": "060d6ca4ab0652bb3e55aeca82c013a58d15a20149fe457ccaff0857f0ee2160"
+    },
+    {
+      "target": "Mac_Intel",
+      "commit": "0993c18d616a12d338710dd32d84f76c2177f2c9",
+      "release": "2.3.0",
+      "build": 20301,
+      "lens_blur": {
+        "platform": "macOS-15.8.3-x86_64-i386-64bit",
+        "architecture": "x86_64",
+        "release": "2.3.0",
+        "source_raw": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+        "tiff_sha256": "8077c6cfbc242222af485756bbb1d15f136b988f3b98df1b651d69daa9023b57",
+        "lens_models": [
+          "fp32-c3b67641",
+          "u2netp-309c8469",
+          ""
+        ],
+        "inference_backends": [
+          "CPU",
+          "CPU",
+          null
+        ],
+        "checks": [
+          "RAW open",
+          "visible Lens Blur change",
+          "Ring and Amount edit",
+          "undo/redo",
+          "catalog persistence",
+          "full-size RGB16 ICC TIFF",
+          "original RAW unchanged"
+        ],
+        "physical_m4_rtx3080": "not tested",
+        "lightroom_parity": "not tested"
+      },
+      "files": [
+        {
+          "file": "ToneRelay_2.3.0_Mac_Intel.zip",
+          "size_bytes": 951801123,
+          "sha256": "18714a5f7ee4f9fbf5eb205bbf570a226e06a49d5e0dd9a1c2da486ac372d4f4"
+        }
+      ],
+      "previous_sha256": "36ae474ca7e47dee52fcb871229f0f7ce89d5c3f83ed65705d5b163a9c3ba030",
+      "os": "macOS-15.8.3-x86_64-i386-64bit",
+      "arch": "x86_64",
+      "seconds": 667.996,
+      "log_sha256": "1a38ea7bd11fd0b93d0f1f7b32f0b9132bf0314ef4c944efa769aff8444415ff"
+    },
+    {
+      "target": "Windows_x64",
+      "commit": "0993c18d616a12d338710dd32d84f76c2177f2c9",
+      "release": "2.3.0",
+      "build": 20301,
+      "lens_blur": {
+        "platform": "Windows-2022Server-10.0.20348-SP0",
+        "architecture": "AMD64",
+        "release": "2.3.0",
+        "source_raw": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+        "tiff_sha256": "1707b96fe2df51b4209d7b09b91c967e274f92295334828f030bfb7dadc76aff",
+        "lens_models": [
+          "fp32-c3b67641",
+          "u2netp-309c8469",
+          ""
+        ],
+        "inference_backends": [
+          "CPU",
+          "CPU",
+          null
+        ],
+        "checks": [
+          "RAW open",
+          "visible Lens Blur change",
+          "Ring and Amount edit",
+          "undo/redo",
+          "catalog persistence",
+          "full-size RGB16 ICC TIFF",
+          "original RAW unchanged"
+        ],
+        "physical_m4_rtx3080": "not tested",
+        "lightroom_parity": "not tested"
+      },
+      "files": [
+        {
+          "file": "ToneRelay_2.3.0_Windows_x64.zip",
+          "size_bytes": 959431318,
+          "sha256": "7ab6c562944f9aace903bdabe6baf49b9ba02eb001951171a2adbeda5c2f13ad"
+        }
+      ],
+      "previous_sha256": "e13582a00edb093673d1e98f02f14b4efa226848067a07a99ba65f73a2abb659",
+      "os": "Windows-2022Server-10.0.20348-SP0",
+      "arch": "AMD64",
+      "seconds": 367.453,
+      "log_sha256": "755428282cfc9df6a9080076fd3ac4f9c4bd0803be5b54f786b06284a57ac9de"
+    }
+  ],
+  "physical_validation": {
+    "M4": "pending",
+    "RTX 3080": "pending"
+  }
+}
