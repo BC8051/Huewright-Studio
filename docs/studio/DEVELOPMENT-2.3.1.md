@@ -35,6 +35,7 @@ Follow [the checkpoint ledger](../../TASK_STATUS.json) and [handoff](../../HANDO
 - [LaMa repair](REMOVAL-2.3.1.md) records the two reproduced failures, known model contracts, retry behavior and 16-bit output checks.
 - The compact update feed requires all four valid assets. The Update Center retains legacy manifest caches and channel preferences. The migration test starts from Build 20300, opens its saved photo and profile in Build 20301, and reopens the original backup in Build 20300.
 - Track final-archive results and remaining release gates in [issue #12](https://github.com/BC8051/ToneRelay-Studio/issues/12). Keep the verified source commit in `BUILD_INFO.json` and final device receipts in the evidence branch.
+- A GitHub release draft can have an `untagged-…` download path before publication. The evidence index records the exact draft URLs and SHA-256 values. After publication, verify the URLs under the final tag against those same hashes.
 
 ## Final-archive device checks
 

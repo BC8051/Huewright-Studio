@@ -18,12 +18,14 @@ class CompactReleaseTests(TestCase):
         self.evidence = Path(tmp.name)
         self.commit = '1' * 40
         self.sha = '2' * 64
+        self.draft_tag = 'untagged-7a9012994100bf98aa02'
         self.draft = dict(tag_name=TAG, draft=True, prerelease=False, target_commitish=self.commit,
-                          name=TITLE, body='Release notes', assets=[])
+                          html_url=f'{BASE}/releases/tag/{self.draft_tag}', name=TITLE,
+                          body='Release notes', assets=[])
         for name in NAMES:
             self.draft['assets'].append(dict(name=name, state='uploaded', size=2000,
                                             digest='sha256:' + self.sha,
-                                            browser_download_url=f'{BASE}/releases/download/{TAG}/{name}'))
+                                            browser_download_url=f'{BASE}/releases/download/{self.draft_tag}/{name}'))
         for target, arch, zipname in zip(TARGETS, ARCHITECTURES, NAMES):
             os = 'macOS-15' if target.startswith('Mac') else 'Windows-2022Server'
             names = [zipname]
@@ -48,6 +50,7 @@ class CompactReleaseTests(TestCase):
     def test_four_packages_and_evidence_in_repository(self):
         index = self.check()
         self.assertEqual({record['name'] for record in index['assets']}, set(NAMES))
+        self.assertTrue(all(f'/download/{self.draft_tag}/' in asset['url'] for asset in index['assets']))
         self.assertEqual(index['source_sha'], self.commit)
         self.assertEqual(index['status'], 'draft')
         self.assertEqual(set(index['physical_validation'].values()), {'pending'})
@@ -61,12 +64,14 @@ class CompactReleaseTests(TestCase):
             dict(assets=self.draft['assets'][:-1]),
             dict(assets=[*self.draft['assets'], {'name': 'UPDATE_MANIFEST.json'}]),
             dict(prerelease=True), dict(draft=False), dict(target_commitish='c' * 40),
+            dict(html_url=f'{BASE}/releases/tag/{self.draft_tag}/other'),
         )
         for change in scenarios:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.check(self.draft | change)
         for change in (dict(digest='sha256:' + '5' * 64), dict(size=1999), dict(state='new'),
-                       dict(browser_download_url='https://example.invalid/file.zip')):
+                       dict(browser_download_url='https://example.invalid/file.zip'),
+                       dict(browser_download_url=f'{BASE}/releases/download/{TAG}/{NAMES[0]}')):
             draft = deepcopy(self.draft)
             draft['assets'][0].update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):

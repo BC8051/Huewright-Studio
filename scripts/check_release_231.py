@@ -31,15 +31,22 @@ def check_draft(draft, commit):
             or draft.get('target_commitish') != commit or draft.get('name') != TITLE
             or not str(draft.get('body', '')).strip()):
         raise ValueError('Expected the 2.3.1 draft for the exact tested commit')
+    prefix = f'{BASE}/releases/tag/'
+    page = draft.get('html_url')
+    if not isinstance(page, str) or not page.startswith(prefix):
+        raise ValueError('Expected the draft page from this GitHub repository')
+    draft_tag = page[len(prefix):]
+    if draft_tag != TAG and not re.fullmatch(r'untagged-[0-9a-f]+', draft_tag):
+        raise ValueError('Unexpected GitHub draft download path')
     assets = draft['assets']
     if sorted(asset['name'] for asset in assets) != sorted(NAMES):
         raise ValueError('Draft must have exactly the four permitted uploaded ZIPs')
-    return {asset['name']: asset for asset in assets}
+    return {asset['name']: asset for asset in assets}, draft_tag
 
 
-def check_file(asset, record):
+def check_file(asset, record, draft_tag):
     size, digest = record['size_bytes'], record['sha256']
-    url = f'{BASE}/releases/download/{TAG}/{asset["name"]}'
+    url = f'{BASE}/releases/download/{draft_tag}/{asset["name"]}'
     if (asset['state'] != 'uploaded' or type(size) is not int or not 0 < size < 2**31
             or asset['size'] != size or not re.fullmatch('[a-f0-9]{64}', digest)
             or asset['digest'] != f'sha256:{digest}' or asset['browser_download_url'] != url):
@@ -48,7 +55,7 @@ def check_file(asset, record):
 
 
 def verify(draft, evidence, commit, source_run, native_run):
-    assets = check_draft(draft, commit)
+    assets, draft_tag = check_draft(draft, commit)
     downloads, checks = [], []
     for target, arch, package in zip(TARGETS, ARCHITECTURES, NAMES):
         receipt = json.loads((evidence / f'{target}.json').read_text(encoding='utf-8'))
@@ -76,13 +83,14 @@ def verify(draft, evidence, commit, source_run, native_run):
         if not decoder or not all(marker in log for marker in markers):
             raise ValueError(f'Missing final-archive test evidence: {target}')
         for record in receipt['files']:
-            file = check_file(assets[record['file']], record)
+            file = check_file(assets[record['file']], record, draft_tag)
             if f'Downloaded {file["name"]} {file["size"]} bytes SHA-256 {file["sha256"]}'.encode() not in log:
                 raise ValueError(f'Missing download verification: {file["name"]}')
             downloads.append(file)
         checks.append({**receipt, 'log_sha256': sha256(log).hexdigest()})
     return {'schema': 1, 'tag': TAG, 'build': BUILD, 'source_sha': commit, 'status': 'draft',
-            'source_run': source_run, 'native_run': native_run, 'assets': downloads,
+            'source_run': source_run, 'native_run': native_run, 'draft_url': draft['html_url'],
+            'assets': downloads,
             'native': checks, 'physical_validation': {'M4': 'pending', 'RTX 3080': 'pending'}}
 
 
