@@ -13,7 +13,8 @@ import numpy as np
 
 from .background import restore_region
 from .color import as_float, to_u16
-from .model_store import LAMA_COMPACT, LAMA_FP32, store
+from .lama import RepairError
+from .model_store import LAMA_COMPACT, LAMA_FP32, ModelStore, store
 
 LIMIT = 1800
 METHODS = ('lama', 'heal', 'clone', 'solid', 'blur')
@@ -100,6 +101,19 @@ def compose_mask(base, changes, people, keep, grow, feather):
     return remove, protected
 
 
+def _pinned_model_path(version):
+    known = LAMA_FP32 if version == LAMA_FP32.version else LAMA_COMPACT
+    manager = store() or ModelStore(Path(__file__).with_name('assets') / 'models')
+    location = manager.location(known)
+    name = known.files[0].name
+    if location is not None:
+        return location / name
+    bundled = manager.assets if known.bundled else manager.assets / 'models' / known.family / known.version
+    if any((folder / name).exists() for folder in (manager.directory(known), bundled)):
+        raise RepairError(f'LaMa 權重未通過完整性檢查（{version}）。請在模型庫修復此版本。')
+    raise RepairError(f'這筆修復需要 LaMa（{version}）。請在模型庫安裝此版本。')
+
+
 def _cached_fill(region, mask, selection, progress):
     """Cache *only* selected output pixels, content-addressed by input, mask and model."""
     manager = store()
@@ -120,12 +134,8 @@ def _cached_fill(region, mask, selection, progress):
                         return np.frombuffer(raw, '<u2').reshape(-1, 3)
         except OSError:
             pass
-    model = LAMA_FP32 if selection.model == LAMA_FP32.version else LAMA_COMPACT
-    directory = manager.location(model) if manager else Path(__file__).with_name('assets')
-    if not directory:
-        raise ValueError('請重新安裝這筆修復使用的 LaMa 版本。')
     result = restore_region(region, mask, progress=progress,
-                            required_model=directory / model.files[0].name, seed=selection.seed)
+                            required_model=_pinned_model_path(selection.model), seed=selection.seed)
     rgb = to_u16(result[keep])
     if path:
         temp = None
@@ -197,7 +207,10 @@ def _repair_tiles(image, alpha, stroke, neural, progress):
         # Include full-context details wherever enough surrounding donors exist.
         if np.count_nonzero(local) < local.size * .47:
             patch = block.copy()
-            _repair(patch, np.uint8(local > 0) * 255, replace(stroke, strength=1.), neural, None)
+            # Keep outer tile progress stable while allowing the caller to stop
+            # between the model passes inside this tile.
+            checkpoint = (lambda _done, _total: progress(number, len(boxes))) if progress else None
+            _repair(patch, np.uint8(local > 0) * 255, replace(stroke, strength=1.), neural, checkpoint)
             dx = np.minimum(u-x if x else 80, x+767-u if x+768<w else 80)
             dy = np.minimum(v-y if y else 80, y+767-v if y+768<h else 80)
             blend = np.clip(np.minimum(dx, dy)/80, 0., 1.)[..., None]
