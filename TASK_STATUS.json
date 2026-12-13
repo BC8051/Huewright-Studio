@@ -68,12 +68,13 @@
         "157 Linux tests, RAW Qt and color smokes passed. Three RAW to 16-bit TIFF exports preserved source SHA-256. Draft PR #13.",
         "21 lens tests passed. Verified optional MODNet and revised shoulder interval. Real people, LaMa Compact and FP32 repair smoke passed.",
         "Validated pinned actions, branch scope, read-only permissions and four runner configuration.",
-        "Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects."
+        "Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects.",
+        "Offline Qt with three pinned models passed. Two preview and batch pairs matched exactly after catalog reopen. Source hashes unchanged."
       ],
       "uncommitted": [],
       "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
-      "checkpoint_sha": "a7fe8d8bd9851908c50dd63f3ddce229f1d8bf27",
-      "next": "Verify real Qt catalog and batch parity. Improve cancellation and backlit edges."
+      "checkpoint_sha": "ee9d09d5225b793973b2f866bc428b69592059f1",
+      "next": "Improve strand support and export cancellation. Repeat hosted QA after source changes."
     }
   ],
   "delivery": {
