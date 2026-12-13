@@ -94,7 +94,9 @@ class ShaftTests(unittest.TestCase):
                         light_shafts=replace(SHAFT_PRESETS[1][1], x=-.15, color=(.3, .9, .8)))
         decoded = decode_state(encode_state(EditSettings(optics=optics))).optics
         self.assertEqual(decoded, optics)
-        self.assertTrue(render_mask_requests(decoded))
+        self.assertFalse(render_mask_requests(decoded))
+        protected = replace(decoded, light_shafts=replace(decoded.light_shafts, protect_subject=True))
+        self.assertEqual([mask.kind for mask in render_mask_requests(protected)], ['subject'])
         off = replace(decoded, light_shafts=replace(decoded.light_shafts, enabled=False))
         self.assertFalse(render_mask_requests(off))
 

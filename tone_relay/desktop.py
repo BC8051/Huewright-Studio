@@ -874,8 +874,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(footer)
 
     def _light_studio_panel(self):
-        view, controls = page('光影工作室', '依照片估計的相對深度配置燈光。')
-        controls.addWidget(label('AI 打光', 'Section'))
+        view, controls = page('光影工作室', '配置多光源與離線體積光。')
         self.relight_model_hint = label('', 'Meta', True)
         controls.addWidget(self.relight_model_hint)
         controls.addWidget(button('開啟模型庫…', self._model_center))
@@ -2739,6 +2738,7 @@ class MainWindow(QMainWindow):
             return
         self.detail_target = shot, revision
         snapshot = self._render_snapshot(shot)[1:]
+        frame_shape = shot.photo.size[::-1]
         options = shot.raw, shot.negative
         source = self.detail_source
         original_options = _comparison_options(options)
@@ -2763,7 +2763,7 @@ class MainWindow(QMainWindow):
                 before = original
             else:
                 before = native if original_options == options else decode(original_options)
-            pixels, *_ = renderer.render(native, *snapshot, progress=stage)
+            pixels, *_ = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             return native, before, pixels
@@ -3597,13 +3597,15 @@ class MainWindow(QMainWindow):
 
     def _sync_relight(self, photo_ready):
         model = self.models.active('depth')
-        set_text(self.relight_model_hint, f'深度模型：{model.label}' if model else '請先在模型庫安裝深度模型。')
+        set_text(self.relight_model_hint,
+                 f'深度模型：{model.label}' if model else '多光源與深度遮擋可從模型庫安裝深度模型。')
         optics = self.current.optics if photo_ready and self.current else Optics()
         self.studio_controls.display(optics)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
-        self.studio_controls.setEnabled(bool(model and photo_ready))
+        self.studio_controls.setEnabled(photo_ready)
+        self.studio_controls.set_depth_available(model is not None)
         for name, knob in self.optical_knobs.items():
             if name.startswith('relight'):
                 knob.setEnabled(bool(model and photo_ready))
@@ -3723,6 +3725,7 @@ class MainWindow(QMainWindow):
         revision = self.preview_revision
         self.live_running = True
         snapshot = self._render_snapshot(shot)
+        frame_shape = shot.photo.size[::-1]
         cached_ai = self.display_ai_mattes
         # Freeze all settings before dispatching the worker. The cached image
         # remains immutable until an exact source/frame is ready.
@@ -3742,8 +3745,8 @@ class MainWindow(QMainWindow):
         def work(_):
             if temperatures is not None:
                 source = quick_kelvin_preview(snapshot[0], *temperatures)
-                return renderer.render(source, *snapshot[1:], cached_ai=cached_ai)
-            return renderer.render(*snapshot, cached_ai=cached_ai)
+                return renderer.render(source, *snapshot[1:], cached_ai=cached_ai, frame_shape=frame_shape)
+            return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape)
 
         def complete(output, error):
             self.live_running = False
@@ -3768,6 +3771,7 @@ class MainWindow(QMainWindow):
         self.preview_running = True
         abort = self.preview_abort = Event()
         snapshot = self._render_snapshot(shot)
+        frame_shape = shot.photo.size[::-1]
         options = shot.raw, shot.negative
         source_changed = shot.decoded_options != options
         original = (shot.compare_photo if shot.decoded_options is not None
@@ -3788,7 +3792,8 @@ class MainWindow(QMainWindow):
                                             progress=lambda *event: stage(PreviewProgress(*event))))
                 stage(PreviewProgress('更新色溫預覽…'))
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
-            result = renderer.render(source, *snapshot[1:], progress=stage)
+            shape = decoded_photo.size[::-1] if decoded_photo is not None else frame_shape
+            result = renderer.render(source, *snapshot[1:], frame_shape=shape, progress=stage)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             return decoded_photo, result

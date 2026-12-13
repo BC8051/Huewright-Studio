@@ -7,16 +7,19 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPen, QPolygonF
 
 from .i18n import tr
-from .relight import StudioLight
+from .relight import shaft_entrance_shear, StudioLight
 
 _SHAFT, _SINGLE = -2, -1
 _SHADOW = QColor(16, 18, 21, 214)
 _GOLD = QColor('#ffca81')
 _WHITE = QColor('#fff6e9')
+_MINT = QColor('#80e0c4')
+_DIAGONAL = 2 ** -.5
 _LABELS = {
     'origin': '拖曳光源', 'size': '光源尺寸', 'distance': '燈光距離',
     'azimuth': '光源方向', 'length': '光束終點', 'cone': '聚光角度',
     'spread': '光束擴散', 'density': '散射密度', 'width': '光束寬度',
+    'mask_center': '拖曳遮擋區', 'mask_size': '調整遮擋區大小',
 }
 
 
@@ -34,6 +37,19 @@ def _clip(value, lo=0., hi=1.):
 
 def _pin(point, frame):
     return QPointF(_clip(point.x(), frame.left(), frame.right()), _clip(point.y(), frame.top(), frame.bottom()))
+
+
+def _distinct_pin(point, frame, previous):
+    """Separate controls projected onto the same viewport edge."""
+    anchor = _pin(point, frame)
+    if all(_norm(anchor - other) >= 24 for other in previous):
+        return anchor
+    for distance in (26, 47, 68):
+        for turn in range(0, 360, 45):
+            pos = _pin(anchor + distance * _unit(turn), frame)
+            if all(_norm(pos - other) >= 24 for other in previous):
+                return pos
+    return anchor
 
 
 def _aux_handle(points, frame, angle, value):
@@ -112,6 +128,8 @@ class LightGizmo:
             if optics.light_shafts.active or (self.drag and self.drag.target == _SHAFT):
                 return {_SHAFT: optics.light_shafts}, _SHAFT
             return {}, None
+        if not p.depth_available:
+            return {}, None
         lights = {i: light for i, light in enumerate(optics.studio_lights) if light.enabled}
         selected = p.selected
         if optics.relight:
@@ -143,18 +161,25 @@ class LightGizmo:
             spread = 7 + 69 * light.spread
             if light.parallel:
                 offset = _unit(light.azimuth + 90) * (.38 * side * sin(radians(spread)))
+                offset += axis * (_norm(offset) * shaft_entrance_shear(light))
                 guides['edges'] = ((origin + offset, endpoint + offset), (origin - offset, endpoint - offset))
             else:
                 guides['edges'] = tuple((origin, origin + _unit(light.azimuth + sign * spread)
                                           * (side * light.length / cos(radians(spread)))) for sign in (1, -1))
-            points['length'] = _pin(endpoint, frame)
+            points['length'] = _distinct_pin(endpoint, frame, points.values())
             first, last = guides['edges'][0]
-            points['spread'] = _pin(first + (last - first) * .44, frame)
+            points['spread'] = _distinct_pin(first + (last - first) * .44, frame, points.values())
             guides['axis'] = endpoint
             # Width of individual beams and optical density have no direct
             # projection onto the scene. Small screen-space handles control them.
             points['width'] = _aux_handle(points, frame, light.azimuth - 90, light.width)
             points['density'] = _aux_handle(points, frame, light.azimuth + 180, light.density)
+            if light.procedural and light.mask_mode != 'none':
+                center = self.canvas._view_point((light.mask_x, light.mask_y), box)
+                rx, ry = light.mask_rx * box.width(), light.mask_ry * box.height()
+                guides['mask'] = center, rx, ry
+                points['mask_center'] = _distinct_pin(center, frame, points.values())
+                points['mask_size'] = _distinct_pin(center + QPointF(rx, ry) * _DIAGONAL, frame, points.values())
         else:
             if light.kind != 'directional':
                 radius = _radius(side, light.size)
@@ -210,6 +235,10 @@ class LightGizmo:
                 painter.drawEllipse(origin, guides['radius'], guides['radius'])
         for a, b in guides.get('edges', ()):
             self._line(painter, a, b, True)
+        if 'mask' in guides:
+            for color, width in ((_SHADOW, 2.8), (_MINT, 1.2)):
+                painter.setPen(QPen(color, width, Qt.PenStyle.DashLine))
+                painter.drawEllipse(*guides['mask'])
         if 'axis' in guides:
             self._line(painter, origin, guides['axis'])
         for key, point in (points or {}).items():
@@ -219,7 +248,10 @@ class LightGizmo:
                 self._line(painter, points['origin'], point, True)
             painter.setBrush(_GOLD if self.drag and self.drag.key == key else _SHADOW)
             painter.setPen(QPen(_WHITE, 1.4))
-            if key in ('azimuth', 'length'):
+            if key in ('mask_center', 'mask_size'):
+                painter.setPen(QPen(_MINT, 1.7))
+                painter.drawEllipse(point, 6. if key == 'mask_center' else 4.5, 6. if key == 'mask_center' else 4.5)
+            elif key in ('azimuth', 'length'):
                 vector = _unit(_bearing(point - origin))
                 normal = QPointF(-vector.y(), vector.x())
                 painter.setBrush(_GOLD)
@@ -303,6 +335,12 @@ class LightGizmo:
         if key == 'origin':
             return {'x': round(_clip(light.x + delta.x() / box.width(), -1., 2.), 2),
                     'y': round(_clip(light.y + delta.y() / box.height(), -1., 2.), 2)}
+        if key == 'mask_center':
+            return {'mask_x': round(_clip(light.mask_x + delta.x() / box.width()), 3),
+                    'mask_y': round(_clip(light.mask_y + delta.y() / box.height()), 3)}
+        if key == 'mask_size':
+            return {'mask_rx': round(_clip(light.mask_rx + delta.x() / (box.width() * _DIAGONAL), .025), 3),
+                    'mask_ry': round(_clip(light.mask_ry + delta.y() / (box.height() * _DIAGONAL), .025), 3)}
         base = drag.handle - drag.origin
         radial = base + delta
         if key in ('distance', 'density', 'width'):
@@ -361,7 +399,7 @@ class LightGizmo:
             options = replace(drag.optics, **{'relight_' + ('radius' if k == 'size' else k): v
                                              for k, v in values.items()})
         elif drag.target == _SHAFT:
-            options = replace(drag.optics, light_shafts=replace(drag.light, legacy=False, **values))
+            options = replace(drag.optics, light_shafts=replace(drag.light, **values))
         else:
             lights = list(drag.optics.studio_lights)
             lights[drag.target] = replace(drag.light, **values)

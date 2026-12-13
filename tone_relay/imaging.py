@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from io import BytesIO
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -21,10 +22,11 @@ from .buffers import owned_rgb16
 from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
-from .depth import depth_map
+from .depth import depth_map, ready as depth_ready
 from .optical_diffusion import apply_diffusion, diffusion_field
-from .relight import (LightShafts, StudioLight, apply_light, apply_studio_light, light_field,
-                      studio_active, studio_fields, studio_needs_subject)
+from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
+                      procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
+                      studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
 from .raw_develop import _embedded_preview, develop_camera_raw
 from .raw_engine import LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -38,6 +40,8 @@ PHOTO_EXTS = RAW_EXTS | HEIF_EXTS | frozenset('.jpg .jpeg .tif .tiff .png .webp'
 SRGB_PROFILE = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB'))
 SRGB_TAGS = SRGB_PROFILE.tobytes()[128:]
 LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)
+_LOG = logging.getLogger(__name__)
+_AUTO_DEPTH = object()
 XYZ_D50_TO_SRGB = np.array([
     [3.1338561, -1.6168667, -0.4906146],
     [-0.9787684, 1.9161415, 0.0334540],
@@ -439,11 +443,16 @@ class Optics:
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
                     or self.diffusion_amount or studio_active(self) or any(mask.active for mask in self.masks))
 
-def render_mask_requests(optics, *, include_overlays=False):
+_SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
+
+
+def render_mask_requests(optics, *, include_overlays=False, include_optional=True):
     """Include the subject matte needed for light placement or shaft occlusion."""
     masks = optics.masks if include_overlays else tuple(mask for mask in optics.masks if mask.active)
     extra = tuple(mask.operand for mask in masks if mask.operation != 'none' and mask.operand in AI_MASK_LABELS)
-    needs_subject = studio_needs_subject(optics) or optics.light_shafts.active
+    shafts = optics.light_shafts
+    needs_subject = (studio_needs_subject(optics) or (shafts.active and not shafts.procedural)
+                     or (include_optional and shaft_uses_subject(shafts)))
     if needs_subject:
         extra += ('subject',)
     if optics.diffusion_amount and optics.diffusion_scope in AI_MASK_LABELS:
@@ -452,6 +461,46 @@ def render_mask_requests(optics, *, include_overlays=False):
     masks += tuple(LightMask(kind, (0., 0.), (1., 1.), exposure=0.)
                    for kind in dict.fromkeys(extra) if kind not in existing)
     return masks
+
+
+def resolve_render_mattes(image, optics, cache=None, *, include_overlays=False, require_active=False,
+                          gpu=True, progress=None):
+    requests = render_mask_requests(optics, include_overlays=include_overlays, include_optional=False)
+    mattes = resolve_ai_mattes(image, requests, cache, gpu=gpu, progress=progress, require_active=require_active)
+    if shaft_uses_subject(optics.light_shafts) and 'subject' not in mattes:
+        if progress:
+            progress('建立光束主體保護遮罩…')
+        try:
+            mattes.update(resolve_ai_mattes(image, (_SHAFT_SUBJECT,), cache, gpu=gpu))
+        except Exception as error:
+            _LOG.warning('Optional subject holdout for light shafts unavailable: %s', error)
+            if progress:
+                progress('主體保護無法使用。光束沿用手動遮擋。')
+    return mattes
+
+
+def resolve_render_depth(image, optics, cache=None, *, gpu=True, progress=None):
+    required = bool(optics.relight or studio_needs_depth(optics))
+    if not required and not shaft_uses_depth(optics.light_shafts):
+        return None, None
+    if not required and not depth_ready():
+        if progress:
+            progress('請安裝深度模型以使用光束深度遮擋。')
+        return None, None
+    if progress and (cache is None or '_depth_result' not in cache):
+        progress('估計場景深度 · Depth Anything V2 Small')
+    try:
+        depth, provider = depth_map(image, gpu=gpu, cache=cache)
+    except Exception as error:
+        if required:
+            raise
+        _LOG.warning('Optional depth for light shafts unavailable: %s', error)
+        if progress:
+            progress('深度遮擋無法使用。光束沿用手動遮擋。')
+        return None, None
+    if progress:
+        progress(f'光束深度 · {provider}' if not required else f'AI 打光 · {provider}')
+    return depth, provider
 
 
 def _orientation(image, tag):
@@ -773,7 +822,19 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
 
-def _spatial_maps(image, cube, optics, light, studio):
+def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop):
+    if light is not None:
+        linear = apply_light(linear, scale_map(light, shape, y, stop), optics)
+    if studio is not None:
+        planes = tuple(scale_map(plane, shape, y, stop) for plane in studio)
+        shafts = LightShafts() if rays is not None else optics.light_shafts
+        linear = apply_studio_light(linear, planes, shafts)
+    if rays is not None:
+        linear = apply_procedural_shafts(linear, scale_map(rays, shape, y, stop), optics.light_shafts)
+    return linear
+
+
+def _spatial_maps(image, cube, optics, light, studio, rays):
     glow = halation = clarity = haze = grain = bloom = diffusion = None
     if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom or optics.diffusion_amount:
         small = resize_photo(image, 1100)
@@ -781,17 +842,12 @@ def _spatial_maps(image, cube, optics, light, studio):
         lightness = rgb @ LUMA
         side = max(small.shape[:2])
         if optics.glow or optics.halation or optics.bloom or optics.diffusion_amount:
-            linear = srgb_to_linear(rgb)
-            if light is not None:
-                h, w = lightness.shape
-                linear = apply_light(linear, scale_map(light, (h, w), 0, h), optics)
-            if studio is not None:
-                h, w = lightness.shape
-                planes = tuple(scale_map(plane, (h, w), 0, h) for plane in studio)
-                linear = apply_studio_light(linear, planes, optics.light_shafts)
+            h, w = lightness.shape
+            linear = _apply_lighting(srgb_to_linear(rgb), optics, light, studio, rays, (h, w), 0, h)
         if optics.glow or optics.halation:
             presence = smoothstep(optics.threshold, min(1., optics.threshold + .21),
-                                  linear_to_srgb(linear @ LUMA) if light is not None or studio is not None else lightness)
+                                  linear_to_srgb(linear @ LUMA)
+                                  if light is not None or studio is not None or rays is not None else lightness)
             energy = (linear @ LUMA) * presence
             sigma = max(.65, side * (.0016 + .016 * optics.radius))
             glow = Image.fromarray(cv2.GaussianBlur(energy, (0, 0), sigma * 2.))
@@ -856,7 +912,7 @@ def _local_grade(result, masks, shape, y, stop):
 
 
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
-                 depth=None, progress=None):
+                 depth=_AUTO_DEPTH, frame_shape=None, progress=None):
     if optics.denoise:
         from .denoise import denoise_rgb
 
@@ -869,15 +925,23 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         return image
     mapper = accelerator.apply if use_gpu else apply_cube
     enabled_masks = tuple(mask for mask in optics.masks if mask.active)
-    ai_mattes = (resolve_ai_mattes(image, render_mask_requests(optics), gpu=use_gpu and accelerator.enabled,
-                                  require_active=True) if ai_mattes is None else ai_mattes)
-    studio_enabled = studio_active(optics)
-    if depth is None and (optics.relight or studio_enabled):
-        depth, _ = depth_map(image, gpu=use_gpu and accelerator.enabled)
+    if ai_mattes is None:
+        ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
+    if depth is _AUTO_DEPTH:
+        depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
     light = Image.fromarray(light_field(depth, optics)) if optics.relight else None
-    studio = (tuple(Image.fromarray(plane) for plane in studio_fields(depth, optics, subject=ai_mattes.get('subject')))
-              if studio_enabled else None)
-    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio)
+    shafts = optics.light_shafts
+    subject = ai_mattes.get('subject')
+    studio = (tuple(Image.fromarray(plane) for plane in studio_fields(
+        depth, optics, subject=subject, include_shafts=not shafts.procedural))
+        if studio_needs_depth(optics) else None)
+    rays = None
+    if shafts.active and shafts.procedural:
+        rays = Image.fromarray(procedural_shaft_field(
+            shafts, shaft_grid(frame_shape or (h, w)),
+            depth=depth if shaft_uses_depth(shafts) else None,
+            subject=subject if shaft_uses_subject(shafts) else None))
+    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays)
     diffusion_mask = None
     if diffusion is not None and optics.diffusion_scope:
         selected = ai_mattes.get(optics.diffusion_scope)
@@ -912,7 +976,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
         if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
-                or light is not None or studio is not None or diffusion is not None):
+                or light is not None or studio is not None or rays is not None or diffusion is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop)
@@ -920,11 +984,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 result = np.maximum((result - alpha[..., None] * .74) / (1 - alpha[..., None]), 0.)
             if masks:
                 result = _local_grade(result, masks, (h, w), y, stop)
-            if light is not None:
-                result = apply_light(result, scale_map(light, (h, w), y, stop), optics)
-            if studio is not None:
-                planes = tuple(scale_map(plane, (h, w), y, stop) for plane in studio)
-                result = apply_studio_light(result, planes, optics.light_shafts)
+            result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop)
             if glow is not None:
                 white = scale_map(glow, (h, w), y, stop)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop)[..., None] * optics.halation
