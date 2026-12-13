@@ -1,0 +1,86 @@
+"""Tile-local edge guidance and sparse, editable corrections in CoC space."""
+import cv2
+import numpy as np
+
+from .color import as_float
+from .lens_blur import sample_plane
+
+
+def guided(guide, plane, radius):
+    def mean(x):
+        return cv2.blur(x, (2 * radius + 1,) * 2)
+    luma = mean(guide)
+    base = mean(plane)
+    variance = np.maximum(0., mean(guide * guide) - luma * luma)
+    slope = (mean(guide * plane) - luma * base) / (variance + .001)
+    return np.clip(mean(slope) * guide + mean(base - slope * luma), 0., 1.)
+
+
+def edge_refiner(subject=None, alpha=None):
+    """Use local support for both opacity and depth, preserving subject relief."""
+    def refine(rgb, z, frame, box):
+        guide = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        radius = max(1, min(6, round(max(frame)/520)))
+        z = guided(guide, z, radius)
+        if subject is None and alpha is None:
+            return z
+        plane = alpha if alpha is not None else subject
+        matte = guided(guide, sample_plane(plane, frame, box), radius)
+        # Local two-sided depth reconstruction only at transitions. A mask
+        # cannot assign the same depth to every face or every part of a body.
+        def mean(x):
+            return cv2.blur(x, (2 * radius + 3,) * 2)
+        fg = mean(matte)
+        near = mean(matte * z)
+        a = near / np.maximum(fg, 1e-5)
+        b = (mean(z) - near) / np.maximum(1. - fg, 1e-5)
+        confidence = np.minimum(1., np.minimum(fg, 1. - fg) * 12)
+        return np.clip(z + confidence * (matte - fg) * (a - b), 0., 1.)
+    return refine
+
+
+def correct(image, rgb, coc, box, strokes):
+    """Rasterize one continuous dab footprint per stroke, independent of event rate."""
+    h, w = image.shape[:2]
+    top, left, end, right = box
+    result = coc.copy()
+    for stroke in strokes:
+        r = max(1., .5 * stroke.size * min(h, w))
+        path = np.asarray(stroke.points) * (w - 1, h - 1)
+        if not len(path):
+            continue
+        x0, y0 = np.floor(path.min(0) - r).astype(int)
+        x1, y1 = np.ceil(path.max(0) + r + 1).astype(int)
+        x0, y0, x1, y1 = max(left, x0), max(top, y0), min(right, x1), min(end, y1)
+        if x0 >= x1 or y0 >= y1:
+            continue
+        region = np.s_[y0-top:y1-top, x0-left:x1-left]
+        # Compute distance in frame coordinates so a brush centred just
+        # outside the current tile still contributes its feather.
+        mask = np.zeros((y1-y0, x1-x0), np.float32)
+        for p, q in zip(path, np.vstack((path[1:], path[-1]))):
+            a, b = np.maximum(np.floor(np.minimum(p, q)-r), (x0, y0)).astype(int)
+            c, d = np.minimum(np.ceil(np.maximum(p, q)+r+1), (x1, y1)).astype(int)
+            if c <= a or d <= b:
+                continue
+            xx = np.arange(a, c, dtype=np.float32) - float(p[0])
+            yy = np.arange(b, d, dtype=np.float32)[:, None] - float(p[1])
+            vx, vy = map(float, q - p)
+            t = np.clip((xx * vx + yy * vy) / max(1e-7, vx*vx + vy*vy), 0., 1.)
+            distance = np.hypot(xx - vx*t, yy - vy*t)
+            weight = np.clip((r - distance) / max(.5, r * stroke.feather), 0., 1.)
+            view = mask[b-y0:d-y0, a-x0:c-x0]
+            np.maximum(view, weight, out=view)
+        if stroke.auto_mask:
+            x, y = np.rint(path[0]).astype(int)
+            delta = rgb[region] - as_float(image[y, x])
+            mask *= np.exp(-np.sum(delta * delta, axis=2) / .055)
+        target = result[region]
+        if stroke.mode == 'erase':
+            goal = coc[region]
+        elif stroke.mode == 'focus':
+            goal = 0.
+        else:
+            goal = np.where(coc[region] > 0., 1., -1.)
+        target += (goal - target) * mask * (stroke.amount * stroke.flow)
+    return result
