@@ -90,3 +90,9 @@ Each row records the last verified remote SHA before the work in that row. Resol
 - From `8ca614ad1f96cf76a9df3213f77ab8347ffa833b` — 164 tests with zero skips, four hosted jobs, X-T5 Qt, color and combined six-format checks passed. Recorded CPU timing and unchanged hashes on three cameras. Next step — Isolate observed X-T5 RGB variability. Remaining local diagnostic tests/lens_blur_repeat.py compares frozen RGB with repeated RAW decode.
 
 - From `40794c85b13a29fc21c97b114dfd824af78694b5` — X-T5 varied before Lens Blur at four OpenMP threads. One-thread pair matched. Fixed RGB gave identical inference and rendered hashes at both settings. No RAW engine changes. Next step — Keep PR 13 in draft for matched Lightroom and device reviews. Verify remaining edge, stress and packaging cases with the integration owner.
+
+## RAW/Color 3.0 · Codex RAW/Color · research/raw-color-engine-v3
+
+See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remote parent. No uncommitted source outside this branch.
+
+- From `ba517cada2fa0a5017079428c0c4e1a8280d1192` — Release and source audit, 34 regression tests and offscreen color smoke passed after staging subject asset. Indexed 16 historical samples with 12 native FP32 previews, 3 Legacy fallbacks and 1 failure. Next — Replay three pinned RAWs, color22 and the X-T5 thread matrix.

@@ -24,3 +24,7 @@ Source of continuity: the 2026-12-11 ToneRelay RAW Engine Research Database brie
 - Sensor black and white levels come from LibRaw. Invalid or missing per-channel white levels fall back to the reported global white level. Highlight estimation consults unsaturated data only when the neighboring color ratios agree. The diagnostic distinguishes complete clipping from partial clipping and estimation. [LibRaw data structures](https://www.libraw.org/docs/API-datastruct.html)
 
 The [RAW 2.2 verification](studio/RAW-2.2.md) identifies which formats and output paths were tested. Its preview comparison measures agreement with that version's own full-resolution development.
+
+## RAW 3.0 · isolated P0
+
+See [sample index](../RAW_COMPATIBILITY_MATRIX.json) and [audit and commands](../RESEARCH_PROGRESS.md). The 16 historical 512 px cases include 12 FP32 previews, three Legacy fallbacks and one unsupported GoPro unpack. File verification alone does not imply successful decoding. Preserve the earlier receipts, including the failure. New camera claims apply only to the precise tested sample.

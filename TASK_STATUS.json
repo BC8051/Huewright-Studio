@@ -84,6 +84,21 @@
       "source_ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49057247969",
       "review": "Draft only. See docs/studio/LENS-BLUR.md for setup, known limits, open gates and rollback.",
       "checksum_note": "checkpoint_sha is the verified parent of this ledger entry. PR commit list identifies the current remote tip."
+    },
+    {
+      "id": "raw-color-v3",
+      "agent": "Codex RAW/Color",
+      "branch": "research/raw-color-engine-v3",
+      "base_sha": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
+      "status": "research_only",
+      "tests": [
+        "Release and source audit, 34 regression tests and offscreen color smoke passed after staging subject asset. Indexed 16 historical samples with 12 native FP32 previews, 3 Legacy fallbacks and 1 failure."
+      ],
+      "uncommitted": [],
+      "evidence": "RESEARCH_PROGRESS.md",
+      "checksum_note": "Verified remote parent. Resolve current tip via git ls-remote.",
+      "checkpoint_sha": "ba517cada2fa0a5017079428c0c4e1a8280d1192",
+      "next": "Replay three pinned RAWs, color22 and the X-T5 thread matrix."
     }
   ],
   "delivery": {

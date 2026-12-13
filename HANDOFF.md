@@ -1,3 +1,7 @@
+# RAW/Color 3.0 research handoff
+
+On `research/raw-color-engine-v3` use [the research log](RESEARCH_PROGRESS.md) and the raw-color-v3 entry in TASK_STATUS.json. Owner Codex RAW/Color. Verify remote tip, check git status, and fetch that branch in a separate clean checkout. Recreate licensed inputs outside Git. Do not run release steps below for this research. Roll back by selecting the unchanged application on studio/2.3.1 at ba517cada2fa0a5017079428c0c4e1a8280d1192 or the shipped v2.3.0. Keep a catalog copy. No integration without separate review.
+
 # Resume ToneRelay Studio 2.3.1 · Build 20301
 
 1. Run `git status --short --branch` in any existing checkout. Check the current remote SHA with `git ls-remote origin refs/heads/studio/2.3.1`, fetch `studio/2.3.1` and resume in a clean checkout. Preserve any earlier dirty worktree separately. The initial handoff was `922d801d3fced511f54c07efe3ae839bff557bb7`.
