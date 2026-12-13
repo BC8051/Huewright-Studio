@@ -66,12 +66,13 @@
         "16 Lens Blur tests passed and FP32 plus U²-Net-P CPU inference ran on a locked portrait.",
         "3 Qt Lens Blur and 5 existing light gizmo tests passed offscreen. UI tests inject deterministic maps.",
         "157 Linux tests, RAW Qt and color smokes passed. Three RAW to 16-bit TIFF exports preserved source SHA-256. Draft PR #13.",
-        "21 lens tests passed. Verified optional MODNet and revised shoulder interval. Real people, LaMa Compact and FP32 repair smoke passed."
+        "21 lens tests passed. Verified optional MODNet and revised shoulder interval. Real people, LaMa Compact and FP32 repair smoke passed.",
+        "Validated pinned actions, branch scope, read-only permissions and four runner configuration."
       ],
       "uncommitted": [],
       "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
-      "checkpoint_sha": "8c7d9583bf7954a11c1d581270e98486e596ed3a",
-      "next": "Repeat RAW and licensed photos on this source. Run native matrix and inspect edge failures."
+      "checkpoint_sha": "d5d47936f407b6bbc632c45b2d20396147b888d7",
+      "next": "Inspect workflow results and collect licensed visual evidence. Hosted runners cannot close physical gates."
     }
   ],
   "delivery": {
