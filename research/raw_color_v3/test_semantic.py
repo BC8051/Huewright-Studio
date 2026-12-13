@@ -51,3 +51,34 @@ def test_ciede2000_reference_vector():
     # Sharma, Wu and Dalal, supplementary test pair 1.
     actual = deltaE_ciede2000(np.array([50.,2.6772,-79.7751]),np.array([50.,0.,-82.7485]))
     assert abs(actual-2.0425)<.0001
+
+
+def test_spatial_blend_endpoints_and_input_rejection():
+    from .guard import blend
+    src=np.full((8,8,3),4000,np.uint16)
+    mapped=np.full((8,8,3),.8,np.float32)
+    one=np.ones(src.shape[:2],np.float32)
+    assert np.array_equal(blend(src,mapped,one),src)
+    assert np.array_equal(blend(src,mapped,one,0),blend(src,mapped,one*0))
+    with pytest.raises(ValueError):
+        blend(src,mapped,one*np.nan)
+    with pytest.raises(ValueError):
+        blend(src,mapped,one[:4])
+
+
+def test_current_interchange_limits(tmp_path):
+    from tone_relay.exports import write_cube
+    from tone_relay.lr_profile import make_look
+    from tone_relay.lut_input import read_cube
+    for n in (33,64,65):
+        cube = LOOK.cube(n)
+        path = tmp_path/f'base-{n}.cube'
+        write_cube(path,cube)
+        if n==65:
+            with pytest.raises(ValueError):
+                read_cube(path)
+            with pytest.raises(ValueError):
+                make_look(cube,'test')
+        else:
+            assert np.allclose(cube,read_cube(path).table,atol=1e-7,rtol=0)
+            assert make_look(cube,'test').data

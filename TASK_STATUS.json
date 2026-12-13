@@ -96,13 +96,14 @@
         "Reran color22 before prototype development, verified three original hashes. Four contract tests and 20 CFA trials passed sample preservation. Independent chromatic edges regressed.",
         "Measured six full RAW pipelines, exact TIFF and rendered DNG ≤6 codes. Both LibRaw builds vary at OMP4 after stable unpack. Measured native FP32 is repeatable on the X-T5 fixture.",
         "Four more tests passed. Eight fixed-TIFF AI renders match. Learned proposal A loses to scene22 on controlled background grades and is rejected.",
-        "Standalone LibRaw A/B repeated. With four threads, paired rows and full wavefront each matched three serial comparisons. Immutable reads were stable but changed 340731 pixels."
+        "Standalone LibRaw A/B repeated. With four threads, paired rows and full wavefront each matched three serial comparisons. Immutable reads were stable but changed 340731 pixels.",
+        "B preserved small subject interiors on two photos and left controlled background error close to baseline. Full-strength protection regressed an intended global grade. 44 tests plus three subtests passed."
       ],
       "uncommitted": [],
       "evidence": "RESEARCH_PROGRESS.md",
       "checksum_note": "Verified remote parent. Resolve current tip via git ls-remote.",
-      "checkpoint_sha": "b3422aa0088414a0c76ff1a9062657898dd2be8d",
-      "next": "Verify semantic protection ablation and cross-subject limitations. Expand X-Trans fixtures before integration."
+      "checkpoint_sha": "2d8bfdc709e9c4f183e2fec148574f1f99dbb4d1",
+      "next": "Index experiments, model licenses and integration gates. Keep A out of automatic use."
     }
   ],
   "delivery": {

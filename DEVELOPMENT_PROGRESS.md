@@ -104,3 +104,5 @@ See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remo
 - From `9715f49785f5a3342b1c5c81bbf29a699e53abd7` — Four more tests passed. Eight fixed-TIFF AI renders match. Learned proposal A loses to scene22 on controlled background grades and is rejected. Next — Ablate semantic protection on the original fitter. Verify LibRaw parallel scheduling interventions.
 
 - From `b3422aa0088414a0c76ff1a9062657898dd2be8d` — Standalone LibRaw A/B repeated. With four threads, paired rows and full wavefront each matched three serial comparisons. Immutable reads were stable but changed 340731 pixels. Next — Verify semantic protection ablation and cross-subject limitations. Expand X-Trans fixtures before integration.
+
+- From `2d8bfdc709e9c4f183e2fec148574f1f99dbb4d1` — B preserved small subject interiors on two photos and left controlled background error close to baseline. Full-strength protection regressed an intended global grade. 44 tests plus three subtests passed. Next — Index experiments, model licenses and integration gates. Keep A out of automatic use.

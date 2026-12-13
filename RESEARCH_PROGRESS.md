@@ -78,3 +78,19 @@ See [mechanism, results and limitations](docs/RAW_ENGINE_RESEARCH_DATABASE.md#x-
 git clone --branch 0.22.2 --depth 1 https://github.com/LibRaw/LibRaw.git ../libraw-p0
 python -m research.raw_color_v3.intervention ../libraw-p0 ../fixtures/X-T5.RAF ../wave-new.json
 ```
+
+### B · hold the scene22 cube fixed and vary only the mask
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 QT_QPA_PLATFORM=offscreen
+python -m research.raw_color_v3.guard ../fixtures ../guard.json
+python -m research.raw_color_v3.holdout ../fixtures ../holdout.json
+python -m research.raw_color_v3.proof ../upload/image.png ../private-comparison.png
+python -m pytest -q research/raw_color_v3 tests/test_{color22,raw22,engine2,export22}.py
+```
+
+The optional last image comparison needs the original private screenshot and Noto Sans CJK TTC. No private image or output is tracked. The reproduction paths above use fresh output names. [B results](benchmarks/results/raw-color-v3/guard.json) verify all 15 scene22 pixel digests against the A experiment before comparing. The 10 nonidentity cases use the same COCO 872 target and ten reference setups. For each ROI measure pixel ΔE00 median then average equally across ROIs and setups. Relative to intended preserved subject boxes, 4.1051 → 0.0000. The worst ROI P95 was 13.1924 → 0.0000. Background error was 5.4004 → 5.4011 and worst ROI P95 was 11.9116 → 11.9817. Identity-case background drift remains 2.7169. Small interiors cannot certify edges. A zero result reflects fully protected pixels. Treat subject protection separately from extraction quality.
+
+[Second subject](benchmarks/results/raw-color-v3/holdout.json) uses NASA Eileen Collins via scikit-image 0.26.0 and two different channel curves. See [fixture provenance](https://scikit-image.org/docs/0.26.x/api/skimage.data.html#skimage.data.astronaut). The cool edit shifts face/hair/suit interior medians by 7.1202 on average before protection vs 0 after. If the photographer intended to recolor that person too, the same intervention worsens the error from 3.9361 to 4.9389. Provide a user control. The ONNX card specifies [0,1], the current repository uses [-1,1]. Both were tested on the small public sample. Neither justifies a global normalization change.
+
+44 scoped tests plus three subtests passed on Linux. A pytest plugin deprecation warning remains. The 33³ and 64³ global components reloaded within 1e-7 per cell and produced internal look payloads. Existing .cube and look readers reject 65³. No Lightroom import or spatial-mask parity claim.
