@@ -35,3 +35,21 @@ At the GUI checkpoint b0eabc1 the Linux harness passed 157 tests, zero skips. Th
 A separate 1567 × 416 seeded step-depth comparison of a single frame versus 389 px tiles gave a maximum RGB16 difference of 0 for Cat Eye 0 and .8. The revised design restricts per-layer work to contributing footprints and analyzes the same 1560 px proxy grid on export. Rendering remains full resolution.
 
 The release v2.3.0-rc.1 source ZIP matched SHA-256 136f46216de1e9da5d8a8dd3f8edd42e4db372f8b86291e82a17964a73ab90e1. Used only its image and ONNX assets verified against SOURCE_ASSETS.json, plus registry-verified optional models. With offscreen Qt, tests/removal23_smoke.py --people ../fixtures/000000000872.jpg --modnet ../models/portrait_alpha/modnet-fp32-fa2fa546 --recovery passed. Two-person detection, mask exterior invariance, MODNet, Compact and FP32 LaMa intentional failures, retry, cancel, undo/redo, catalog reopen and TIFF were exercised.
+
+## Seven photographs and RAW rerun
+
+Run `PYTHONPATH=. python benchmarks/lens_blur_photos.py ../fixtures ../visual ../models` with FP32 depth, U²-Net-P and MODNet installed. See [machine-readable parameters, license links, credits and digests](../../benchmarks/results/lens-blur/revised/photos.json). Network access is for acquiring fixtures only. Once cached, the test reads local files. The reviewed TIFFs are RGB16 conversions of JPEG inputs at up to 1200 px on the long side. Conversion does not add precision. All seven input and output TIFF arrays matched recorded RGB hashes on readback. The five night outputs have distinct hashes and visibly different highlight contours.
+
+| Scene | Observed at the review resolution |
+| --- | --- |
+| Pink hair | Face and ornaments preserved. Background shadow softens. Shoulder transparency needs further review. |
+| White wig, crowd | Rear people separate, but the antler tips soften against the bright roof. |
+| White wig, studio | Face, hand and main locks retained. Some wisps merge with the wall. |
+| Sunglasses | In-focus rims and specular reflection retained. Does not test optical transmission through clear lenses. |
+| Night | Same windows become discs, rim-weighted discs, pentagons, rings or vertical ovals. |
+| Forest | Selected rear plane stays sharp. Near tree trunks spread over the distant foliage. |
+| Backlit portrait | Shoulder improved. Several thin flyaways visibly disappear against dark foliage. |
+
+The revised renderer was tested again on all three full-size RAW files. See [revised receipts](../../benchmarks/results/lens-blur/revised/). Canon 25.30 s / 861 MiB, Fujifilm 70.35 s / 1121 MiB, Sony 198.11 s / 1456 MiB. The Sony run overlapped with other experiments. Do not infer a speedup from these single runs. Source SHA-256 unchanged. CPU analysis on the same 960 × 640 portrait took 2858 ms / 737 MiB with Q4 + U²-Net-P, 2825 ms / 934 MiB with FP32 + U²-Net-P + MODNet and 14806 ms / 2162 MiB with FP32 + BiRefNet Lite. Memory is peak process RSS including render. These are unpaired trials, not a model ranking. No Adobe comparison performed.
+
+[CI 49056303417](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49056303417) at a7fe8d8 passed all four hosted jobs on Linux, macOS 15, macOS 15 Intel and Windows 2022. Offscreen tests do not certify a physical display or GPU.

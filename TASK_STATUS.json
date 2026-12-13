@@ -67,12 +67,13 @@
         "3 Qt Lens Blur and 5 existing light gizmo tests passed offscreen. UI tests inject deterministic maps.",
         "157 Linux tests, RAW Qt and color smokes passed. Three RAW to 16-bit TIFF exports preserved source SHA-256. Draft PR #13.",
         "21 lens tests passed. Verified optional MODNet and revised shoulder interval. Real people, LaMa Compact and FP32 repair smoke passed.",
-        "Validated pinned actions, branch scope, read-only permissions and four runner configuration."
+        "Validated pinned actions, branch scope, read-only permissions and four runner configuration.",
+        "Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects."
       ],
       "uncommitted": [],
       "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
-      "checkpoint_sha": "d5d47936f407b6bbc632c45b2d20396147b888d7",
-      "next": "Inspect workflow results and collect licensed visual evidence. Hosted runners cannot close physical gates."
+      "checkpoint_sha": "a7fe8d8bd9851908c50dd63f3ddce229f1d8bf27",
+      "next": "Verify real Qt catalog and batch parity. Improve cancellation and backlit edges."
     }
   ],
   "delivery": {
