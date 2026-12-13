@@ -395,7 +395,13 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             image = render_retouch(image, retouch, strokes, analysis)
             effective = state.film.apply_optics(optics) if state is not None else optics
             depth, _ = resolve_render_depth(image, effective, gpu=accelerator.enabled, progress=progress)
-            image = render_color(image, cube, effective, workers=render_workers, depth=depth)
+            lens_maps = None
+            if effective.lens.active:
+                from .lens_analysis import analyze
+                lens_maps = analyze(image, effective.lens, gpu=accelerator.enabled, progress=progress,
+                                    path=source, geometry_changed=bool(strokes) or retouch.shape != Retouch().shape)
+            image = render_color(image, cube, effective, workers=render_workers, depth=depth,
+                                 lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'))
             packet = rendered_packet()
             if formats.linear_dng:
                 progress('正在寫入 16-bit 線性 DNG…')

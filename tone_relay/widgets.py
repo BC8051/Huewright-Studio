@@ -342,6 +342,7 @@ class Canvas(QWidget):
         self.draw_light = None
         self.light_outline = None
         self.light_gizmo = None
+        self.lens_panel = None
         self.light_start = self.light_end = None
         self.setMinimumSize(340, 240)
 
@@ -582,6 +583,8 @@ class Canvas(QWidget):
                 painter.setPen(QPen(QColor('#f6e2bf'), 1))
                 painter.drawEllipse(self.pointer, radius, radius)
 
+        if self.lens_panel is not None:
+            self.lens_panel.paint(painter, box)
         if self.light_gizmo is not None:
             painter.setClipping(False)
             self.light_gizmo.paint(painter)

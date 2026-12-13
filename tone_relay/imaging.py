@@ -17,6 +17,7 @@ import rawpy
 import tifffile
 
 from .bloom import diffuse
+from .lens_blur import LensBlur
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
 from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
@@ -436,12 +437,13 @@ class Optics:
     diffusion_amount: float = 0.
     diffusion_radius: float = .35
     diffusion_scope: str = ''
+    lens: LensBlur = LensBlur()
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
-                    or self.diffusion_amount or studio_active(self) or any(mask.active for mask in self.masks))
+                    or self.lens.active or self.diffusion_amount or studio_active(self) or any(mask.active for mask in self.masks))
 
 _SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
 
@@ -912,7 +914,15 @@ def _local_grade(result, masks, shape, y, stop):
 
 
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
-                 depth=_AUTO_DEPTH, frame_shape=None, progress=None):
+                 depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
+                 lens_view=False, lens_progress=None):
+    # Match the settled preview. Derive independent masks and illumination
+    # from the edited scene before denoising and spatially varying defocus.
+    if optics.lens.active and not lens_view:
+        if ai_mattes is None:
+            ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
+        if depth is _AUTO_DEPTH:
+            depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
     if optics.denoise:
         from .denoise import denoise_rgb
 
@@ -921,6 +931,16 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     axis = np.linspace(0., 1., len(cube), dtype=np.float32)
     identity = all(np.all(cube[..., c] == axis.reshape(tuple(len(cube) if j == c else 1 for j in range(3))))
                    for c in range(3))
+    if optics.lens.active or (lens_view and optics.lens.enabled):
+        if lens_maps is None:
+            from .lens_analysis import analyze
+            lens_maps = analyze(image, optics.lens, gpu=use_gpu and accelerator.enabled)
+        # Apply optical defocus before film grain and local color processing.
+        image = lens_maps.render(image, optics.lens, live=lens_live, progress=lens_progress,
+                                 visualize=lens_view)
+        if lens_view:
+            return image
+        optics = replace(optics, lens=LensBlur())
     if identity and not optics.active and image.dtype == np.uint16:
         return image
     mapper = accelerator.apply if use_gpu else apply_cube

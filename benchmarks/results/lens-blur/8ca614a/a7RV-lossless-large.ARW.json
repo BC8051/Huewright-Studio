@@ -1,0 +1,38 @@
+{
+  "source_sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+  "commit": "8ca614ad1f96cf76a9df3213f77ab8347ffa833b",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "cv2": "4.13.0",
+  "settings": {
+    "enabled": true,
+    "amount": 0.5,
+    "shape": "circle",
+    "cat_eye": 0.0,
+    "boost": 0.35,
+    "mode": "subject",
+    "low": 0.55,
+    "high": 0.8,
+    "region": [
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "strokes": [],
+    "depth_model": "fp32-c3b67641",
+    "subject_model": "u2netp-309c8469",
+    "alpha_model": "",
+    "renderer": 1
+  },
+  "optics": "CPU",
+  "export_ms": 197536.46,
+  "shape": [
+    6374,
+    9566,
+    3
+  ],
+  "output_pixels": "69bdf540398267968af2a3e3a67b2204f2272ead2be6de9c836f98bf04d4e402",
+  "original_unchanged": true,
+  "peak_rss_mib": 1445
+}

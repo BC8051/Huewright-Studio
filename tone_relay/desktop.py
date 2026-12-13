@@ -64,6 +64,8 @@ from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, le
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from .studio_controls import StudioControls
+from .lens_blur_panel import LensPanel, transfer
+from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
 from .widgets import Canvas, DetailImage, Histogram, Knob, Palette, STYLE, label, photo_image, photo_pixmap
@@ -605,7 +607,7 @@ class MainWindow(QMainWindow):
         tabs.setSpacing(3)
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
-        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光影工作室', 'AI 移除與修復')):
+        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光影工作室', 'AI 移除與修復', '鏡頭模糊')):
             tab = button(name, role='WorkspaceTab', checkable=True)
             self.nav.addButton(tab, index)
             tabs.addWidget(tab)
@@ -849,6 +851,11 @@ class MainWindow(QMainWindow):
         self.canvas.light_gizmo = LightGizmo(self)
         self.removal = RemovalPanel(self)
         self.pages.addWidget(self.removal)
+        lens_page, layout_lens = page('鏡頭模糊', '')
+        self.lens_panel = LensPanel(self)
+        layout_lens.addWidget(self.lens_panel)
+        layout_lens.addStretch()
+        self.pages.addWidget(lens_page)
         sidebar.addWidget(self.pages)
         self.workspace_splitter.addWidget(right)
         self.workspace_splitter.setStretchFactor(1, 1)
@@ -874,6 +881,11 @@ class MainWindow(QMainWindow):
         bar.addWidget(self.updates.badge)
         bar.addWidget(self.engine_status)
         bar.addWidget(self.progress)
+        self.lens_export_stop = QPushButton('取消鏡頭模糊匯出')
+        self.lens_export_stop.hide()
+        self.lens_export_stop.clicked.connect(self._cancel_lens_export)
+        self.lens_export_abort = None
+        bar.addWidget(self.lens_export_stop)
         bar.addWidget(self.status)
         layout.addWidget(footer)
 
@@ -1767,6 +1779,8 @@ class MainWindow(QMainWindow):
             self.portrait_tabs.button(2 if key == 'body' else 0).click()
             if key == 'hair':
                 self.pages.currentWidget().ensureWidgetVisible(self.retouch_knobs['flyaway'], 0, 40)
+        elif key == 'lens':
+            self._change_page(6)
         elif key in ('light', 'shafts'):
             self._change_page(4)
             self.studio_controls.setCurrentIndex(int(key == 'shafts'))
@@ -2076,6 +2090,7 @@ class MainWindow(QMainWindow):
             return
         self._finish_drag_edit()
         self.settings_clipboard = EditSettings.from_edit(self.current)
+        self.lens_copy_source = self.current.path
         self._sync_photo_menu()
         self._message('已複製目前照片的全部設定')
 
@@ -2087,7 +2102,11 @@ class MainWindow(QMainWindow):
         for shot in self._selected_photos():
             self._read_external_settings(shot)
             self._invalidate_match(shot)
-            change = PhotoChange.apply(shot, **self.settings_clipboard.changes(), reference_epoch=-1)
+            copied = self.settings_clipboard.changes()
+            if shot.path != getattr(self, 'lens_copy_source', None):
+                lens = transfer(copied['optics'].lens, shot.optics.lens)
+                copied['optics'] = replace(copied['optics'], lens=pin_models(lens, self.models) if lens.enabled else lens)
+            change = PhotoChange.apply(shot, **copied, reference_epoch=-1)
             if change is not None:
                 shot.settings_ready = True
                 changes.append(change)
@@ -2098,6 +2117,47 @@ class MainWindow(QMainWindow):
                 self._request_detection()
             self._queue_preview(1)
             self._message(f'已貼上 {len(changes)} 張照片的設定')
+
+    def _sync_lens(self, *, previous=False):
+        panel, current = self.lens_panel, self.current
+        if not current or self.batch_job is not None or self.export_job is not None:
+            return
+        self._finish_drag_edit()
+        targets = [s for s in self._selected_photos() if s is not current]
+        source = current
+        if previous:
+            index = self.photos.index(current)
+            if not index:
+                return self._message('沒有上一張照片')
+            source, targets = self.photos[index-1], [current]
+            self._read_external_settings(source)
+        if not targets:
+            return self._message('請先選取其他照片')
+        style = panel.style_sync.isChecked()
+        interval = None
+        if panel.range_sync.isChecked():
+            if previous:
+                s = source.optics.lens
+                if s.mode != 'manual':
+                    return self._message('上一張需先指定手動焦段')
+                interval = s.low, s.high
+            else:
+                interval = panel.band.bounds
+        elif not style:
+            return self._message('請選取要同步的設定')
+        changes = []
+        for shot in targets:
+            self._read_external_settings(shot)
+            lens = transfer(source.optics.lens, shot.optics.lens, style=style, interval=interval)
+            if lens.enabled:
+                lens = pin_models(lens, self.models)
+            change = PhotoChange.apply(shot, optics=replace(shot.optics, lens=lens))
+            if change:
+                changes.append(change)
+        if changes:
+            self._record_edit('同步鏡頭模糊', changes)
+            self._sync()
+            self._queue_preview(1)
 
     def _reset_selected_photos(self):
         selected = self._selected_photos()
@@ -2611,6 +2671,11 @@ class MainWindow(QMainWindow):
         film_was_visible = self.pages.currentIndex() == 3
         self._cancel_grade_tool()
         self.nav.button(index).setChecked(True)
+        if index != 6:
+            self.lens_panel.choose(None)
+            if self.lens_panel.viz.isChecked():
+                self.lens_panel.viz.setChecked(False)
+                self._queue_preview(1)
         self.pages.setCurrentIndex(index)
         self._portrait_page_changed(self.portrait_tabs.checkedId())
         self.removal.sync()
@@ -2747,6 +2812,7 @@ class MainWindow(QMainWindow):
             return
         self.detail_target = shot, revision
         snapshot = self._render_snapshot(shot)[1:]
+        lens_view = self.lens_panel.viz.isChecked()
         frame_shape = shot.photo.size[::-1]
         options = shot.raw, shot.negative
         source = self.detail_source
@@ -2772,7 +2838,8 @@ class MainWindow(QMainWindow):
                 before = original
             else:
                 before = native if original_options == options else decode(original_options)
-            pixels, *_ = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage)
+            pixels, *_ = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
+                                         lens_view=lens_view, lens_path=shot.path)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             return native, before, pixels
@@ -3710,6 +3777,8 @@ class MainWindow(QMainWindow):
                  f'深度模型：{model.label}' if model else '光源與光束可離線使用。可從模型庫安裝 AI 深度。')
         optics = self.current.optics if photo_ready and self.current else Optics()
         self.studio_controls.display(optics)
+        self.lens_panel.setEnabled(photo_ready)
+        self.lens_panel.display(optics.lens)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
@@ -3836,6 +3905,7 @@ class MainWindow(QMainWindow):
         snapshot = self._render_snapshot(shot)
         frame_shape = shot.photo.size[::-1]
         cached_ai = self.display_ai_mattes
+        lens_view = self.lens_panel.viz.isChecked()
         # Freeze all settings before dispatching the worker. The cached image
         # remains immutable until an exact source/frame is ready.
         wb = shot.photo.as_shot_wb
@@ -3854,8 +3924,9 @@ class MainWindow(QMainWindow):
         def work(_):
             if temperatures is not None:
                 source = quick_kelvin_preview(snapshot[0], *temperatures)
-                return renderer.render(source, *snapshot[1:], cached_ai=cached_ai, frame_shape=frame_shape)
-            return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape)
+                return renderer.render(source, *snapshot[1:], cached_ai=cached_ai, frame_shape=frame_shape,
+                                       lens_view=lens_view)
+            return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape, lens_view=lens_view)
 
         def complete(output, error):
             self.live_running = False
@@ -3886,6 +3957,7 @@ class MainWindow(QMainWindow):
         original = (shot.compare_photo if shot.decoded_options is not None
                     and _comparison_options(shot.decoded_options) == options else None)
         renderer = self.preview_renderer
+        lens_view = self.lens_panel.viz.isChecked()
 
         def work(report):
             def stage(event):
@@ -3902,7 +3974,8 @@ class MainWindow(QMainWindow):
                 stage(PreviewProgress('更新色溫預覽…'))
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
             shape = decoded_photo.size[::-1] if decoded_photo is not None else frame_shape
-            result = renderer.render(source, *snapshot[1:], frame_shape=shape, progress=stage)
+            result = renderer.render(source, *snapshot[1:], frame_shape=shape, progress=stage,
+                                     lens_view=lens_view, lens_path=shot.path)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             return decoded_photo, result
@@ -3923,6 +3996,7 @@ class MainWindow(QMainWindow):
                     pixels, self.display_warp, scope_data, hair_plan, self.display_ai_mattes = rendered
                     self.display_hair = (shot.analysis, shot.portrait.flyaway, hair_plan)
                     self.preview_pixels = pixels
+                    self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
                     if decoded_photo is not None:
                         # Publish the exact RAW source and rendered frame together.
                         # Do not call _select/_show_photo: both clear preview state.
@@ -4112,6 +4186,12 @@ class MainWindow(QMainWindow):
         self._sync()
         progress.show()
 
+    def _cancel_lens_export(self):
+        if self.lens_export_abort is not None:
+            self.lens_export_abort.set()
+            self.lens_export_stop.hide()
+            set_text(self.status, '等待目前運算停止…')
+
     def _export(self):
         shot = self.current
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
@@ -4133,14 +4213,25 @@ class MainWindow(QMainWindow):
         photo = self._snapshot(shot)
         state = EditSettings.from_edit(shot)
         self._message('正在準備輸出…')
+        abort = Event() if photo.optics.lens.active and formats.rendered else None
+        self.lens_export_abort = abort
+        self.lens_export_stop.setVisible(abort is not None)
         def work(report):
+            def checked_report(message):
+                if abort is not None and abort.is_set():
+                    raise CancelledError('已取消鏡頭模糊匯出')
+                report(message)
             result = BatchResult(photo)
-            export_groups(photo, result, folder, stem, formats, build_cube(*args, film=photo.film), converter, report,
-                          state, render_workers=render_workers)
+            export_groups(photo, result, folder, stem, formats, build_cube(*args, film=photo.film), converter,
+                          checked_report if abort is not None else report, state, render_workers=render_workers)
             return result.outputs, result.problems
         def completed(result, error):
-            self.export_job = None
+            self.export_job = self.lens_export_abort = None
+            self.lens_export_stop.hide()
             self._sync()
+            if abort is not None and abort.is_set() and result and not result[0] and not error:
+                self._message('已取消鏡頭模糊匯出')
+                return
             if not error and result is not None and not result[0]:
                 error = '\n'.join(result[1])
             if error:

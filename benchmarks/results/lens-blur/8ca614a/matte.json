@@ -1,0 +1,70 @@
+{
+  "source_sha256": "d21ba4ac4cb3e667945b96664981c721e645a998dab8c6aa0bbd6481a9478188",
+  "commit": "8ca614ad1f96cf76a9df3213f77ab8347ffa833b",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "cv2": "4.13.0",
+  "settings": {
+    "enabled": true,
+    "amount": 0.5,
+    "shape": "circle",
+    "cat_eye": 0.0,
+    "boost": 0.35,
+    "mode": "subject",
+    "low": 0.55,
+    "high": 0.8,
+    "region": [
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "strokes": [],
+    "depth_model": "fp32-c3b67641",
+    "subject_model": "u2netp-309c8469",
+    "alpha_model": "modnet-fp32-fa2fa546",
+    "renderer": 1
+  },
+  "optics": "CPU",
+  "analysis_ms": 2515.81,
+  "first_preview_ms": 3604.72,
+  "inference": [
+    "CPU",
+    "CPU",
+    "MODNet FP32 · CPU"
+  ],
+  "focus": [
+    0.58109375,
+    1.0
+  ],
+  "settled": {
+    "samples_ms": [
+      769.38,
+      1013.11,
+      838.68,
+      1058.03,
+      1133.96
+    ],
+    "median_ms": 1013.11,
+    "p95_ms": 1118.77
+  },
+  "live": {
+    "samples_ms": [
+      91.9,
+      132.32,
+      93.47,
+      101.63,
+      87.32
+    ],
+    "median_ms": 93.47,
+    "p95_ms": 126.18
+  },
+  "shape": [
+    640,
+    960,
+    3
+  ],
+  "output_pixels": "571b66736c446f5db6ab195dbfec85647f0d40b3e5df29726928ab20796a0a29",
+  "original_unchanged": true,
+  "peak_rss_mib": 939
+}

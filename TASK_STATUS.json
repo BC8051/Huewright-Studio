@@ -53,6 +53,37 @@
       "uncommitted": [],
       "next": "Use the same migration fixture with the released and candidate native executables.",
       "evidence": "tests/upgrade231_smoke.py"
+    },
+    {
+      "id": "lens-blur-231",
+      "agent": "Codex Lens Blur",
+      "branch": "feature/231-lens-blur",
+      "base_sha": "efdd39fc59dd14e0837b0224196430b6296f400e",
+      "status": "in_progress",
+      "tests": [
+        "Verified branch, dependency locks, pinned U²-Net-P, depth FP32 and three RAW fixture digests. Reviewed Adobe control contracts and model terms.",
+        "11 standalone optics, focus, brush and tile tests passed on Linux CPU.",
+        "16 Lens Blur tests passed and FP32 plus U²-Net-P CPU inference ran on a locked portrait.",
+        "3 Qt Lens Blur and 5 existing light gizmo tests passed offscreen. UI tests inject deterministic maps.",
+        "157 Linux tests, RAW Qt and color smokes passed. Three RAW to 16-bit TIFF exports preserved source SHA-256. Draft PR #13.",
+        "21 lens tests passed. Verified optional MODNet and revised shoulder interval. Real people, LaMa Compact and FP32 repair smoke passed.",
+        "Validated pinned actions, branch scope, read-only permissions and four runner configuration.",
+        "Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects.",
+        "Offline Qt with three pinned models passed. Two preview and batch pairs matched exactly after catalog reopen. Source hashes unchanged.",
+        "22 Lens tests passed. Seven RGB16 proofs rerun and checked. More backlit strands survive at 100 percent. Antler tips still need refinement.",
+        "26 Lens tests passed. Real Qt reopen and TIFF parity repeated. Checked manual antler refinement, stale live data and single export cancellation.",
+        "164 tests with zero skips, four hosted jobs, X-T5 Qt, color and combined six-format checks passed. Recorded CPU timing and unchanged hashes on three cameras.",
+        "X-T5 varied before Lens Blur at four OpenMP threads. One-thread pair matched. Fixed RGB gave identical inference and rendered hashes at both settings. No RAW engine changes."
+      ],
+      "uncommitted": [],
+      "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
+      "checkpoint_sha": "40794c85b13a29fc21c97b114dfd824af78694b5",
+      "next": "Keep PR 13 in draft for matched Lightroom and device reviews. Verify remaining edge, stress and packaging cases with the integration owner.",
+      "pr": "https://github.com/BC8051/ToneRelay-Studio/pull/13",
+      "source_sha": "8ca614ad1f96cf76a9df3213f77ab8347ffa833b",
+      "source_ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49057247969",
+      "review": "Draft only. See docs/studio/LENS-BLUR.md for setup, known limits, open gates and rollback.",
+      "checksum_note": "checkpoint_sha is the verified parent of this ledger entry. PR commit list identifies the current remote tip."
     }
   ],
   "delivery": {

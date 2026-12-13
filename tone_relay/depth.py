@@ -30,9 +30,13 @@ def clear_sessions():
         _FAILED.clear()
 
 
-def depth_map(image, *, gpu=True, cache=None):
+def depth_map(image, *, gpu=True, cache=None, model=None):
     manager = store()
-    path = manager.model_path('depth') if manager is not None else None
+    if model is not None:
+        folder = manager.location(model) if manager is not None and model.family == 'depth' else None
+        path = folder / model.files[0].name if folder else None
+    else:
+        path = manager.model_path('depth') if manager is not None else None
     if path is None:
         raise ValueError('請先在模型庫安裝 Depth Anything V2 Small')
     key = path, gpu
