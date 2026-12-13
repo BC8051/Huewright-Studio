@@ -57,6 +57,7 @@ from .output_dialog import OutputFinishControls
 from .portrait_pose import lower_leg_segments
 from .preview import PreviewProgress, PreviewRenderer
 from .raw_engine import LEGACY, RawOptions
+from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, length_legs,
                       pose_guides, protected_clothing)
@@ -488,6 +489,9 @@ class MainWindow(QMainWindow):
         self.batch_progress = None
         self.batch_cancel = None
         self.closing = False
+        self.spot_abort = None
+        self.pending_spot = None
+        self.spot_message = ''
         self.busy_jobs = set()
         self.photos = []
         self.display_paths = ()
@@ -1572,6 +1576,11 @@ class MainWindow(QMainWindow):
         brush.addWidget(self.brush_picker)
         self.brush_hint = label(BRUSHES[0][2], 'Meta', True)
         brush.addWidget(self.brush_hint)
+        self.retry_spot = button('重試污點修復', self._run_spot)
+        self.stop_spot = button('取消修復', self._stop_spot, 'Quiet')
+        for action in (self.retry_spot, self.stop_spot):
+            action.hide()
+            brush.addWidget(action)
         self.brush_radius = Knob('筆刷半徑', 1, 130, 12, divisor=10, suffix='%')
         self.brush_strength = Knob('筆刷強度', 1, 100, 90, suffix='%')
         self.brush_radius.changed.connect(self._brush_selected)
@@ -3456,6 +3465,11 @@ class MainWindow(QMainWindow):
         set_text(self.brush_hint, description)
         self.canvas.brush = key if self.pages.currentIndex() == 2 and self.portrait_tabs.checkedId() == 3 else None
         self.canvas.radius = self.brush_radius.value / 1000
+        if key == 'ai_remove':
+            self._sync_spot_tool()
+        else:
+            self.retry_spot.hide()
+            self.stop_spot.hide()
         if self.canvas.brush:
             self.modes.button(2).setChecked(True)
             self._set_view(2)
@@ -3470,7 +3484,7 @@ class MainWindow(QMainWindow):
         return self.display_warp.input_point(point) if self.display_warp is not None and use_warp else point
 
     def _add_stroke(self, points):
-        if not self.current or not self.current.photo or not self.canvas.brush:
+        if not self.current or not self.current.photo or not self.canvas.brush or not points:
             return
         brush = self.canvas.brush
         if brush == 'clone' and self.clone_point is None:
@@ -3479,10 +3493,105 @@ class MainWindow(QMainWindow):
         if brush == 'liquify' and len(points) < 2:
             return
         original = tuple(map(self._input_point, points))
+        if brush == 'ai_remove':
+            if self.spot_abort is None:
+                self.pending_spot = (self.current, original, self.canvas.radius, self.brush_strength.value / 100)
+                self._run_spot()
+            return
         stroke = Stroke(brush, original, self.canvas.radius, self.brush_strength.value / 100,
                         self.clone_point if brush == 'clone' else None)
         if self._change_photo(combo_label(self.brush_picker), strokes=self.current.strokes + (stroke,)):
             self._queue_preview(1)
+
+    def _sync_spot_tool(self):
+        active = self.canvas.brush == 'ai_remove'
+        pending = self.pending_spot is not None and self.pending_spot[0] is self.current
+        self.stop_spot.setVisible(active and pending and self.spot_abort is not None)
+        self.retry_spot.setVisible(active and pending and self.spot_abort is None)
+        if active:
+            set_text(self.brush_hint, self.spot_message if pending else BRUSHES[1][2])
+
+    def _stop_spot(self):
+        if self.spot_abort is not None:
+            self.spot_abort.set()
+            self.spot_abort = None
+            self.spot_message = '已取消修復。選區與歷史保持原狀。'
+            self._sync_spot_tool()
+
+    def _run_spot(self):
+        if self.spot_abort is not None or self.pending_spot is None:
+            return
+        shot, points, radius, strength = self.pending_spot
+        if shot is not self.current or not shot.photo:
+            return
+        try:
+            selection = spot_selection(shot.photo.image.shape[:2], points, radius)
+        except ValueError as error:
+            self.spot_message = f'修復未套用。{error}'
+            self._sync_spot_tool()
+            return
+        if len(shot.strokes) >= 2000 or len(selection.alpha) + sum(
+                len(s.selection.alpha) for s in shot.strokes if s.selection) > 5_000_000:
+            self.spot_message = '區域資料過大。請先另存修圖結果。'
+            self._sync_spot_tool()
+            return
+        stroke = Stroke('region', (points[0],), radius, strength, selection=selection)
+        cancel = self.spot_abort = Event()
+        self.spot_message = '正在準備修復…'
+        self._sync_spot_tool()
+
+        def completed(error):
+            if self.spot_abort is not cancel:
+                return
+            self.spot_abort = None
+            if error:
+                self.spot_message = f'修復未套用。{error}'
+            else:
+                self.pending_spot = None
+            self._sync_spot_tool()
+            if not error and self.canvas.brush == 'ai_remove':
+                set_text(self.brush_hint, 'LaMa · CPU · 補景為推估內容，可復原。')
+
+        def progress(value):
+            if self.spot_abort is cancel and value.total and value.stage.startswith('LaMa'):
+                self.spot_message = f'LaMa · CPU · 修復區塊 {value.completed} / {value.total}'
+                self._sync_spot_tool()
+
+        self._prepare_repair('AI 污點移除', shot.strokes + (stroke,), cancel, completed, progress)
+
+    def _prepare_repair(self, title, strokes, cancel, completed, progress):
+        """Validate a proposed repair with the settled preview pipeline before saving it."""
+        self._finish_drag_edit()
+        shot = self.current
+        photo, prior, revision = shot.photo, shot.strokes, self.preview_revision
+        source, color, optics, portrait, _, analysis, film = self._render_snapshot(shot)
+        path, raw, negative = shot.path, shot.raw, shot.negative
+        redevelop = shot.decoded_options != (raw, negative)
+
+        def work(report):
+            def stage(event):
+                if cancel.is_set():
+                    raise CancelledError('已取消修復。選區與歷史保持原狀。')
+                report(event)
+
+            pixels = (load_photo(path, PREVIEW, raw_options=raw, negative=negative,
+                                 progress=lambda *event: stage(PreviewProgress(*event))).image
+                      if redevelop else source)
+            PreviewRenderer(scopes=False).render(pixels, color, optics, portrait, strokes, analysis, film, progress=stage)
+            if cancel.is_set():
+                raise CancelledError('已取消修復。選區與歷史保持原狀。')
+
+        def done(_, error):
+            if cancel.is_set():
+                return
+            if (self.current is not shot or shot.photo is not photo or shot.strokes != prior
+                    or self.preview_revision != revision or self.gallery_open):
+                error = '照片或設定已變更。請重試修復。'
+            if not error and self._change_photo(title, strokes=strokes):
+                self._queue_preview(1)
+            completed(error)
+
+        self._job(work, done, busy=False, pool=self.preview_pool, progress=progress)
 
     def _bind_edit_knob(self, knob, callback):
         knob.changed.connect(lambda: callback(knob))
@@ -4065,6 +4174,8 @@ class MainWindow(QMainWindow):
             set_text(self.status, '匯出仍在進行。')
             event.ignore()
             return
+        self._stop_spot()
+        self.removal._cancel()
         self._finish_drag_edit()
         self.preview_timer.stop()
         self.live_timer.stop()
