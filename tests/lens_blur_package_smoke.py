@@ -3,6 +3,7 @@ from hashlib import file_digest
 import json
 from pathlib import Path
 import platform
+import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
