@@ -30,7 +30,7 @@ class CompactReleaseTests(TestCase):
             os = 'macOS-15' if target.startswith('Mac') else 'Windows-2022Server'
             names = [zipname]
             lines = [*TEST_MARKERS, *NEW_TEST_MARKERS, b'RawPy 0.28.0 LibRaw 0.22.2',
-                     f'Release input {target} 2.3.1 Build {BUILD} {self.commit}'.encode(),
+                     f'Release input {target} 2.3.0 Build {BUILD} {self.commit}'.encode(),
                      f'Testing re-extracted final ZIP {zipname}'.encode()]
             if target == 'Mac_AppleSilicon':
                 names.append(NAMES[-1])
@@ -39,7 +39,7 @@ class CompactReleaseTests(TestCase):
                 lines.append(b'Signature=adhoc')
             files = [dict(file=name, size_bytes=2000, sha256=self.sha) for name in names]
             lines.extend(f'Downloaded {name} 2000 bytes SHA-256 {self.sha}'.encode() for name in names)
-            receipt = dict(target=target, release='2.3.1', commit=self.commit, build=BUILD,
+            receipt = dict(target=target, release='2.3.0', commit=self.commit, build=BUILD,
                            files=files, os=os, arch=arch, seconds=42., previous_sha256=self.sha)
             (self.evidence / f'{target}-native.log').write_bytes(b'\n'.join(lines))
             (self.evidence / f'{target}.json').write_text(json.dumps(receipt), encoding='utf-8')

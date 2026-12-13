@@ -31,7 +31,7 @@ def wait(app, condition):
 
 
 def run(mode, root):
-    expected = ('2.3.1', 20301) if mode == 'upgrade' else ('2.3.0-rc.1', 20300)
+    expected = ('2.3.0', 20301) if mode == 'upgrade' else ('2.3.0-rc.1', 20300)
     assert (__release__, __build__) == expected
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)

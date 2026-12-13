@@ -65,6 +65,13 @@ def verify_native(target, downloads, manifest, previous, commit):
         extract_archive(downloads / names[0], new)
         print('Testing re-extracted final ZIP', names[0], flush=True)
         verify_downloaded_runtime(new, target, commit)
+        import os
+        fixtures = Path(os.environ['TR_RAW_QA']).resolve()
+        new_platform, new_resources = embedded_runtime(new, target)
+        lens_result = stage / 'lens-result.json'
+        embedded_test(new_platform, new_resources, target.startswith('Mac'),
+                      ROOT / 'tests/lens_blur_package_smoke.py', fixtures / 'X-T5.RAF', lens_result)
+        lens = json.loads(lens_result.read_text(encoding='utf-8'))
         extract_archive(previous, old)
         old_platform, old_resources = embedded_runtime(old, target)
         old_info = json.loads((old_resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))
@@ -77,7 +84,7 @@ def verify_native(target, downloads, manifest, previous, commit):
         embedded_test(new_platform, new_resources, is_mac, test, 'upgrade', profile)
         embedded_test(old_platform, old_resources, is_mac, test, 'rollback', profile)
     return {'target': target, 'commit': commit, 'release': RELEASE_ID,
-            'build': BUILD, 'files': files, 'previous_sha256': digest,
+            'build': BUILD, 'lens_blur': lens, 'files': files, 'previous_sha256': digest,
             'os': platform.platform(), 'arch': platform.machine(), 'seconds': round(monotonic()-begin, 3)}
 
 

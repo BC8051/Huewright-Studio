@@ -12,16 +12,17 @@ from check_release_23 import TEST_MARKERS
 REPO = 'BC8051/ToneRelay-Studio'
 BASE = f'https://github.com/{REPO}'
 TARGETS = ('Mac_AppleSilicon', 'Mac_Intel', 'Windows_x64')
-TAG = 'v2.3.1'
+TAG = 'v2.3.0'
 BUILD = 20301
-NAMES = tuple(f'ToneRelay_2.3.1_{target}.zip' for target in (*TARGETS, 'Source'))
+NAMES = tuple(f'ToneRelay_2.3.0_{target}.zip' for target in (*TARGETS, 'Source'))
 ARCHITECTURES = ('arm64', 'x86_64', 'amd64')
-TITLE = 'ToneRelay Studio 2.3.1 · Build 20301'
+TITLE = 'ToneRelay Studio 2.3 · Build 20301'
 NEW_TEST_MARKERS = (
     b'Build 20300 seed: settings, catalog, film favorite, model selection and legacy TIFF replay passed',
     b'Build 20301 upgrade: settings, catalog, film favorite, model selection and legacy TIFF replay passed',
     b'Build 20300 rollback: settings, catalog, film favorite, model selection and legacy TIFF replay passed',
-    b'2.3.1 offline lighting and repair checks passed',
+    b'2.3.0 offline lighting and repair checks passed',
+    b'Packaged Lens Blur RAW edit and export passed',
 )
 
 
@@ -30,7 +31,7 @@ def check_draft(draft, commit):
             or draft.get('draft') is not True or draft.get('prerelease') is not False
             or draft.get('target_commitish') != commit or draft.get('name') != TITLE
             or not str(draft.get('body', '')).strip()):
-        raise ValueError('Expected the 2.3.1 draft for the exact tested commit')
+        raise ValueError('Expected the 2.3.0 draft for the exact tested commit')
     prefix = f'{BASE}/releases/tag/'
     page = draft.get('html_url')
     if not isinstance(page, str) or not page.startswith(prefix):
@@ -73,7 +74,7 @@ def verify(draft, evidence, commit, source_run, native_run):
         if sorted(names) != sorted(record['file'] for record in receipt['files']):
             raise ValueError(f'Unexpected download receipt files: {target}')
         markers = [*TEST_MARKERS, *NEW_TEST_MARKERS,
-                   f'Release input {target} 2.3.1 Build {BUILD} {commit}'.encode(),
+                   f'Release input {target} 2.3.0 Build {BUILD} {commit}'.encode(),
                    f'Testing re-extracted final ZIP {package}'.encode()]
         if target == 'Mac_AppleSilicon':
             markers.append(b'Downloaded source verified:')
@@ -103,7 +104,7 @@ def write_evidence(index, out):
     rows = [f'| {item["target"]} | {item["os"]} | {item["arch"]} | {item["seconds"]:.1f} s |'
             for item in index['native']]
     (out / 'TEST_VERDICT.md').write_text(
-        '# ToneRelay Studio 2.3.1 final archive checks\n\n'
+        '# ToneRelay Studio 2.3.0 final archive checks\n\n'
         f'Tested source commit `{index["source_sha"]}`. Build {BUILD}.\n\n'
         f'[Source regression]({BASE}/actions/runs/{index["source_run"]}) · '
         f'[Native download tests and logs]({BASE}/actions/runs/{index["native_run"]})\n\n'

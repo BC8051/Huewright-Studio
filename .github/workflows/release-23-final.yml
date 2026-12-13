@@ -1,0 +1,218 @@
+name: ToneRelay 2.3.0 native release candidate
+on:
+  push:
+    branches: [studio/final-2.3]
+
+concurrency:
+  group: tonerelay-v2.3.0-package
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GH_REPO: ${{ github.repository }}
+  RELEASE_TAG: v2.3.0
+
+jobs:
+  draft:
+    if: github.repository == 'BC8051/ToneRelay-Studio' && contains(github.event.head_commit.message, '[stage-final-23]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 scripts/audit_sources.py --history
+      - name: Reserve the unpublished candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/studio/final-2.3" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" |
+            jq -e --arg ref "refs/tags/$RELEASE_TAG" 'all(.[]; .ref != $ref)'
+          title="ToneRelay Studio 2.3 · Build 20301"
+          gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")" > existing.json
+          if [ -s existing.json ]; then
+            jq -es 'length == 1 and .[0].draft and (.[0].prerelease | not) and
+              all(.[0].assets[].name; IN("ToneRelay_2.3.0_Mac_AppleSilicon.zip", "ToneRelay_2.3.0_Mac_Intel.zip",
+              "ToneRelay_2.3.0_Windows_x64.zip", "ToneRelay_2.3.0_Source.zip"))' existing.json
+            gh release edit "$RELEASE_TAG" --target "$GITHUB_SHA" --title "$title" --notes-file docs/studio/RELEASE-2.3-FINAL.md
+          else
+            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
+              --title "$title" --notes-file docs/studio/RELEASE-2.3-FINAL.md
+          fi
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,targetCommitish |
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and (.isPrerelease | not) and .targetCommitish == $sha'
+
+  native:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: Mac_AppleSilicon
+          - runner: macos-15-intel
+            target: Mac_Intel
+          - runner: windows-2022
+            target: Windows_x64
+    name: Build and verify downloaded ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    env:
+      TR_TARGET: ${{ matrix.target }}
+      TR_RAW_QA: ${{ github.workspace }}/fixtures
+      TONERELAY_OFFLINE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Build and verify the Intel RAW runtime
+        if: matrix.target == 'Mac_Intel'
+        run: python scripts/build_intel_rawpy.py seeds
+      - name: Fetch pinned runtime seeds and the actual 2.3 upgrade baseline
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release download v1.8.1 --dir seeds --clobber --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" \
+                --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip &&
+               gh release download v2.3.0-rc.1 --dir previous --clobber --pattern "ToneRelay_2.3.0_$TR_TARGET.zip"; then
+              exit 0
+            fi
+            sleep "$((5 * attempt))"
+          done
+          exit 1
+      - name: Restore pinned, licensed model weights and QA photos
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/stage_models.py weights
+          for attempt in 1 2 3; do
+            if python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((3 * attempt))"
+          done
+          exit 1
+      - name: Build, sign and hash the complete final ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist evidence downloads
+          args=(--seeds seeds --out dist --target "$TR_TARGET" --full-models weights --commit "$GITHUB_SHA")
+          files=("dist/ToneRelay_2.3.0_$TR_TARGET.zip")
+          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then
+            args+=(--include-source)
+            files+=(dist/ToneRelay_2.3.0_Source.zip)
+          fi
+          python scripts/build_desktop.py "${args[@]}" 2>&1 | tee "evidence/$TR_TARGET-build.log"
+          python harness/tools/release_manifest.py --output "evidence/$TR_TARGET-build.json" "${files[@]}"
+      - name: Upload only the allowed packages to the draft and download them again
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          package="ToneRelay_2.3.0_$TR_TARGET.zip"
+          files=("dist/$package")
+          patterns=(--pattern "$package")
+          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then
+            files+=(dist/ToneRelay_2.3.0_Source.zip)
+            patterns+=(--pattern ToneRelay_2.3.0_Source.zip)
+          fi
+          for attempt in 1 2 3; do
+            gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,targetCommitish |
+              jq -e --arg sha "$GITHUB_SHA" '.isDraft and (.isPrerelease | not) and .targetCommitish == $sha'
+            if gh release upload "$RELEASE_TAG" --clobber "${files[@]}" &&
+               gh release download "$RELEASE_TAG" --dir downloads --clobber "${patterns[@]}"; then
+              rm -- "${files[@]}"
+              exit 0
+            fi
+            sleep "$((5 * attempt))"
+          done
+          exit 1
+      - name: Check native clean startup, real edit workflows, upgrade and rollback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/verify_release_231.py "$TR_TARGET" downloads "evidence/$TR_TARGET-build.json" \
+            "previous/ToneRelay_2.3.0_$TR_TARGET.zip" "$GITHUB_SHA" "evidence/$TR_TARGET.json" \
+            2>&1 | tee "evidence/$TR_TARGET-native.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: final-231-${{ matrix.target }}
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
+
+  attest:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: final-231-*
+          path: evidence/
+          merge-multiple: true
+      - name: Require all four source regression jobs at the same commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 120); do
+            gh api --method GET "repos/$GH_REPO/actions/runs" -f "head_sha=$GITHUB_SHA" -f branch=studio/final-2.3 \
+              -f event=push --jq '[.workflow_runs[] | select(.path == ".github/workflows/verify.yml")][0]' > regression.json
+            state="$(jq -r 'if .status == "completed" then .conclusion else "pending" end' regression.json)"
+            if [ "$state" = success ]; then
+              run_id="$(jq -er --arg sha "$GITHUB_SHA" 'select(.head_sha==$sha) | .id' regression.json)"
+              gh api "repos/$GH_REPO/actions/runs/$run_id/jobs" | jq -e '
+                .jobs as $jobs |
+                all(["ubuntu-24.04", "macos-15", "macos-15-intel", "windows-2022"][];
+                  . as $runner | any($jobs[]; .name == ("test (" + $runner + ")") and .conclusion == "success"))'
+              echo "SOURCE_RUN=$run_id" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            if [ "$state" != pending ]; then echo "Regression run result: $state"; exit 1; fi
+            sleep 12
+          done
+          exit 1
+      - name: Verify the four exact uploaded files and commit permanent evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")" > draft.json
+          python3 scripts/check_release_231.py draft.json evidence "$GITHUB_SHA" "$SOURCE_RUN" "$GITHUB_RUN_ID" candidate
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin refs/heads/evidence/2.3-final; then
+            git fetch origin refs/heads/evidence/2.3-final
+            git switch --detach FETCH_HEAD
+          fi
+          folder=docs/studio/releases/2.3-final
+          mkdir -p "$folder"
+          cp candidate/RELEASE_INDEX.json candidate/SHA256SUMS.txt candidate/TEST_VERDICT.md "$folder"
+          git add "$folder"
+          git commit -m "Record downloadable 2.3.0 archive checks for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/evidence/2.3-final
+          git ls-remote --heads origin refs/heads/evidence/2.3-final | grep -F "$(git rev-parse HEAD)"
+          echo "Native download checks complete. Physical device acceptance is pending." >> "$GITHUB_STEP_SUMMARY"

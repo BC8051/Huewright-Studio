@@ -289,7 +289,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / launcher, docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
             if BUILD >= 20301:
-                shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.1.md', docs)
+                shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3-FINAL.md', docs)
             elif BUILD >= 20300:
                 shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.md', docs)
             for log in ('CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md'):
