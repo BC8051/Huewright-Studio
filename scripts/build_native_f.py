@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
+from time import sleep
 
 SRC = Path(__file__).resolve().parents[1] / 'native_f'
 TARGETS = {
@@ -81,6 +82,8 @@ def build(work, target):
     run(sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check',
         '--no-deps', '--require-hashes', '--only-binary=:all:', '--force-reinstall',
         '-r', SRC / 'pybind11.lock')
+    # vcpkg's bootstrap resolves this override before creating its own directories.
+    (work / 'downloads').mkdir()
     os.environ.update(VCPKG_ROOT=str(vcpkg), VCPKG_DISABLE_METRICS='1',
                       VCPKG_DOWNLOADS=str(work / 'downloads'), VCPKG_BINARY_SOURCES='clear',
                       VCPKG_MAX_CONCURRENCY='2', CMAKE_BUILD_PARALLEL_LEVEL='2')
@@ -90,6 +93,19 @@ def build(work, target):
     run('git', '-C', vcpkg, 'checkout', '--quiet', '--detach', 'FETCH_HEAD')
     if output('git', '-C', vcpkg, 'rev-parse', 'HEAD') != BASE:
         raise ValueError('vcpkg checkout mismatch')
+    # libraw 0.22.2#1 predates the registry HEAD. A filtered clone does not
+    # yet have its blobs. Resolve them here, while Git has the runner's network
+    # environment; vcpkg clears this environment for checkout-index on Windows.
+    # Keep the exact port and build-system patches as distribution evidence.
+    port_zip = work / 'LibRaw-vcpkg-port.zip'
+    for attempt in range(3):
+        try:
+            run('git', '-C', vcpkg, 'archive', '--format=zip', f'--output={port_zip}', PORT_TREE)
+            break
+        except subprocess.CalledProcessError:
+            if attempt == 2:
+                raise
+            sleep(5 * (attempt + 1))
     if system == 'Windows':
         run('cmd.exe', '/d', '/c', 'bootstrap-vcpkg.bat', '-disableMetrics', cwd=vcpkg)
         exe = vcpkg / 'vcpkg.exe'
@@ -202,8 +218,7 @@ def notices(work, prefix, out):
         raise ValueError(f'Missing vcpkg licenses: {required - copied}')
     vcpkg = work / 'v'
     shutil.copyfile(vcpkg / 'LICENSE.txt', ports / 'vcpkg.txt')
-    run('git', '-C', vcpkg, 'archive', '--format=zip',
-        f'--output={out / "LibRaw-vcpkg-port.zip"}', PORT_TREE)
+    shutil.copyfile(work / 'LibRaw-vcpkg-port.zip', out / 'LibRaw-vcpkg-port.zip')
     dist = metadata.distribution('pybind11')
     license_file, = [p for p in dist.files or [] if p.name == 'LICENSE' and 'licenses' in p.parts]
     shutil.copyfile(dist.locate_file(license_file), out / 'pybind11.txt')
