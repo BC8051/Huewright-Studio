@@ -2,6 +2,12 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## 2.3.2 Build 20302
+
+- Base: public 2.3 `0993c18d616a12d338710dd32d84f76c2177f2c9`. Editor checkpoint `e235b1be7ec489e3462ba7ee324f37846005d18d`: 170 source unit tests and offscreen Qt passed on Linux; these are not final ZIP checks.
+- Source branch `studio/2.3.2` removes lighting authoring, keeps legacy replay, and adds closed-loop object selection. Only completed RAW Lab CPU functionality is in release scope; the private RAW Lab repository remains private.
+- Keep final build receipts linked from the release. Do not reuse the editor-only checkpoint as evidence for the integrated native runtime.
+
 ## 2.3.1 Build 20301
 
 The remote head at handoff was `922d801d3fced511f54c07efe3ae839bff557bb7`. Development resumed from a clean checkout on `studio/2.3.1`. The earlier worktree still contains the modified engineering note, hardware validator, package smoke test and local model link. Its lighting feature worktree contains the original untracked benchmark and note. The new checkout carries reviewed versions of the benchmark, validation and package test changes. The model path is recreated with digest-verified assets.

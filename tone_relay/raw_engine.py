@@ -31,7 +31,7 @@ class RawOptions:
     wb_kelvin: int = 0  # 0 = As Shot; otherwise target illuminant CCT
 
     def __post_init__(self):
-        if self.engine not in ('legacy', 'fp32') or self.method not in RAW_METHODS:
+        if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
             raise ValueError('未辨識的 RAW 顯影方式')
         if not all(np.isfinite(value) and 0 <= value <= 1 for value in (self.recovery, self.shadows, self.noise)):
             raise ValueError('RAW 調整需介於 0 與 1')

@@ -1,5 +1,6 @@
 ## 2.3.2 · Build 20302
 
+- Added optional RAW Lab Native C++ CPU development alongside the unchanged Legacy and FP32 choices. Existing defaults remain unchanged.
 - A closed object-removal brush stroke now fills the enclosed area. This release removes lighting and volumetric-ray authoring while preserving previously saved edits. Glow, optical diffusion, Lens Blur, and the existing RAW engines remain.
 
 ## 2.3.1 · Build 20301

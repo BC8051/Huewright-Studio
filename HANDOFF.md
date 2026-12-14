@@ -1,3 +1,11 @@
+# Resume ToneRelay Studio 2.3.2 · Build 20302
+
+1. Read AGENTS.md and the 2.3.2 release notes. Work from the exact remote HEAD on `studio/2.3.2` after checking a clean worktree. The published rollback target is `v2.3.0` at `0993c18d616a12d338710dd32d84f76c2177f2c9`.
+2. Do not restore lighting or volumetric-ray authoring. Keep nondestructive playback for earlier photographs. Never merge or publish either private research repository or share its history, assets or tests containing private photographs. Scope public RAW Lab integration to the approved completed CPU runtime only; do not promote Metal or experimental quality modes.
+3. Deploy only the three complete native platform ZIPs and the rebuildable source ZIP from the same tested SHA. Re-download each file and verify SHA-256, clean launch, RAW preview, editing/export and catalog replay. Record hosted results separately from physical Apple M4 and RTX 3080 acceptance. Leave the stable release untouched while required checks are open.
+
+## Historical 2.3.1 handoff follows
+
 # Resume ToneRelay Studio 2.3.1 · Build 20301
 
 1. Run `git status --short --branch` in any existing checkout. Check the current remote SHA with `git ls-remote origin refs/heads/studio/2.3.1`, fetch `studio/2.3.1` and resume in a clean checkout. Preserve any earlier dirty worktree separately. The initial handoff was `922d801d3fced511f54c07efe3ae839bff557bb7`.

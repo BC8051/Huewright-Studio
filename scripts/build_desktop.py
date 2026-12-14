@@ -18,6 +18,7 @@ from time import monotonic, sleep
 from urllib.request import Request, urlopen
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
+from build_native_f import stage_native
 from materialize_assets import LOCK as ASSET_LOCK, assert_assets
 from stage_models import embed
 from verify_macos import verify_app
@@ -274,6 +275,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
         ensure_common_assets(resources, seeds)
+        stage_native(target, seeds, resources)
         if models is not None:
             embed(models, resources / 'tone_relay/assets')
         for name in ('ToneRelay.py', 'requirements.txt'):
@@ -410,7 +412,7 @@ def source(out, *, assets_from=ROOT, commit=None):
             info['source_files'] = stage_files(ROOT, project, commit)
         else:
             # Unversioned local builds can retain edits without including arbitrary root files.
-            for name in ('tone_relay', 'tests', 'scripts', 'docs', 'release', 'harness', 'benchmarks', '.github', '.codex'):
+            for name in ('tone_relay', 'native_f', 'tests', 'scripts', 'docs', 'release', 'harness', 'benchmarks', '.github', '.codex'):
                 shutil.copytree(ROOT / name, project / name,
                                 ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
             for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',

@@ -112,5 +112,40 @@
       "tr231-lighting/docs/studio/LIGHTING-2.3.1.md"
     ],
     "recovery": "Reviewed revisions are in studio/2.3.1. Regenerate the local model directory from the asset and model locks."
+  },
+  "current_release": {
+    "version": "2.3.2",
+    "build": 20302,
+    "branch": "studio/2.3.2",
+    "status": "integration_pending",
+    "base": "0993c18d616a12d338710dd32d84f76c2177f2c9",
+    "editor_checkpoint": "e235b1be7ec489e3462ba7ee324f37846005d18d",
+    "editor_source_verification_run": 49319270692,
+    "target_archives": [
+      "Mac_AppleSilicon",
+      "Mac_Intel",
+      "Windows_x64",
+      "Source"
+    ],
+    "scope": [
+      "Closed-loop object-removal brush",
+      "No new lighting or volumetric-ray authoring",
+      "Legacy lighting replay",
+      "Opt-in Native RAW CPU after exact runtime validation"
+    ],
+    "excluded": [
+      "AI lighting",
+      "Metal RAW",
+      "Advanced RAW",
+      "Unrelated private research and photos"
+    ],
+    "checks": {
+      "linux_editor_tests": 170,
+      "linux_qt_editor": "passed",
+      "native_candidate_builds": "pending",
+      "downloads": "pending",
+      "physical_M4": "pending",
+      "physical_RTX3080": "pending"
+    }
   }
 }

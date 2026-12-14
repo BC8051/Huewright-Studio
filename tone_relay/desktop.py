@@ -465,6 +465,10 @@ class MainWindow(QMainWindow):
         self.detail_pool.setMaxThreadCount(1)
         self.thumbnail_pool = QThreadPool(self)
         self.thumbnail_pool.setMaxThreadCount(1)
+        if sys.platform == 'darwin':
+            # Keep GUI-side metadata probes off small default Qt worker stacks.
+            for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool):
+                pool.setStackSize(8 * 1024 * 1024)
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')

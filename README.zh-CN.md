@@ -2,9 +2,11 @@
 
 [繁體中文](README.md) · **简体中文** · [English](README.en.md)
 
-## ToneRelay Studio 2.3 RC 1 · Build 20300
+## 正式版与更新
 
-[2.3 候选版下载](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1) · [版本说明](docs/studio/RELEASE-2.3.md) · [验收状态](docs/studio/STATUS-2.3.md) · [开发进度](DEVELOPMENT_PROGRESS.md)
+[GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases) · [2.3.2](docs/studio/RELEASE-2.3.2.md)
+
+下载时选择 Mac Apple Silicon、Mac Intel 或 Windows x64。
 
 ## ToneRelay 2.2 候选版
 

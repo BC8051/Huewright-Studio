@@ -274,7 +274,7 @@ def decode_state(encoded):
         data.get('match_mode') if data.get('match_mode') in MODES else 'scene',
         data.get('fitted_mode') if data.get('fitted_mode') in MODES else None,
         _load_film(data.get('film')),
-        RawOptions(develop.get('engine') if develop.get('engine') in ('legacy', 'fp32') else 'legacy',
+        RawOptions(develop.get('engine') if develop.get('engine') in ('legacy', 'fp32', 'native_f') else 'legacy',
                    develop.get('method') if develop.get('method') in RAW_METHODS else 'auto',
                    _number(develop.get('recovery', .8), 0, 1), _number(develop.get('shadows', 0), 0, 1),
                    _number(develop.get('noise', 0), 0, 1),

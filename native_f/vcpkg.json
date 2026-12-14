@@ -1,0 +1,28 @@
+{
+  "name": "tonerelay-studio-raw",
+  "version-string": "2.3.2",
+  "builtin-baseline": "d07e37a8b507a250a09696253b41e1a82df0240e",
+  "dependencies": [
+    {
+      "name": "libraw",
+      "default-features": false
+    },
+    "libjpeg-turbo",
+    "lcms",
+    {
+      "name": "opencv4",
+      "default-features": false,
+      "features": [
+        "intrinsics",
+        "thread"
+      ]
+    }
+  ],
+  "overrides": [
+    {
+      "name": "libraw",
+      "version": "0.22.2",
+      "port-version": 1
+    }
+  ]
+}

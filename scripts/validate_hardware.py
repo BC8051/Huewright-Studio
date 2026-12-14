@@ -231,7 +231,7 @@ def preview_ready(window):
             and not window.preview_failed)
 
 
-def verify_editor(app, window, path, work, use_relight):
+def verify_editor(app, window, path, work):
     import numpy as np
     import tifffile
 
@@ -245,12 +245,17 @@ def verify_editor(app, window, path, work, use_relight):
     wait_for(app, lambda: preview_ready(window), 'Initial Qt preview timed out')
     before = window.preview_pixels.copy()
     window.nav.button(4).click()
-    knob = window.optical_knobs['relight' if use_relight else 'bloom']
-    require(knob.isEnabled(), 'Light Studio control was disabled')
+    from tone_relay.tool_search import TOOLS
+    require(window.canvas.light_gizmo is None and not hasattr(window, 'studio_controls')
+            and not any(key.startswith('relight') for key in window.optical_knobs)
+            and not any(tool.key in ('light', 'shafts') for tool in TOOLS),
+            'The 2.3.2 editor must not expose lighting tools')
+    knob = window.optical_knobs['diffusion_amount']
+    require(knob.isEnabled(), 'Diffusion control was disabled')
     knob.slider.setValue(72)
-    wait_for(app, lambda: preview_ready(window), 'Light Studio preview did not finish')
+    wait_for(app, lambda: preview_ready(window), 'Diffusion preview did not finish')
     edited = window.preview_pixels.copy()
-    require(not np.array_equal(before, edited), 'Light Studio slider did not change pixels')
+    require(not np.array_equal(before, edited), 'Diffusion slider did not change pixels')
     state = EditSettings.from_edit(window.current)
     output, = export_photo(path, work, 'validation', Formats(tiff=True), build_cube(),
                            state.optics, state=state)
@@ -266,8 +271,8 @@ def verify_editor(app, window, path, work, use_relight):
     wait_for(app, lambda: preview_ready(window), 'Redo preview timed out')
     require(np.array_equal(edited, window.preview_pixels), 'Redo did not restore the edit')
     require(before_hash == sha256(path), 'Demo input changed during edit or export')
-    return {'effect': 'AI relight' if use_relight else 'Bloom', 'tiff_dtype': str(passed.dtype),
-            'tiff_shape': list(passed.shape), 'effect_setting': 'relight' if use_relight else 'bloom',
+    return {'effect': 'Diffusion', 'lighting_controls_absent': True, 'tiff_dtype': str(passed.dtype),
+            'tiff_shape': list(passed.shape), 'effect_setting': 'diffusion_amount',
             'effect_value': .72, 'preview_matches_export': True, 'undo_redo': True, 'source_preserved': True}
 
 
@@ -292,65 +297,77 @@ def verify_update_center(app, window):
         app.processEvents()
 
 
-def verify_beam(app, window, work):
+def verify_closed_selection(app, window, work):
+    """Use the installed canvas and repair controller on the disposable demo only."""
     import numpy as np
     import tifffile
-    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QMouseEvent
     from tone_relay.color import build_cube
     from tone_relay.edit_state import EditSettings
     from tone_relay.exports import Formats, export_photo
 
-    window.nav.button(4).click()
+    window.nav.button(5).click()
     window.modes.button(2).click()
-    panel, canvas = window.studio_controls, window.canvas
-    if not panel.isEnabled():
-        raise SkipValidation('A developed photo is required for interactive lighting')
+    panel, canvas = window.removal, window.canvas
+    panel.choose('heal')
+    app.processEvents()
+    canvas.fit()
     before = window.preview_pixels.copy()
-    existing_depth = window.display_ai_mattes.get('_relight_depth')
-    panel.setCurrentIndex(1)
-    panel.apply_preset.click()
-    wait_for(app, lambda: preview_ready(window), 'Beam preset did not render')
-    preset = window.preview_pixels.copy()
-    require(not np.array_equal(before, preset), 'Applying the beam preset did not change any pixel')
-    require(window.display_ai_mattes.get('_relight_depth') is existing_depth,
-            'The procedural preset changed the existing depth cache')
-    depth = existing_depth
-    if panel.depth_occlusion.isEnabled():
-        panel.depth_occlusion.click()
-        wait_for(app, lambda: preview_ready(window), 'Depth-assisted beam did not render')
-        depth = window.display_ai_mattes.get('_relight_depth')
-        require(depth is not None, 'Expected a cached depth field from the installed model')
-        preset = window.preview_pixels.copy()
-    point = canvas.light_gizmo.handles()['origin']
-    target = point + QPointF(67, 40)
     count = len(window.undo_history)
-    btn = Qt.MouseButton
-    event = QEvent.Type
-    for kind, pos, changed, down in ((event.MouseButtonPress, point, btn.LeftButton, btn.LeftButton),
-                                      (event.MouseMove, target, btn.NoButton, btn.LeftButton),
-                                      (event.MouseButtonRelease, target, btn.LeftButton, btn.NoButton)):
-        app.sendEvent(canvas, QMouseEvent(kind, pos, pos, changed, down, Qt.KeyboardModifier.NoModifier))
-    require(len(window.undo_history) == count + 1, 'Beam drag must record exactly one edit')
-    wait_for(app, lambda: preview_ready(window), 'Dragged beam did not render')
+    initial_hash = sha256(window.current.path)
+    height, width = before.shape[:2]
+    loop = ((.4, .4), (.6, .4), (.6, .6), (.4, .6), (.4, .4))
+    center = (height // 2, width // 2)
+
+    def drag(points):
+        # QMouseEvent works on the installed offline runtime without QtTest.
+        btn, event = Qt.MouseButton, QEvent.Type
+        for index, xy in enumerate(points):
+            point = canvas._view_point(xy, canvas.photo_rect())
+            kind, changed, down = (event.MouseMove, btn.NoButton, btn.LeftButton)
+            if not index:
+                kind, changed = event.MouseButtonPress, btn.LeftButton
+            elif index == len(points) - 1:
+                kind, changed, down = event.MouseButtonRelease, btn.LeftButton, btn.NoButton
+            app.sendEvent(canvas, QMouseEvent(kind, point, point, changed, down, Qt.KeyboardModifier.NoModifier))
+
+    def settled():
+        return preview_ready(window) and not window.preview_running and panel.cancel is None
+
+    drag(loop[:-1])
+    require(panel.mask is not None and panel.mask.any() and panel.mask[center] == 0,
+            'An open repair stroke was incorrectly filled')
+    panel.clear.click()
+    drag(loop)
+    require(panel.mask is not None and panel.mask[center] == 255 and panel.mask[0, 0] == 0,
+            'The closed repair stroke did not select only the intended area')
+    selection = panel.mask.copy()
+    require(len(window.undo_history) == count and np.array_equal(before, window.preview_pixels),
+            'A pending selection must not edit the demo')
+    panel.apply.click()
+    wait_for(app, settled, 'Repair did not finish')
+    require(len(window.undo_history) == count + 1, 'A confirmed repair should create one undo step')
+    stroke, = window.current.strokes
+    require(stroke.selection.method == 'heal' and np.array_equal(stroke.selection.mask(), selection),
+            'Applied repair selection differs from the preview')
     after = window.preview_pixels.copy()
-    require(window.display_ai_mattes.get('_relight_depth') is depth, 'Beam drag discarded cached depth')
-    require(not np.array_equal(preset, after), 'Dragged beam did not change pixels')
+    require(not np.array_equal(before, after), 'The confirmed repair did not change pixels')
     state = EditSettings.from_edit(window.current)
-    output, = export_photo(window.current.path, work, 'beam', Formats(tiff=True), build_cube(),
-                           state.optics, state=state)
-    require(np.array_equal(tifffile.imread(output), after), 'Beam preview and TIFF differ')
+    output, = export_photo(window.current.path, work, 'repair', Formats(tiff=True), build_cube(),
+                           state.optics, strokes=state.strokes, state=state)
+    require(np.array_equal(tifffile.imread(output), after), 'Repair preview and TIFF differ')
     window.undo_action.trigger()
-    wait_for(app, lambda: preview_ready(window), 'Beam undo timed out')
-    require(np.array_equal(preset, window.preview_pixels), 'Undo did not restore the beam preset')
+    wait_for(app, settled, 'Repair undo timed out')
+    require(not window.current.strokes and np.array_equal(before, window.preview_pixels),
+            'Undo did not restore the state before repair')
     window.redo_action.trigger()
-    wait_for(app, lambda: preview_ready(window), 'Beam redo timed out')
-    require(np.array_equal(after, window.preview_pixels), 'Redo did not restore the dragged beam')
-    return {'preset_changed_samples': int(np.count_nonzero(before != preset)),
-            'drag_changed_samples': int(np.count_nonzero(preset != after)),
-            'device_pixel_ratio': canvas.devicePixelRatioF(), 'depth_reused': depth is not None,
-            'offline_preset_verified': True,
-            'preview_matches_tiff': True, 'single_undo_and_redo': True}
+    wait_for(app, settled, 'Repair redo timed out')
+    require(np.array_equal(after, window.preview_pixels), 'Redo did not restore the repair')
+    require(sha256(window.current.path) == initial_hash, 'Repair or export altered the demo file')
+    return {'selected_pixels': int(np.count_nonzero(selection)), 'open_path_unfilled': True,
+            'changed_samples': int(np.count_nonzero(before != after)), 'device_pixel_ratio': canvas.devicePixelRatioF(),
+            'preview_matches_tiff': True, 'single_undo_and_redo': True, 'source_preserved': True}
 
 
 def verify_people(app, window, work, path):
@@ -632,7 +649,6 @@ def run(args, report, work):
     from PIL import Image
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
-    from tone_relay.depth import ready
     from tone_relay.desktop import ASSETS, MainWindow
     from tone_relay.imaging import PHOTO_EXTS, RAW_EXTS
 
@@ -661,11 +677,11 @@ def run(args, report, work):
             report.data['cpu_vs_auto_depth'] = difference(measurements['depth_cpu'], measurements['depth_auto'])
         report.data['device_evidence'] = device_evidence(report, lut, auto)
         report.case('model_switch_and_rollback', lambda: model_rollback(source, measurements.get('depth_cpu')))
-        edited = report.case('qt_edit_export_undo', lambda: verify_editor(app, window, fixture, work, ready()))
+        edited = report.case('qt_edit_export_undo', lambda: verify_editor(app, window, fixture, work))
         if __build__ >= 20300:
             report.case('qt_update_offline', lambda: verify_update_center(app, window))
             if edited:
-                report.case('qt_beam_gesture', lambda: verify_beam(app, window, work))
+                report.case('qt_closed_repair', lambda: verify_closed_selection(app, window, work))
                 report.case('qt_people', lambda: verify_people(app, window, work, args.people_photo or fixture))
         report.case('interrupted_catalog_write', lambda: verify_interruption(work, fixture))
         raw_paths = collect_paths(args.raw, args.raw_dir, RAW_EXTS)

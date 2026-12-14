@@ -753,7 +753,29 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
     return invert_negative(image, negative, progress=progress), size, camera_raw, diagnostic
 
 
-def _read_raw(path, preview_side, options, negative, progress):
+def _read_raw(path, preview_side, options, negative, progress, native_cancel=None):
+    if options.engine != 'native_f':
+        return _read_studio_raw(path, preview_side, options, negative, progress)
+    from .native_f import NativeUnavailable, develop
+    try:
+        return develop(path, preview_side, options, negative, progress, native_cancel)
+    except NativeUnavailable as exc:
+        # Preserve the ability to reopen the photo and select a supported engine.
+        # Never publish an FP32 or Legacy export under a Native edit.
+        reason = f'Native F 未套用：{exc}。請改用 FP32 或 Legacy。'
+        if not preview_side:
+            raise ValueError(reason) from exc
+    if progress:
+        progress(reason, 0, 0)
+    image, size, camera, diag, wb = _read_studio_raw(
+        path, preview_side, replace(options, engine='fp32'), negative, progress)
+    if diag is not None:
+        diag = replace(diag, method=diag.method + ' · Native F 未套用',
+                       fallback=' '.join(s for s in (reason, diag.fallback) if s))
+    return image, size, camera, diag, wb
+
+
+def _read_studio_raw(path, preview_side, options, negative, progress):
     is_dng = path.suffix.lower() == '.dng'
     if is_dng:
         with tifffile.TiffFile(path) as tif:
@@ -796,7 +818,7 @@ def _read_raw(path, preview_side, options, negative, progress):
             return (*_develop_selected(raw, path, preview_side, True, baseline_ev, options, negative, progress,
                                        decode_path=copy, wb_gains=gains), wb)
 
-def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None):
+def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None):
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix not in PHOTO_EXTS:
@@ -805,7 +827,7 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
     diagnostics = None
     wb = None
     if is_raw:
-        image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress)
+        image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress, native_cancel)
         if preview_side is None and is_raw and raw_options.wb_kelvin and (wb is None or not wb.adjustable):
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:

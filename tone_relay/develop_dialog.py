@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QHBoxLayout, QProgressBar, QPushButton, QVBoxLayout)
 
 from .i18n import set_text
+from . import native_f
 from .film_negative import Negative
 from .imaging import load_photo
 from .raw_engine import LEGACY, RawOptions
@@ -42,7 +43,12 @@ class DevelopDialog(QDialog):
         raw_box = QGroupBox('RAW 顯影')
         raw_box.setEnabled(shot.photo.is_raw)
         raw = QVBoxLayout(raw_box)
-        self.engine = self._combo(raw, (('Legacy', 'legacy'), ('RAW Engine 2.2 · FP32', 'fp32')), shot.raw.engine)
+        self.can_native = (shot.photo.is_raw and self.path.suffix.lower() != '.dng'
+                           and native_f.available())
+        self.engine = self._combo(raw, (('Legacy', 'legacy'), ('RAW Engine 2.2 · FP32', 'fp32'),
+                                       (native_f.NAME, 'native_f')), shot.raw.engine)
+        self.note = label('', 'Meta', True)
+        raw.addWidget(self.note)
         choices = [('自動', 'auto'), ('FP32 邊緣／色差', 'edge'), ('FP32 線性插值', 'linear'),
                    ('LibRaw AHD／Markesteijn 對照', 'ahd')]
         if rawpy.flags.get('DEMOSAIC_PACK_GPL2'):
@@ -72,7 +78,7 @@ class DevelopDialog(QDialog):
         self.preview_button.clicked.connect(self.preview)
         controls.addWidget(self.preview_button)
         self.stop_button = QPushButton('取消本次試算')
-        self.stop_button.clicked.connect(self.cancel.set)
+        self.stop_button.clicked.connect(self._cancel_trial)
         self.stop_button.setEnabled(False)
         controls.addWidget(self.stop_button)
         self.progress = QProgressBar()
@@ -90,7 +96,7 @@ class DevelopDialog(QDialog):
         row.addLayout(controls)
         for selector in (self.engine, self.method, self.negative_mode):
             selector.currentIndexChanged.connect(self._sync)
-        self.finished.connect(lambda _: self.cancel.set())
+        self.finished.connect(lambda _: self._cancel_trial())
         self._sync()
 
     @staticmethod
@@ -109,21 +115,47 @@ class DevelopDialog(QDialog):
         layout.addWidget(knob)
         return knob
 
+    def _cancel_trial(self):
+        self.cancel.set()
+
     def changes(self):
+        native = self.engine.currentData() == 'native_f'
         raw = RawOptions(self.engine.currentData(), self.method.currentData(), self.recovery.slider.value() / 100,
-                         self.shadow.slider.value() / 100, self.noise.slider.value() / 100, self.wb_kelvin)
+                         self.shadow.slider.value() / 100, 0. if native else self.noise.slider.value() / 100,
+                         self.wb_kelvin)
         mode = self.negative_mode.currentData()
         negative = (Negative() if mode == 'off' else Negative(mode, self.sample, self.exposure.slider.value() / 100,
                                                               self.contrast.slider.value() / 100))
         return raw, negative
 
     def _sync(self):
-        fp32 = self.engine.currentData() == 'fp32'
-        self.method.setEnabled(fp32)
-        self.shadow.setEnabled(fp32)
-        for knob in (self.recovery, self.noise):
-            knob.setEnabled(fp32 and self.method.currentData() != 'ahd' and self.method.currentData() != 'lmmse')
         active = self.negative_mode.currentData() != 'off'
+        native = self.engine.currentData() == 'native_f'
+        allow = self.can_native and not active
+        self.engine.model().item(self.engine.findData('native_f')).setEnabled(allow)
+        if native and not allow:
+            self.engine.setCurrentIndex(self.engine.findData('fp32'))
+            return
+        fp32 = self.engine.currentData() == 'fp32'
+        self.method.setEnabled(fp32 or native)
+        self.shadow.setEnabled(fp32 or native)
+        for i in range(self.method.count()):
+            kind = self.method.itemData(i)
+            if kind in ('ahd', 'lmmse'):
+                self.method.model().item(i).setEnabled(not native)
+            elif kind in ('edge', 'linear'):
+                self.method.setItemText(i, ('Native F' if native else 'FP32')
+                                        + (' 邊緣／色差' if kind == 'edge' else ' 線性插值'))
+        if native and self.method.currentData() in ('ahd', 'lmmse'):
+            self.method.setCurrentIndex(self.method.findData('auto'))
+        custom = fp32 and self.method.currentData() not in ('ahd', 'lmmse')
+        self.recovery.setEnabled(custom or native)
+        self.noise.setEnabled(custom)
+        reason = ('底片轉正使用原有線性顯影流程。' if active else '限支援的相機 RAW，請確認 F 核心可用。')
+        if not active and not native_f.supported_os():
+            reason = 'RAW Lab 需要 macOS 14 或更新版本，請使用 Legacy 或 FP32。'
+        set_text(self.note, 'Native F 以 CPU 顯影；不套用 CFA 降噪。' if native else ('' if allow else reason))
+        self.note.setVisible(native or not allow)
         self.exposure.setEnabled(active)
         self.contrast.setEnabled(active)
         self.sample_button.setEnabled(active and self.base is not None)
@@ -155,6 +187,7 @@ class DevelopDialog(QDialog):
     def preview(self):
         raw, negative = self.changes()
         self.cancel.clear()
+        token = self.cancel if raw.engine == 'native_f' else None
         self.preview_button.setEnabled(False)
         self.apply_button.setEnabled(False)
         self.stop_button.setEnabled(True)
@@ -171,7 +204,8 @@ class DevelopDialog(QDialog):
             original = base or load_photo(self.path, 1560)
             stage('準備比較', 0, 0)
             developed = (original if raw == LEGACY and negative.mode == 'off' else
-                         load_photo(self.path, 1560, raw_options=raw, negative=negative, progress=stage))
+                         load_photo(self.path, 1560, raw_options=raw, negative=negative, progress=stage,
+                                    native_cancel=token))
             stage('完成比較', 1, 1)
             return original, developed
 
@@ -184,6 +218,9 @@ class DevelopDialog(QDialog):
             self.progress.hide()
             if error or self.cancel.is_set():
                 set_text(self.status, error or '已取消試算')
+                return
+            if self.changes() != (raw, negative):
+                set_text(self.status, '設定已更新，請重新試算。')
                 return
             self.base, self.result = result
             self.canvas.set_images(photo_image(self.base.image), photo_image(self.result.image))

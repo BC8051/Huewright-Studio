@@ -1,5 +1,13 @@
 {
   "en": {
+    "RAW Lab · Native C++ CPU": "RAW Lab · Native C++ CPU",
+    "底片轉正使用原有線性顯影流程。": "Film conversion uses the existing linear development path.",
+    "限支援的相機 RAW，請確認 F 核心可用。": "Requires a supported camera RAW and the Native F component.",
+    "Native F 以 CPU 顯影；不套用 CFA 降噪。": "Native F uses the CPU. CFA denoising is unavailable.",
+    "RAW Lab 需要 macOS 14 或更新版本，請使用 Legacy 或 FP32。": "RAW Lab requires macOS 14 or later. Use Legacy or FP32.",
+    "設定已更新，請重新試算。": "Settings changed. Preview again.",
+    "Native F 邊緣／色差": "Native F edge / chroma",
+    "Native F 線性插值": "Native F linear interpolation",
     "LaMa · CPU · 修復區塊 {done} / {total}": "LaMa · CPU · Repair block {done} / {total}",
     "LaMa 模型的輸入或輸出名稱不相容。": "The LaMa input or output names are incompatible.",
     "LaMa 模型的尺寸或數值格式不相容。": "The LaMa model dimensions or numeric type are incompatible.",
@@ -1057,6 +1065,14 @@
     "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library"
   },
   "zh-Hans": {
+    "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
+    "底片轉正使用原有線性顯影流程。": "底片转正使用原有线性显影流程。",
+    "限支援的相機 RAW，請確認 F 核心可用。": "仅支持相机 RAW，请确认 F 核心可用。",
+    "Native F 以 CPU 顯影；不套用 CFA 降噪。": "Native F 使用 CPU 显影；不应用 CFA 降噪。",
+    "RAW Lab 需要 macOS 14 或更新版本，請使用 Legacy 或 FP32。": "RAW Lab 需要 macOS 14 或更新版本，请使用 Legacy 或 FP32。",
+    "設定已更新，請重新試算。": "设置已更新，请重新试算。",
+    "Native F 邊緣／色差": "Native F 边缘／色差",
+    "Native F 線性插值": "Native F 线性插值",
     "LaMa · CPU · 修復區塊 {done} / {total}": "LaMa · CPU · 修复区块 {done} / {total}",
     "LaMa 模型的輸入或輸出名稱不相容。": "LaMa 模型的输入或输出名称不兼容。",
     "LaMa 模型的尺寸或數值格式不相容。": "LaMa 模型的尺寸或数值格式不兼容。",
