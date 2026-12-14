@@ -49,7 +49,6 @@ from .imaging import (LightMask, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo
                       quick_kelvin_preview, resize_photo, thumbnail_photo)
 from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, localize,
                    set_language, set_text, set_tooltip, tr)
-from .light_gizmo import LightGizmo
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
@@ -63,7 +62,6 @@ from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, le
                       pose_guides, protected_clothing)
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
-from .studio_controls import StudioControls
 from .lens_blur_panel import LensPanel, transfer
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
@@ -607,7 +605,7 @@ class MainWindow(QMainWindow):
         tabs.setSpacing(3)
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
-        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光影工作室', 'AI 移除與修復', '鏡頭模糊')):
+        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光學效果', 'AI 移除與修復', '鏡頭模糊')):
             tab = button(name, role='WorkspaceTab', checkable=True)
             self.nav.addButton(tab, index)
             tabs.addWidget(tab)
@@ -847,8 +845,7 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self._fine_panel())
         self.pages.addWidget(self._retouch_panel())
         self.pages.addWidget(self._film_panel())
-        self.pages.addWidget(self._light_studio_panel())
-        self.canvas.light_gizmo = LightGizmo(self)
+        self.pages.addWidget(self._optical_effects_panel())
         self.removal = RemovalPanel(self)
         self.pages.addWidget(self.removal)
         lens_page, layout_lens = page('鏡頭模糊', '')
@@ -889,29 +886,8 @@ class MainWindow(QMainWindow):
         bar.addWidget(self.status)
         layout.addWidget(footer)
 
-    def _light_studio_panel(self):
-        view, controls = page('光影工作室', '配置多光源與離線體積光。')
-        self.relight_model_hint = label('', 'Meta', True)
-        controls.addWidget(self.relight_model_hint)
-        controls.addWidget(button('開啟模型庫…', self._model_center))
-        self.studio_controls = StudioControls()
-        self.studio_controls.changed.connect(self._change_studio_controls)
-        self.studio_controls.gesture_finished.connect(self._finish_drag_edit)
-        controls.addWidget(self.studio_controls)
-        controls.addWidget(section('單光源'))
-        defaults = Optics()
-        for key, text, minimum, maximum in (
-                ('relight', '打光強度', 0, 100),
-                ('relight_x', '燈光水平位置', -100, 200),
-                ('relight_y', '燈光垂直位置', -100, 200),
-                ('relight_radius', '照射範圍', 0, 100),
-                ('relight_distance', '燈光距離', 0, 100),
-                ('relight_warmth', '燈光暖度', -100, 100),
-                ('relight_shadows', '陰影對比', 0, 100)):
-            knob = Knob(text, minimum, maximum, round(getattr(defaults, key) * 100), suffix='%')
-            self._bind_edit_knob(knob, self._grade_changed)
-            self.optical_knobs[key] = knob
-            controls.addWidget(knob)
+    def _optical_effects_panel(self):
+        view, controls = page('光學效果', '輝光與光學擴散。')
         controls.addWidget(label('輝光', 'Section'))
         for key, text, minimum, maximum, default in (
                 ('bloom', '多尺度輝光', 0, 100, 0),
@@ -1781,10 +1757,8 @@ class MainWindow(QMainWindow):
                 self.pages.currentWidget().ensureWidgetVisible(self.retouch_knobs['flyaway'], 0, 40)
         elif key == 'lens':
             self._change_page(6)
-        elif key in ('light', 'shafts'):
+        elif key == 'optical':
             self._change_page(4)
-            self.studio_controls.setCurrentIndex(int(key == 'shafts'))
-            self.pages.currentWidget().verticalScrollBar().setValue(0)
         elif key in ('people', 'brush', 'box', 'heal', 'clone', 'background'):
             self._change_page(5)
             self.removal.choose(key)
@@ -2617,7 +2591,7 @@ class MainWindow(QMainWindow):
         self._sync_wheel()
         self._sync_points()
         self._sync_light_masks()
-        self._sync_relight(ready)
+        self._sync_optics(ready)
         self._sync_film()
         if not ready:
             set_text(self.file_status, '正在載入來源照片' if shot in self.loading else '尚未載入照片')
@@ -3764,36 +3738,20 @@ class MainWindow(QMainWindow):
             if self._change_photo('光學擴散', optics=optics):
                 self._queue_preview()
 
-    def _change_studio_controls(self, title, knob, changes):
-        if self.current is None:
-            return
-        if self._change_photo(title, knob=knob, optics=replace(self.current.optics, **changes)):
-            self.studio_controls.display(self.current.optics)
-            self._queue_preview()
-
-    def _sync_relight(self, photo_ready):
-        model = self.models.active('depth')
-        set_text(self.relight_model_hint,
-                 f'深度模型：{model.label}' if model else '光源與光束可離線使用。可從模型庫安裝 AI 深度。')
+    def _sync_optics(self, photo_ready):
         optics = self.current.optics if photo_ready and self.current else Optics()
-        self.studio_controls.display(optics)
         self.lens_panel.setEnabled(photo_ready)
         self.lens_panel.display(optics.lens)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
-        self.studio_controls.setEnabled(photo_ready)
-        self.studio_controls.set_depth_available(model is not None)
-        for name, knob in self.optical_knobs.items():
-            if name.startswith('relight'):
-                knob.setEnabled(bool(model and photo_ready))
 
     def _model_center(self):
         image = self.current.photo.image if self.current is not None and self.current.photo is not None else None
         families = {model.family for model in REGISTRY}
         before = {name: self.models.model_path(name) for name in families}
         exec_localized(ModelDialog(self, self.models, image))
-        self._sync_relight(image is not None)
+        self._sync_optics(image is not None)
         if any(before[name] != self.models.model_path(name) for name in families):
             self.preview_renderer = PreviewRenderer()
             self.live_renderer = PreviewRenderer(live=True)

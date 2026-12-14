@@ -96,7 +96,7 @@ def raw_roundtrip(out):
 
 
 def main():
-    assert (__version__, __release__, __build__) == ('2.3.0', '2.3.0', 20301)
+    assert (__version__, __release__, __build__) == ('2.3.2', '2.3.2', 20302)
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
     assert rawpy.__version__ == '0.28.0', rawpy.__version__
     print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)
@@ -143,50 +143,28 @@ def main():
         photo = window.current
         original_preview = window.preview_pixels.copy()
         window.nav.button(4).click()
-        amount = window.optical_knobs['relight']
-        assert amount.isEnabled()
-        begin = monotonic()
-        amount.slider.setValue(73)
+        from tone_relay.tool_search import TOOLS
+        assert not any(tool.key in ('light', 'shafts') for tool in TOOLS)
+        assert window.canvas.light_gizmo is None
+        assert not hasattr(window, 'studio_controls')
+        assert not any(key.startswith('relight') for key in window.optical_knobs)
+        window.optical_knobs['diffusion_amount'].slider.setValue(28)
         wait_for(app, lambda: window.last_preview == window.preview_revision)
         assert not window.preview_failed, window.status.text()
-        assert photo.optics.relight == .73
-        lit = window.preview_pixels.copy()
-        assert np.count_nonzero(lit != original_preview) > lit.size // 10
-        np.testing.assert_array_equal(photo.photo.image, original_preview)
-        print(f'Real FP32 inference and Qt preview on a 440 px photo: {monotonic()-begin:.2f}s', flush=True)
-
         state = EditSettings.from_edit(photo)
+        assert not state.optics.studio_lights and not state.optics.light_shafts.active
+        assert state.optics.diffusion_amount == .28
         assert decode_state(encode_state(state)).optics == state.optics
-        paths = export_photo(source, root, 'relit', Formats(tiff=True), build_cube(),
+        path, = export_photo(source, root, 'diffused', Formats(tiff=True), build_cube(),
                              state.optics, state=state)
-        np.testing.assert_array_equal(tifffile.imread(paths[0]), lit)
+        np.testing.assert_array_equal(tifffile.imread(path), window.preview_pixels)
         assert source.read_bytes() == original_file
         window._undo()
         wait_for(app, lambda: window.last_preview == window.preview_revision)
         np.testing.assert_array_equal(window.preview_pixels, original_preview)
         window._redo()
         wait_for(app, lambda: window.last_preview == window.preview_revision)
-        np.testing.assert_array_equal(window.preview_pixels, lit)
-
-        window.studio_controls.add_light.click()
-        wait_for(app, lambda: window.last_preview == window.preview_revision)
-        assert not window.preview_failed
-        assert len(photo.optics.studio_lights) == 1
-        studio_pixels = window.preview_pixels.copy()
-        assert not np.array_equal(studio_pixels, lit)
-        window.studio_controls.add_light.click()
-        window.studio_controls.light_kind.setCurrentIndex(window.studio_controls.light_kind.findData('spot'))
-        window.studio_controls.shaft_knobs['amount'][0].slider.setValue(34)
-        window.optical_knobs['diffusion_amount'].slider.setValue(28)
-        wait_for(app, lambda: window.last_preview == window.preview_revision)
-        assert not window.preview_failed, window.status.text()
-        state = EditSettings.from_edit(photo)
-        assert len(state.optics.studio_lights) == 2 and state.optics.light_shafts.amount == .34
-        assert state.optics.diffusion_amount == .28
-        assert decode_state(encode_state(state)).optics == state.optics
-        studio_path, = export_photo(source, root, 'studio', Formats(tiff=True), build_cube(),
-                                    state.optics, state=state)
-        np.testing.assert_array_equal(tifffile.imread(studio_path), window.preview_pixels)
+        np.testing.assert_array_equal(tifffile.imread(path), window.preview_pixels)
         window.list.setCurrentRow(0)
         window.rating_menu.actions()[4].trigger()
         window._set_photo_mark(tag='test collection')
@@ -196,7 +174,7 @@ def main():
         window.rating_filter.setCurrentIndex(4)
         assert window.photos == [photo]
         wait_for(app, lambda: window.current is photo and window.last_preview == window.preview_revision)
-        print('Multi-light, spot, shafts and diffusion matched 16-bit export; album filter operated', flush=True)
+        print('No new lighting authoring; diffusion matched 16-bit export; album filter operated', flush=True)
 
         window.models.activate(DEPTH_Q4)
         quantized, provider = depth_map(original_preview, gpu=False)
@@ -234,15 +212,12 @@ def main():
         clear_model_sessions()
         raw_roundtrip(root)
 
-        visual_checks = runpy.run_path(str(test_dir / 'test_light_gizmo23.py'))['VisualLightingTests']
-        suite = TestSuite(visual_checks(name) for name in (
-            'test_rotated_photo_navigation_and_history',
-            'check_installed_depth_model_live_edit_and_clean_export',
-            'test_offline_light_live_drag_and_export',
-            'test_procedural_rays_live_without_depth_and_manual_holdout_undo',
-        ))
-        outcome = TextTestRunner(verbosity=2).run(suite)
-        assert outcome.wasSuccessful() and outcome.testsRun == 4 and not outcome.skipped
+        brush = runpy.run_path(str(test_dir / 'test_removal_brush.py'))['BrushWindowTests']
+        outcome = TextTestRunner(verbosity=2).run(TestSuite([
+            brush('test_confirm_undo_redo_and_export'),
+            brush('check_lama_undo_redo_and_export'),
+        ]))
+        assert outcome.wasSuccessful() and outcome.testsRun == 2 and not outcome.skipped
         qa_dir = os.environ.get('TR_RAW_QA')
         if qa_dir:
             sample = Path(qa_dir) / '000000000872.jpg'
@@ -261,7 +236,7 @@ def main():
                 removal_window.close()
                 wait_for(app, lambda: not removal_window.jobs and not removal_window.isVisible())
             print('2.3 interaction checks passed', flush=True)
-            print('2.3.0 offline lighting and repair checks passed', flush=True)
+            print('2.3.2 optical effects and repair checks passed', flush=True)
 
 
 if __name__ == '__main__':

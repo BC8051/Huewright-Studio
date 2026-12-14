@@ -27,14 +27,14 @@ def exercise_workspace(app, window):
         assert selected[-1] == expected, (query, selected)
 
     for language, term, expected_page in (
-            ('zh-Hant', '去背', 5), ('zh-Hans', '丁达尔', 4), ('en', 'curves', 1)):
+            ('zh-Hant', '去背', 5), ('zh-Hans', '光学效果', 4), ('en', 'curves', 1)):
         original_size = window.size()
         window.resize(window.minimumSize())
         window._select_language(language)
         app.processEvents()
         assert window.width() == window.minimumWidth()
         assert window.focus_button.geometry().right() < window.focus_button.parentWidget().width()
-        search_for(term, {5: 'background', 4: 'shafts', 1: 'curve'}[expected_page])
+        search_for(term, {5: 'background', 4: 'optical', 1: 'curve'}[expected_page])
         assert window.pages.currentIndex() == expected_page
         assert window.nav.checkedId() == expected_page
         window.resize(original_size)

@@ -1,3 +1,7 @@
+## 2.3.2 · Build 20302
+
+- A closed object-removal brush stroke now fills the enclosed area. This release removes lighting and volumetric-ray authoring while preserving previously saved edits. Glow, optical diffusion, Lens Blur, and the existing RAW engines remain.
+
 ## 2.3.1 · Build 20301
 - Added four offline procedural volume-light presets, controllable shaft geometry, manual foreground protection and model-free canvas lights. Saved 2.3 lighting remains reproducible.
 - Fixed LaMa tile overlap, transient inference recovery and repair confirmation. Failed or canceled repairs preserve the selection.

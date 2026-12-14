@@ -48,13 +48,21 @@ def main():
         win.add_files([str(file)])
         wait_for(app, lambda: win.current is not None and win.preview_pixels is not None, 'First preview')
         shot = win.current
+        from tone_relay.tool_search import TOOLS
+        assert not any(tool.key in ('light', 'shafts') for tool in TOOLS)
+        assert win.canvas.light_gizmo is None and not hasattr(win, 'studio_controls')
+        assert not any(key.startswith('relight') for key in win.optical_knobs)
+        win._open_tool('optical')
+        assert win.pages.currentIndex() == 4 and 'diffusion_amount' in win.optical_knobs
+        win._open_tool('light')
+        assert not shot.optics.studio_lights and not shot.optics.light_shafts.active
         original = shot.photo.image.copy()
         edit_before = EditSettings.from_edit(shot)
         preview_before = win.preview_pixels
         mode = win.mode_combo.currentData()
         for action, expected, studio in zip(win.language_group.actions(),
                                           ('參考追色', '参考追色', 'Color Match'),
-                                          ('光影工作室', '光影工作室', 'Light Studio')):
+                                          ('光學效果', '光学效果', 'Optical Effects')):
             action.trigger()
             app.processEvents()
             assert win.nav.button(0).text() == expected

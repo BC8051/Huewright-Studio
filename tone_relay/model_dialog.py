@@ -58,7 +58,7 @@ _BUILTINS = (
                  'https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet'),
     BuiltinModel('FFDNet', '色彩與亮度降噪', 'ffdnet_color.onnx', 'MIT', 'https://huggingface.co/deepinv/FFDNet'),
 )
-_PURPOSE = {'depth': 'AI 打光、深度遮罩', 'subject': '主體與背景遮罩', 'inpaint': '背景修復、去雜毛',
+_PURPOSE = {'depth': '深度遮罩', 'subject': '主體與背景遮罩', 'inpaint': '背景修復、去雜毛',
             'portrait_alpha': '人像去背與半透明邊緣'}
 
 

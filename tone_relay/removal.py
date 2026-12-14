@@ -95,6 +95,29 @@ def spot_selection(shape, points, radius):
     return Selection.make(mask, 'lama')
 
 
+def paint_selection_brush(changes, points, radius, value, *, fill_loops=False):
+    """Paint one add/subtract stroke in source-mask pixels, not viewport pixels."""
+    cv2.polylines(changes, [points], False, value, 2 * radius)
+    cv2.circle(changes, tuple(points[0]), radius, value, -1)
+    cv2.circle(changes, tuple(points[-1]), radius, value, -1)
+    if not fill_loops or len(points) < 4:
+        return
+
+    # Test only this stroke's thin centreline. Overlapping brush tips, older
+    # strokes and the photo edge must not close an otherwise open selection.
+    x, y, w, h = cv2.boundingRect(points)
+    if min(w, h) <= 2 * radius + 1:
+        return
+    outside = np.zeros((h + 2, w + 2), np.uint8)
+    local = points - np.array((x - 1, y - 1), np.int32)
+    cv2.polylines(outside, [local], False, 1, 1, cv2.LINE_8)
+    # The padded border gives a guaranteed exterior seed. Four-connected
+    # flooding cannot leak through an eight-connected diagonal contour.
+    cv2.floodFill(outside, None, (0, 0), 1, flags=4)
+    target = changes[y:y+h, x:x+w]
+    target[outside[1:-1, 1:-1] == 0] = value
+
+
 def compose_mask(base, changes, people, keep, grow, feather):
     """Manual keeps and protected people always win, including at feathered edges."""
     remove = base.copy()
