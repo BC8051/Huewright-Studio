@@ -118,3 +118,5 @@ Checkpoints below use the last verified predecessor to avoid self-reference.
   No model download in this checkpoint. --models only accepts installed local assets.
 
 - f6465c8a9cbdc17b423bfbaa370372ed74bcd7a8 · LB1 source review · Codex, research/lens-blur-engine-v2.  Ground truth captures in r1-oracle.json. Code and license register available. No new model rights assumed. Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records. Next — Implement independent depth, opacity, continuous radius and layer reference.
+
+- 77bf2f928751887449aa844d3f05bbfe8e746d33 · LB2 geometric prototype · Codex, research/lens-blur-engine-v2.  Reflected crop borders biased an affine alignment (max 0.002136). Dropping incomplete pairs reduced it to 1.19e-7. No device hardware or new weight tested. 4 NumPy geometry tests passed on Linux Python 3.12.16 after one initial failure. Next — Recover two radiances from measured alpha, without flattening depth.

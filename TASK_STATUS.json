@@ -89,15 +89,16 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB1 source review",
-      "checkpoint_sha": "f6465c8a9cbdc17b423bfbaa370372ed74bcd7a8",
+      "status": "LB2 geometric prototype",
+      "checkpoint_sha": "77bf2f928751887449aa844d3f05bbfe8e746d33",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
-        "Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records."
+        "Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records.",
+        "4 NumPy geometry tests passed on Linux Python 3.12.16 after one initial failure."
       ],
       "uncommitted": [],
-      "next": "Implement independent depth, opacity, continuous radius and layer reference.",
+      "next": "Recover two radiances from measured alpha, without flattening depth.",
       "evidence": "research/lens_blur/"
     }
   ],
