@@ -89,14 +89,15 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB0 oracle and AI cross pending",
-      "checkpoint_sha": "eb718570181d85ff9eab3a7d7352c0ffeb4e14f2",
+      "status": "LB1 source review",
+      "checkpoint_sha": "f6465c8a9cbdc17b423bfbaa370372ed74bcd7a8",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
-        "9 local oracle fields with normalized visibility, 1020 rays"
+        "9 local oracle fields with normalized visibility, 1020 rays",
+        "Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records."
       ],
       "uncommitted": [],
-      "next": "Check crossed controls and launch Renderer 2 only in research.",
+      "next": "Implement independent depth, opacity, continuous radius and layer reference.",
       "evidence": "research/lens_blur/"
     }
   ],

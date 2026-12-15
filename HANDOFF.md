@@ -33,3 +33,5 @@ Rollback by leaving the research checkout. No release, settings or decoder migra
 Run python -m research.lens_blur.baseline and python -m research.lens_blur.compare ../lb-run
 in the locked Studio environment. Add --models ../models for registered FP32.
 Output folders must be new. No inference is approximated if assets are missing.
+
+- f6465c8a9cbdc17b423bfbaa370372ed74bcd7a8 · LB1 source review · Codex, research/lens-blur-engine-v2.  Ground truth captures in r1-oracle.json. Code and license register available. No new model rights assumed. Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records. Next — Implement independent depth, opacity, continuous radius and layer reference.

@@ -116,3 +116,5 @@ Checkpoints below use the last verified predecessor to avoid self-reference.
   repository-pinned hosted environment. Added 9 analytical development charts.
 - The proposed automatic model acquisition step was rejected by review.
   No model download in this checkpoint. --models only accepts installed local assets.
+
+- f6465c8a9cbdc17b423bfbaa370372ed74bcd7a8 · LB1 source review · Codex, research/lens-blur-engine-v2.  Ground truth captures in r1-oracle.json. Code and license register available. No new model rights assumed. Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records. Next — Implement independent depth, opacity, continuous radius and layer reference.
