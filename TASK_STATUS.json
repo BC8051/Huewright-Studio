@@ -89,16 +89,17 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB2 geometric prototype",
-      "checkpoint_sha": "77bf2f928751887449aa844d3f05bbfe8e746d33",
+      "status": "LB3 opacity and radiance",
+      "checkpoint_sha": "1fb8b5b5b50f91b3d425f37fdde04879b8113e44",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
         "Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records.",
-        "4 NumPy geometry tests passed on Linux Python 3.12.16 after one initial failure."
+        "4 NumPy geometry tests passed on Linux Python 3.12.16 after one initial failure.",
+        "8 local NumPy tests passed including signed HDR reconstruction, finite support, wig, glass and backlight."
       ],
       "uncommitted": [],
-      "next": "Recover two radiances from measured alpha, without flattening depth.",
+      "next": "Continuous signed thin lens radius and matched virtual control.",
       "evidence": "research/lens_blur/"
     }
   ],
