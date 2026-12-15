@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB5 layered CPU candidate",
-      "checkpoint_sha": "d36967943aee7d42070d5a40fb41a5ccd2fa08aa",
+      "status": "LB5 artifact path correction",
+      "checkpoint_sha": "edeea64c9bd4a1b737f853e686b380fc6f6802c3",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -98,10 +98,11 @@
         "4 NumPy geometry tests passed on Linux Python 3.12.16 after one initial failure.",
         "8 local NumPy tests passed including signed HDR reconstruction, finite support, wig, glass and backlight.",
         "12 local tests passed, including independent 50 mm thin lens values, sign, symmetry and aperture energy.",
-        "18 local tests passed after fixing 1.49e-8 hidden-color rounding in oracle."
+        "18 local tests passed after fixing 1.49e-8 hidden-color rounding in oracle.",
+        "Hosted 14 original and 18 new tests passed before artifact error. No complete job pass claimed."
       ],
       "uncommitted": [],
-      "next": "Check identical RGB16 pairs and report any regressions and performance gaps.",
+      "next": "Repeat upload and include panel and workflow tests.",
       "evidence": "research/lens_blur/"
     }
   ],
