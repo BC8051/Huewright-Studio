@@ -52,13 +52,21 @@ def order(z, truth):
     return float((sign[use]>0).mean()) if use.any() else None
 
 
-def run(folder, models=None, v2=False, limit=None):
+def run(folder, models=None, v2=False, limit=None, q4=False):
     folder.mkdir(parents=True,exist_ok=False)
     cv2.setNumThreads(1)
     if models:
         from tone_relay.depth import depth_map
-        from tone_relay.model_store import configure_store, DEPTH_FP32
-        configure_store(models)
+        from tone_relay.model_store import configure_store, DEPTH_FP32, DEPTH_Q4
+        manager=configure_store(models)
+        versions={'fp32':DEPTH_FP32}
+        if q4:
+            versions['q4']=DEPTH_Q4
+        for item in versions.values():
+            if manager.location(item) is None:
+                raise FileNotFoundError(item.version)
+    elif q4:
+        raise ValueError('Q4 requires a pinned model directory')
     if v2:
         from .engine import render
         from .geometry import refine
@@ -76,9 +84,9 @@ def run(folder, models=None, v2=False, limit=None):
         tifffile.imwrite(folder/(scene.name+'.tif'),original,photometric='rgb',metadata=None)
         np.savez_compressed(folder/(scene.name+'-truth.npz'),linear=linear,alpha=a,instance=ids,
                             objects=ids>0,rgba_depth=layers,depth=z,visibility=vis,truth=gt)
-        for variant in ['truth']+(['fp32'] if models else []):
+        for variant in ['truth']+(list(versions) if models else []):
             t0=perf_counter()
-            raw = z if variant=='truth' else depth_map(original,gpu=False,model=DEPTH_FP32)[0]
+            raw = z if variant=='truth' else depth_map(original,gpu=False,model=versions[variant])[0]
             depth = cv2.resize(raw,(z.shape[1],z.shape[0]))
             analysis = (perf_counter()-t0)*1000
             # Same alpha in all cells. Compare depth separately from segmentation.
@@ -135,5 +143,6 @@ if __name__=='__main__':
     parser.add_argument('folder',type=Path)
     parser.add_argument('--models',type=Path)
     parser.add_argument('--v2',action='store_true')
+    parser.add_argument('--q4',action='store_true')
     parser.add_argument('--limit',nargs='*')
     run(**vars(parser.parse_args()))

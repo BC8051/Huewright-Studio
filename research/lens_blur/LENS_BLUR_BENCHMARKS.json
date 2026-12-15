@@ -68,5 +68,352 @@
         "requested_px": 16.4
       }
     ]
+  },
+  "conditional_kernel": {
+    "sha": "6992ec9c374d0f36195fe09db51c02249d36f23e",
+    "run": 49582107951,
+    "job": 152676049866,
+    "command": "python -m research.lens_blur.bench --studio",
+    "note": "Linux hosted, R1 and specialized single-plane R2 path. See bench.py for actual options. No general speedup claim.",
+    "rows": [
+      {
+        "shape": [
+          1080,
+          1920
+        ],
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "os": "Linux",
+        "arch": "x86_64",
+        "numpy": "2.3.5",
+        "python": "3.12.16",
+        "radius": -13.248000144958496,
+        "input": "c58b4f0c01914c57bf3c7b31304adc0df1774e30b4e3d14df1c124b7e233bccc",
+        "mode": "RGB16",
+        "single_plane": true,
+        "threads": "one OpenCV worker where present",
+        "r1": {
+          "first_ms": 776.9951190000057,
+          "output": "926496e80bd6b9a35c3cb7d9c4b6f2f6b840845b62549f9b9cd7dbfe6721ada7",
+          "energy": 1.000023365020752,
+          "diameter": 27.05715158868097,
+          "rss_kib": {
+            "VmHWM": 231184,
+            "VmRSS": 139428
+          },
+          "warm_ms": [
+            732.9545949999954,
+            731.1593719999934,
+            729.1958960000073,
+            739.1146190000057,
+            743.585589999995,
+            748.8839110000072,
+            731.6177219999958
+          ],
+          "p50_ms": 732.9545949999954,
+          "p95_ms": 747.2944147000035
+        },
+        "disk": {
+          "first_ms": 188.4920019999896,
+          "output": "9df186b33f9422bae0d882c4d173217d1d69716d13391cc77fe93cbfc1530a61",
+          "energy": 1.0002264976501465,
+          "diameter": 26.525011124503507,
+          "rss_kib": {
+            "VmHWM": 244652,
+            "VmRSS": 244652
+          },
+          "warm_ms": [
+            183.59366900000396,
+            184.90150499999913,
+            184.54342399999746,
+            187.1431940000008,
+            188.11987099999783,
+            186.73402000000294,
+            185.8090520000104
+          ],
+          "p50_ms": 185.8090520000104,
+          "p95_ms": 187.82686789999872
+        }
+      },
+      {
+        "shape": [
+          5178,
+          7752
+        ],
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "os": "Linux",
+        "arch": "x86_64",
+        "numpy": "2.3.5",
+        "python": "3.12.16",
+        "radius": -53.48880386352539,
+        "input": "4eb334d3ec920a592f0a005e228221ece94ad71adc12586e2b0159de5ff365b2",
+        "mode": "RGB16",
+        "single_plane": true,
+        "threads": "one OpenCV worker where present",
+        "r1": {
+          "first_ms": 10340.141469999991,
+          "output": "ba69bff84549eab0dd62ad75752f7ce4030be8276dc102a4c43328a5fc8a7108",
+          "energy": 1.0016249418258667,
+          "diameter": 109.19286057124393,
+          "rss_kib": {
+            "VmHWM": 835380,
+            "VmRSS": 600272
+          }
+        },
+        "disk": {
+          "first_ms": 4183.717322999996,
+          "output": "bf52f16b8dc6afbe97f3b11f346f448c2f01c45250b4e078cf6efe8775f5ec74",
+          "energy": 0.9978821873664856,
+          "diameter": 106.98466096748398,
+          "rss_kib": {
+            "VmHWM": 2848336,
+            "VmRSS": 614160
+          }
+        }
+      },
+      {
+        "shape": [
+          6374,
+          9566
+        ],
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "os": "Linux",
+        "arch": "x86_64",
+        "numpy": "2.3.5",
+        "python": "3.12.16",
+        "radius": -66.00540161132812,
+        "input": "32559b9dbdb0852a29b6bf02fd0aa1de65347acbddc6780bc4fb2b572eb53d34",
+        "mode": "RGB16",
+        "single_plane": true,
+        "threads": "one OpenCV worker where present",
+        "r1": {
+          "first_ms": 19580.152342000005,
+          "output": "e8fcf55d4f591a62580e63aac8018555dfdb1f0057b45c2392a87fc3ee5dffb6",
+          "energy": 1.0013177394866943,
+          "diameter": 133.36397614992097,
+          "rss_kib": {
+            "VmHWM": 2848336,
+            "VmRSS": 858412
+          }
+        },
+        "disk": {
+          "first_ms": 7540.606449999998,
+          "output": "889269e7a8a237264cd4fc797d9df86356295407747edadd3001d2a843823ab8",
+          "energy": 1.0021836757659912,
+          "diameter": 132.01353939357162,
+          "rss_kib": {
+            "VmHWM": 4253276,
+            "VmRSS": 859380
+          }
+        }
+      },
+      {
+        "batch": 100,
+        "shape": [
+          64,
+          128
+        ],
+        "cache": {
+          "hits": 7,
+          "misses": 103,
+          "maxsize": 32,
+          "currsize": 32
+        },
+        "rss_kib": [
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147180
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147184
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147200
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147224
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147236
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147244
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147256
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147256
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147256
+          },
+          {
+            "VmHWM": 4253276,
+            "VmRSS": 147256
+          }
+        ]
+      }
+    ]
+  },
+  "isolated_local": {
+    "note": "Different hardware and FP32 contract, keep separate from RGB16 benchmark",
+    "rows": [
+      {
+        "shape": [
+          1080,
+          1920
+        ],
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "os": "Linux",
+        "arch": "x86_64",
+        "numpy": "2.3.5",
+        "python": "3.12.16",
+        "radius": -13.248000144958496,
+        "input": "c58b4f0c01914c57bf3c7b31304adc0df1774e30b4e3d14df1c124b7e233bccc",
+        "mode": "linear FP32",
+        "single_plane": true,
+        "threads": "one OpenCV worker where present",
+        "disk": {
+          "first_ms": 143.87190599995847,
+          "output": "eeb30120a10074871a18fc7466f63e5a0854eec18884ad8318d165bf732beef4",
+          "energy": 1.0001325607299805,
+          "diameter": 26.867584694808023,
+          "rss_kib": {
+            "VmHWM": 118292,
+            "VmRSS": 118292
+          },
+          "warm_ms": [
+            124.35863600001085,
+            125.30063199994856,
+            141.80942000007235,
+            126.83584199999132,
+            128.5565770000403,
+            122.54576500004077,
+            124.68358499995702
+          ],
+          "p50_ms": 125.30063199994856,
+          "p95_ms": 137.83356710006274
+        }
+      },
+      {
+        "shape": [
+          5178,
+          7752
+        ],
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "os": "Linux",
+        "arch": "x86_64",
+        "numpy": "2.3.5",
+        "python": "3.12.16",
+        "radius": -53.48880386352539,
+        "input": "4eb334d3ec920a592f0a005e228221ece94ad71adc12586e2b0159de5ff365b2",
+        "mode": "linear FP32",
+        "single_plane": true,
+        "threads": "one OpenCV worker where present",
+        "disk": {
+          "first_ms": 2622.6742769999873,
+          "output": "273bc0d23a2637627d3d017840e6dbb2b65d2b7003b8684da7a377b07326802f",
+          "energy": 0.9994568824768066,
+          "diameter": 106.84932983981403,
+          "rss_kib": {
+            "VmHWM": 1715528,
+            "VmRSS": 1245340
+          }
+        }
+      },
+      {
+        "shape": [
+          6374,
+          9566
+        ],
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "os": "Linux",
+        "arch": "x86_64",
+        "numpy": "2.3.5",
+        "python": "3.12.16",
+        "radius": -66.00540161132812,
+        "input": "32559b9dbdb0852a29b6bf02fd0aa1de65347acbddc6780bc4fb2b572eb53d34",
+        "mode": "linear FP32",
+        "single_plane": true,
+        "threads": "one OpenCV worker where present",
+        "disk": {
+          "first_ms": 5036.590326999999,
+          "output": "11698d424e746684fa3c42143b23e5c5385337ca39e8276cf84e8d14b266f981",
+          "energy": 0.9994961619377136,
+          "diameter": 131.93117573808811,
+          "rss_kib": {
+            "VmHWM": 2572672,
+            "VmRSS": 1858364
+          }
+        }
+      },
+      {
+        "batch": 100,
+        "shape": [
+          64,
+          128
+        ],
+        "cache": {
+          "hits": 7,
+          "misses": 103,
+          "maxsize": 32,
+          "currsize": 32
+        },
+        "rss_kib": [
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 73972
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 73984
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74008
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74032
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74040
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74048
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74056
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74060
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74060
+          },
+          {
+            "VmHWM": 2572672,
+            "VmRSS": 74060
+          }
+        ]
+      }
+    ]
+  },
+  "photo_proxies": {
+    "path": "photos.json",
+    "note": "11 development photos, same local Linux CPU. Stage durations include cold sessions in first sample. Proxy only."
   }
 }

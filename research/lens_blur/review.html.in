@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ToneRelay • Lens Blur 2.0 光學測試</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131719;color:#e8edea;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Noto Sans CJK TC",sans-serif}main{max-width:1230px;margin:auto;padding:26px 30px 40px}header,nav,.row,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #364042;padding-bottom:16px}b,.mark{color:#96e2c5}.mark{letter-spacing:.16em;font-size:12px;font-weight:650}.tag{padding:3px 10px;border:1px solid #495657;border-radius:3px;color:#c0cacb;font-size:12px}h1{font-size:28px;letter-spacing:.04em;margin:0 0 3px}h2{font-size:17px;margin:0 0 12px}p{margin:5px 0;color:#adbabb}nav{justify-content:space-between;margin:22px 0 14px}.bar{gap:6px}button,select{font:inherit;border-radius:5px;cursor:pointer;border:1px solid #444e50;background:#22292b;color:#e9eeed;padding:7px 12px}button.on,button:hover{background:#204e42;border-color:#6cbea8}label{color:#b6c3c3;font-size:13px}select{max-width:100%}.frame{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{min-width:0;background:#0a0d0e;border:1px solid #333b3d;border-radius:7px;overflow:hidden}.head{padding:10px 13px;display:flex;justify-content:space-between;align-items:center;background:#20272a;font-size:13px}.head select{font-size:14px;background:transparent;color:#eef5f3;padding:4px 7px}option{color:#e1ece7;background:#1d2527}.port{overflow:auto;display:grid;min-height:192px;align-items:center}img{margin:auto;image-rendering:pixelated;display:block;width:100%}.note{font-size:13px;padding:12px 0}section{margin:18px 0;padding:18px 20px;background:#1c2224;border:1px solid #343f42;border-radius:7px}.measure{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:12px}.m{border-left:2px solid #475456;padding:0 13px}.num{font-size:26px;font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.015em;color:#96e2c5}.bad{color:#f4aa84}small{color:#a6b5b5}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 11px;border-bottom:1px solid #303a3d;white-space:nowrap}th{font-size:12px;color:#aab7b6}th:first-child,td:first-child{text-align:left}tr.selected{background:#233b36}td button{background:none;border:0;padding:1px 3px}td:nth-child(4){color:#95e0c1}.data{overflow:auto}#warning{color:#f3c496;font-size:14px}footer{font-size:13px;color:#a6b5b5}.narrow{max-width:850px}
+@media(max-width:760px){main{padding:15px}h1{font-size:22px}.frame,.measure{grid-template-columns:1fr}.port{min-height:110px}section{padding:12px}.m{display:grid;grid-template-columns:1fr 120px;align-items:center}.num{font-size:21px}.bar{gap:4px}button,select{font-size:13px;padding:6px 9px}}
+</style>
+<main>
+<header><div><div class="mark">TONERELAY　 /　 LENS BLUR 2.0</div><h1>景深過渡與遮擋測試</h1><p>合成開發集　·　9 個場景　·　每像素 1,020 條參考光線</p></div><span class="tag">CPU　 /　 2026.12.15</span></header>
+<nav><div class="row"><label for="model">深度來源</label><select id="model"></select><label for="scene">場景</label><select id="scene"></select></div><div class="bar" id="scales"><button data-x="0" class="on">符合視窗</button><button data-x="1">100%</button><button data-x="2">200%</button><button data-x="4">400%</button></div></nav>
+<div class="bar"><button id="compare">兩版輸出</button><button id="reference">對照光線參考</button><button id="errors">絕對誤差 ×16</button><button id="geometry">深度比較</button></div>
+<div class="frame">
+<div class="panel"><div class="head"><select aria-label="左圖" id="left"></select><span id="v1"></span></div><div class="port" id="p1"><img alt="左側測試圖" id="a"></div></div>
+<div class="panel"><div class="head"><select aria-label="右圖" id="right"></select><span id="v2"></span></div><div class="port" id="p2"><img alt="右側測試圖" id="b"></div></div>
+</div>
+<div class="note" id="legend"></div>
+<div id="warning"></div>
+<section><h2>相對於 Renderer 1 的平均誤差變化</h2><div class="measure" id="metrics"></div><p class="note">各場景等權，先平均再計算降幅。斜面與地板採整張平均絕對誤差。遮擋指標取真值深度跳變附近 15 × 15 視窗形成的邊界帶。背景側只計入該帶內前景覆蓋率為零的像素。</p></section>
+<section><h2>逐場景結果</h2><div class="data"><table><thead><tr><th>按名稱切換場景</th><th>舊版 MAE</th><th>新版 MAE</th><th>全圖誤差降幅</th><th>舊版邊界</th><th>新版邊界</th><th>新版最差 16 × 16</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>每組使用相同的 384 × 128 RGB16 輸入、相同焦點與圓形光圈，模糊量為 100%，高光增強關閉。預覽以 8-bit 顯示。數值由 16-bit 輸出轉回線性 RGB 計算。固定真值透明度，AI 組僅更換深度來源，各版使用自己的深度處理流程。這組資料沒有 Lightroom、相機大光圈或人像盲評結果。</footer>
+</main>
+<script>
+const data=__CHARTS__;
+const $=id=>document.getElementById(id);
+const opts={r1:"Renderer 1",r2:"Renderer 2",gt:"光線參考",source:"原始輸入",e1:"舊版誤差 ×16",e2:"新版誤差 ×16",depth:"真值逆深度",d1:"舊版逆深度",d2:"新版逆深度",alpha:"真值透明度圖",vis:"首層可見度",conf:"局部延伸可信度",coc:"新版帶符號 CoC"};
+function options(id,items){for(const [k,v] of Object.entries(items))$(id).add(new Option(v,k))}
+options('model',Object.fromEntries(Object.keys(data).map(k=>[k,({truth:'真值深度',fp32:'DA V2 Small · FP32',q4:'DA V2 Small · Q4'})[k]])));
+options('scene',Object.fromEntries(data.truth.map((s,i)=>[i,s.label])));
+options('left',opts);options('right',opts);$('right').value='r2';
+let zoom=0;
+const fmt=n=>n===null?'—':n.toFixed(6);
+function diff(a,b){return (a-b)*100/a}
+function redraw(){
+ const list=data[$('model').value], index=+$('scene').value, s=list[index];
+ for(const [i,id,img] of [[1,'left','a'],[2,'right','b']]){
+  const k=$(id).value;$(img).src=s.views[k];$(img).style.width=zoom?384*zoom+'px':'100%';
+  $('v'+i).textContent=k==='r1'||k==='r2'?'MAE  '+fmt(s.pair[k==='r1'?0:1].mae):'384 × 128';
+ }
+ $('legend').textContent='對焦逆深度 '+s.pair[0].focus.toFixed(2)+'　·　放大後可同步捲動畫面。逆深度愈亮愈近，CoC 以紅色表示近景、藍色表示遠景。誤差越亮代表偏差越大。';
+ const regress=s.pair[0].edge!==null&&s.pair[1].edge>s.pair[0].edge;
+ $('warning').textContent=regress?'本場景的新版邊界誤差增加 '+(-diff(s.pair[0].edge,s.pair[1].edge)).toFixed(1)+'%，請檢視輪廓附近。':(s.pair[1].mae>s.pair[0].mae?'本場景的新版全圖誤差增加。切換深度比較可查看幾何差異。':'');
+ $('metrics').innerHTML='';
+ for(const [key,label] of [['mae','斜面與地板'],['edge','遮擋邊界'],['spill','邊界背景側']]){
+  const set=list.filter(x=>key==='mae'?['incline','floor'].includes(x.id):x.pair[0][key]!==null);
+  const [a,b]=[0,1].map(i=>set.reduce((sum,x)=>sum+x.pair[i][key],0)/set.length);
+  const rate=diff(a,b);
+  $('metrics').innerHTML+='<div class="m"><div>'+label+' <small>· '+set.length+' 組</small></div><div class="num '+(rate<0?'bad':'')+'">'+(rate<0?'增加 ':'降低 ')+Math.abs(rate).toFixed(1)+'%</div><small>'+fmt(a)+' → '+fmt(b)+'</small></div>';
+ }
+ $('rows').innerHTML='';
+ list.forEach((o,i)=>{const [a,b]=o.pair, rate=diff(a.mae,b.mae);const tr=document.createElement('tr');if(i===index)tr.className='selected';
+ tr.innerHTML='<td><button>'+o.label+'</button></td><td>'+fmt(a.mae)+'</td><td>'+fmt(b.mae)+'</td><td><span class="'+(rate<0?'bad':'')+'">'+rate.toFixed(1)+'%</span></td><td>'+fmt(a.edge)+'</td><td>'+fmt(b.edge)+'</td><td>'+fmt(b.worst16)+'</td>';tr.querySelector('button').onclick=()=>{$('scene').value=i;redraw()};$('rows').append(tr)});
+}
+for(const id of ['scene','model','left','right'])$(id).onchange=redraw;
+for(const [key,l,r] of [['compare','r1','r2'],['reference','gt','r2'],['errors','e1','e2'],['geometry','depth','d2']])$(key).onclick=()=>{$('left').value=l;$('right').value=r;redraw()};
+for(const b of $('scales').children)b.onclick=()=>{zoom=+b.dataset.x;for(const t of $('scales').children)t.classList.toggle('on',t===b);redraw()};
+for(const [a,b] of [['p1','p2'],['p2','p1']])$(a).onscroll=()=>{$(b).scrollLeft=$(a).scrollLeft;$(b).scrollTop=$(a).scrollTop};
+redraw();
+</script></html>
