@@ -1,0 +1,120 @@
+[
+  {
+    "scene": "white",
+    "source_sha256": "940b97bc2c767a412c103438773f9fb952c18e6062abb7fd84b7c4f33148740b",
+    "shape": [
+      1200,
+      901
+    ],
+    "input": "d4608d27c1dc65e78f0701d2fcd48a5932871607075360a47df58b583fc84f7f",
+    "r1": "621418b05787881fac3cd2dc807c1c551009486049977976ad4794fdbca0fff3",
+    "r2": "04aa53a20ff147f6cc9b50e4407f14da6be2b3c631a480c3a177347385254363",
+    "depth": "2ebda8367785eca011be62edf39ce3ada69eb4df1509caeb3b32cb6427b2d4c8",
+    "q4": "8143538c8b3ef538301ff8d49fd1ead27cc8720ec6ca84fc93e8940154118041",
+    "providers": [
+      "CPU",
+      "CPU",
+      "CPU",
+      "CPU",
+      "MODNet FP32 · CPU"
+    ],
+    "times_ms": {
+      "decode": 941.4,
+      "tiff_input": 33.93,
+      "fp32": 539.24,
+      "q4": 610.71,
+      "u2netp-309c8469": 409.17,
+      "birefnet-lite-dc064531": 9135.75,
+      "modnet": 664.01,
+      "r1": 1906.44,
+      "refine": 94.66,
+      "matte": 809.3,
+      "r2": 15488.23,
+      "tiff_r1": 98.48,
+      "tiff_r2": 26.13
+    },
+    "focus": [
+      0.58109375,
+      0.73140625
+    ],
+    "amount": 0.65,
+    "boost": 0,
+    "samples": 128,
+    "portrait_alpha": true,
+    "autofocus_q4": [
+      0.63578125,
+      0.77828125
+    ],
+    "autofocus_lite": [
+      0.55765625,
+      0.74703125
+    ],
+    "fp32_q4_mae": 0.01607208512723446,
+    "u2netp_area": 0.06877728449870514,
+    "birefnet_area": 0.09181557528671846,
+    "modnet_area": 0.07245652978172401,
+    "mask_disagreement": 0.024843692193858676,
+    "layers": 2,
+    "r1_r2_code_mae": 219.43292236328125,
+    "readback": true
+  },
+  {
+    "scene": "portrait",
+    "source_sha256": "d21ba4ac4cb3e667945b96664981c721e645a998dab8c6aa0bbd6481a9478188",
+    "shape": [
+      640,
+      960
+    ],
+    "input": "899ac15d4d14de05b6689dbbd2f47e939b4a7684280f12e03e02456f65689e9a",
+    "r1": "ce878d7bd772c5caea538e1d047d6f30cc495c74e75fee8baf5ba0ef0141612a",
+    "r2": "250575e744d2417497b214119de2fed43890e09d6f66bfd9c85eac18dd1118b5",
+    "depth": "9dd54059d75fb1c3ec49e13c5b6c5d36286c6ae9394f71f0137735f712058d39",
+    "q4": "911f6cf182d21b4f8d8b69f7e6ccee9fdb58b20b75ac95c5953ba8877e7b301f",
+    "providers": [
+      "CPU",
+      "CPU",
+      "CPU",
+      "CPU",
+      "MODNet FP32 · CPU"
+    ],
+    "times_ms": {
+      "decode": 27.98,
+      "tiff_input": 16.31,
+      "fp32": 599.8,
+      "q4": 558.43,
+      "u2netp-309c8469": 295.04,
+      "birefnet-lite-dc064531": 7466.36,
+      "modnet": 649.33,
+      "r1": 962.19,
+      "refine": 39.3,
+      "matte": 655.98,
+      "r2": 9600.93,
+      "tiff_r1": 23.53,
+      "tiff_r2": 14.87
+    },
+    "focus": [
+      0.58109375,
+      1.0
+    ],
+    "amount": 0.65,
+    "boost": 0,
+    "samples": 128,
+    "portrait_alpha": true,
+    "autofocus_q4": [
+      0.59671875,
+      1.0
+    ],
+    "autofocus_lite": [
+      0.58109375,
+      1.0
+    ],
+    "fp32_q4_mae": 0.015732165426015854,
+    "u2netp_area": 0.341201171875,
+    "birefnet_area": 0.33354817708333334,
+    "modnet_area": 0.33045084635416666,
+    "mask_disagreement": 0.012112630208333334,
+    "layers": 2,
+    "r1_r2_code_mae": 98.24447631835938,
+    "readback": true
+  }
+]

@@ -1,0 +1,378 @@
+{
+  "surface_1200": [
+    {
+      "scene": "portrait",
+      "input": "899ac15d4d14de05b6689dbbd2f47e939b4a7684280f12e03e02456f65689e9a",
+      "original_r2": "250575e744d2417497b214119de2fed43890e09d6f66bfd9c85eac18dd1118b5",
+      "candidate": "38adfa971173943cf16ff98b1287a97c86128313589676acc6bdc790191c0479",
+      "anchors": 13,
+      "different": 122,
+      "changed_outside_17px": 0
+    },
+    {
+      "scene": "white",
+      "input": "d4608d27c1dc65e78f0701d2fcd48a5932871607075360a47df58b583fc84f7f",
+      "original_r2": "04aa53a20ff147f6cc9b50e4407f14da6be2b3c631a480c3a177347385254363",
+      "candidate": "93dcd6ae4422603315f5d597aaf63cf797988b157634de172026f686dabbd75d",
+      "anchors": 12904,
+      "different": 18612,
+      "changed_outside_17px": 0
+    }
+  ],
+  "unbounded": [
+    {
+      "scene": "glasses",
+      "input": "2758802ee9e0e714d56ebe64f79f7e67c8cc5861194408c2b4179137c86c686d",
+      "original_r2": "d3df7cc02485a885f7122c05a62cdd159daf5d3e5c208e00e69a967b49cdc4ee",
+      "candidate": "d3df7cc02485a885f7122c05a62cdd159daf5d3e5c208e00e69a967b49cdc4ee",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "people",
+      "input": "c89644fcfc4100e8243cd9e0afa175498593502ecb997268f45339084d484ba1",
+      "original_r2": "d747c7a8c78fedf5877411babf25b732b660b1b4241a9c7f265a0766824a3aa3",
+      "candidate": "d747c7a8c78fedf5877411babf25b732b660b1b4241a9c7f265a0766824a3aa3",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "pink",
+      "input": "2d055d3beba0c4b315781e2f9445a41e667d2f0aaeb964027b3e517ff44d6f1e",
+      "original_r2": "fb0b85df39482abdd763ad410cc66dbc5f480ac59b630f605fccd5c0d47c3652",
+      "candidate": "fb0b85df39482abdd763ad410cc66dbc5f480ac59b630f605fccd5c0d47c3652",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "portrait",
+      "input": "5f904d494ae671d651c067e383db4a5b31bbb4b9c27b9fd0577bd55d67021665",
+      "original_r2": "ef0016f7632fc1dcdd031ec168c17df6c0d6756f19998dc57607e33a8f08a603",
+      "candidate": "ef0016f7632fc1dcdd031ec168c17df6c0d6756f19998dc57607e33a8f08a603",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "studio",
+      "input": "cb95bbd7f8b1b11d830958a9409faa041e217e47868559e58ae8da487a629731",
+      "original_r2": "03966ac8fdcd80e7ee985c97517e753ad898d72e9ebf7094830765ce626fea2b",
+      "candidate": "03966ac8fdcd80e7ee985c97517e753ad898d72e9ebf7094830765ce626fea2b",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "white",
+      "input": "f03beeda0e999fb7316934f4bf576295bd81652221d6f6466c43d3b749705c7e",
+      "original_r2": "e15c75e0541900ce509406721ff81133fd6137f69a1f97434a13ae481afa6e61",
+      "candidate": "a84723fcd8408614655be6f2e0b20a11da64393d16d810a8424ef2ed0a5f9feb",
+      "seeds": 1704,
+      "different": 4217,
+      "outside_24": 0,
+      "staff": {
+        "xyxy": [
+          248,
+          194,
+          262,
+          222
+        ],
+        "seeds": 387,
+        "changed": 331,
+        "r1_input_mae_u16": 0.0,
+        "r2_input_mae_u16": 2905.7380952380954,
+        "candidate_input_mae_u16": 89.72108843537416
+      },
+      "background": {
+        "xyxy": [
+          18,
+          200,
+          68,
+          240
+        ],
+        "seeds": 0,
+        "changed": 0,
+        "r1_input_mae_u16": 5940.599333333334,
+        "r2_input_mae_u16": 5912.090666666667,
+        "candidate_input_mae_u16": 5912.090666666667
+      },
+      "face": {
+        "xyxy": [
+          176,
+          179,
+          194,
+          195
+        ],
+        "seeds": 0,
+        "changed": 0,
+        "r1_input_mae_u16": 0.004629629629629629,
+        "r2_input_mae_u16": 0.0,
+        "candidate_input_mae_u16": 0.0
+      },
+      "antler": {
+        "xyxy": [
+          198,
+          158,
+          220,
+          174
+        ],
+        "seeds": 2,
+        "changed": 243,
+        "r1_input_mae_u16": 2322.092803030303,
+        "r2_input_mae_u16": 4149.997159090909,
+        "candidate_input_mae_u16": 4055.005681818182
+      }
+    },
+    {
+      "scene": "portrait",
+      "input": "899ac15d4d14de05b6689dbbd2f47e939b4a7684280f12e03e02456f65689e9a",
+      "original_r2": "250575e744d2417497b214119de2fed43890e09d6f66bfd9c85eac18dd1118b5",
+      "candidate": "250575e744d2417497b214119de2fed43890e09d6f66bfd9c85eac18dd1118b5",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "white",
+      "input": "d4608d27c1dc65e78f0701d2fcd48a5932871607075360a47df58b583fc84f7f",
+      "original_r2": "04aa53a20ff147f6cc9b50e4407f14da6be2b3c631a480c3a177347385254363",
+      "candidate": "d5f972d5e857b0d83be21cb9ded02efc3a0f0fa1dbf279e84f53d0d380b893e5",
+      "seeds": 10477,
+      "different": 24478,
+      "outside_24": 988,
+      "staff": {
+        "xyxy": [
+          582,
+          455,
+          615,
+          520
+        ],
+        "seeds": 2134,
+        "changed": 2135,
+        "r1_input_mae_u16": 0.0,
+        "r2_input_mae_u16": 4078.414296814297,
+        "candidate_input_mae_u16": 56.93224553224553
+      },
+      "background": {
+        "xyxy": [
+          42,
+          469,
+          160,
+          562
+        ],
+        "seeds": 0,
+        "changed": 0,
+        "r1_input_mae_u16": 6949.378136200717,
+        "r2_input_mae_u16": 6971.752384423789,
+        "candidate_input_mae_u16": 6971.752384423789
+      },
+      "face": {
+        "xyxy": [
+          413,
+          420,
+          455,
+          457
+        ],
+        "seeds": 0,
+        "changed": 35,
+        "r1_input_mae_u16": 4.928785928785929,
+        "r2_input_mae_u16": 51.68833118833119,
+        "candidate_input_mae_u16": 51.78528528528528
+      },
+      "antler": {
+        "xyxy": [
+          465,
+          370,
+          516,
+          408
+        ],
+        "seeds": 217,
+        "changed": 1330,
+        "r1_input_mae_u16": 2559.8087375300997,
+        "r2_input_mae_u16": 4592.434468524252,
+        "candidate_input_mae_u16": 3187.9014447884415
+      }
+    }
+  ],
+  "bounded": [
+    {
+      "scene": "glasses",
+      "input": "2758802ee9e0e714d56ebe64f79f7e67c8cc5861194408c2b4179137c86c686d",
+      "original_r2": "d3df7cc02485a885f7122c05a62cdd159daf5d3e5c208e00e69a967b49cdc4ee",
+      "candidate": "d3df7cc02485a885f7122c05a62cdd159daf5d3e5c208e00e69a967b49cdc4ee",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "people",
+      "input": "c89644fcfc4100e8243cd9e0afa175498593502ecb997268f45339084d484ba1",
+      "original_r2": "d747c7a8c78fedf5877411babf25b732b660b1b4241a9c7f265a0766824a3aa3",
+      "candidate": "d747c7a8c78fedf5877411babf25b732b660b1b4241a9c7f265a0766824a3aa3",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "pink",
+      "input": "2d055d3beba0c4b315781e2f9445a41e667d2f0aaeb964027b3e517ff44d6f1e",
+      "original_r2": "fb0b85df39482abdd763ad410cc66dbc5f480ac59b630f605fccd5c0d47c3652",
+      "candidate": "fb0b85df39482abdd763ad410cc66dbc5f480ac59b630f605fccd5c0d47c3652",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "portrait",
+      "input": "5f904d494ae671d651c067e383db4a5b31bbb4b9c27b9fd0577bd55d67021665",
+      "original_r2": "ef0016f7632fc1dcdd031ec168c17df6c0d6756f19998dc57607e33a8f08a603",
+      "candidate": "ef0016f7632fc1dcdd031ec168c17df6c0d6756f19998dc57607e33a8f08a603",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "studio",
+      "input": "cb95bbd7f8b1b11d830958a9409faa041e217e47868559e58ae8da487a629731",
+      "original_r2": "03966ac8fdcd80e7ee985c97517e753ad898d72e9ebf7094830765ce626fea2b",
+      "candidate": "03966ac8fdcd80e7ee985c97517e753ad898d72e9ebf7094830765ce626fea2b",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "white",
+      "input": "f03beeda0e999fb7316934f4bf576295bd81652221d6f6466c43d3b749705c7e",
+      "original_r2": "e15c75e0541900ce509406721ff81133fd6137f69a1f97434a13ae481afa6e61",
+      "candidate": "13188b11f644fbc66cec87cf7335cd570aca94feb519291cff50934dd27ea366",
+      "seeds": 1704,
+      "different": 4053,
+      "outside_24": 0,
+      "staff": {
+        "xyxy": [
+          248,
+          194,
+          262,
+          222
+        ],
+        "seeds": 387,
+        "changed": 331,
+        "r1_input_mae_u16": 0.0,
+        "r2_input_mae_u16": 2905.7380952380954,
+        "candidate_input_mae_u16": 89.72108843537416
+      },
+      "background": {
+        "xyxy": [
+          18,
+          200,
+          68,
+          240
+        ],
+        "seeds": 0,
+        "changed": 0,
+        "r1_input_mae_u16": 5940.599333333334,
+        "r2_input_mae_u16": 5912.090666666667,
+        "candidate_input_mae_u16": 5912.090666666667
+      },
+      "face": {
+        "xyxy": [
+          176,
+          179,
+          194,
+          195
+        ],
+        "seeds": 0,
+        "changed": 0,
+        "r1_input_mae_u16": 0.004629629629629629,
+        "r2_input_mae_u16": 0.0,
+        "candidate_input_mae_u16": 0.0
+      },
+      "antler": {
+        "xyxy": [
+          198,
+          158,
+          220,
+          174
+        ],
+        "seeds": 2,
+        "changed": 183,
+        "r1_input_mae_u16": 2322.092803030303,
+        "r2_input_mae_u16": 4149.997159090909,
+        "candidate_input_mae_u16": 4054.8598484848485
+      }
+    },
+    {
+      "scene": "portrait",
+      "input": "899ac15d4d14de05b6689dbbd2f47e939b4a7684280f12e03e02456f65689e9a",
+      "original_r2": "250575e744d2417497b214119de2fed43890e09d6f66bfd9c85eac18dd1118b5",
+      "candidate": "250575e744d2417497b214119de2fed43890e09d6f66bfd9c85eac18dd1118b5",
+      "seeds": 0,
+      "different": 0,
+      "outside_24": 0
+    },
+    {
+      "scene": "white",
+      "input": "d4608d27c1dc65e78f0701d2fcd48a5932871607075360a47df58b583fc84f7f",
+      "original_r2": "04aa53a20ff147f6cc9b50e4407f14da6be2b3c631a480c3a177347385254363",
+      "candidate": "43ef66fb99e757537489cc7aea11e24766b6b83afae60ec63ba76a379d7ddc2e",
+      "seeds": 10477,
+      "different": 21304,
+      "outside_24": 0,
+      "staff": {
+        "xyxy": [
+          582,
+          455,
+          615,
+          520
+        ],
+        "seeds": 2134,
+        "changed": 2135,
+        "r1_input_mae_u16": 0.0,
+        "r2_input_mae_u16": 4078.414296814297,
+        "candidate_input_mae_u16": 56.93224553224553
+      },
+      "background": {
+        "xyxy": [
+          42,
+          469,
+          160,
+          562
+        ],
+        "seeds": 0,
+        "changed": 0,
+        "r1_input_mae_u16": 6949.378136200717,
+        "r2_input_mae_u16": 6971.752384423789,
+        "candidate_input_mae_u16": 6971.752384423789
+      },
+      "face": {
+        "xyxy": [
+          413,
+          420,
+          455,
+          457
+        ],
+        "seeds": 0,
+        "changed": 0,
+        "r1_input_mae_u16": 4.928785928785929,
+        "r2_input_mae_u16": 51.68833118833119,
+        "candidate_input_mae_u16": 51.68833118833119
+      },
+      "antler": {
+        "xyxy": [
+          465,
+          370,
+          516,
+          408
+        ],
+        "seeds": 217,
+        "changed": 1324,
+        "r1_input_mae_u16": 2559.8087375300997,
+        "r2_input_mae_u16": 4592.434468524252,
+        "candidate_input_mae_u16": 3187.892156862745
+      }
+    }
+  ]
+}
