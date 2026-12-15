@@ -31,6 +31,14 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_lens_blur.py'
       - run: python -m research.lens_blur.baseline
       - if: hashFiles('research/lens_blur/compare.py') != ''
-        run: python -m research.lens_blur.compare ../lb-results
+        run: python -m research.lens_blur.compare ../lb-results --v2
       - if: hashFiles('tests/test_lb2*.py') != ''
         run: python -m unittest discover -s tests -p 'test_lb2*.py'
+
+      - name: Save generated optical charts only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: generated-lens-reference
+          path: ../lb-results/
+          retention-days: 14
+          if-no-files-found: error

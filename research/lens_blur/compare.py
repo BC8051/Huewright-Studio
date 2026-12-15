@@ -105,12 +105,26 @@ def run(folder, models=None, v2=False, limit=None):
                 ms=(perf_counter()-t)*1000
                 coc=signed_coc(d,(scene.focus,scene.focus))*scene.scale
                 tag=f'{scene.name}-{variant}-r{renderer}'
+                tifffile.imwrite(folder/(tag+'.tif'),out,photometric='rgb',metadata=None)
+                if renderer==1 and partial:
+                    from tone_relay.depth_refinement import emitters
+                    _,(_,front,rear)=split(None,d,z.shape,(0,0,*z.shape))
+                    source=emitters(linear,a,(front-scene.focus)*scene.scale,
+                                    (rear-scene.focus)*scene.scale)
+                    if source is not None:
+                        idx,opacity,fr,br,fore,back=source
+                        details.update(mixed_rows=idx[0],mixed_cols=idx[1],mixed_alpha=opacity,
+                                       front_px=fr,rear_px=br,fg_premul=fore,bg_premul=back)
                 np.savez_compressed(folder/(tag+'.npz'),raw_depth=raw,depth=d,alpha=a,
                                     signed_coc=coc,radius=abs(coc),output=out,**details)
                 rec=dict(case=scene.name,variant=variant,renderer=renderer,input=digest(original),
                          depth=digest(raw),alpha=digest(a),output=digest(out),truth=digest(gt),
                          rays=n,focus=scene.focus,depth_order=order(d,z),analysis_ms=analysis,
                          render_ms=ms,**stats(pred,gt,linear,z,scene,a))
+                if renderer==2 and details.get('visibility') is not None:
+                    actual=details['visibility']
+                    if len(actual)==len(vis):
+                        rec['visibility_mae']=float(np.abs(actual-vis[::-1]).mean())
                 results.append(rec)
                 print('CROSS_JSON '+json.dumps(rec,allow_nan=False),flush=True)
     (folder/'results.json').write_text(json.dumps(results,indent=2,allow_nan=False)+'\n')

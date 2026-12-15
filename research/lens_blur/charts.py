@@ -27,6 +27,7 @@ class Chart:
         coverage = np.zeros_like(depth)
         for index, s in enumerate(self.sheets[1:], 1):
             image += (s.rgb-image)*s.alpha[..., None]
+            np.copyto(image,s.rgb,where=(s.alpha==1)[...,None])
             # Front surface even at a partially covered pixel. Opacity is separate.
             hit = s.alpha > 0
             depth[hit] = s.z[hit]

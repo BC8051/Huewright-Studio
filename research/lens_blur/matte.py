@@ -41,17 +41,32 @@ def separate(linear, alpha, radius=24):
     a=plane(alpha)
     if linear.shape!=(*a.shape,3) or not np.isfinite(linear).all():
         raise ValueError('Expected finite registered RGB')
-    f,cf=extend(linear,a>=.995,radius)
-    b,cb=extend(linear,a<=.005,radius)
+    def statistics(mask):
+        moments,support=extend(np.dstack([linear,linear**2]),mask,radius)
+        mean=moments[...,:3].copy()
+        variance=np.maximum(moments[...,3:]-mean**2,0).mean(-1,keepdims=True)
+        return mean,support,variance
+    f,cf,var_f=statistics(a>=.995)
+    b,cb,var_b=statistics(a<=.005)
     x=a[...,None]
     y=1-x
     # Less supported estimates absorb more of the residual. With no observations
     # both sides start at the measured color. The denominator is bounded below.
-    vf=1/(.003+cf[...,None])**2
-    vb=1/(.003+cb[...,None])**2
+    vf=(var_f+.0002)/(.003+cf[...,None])**2
+    vb=(var_b+.0002)/(.003+cb[...,None])**2
     residual=(linear-x*f-y*b)/(x*x*vf+y*y*vb)
     f+=x*vf*residual
     b+=y*vb*residual
+    # If the observed channel has no signed values, reject estimates that
+    # require negative light. Transfer the balance to the other contributor.
+    nonnegative=linear.min(axis=(0,1))>=0
+    mixed=(x>0)&(y>0)
+    negative_f=mixed&nonnegative&(f<0)
+    negative_b=mixed&nonnegative&(b<0)
+    np.divide(linear,y,out=b,where=negative_f)
+    np.divide(linear,x,out=f,where=negative_b)
+    f[negative_f]=0
+    b[negative_b]=0
     f[a==1]=linear[a==1]
     b[a==0]=linear[a==0]
     return f,b,cf,cb

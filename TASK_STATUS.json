@@ -89,18 +89,19 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB4 optical model",
-      "checkpoint_sha": "accf7af5969d66d076a53d4a07faddf21eb6b070",
+      "status": "LB5 layered CPU candidate",
+      "checkpoint_sha": "d36967943aee7d42070d5a40fb41a5ccd2fa08aa",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
         "Hosted 49579702996 passed 14 R1 tests + 9 analytical charts. Verified five existing model records.",
         "4 NumPy geometry tests passed on Linux Python 3.12.16 after one initial failure.",
         "8 local NumPy tests passed including signed HDR reconstruction, finite support, wig, glass and backlight.",
-        "12 local tests passed, including independent 50 mm thin lens values, sign, symmetry and aperture energy."
+        "12 local tests passed, including independent 50 mm thin lens values, sign, symmetry and aperture energy.",
+        "18 local tests passed after fixing 1.49e-8 hidden-color rounding in oracle."
       ],
       "uncommitted": [],
-      "next": "Test layered integration and quantify missing background errors.",
+      "next": "Check identical RGB16 pairs and report any regressions and performance gaps.",
       "evidence": "research/lens_blur/"
     }
   ],
