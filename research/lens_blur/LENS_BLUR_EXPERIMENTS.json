@@ -1,0 +1,335 @@
+{
+  "period": "2026-12-15 to 2026-12-16 Asia/Taipei",
+  "studio": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+  "research_source": "0f4a866d32b1f7c25e28492ba04b99c72c07a05c",
+  "hosted_optics": "31da61305709cfdcfd1003a34a379e4c03600e40",
+  "python": "3.12.16",
+  "lock_sha256": "ab92e67ef16fa5d9893eed5582bfc5eadd519d0c730ece2203c4fa9238135ce9",
+  "packages": {
+    "numpy": "2.3.5",
+    "Pillow": "13.0.0",
+    "PySide6-Essentials": "6.10.2",
+    "shiboken6": "6.10.2",
+    "rawpy": "0.28.0",
+    "tifffile": "2025.12.20",
+    "pypng": "0.20220715.0",
+    "pillow-heif": "1.9.0",
+    "opencv-python-headless": "4.13.0.92",
+    "imagecodecs": "2026.3.6",
+    "wgpu": "0.33.0",
+    "onnxruntime": "1.23.2"
+  },
+  "models": [
+    "fp32-c3b67641",
+    "q4-c3b67641",
+    "u2netp-309c8469",
+    "birefnet-lite-dc064531",
+    "modnet-fp32-fa2fa546"
+  ],
+  "models_file": "registered-models.json",
+  "hash_algorithm": "SHA-256",
+  "array_hash": "C-order bytes in the recorded dtype, little-endian tested",
+  "receipts": {
+    "LENS_BLUR_BENCHMARKS.json": "e7132825e8d1809cb59b620be81ee2a04341e40be33a00b143a5a3290c4b795d",
+    "ablation.jsonl": "f769bdc28b73ae207ccd6ba79375cb24c4ae22bbfcd8d8d396182f3a84ce3b4f",
+    "accessory.jsonl": "90ee42041e6396a39892534acd9de1e7c9d52eaf003bd41d263cab2cfc92fc2b",
+    "attachments.json": "182c741a7e4358de9af12f5db23d8c78074a07be4a8041782113e44e20d37ac0",
+    "cross.json": "185468a99e4b9d3c8c50927e76b4926e98e9672e47c19ac823d982bf1ee081dc",
+    "focus.jsonl": "f12cbc794cf17767874d9ed91baac25ada7f76f9f75e8ba427ce440848f5ac58",
+    "holdout.json": "1e14fd21e6c041e976cb298eb4d051dda5cebdc9bb63ee5e8379f5705b670dde",
+    "photos.json": "9baee6c1612d6192c2407ca8d11fd0a14087c2476a71b9d878d34f335431710e",
+    "r1-oracle.json": "cf3cbfd3502de4edc223d609ae3a8690282d8179329adca02e8e7f2e25926b59",
+    "registered-models.json": "a2b89c09a56996c34311dc08549814a90de61b9e513d6bdb022aff63c5f1972d",
+    "second-size.json": "2b14bc6f237fe4553ecf4b56a7672aea9a676c1e3b806e27963d73e5c6919022"
+  },
+  "evidence": {
+    "core_run": 49585573324,
+    "bench_run": 49582107951,
+    "optical_table": "LENS_BLUR_QUALITY_REPORT.md",
+    "scope": "development",
+    "fixed_tiff": {
+      "name": "ToneRelay-XT5-LR-Input.tif",
+      "raw_sha": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "source": "https://raw.pixls.us/getfile.php/6122/nice/Fujifilm%20-%20X-T5%20-%2014bit%2014bit%20compressed%20%283%3A2%29.RAF",
+      "shape": [
+        5178,
+        7752,
+        3
+      ],
+      "image": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+      "file_sha": "6d637fa010476ec5da448e418ac1899720db11e548fb23f02340c8c7227dec83",
+      "size": 196074544
+    },
+    "reports": {
+      "ToneRelay-Cosplay-LB5.html": "96618ebea2f996b69dc1764a349189c24c260050e4110e87848b1ead708adc7d",
+      "ToneRelay-Lens-Blur-LB5.html": "c07b100b8de6558755cd0403b1aec8ebc8f2437b3102cdaeb37da39f48a06319"
+    }
+  },
+  "comparisons": [
+    {
+      "id": "R1-live",
+      "status": "delta_detected",
+      "source": "LENS_BLUR_BENCHMARKS.json",
+      "p99": 0.02402353286743164
+    },
+    {
+      "id": "cross",
+      "status": "mixed",
+      "records": 54,
+      "source": "cross.json",
+      "dimensions": [
+        384,
+        128
+      ],
+      "pupil": "circle",
+      "amount": 1,
+      "boost": 0,
+      "oracle_rays": 1020,
+      "alpha": "known across cells",
+      "r2_base_samples": 512,
+      "repeat_exact_except_timing": true
+    },
+    {
+      "id": "frozen",
+      "status": "slope_regression",
+      "source": "ablation.jsonl",
+      "complementary_rows": 36
+    },
+    {
+      "id": "focus",
+      "status": "unresolved",
+      "source": "focus.jsonl",
+      "boundary_rows": 18,
+      "extra_renders": 24,
+      "base_samples": [
+        512,
+        1536
+      ]
+    },
+    {
+      "id": "development",
+      "status": "roundtrip_pass",
+      "source": [
+        "photos.json",
+        "second-size.json"
+      ],
+      "unique_sources": 11,
+      "additional_sizes": 2,
+      "full_resolution_r2": false
+    },
+    {
+      "id": "visible_non_portrait",
+      "status": "partial",
+      "source": "accessory.jsonl",
+      "note": "Unintended support possible on studio"
+    },
+    {
+      "id": "connected_support",
+      "status": "partial",
+      "source": "attachments.json",
+      "rejected_unbounded_outside24": 988,
+      "bounded_outside24": 0,
+      "note": "Antler remains worse than R1 on source-change proxy"
+    },
+    {
+      "id": "review",
+      "status": "sealed_not_rated",
+      "source": "holdout.json",
+      "photos": 30,
+      "raters": 0,
+      "lr_outputs": 0,
+      "true_pairs": 0,
+      "exif_6": [
+        "H02"
+      ],
+      "primary_mpo": [
+        "H06",
+        "H10",
+        "H28"
+      ]
+    }
+  ],
+  "failure_history": [
+    {
+      "id": "early-layer-reconstruction",
+      "status": "rejected",
+      "metrics": [
+        {
+          "scene": "incline",
+          "candidate_mae": 0.0010957837,
+          "legacy_mae": 0.003437235951423645
+        },
+        {
+          "scene": "floor",
+          "candidate_mae": 0.0053441375,
+          "legacy_mae": 0.01589648611843586
+        },
+        {
+          "scene": "near-rail",
+          "candidate_mae": 0.0016841001,
+          "legacy_mae": 0.001987617230042815
+        },
+        {
+          "scene": "white-antler",
+          "candidate_mae": 0.0010344111,
+          "legacy_mae": 0.00034253354533575475
+        },
+        {
+          "scene": "backlit-strands",
+          "candidate_mae": 0.0013725681,
+          "legacy_mae": 0.0010965395485982299
+        },
+        {
+          "scene": "transparent-frame",
+          "candidate_mae": 0.0007553345,
+          "legacy_mae": 0.003821806749328971
+        },
+        {
+          "scene": "overlap",
+          "candidate_mae": 0.0015468933,
+          "legacy_mae": 0.004124132916331291
+        },
+        {
+          "scene": "night-edge",
+          "candidate_mae": 0.00015503977,
+          "legacy_mae": 0.00022192770848050714
+        },
+        {
+          "scene": "night-spot",
+          "candidate_mae": 3.292034e-06,
+          "legacy_mae": 2.9431339498842135e-06
+        }
+      ],
+      "reason": "Unreliable propagation near low alpha damaged antlers and strands. Measurements pre-final RGB16 adapter."
+    },
+    {
+      "id": "spot-control",
+      "status": "invalid",
+      "reason": "Black test support too small for measurement crop. Repeated with 320 px margin.",
+      "invalid_rows": [
+        {
+          "shape": [
+            1080,
+            1920
+          ],
+          "cpu": "AMD EPYC 9V74 80-Core Processor",
+          "os": "Linux",
+          "arch": "x86_64",
+          "numpy": "2.3.5",
+          "python": "3.12.16",
+          "radius": -13.248000144958496,
+          "input": "c4d7fa2eccaf7bf8777f7095d6cbdb6b7f099c7eb19f52fa6e24e73678f1e083",
+          "mode": "linear FP32",
+          "single_plane": true,
+          "threads": "one OpenCV worker where present",
+          "disk": {
+            "first_ms": 147.8129299999864,
+            "output": "03488492cab188bd2698d87f00e937e779f9c37e1629d615c881164c158f9c75",
+            "energy": 4.904383182525635,
+            "diameter": 351.5853578091706,
+            "rss_kib": {
+              "VmHWM": 118280,
+              "VmRSS": 118280
+            },
+            "warm_ms": [
+              124.37517899991235,
+              122.18683600008262,
+              123.84739200001604,
+              122.42816200000561,
+              120.9517780000624,
+              120.50616199996966,
+              120.85529199998746
+            ],
+            "p50_ms": 122.18683600008262,
+            "p95_ms": 124.21684289994346
+          }
+        },
+        {
+          "shape": [
+            5178,
+            7752
+          ],
+          "cpu": "AMD EPYC 9V74 80-Core Processor",
+          "os": "Linux",
+          "arch": "x86_64",
+          "numpy": "2.3.5",
+          "python": "3.12.16",
+          "radius": -53.48880386352539,
+          "input": "e5bb0af9a94ede0161fb60efe76dfe6d58558c9a05c53790e4b9096fd9154598",
+          "mode": "linear FP32",
+          "single_plane": true,
+          "threads": "one OpenCV worker where present",
+          "disk": {
+            "first_ms": 2604.565923999985,
+            "output": "33dee90d32694fbf36bf678b1c82219b96ef5c70a2e71a95baae190dcc2df367",
+            "energy": 2933.7216796875,
+            "diameter": 363.38739676267363,
+            "rss_kib": {
+              "VmHWM": 1715520,
+              "VmRSS": 1245332
+            }
+          }
+        },
+        {
+          "shape": [
+            6374,
+            9566
+          ],
+          "cpu": "AMD EPYC 9V74 80-Core Processor",
+          "os": "Linux",
+          "arch": "x86_64",
+          "numpy": "2.3.5",
+          "python": "3.12.16",
+          "radius": -66.00540161132812,
+          "input": "e1e029baf9bafc35703336a7cbf76bbd1cb13ca5a070b5c83c221578bb2276b0",
+          "mode": "linear FP32",
+          "single_plane": true,
+          "threads": "one OpenCV worker where present",
+          "disk": {
+            "first_ms": 4972.8647679999085,
+            "output": "fa42180cd88517c4bee3f392a8c8b34bd87bc137325a72791a8aa807d3cf2466",
+            "energy": 4093.09033203125,
+            "diameter": 354.9235301978871,
+            "rss_kib": {
+              "VmHWM": 2572768,
+              "VmRSS": 1858356
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "flat-scene-support",
+      "status": "corrected",
+      "reason": "Changed quadrature on a constant patch affected 11808 remote channel values, peak error 0.0781498. Added grouped replay."
+    },
+    {
+      "id": "hosted",
+      "runs": [
+        49581340022,
+        49581656474
+      ],
+      "status": "corrected",
+      "reason": "Artifact path then Linux Qt system dependency. Verified on later run 49582107951."
+    },
+    {
+      "id": "intake",
+      "status": "corrected",
+      "reason": "EXIF-rotated H02 and MPO primary frames initially rejected. File hash and displayed dimensions now both checked."
+    },
+    {
+      "id": "model-access",
+      "status": "resolved_locally",
+      "reason": "Earlier dependency and model-fetch submissions denied by automatic review. User then authorized the Studio lock and registry pins for isolated tests. No remote model-fetch CI change required."
+    }
+  ],
+  "targets": {
+    "transition_reduction": 0.25,
+    "occlusion_reduction": 0.25,
+    "halo_reduction": 0.3,
+    "diameter_relative_error_max": 0.05,
+    "blind_scene_noninferior": 0.7,
+    "severe_damage_allowed": 0,
+    "full_frame_app_accepted": false
+  }
+}

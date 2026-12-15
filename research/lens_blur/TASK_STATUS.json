@@ -1,0 +1,88 @@
+{
+  "owner": "Codex",
+  "branch": "research/lens-blur-engine-v2",
+  "remote": "https://github.com/BC8051/ToneRelay-Studio",
+  "base": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+  "verified_source_before_docs": "0f4a866d32b1f7c25e28492ba04b99c72c07a05c",
+  "hosted_computation": "31da61305709cfdcfd1003a34a379e4c03600e40",
+  "hosted_run": 49585573324,
+  "local_tests": 201,
+  "scope": "Isolated Python CPU research. No public native implementation, weights or images. No merge or release.",
+  "renderer_default": 1,
+  "product_ready": false,
+  "all_platform_release_verified": false,
+  "work": [
+    {
+      "id": "LB0",
+      "status": "replayed",
+      "evidence": "9 analytic charts, 54 outputs, 36 cross-overs, 24 focus trials, 11 real development inputs, 30 sealed photos. Need production incident originals and more surfaces."
+    },
+    {
+      "id": "LB1",
+      "status": "partial",
+      "evidence": "Sources and rights register. Additional code, training material, conversion review and independent ports pending."
+    },
+    {
+      "id": "LB2",
+      "status": "partial",
+      "evidence": "DA V2 Small FP32/Q4 evaluated. Multiscale and registration tests. AI slope ordering still fails. DA3 and HR candidates not run."
+    },
+    {
+      "id": "LB3",
+      "status": "partial",
+      "evidence": "Three registered priors, local trimap and radiance separation. Two prop interventions. Antlers, true multi-person and transparent material open."
+    },
+    {
+      "id": "LB4",
+      "status": "partial",
+      "evidence": "Virtual and metric signed radius, shoulder, pupil styles and measured input control. Calibration, natural blur estimation and camera tests open."
+    },
+    {
+      "id": "LB5",
+      "status": "partial",
+      "evidence": "Independent reference, per-ray CPU integration, tiled optics and conditional disk reduction. Inferred layers and unknown areas remain imperfect."
+    },
+    {
+      "id": "LB6",
+      "status": "preliminary",
+      "evidence": "Pupil style probes only. No field calibration, real lens branding or complete cat-eye path."
+    },
+    {
+      "id": "LB7",
+      "status": "preliminary",
+      "evidence": "FP32 and signed HDR numerical checks only. No RAW integration change."
+    },
+    {
+      "id": "LB8",
+      "status": "not_started",
+      "evidence": "No refinement model selected or trained."
+    },
+    {
+      "id": "LB9",
+      "status": "preliminary",
+      "evidence": "CPU only. General renderer misses preview budget. No physical GPU, native backend or large layered performance signoff."
+    },
+    {
+      "id": "LB10",
+      "status": "open",
+      "evidence": "Existing R1 Qt smoke only. R2 intentionally outside Studio."
+    },
+    {
+      "id": "LB11",
+      "status": "prepared",
+      "evidence": "30 sources sealed, blind-pair utility and TIFF proofs tested. Missing Lightroom, paired optics, GPU and reviewers."
+    },
+    {
+      "id": "LB12",
+      "status": "open",
+      "evidence": "No private package. Hosted ARM core checks do not establish native launch, signing or notarization."
+    }
+  ],
+  "next": [
+    "Fix geometric ambiguity using physical sloped targets. Compare foreground scatter against inverse sampling under measured edge errors.",
+    "Re-run the two-size prop and halo regressions. Acquire paired optical references independently of the sealed split.",
+    "Keep new weights and undecided native sources out of public history. Apple Silicon app first after image-quality checks."
+  ],
+  "resume": "HANDOFF.md",
+  "rollback": "Use unchanged studio/2.3.2 on a separate checkout. Leave this branch and every catalog intact."
+}

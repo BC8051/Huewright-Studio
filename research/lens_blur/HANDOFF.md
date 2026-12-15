@@ -1,0 +1,98 @@
+# ToneRelay Lens Blur Lab · 續接
+
+**繼續使用 research/lens-blur-engine-v2，先處理 AI 斜面與細件。** 現在是 CPU 研究原始碼和離線診斷資料。尚未提供 Mac、Windows 或 GPU App。沒有更新正式 Release。
+
+| 入口 | 內容 |
+|---|---|
+| [畫質](LENS_BLUR_QUALITY_REPORT.md) · [測試](TEST_REPORT.md) | 固定對照、失敗案例、效能和平台邊界 |
+| [架構](LENS_BLUR_ARCHITECTURE.md) · [研究](LENS_BLUR_RESEARCH_DATABASE.md) · [權利](MODEL_LICENSES.md) | 訊號契約、逐光線可見率、論文和權重處置 |
+| [實驗](LENS_BLUR_EXPERIMENTS.json) · [效能](LENS_BLUR_BENCHMARKS.json) · [狀態](TASK_STATUS.json) | 雜湊、原始量測、未達標項目 |
+| [Lightroom](LENS_BLUR_LR_COMPARISON.md) · [獨立驗收來源](holdout.json) | 固定 TIFF、盲評方法與實拍配對步驟 |
+
+## 來源與隔離
+
+起點為 studio/2.3.2 與 v2.3.2 的 `f05168e82cf0f208415b1396915064cb8e2d7af5`，包含 feature/231-lens-blur 的 `411ae27c76771ba9171b75a2253ca4937aa966f3` 和已合併 PR 13。最後一個工具與資料檢查點為 `0f4a866d32b1f7c25e28492ba04b99c72c07a05c`。這份文件的遠端 SHA 由分支查詢，避免在同一提交內記錄自己。以下在受信任的既有 clone 執行，所有輸出用新的空目錄，保留現有工作樹。
+
+```bash
+git status --short
+git ls-remote origin refs/heads/research/lens-blur-engine-v2 refs/heads/studio/2.3.2
+git fetch origin research/lens-blur-engine-v2
+git worktree add --detach ../lens-review FETCH_HEAD
+cd ../lens-review
+git merge-base --is-ancestor f05168e82cf0f208415b1396915064cb8e2d7af5 HEAD
+git diff --exit-code f05168e82cf0f208415b1396915064cb8e2d7af5 HEAD -- tone_relay requirements.txt
+git log --oneline -15
+```
+
+在動手前讀根目錄 AGENTS.md。要接續修改時使用已分配且無未提交變更的研究工作樹。只有回放可使用 detached 工作樹。不要重設舊分支。陌生模型、原生核心及私人影像一律留在獨立私人環境。回退直接繼續使用既有正式 Studio，無圖庫遷移。
+
+## 可重播指令
+
+本地驗證 Linux x86_64、CPython 3.12.16，v2.3.2 requirements.txt SHA-256 為 ab92e67ef16fa5d9893eed5582bfc5eadd519d0c730ece2203c4fa9238135ce9。僅限原本核准的套件及模型。其他系統的完整 RAW 安裝另按該平台指引。只有核心測試時只需鎖定的 NumPy 2.3.5。
+
+```bash
+python3.12 -m venv ../lens-env
+. ../lens-env/bin/activate
+export PYTHONPATH=. QT_QPA_PLATFORM=offscreen OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python -m pip install --only-binary=:all: -r requirements.txt
+python -m pip check
+python -m unittest discover -s tests -p 'test_lb2*.py'
+python -m unittest discover -s tests -p 'test_lens*.py'
+python -m research.lens_blur.baseline
+python -m research.lens_blur.compare ../known --v2
+python -m research.lens_blur.review ../known ../known.html
+```
+
+權重只在隔離的模型目錄安裝。五項來源與逐檔大小、SHA 見 [登錄快照](registered-models.json)。下面這一段才會連網取得登錄模型。離線可跳過，或把外部已核對檔案目錄以 `source=` 傳給 install。請勿指定 Studio 日常使用的模型位置。需要執行舊版整套測試時，在乾淨的研究 checkout 準備原有 U²-Net-P，絕不覆寫已存在的資產。
+
+```bash
+python - <<'PY'
+from pathlib import Path
+from shutil import copyfileobj
+from tone_relay.model_store import ModelStore, DEPTH_FP32, DEPTH_Q4, SUBJECT, MODNET, BIREFNET
+store=ModelStore(Path('../lab-models'))
+for model in (DEPTH_FP32, DEPTH_Q4, SUBJECT, MODNET, BIREFNET):
+    if not store.installed(model):
+        store.install(model)
+    assert store.installed(model)
+path=Path('tone_relay/assets')/SUBJECT.bundled
+if not path.exists():
+    with (store.directory(SUBJECT)/SUBJECT.files[0].name).open('rb') as src, path.open('xb') as dst:
+        copyfileobj(src,dst)
+assert store.bundled_directory(SUBJECT)
+PY
+python -m unittest discover -s tests -p 'test_*.py'
+python -m research.lens_blur.compare ../cross --models ../lab-models --q4 --v2
+python -m research.lens_blur.ablation ../cross > ../ablation.jsonl
+python -m research.lens_blur.focus_probe ../cross > ../focus.jsonl
+python -m research.lens_blur.review ../cross ../charts.html
+```
+
+若持有研究資料包，可直接把已解壓的 charts 目錄代入最後三個指令，不需重跑模型。不要用 `python -O` 略過核對。不同 CPU 或函式庫的浮點結果可能不同，先比對輸入及版本，再記錄實際差異。
+
+## 實拍、配件及效能
+
+固定來源在 [原始相片基準](../../benchmarks/lens_blur_photos.py) 與 [RAW 樣本](../../scripts/fetch_raw_qa.py)。兩個既有入口會依原登錄來源連網，前者另跑原本七張基準。若已在本機備妥可跳過前兩個指令。之後皆離線。
+
+```bash
+python scripts/fetch_raw_qa.py ../images
+python -m benchmarks.lens_blur_photos ../images ../legacy-proofs ../lab-models --size 512
+python tests/lens_blur_smoke.py ../images ../lab-models
+python -m research.lens_blur.photos ../images ../lab-models ../proofs
+python -m research.lens_blur.photos ../images ../lab-models ../large --side 1200 --limit white portrait
+python -m research.lens_blur.accessory ../proofs ../secondary
+python -m research.lens_blur.attachment ../proofs ../connected
+python -m research.lens_blur.attachment ../large ../large-connected
+python -m research.lens_blur.attachment ../large ../rejected --unbounded
+python -m benchmarks.lens_blur_crop_sheet ../large/white ../large-connected/white ../white.html
+python -m research.lens_blur.bench --studio
+```
+
+裁切工具只接納已凍結的內容雜湊。跨機差異請另存新結果並核對，不能直接改寫舊數據。大尺寸速度測試在獨立程序且有足夠 RAM 時執行，不包含一般多層渲染。實機 ROI 和工具選項見 Lightroom 比較文件。
+
+## 下個檢查點
+
+1. 不使用封存 H01–H30 調校。補有物理標定的道路與地板，分別測量幾何方向、焦段映射和光線重採樣誤差。以合成多個相距不同的人、髮絲和前景交叉測試散射方法。
+2. 保留 512、1200 兩個白假髮對照，先處理角飾局部鋸齒與手杖末端，再做高解析裁切融合和多實例透明度。保護前景細節，但不能抑制合法的模糊前景覆蓋。
+3. 取得授權和攝影參考後才試新模型。畫質與記憶體通過再做原生加速及獨立私人 Lab，優先 Apple Silicon。最後在解壓後的實機驗證，取得使用者畫質確認前不得發布。
+4. 每個階段保留前一個已核對 SHA、命令、失敗、證據與恢復方法。需要續寫時先核對遠端。研究輸出與模型目錄位於 Git 外，可從以上流程重建，不要推送。

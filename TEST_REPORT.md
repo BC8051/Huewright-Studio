@@ -28,3 +28,7 @@ These fixtures show closely comparable quality. Backlit wigs, bokeh, irregular f
 - The optional FP32 model was installed through ModelStore from the hash-verified original-download copy, used by the available inference engine, deactivated, and rolled back to the installed version. Actual cold CPU load plus one 512×512 inference was 8.751 s in that run.
 - Assembled full native archive structures from both hash-pinned 1.8.1 runtimes. Mac Apple Silicon resource seals and native architecture were structurally verified, including 7,024 sealed items, 65 frameworks, and 456 Mach-O files. Verified Mac cumulative ZIP entries and installer shell syntax. Ran the Windows updater's Python copy, apply and checksum steps against the real Windows 1.8.1 bundle on Linux. The original version remained 1.8.1. Native GUI launch and native installer dialogs remain open.
 - GitHub's first clean checkout exposed the bundled U²-Net-P test fixture being excluded from Git. The workflow now fetches the original small pinned checkpoint and verifies its SHA-256 before running the same test. Weight contents stay outside Git.
+
+## Independent Lens Blur 2 research verification
+
+The separate [research test report](research/lens_blur/TEST_REPORT.md) and [quality decision](research/lens_blur/LENS_BLUR_QUALITY_REPORT.md) apply only to the research branch. The Studio release and original renderer are unchanged. Hosted CPU success does not qualify a native application or GPU backend for release.
