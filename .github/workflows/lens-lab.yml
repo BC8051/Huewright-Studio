@@ -47,3 +47,36 @@ jobs:
       - name: Studio Linux Qt system prerequisites (as in lens-blur.yml)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0
       - run: python -m unittest discover -s tests -p 'test_lens*.py'
+
+  cpu-portability:
+    if: github.repository == 'BC8051/ToneRelay-Studio'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    env:
+      PYTHONPATH: .
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Isolate the NumPy-only optical core from the RAW stack
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, platform, sys
+          from pathlib import Path
+          lock = Path('requirements.txt').read_bytes().replace(b'\r\n', b'\n')
+          assert hashlib.sha256(lock).hexdigest() == 'ab92e67ef16fa5d9893eed5582bfc5eadd519d0c730ece2203c4fa9238135ce9'
+          assert b'numpy==2.3.5' in lock.splitlines()
+          print('LB_HOST', platform.system(), platform.release(), platform.machine(), sys.version)
+          PY
+          python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+          python -m unittest discover -s tests -p 'test_lb2*.py'

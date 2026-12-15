@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .geometry import plane
+from .geometry import box, plane
 from .matte import extend, separate
 from .optics import additional, pupil, virtual
 
@@ -159,7 +159,8 @@ def integrate(layers, radii, points, weights, *, tile=512, progress=None, diagno
 
 def render(linear, depth, interval, *, amount=.32, alpha=None, samples=512, shape='circle',
            near=1., far=1., shoulder=0., measured=None, debug=None, progress=None,
-           tile=512, blades=0, rotation=0., spherical=0., squeeze=1., lens=None, metric_m=None):
+           tile=512, blades=0, rotation=0., spherical=0., squeeze=1., lens=None, metric_m=None,
+           visible_surface=None):
     """Opt-in CPU reference. Identity before any analysis. No gamma, tone map or clipping."""
     if amount==0:
         return linear
@@ -191,15 +192,29 @@ def render(linear, depth, interval, *, amount=.32, alpha=None, samples=512, shap
     points,weights=pupil(samples,shape,blades,rotation,spherical,squeeze)
     max_radius=float(np.abs(radius(z)).max())*max(1,squeeze)
     reach=max(2,min(64,int(np.ceil(2*max_radius))+1))
+    if visible_surface is not None:
+        visible_surface=np.asarray(visible_surface)
+        if (alpha is None or visible_surface.shape!=z.shape or visible_surface.dtype!=np.bool_
+                or plane(alpha).shape!=z.shape or np.any(plane(alpha)[visible_surface]>.02)):
+            raise ValueError('Require registered visible non-portrait samples')
     layers=reconstruct(linear,z,alpha,reach)
     radii=[radius(s.depth) for s in layers]
+    planar_baseline=None
+    if visible_surface is not None and visible_surface.any() and len(layers)==2:
+        # The measured second surface can be a prop at portrait distance.
+        # Don't propagate it underneath the person or modify alpha.
+        if all(np.ptp(r)<1.e-5 for r in radii):
+            planar_baseline=radii.copy()
+        layers[-1].depth[visible_surface]=z[visible_surface]
+        radii[-1]=radius(layers[-1].depth)
     if measured is not None:
         if len(layers)>1:
             raise ValueError('A measured PSF must be assigned to a single surface')
         radii=[additional(radii[0],*measured)]
     if not any(np.any(r) for r in radii):
         return linear
-    if all(np.ptp(r)<1.e-5 for r in radii):
+    planar=all(np.ptp(r)<1.e-5 for r in radii)
+    if planar:
         # Repeated offsets are cheap after grouping. Keep enough pupil samples
         # per illuminated pixel as spot size grows.
         density=min(16384,int(np.ceil(32*np.pi*max_radius**2)))
@@ -209,6 +224,18 @@ def render(linear, depth, interval, *, amount=.32, alpha=None, samples=512, shap
         raise ValueError('Physical footprint exceeds reference frame limit')
     out,vis,confidence=integrate(layers,radii,points,weights,tile=tile,progress=progress,
                                  diagnostic=debug is not None,source=linear)
+    if planar_baseline is not None and not planar:
+        # A local intervention must not change global quadrature density or
+        # reduction order elsewhere. Replay the cheap grouped pass when needed.
+        count=min(16384,max(samples,int(np.ceil(32*np.pi*max_radius**2))))
+        xy,w=pupil(count,shape,blades,rotation,spherical,squeeze)
+        original,coverage,conf=integrate(layers,planar_baseline,xy,w,tile=tile,
+                                        diagnostic=debug is not None,source=linear)
+        outside=box(visible_surface.astype('f'),int(np.ceil(max_radius))+1)<1.e-9
+        out[outside]=original[outside]
+        if debug is not None:
+            vis[:,outside]=coverage[:,outside]
+            confidence[outside]=conf[outside]
     if debug is not None:
         debug.update(visibility=vis,hidden_confidence=confidence,
                      layer_rgb=np.stack([s.rgb for s in layers]),

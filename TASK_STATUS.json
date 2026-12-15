@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB0–LB5 · isolated AI cross-check and proxy receipts",
-      "checkpoint_sha": "6992ec9c374d0f36195fe09db51c02249d36f23e",
+      "status": "LB3/LB5 · distinguish visible props from portrait transparency",
+      "checkpoint_sha": "85c74190ab60d63cee49f9af91094de301232cf4",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -101,10 +101,11 @@
         "18 local tests passed after fixing 1.49e-8 hidden-color rounding in oracle.",
         "Hosted 14 original and 18 new tests passed before artifact error. No complete job pass claimed.",
         "21 local tests passed including exact disk-area, seam and two-layer reduction. Standalone 40 and 61 MP FP32 and 100 tiny frames ran.",
-        "194 unittest cases passed, R1 Qt two-image smoke, 54 synthetic renders, 36 complementary ablations and 11 JPEG/RAW proxy records with verified TIFF readback. No Adobe or hardware acceptance."
+        "194 unittest cases passed, R1 Qt two-image smoke, 54 synthetic renders, 36 complementary ablations and 11 JPEG/RAW proxy records with verified TIFF readback. No Adobe or hardware acceptance.",
+        "195 local unit tests, 22 optical core tests included. 54 chart outputs and metrics repeat exactly excluding timings. Six deterministic portrait comparisons. Source audit passes."
       ],
       "uncommitted": [],
-      "next": "Separate focal mapping and layer failure. Keep Studio unchanged.",
+      "next": "Check the hosted pure NumPy optics core on ARM/Intel macOS and Windows. Review remaining slope and antler errors before integration.",
       "evidence": "research/lens_blur/"
     }
   ],

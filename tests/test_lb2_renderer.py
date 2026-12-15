@@ -78,3 +78,31 @@ class RendererTests(unittest.TestCase):
                 self.assertTrue(np.isfinite(result).all())
                 if c.focus>.5:
                     np.testing.assert_array_equal(rgb[a==1],result[a==1])
+
+    def test_prop_outside_portrait_does_not_inherit_distant_wall(self):
+        from research.lens_blur.geometry import other_surface
+        z=self.z
+        body=np.s_[:,18:63]
+        prop=np.s_[7:40,73:88]
+        z[body]=.72
+        z[prop]=.69
+        a=np.zeros_like(z)
+        a[body]=1
+        a[prop]=1.e-6
+        saliency=np.zeros_like(z)
+        saliency[prop]=1
+        support=other_surface(z,np.ones_like(z),saliency,a,a)
+        self.assertFalse(support[:,18:63].any())
+        self.assertFalse(other_surface(z,np.zeros_like(z),saliency,a,a).any())
+        self.assertFalse(other_surface(z,z,saliency,a,np.ones_like(a)).any())
+        self.assertTrue(support[23,80])
+        kwargs=dict(amount=1,alpha=a,samples=48)
+        old=render(self.image,z,(.65,.75),**kwargs)
+        debug={}
+        new=render(self.image,z,(.65,.75),**kwargs,visible_surface=support,debug=debug)
+        self.assertGreater(abs(old[support]-self.image[support]).mean(),.1)
+        np.testing.assert_array_equal(new[support],self.image[support])
+        np.testing.assert_array_equal(debug['layer_alpha'][0],a)
+        np.testing.assert_array_equal(new[:,110:],old[:,110:])
+        with self.assertRaises(ValueError):
+            render(self.image,z,(.65,.75),**kwargs,visible_surface=a>0)

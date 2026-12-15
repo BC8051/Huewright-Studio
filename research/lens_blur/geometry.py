@@ -120,3 +120,16 @@ def refine(raw, shape, *, local=None, device_m=None, registered=False, geometry_
         base += (.85 if is_device else .65)*agree*(corrected-base)
         conf = np.where(valid, .5*conf+.5*agree, conf)
     return base.astype('f'),np.clip(conf,0,1).astype('f')
+
+
+def other_surface(depth, confidence, subject, opacity, prior):
+    """Depth anchors for opaque props that the portrait matte excludes.
+
+    Semantic support is a veto, never a coverage. This test is independent
+    of the selected focus plane. Do not use for transparent materials.
+    """
+    z,c,s,a,p=map(plane,(depth,confidence,subject,opacity,prior))
+    if any(m.shape!=z.shape for m in (c,s,a,p)):
+        raise ValueError('Unregistered surface evidence')
+    stable=(abs(z-box(z,1))<.045)&(c>.35)
+    return stable&(s>.97)&(a>0)&(a<=.02)&(p<=.02)
