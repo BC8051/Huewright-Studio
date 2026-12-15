@@ -42,4 +42,8 @@ jobs:
           path: ${{ runner.temp }}/lb-results/
           retention-days: 14
           if-no-files-found: error
+      - name: Same-source single-surface stress probes
+        run: python -m research.lens_blur.bench --studio
+      - name: Studio Linux Qt system prerequisites (as in lens-blur.yml)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0
       - run: python -m unittest discover -s tests -p 'test_lens*.py'

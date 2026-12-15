@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB5 artifact path correction",
-      "checkpoint_sha": "edeea64c9bd4a1b737f853e686b380fc6f6802c3",
+      "status": "LB5 analytic disk control",
+      "checkpoint_sha": "ddaf2d7fafd4ba3200ff1ad9cf63a143685d0834",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -99,10 +99,11 @@
         "8 local NumPy tests passed including signed HDR reconstruction, finite support, wig, glass and backlight.",
         "12 local tests passed, including independent 50 mm thin lens values, sign, symmetry and aperture energy.",
         "18 local tests passed after fixing 1.49e-8 hidden-color rounding in oracle.",
-        "Hosted 14 original and 18 new tests passed before artifact error. No complete job pass claimed."
+        "Hosted 14 original and 18 new tests passed before artifact error. No complete job pass claimed.",
+        "21 local tests passed including exact disk-area, seam and two-layer reduction. Standalone 40 and 61 MP FP32 and 100 tiny frames ran."
       ],
       "uncommitted": [],
-      "next": "Repeat upload and include panel and workflow tests.",
+      "next": "Measure both paths on the same Linux runner. Constant-depth figures cannot establish general throughput.",
       "evidence": "research/lens_blur/"
     }
   ],
