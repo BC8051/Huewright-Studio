@@ -84,6 +84,19 @@
       "source_ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49057247969",
       "review": "Draft only. See docs/studio/LENS-BLUR.md for setup, known limits, open gates and rollback.",
       "checksum_note": "checkpoint_sha is the verified parent of this ledger entry. PR commit list identifies the current remote tip."
+    },
+    {
+      "id": "lens-blur-v2",
+      "agent": "Codex",
+      "branch": "research/lens-blur-engine-v2",
+      "status": "LB0",
+      "checkpoint_sha": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+      "tests": [
+        "Product tag and ancestry checked"
+      ],
+      "uncommitted": [],
+      "next": "Measure unchanged Renderer 1, split geometry from optics.",
+      "evidence": "research/lens_blur/"
     }
   ],
   "delivery": {

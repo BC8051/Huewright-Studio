@@ -102,3 +102,10 @@ Each row records the last verified remote SHA before the work in that row. Resol
 - User accepted the Lens Blur visual result and requested ToneRelay Studio 2.3. The compatible GitHub tag is v2.3.0, Build 20301; the public release title uses 2.3. No preview profile, no export/cache preference changes.
 - The candidate workflow stages exactly four ZIPs in a new draft, verifies re-downloaded contents on the three hosted native runners, tests Lens Blur on pinned RAW and checks the genuine Build 20300 upgrade/rollback. Prior drafts, the RC and its tag are not changed by this workflow.
 - Do not confuse hosted native verification with Apple M4 or RTX 3080 device acceptance or Developer ID notarization. The candidate workflow never publishes. Record the exact commit and receipts in the evidence branch and issue #12.
+
+## Lens Blur 2 research · 2026-12-15
+
+Codex owns research/lens-blur-engine-v2 in an isolated worktree. Verified starting
+remote f05168e82cf0f208415b1396915064cb8e2d7af5 matches v2.3.2 and contains
+411ae27c via PR #13. Main lacks this engine. No release or catalog changes.
+Checkpoints below use the last verified predecessor to avoid self-reference.
