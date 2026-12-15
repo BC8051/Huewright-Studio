@@ -1,0 +1,72 @@
+{
+  "baseline": {
+    "commit": "eb718570181d85ff9eab3a7d7352c0ffeb4e14f2",
+    "run": 49578988295,
+    "job": 152664839305,
+    "command": "python -m research.lens_blur.baseline",
+    "tests": 14,
+    "cv": "4.13.0",
+    "depth": "226777faef6f17ecf0f6fbbe143f7eda5a7a7fefa4dfe68947b7fd8bc18df645",
+    "input": "8a1c50ccae78c3e46d3b5c3814a753018f5d8eb136c160d32ac398a4e63a165c",
+    "live": "a1731b558215b632773ff27805fd833cfa454e4d437ce4354d1b2bd8ae742766",
+    "machine": "x86_64",
+    "max_coc_step_px": 0.01958942413330078,
+    "numpy": "2.3.5",
+    "os": "Linux",
+    "preview_mae": 0.004167675506323576,
+    "preview_max": 0.0335124135017395,
+    "preview_p99": 0.02402353286743164,
+    "python": "3.12.16",
+    "settled": "c6d675ba5e48bffd50c0454e5a9a6b3c03f8533c35c5771351a3a34c10b516ce",
+    "spots": [
+      {
+        "energy": 0.9999998807907104,
+        "live": false,
+        "measured_px": 5.03642483501238,
+        "requested_px": 4.8
+      },
+      {
+        "energy": 0.9999998211860657,
+        "live": true,
+        "measured_px": 5.215992019588012,
+        "requested_px": 4.8
+      },
+      {
+        "energy": 0.9999998807907104,
+        "live": false,
+        "measured_px": 9.8166668102086,
+        "requested_px": 9.6
+      },
+      {
+        "energy": 1.0000001192092896,
+        "live": true,
+        "measured_px": 10.096697250964347,
+        "requested_px": 9.6
+      },
+      {
+        "energy": 0.9999998807907104,
+        "live": false,
+        "measured_px": 13.64681971513762,
+        "requested_px": 13.4
+      },
+      {
+        "energy": 0.9999999403953552,
+        "live": true,
+        "measured_px": 13.488606497303993,
+        "requested_px": 13.4
+      },
+      {
+        "energy": 0.9999999403953552,
+        "live": false,
+        "measured_px": 16.438845658821634,
+        "requested_px": 16.4
+      },
+      {
+        "energy": 0.9999998807907104,
+        "live": true,
+        "measured_px": 17.25697729802825,
+        "requested_px": 16.4
+      }
+    ]
+  }
+}

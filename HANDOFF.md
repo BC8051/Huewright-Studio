@@ -30,3 +30,6 @@ Use research/lens-blur-engine-v2 from f05168e8 (v2.3.2). See research/lens_blur/
 and the lens-blur-v2 entry of TASK_STATUS.json. Keep the Studio catalog closed.
 GitHub connector writes must use the expected SHA and compare the complete tree.
 Rollback by leaving the research checkout. No release, settings or decoder migration.
+Run python -m research.lens_blur.baseline and python -m research.lens_blur.compare ../lb-run
+in the locked Studio environment. Add --models ../models for registered FP32.
+Output folders must be new. No inference is approximated if assets are missing.

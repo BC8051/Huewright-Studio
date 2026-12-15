@@ -109,3 +109,10 @@ Codex owns research/lens-blur-engine-v2 in an isolated worktree. Verified starti
 remote f05168e82cf0f208415b1396915064cb8e2d7af5 matches v2.3.2 and contains
 411ae27c via PR #13. Main lacks this engine. No release or catalog changes.
 Checkpoints below use the last verified predecessor to avoid self-reference.
+
+- eb718570181d85ff9eab3a7d7352c0ffeb4e14f2 verified by full tree and fetch.
+  Linux Actions 49578988295 passed 14 original kernel tests. Preview p99
+  difference 0.0240 on known depth. Local Python lacks cv2, so use the
+  repository-pinned hosted environment. Added 9 analytical development charts.
+- The proposed automatic model acquisition step was rejected by review.
+  No model download in this checkpoint. --models only accepts installed local assets.
