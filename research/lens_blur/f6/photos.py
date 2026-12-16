@@ -19,15 +19,19 @@ import tifffile
 from tone_relay.color import linear_to_srgb, srgb_to_linear, to_u16
 from tone_relay.lens_analysis import LensMaps, prepare_lab
 from tone_relay.lens_blur import LensBlur, render_lens, signed_coc
-from tone_relay.model_store import DEPTH_FP32, MODNET, SUBJECT
+from tone_relay.ai_masks import subject_probability
+from tone_relay.lens_multilayer import render_auto, render_hybrid
+from tone_relay.model_store import BIREFNET, DEPTH_FP32, MODNET, SUBJECT, configure_store, store
 from ..f5.photo_eval import write_tiff
 from .arena import BOKEHME
 from .arena2 import layers_for
 from .renderers import BokehMe, layered
 
 
-def run(kit, planes, output, only=None):
-    output.mkdir(parents=True, exist_ok=False)
+def run(kit, planes, output, only=None, models=None, extra=False):
+    output.mkdir(parents=True, exist_ok=bool(extra))
+    if models:
+        configure_store(models)
     cv2.setNumThreads(1)
     bm = BokehMe(BOKEHME)
     rows = []
@@ -63,8 +67,23 @@ def run(kit, planes, output, only=None):
             'drbokeh_style': lambda: to_u16(linear_to_srgb(np.maximum(
                 layered(layers_for(im, lin, depth, alpha, subject, s2), scale), 0))),
         }
+        if extra:
+            cache = planes / name / 'birefnet.npy'
+            if cache.exists():
+                fine = np.load(cache)
+            else:
+                m = store()
+                fine = subject_probability(im, gpu=False, strict=True,
+                                           selection=(BIREFNET, m.location(BIREFNET) / BIREFNET.files[0].name))[0]
+                np.save(cache, fine)
+            fa = fine if person else np.zeros_like(fine)
+            methods = {
+                'f6_hybrid': lambda: render_hybrid(im, depth, alpha, subject, s2),
+                'f5_birefnet': lambda: render_auto(im, depth, fa, subject, s2)[0],
+                'f6_hybrid_birefnet': lambda: render_hybrid(im, depth, fa, subject, s2),
+            }
         folder = output / name
-        folder.mkdir()
+        folder.mkdir(exist_ok=bool(extra))
         write_tiff(folder / 'input.tif', im)
         write_tiff(folder / 'depth.tif', to_u16(np.repeat(d[..., None], 3, 2)))
         write_tiff(folder / 'alpha.tif', to_u16(np.repeat(cv2.resize(alpha, (w, h))[..., None], 3, 2)))
@@ -80,7 +99,8 @@ def run(kit, planes, output, only=None):
             write_tiff(folder / f'{tag}.tif', out)
             print(name, tag, round(row['versions'][tag]['ms']), flush=True)
         rows.append(row)
-    (output / 'photos.json').write_text(json.dumps(rows, indent=1) + '\n')
+    target = output / ('photos-extra.json' if extra else 'photos.json')
+    target.write_text(json.dumps(rows, indent=1) + '\n')
 
 
 if __name__ == '__main__':
@@ -89,4 +109,6 @@ if __name__ == '__main__':
     p.add_argument('planes', type=Path)
     p.add_argument('output', type=Path)
     p.add_argument('--only', nargs='*')
+    p.add_argument('--models', type=Path)
+    p.add_argument('--extra', action='store_true')
     run(**vars(p.parse_args()))

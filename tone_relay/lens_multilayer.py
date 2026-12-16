@@ -249,7 +249,7 @@ def split_instances(alpha, depth, focus_depth, *, tolerance=.12, min_area=.002):
     return s_alpha.astype(np.float32), o_alpha.astype(np.float32), other_depth
 
 
-def build_layers(image, depth, alpha, subject, settings, *, frame=None):
+def build_layers(image, depth, alpha, subject, settings, *, frame=None, refine_depth=True):
     """Automatic F5 layers from model outputs. Returns (alphas, depths, interval).
 
     The backing keeps model depth, with the surface behind the subject filled
@@ -266,7 +266,11 @@ def build_layers(image, depth, alpha, subject, settings, *, frame=None):
         return cv2.resize(np.asarray(p, np.float32), (w, h), interpolation=interp)
 
     sub = None if subject is None else grid(subject)
-    d, evidence = automatic_depth(image, np.asarray(depth, np.float32), subject)
+    if refine_depth:
+        d, evidence = automatic_depth(image, np.asarray(depth, np.float32), subject)
+    else:
+        from .lens_confidence import DepthEvidence
+        d, evidence = np.asarray(depth, np.float32), DepthEvidence('scene', 0., (), (), 0., 0., 0., None)
     d = np.clip(grid(d), 0, 1)
     a = np.clip(grid(alpha), 0, 1)
     interval = focus_range(d, settings, sub)
@@ -333,7 +337,8 @@ def guided_alpha(guide, alpha, radius=6, eps=2e-3):
     return np.clip(np.where(band, q, p), 0, 1).astype(np.float32)
 
 
-def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=None, refine_alpha=False):
+def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=None, refine_alpha=False,
+                refine_depth=True):
     """F5 opt-in entry: RGB16 or float sRGB in, same type out. Tiled CPU reference.
 
     Model planes may be at analysis resolution; they are resampled per tile
@@ -346,9 +351,11 @@ def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=N
     grid = max(np.shape(alpha)[:2], np.shape(depth)[:2], key=max)
     if max(grid) < max(h, w):
         small = cv2.resize(image, grid[::-1], interpolation=cv2.INTER_AREA)
-        alphas, depths, interval, evidence = build_layers(small, depth, alpha, subject, settings, frame=grid)
+        alphas, depths, interval, evidence = build_layers(small, depth, alpha, subject, settings, frame=grid,
+                                                          refine_depth=refine_depth)
     else:
-        alphas, depths, interval, evidence = build_layers(image, depth, alpha, subject, settings)
+        alphas, depths, interval, evidence = build_layers(image, depth, alpha, subject, settings,
+                                                          refine_depth=refine_depth)
     radius = max(h, w) * .023 * settings.amount
     reach = float(max(abs(map_radius(signed_coc(z, interval), settings)).max() for z in depths)) * radius
     pad = int(math.ceil(2 * reach + 48))
@@ -379,3 +386,48 @@ def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=N
     if progress:
         progress(len(tiles), len(tiles))
     return out, dict(interval=interval, layers=len(alphas), evidence=evidence.mode, pad=pad)
+
+
+def render_hybrid(image, depth, alpha, subject, settings, *, band_px=None, progress=None):
+    """F6 candidate: R2 everywhere, the F5 layered pass only near the matte edge.
+
+    With correct depth R2 is the best renderer (F6 arena stage 3); the layered
+    pass only pays off where the matte separates two depths. The band is
+    every pixel within reach (2x the largest CoC + guard) of a matte
+    transition. Focus is resolved once on the full frame so the crop and the
+    full render share the same interval.
+    """
+    import math
+    from .lens_blur import focus_range, render_lens, map_radius, signed_coc
+    from .lens_confidence import automatic_depth
+    from dataclasses import replace
+    h, w = image.shape[:2]
+    d_full, _ = automatic_depth(cv2.resize(image, depth.shape[::-1], interpolation=cv2.INTER_AREA)
+                                if max(depth.shape) < max(h, w) else image, np.asarray(depth, np.float32), subject)
+    d = np.clip(cv2.resize(d_full, (w, h)), 0, 1)
+    sub = None if subject is None else cv2.resize(np.asarray(subject, np.float32), (w, h))
+    lo, hi = focus_range(d, settings, sub)
+    fixed = replace(settings, mode='manual', low=lo, high=hi)
+    base = render_lens(image, d, replace(fixed, layers=False), subject=sub, progress=progress)
+    a = np.clip(cv2.resize(np.asarray(alpha, np.float32), (w, h)), 0, 1)
+    edge = ((a > .02) & (a < .98)) | (cv2.morphologyEx((a > .5).astype(np.uint8), cv2.MORPH_GRADIENT,
+                                                       np.ones((3, 3), np.uint8)) > 0)
+    if not edge.any():
+        return base
+    radius = max(h, w) * .023 * settings.amount
+    reach = float(np.abs(map_radius(signed_coc(d, (lo, hi)), fixed)).max()) * radius
+    band = band_px or int(math.ceil(2 * reach + 8))
+    dist = cv2.distanceTransform((~edge).astype(np.uint8), cv2.DIST_L2, 3)
+    weight = np.clip((band - dist) / max(4., band * .25), 0, 1).astype(np.float32)
+    ys, xs = np.nonzero(weight > 0)
+    pad = int(math.ceil(2 * reach + 48))
+    y0, y1 = max(0, ys.min() - pad), min(h, ys.max() + pad + 1)
+    x0, x1 = max(0, xs.min() - pad), min(w, xs.max() + pad + 1)
+    crop = image[y0:y1, x0:x1]
+    layered_out, _ = render_auto(crop, d[y0:y1, x0:x1], a[y0:y1, x0:x1],
+                                 None if sub is None else sub[y0:y1, x0:x1], fixed, refine_depth=False)
+    out = base.copy()
+    wt = weight[y0:y1, x0:x1][..., None]
+    out[y0:y1, x0:x1] = (wt * layered_out.astype(np.float32) + (1 - wt) * base[y0:y1, x0:x1].astype(np.float32)
+                         + (.5 if image.dtype == np.uint16 else 0)).astype(image.dtype)
+    return out

@@ -1,0 +1,371 @@
+[
+ {
+  "scene": "white-1200",
+  "person": true,
+  "focus": [
+   0.58109375,
+   0.73140625
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 1964.0,
+    "output": "9f77b02ba4fd3f7aa6332d4b9fc5a7fbbfcbe5f780b4d48cbcfbc25b3a7faaba",
+    "change": 1836.8681011838698
+   },
+   "r2": {
+    "ms": 3362.1,
+    "output": "2bee25d23d39929bbbf776b9273cbdeb00a677914ce57df5fbb11866ab11ad96",
+    "change": 1852.4726313355532
+   },
+   "f3": {
+    "ms": 14855.3,
+    "output": "b42f03c993192076d48f3f83e08e2f3839d57182a568bafeff7770489023d092",
+    "change": 1845.6725027746947
+   },
+   "f5": {
+    "ms": 21500.4,
+    "output": "ce8f29589cd6ec0307608873f9a12ca6ede7615bdadbf4225fc08f2a244191a1",
+    "change": 1861.619053829079
+   },
+   "bokehme": {
+    "ms": 20523.5,
+    "output": "08412592c502b55a4bb4899c0e82dccb820c915afe99a93def1e30d657edd98b",
+    "change": 2073.6002173510915
+   },
+   "drbokeh_style": {
+    "ms": 14870.6,
+    "output": "6a39df1e50ade54c5f2c061faf46506858bbd06bcbd8a2eb3a1ecc9432c500be",
+    "change": 1864.655004316192
+   }
+  }
+ },
+ {
+  "scene": "glasses-512",
+  "person": true,
+  "focus": [
+   0.60453125,
+   1.0
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 426.2,
+    "output": "7d78850037416d5e33af1ea628886bc6975449bc82a07f9309fdad9cd941a39c",
+    "change": 89.54603391437861
+   },
+   "r2": {
+    "ms": 269.1,
+    "output": "17cb7afa4e696cb66c05daea2c6d83fc060107ba18b1c3879c47de4de1249e56",
+    "change": 106.84370860428709
+   },
+   "f3": {
+    "ms": 902.2,
+    "output": "874addd39d0f28eb09179d30bc917d50857c907574aef8e95bf0e0a7383d4f3e",
+    "change": 91.52631073880057
+   },
+   "f5": {
+    "ms": 633.1,
+    "output": "cb8157500b911d09c025bf3dcdac33e2d1588ad89238a574f5b07852c99d5366",
+    "change": 133.25003575084295
+   },
+   "bokehme": {
+    "ms": 2444.0,
+    "output": "176064d0a4f56987c67596181bc43f28641b692a606870701f424c3aa671e66f",
+    "change": 114.54461893364643
+   },
+   "drbokeh_style": {
+    "ms": 1716.1,
+    "output": "bcae8252260e13f894aaa93a43d63492f61bc7b1f46d7633ca96f62fbb087834",
+    "change": 133.85720360669558
+   }
+  }
+ },
+ {
+  "scene": "track-512",
+  "person": false,
+  "focus": [
+   0.0,
+   0.12203125000000001
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 477.6,
+    "output": "77c456058b794dc9f63f3998d03d71bf97623b83fe5e7ed90dfeb5e395a529dd",
+    "change": 1278.2021695006129
+   },
+   "r2": {
+    "ms": 534.2,
+    "output": "25242f5e7bbb4f3adfcff4d42b3b83363c20e5fcc423e7a4bbf983b7fc40081a",
+    "change": 1280.6776616115196
+   },
+   "f3": {
+    "ms": 552.0,
+    "output": "852de6a05c1b8bf2b7a0de06ff77e50bcce7cf66758fb9e628abd986751b3e1a",
+    "change": 1282.1363664215687
+   },
+   "f5": {
+    "ms": 1998.5,
+    "output": "a15489d1205595f25abc0b99a547c6c1991282890b34240f5418b18fe45771e7",
+    "change": 1404.258371629902
+   },
+   "bokehme": {
+    "ms": 1484.9,
+    "output": "70788e6b5095adefc750301bb283d9d1ce43af621b23b45e1332c9f588413cbe",
+    "change": 1497.023851102941
+   },
+   "drbokeh_style": {
+    "ms": 1131.0,
+    "output": "a4f9285dc522708614752ee310ee1782448bf3de9d15b03a217ed1fa7f8b4ce4",
+    "change": 1401.0889073988972
+   }
+  }
+ },
+ {
+  "scene": "fence-512",
+  "person": false,
+  "focus": [
+   0.08890624999999999,
+   0.17671875
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 260.9,
+    "output": "3b9f9771910d844c5e03297d183f822e77955704aa9d2ae335f50df57de7cf52",
+    "change": 1335.7932612101238
+   },
+   "r2": {
+    "ms": 341.5,
+    "output": "67251d77adb519398acc9573b3b948ddda6acc6e3481813d66ad2b660c8e86cf",
+    "change": 1234.6998341878254
+   },
+   "f3": {
+    "ms": 358.5,
+    "output": "3ccda70faae17d7f8ca151c94f50d0bdb0ac0fabbd11e516b36ee53d47c0c753",
+    "change": 1232.6507403055828
+   },
+   "f5": {
+    "ms": 3094.9,
+    "output": "ce356c8af5710ecc213959b371293a7ba385e88d241b844ba0612f71e63812e6",
+    "change": 1232.4327850341797
+   },
+   "bokehme": {
+    "ms": 4046.6,
+    "output": "673f7b745038fa6f1c558a4214210ef85ac9311e26e04fe61bfaec2bd132d7bf",
+    "change": 1351.2495447794597
+   },
+   "drbokeh_style": {
+    "ms": 2481.3,
+    "output": "18fde832faeebe54bff34cfcb7cc3d8f24516024c5d9012914e9f21c5b1507d9",
+    "change": 1237.4164555867512
+   }
+  }
+ },
+ {
+  "scene": "X-T5-512",
+  "person": false,
+  "focus": [
+   0.45609375,
+   0.54390625
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 155.6,
+    "output": "047bdc16a6363a264d8a16e7ef72cccef43da4e5ba744ae67c680af30bd4605e",
+    "change": 1271.1081738090886
+   },
+   "r2": {
+    "ms": 342.7,
+    "output": "c75ff7e8c6eab89de2f49d055da6fbd4e972e82218ab1ee947e2cf8da27ccb13",
+    "change": 1254.5935063352827
+   },
+   "f3": {
+    "ms": 357.0,
+    "output": "a2a95448bbb7d04957178af1bd2786e5a5b5176643810e0b134561ef2f03ac3e",
+    "change": 1254.3337311921296
+   },
+   "f5": {
+    "ms": 943.6,
+    "output": "7c53674599686a46156e8d65eac5cbba161855a71b560c3e5aa6dbd3f4dd6685",
+    "change": 916.9723611872563
+   },
+   "bokehme": {
+    "ms": 2559.7,
+    "output": "558cfd24632bc67f5f82de0aca8350237217cb11d0f7f04292ddb18549b29f7b",
+    "change": 1471.1982821637428
+   },
+   "drbokeh_style": {
+    "ms": 1076.9,
+    "output": "951abe26725f490e9db83bf65901152f2364da0d6eab949815cd93162b490670",
+    "change": 915.5276730780945
+   }
+  }
+ },
+ {
+  "scene": "night-512",
+  "person": false,
+  "focus": [
+   0.8,
+   1.0
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 690.9,
+    "output": "46c07ae9292f1d5a19b389326fb840abe9093be88c42537acb2cc41583ce6518",
+    "change": 1719.9650772758152
+   },
+   "r2": {
+    "ms": 601.6,
+    "output": "ff36a8e45fb779990d7b44267b03e1a8e2240f322abff5266da53f8d9c4fc9e7",
+    "change": 1700.841158217278
+   },
+   "f3": {
+    "ms": 638.0,
+    "output": "1ab8e4fa6ace3106c8a1f7604cee6011a2ed32269173a4a4b98d6ac2e717af41",
+    "change": 1696.9833559782608
+   },
+   "f5": {
+    "ms": 1546.7,
+    "output": "8b9cd553d712fbb188e801fe5a6529ae72fea309fa099e8911acd86440628349",
+    "change": 1696.9923520295517
+   },
+   "bokehme": {
+    "ms": 1670.7,
+    "output": "c403722857946b0007f2254e1e8583dc6f49c69853a898a2d1cbf0b82ea85431",
+    "change": 2606.953765426857
+   },
+   "drbokeh_style": {
+    "ms": 2572.3,
+    "output": "50248858b54e7a02cd41df79fcc5310fcb85bcf74c40662af9d5826d6400705c",
+    "change": 1707.4598459437273
+   }
+  }
+ },
+ {
+  "scene": "spectacles-512",
+  "person": true,
+  "focus": [
+   0.72171875,
+   1.0
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 454.9,
+    "output": "e661b45e2ae03f7aba6de264c2c2789d9c0418b61dbf297b351e1de8c09cb335",
+    "change": 1077.6428595648872
+   },
+   "r2": {
+    "ms": 389.9,
+    "output": "ffc0cd208ffdf58430c3b6a3f383007097f16b67078c318bfc7032d2f86cd557",
+    "change": 1106.9289109971787
+   },
+   "f3": {
+    "ms": 1498.0,
+    "output": "7bb3dfbe91f31f3f6e796d2cd6edd8e188debbb2ae202c1ba573e26982c41c16",
+    "change": 1107.307615492079
+   },
+   "f5": {
+    "ms": 1771.3,
+    "output": "540ae65a9246ec600ce5b1090780952cf6613b3c3ff1d2619afd8fe499a5ba19",
+    "change": 1147.9169616699219
+   },
+   "bokehme": {
+    "ms": 3117.6,
+    "output": "d669f5a30af8ff0d1b23e37de8499e5ec178e71772261f35f7835e0f693579de",
+    "change": 1203.869172837999
+   },
+   "drbokeh_style": {
+    "ms": 2001.5,
+    "output": "71e1881bb6ceff50f627b924ca9f3c6edb7ff6f0f01e9e84bf7e1390cbe0ab22",
+    "change": 1158.1055365668403
+   }
+  }
+ },
+ {
+  "scene": "elf-512",
+  "person": true,
+  "focus": [
+   0.56546875,
+   1.0
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 343.6,
+    "output": "f1a716809653fc309eacb028290ef10b91d851be7e3967b10508c4ea3d9b92b9",
+    "change": 874.6416200880759
+   },
+   "r2": {
+    "ms": 287.5,
+    "output": "650352de1e36dcfe23866558d048723de5bc5f03a7d65172c19f3995d3cdcc04",
+    "change": 1009.6186730747515
+   },
+   "f3": {
+    "ms": 1191.9,
+    "output": "01d60611a0fb71491c5e2828526474e10830ae90ed81389fd0889afd68a2af27",
+    "change": 944.3834917711156
+   },
+   "f5": {
+    "ms": 1336.4,
+    "output": "2f142cd3b4644dd4e904584fa1fba02fbf0040b0a15de29c0c05b9c9ae300245",
+    "change": 992.4728062189477
+   },
+   "bokehme": {
+    "ms": 2845.4,
+    "output": "95de9c3357e7eac3898b28bd17e185ecea6d518da7ffbb8f5675b4ab2b812c61",
+    "change": 1410.5542393574976
+   },
+   "drbokeh_style": {
+    "ms": 1759.1,
+    "output": "e8c6f694344501d2faaca192108263b3020a34343cf1144d328eb7bafb052d12",
+    "change": 1003.6950496132565
+   }
+  }
+ },
+ {
+  "scene": "ornament-512",
+  "person": true,
+  "focus": [
+   0.40140625,
+   0.76265625
+  ],
+  "amount": 0.65,
+  "versions": {
+   "r1": {
+    "ms": 91.0,
+    "output": "10edb26306b5884c53b65ab78070b8fe4a6d223c10c5887c2fc289b18227b5c9",
+    "change": 2010.5654839409722
+   },
+   "r2": {
+    "ms": 189.0,
+    "output": "fb440648460ac4e08765f81e73cb9ecac3d0edffaecd7eb08ace5c3787857301",
+    "change": 1985.25267706977
+   },
+   "f3": {
+    "ms": 574.1,
+    "output": "9bb8f0808d3c43294e68172622ba207c98d8f776b7a76848a2bff0e675409b76",
+    "change": 1992.5504048665364
+   },
+   "f5": {
+    "ms": 720.9,
+    "output": "5241e683fdcd662d404cf89c065837fb067aeb3ca1a7e37bfed5ca9daa5d456c",
+    "change": 2033.8680148654514
+   },
+   "bokehme": {
+    "ms": 2686.4,
+    "output": "43e2f4234d52949d76967b45f8a3dec0147d5f3c9d1664a94d797af1a834d7d5",
+    "change": 2228.9883829752603
+   },
+   "drbokeh_style": {
+    "ms": 1306.3,
+    "output": "934b04900c17602d380a13988c16185cc016e867495d47ce2ac043962c8f9881",
+    "change": 2046.241978963216
+   }
+  }
+ }
+]

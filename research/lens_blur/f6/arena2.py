@@ -22,7 +22,7 @@ from tone_relay.depth import depth_map
 from tone_relay.lens_analysis import LensMaps, prepare_lab
 from tone_relay.lens_blur import LensBlur, focus_range, render_lens, signed_coc
 from tone_relay.lens_confidence import automatic_depth
-from tone_relay.lens_multilayer import build_layers, decompose, push_pull, render_auto
+from tone_relay.lens_multilayer import build_layers, decompose, push_pull, render_auto, render_hybrid
 from tone_relay.model_store import BIREFNET, DEPTH_FP32, DEPTH_Q4, MODNET, SUBJECT, configure_store, store
 from tone_relay.portrait_matte import portrait_alpha
 from ..baseline import digest
@@ -72,6 +72,7 @@ def renderers(im, lin, depth, alpha, subject, x, y, bm, amount=1.):
     yield 'r2', lambda: render_lens(im, d, replace(s1, renderer=2), subject=subject)
     yield 'f3', lambda: prepare_lab(im, maps, s2).render(im, s2)
     yield 'f5', lambda: render_auto(im, depth, alpha, subject, s2)[0]
+    yield 'f6_hybrid', lambda: render_hybrid(im, depth, alpha, subject, s2)
     yield 'bokehme', lambda: to_u16(bm.render(srgb, coc, 0., scale)['pred'])
     yield 'bm_classical_linear', lambda: to_u16(linear_to_srgb(bokehme_classical(lin, coc * scale)[0]))
     yield 'drbokeh_style', lambda: to_u16(linear_to_srgb(np.maximum(
