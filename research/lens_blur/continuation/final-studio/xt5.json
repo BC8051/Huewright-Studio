@@ -1,0 +1,162 @@
+{
+  "source": "6d637fa010476ec5da448e418ac1899720db11e548fb23f02340c8c7227dec83",
+  "pixels": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+  "shape": [
+    5178,
+    7752,
+    3
+  ],
+  "crops": {
+    "crane": [
+      80,
+      724,
+      928,
+      1300
+    ],
+    "roof": [
+      3500,
+      1616,
+      4348,
+      2192
+    ],
+    "focus": [
+      3412,
+      2296,
+      4260,
+      2872
+    ],
+    "grid": [
+      4632,
+      1776,
+      5480,
+      2352
+    ]
+  },
+  "versions": {
+    "r1": {
+      "versions": [
+        "fp32-c3b67641",
+        "u2netp-309c8469",
+        ""
+      ],
+      "providers": [
+        "CPU",
+        "CPU",
+        null
+      ],
+      "analysis_s": 1.1322052610000242,
+      "render_s": 71.45180937200001,
+      "maps": [
+        "07653acad434af4960372db14e888ad6b8d0c34d45ed673422342b6cd820432c",
+        "fa62f5cd88228ae2247a25655a064d7c1d212416805de04440d1bb16fbf4861c"
+      ],
+      "output": "be8d5541560d1b7c1b00e56da4a6832370884471ebdf6532e8fb56fd921f5637",
+      "memory_kib": {
+        "VmHWM": 1230784,
+        "VmRSS": 966340
+      },
+      "crops": {
+        "crane": {
+          "sha": "81fad2ab84d17ef48a5cb3fb2a8cff9bf7854846cfbcfe8fc46a3f601c97eed7",
+          "delta_rgb16": 2212.821177825821
+        },
+        "roof": {
+          "sha": "c858f63acd1714ea2883ad5bce92d8e0bfd5362fa1b5875292ee9b3e482a6dff",
+          "delta_rgb16": 3839.8591163576607
+        },
+        "focus": {
+          "sha": "9c391debf93f1c7f8cf69d48a89813b4b76ff7fb3129cbb9ab32cdc697fb2960",
+          "delta_rgb16": 1578.4737590627183
+        },
+        "grid": {
+          "sha": "2fe0677a7b84c9445d784af5ce22d4f5f86e8d7bae823c592af09739893c14a8",
+          "delta_rgb16": 4965.518438673786
+        }
+      }
+    },
+    "studio": {
+      "versions": [
+        "fp32-c3b67641",
+        "u2netp-309c8469",
+        ""
+      ],
+      "providers": [
+        "CPU",
+        "CPU",
+        null
+      ],
+      "maps": [
+        "07653acad434af4960372db14e888ad6b8d0c34d45ed673422342b6cd820432c",
+        "fa62f5cd88228ae2247a25655a064d7c1d212416805de04440d1bb16fbf4861c"
+      ],
+      "output": "e8d257db3fe0c2f76fdda662f97aea75ef6e3fbbca74a9681a9f5aa1e9415391",
+      "analysis_s": 1.0386619060000157,
+      "render_s": 91.77763353900002,
+      "crops": {
+        "crane": {
+          "sha": "9cbcd6972794e1307e3636d67b2ea8439795190df551c69235edec2fbc7e7475",
+          "delta_rgb16": 2216.3477258582284
+        },
+        "roof": {
+          "sha": "adbac58a33d792adbbd189bdd9b4ec0812e216f018fa67c1b1996803088e7b7f",
+          "delta_rgb16": 3850.894414553852
+        },
+        "focus": {
+          "sha": "919d8d7786146beaa85e23257d6be3be04af5eee85fb187c2e020350eda48a33",
+          "delta_rgb16": 1578.7977355487858
+        },
+        "grid": {
+          "sha": "917795044effa7fe6ab96dd54c5adb3bd7cba7c532dfa2862809ec693cac0534",
+          "delta_rgb16": 4978.100143720519
+        }
+      }
+    },
+    "wide": {
+      "versions": [
+        "fp32-c3b67641",
+        "u2netp-309c8469",
+        ""
+      ],
+      "providers": [
+        "CPU",
+        "CPU",
+        null
+      ],
+      "analysis_s": 0.7796427800000174,
+      "render_s": 186.39888821799997,
+      "maps": [
+        "07653acad434af4960372db14e888ad6b8d0c34d45ed673422342b6cd820432c",
+        "fa62f5cd88228ae2247a25655a064d7c1d212416805de04440d1bb16fbf4861c"
+      ],
+      "output": "9b90ae0b07837035a5ac589ab4bf6cd566b368488a00318a4dae996c828c4086",
+      "memory_kib": {
+        "VmHWM": 1667672,
+        "VmRSS": 1183016
+      },
+      "crops": {
+        "crane": {
+          "sha": "9cbcd6972794e1307e3636d67b2ea8439795190df551c69235edec2fbc7e7475",
+          "delta_rgb16": 2216.3477258582284
+        },
+        "roof": {
+          "sha": "adbac58a33d792adbbd189bdd9b4ec0812e216f018fa67c1b1996803088e7b7f",
+          "delta_rgb16": 3850.894414553852
+        },
+        "focus": {
+          "sha": "919d8d7786146beaa85e23257d6be3be04af5eee85fb187c2e020350eda48a33",
+          "delta_rgb16": 1578.7977355487858
+        },
+        "grid": {
+          "sha": "917795044effa7fe6ab96dd54c5adb3bd7cba7c532dfa2862809ec693cac0534",
+          "delta_rgb16": 4978.100143720519
+        }
+      }
+    }
+  },
+  "halo_comparison": {
+    "changed": 9,
+    "max": 1,
+    "mae": 7.47386836664287e-08,
+    "peak_tile_boundary": 0
+  }
+}

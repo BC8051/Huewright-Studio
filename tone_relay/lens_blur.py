@@ -1,4 +1,4 @@
-"""Lens Blur v1. Coordinates are normalized in the edited frame, with 1 nearest."""
+"""Lens Blur. Coordinates are normalized in the edited frame, with 1 nearest."""
 from dataclasses import dataclass, replace
 import math
 
@@ -199,7 +199,7 @@ def depth_view(depth, coc):
 
 
 def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
-                progress=None, visualize=False, refine=None):
+                progress=None, visualize=False, refine=None, opaque_only=False):
     """Render RGB16 or float sRGB without changing input. No Qt or model dependency."""
     if not settings.enabled or not (settings.amount or visualize):
         return image
@@ -214,10 +214,22 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     radius = max(h, w) * .023 * settings.amount
     # Align reduction grids to the frame origin. Cover the widest pupil,
     # resampling filter, local highlight detector and edge guidance support.
-    max_node = nodes_for(radius, live, settings.renderer == 2)[-1]
+    extent = radius
+    opaque_lab = settings.renderer == 2 and not live and refine is not None and opaque_only
+    if opaque_lab and not settings.strokes:
+        # Guided inverse depth is bounded by [0,1]. The smoothed focus
+        # shoulder can only shrink the absolute signed radius. A brush can
+        # push it to full scale so retain the full grid for painted frames.
+        extent *= max(interval[0]*settings.background, (1-interval[1])*settings.foreground)
+        extent += 1.e-4
+    max_node = nodes_for(extent, live, settings.renderer == 2)[-1]
     scale = 2 ** max(0, int(math.log2(max(1., max_node / (4 if live else 8)))))
     pad = math.ceil(max_node + 3 * scale + 34)
-    if settings.renderer == 2 and not live and refine is not None:
+    if opaque_lab:
+        # The basic surface compositor still needs both visibility passes.
+        # There is no matting search, mixed witness or secondary compositor.
+        pad = 2*math.ceil(max_node) + 6*scale + 34
+    elif settings.renderer == 2 and not live and refine is not None:
         # Two consecutive finite supports (32px reconstruction + visibility)
         # and the output PSF must fit inside the tile halo.
         pad += math.ceil(max_node + 3 * scale + 66)

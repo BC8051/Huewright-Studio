@@ -79,3 +79,20 @@ class LabStudioTests(unittest.TestCase):
                 raise InterruptedError
         self.assertRaises(InterruptedError,render_lens,self.rgb,self.z,self.s,
                           tile=90,live=True,progress=progress)
+
+    def test_opaque_tiles_preserve_edges_and_full_radius_paint(self):
+        from tone_relay.lens_blur import Correction
+        # A depth boundary through a tile corner, with a sparse brush far
+        # from the focus band. Compare against the wider unoptimized halo.
+        h, w = 124, 1132
+        image = np.random.default_rng(551).integers(0,65535,(h,w,3),dtype='H')
+        z = ramp((h,w),(0,0,1,.25))
+        z[:,446:671] = .95
+        maps = LensMaps(z,(z>.51).astype('f'),None,(),())
+        for strokes in ((),(Correction('blur',((.395,.35),(.44,.65)),auto_mask=False),)):
+            settings = replace(self.s,strokes=strokes,amount=.95,low=.42,high=.61,
+                               foreground=.9,background=.72,boost=.36)
+            expected = render_lens(image,z,settings,subject=maps.subject,
+                                   refine=maps._refine,tile=223)
+            actual = maps.render(image,settings,tile=223)
+            np.testing.assert_allclose(actual,expected,atol=3)

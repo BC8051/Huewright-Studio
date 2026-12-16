@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "E1 · isolated native test launcher",
-      "checkpoint_sha": "6cfb63016f22dfabaeb57028a3657003b4c22c8f",
+      "status": "E2 · full-resolution geometry and native UI",
+      "checkpoint_sha": "65e0d9b34211cf48012a91de1f3b037db6fce843",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -113,10 +113,11 @@
         "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed.",
         "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs.",
         "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs.",
-        "Hosted 49709021653 on 6cfb630 passed Ubuntu, macOS 26, macOS Intel and Windows. Intel optics only. 29 optical and 50 lens tests repeated locally. Started the lab twice and verified rejection of a foreign catalog."
+        "Hosted 49709021653 on 6cfb630 passed Ubuntu, macOS 26, macOS Intel and Windows. Intel optics only. 29 optical and 50 lens tests repeated locally. Started the lab twice and verified rejection of a foreign catalog.",
+        "227 Linux tests, five live diagnostic views on one photo, two Qt batch parity checks, 11 opaque proxy pairs and full X-T5 ICC readback passed."
       ],
       "uncommitted": [],
-      "next": "Complete full-frame TIFF readback, review assets and restore instructions. Hardware and Lightroom signoff remain open.",
+      "next": "Confirm hosted tests on this revision and finish the offline reviewer, evidence links and handoff.",
       "evidence": "research/lens_blur/"
     }
   ],

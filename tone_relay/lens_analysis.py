@@ -113,7 +113,7 @@ class LensMaps:
             # back onto the old geometry.
             return render_lens(image, self.depth, settings, subject=self.subject, **kwargs)
         return render_lens(image, self.depth, settings, subject=self.subject,
-                           refine=self._refine, **kwargs)
+                           refine=self._refine, opaque_only=self.alpha is None, **kwargs)
 
 
 def prepare_lab(image, maps, settings):
