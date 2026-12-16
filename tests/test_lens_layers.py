@@ -52,3 +52,24 @@ class LayerTests(unittest.TestCase):
         rgb = np.full(self.rgb.shape,37483,'H')
         out = self.maps.render(rgb,self.s)
         np.testing.assert_allclose(out,rgb,atol=3)
+
+    def test_defocused_neighbors_do_not_override_a_sharp_object(self):
+        # A nearby true two-layer transition should not transfer background
+        # into an adjacent focused hairpin with a trace of matte noise.
+        a = self.a.copy()
+        a[:,228:233] = .012
+        rear = np.where(a==.012,0,-2).astype('f')
+        front = np.zeros_like(a)
+        start = .8*self.rgb
+        out = refine_coverage(start,self.rgb,a,front,rear,self.s,a.shape,(0,0))
+        np.testing.assert_array_equal(start[:,228:233],out[:,228:233])
+        self.assertGreater(abs(start[:,185:214]-out[:,185:214]).mean(),1.e-3)
+
+    def test_nearer_pupil_can_cover_a_sharp_background(self):
+        a = np.zeros_like(self.a)
+        a[:,203:220] = .45
+        fr = (a>0).astype('f')*4
+        image = np.repeat(a[...,None],3,axis=-1)
+        out = refine_coverage(image,image,a,fr,fr*0,self.s,a.shape,(0,0))
+        self.assertGreater(float(out[:,220].mean()),.02)
+        np.testing.assert_array_equal(out[:,260:],image[:,260:])

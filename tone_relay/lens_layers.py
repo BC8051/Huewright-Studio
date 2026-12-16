@@ -1,4 +1,6 @@
 """Bounded two-surface approximation for independently moving portrait edges."""
+import math
+
 import numpy as np
 
 from .lens_detail import _mean
@@ -99,7 +101,31 @@ def refine_coverage(base, rgb, opacity, front, rear, settings, frame, origin, co
         weight *= np.clip((brush_dist-influence)/3,0,1)
     weight[(opacity<.001)&(rear>0)] = 0
     weight[(opacity>=.999)&(front==0)] = 0
-    if not weight.any():
+    # Weak alpha residue on a focused object must not borrow defocused
+    # radiance from an unrelated mixed edge. Preserve the base (which
+    # already accounts for legitimate nearer occlusion) at both extremes.
+    coplanar = (front == 0) & (rear == 0)
+    # Do allow a genuinely defocused foreground to spill onto sharp
+    # background. Bound this test by the local reach of the added pass.
+    near = np.where(opacity>.025, front, 0).astype('f')
+    if near.max()>.5:
+        coplanar &= cv2.dilate(near, np.ones((2*influence+1,)*2,'B')) <= .5
+    purity = np.minimum(opacity[coplanar], 1-opacity[coplanar])
+    weight[coplanar] *= np.clip((purity-.025)/.05, 0, 1)
+    x,y,w,h = cv2.boundingRect((weight>0).astype('B'))
+    if not w:
         return base
-    proposed = layered(rgb, opacity, front, rear, settings, frame, origin)
-    return base+(proposed-base)*weight[...,None]
+    # Bound the second pass to the visible transition plus both full PSF
+    # supports, the color search and the highlight detector. Align to the
+    # same reduction grid used by render_lens, including cropped edge tiles.
+    from .bokeh_renderer import nodes_for
+    limit = nodes_for(.023*max(frame)*settings.amount, False, True)[-1]
+    step = 2 ** max(0, int(math.log2(max(1.,limit/8))))
+    pad = 40 + 2*math.ceil(limit) + 6*step
+    top, left = max(0,y-pad)//step*step, max(0,x-pad)//step*step
+    roi = np.s_[top:math.ceil((y+h+pad)/step)*step, left:math.ceil((x+w+pad)/step)*step]
+    proposed = layered(rgb[roi], opacity[roi], front[roi], rear[roi], settings,
+                       frame, (origin[0]+top,origin[1]+left))
+    result = base.copy()
+    result[roi] += (proposed-base[roi])*weight[roi][...,None]
+    return result

@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "D2 · layered output candidate",
-      "checkpoint_sha": "a62e7efdad288868eb3a9d4b6fbdea3011aba52c",
+      "status": "D3 · focused object protection and latency",
+      "checkpoint_sha": "c636107bb1515569685bc2e70de8bcfc5ffb06b5",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -111,10 +111,11 @@
         "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200.",
         "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json.",
         "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed.",
-        "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs."
+        "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs.",
+        "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs."
       ],
       "uncommitted": [],
-      "next": "Inspect focus leakage, timing and review images. Keep R1 default.",
+      "next": "Confirm hosted coverage and ship a private offline review page with tagged TIFF inputs. Keep test catalogs separate.",
       "evidence": "research/lens_blur/"
     }
   ],

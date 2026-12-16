@@ -127,6 +127,13 @@
       "checks": "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs.",
       "result": "True-depth partial MAE 0.029612 to 0.003645. FP32 partial 0.192977 to 0.116058. Two old slopes, transparent frame AI edge and real face preservation remain problematic.",
       "next": "Inspect focus leakage, timing and review images. Keep R1 default."
+    },
+    {
+      "verified_parent": "c636107bb1515569685bc2e70de8bcfc5ffb06b5",
+      "task": "D3 · focused object protection and latency",
+      "checks": "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs.",
+      "result": "A weak matte could change a focused staff. Its 1200px U2-Net-P crop returned from 191.76 to zero. Restored foreground overlap after a transparent-frame regression. Fine mode initial preview 10 s. See continuation/PERFORMANCE.md.",
+      "next": "Confirm hosted coverage and ship a private offline review page with tagged TIFF inputs. Keep test catalogs separate."
     }
   ]
 }

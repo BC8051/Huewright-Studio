@@ -115,3 +115,22 @@ python -m unittest discover -s tests -p 'test_*.py'
 python tests/lens_blur_smoke.py ../lb-fixtures ../offline-models
 python tests/lens_blur_smoke.py ../lb-fixtures ../offline-models --lab
 ```
+
+## D3 · 焦內保護與最終候選
+
+[最終 74 筆](final-studio/studio-charts.json)和 D2 的像素 SHA-256 全數相同。新保護只在兩層均對焦、透明度接近兩端、附近沒有焦外前景覆蓋時，保留原本合成。額外重建區域只計算有序混合邊緣與其支持範圍。中間試驗曾錯誤擋住真實前景擴散，透明框真值邊界從 0.00890 退到 0.00999。加入近景可見性檢查後回到 0.00890。兩項獨立測試固定此行為。
+
+[最終 23 組實拍](final-studio/studio-photos.json)含 11 張原代理、10 張新增和 2 個尺寸複測。白假髮相對原圖 RGB16 平均絕對變動如下。這類量測反映保留程度，缺少獨立理想照片，不能等同於成像誤差。
+
+|長邊與區域|R1|進階 U²-Net-P|進階 BiRefNet Lite|
+|---|---:|---:|---:|
+|512 角飾|2322.09|2023.39|1537.22|
+|512 手杖|0|0|9.87|
+|1200 角飾|2559.81|2449.02|2107.05|
+|1200 手杖|0|0|8.46|
+|1200 臉框|4.93|46.28|46.29|
+|1200 遠背景|6949.38|6968.14|6968.09|
+
+手杖配合普通主體來源已回復，角尖仍不完整。D2 對 1200 臉框逐像素追查，額外變動落在混合透明度像素，完全不透明的焦內像素沒有改動。D3 臉框整體變動仍大於 R1。手杖框只含局部，不能代表杖頭已完整保留。成對比較請同時檢查背景，因為保留更多原圖也可能是漏糊。
+
+Linux 226 項通過，實圖研究版 Qt 像素雜湊為 7f57d525d2041da5e5cd2d53b4793e1157c31d5585c8cca72aba2371add6ad79 和 6db0fbb57993837a2a61dcb3e0f47b77d90de048f8223e1f4762d2968765d757。D2 [四個 CI 工作通過](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49687005697)。D3 重播前述 studio_checks 命令，最後一個參數使用 ../lb6-studio4。性能見 [分段計時](PERFORMANCE.md)。
