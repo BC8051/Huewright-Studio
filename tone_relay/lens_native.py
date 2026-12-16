@@ -280,7 +280,8 @@ def _view(a, channels):
 
 
 def nodes_available(light, radii):
-    return light.dtype == np.float32 and radii.dtype == np.float32 and _library() is not None
+    return (light.dtype == np.float32 and radii.dtype == np.float32 and layout_ok(light, radii)
+            and _library() is not None)
 
 
 def node_prepare(light, radii, left, node, right):
@@ -336,3 +337,9 @@ def _self_test():
     expected = np.dstack((light * mass[..., None], mass, total))
     if not np.array_equal(node_prepare(light, radii, left, node, right), expected):
         raise RuntimeError('node self test failed')
+
+
+def layout_ok(light, radii):
+    """The native passes need rows with contiguous pixels (any row stride)."""
+    return (light.ndim == 3 and light.shape[2] == 3 and radii.ndim == 2 and light.strides[2] == light.itemsize
+            and light.strides[1] == 3 * light.itemsize and radii.strides[1] == radii.itemsize)

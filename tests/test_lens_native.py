@@ -164,3 +164,20 @@ class NativeFallbackTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NativeLayoutTest(unittest.TestCase):
+    @unittest.skipUnless(N.available(), 'native Lens Blur core not built')
+    def test_non_contiguous_views_fall_back_to_original(self):
+        from tone_relay.bokeh_renderer import composite
+        rng = np.random.default_rng(5)
+        rgb = rng.random((90, 120, 3), np.float32)
+        radii = ((rng.random((90, 120)) - .5) * 12).astype(np.float32)
+        s = replace(BASE, amount=.8)
+        views = (np.ascontiguousarray(rgb[:, ::-1]), np.ascontiguousarray(radii[:, ::-1]))
+        strided = (rgb[:, ::-1], radii[:, ::-1])              # negative pixel stride
+        N._reset(False)
+        expected = composite(*views, s, (90, 120), (0, 0))
+        N._reset(True)
+        np.testing.assert_allclose(composite(*strided, s, (90, 120), (0, 0)), expected, atol=3e-5)
+        self.assertFalse(N.layout_ok(*strided))
