@@ -96,7 +96,7 @@ def raw_roundtrip(out):
 
 
 def main():
-    assert (__version__, __release__, __build__) == ('2.3.2', '2.3.2', 20302)
+    assert (__version__, __release__, __build__) == ('2.3.3', '2.3.3', 20303)
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
     assert rawpy.__version__ == '0.28.0', rawpy.__version__
     print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)
@@ -236,7 +236,7 @@ def main():
                 removal_window.close()
                 wait_for(app, lambda: not removal_window.jobs and not removal_window.isVisible())
             print('2.3 interaction checks passed', flush=True)
-            print('2.3.2 optical effects and repair checks passed', flush=True)
+            print('2.3.3 optical effects and repair checks passed', flush=True)
 
 
 if __name__ == '__main__':

@@ -180,13 +180,13 @@ class UpdateInteraction(TestCase):
             with isolated(root) as c:
                 c.show_center()
                 self.assertEqual(c.channel.currentIndex(), 1)
-                c._receive(200, json.dumps([fixture('2.3.3', 20303, compact=True)]).encode(), '"compact"')
-                self.assertEqual(c.update.version, '2.3.3')
+                c._receive(200, json.dumps([fixture('2.3.4', 20304, compact=True)]).encode(), '"compact"')
+                self.assertEqual(c.update.version, '2.3.4')
             with isolated(root) as c:
                 c._receive(304)
-                self.assertEqual(c.update.version, '2.3.3')
+                self.assertEqual(c.update.version, '2.3.4')
                 c._receive(0)
-                self.assertEqual(c.update.version, '2.3.3')
+                self.assertEqual(c.update.version, '2.3.4')
                 self.assertTrue(c.error)
 
     def test_restart_etag_offline_skip_and_timeout(self):

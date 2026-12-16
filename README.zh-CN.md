@@ -4,7 +4,7 @@
 
 ## 正式版与更新
 
-[GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases) · [2.3.2](docs/studio/RELEASE-2.3.2.md)
+[GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases) · [2.3.3](docs/studio/RELEASE-2.3.3.md) · [2.3.2](docs/studio/RELEASE-2.3.2.md)
 
 下载时选择 Mac Apple Silicon、Mac Intel 或 Windows x64。
 

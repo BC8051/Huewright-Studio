@@ -1,0 +1,12 @@
+{
+  "tool": "mean |scene(noise=1) - scene(noise=0)| and PSNR of 1320 px FP32 preview vs INTER_AREA-reduced full-size scene, Linux CPython 3.12",
+  "f05168e": {
+    "a7RV-lossless-large.ARW": {"full_effect": 0.000512, "preview_effect": 0.002579, "parity_noise0_dB": 34.64, "parity_noise1_dB": 34.54},
+    "70D-full.CR2": {"full_effect": 0.000667, "preview_effect": 0.001619, "parity_noise0_dB": 38.54, "parity_noise1_dB": 38.55}
+  },
+  "2.3.3": {
+    "a7RV-lossless-large.ARW": {"full_effect": 0.000512, "preview_effect": 0.0, "parity_noise0_dB": 57.27, "parity_noise1_dB": 55.37},
+    "70D-full.CR2": {"full_effect": 0.000667, "preview_effect": 0.0, "parity_noise0_dB": 51.03, "parity_noise1_dB": 49.79}
+  },
+  "reading": "2.3.2 preview exaggerated the noise slider 2-5x; 2.3.3 preview ignores it at >=2x reduction. Both are documented; full-size development applies the slider in both."
+}

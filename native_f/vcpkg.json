@@ -1,6 +1,6 @@
 {
   "name": "tonerelay-studio-raw",
-  "version-string": "2.3.2",
+  "version-string": "2.3.3",
   "builtin-baseline": "d07e37a8b507a250a09696253b41e1a82df0240e",
   "dependencies": [
     {

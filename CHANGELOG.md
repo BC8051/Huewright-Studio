@@ -1,3 +1,8 @@
+## 2.3.3 · Build 20303
+
+- Fixed FP32 RAW previews of 2×2 Bayer cameras (for example Sony and Canon). Red and blue were shifted about a quarter preview pixel, so previews looked soft and blocky next to the full-size result. Full-size development, exports, Legacy, Native CPU and X-Trans are unchanged.
+- At fit-to-screen sizes the FP32 Bayer preview no longer changes visibly with the RAW noise slider; full-size development still applies it. The earlier preview exaggerated that effect.
+
 ## 2.3.2 · Build 20302
 
 - Added optional RAW Lab Native C++ CPU development alongside the unchanged Legacy and FP32 choices. Existing defaults remain unchanged.

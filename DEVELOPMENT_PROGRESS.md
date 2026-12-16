@@ -2,6 +2,14 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## 2.3.3 Build 20303
+
+- Branch `studio/2.3.3` from published `f05168e`. Only change: FP32 2×2 Bayer preview registration (`tone_relay/raw_engine.py`, +3 regression tests), ported from `research/raw-bayer-preview-parity` `29d49bf`.
+- Linux (CPython 3.12, 2 vCPU): 179 unit tests, Qt and color smoke tests pass. raw22 at 1320 px: Sony a7R V 28.48 → 43.63 dB, Canon 70D 31.21 → 42.75 dB, X-T5 and all Legacy unchanged; all six full-size pixel hashes identical to 2.3.2.
+- Upgrade replay from source: 2.3.2 seed → 2.3.3 upgrade → 2.3.2 rollback passed. Packaged native checks run in `release-233.yml`.
+- Known change: at fit-to-screen size the FP32 Bayer preview no longer reflects the RAW noise slider; full-size still applies it.
+- Physical M4 and RTX 3080 not tested; publication approved by the owner with GitHub Actions as the test platform.
+
 ## 2.3.2 Build 20302
 
 - Base: public 2.3 `0993c18d616a12d338710dd32d84f76c2177f2c9`. Editor checkpoint `e235b1be7ec489e3462ba7ee324f37846005d18d`: 170 source unit tests and offscreen Qt passed on Linux; these are not final ZIP checks.

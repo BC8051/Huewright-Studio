@@ -183,5 +183,53 @@
       "method": "GitHub release API read: tag, publish time and asset digests; private acceptance hashes compared"
     },
     "next": "Run physical M4 and RTX 3080 acceptance on the published ZIPs and record results here. Research lines stay on their own branches."
+  },
+  "release_233": {
+    "version": "2.3.3",
+    "build": 20303,
+    "branch": "studio/2.3.3",
+    "base": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+    "owner": "Claude (統合 session), approved by BC8051 2026-12-16 17:53",
+    "status": "candidate_actions_pending",
+    "scope": [
+      "FP32 2x2 Bayer preview registration fix (tone_relay/raw_engine.py) ported from research/raw-bayer-preview-parity 29d49bf"
+    ],
+    "excluded": [
+      "Lens Blur F5",
+      "AI color matching P1",
+      "Lighting research",
+      "RAW Lab H / Metal"
+    ],
+    "linux_evidence": {
+      "env": "Linux x86_64, CPython 3.12, requirements.txt pins, 2 vCPU",
+      "unittest": "179 passed, 0 failed, 0 skipped (176 before the 2.3.3 release tests)",
+      "qt_smoke": "passed",
+      "color22_smoke": "passed",
+      "audit_sources": "passed",
+      "harness_verify": "unit PASS, qt_offscreen SKIPPED",
+      "raw22_side_1320_preview_vs_reduced_full_dB": {
+        "Sony a7R V FP32": [
+          28.482,
+          43.625
+        ],
+        "Canon 70D FP32": [
+          31.208,
+          42.746
+        ],
+        "Fuji X-T5 FP32": [
+          48.681,
+          48.681
+        ],
+        "Legacy (all three)": "unchanged 46.093 / 41.494 / 39.427"
+      },
+      "full_size_pixel_sha256": "all 6 identical to f05168e",
+      "input_sha256": "unchanged",
+      "upgrade_from_source": "2.3.2 seed -> 2.3.3 upgrade -> 2.3.2 rollback passed (clarity edit, rating, favorites, model, channel, TIFF replay)",
+      "noise_slider": "FP32 Bayer preview at >=2x reduction no longer reflects the RAW noise slider (full-size effect at preview scale is 0.0005-0.0007 mean linear; 2.3.2 preview exaggerated it 2-5x). Documented in release notes."
+    },
+    "physical_M4": "not_tested",
+    "physical_RTX3080": "not_tested",
+    "publication_authority": "Owner asked to publish 2.3.3 with GitHub Actions as the test platform (2026-12-16 17:53). Physical-device acceptance is again an explicit owner exception, not a precedent.",
+    "next": "Push with [stage-233] [draft-233]; Actions builds, re-downloads and verifies all three native ZIPs, attests, then creates a draft release. Publish only after reviewing the draft."
   }
 }

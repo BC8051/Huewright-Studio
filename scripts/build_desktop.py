@@ -290,7 +290,9 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             launcher = 'Run_Full_Validation_Mac.command' if is_mac else 'Run_Full_Validation_Windows.cmd'
             shutil.copy2(ROOT / launcher, docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
-            if BUILD >= 20302:
+            if BUILD >= 20303:
+                shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.3.md', docs)
+            elif BUILD >= 20302:
                 shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.2.md', docs)
             elif BUILD >= 20301:
                 shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3-FINAL.md', docs)

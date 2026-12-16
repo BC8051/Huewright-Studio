@@ -1,0 +1,267 @@
+name: ToneRelay 2.3.3 native candidates (draft only after attestation)
+on:
+  push:
+    branches: [studio/2.3.3]
+
+concurrency:
+  group: tonerelay-v2.3.3-package
+  cancel-in-progress: false
+
+# Only the final job may write, and only a draft release after attestation passed.
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit:
+    if: github.repository == 'BC8051/ToneRelay-Studio' && contains(github.event.head_commit.message, '[stage-233]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify the source and its published base
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 0993c18d616a12d338710dd32d84f76c2177f2c9 "$GITHUB_SHA"
+          python3 scripts/audit_sources.py --history
+          python3 -c 'from tone_relay import __release__,__version__,__build__; assert (__release__,__version__,__build__)==("2.3.3","2.3.3",20303)'
+
+  native:
+    needs: audit
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: Mac_AppleSilicon
+          - runner: macos-15-intel
+            target: Mac_Intel
+          - runner: windows-2022
+            target: Windows_x64
+    name: Build and verify downloaded ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      TR_TARGET: ${{ matrix.target }}
+      TR_RAW_QA: ${{ github.workspace }}/fixtures
+      TONERELAY_OFFLINE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Build the native RAW CPU runtime on the target architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = macOS ]; then
+            command -v pkg-config >/dev/null || brew install pkgconf
+            command -v ninja >/dev/null || brew install ninja
+          fi
+          python scripts/build_native_f.py "$TR_TARGET" seeds
+      - name: Build and verify the Intel RAW runtime
+        if: matrix.target == 'Mac_Intel'
+        run: python scripts/build_intel_rawpy.py seeds
+      - name: Fetch pinned runtime seeds and the published 2.3.2 upgrade baseline
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release download v1.8.1 --repo "$GITHUB_REPOSITORY" --dir seeds --clobber \
+                --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip &&
+               gh release download v2.3.2 --repo "$GITHUB_REPOSITORY" --dir previous --clobber \
+                --pattern "ToneRelay_2.3.2_$TR_TARGET.zip"; then
+              exit 0
+            fi
+            sleep "$((5 * attempt))"
+          done
+          exit 1
+      - name: Restore pinned, licensed models and QA photos
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/stage_models.py weights
+          for attempt in 1 2 3; do
+            if python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((3 * attempt))"
+          done
+          exit 1
+      - name: Build, sign and hash complete ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist evidence
+          args=(--seeds seeds --out dist --target "$TR_TARGET" --full-models weights --commit "$GITHUB_SHA")
+          files=("dist/ToneRelay_2.3.3_$TR_TARGET.zip")
+          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then
+            args+=(--include-source)
+            files+=(dist/ToneRelay_2.3.3_Source.zip)
+          fi
+          python scripts/build_desktop.py "${args[@]}" 2>&1 | tee "evidence/$TR_TARGET-build.log"
+          python harness/tools/release_manifest.py --output "evidence/$TR_TARGET-build.json" "${files[@]}"
+      - name: Stage the full runtime as an Actions artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: desktop
+        with:
+          name: candidate-233-${{ matrix.target }}-a${{ github.run_attempt }}
+          path: dist/ToneRelay_2.3.3_${{ matrix.target }}.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+      - name: Stage the rebuildable source as its own Actions artifact
+        if: matrix.target == 'Mac_AppleSilicon'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: source
+        with:
+          name: candidate-233-Source-a${{ github.run_attempt }}
+          path: dist/ToneRelay_2.3.3_Source.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+      - name: Discard generated build inputs and local ZIPs before clean readback
+        shell: python
+        run: |
+          import shutil, subprocess
+          from pathlib import Path
+          generated = ('seeds', 'weights', 'dist')
+          if subprocess.check_output(['git', 'ls-files', '--', *generated]):
+              raise RuntimeError('Refusing to clean a tracked input')
+          for name in generated:
+              path = Path(name)
+              if path.is_symlink() or not path.is_dir():
+                  raise RuntimeError(f'Expected a generated directory: {name}')
+              shutil.rmtree(path)
+          print(f'{shutil.disk_usage(".").free / 2**30:.1f} GiB free for clean readback')
+      - name: Download a fresh copy from GitHub
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-233-${{ matrix.target }}-a${{ github.run_attempt }}
+          path: downloads
+      - name: Download the source ZIP
+        if: matrix.target == 'Mac_AppleSilicon'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate-233-Source-a${{ github.run_attempt }}
+          path: downloads
+      - name: Verify exact downloads, clean startup, RAW workflows, upgrade and rollback
+        shell: bash
+        env:
+          TR_DESKTOP_ID: ${{ steps.desktop.outputs.artifact-id }}
+          TR_SOURCE_ID: ${{ steps.source.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          python scripts/verify_release_233.py "$TR_TARGET" downloads "evidence/$TR_TARGET-build.json" \
+            "previous/ToneRelay_2.3.2_$TR_TARGET.zip" "$GITHUB_SHA" "evidence/$TR_TARGET.json" \
+            2>&1 | tee "evidence/$TR_TARGET-native.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: receipt-233-${{ matrix.target }}
+          path: evidence/
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: warn
+
+  attest:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: receipt-233-*
+          path: evidence/
+          merge-multiple: true
+      - name: Require four source jobs and all three native receipts at exactly this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 120); do
+            gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" -f "head_sha=$GITHUB_SHA" \
+              -f branch=studio/2.3.3 -f event=push \
+              --jq '[.workflow_runs[] | select(.path == ".github/workflows/verify.yml")][0]' > regression.json
+            state="$(jq -r 'if .status == "completed" then .conclusion else "pending" end' regression.json)"
+            if [ "$state" = success ]; then
+              run_id="$(jq -er --arg sha "$GITHUB_SHA" 'select(.head_sha==$sha) | .id' regression.json)"
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" | jq -e '
+                .jobs as $jobs |
+                all(["ubuntu-24.04", "macos-15", "macos-15-intel", "windows-2022"][];
+                  . as $runner | any($jobs[]; .name == ("test (" + $runner + ")") and .conclusion == "success"))'
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" > artifacts.json
+              python3 scripts/check_release_233.py artifacts.json evidence "$GITHUB_SHA" "$run_id" "$GITHUB_RUN_ID" candidate
+              cat candidate/TEST_VERDICT.md >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$state" != pending ]; then echo "Regression run result: $state"; exit 1; fi
+            sleep 12
+          done
+          exit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-233-evidence-a${{ github.run_attempt }}
+          path: candidate/
+          retention-days: 30
+          if-no-files-found: error
+
+  draft:
+    # Runs only after attest verified all four ZIPs at this exact commit, and only when the
+    # commit asks for it. It creates a DRAFT release; publishing stays a separate human step.
+    needs: attest
+    if: contains(github.event.head_commit.message, '[draft-233]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-233-evidence-a${{ github.run_attempt }}
+          path: verified/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: candidate-233-*-a${{ github.run_attempt }}
+          path: assets/
+          merge-multiple: true
+      - name: Create the v2.3.3 draft from the attested ZIPs only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd assets
+          ls -la
+          test "$(ls | wc -l)" -eq 4
+          sha256sum -c ../verified/SHA256SUMS.txt
+          cd ..
+          if gh release view v2.3.3 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v2.3.3 already exists; refusing to modify it"; exit 1
+          fi
+          {
+            sed '1d' docs/studio/RELEASE-2.3.3.md
+            printf '\n來源：`%s`\n\nSHA-256\n```\n' "$GITHUB_SHA"
+            cat verified/SHA256SUMS.txt
+            printf '```\n'
+          } > notes.md
+          gh release create v2.3.3 --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title 'ToneRelay Studio 2.3.3 · Build 20303' --notes-file notes.md \
+            assets/ToneRelay_2.3.3_Mac_AppleSilicon.zip assets/ToneRelay_2.3.3_Mac_Intel.zip \
+            assets/ToneRelay_2.3.3_Windows_x64.zip assets/ToneRelay_2.3.3_Source.zip
+          cat verified/TEST_VERDICT.md >> "$GITHUB_STEP_SUMMARY"

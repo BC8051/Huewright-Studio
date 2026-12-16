@@ -2,6 +2,11 @@
 
 [繁體中文](CHANGELOG.zh-TW.md) · [English](CHANGELOG.md)
 
+## 2.3.3 · Build 20303
+
+- 修复 Sony、Canon 等 2×2 Bayer 相机的 FP32 RAW 预览：红、蓝色约错开四分之一个预览像素，预览比完整显影模糊、带块状。全尺寸显影、导出、Legacy、Native CPU 与 X-Trans 都不变。
+- 缩放到画面大小时，FP32 Bayer 预览不再随 RAW 降噪滑块明显变化；全尺寸显影照常应用。旧预览会夸大这个效果。
+
 ## 2.3.2 · Build 20302
 
 - 新增可选的 RAW Lab Native C++ CPU 显影。原有的 Legacy、FP32 及默认值不变。

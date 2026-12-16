@@ -1,3 +1,10 @@
+# Resume ToneRelay Studio 2.3.3 · Build 20303
+
+1. Work from the remote HEAD of `studio/2.3.3`. Scope is the Bayer FP32 preview fix only; research lines stay on their branches.
+2. `release-233.yml` runs on a push whose commit message contains `[stage-233]`; with `[draft-233]` it also creates a draft `v2.3.3` from the attested ZIPs. It refuses to touch an existing v2.3.3.
+3. Publishing the draft is a separate, owner-approved step. Rollback target: v2.3.2 at `f05168e` with the pre-upgrade catalog and settings backup.
+4. Local reproduction: `python scripts/fetch_raw_qa.py ../fixtures`, then `PYTHONPATH=. python benchmarks/raw22.py --revision $(git rev-parse HEAD) --raw ../fixtures/{X-T5.RAF,a7RV-lossless-large.ARW,70D-full.CR2} --report ../raw22.json --legacy --side 1320`.
+
 # Resume ToneRelay Studio 2.3.2 · Build 20302
 
 **Status 2026-12-16:** v2.3.2 is published (2026-12-15) from `f05168e`; see `current_release.published` in TASK_STATUS.json for asset hashes. Open items: physical M4 and RTX 3080 acceptance on the published ZIPs, and a clean re-download check. Do not change this branch for research work.
