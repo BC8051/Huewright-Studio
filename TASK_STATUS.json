@@ -112,23 +112,25 @@
       "agent": "Claude (RAW preview parity)",
       "branch": "research/raw-bayer-preview-parity",
       "base_sha": "ab2af906536a38172a3a4c20dcf5f4a0490472e4",
-      "status": "research_synthetic_verified",
+      "status": "research_real_raw_gate_passed",
       "checkpoint_sha": "9373692f6f4cec1af08e4464faf1344023fea821",
       "tests": [
         "Linux x86-64, Python 3.12.3 venv from requirements.txt, rawpy 0.28.0 / LibRaw 0.22.2, OpenCV 4.13.0, NumPy 2.3.5, OMP_NUM_THREADS=1.",
         "Reproduced on a synthetic Bayer scene: 330 px preview vs reduced full frame 22.56-22.75 dB; red and blue displaced about 0.23 preview px in opposite diagonal directions for all four phases.",
         "After the fix: 39.01-39.88 dB, displacement 0.001 px; with clipping, noise and noise reduction 38.23-39.80 dB. Full-size scene and diagnostic mask hashes identical to ab2af90 in 16 synthetic cases.",
         "tests/test_raw22.py 8 passed (3 new; 2 of them fail on ab2af90). research/raw_color_v3 + test_color22/raw22/export22 passed. test_engine2 ModelTests::test_corrupt_import_is_rejected_and_pause_is_explicit fails identically at ab2af90 (subject model asset not staged).",
-        "61 MP synthetic 1320 px preview: about 0.7 s vs 0.47 s before on this 2-core host, about 10 MiB extra peak RSS."
+        "61 MP synthetic 1320 px preview: about 0.7 s vs 0.47 s before on this 2-core host, about 10 MiB extra peak RSS.",
+        "Real pinned fixtures (sizes and SHA-256 verified from raw.pixls.us), benchmarks/raw22.py --legacy --side 1320 at ab2af90 and 9373692: a7R V FP32 28.482 -> 43.625 dB (Legacy 41.494), 70D 31.208 -> 42.746 dB (Legacy 39.427), X-T5 48.681 unchanged, all Legacy records unchanged; full_pixel_sha256 and input SHA identical for all six records. Baseline reproduced the earlier raw22 receipt exactly.",
+        "Warm preview timing, interleaved over two rounds: a7R V about 2.5 -> 2.9 s, 70D about 1.07 -> 1.3 s; process peak 286 -> 436 MiB (a7R V), 176 -> 316 MiB (70D). Halving the strip height saved only about 20 MiB and was slower, so it was not kept."
       ],
       "not_run": [
-        "Real X-T5 / a7R V / 70D fixtures: raw.pixls.us is blocked from this workspace.",
-        "Native macOS / Windows, physical M4 and RTX 3080."
+        "Native macOS / Windows, physical M4 and RTX 3080.",
+        "Visual 100% crop review of the new previews; other Bayer cameras, compressions and crop modes beyond the three pinned fixtures."
       ],
       "uncommitted": [],
-      "evidence": "benchmarks/results/raw-color-v3/bayer-preview-synthetic-new.json",
-      "next": "Stage the three pinned RAW fixtures and run benchmarks/raw22.py --legacy --side 1320 at this branch and at ab2af90. Gate: FP32 preview PSNR not below Legacy on Sony/Canon, X-T5 unchanged, full-size pixel hashes unchanged, input SHA unchanged.",
-      "go_no_go": "No integration until the real RAW gate passes and a separate review approves.",
+      "evidence": "benchmarks/results/raw-color-v3/bayer-preview-raw22-new.json",
+      "next": "Review the change as a small PR against the research integration owner's branch; add native macOS/Windows preview checks and a broader Bayer fixture set before any product integration. Optional: find the source of the extra ~150 MiB preview peak.",
+      "go_no_go": "Real RAW gate passed on Linux. No product integration until review and native platform checks.",
       "rollback": "Use research/raw-color-engine-v3 at ab2af90 or the shipped v2.3.2; this branch changes only the FP32 Bayer preview path.",
       "integration": "no production merge, no release"
     }

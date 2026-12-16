@@ -80,12 +80,15 @@
     {
       "id": "bayer-preview",
       "commit": "9373692f6f4cec1af08e4464faf1344023fea821",
-      "entry": "research/raw_color_v3/bayer_preview.py",
+      "entry": "research/raw_color_v3/bayer_preview.py + benchmarks/raw22.py",
       "receipts": {
         "benchmarks/results/raw-color-v3/bayer-preview-synthetic-base.json": "faa515172e60a83643b1788b68cbdae9d06b9d749f1570536e730d1f6ab4d9c9",
-        "benchmarks/results/raw-color-v3/bayer-preview-synthetic-new.json": "1acf7526f2094a7ba5de548cc47411b54df166f1a2540d165346e8800ce09c22"
+        "benchmarks/results/raw-color-v3/bayer-preview-synthetic-new.json": "1acf7526f2094a7ba5de548cc47411b54df166f1a2540d165346e8800ce09c22",
+        "benchmarks/results/raw-color-v3/bayer-preview-raw22-base.json": "14fd3b2ac7b00d9e7f84a290167dffa4cfd23628ae9699d11a47fab1de9cf1e6",
+        "benchmarks/results/raw-color-v3/bayer-preview-raw22-new.json": "fbdf61b904ba3240e0ced8e2961d5937b7d3202063d1fb785f12820cc7f33c83",
+        "benchmarks/results/raw-color-v3/bayer-preview-timing.json": "520f61629ac04bd627608a451e77931883ec86a933d2769a2fc4b33dae36a454"
       },
-      "finding": "Synthetic 2400x1600 scene, four Bayer phases, 330 px preview vs INTER_AREA-reduced full FP32 frame on the 16-bit display mapping: 22.56-22.75 dB at ab2af90 (raw_engine blob 5d3dc0b), 39.01-39.88 dB after the fix (blob edbda24). Red and blue were displaced about 0.23 preview px in opposite diagonal directions before; 0.001 px after. Full-size output hashes unchanged in 16 synthetic cases. Real RAW confirmation pending."
+      "finding": "Synthetic: 330 px preview vs reduced full frame 22.56-22.75 dB at ab2af90, 39.01-39.88 dB after the fix; red/blue offset 0.23 -> 0.001 preview px. Real pinned fixtures, 1320 px, display PSNR preview vs reduced full: a7R V FP32 28.482 -> 43.625 dB (Legacy 41.494), 70D 31.208 -> 42.746 dB (Legacy 39.427); X-T5 48.681 and all Legacy records unchanged. full_pixel_sha256 and input SHA identical to ab2af90 for all six records. Warm preview about 2.5 -> 2.9 s (a7R V) and 1.07 -> 1.3 s (70D) on a 2-core Linux host; process peak about 286 -> 436 MiB (a7R V)."
     }
   ],
   "private_evidence": "Local screenshot comparison only, no target accuracy or uploaded pixels.",

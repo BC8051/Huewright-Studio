@@ -4,7 +4,7 @@ Branch `research/raw-bayer-preview-parity`, base `ab2af906536a38172a3a4c20dcf5f4
 
 1. Python 3.12, `pip install -r research/raw_color_v3/requirements.txt`, then `PYTHONPATH=. OMP_NUM_THREADS=1 python -m pytest -q tests/test_raw22.py` and `python -m research.raw_color_v3.verify`.
 2. Synthetic probe: `python -m research.raw_color_v3.bayer_preview --report NEW.json`. For the baseline, check out `tone_relay/raw_engine.py` from `ab2af90` in a separate worktree.
-3. Real gate (open): `python scripts/fetch_raw_qa.py ../fixtures`, then `python -m benchmarks.raw22 --raw ../fixtures/X-T5.RAF ../fixtures/a7RV-lossless-large.ARW ../fixtures/70D-full.CR2 --legacy --side 1320 --revision SHA --report NEW.json` on this branch and on `ab2af90`. Pass only if Sony and Canon FP32 preview PSNR is not below Legacy, X-T5 is unchanged, `full_pixel_sha256` matches the baseline for every record and input SHA is unchanged.
+3. Real gate (passed on Linux, receipts `bayer-preview-raw22-{base,new}.json`): `python scripts/fetch_raw_qa.py ../fixtures`, then `python -m benchmarks.raw22 --raw ../fixtures/X-T5.RAF ../fixtures/a7RV-lossless-large.ARW ../fixtures/70D-full.CR2 --legacy --side 1320 --revision SHA --report NEW.json` on this branch and on `ab2af90`. Pass only if Sony and Canon FP32 preview PSNR is not below Legacy, X-T5 is unchanged, `full_pixel_sha256` matches the baseline for every record and input SHA is unchanged.
 4. Roll back by using `research/raw-color-engine-v3` at `ab2af90` or shipped v2.3.2. Review by PR only; no merge, packaging or release from this branch.
 
 # RAW/Color 3.0 research handoff

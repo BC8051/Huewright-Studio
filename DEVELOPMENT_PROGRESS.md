@@ -18,7 +18,17 @@ Change: 2x2 Bayer previews reduced by two or more average each colour's captured
 | Full-size scene + mask hashes, 16 cases | — | identical |
 | 61 MP 1320 px preview time (2-core host) | ≈0.47 s | ≈0.7 s |
 
-Receipts: `benchmarks/results/raw-color-v3/bayer-preview-synthetic-{base,new}.json`. Not run: the three pinned real RAW fixtures (download host blocked here), native macOS/Windows, physical devices. The synthetic scene measures preview geometry only, not colour accuracy.
+Real gate on the pinned fixtures (`benchmarks/raw22.py --legacy --side 1320`, same Linux host, SHA-256 verified downloads):
+
+| Fixture, 1320 px preview vs reduced full | ab2af90 | 9373692 | Legacy |
+| --- | --- | --- | --- |
+| Sony a7R V (Bayer) | 28.482 dB, P95 5153 | 43.625 dB, P95 768 | 41.494 dB |
+| Canon 70D (Bayer) | 31.208 dB, P95 3586 | 42.746 dB, P95 762 | 39.427 dB |
+| Fujifilm X-T5 (X-Trans) | 48.681 dB | 48.681 dB | 46.093 dB |
+
+All six `full_pixel_sha256` values and input SHA-256 match the baseline; the baseline reproduced the earlier raw22 receipt. Warm preview, interleaved twice: a7R V about 2.5 → 2.9 s, 70D about 1.07 → 1.3 s; process peak 286 → 436 MiB and 176 → 316 MiB.
+
+Receipts: `benchmarks/results/raw-color-v3/bayer-preview-{synthetic-base,synthetic-new,raw22-base,raw22-new,timing}.json`. Not run: native macOS/Windows, physical devices, 100% crop visual review, Bayer cameras beyond the two fixtures. PSNR here measures preview/full agreement, not colour accuracy.
 
 ## 2.3.1 Build 20301
 
