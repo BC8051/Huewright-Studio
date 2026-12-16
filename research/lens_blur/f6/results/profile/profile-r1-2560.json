@@ -1,0 +1,87 @@
+{
+ "method": "r1",
+ "shape": [
+  1710,
+  2560,
+  3
+ ],
+ "analysis_s": 3.9,
+ "render_s": 15.25,
+ "functions": {
+  "lens_blur.py:render_lens": {
+   "calls": 1,
+   "self_s": 0.02,
+   "cumulative_s": 15.24
+  },
+  "bokeh_renderer.py:composite": {
+   "calls": 12,
+   "self_s": 2.02,
+   "cumulative_s": 14.48
+  },
+  "bokeh_renderer.py:_filter_layer": {
+   "calls": 123,
+   "self_s": 0.0,
+   "cumulative_s": 12.08
+  },
+  "bokeh_renderer.py:_integrate": {
+   "calls": 123,
+   "self_s": 0.0,
+   "cumulative_s": 11.87
+  },
+  "~:<filter2D>": {
+   "calls": 123,
+   "self_s": 11.87,
+   "cumulative_s": 11.87
+  },
+  "depth_refinement.py:refine": {
+   "calls": 12,
+   "self_s": 0.05,
+   "cumulative_s": 0.44
+  },
+  "depth_refinement.py:guided": {
+   "calls": 24,
+   "self_s": 0.12,
+   "cumulative_s": 0.31
+  },
+  "~:<resize>": {
+   "calls": 90,
+   "self_s": 0.16,
+   "cumulative_s": 0.16
+  },
+  "~:<boxFilter>": {
+   "calls": 104,
+   "self_s": 0.13,
+   "cumulative_s": 0.13
+  },
+  "lens_blur.py:sample_plane": {
+   "calls": 24,
+   "self_s": 0.0,
+   "cumulative_s": 0.12
+  },
+  "~:<remap>": {
+   "calls": 24,
+   "self_s": 0.1,
+   "cumulative_s": 0.1
+  },
+  "color.py:srgb_to_linear": {
+   "calls": 12,
+   "self_s": 0.08,
+   "cumulative_s": 0.08
+  },
+  "color.py:linear_to_srgb": {
+   "calls": 12,
+   "self_s": 0.07,
+   "cumulative_s": 0.07
+  },
+  "color.py:to_u16": {
+   "calls": 12,
+   "self_s": 0.01,
+   "cumulative_s": 0.03
+  },
+  "bokeh_renderer.py:_radiance": {
+   "calls": 12,
+   "self_s": 0.0,
+   "cumulative_s": 0.0
+  }
+ }
+}

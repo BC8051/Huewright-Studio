@@ -1,0 +1,122 @@
+{
+ "method": "f5",
+ "shape": [
+  1710,
+  2560,
+  3
+ ],
+ "analysis_s": 3.79,
+ "render_s": 54.07,
+ "functions": {
+  "lens_multilayer.py:render_auto": {
+   "calls": 1,
+   "self_s": 0.01,
+   "cumulative_s": 54.06
+  },
+  "lens_multilayer.py:render_layers": {
+   "calls": 6,
+   "self_s": 0.26,
+   "cumulative_s": 53.36
+  },
+  "bokeh_renderer.py:_filter_layer": {
+   "calls": 232,
+   "self_s": 0.01,
+   "cumulative_s": 42.07
+  },
+  "bokeh_renderer.py:_integrate": {
+   "calls": 232,
+   "self_s": 0.01,
+   "cumulative_s": 41.81
+  },
+  "~:<filter2D>": {
+   "calls": 232,
+   "self_s": 41.79,
+   "cumulative_s": 41.79
+  },
+  "lens_multilayer.py:scatter_ordered": {
+   "calls": 6,
+   "self_s": 6.43,
+   "cumulative_s": 33.09
+  },
+  "lens_multilayer.py:scatter": {
+   "calls": 6,
+   "self_s": 1.06,
+   "cumulative_s": 19.19
+  },
+  "lens_multilayer.py:peel": {
+   "calls": 6,
+   "self_s": 0.18,
+   "cumulative_s": 0.79
+  },
+  "lens_multilayer.py:decompose": {
+   "calls": 6,
+   "self_s": 0.0,
+   "cumulative_s": 0.79
+  },
+  "lens_multilayer.py:push_pull": {
+   "calls": 13,
+   "self_s": 0.32,
+   "cumulative_s": 0.45
+  },
+  "~:<resize>": {
+   "calls": 46,
+   "self_s": 0.21,
+   "cumulative_s": 0.21
+  },
+  "lens_blur.py:sample_plane": {
+   "calls": 24,
+   "self_s": 0.0,
+   "cumulative_s": 0.13
+  },
+  "depth_refinement.py:guided": {
+   "calls": 6,
+   "self_s": 0.05,
+   "cumulative_s": 0.12
+  },
+  "~:<remap>": {
+   "calls": 24,
+   "self_s": 0.11,
+   "cumulative_s": 0.11
+  },
+  "lens_multilayer.py:build_layers": {
+   "calls": 1,
+   "self_s": 0.0,
+   "cumulative_s": 0.1
+  },
+  "lens_confidence.py:automatic_depth": {
+   "calls": 1,
+   "self_s": 0.0,
+   "cumulative_s": 0.09
+  },
+  "color.py:srgb_to_linear": {
+   "calls": 6,
+   "self_s": 0.08,
+   "cumulative_s": 0.08
+  },
+  "color.py:linear_to_srgb": {
+   "calls": 6,
+   "self_s": 0.08,
+   "cumulative_s": 0.08
+  },
+  "lens_confidence.py:assess": {
+   "calls": 1,
+   "self_s": 0.0,
+   "cumulative_s": 0.07
+  },
+  "color.py:to_u16": {
+   "calls": 6,
+   "self_s": 0.02,
+   "cumulative_s": 0.03
+  },
+  "bokeh_renderer.py:_radiance": {
+   "calls": 12,
+   "self_s": 0.0,
+   "cumulative_s": 0.0
+  },
+  "~:<dilate>": {
+   "calls": 3,
+   "self_s": 0.0,
+   "cumulative_s": 0.0
+  }
+ }
+}
