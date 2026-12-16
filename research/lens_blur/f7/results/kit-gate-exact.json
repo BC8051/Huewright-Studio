@@ -1,0 +1,658 @@
+[
+ {
+  "scene": "white-1200",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   1200,
+   901,
+   3
+  ],
+  "changed_vs_input": 1845.09,
+  "max_code": 1,
+  "mean_code": 0.00025,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "white-1200",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   1200,
+   901,
+   3
+  ],
+  "changed_vs_input": 1861.6,
+  "max_code": 1,
+  "mean_code": 0.00025,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "white-1200",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   1200,
+   901,
+   3
+  ],
+  "changed_vs_input": 1560.47,
+  "max_code": 1,
+  "mean_code": 8e-05,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "white-1200",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   1200,
+   901,
+   3
+  ],
+  "changed_vs_input": 1722.64,
+  "max_code": 1,
+  "mean_code": 0.00017,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "white-1200",
+  "variant": "f6-hybrid",
+  "backend": "exact",
+  "shape": [
+   1200,
+   901,
+   3
+  ],
+  "changed_vs_input": 1803.78,
+  "max_code": 1,
+  "mean_code": 0.00026,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "glasses-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   346,
+   512,
+   3
+  ],
+  "changed_vs_input": 106.81,
+  "max_code": 1,
+  "mean_code": 0.00135,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "glasses-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   346,
+   512,
+   3
+  ],
+  "changed_vs_input": 106.81,
+  "max_code": 1,
+  "mean_code": 0.00135,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "glasses-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   346,
+   512,
+   3
+  ],
+  "changed_vs_input": 92.06,
+  "max_code": 1,
+  "mean_code": 0.00086,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "glasses-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   346,
+   512,
+   3
+  ],
+  "changed_vs_input": 100.07,
+  "max_code": 1,
+  "mean_code": 0.00131,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "glasses-512",
+  "variant": "f6-hybrid",
+  "backend": "exact",
+  "shape": [
+   346,
+   512,
+   3
+  ],
+  "changed_vs_input": 93.11,
+  "max_code": 1,
+  "mean_code": 0.0014,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "elf-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   512,
+   369,
+   3
+  ],
+  "changed_vs_input": 999.83,
+  "max_code": 1,
+  "mean_code": 0.00025,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "elf-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   512,
+   369,
+   3
+  ],
+  "changed_vs_input": 1001.44,
+  "max_code": 1,
+  "mean_code": 0.00025,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "elf-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   512,
+   369,
+   3
+  ],
+  "changed_vs_input": 668.11,
+  "max_code": 1,
+  "mean_code": 0.00012,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "elf-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   512,
+   369,
+   3
+  ],
+  "changed_vs_input": 858.26,
+  "max_code": 1,
+  "mean_code": 0.00034,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "elf-512",
+  "variant": "f6-hybrid",
+  "backend": "exact",
+  "shape": [
+   512,
+   369,
+   3
+  ],
+  "changed_vs_input": 936.91,
+  "max_code": 1,
+  "mean_code": 0.00024,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "ornament-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 1968.54,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "ornament-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 1979.28,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "ornament-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 1470.16,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "ornament-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 1775.03,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "ornament-512",
+  "variant": "f6-hybrid",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 2001.53,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "spectacles-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 1100.94,
+  "max_code": 1,
+  "mean_code": 0.00057,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "spectacles-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 1105.53,
+  "max_code": 1,
+  "mean_code": 0.00058,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "spectacles-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 822.26,
+  "max_code": 1,
+  "mean_code": 0.00026,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "spectacles-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 980.71,
+  "max_code": 1,
+  "mean_code": 0.00057,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "spectacles-512",
+  "variant": "f6-hybrid",
+  "backend": "exact",
+  "shape": [
+   512,
+   384,
+   3
+  ],
+  "changed_vs_input": 1111.4,
+  "max_code": 1,
+  "mean_code": 0.00064,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "fence-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "changed_vs_input": 1232.65,
+  "max_code": 1,
+  "mean_code": 0.00012,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "fence-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "changed_vs_input": 1232.92,
+  "max_code": 1,
+  "mean_code": 0.00011,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "fence-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "changed_vs_input": 973.59,
+  "max_code": 1,
+  "mean_code": 7e-05,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "fence-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "changed_vs_input": 1132.98,
+  "max_code": 1,
+  "mean_code": 9e-05,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "X-T5-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   342,
+   512,
+   3
+  ],
+  "changed_vs_input": 1254.33,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "X-T5-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   342,
+   512,
+   3
+  ],
+  "changed_vs_input": 1255.12,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "X-T5-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   342,
+   512,
+   3
+  ],
+  "changed_vs_input": 1007.53,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "X-T5-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   342,
+   512,
+   3
+  ],
+  "changed_vs_input": 1123.54,
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "night-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   368,
+   512,
+   3
+  ],
+  "changed_vs_input": 1696.98,
+  "max_code": 1,
+  "mean_code": 0.00017,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "night-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   368,
+   512,
+   3
+  ],
+  "changed_vs_input": 1757.0,
+  "max_code": 1,
+  "mean_code": 0.00021,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "night-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   368,
+   512,
+   3
+  ],
+  "changed_vs_input": 1447.84,
+  "max_code": 1,
+  "mean_code": 0.00014,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "night-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   368,
+   512,
+   3
+  ],
+  "changed_vs_input": 1570.65,
+  "max_code": 1,
+  "mean_code": 0.00015,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "track-512",
+  "variant": "circle",
+  "backend": "exact",
+  "shape": [
+   512,
+   340,
+   3
+  ],
+  "changed_vs_input": 1282.14,
+  "max_code": 1,
+  "mean_code": 0.00027,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "track-512",
+  "variant": "boost",
+  "backend": "exact",
+  "shape": [
+   512,
+   340,
+   3
+  ],
+  "changed_vs_input": 1282.14,
+  "max_code": 1,
+  "mean_code": 0.00027,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "track-512",
+  "variant": "cat-eye",
+  "backend": "exact",
+  "shape": [
+   512,
+   340,
+   3
+  ],
+  "changed_vs_input": 1011.16,
+  "max_code": 1,
+  "mean_code": 0.00016,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ },
+ {
+  "scene": "track-512",
+  "variant": "five",
+  "backend": "exact",
+  "shape": [
+   512,
+   340,
+   3
+  ],
+  "changed_vs_input": 1166.15,
+  "max_code": 1,
+  "mean_code": 0.00022,
+  "within_1": 1.0,
+  "fallback": null,
+  "gate": true
+ }
+]
