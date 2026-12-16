@@ -1,0 +1,762 @@
+[
+ {
+  "name": "a2352-_DGW6398",
+  "expert": "e",
+  "edge_corr": 0.9485,
+  "rotation": 0,
+  "shift": [
+   -1,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "2e1c848449d66c7becdcad0ab4a3c7e1dab1e3ddf36942f98dc8b6329ffc2017",
+  "source_expert_sha256": "4cf1e5e01975fc8385a126f998eeb987b41375609637198537c9287c5bbae159",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "c565637f5691ffcf2ca1857f1ba80788ad35f8285cb345fb4af8d791cde2448a",
+  "sha_orig": "7c2a767d127c971e49229c62b2d18810f9e33779f725f9e17ce945cdf10735a0"
+ },
+ {
+  "name": "a4184-jmac_MG_5507",
+  "expert": "e",
+  "edge_corr": 0.7456,
+  "rotation": 0,
+  "shift": [
+   -1,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "c8220f018141230cac4687faaa3115b3b830b0f8b65f49600b2489748f974f4b",
+  "source_expert_sha256": "527273c972be5c81aecb7051bc7a4678b4a945de11a9f9d9c3367b80c7e03365",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "af11b4e68f382ac24b690839e1f6288218e03adf9872be1c500d2a37e4fb292b",
+  "sha_orig": "64b106291fcc6d29d0f7fc678bcd5285a2507e79c08a24c629e40d7aaf76eba0"
+ },
+ {
+  "name": "a4646-DSC_0330",
+  "expert": "e",
+  "edge_corr": 0.9327,
+  "rotation": -90,
+  "shift": [
+   2,
+   2
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "c422f7e68f35ecb9aecd98f05eb8854b1e448bd4176ee72a8a21961858285a3a",
+  "source_expert_sha256": "5f898b42a66ba446d808364d4eb2370fd5887294a37ec8e7607b36d1adb2ff6d",
+  "location": "indoor",
+  "time": "unknown",
+  "light": "artificial",
+  "subject": "people",
+  "license": "AdobeMIT",
+  "sha_expert": "81a2f13bf4746afdba8c1cf5af2902dd41de3993b80ff981d822d5f4ab323fb4",
+  "sha_orig": "d1df85eb613af6488d3db0cd16f67df528b493f20b6f3a095d83499512923a0c"
+ },
+ {
+  "name": "a3744-NKIM_MG_6757",
+  "expert": "e",
+  "edge_corr": 0.894,
+  "rotation": 0,
+  "shift": [
+   0,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "13de988de4e523476ebb070450909c1a328ea7197c9fce658e61ef2b11d41177",
+  "source_expert_sha256": "59ffe0c4d4a04b1aaa361d66751d136379627e1f563929691bb37473fa84e922",
+  "location": "outdoor",
+  "time": "night",
+  "light": "artificial",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "cd6bf0d7dab71ced98e5e4e9867978c1069c2c75fb93aface57b7b08bc9b7195",
+  "sha_orig": "1a8008055a37d1ea779150af061170c16114c830713982ce59c899c7cdfe889a"
+ },
+ {
+  "name": "a2616-07-12-01-at-11h09m15s-_MG_8482",
+  "expert": "e",
+  "edge_corr": 0.7698,
+  "rotation": 0,
+  "shift": [
+   -1,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "d5c24b914f17307f37614bf92e136c367dc5d71450ce2081825b097f6e69d7c1",
+  "source_expert_sha256": "8568091b28c0eb397aea600d94bd8163754d1b37bb7fbdfa5e3f7e107774ec14",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "nature",
+  "license": "AdobeMIT",
+  "sha_expert": "0b5aa2a78f75c7d93b36922038d32e07d53d7de721fff19f9a1482a6db271f1d",
+  "sha_orig": "f3ed4f6b2426f0a35419dce6118f09069eb6e04e6c54edcc6224952834a7c5f7"
+ },
+ {
+  "name": "a3209-jmac_DSC4106",
+  "expert": "e",
+  "edge_corr": 0.9708,
+  "rotation": 90,
+  "shift": [
+   0,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "510dd1d3ab27bb26b904c90568af6211c660c24d263159c93cb7fc30f0847325",
+  "source_expert_sha256": "472ff6911d3d534ac11833547a388f3379ddaf04094924812773f07e3e18c0b1",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "48290245e8e20c60b1265eb3fc46961bed59776aec39af4880c995265445998b",
+  "sha_orig": "9db3e5b5754eddc54d12f49ce8f90362513e1b36ef1a3f4eb0689ecb16d0ab31"
+ },
+ {
+  "name": "a3224-DSC_0028",
+  "expert": "e",
+  "edge_corr": 0.929,
+  "rotation": 0,
+  "shift": [
+   -1,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "f179bcdbfdd6dc9397e5735341b4cf4a542475afc06f8f5f0809aaede9223a02",
+  "source_expert_sha256": "2b682fb91149c02876f499ec551d0009b4a07a3ad5c160f9c2c83d5f95ba16aa",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "people",
+  "license": "Adobe",
+  "sha_expert": "ca365379357a5fdd8e6c54d7f869f2202a325f9d9e22b632151fb48c97b4d11f",
+  "sha_orig": "d8ff3cd6dffa2b03b1795daf49358cd3af8b6cc0802a52d0297921505289b824"
+ },
+ {
+  "name": "a2368-050701_140258__MG_3390",
+  "expert": "e",
+  "edge_corr": 0.975,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "6b02ab4ac90d10225c8ffeb3cfbf32e2578c67d7042da3162b074a3ff9f96698",
+  "source_expert_sha256": "d23f79b34d435ce777e2e18c68e0a059accb7fa97a6281d0ff25e780ac769d1b",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "AdobeMIT",
+  "sha_expert": "ee6d316962718280ee63b18b42f00609f3df384b1f9affd684adde11ea6c81e0",
+  "sha_orig": "36ce88e8cd787e4f73d39412ba3d6c7f7157951afc27775bff3e1059549fcd61"
+ },
+ {
+  "name": "a0556-07-08-10-at-19h09m19s-N0000107",
+  "expert": "e",
+  "edge_corr": 0.8191,
+  "rotation": 0,
+  "shift": [
+   -1,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "c8704278641b2b1024a28ab44abe8c6055ef8d8ffe85857c523f2757054a2484",
+  "source_expert_sha256": "c3435d0b91ca672745440fa3e5c98f8757fd76f1cbfc0d2973d2453001c36df7",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "AdobeMIT",
+  "sha_expert": "d20f0a9691e7dbb4377f645f76314fff9ec0adfb33126ec70f0cfb067ef57e98",
+  "sha_orig": "6e1161fb2af6753677e35da874996e97339fd014c8f3faedca522b28d0d4f17b"
+ },
+ {
+  "name": "a4471-Duggan_090321_5859",
+  "expert": "e",
+  "edge_corr": 0.8239,
+  "rotation": 0,
+  "shift": [
+   -1,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "bb8e05e9c6abf225b52eb657ec32352eb6f5b1d6e27ee17ced78c4cd959db6b4",
+  "source_expert_sha256": "f2c83f31d1d5f8f7579a332d4537ba1428137789d477f46756002f95746c8fb1",
+  "location": "indoor",
+  "time": "unknown",
+  "light": "artificial",
+  "subject": "man_made",
+  "license": "AdobeMIT",
+  "sha_expert": "be0b7a8282a656611b4a7ec366daf0db64fa8b6a9d7e078db6461f543e73e1e6",
+  "sha_orig": "28158c690dab66566be9ee3b67921cd8ac2394c2567d6efbd660570df07b53d0"
+ },
+ {
+  "name": "a3041-_DGW6232",
+  "expert": "e",
+  "edge_corr": 0.9412,
+  "rotation": 0,
+  "shift": [
+   0,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "73315daee577791f21d6c0d4a0e276198b2ade6896da6dc407922fed85cd45f5",
+  "source_expert_sha256": "e0405e46b2b24e9ebd80e664d53c8daa466d93c2088877bba1ea6ee58b969010",
+  "location": "unknown",
+  "time": "day",
+  "light": "mixed",
+  "subject": "nature",
+  "license": "Adobe",
+  "sha_expert": "fbd6b8c6e9e45bcfa9b5a27a659f08f19a99c8300b6aa61029ba69d598320cce",
+  "sha_orig": "d8c0e5443f99c607d4fe0ee43b54540074faafa31127a77a59f59a7bedd50ade"
+ },
+ {
+  "name": "a4398-Duggan_050709_1062",
+  "expert": "e",
+  "edge_corr": 0.8238,
+  "rotation": 0,
+  "shift": [
+   0,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "4a2f8bff75e4591486760cd1320b75f6bbc066cfcd985568cfc2092753553fdc",
+  "source_expert_sha256": "613eabb49ff50480d358a10c706074a27c0a795a7834a4d15e8226b058e35639",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "people",
+  "license": "AdobeMIT",
+  "sha_expert": "330f28a9e0111273f895eec9e1374a806067c87c948f14a47003576c7805d355",
+  "sha_orig": "521a8ba3db804443d3e93f89b893e99699851985a8e7d3966e8e0adeec86c1f2"
+ },
+ {
+  "name": "a0587-IMG_2780",
+  "expert": "e",
+  "edge_corr": 0.8841,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "615969db2ef4455fc587c51436369054490955fff6bedcace45f69ff0a3cd8d3",
+  "source_expert_sha256": "8041bc59f7bd518d27938597bf8b5ff43fb8f7843602cd10376cedd23ee00909",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "animals",
+  "license": "AdobeMIT",
+  "sha_expert": "2d863f76475ccab27ffe083a91da495f031052f06c0fb72f3ff795cd96da7865",
+  "sha_orig": "b13cacfd05cfd439743f4808519571f52447199f4ac9e7176c19979070a77848"
+ },
+ {
+  "name": "a2522-kme_127",
+  "expert": "e",
+  "edge_corr": 0.9906,
+  "rotation": 90,
+  "shift": [
+   -1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "8450d2f4bcbed492bd035696dceea36b0f7a076ed189559cc0c180acd57df859",
+  "source_expert_sha256": "d74dea222eb27bf5e860408b5d0cf248177961b26e66e978f6afa7d06617fb47",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "unknown",
+  "license": "Adobe",
+  "sha_expert": "0151c899cf56712d9409ecaef3ccf7b9380ab6342ca1b58f49db33cc9840b1d9",
+  "sha_orig": "697cfddc8077a404fb0a2576511c105dbec57d71ea26dc1c7d19aed93575605b"
+ },
+ {
+  "name": "a0720-GrassleyCase-5419",
+  "expert": "e",
+  "edge_corr": 0.9678,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "637e980acb5b62321065439c901769e78c849850956522d03a3218ee712fa067",
+  "source_expert_sha256": "0423676c545037f70d0d1e15bb48443e8975d153e59d53c40e30372640d56454",
+  "location": "indoor",
+  "time": "day",
+  "light": "unknown",
+  "subject": "unknown",
+  "license": "Adobe",
+  "sha_expert": "3e3ccef54d274f24ddc8b52aa95a74eae70fd993eb07f5fa8ef78dd35a62b109",
+  "sha_orig": "26ff61dfd03e51713f89f92f322649e32a2d0b1bd0834bee6a961eb50c642d6b"
+ },
+ {
+  "name": "a3353-IMG_4106",
+  "expert": "e",
+  "edge_corr": 0.9358,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "8ffb8f7cfe415493e93fffa25fcb7ed78d16c3b57aa694e05260864d2305a935",
+  "source_expert_sha256": "d848dc3656e88552acd151f88dfb599b07386a85b6eee291ef33e54635e088bb",
+  "location": "unknown",
+  "time": "unknown",
+  "light": "mixed",
+  "subject": "unknown",
+  "license": "AdobeMIT",
+  "sha_expert": "3e0681a8c15e92d3d190b05e2f4709c7112c08303e9126f7510ef81d220e0224",
+  "sha_orig": "b0142f3f2c162b99abcb2f03a39dde4e2c7e7b60ff3196b2d774f2118700b5d4"
+ },
+ {
+  "name": "a1859-kme_347",
+  "expert": "e",
+  "edge_corr": 0.8941,
+  "rotation": 90,
+  "shift": [
+   0,
+   -2
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "599dcfdda3be8df030ad6d33cd7d3c7e970381061f94aae81bf2625953a3bf90",
+  "source_expert_sha256": "90aaaf2739bd27e2f705aeae7aab9215b48b30e8c4ddbfa4b5466b999cfe0655",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "people",
+  "license": "Adobe",
+  "sha_expert": "2345a1e5105d7d8b97c1e18c62cbd5d4ec052ab7c6e8ba5bf30537de45cc2c1f",
+  "sha_orig": "e0a8da2f3be7c4e5141d00bb5857ba4819535cd1f52e7d577894f9eff4dafc6f"
+ },
+ {
+  "name": "a0324-WP_CRW_4941",
+  "expert": "e",
+  "edge_corr": 0.9525,
+  "rotation": 0,
+  "shift": [
+   0,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "3342f61717b5bc15587076b0ac9eccbfafd9b40586b0c69b4d78404eb481a60a",
+  "source_expert_sha256": "0e64163ea41ceb027cd0688db3496beef5e4912bdba468c33442cbf8db0c9b19",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "people",
+  "license": "Adobe",
+  "sha_expert": "71e6421faebb2e97719e0ff6593dbf73abdb8e531cb395348bcb3813861a8204",
+  "sha_orig": "56f28613203e800224ce9974540994595a783b9ecd3fa5dffd2d3889dafeec14"
+ },
+ {
+  "name": "a2412-LS_060724_8808",
+  "expert": "e",
+  "edge_corr": 0.9458,
+  "rotation": 0,
+  "shift": [
+   1,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "2a277fcb83ccae1a1b3787cb63f50a3e92b29b24dbcf00ce2a9559a5a43c27d6",
+  "source_expert_sha256": "fec0c8f5837816d24eb1eb413d2a47701841a5c3a55fdfb93889d8ecd824bea4",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "nature",
+  "license": "Adobe",
+  "sha_expert": "b2796bc0ce6446b2cc7aa64bfea2e85267fc3b43bec3e516e3bc75471d748305",
+  "sha_orig": "fa97f939587a0ddc4e75a569c9aace4d99696d83b74cbd06a22135f2cd0e5230"
+ },
+ {
+  "name": "a2879-IMG_0481",
+  "expert": "e",
+  "edge_corr": 0.9639,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "77c6e2fd5b1fa8b7289ebda356dcc2918f7d80208d5356cf93c2b6d3cd6f987f",
+  "source_expert_sha256": "deade87eda334bb6fa73719269f4f68370746b059cb56767d4d91e4e1301f453",
+  "location": "unknown",
+  "time": "unknown",
+  "light": "mixed",
+  "subject": "nature",
+  "license": "AdobeMIT",
+  "sha_expert": "1474499667cbe9efb58c03bb9709167521dc99c9ceabf15b551e8d511c8e2914",
+  "sha_orig": "61acb1aaa6e68b3b0e09365fefecad8c4bf26ca4643332797d4ea9443fba4d3d"
+ },
+ {
+  "name": "a1469-NKIM_MG_6878",
+  "expert": "e",
+  "edge_corr": 0.9793,
+  "rotation": 90,
+  "shift": [
+   0,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "84a960c78e6071fa4a39b967855261bd4049badcc2b5e04e000da9e1770a6fa7",
+  "source_expert_sha256": "b09dfbe634b076a10fa41806b8e39bfe42abfc279e5dcf6ce44ae7eaaf6d9e7c",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "384082210fcf314f3398d7d0a42c516f3c3c07d0531428354e518ef01a05ccf4",
+  "sha_orig": "a144594d78893a3c738686bd5cd9d7a19608e3f6d61ab7fa65ecf30115e8ddf9"
+ },
+ {
+  "name": "a0919-07-10-06-at-17h40m18s-_MG_3916",
+  "expert": "e",
+  "edge_corr": 0.7942,
+  "rotation": -90,
+  "shift": [
+   -1,
+   -3
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "219a7afd4f6296bb6b372a2e4afadebe7c4b839bbf41ed274034d59de4557dc7",
+  "source_expert_sha256": "048896f4fcfddcc1bb0720fee0e33e2273bcfed3e421f3d3bfe1630e337c4bc4",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "people",
+  "license": "AdobeMIT",
+  "sha_expert": "ec75969fead6057e06e42ed4c33fd1a9cf6d38e0430a0b9ab8e41d5870a29e49",
+  "sha_orig": "d86003251eea4220d9b89df462fad5ec35eac251e670982ea8bf005f02385408"
+ },
+ {
+  "name": "a3692-IMG_4493",
+  "expert": "e",
+  "edge_corr": 0.8995,
+  "rotation": 90,
+  "shift": [
+   0,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "2434b123c2ba45fb355c5fbd2c03657f2a0a367480bf2d25cfd51cafbfecf522",
+  "source_expert_sha256": "42d850a6d257a967d345864296fecf1a00876dd0673729967bf05d21c43889ae",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "nature",
+  "license": "AdobeMIT",
+  "sha_expert": "bfd68ea612bd1c609e733a7d4ae9d0288bbb276881cfeefb8d4a6535f8ed25c0",
+  "sha_orig": "4fc032836e68e787eef50f5a2e1440ea2c01972909007c02350f793678cd57fd"
+ },
+ {
+  "name": "a1522-050708_183600__I2E9778",
+  "expert": "e",
+  "edge_corr": 0.9712,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "fb54e232e5bb0cf19948779709babd3770e9c1c663a8738edb4273d19900a56f",
+  "source_expert_sha256": "573b25621b11848ee30a5ef614a57efa6cf97730c9a618dbc26296fb24df69a9",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "animals",
+  "license": "AdobeMIT",
+  "sha_expert": "a1b850d974220a3dddc5d70ed290c8022267854d4bec0e2695dbf0ce134d4524",
+  "sha_orig": "fb2116db33d11f6aeef4b94273440bf1efc1b9f149ba1716f3284690c080b9b8"
+ },
+ {
+  "name": "a1749-jn_2007_05_06__349",
+  "expert": "e",
+  "edge_corr": 0.9394,
+  "rotation": -90,
+  "shift": [
+   1,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "7682cb48818efbffe13f4a2d085bca209e16b194eca38e9c09b387c963a05fa8",
+  "source_expert_sha256": "f25fcf8e62c80759b719307d65aeedd9310d6787e10db0f6ee683936d509fd8a",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "8c6539457cc0fd2ad9a2d4c01eb75d3872ea6b21b8fb5fee937fc8b55711f998",
+  "sha_orig": "f3af015be243bfdf8564467416ff95ef729d72964016911066e9779a546a39c5"
+ },
+ {
+  "name": "a4247-20090414_at_23h20m23__MG_1373",
+  "expert": "e",
+  "edge_corr": 0.972,
+  "rotation": 0,
+  "shift": [
+   1,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "7bf2e15f5a1085db423230e616dbc0bdb3a496998c8c722c3adc5e5251a3a651",
+  "source_expert_sha256": "409bc75a7addeef584d8a89608e3598fa4bafc942156cb3fc5592d5cc49d7a9f",
+  "location": "indoor",
+  "time": "dusk",
+  "light": "mixed",
+  "subject": "unknown",
+  "license": "AdobeMIT",
+  "sha_expert": "4b94af7d996919fd9148397f03d385dde348e9bd7ed76ea046e1c93696742e7b",
+  "sha_orig": "77a8b44e24f7f4cb4cbf85f0e464e8c133a13acaef70b49ba978b91d8c5348f6"
+ },
+ {
+  "name": "a3398-kme_398",
+  "expert": "e",
+  "edge_corr": 0.9582,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "9f31dd880bc1b4ada0f272d0cb02caafa04fd26d8eabd169235912bb3cdaedfb",
+  "source_expert_sha256": "567976edb6989e89c806366f1e1cbeeb36419e5d368419a38c0b2f4ee6938dd4",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "9749c36a5121466fde4dd6a923859c14e12ed203595362a632530d20e9111516",
+  "sha_orig": "80757104bc422366c445b438f5f60b7a5e1b8b50b0de2f743a3548c386ffdaa4"
+ },
+ {
+  "name": "a4112-_DGW6344",
+  "expert": "e",
+  "edge_corr": 0.9051,
+  "rotation": 0,
+  "shift": [
+   -1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "cd09ab98f6fcc55dbee7d25521431f46c1a4c447822a912e3a86dc038b2c26f4",
+  "source_expert_sha256": "cf00bd123c61ddb09ce8f0a372eaec08d91a14a6e8fbc5356701a6bd17c28a09",
+  "location": "unknown",
+  "time": "unknown",
+  "light": "mixed",
+  "subject": "nature",
+  "license": "Adobe",
+  "sha_expert": "ac9bdcf3fd16b459c8df154485a2039d34595395bdbd028a0b2dd17d81969964",
+  "sha_orig": "ba348f773a9abd131fd0703a4e68cf8b9abd2e3ea7c457f3a246edf8fc1d5b09"
+ },
+ {
+  "name": "a3517-IMG_4763",
+  "expert": "e",
+  "edge_corr": 0.8887,
+  "rotation": -90,
+  "shift": [
+   1,
+   -1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "6c384b6aee219206fa8612d45b976fcaa4a9bcb38fe3e7f595a6a398e88c5ffe",
+  "source_expert_sha256": "eab1700748d8fd706f8d98befa9f7f404f92a42e004312407a926c1197060e1c",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "AdobeMIT",
+  "sha_expert": "ae734a3f91b8d8f874cc20c8fb3f08d923cae8018ac55d5d5eeeb2105854f6bd",
+  "sha_orig": "d5066307db211bdca862f103c57f8770bbb58ec3b4e6d8057789c163018c05b3"
+ },
+ {
+  "name": "a2064-IMG_4016",
+  "expert": "e",
+  "edge_corr": 0.9049,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "6bd527f8ee0b29043997cdaf98a1547d3caf887089a98bc6bbb8f96d362c54e1",
+  "source_expert_sha256": "b5a7c74d00476593b18756bf0c4c86ee48ad08cdde810f90a3e31a2343ff706e",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "people",
+  "license": "AdobeMIT",
+  "sha_expert": "05c6ff4637c212d2e255c0b4c4b2ddf7d1e47bba3dda7eadaa901412166fb63a",
+  "sha_orig": "02539aacffb9353e70b28331ed8f215d675f2bd1df66c2aaf6543cad1064b979"
+ },
+ {
+  "name": "a0778-GrassleyCase-5428",
+  "expert": "e",
+  "edge_corr": 0.899,
+  "rotation": 0,
+  "shift": [
+   1,
+   1
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "be5f42bc995a852079138c8d99d4357ee6b62f16e025609dc6af851f6fc09468",
+  "source_expert_sha256": "82a0f201eafaf90027abe0693c12723c036e2bebe719768322629ea781088426",
+  "location": "indoor",
+  "time": "unknown",
+  "light": "artificial",
+  "subject": "people",
+  "license": "Adobe",
+  "sha_expert": "aacc8922affaf1bbead319e1e7765204b982c57df17674e4386866e49bef9358",
+  "sha_orig": "f534469a615f223758ee69684664608ff310393c478d9e3cc84fd00eaada4b26"
+ },
+ {
+  "name": "a0507-kme_486",
+  "expert": "e",
+  "edge_corr": 0.9275,
+  "rotation": 90,
+  "shift": [
+   2,
+   -2
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "428b10720091cfd4bc97efa37b1058b6b69ff9c2290d0da0d4bb0a35cbe57c66",
+  "source_expert_sha256": "cfe4f351324131d11b3e263230a66045f906f6ef234de787c757a54aebebb934",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "nature",
+  "license": "Adobe",
+  "sha_expert": "a7e97b31453b432cd19f61bc1ab3bdf2df317dee909dcc91ee636afb11119954",
+  "sha_orig": "14369307f78c02a21f10bc053a2a0a6ea7af637a350afae336665f11bbc44b6b"
+ },
+ {
+  "name": "a0390-NKIM_MG_3126",
+  "expert": "e",
+  "edge_corr": 0.9851,
+  "rotation": 0,
+  "shift": [
+   0,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "167e6a6bf7b3fbe6437e021ed2ef5c843b41ed8825f345c8a8400001cd908efd",
+  "source_expert_sha256": "12555c37ca26c63a9b4eb600d39ac2afec986da09349489fef12acf939517709",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "Adobe",
+  "sha_expert": "e2c468a994b2c14cc256d8ab768e6e068a812952d1468d2fbbf0d9e935108b7f",
+  "sha_orig": "3aacbdceb5d9cda98e001aaf926356549d46f3f0f524d3616623a7476a7e0c94"
+ },
+ {
+  "name": "a3231-kme_349",
+  "expert": "e",
+  "edge_corr": 0.9192,
+  "rotation": 0,
+  "shift": [
+   -2,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "fd2a6d4be195048a09d8209ff89955a9f7a43c69884fe4141ab0cba642c93c4f",
+  "source_expert_sha256": "06fb06f1cdaf138f11da368594803c1c229fa9704cba82cf7449e044e04b4c06",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "people",
+  "license": "Adobe",
+  "sha_expert": "4324e72b8309190333fd656f7b40190c03250daead350190100efffc6ff26752",
+  "sha_orig": "9b95aaaebeb3a81ced49e6317e54d8935476abc2b0f9181b1b4498bdecbe6902"
+ },
+ {
+  "name": "a4044-IMG_1634",
+  "expert": "e",
+  "edge_corr": 0.8847,
+  "rotation": 0,
+  "shift": [
+   1,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "a01db142b04bdf06d5c5e8cca28a5e3f19fbe74cd371aac74e4b7b3fffc70c4c",
+  "source_expert_sha256": "d11c86e2441f73b0a75885f077378c547b447138e25ee5d9c4c73a9d49324c22",
+  "location": "indoor",
+  "time": "unknown",
+  "light": "artificial",
+  "subject": "people",
+  "license": "AdobeMIT",
+  "sha_expert": "dfd22bb36b62a92da33178336f41d3f0f0b3f3416a5c1d61f8a1f14ea13d6bd7",
+  "sha_orig": "2e23a2ebbeaf5b14cd98c8155d70d6a67e2a811356d2c554e042751d960cc457"
+ },
+ {
+  "name": "a2648-IMG_5835",
+  "expert": "e",
+  "edge_corr": 0.9114,
+  "rotation": 0,
+  "shift": [
+   1,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "bf56b38aaee0eb966a25432c1637b8973887a936afb1153fb85ee15cb838d5ef",
+  "source_expert_sha256": "5eba76000f3e612e215b2333c0424c0751d7afde59fa9efe25e78072e1c83593",
+  "location": "outdoor",
+  "time": "unknown",
+  "light": "sun_sky",
+  "subject": "nature",
+  "license": "Adobe",
+  "sha_expert": "d91cecae2441b73330c2342539aa603eba7abbec45eae2c0bcdb80ebd0d0331d",
+  "sha_orig": "24708a5ea0b6d9f2d7d4bab5852dc39f7f84e9e98c124aadc954008b6bd636f4"
+ },
+ {
+  "name": "a4005-IMG_0044",
+  "expert": "e",
+  "edge_corr": 0.9572,
+  "rotation": -90,
+  "shift": [
+   0,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "1e031fbd1afabbfca0617de3a3acfdec8394b33b4eb89c7db06fde3ed97acd2d",
+  "source_expert_sha256": "ad74c0aea291ede4bd13ac2fc9e34370ecd59c3407d903d0da438950324c6e77",
+  "location": "indoor",
+  "time": "unknown",
+  "light": "artificial",
+  "subject": "people",
+  "license": "AdobeMIT",
+  "sha_expert": "fde1c78f094f6ba9df071e758839216c3c27c17ca10eecd26dcda5a065b71194",
+  "sha_orig": "c5af3511967df37216021b44be7984f94a217cdcf910b5619ca0c36a83b1f1fb"
+ },
+ {
+  "name": "a4896-kme_0104",
+  "expert": "e",
+  "edge_corr": 0.8964,
+  "rotation": 0,
+  "shift": [
+   -4,
+   0
+  ],
+  "expert_icc": "ProPhoto RGB",
+  "source_original_sha256": "a42690ad4e6ced31a80623c900640c41a8a9f78a8725e18805737fe1ecdcf1b1",
+  "source_expert_sha256": "e8a0f9d45561785942ff13392f5c4219023b726500ace6895cf3d687e53f18c7",
+  "location": "outdoor",
+  "time": "day",
+  "light": "sun_sky",
+  "subject": "man_made",
+  "license": "AdobeMIT",
+  "sha_expert": "0991fcb2956548beb9a415bf1faee6ec8ff0266cd77691b8ceb6ea5975bb5117",
+  "sha_orig": "270a3777a83e7f09d972efb069354156642e34932a272e6825242f671c7f872d"
+ }
+]
