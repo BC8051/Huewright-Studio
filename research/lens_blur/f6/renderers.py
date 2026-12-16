@@ -164,10 +164,17 @@ class BokehMe:
         import onnxruntime as ort
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
-        self.ar = ort.InferenceSession(_graph(load_checkpoint(Path(checkpoints) / 'arnet.pth'), 17, 'arnet'), opts,
-                                       providers=['CPUExecutionProvider'])
-        self.iu = ort.InferenceSession(_graph(load_checkpoint(Path(checkpoints) / 'iunet.pth'), 20, 'iunet'), opts,
-                                       providers=['CPUExecutionProvider'])
+
+        def model(name, cin):
+            # Graphs are built once (needs the onnx package) and cached by
+            # checkpoint SHA so the Studio research env only needs ORT.
+            cached = CACHE / f'{name}-{BOKEHME_SHA[name + ".pth"][:12]}.onnx'
+            if not cached.exists():
+                CACHE.mkdir(parents=True, exist_ok=True)
+                cached.write_bytes(_graph(load_checkpoint(Path(checkpoints) / f'{name}.pth'), cin, name))
+            return ort.InferenceSession(str(cached), opts, providers=['CPUExecutionProvider'])
+        self.ar = model('arnet', 17)
+        self.iu = model('iunet', 20)
 
     def _run(self, sess, x):
         return sess.run(None, {'x': x[None].astype(np.float32)})[0][0]
