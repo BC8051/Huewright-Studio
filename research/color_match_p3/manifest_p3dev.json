@@ -1,0 +1,341 @@
+{
+ "split": "p3dev",
+ "size": [
+  360,
+  270
+ ],
+ "looks": [
+  "teal_orange",
+  "warm_fade",
+  "cool_matte",
+  "vivid",
+  "green_film",
+  "warm_fade_vig"
+ ],
+ "cases": [
+  "k1",
+  "k2",
+  "k3",
+  "k5",
+  "xcam1",
+  "contaminated"
+ ],
+ "contamination": {
+  "r5": "ungraded",
+  "r6": "different look"
+ },
+ "scenes": [
+  {
+   "scene": 130000,
+   "camera": "sigma",
+   "key": "D65",
+   "setting": "mixed",
+   "skin_tone": 0.0,
+   "sha": "ea41f6cc3fe97b699dd3aaf7bdea69a4b9498b1d120402d52caf4c0bc00c7f2f",
+   "refs": [
+    "07b591dc03e74961e74f8cc4f209be4c632686042f89abf82629208d90767e31",
+    "ed9ffed0fa207df21d6c60a7f603b6d9b042debb71762dfe47a815f25e266664",
+    "601b4b4a32b286f18d6171afd1f3c894af09ce7b1bc0ce640316a511739111fb",
+    "4f27de5bad55f2cef1280bfaffe2da8d2a1a80724ac623fc257b24bda7d9bd4b",
+    "e9933e7cf17914c83ce059d3f37486344e550a35e6288b71334a5d8fc7cd5470",
+    "45a4ab1bb02a1c72245aaa11989e902c049640257800b68dd0ec0a4d0117f07b",
+    "970caf4fdacd2a7b4bee525c0c707387cec9a998b0dfad0be41335bd8de0aec5"
+   ],
+   "ref_cameras": [
+    "sigma",
+    "sigma",
+    "sigma",
+    "sigma",
+    "gauss",
+    "sigma",
+    "sigma"
+   ]
+  },
+  {
+   "scene": 130001,
+   "camera": "gauss",
+   "key": "A",
+   "setting": "backlit",
+   "skin_tone": 0.0,
+   "sha": "23d5296656db6d20f1a1d9541a04e46562bac4d119c174541aa1d95fa589dee3",
+   "refs": [
+    "ad7ea8274f7494be94cb6619bd2ba223b6de17d199b4feb7b6138a0cbf4ecff8",
+    "71b454a7bad2e03fb8b03618bc5bf64ce18b04b251054de05488c1a4a7bee0a3",
+    "5a64e5e142409472efbbc5ead795b85d180b140a4c720a65757fc6bda46ef2d3",
+    "1cc5763c2cfd131e1af0c66f823f5acdc4e5e00e59a7b2967ea5661dfa1c05aa",
+    "6f38299ff2ca5a2abfdc87138c2c8f303536d64fdaf42c49fb4e3ad6d379cbc6",
+    "00184c2ecb2599f91ca6b91010d90e498633a1773d5ff2a924a7d0110154bb83",
+    "6c0e5f080776bb3b554141ebebee265168be8081ef08fcd1175791c5393f7dc5"
+   ],
+   "ref_cameras": [
+    "gauss",
+    "gauss",
+    "gauss",
+    "gauss",
+    "nikon",
+    "gauss",
+    "gauss"
+   ]
+  },
+  {
+   "scene": 130002,
+   "camera": "nikon",
+   "key": "D50",
+   "setting": "indoor",
+   "skin_tone": 1.2,
+   "sha": "9819af5c634044a17a33a4a574eaff0a3b8efc4df3ca6d4a4df32cb62d4c2428",
+   "refs": [
+    "5950faa45b72b38c03078e11f099c962f02ed666c6ce5911b6ddf5f1dc704f73",
+    "d155c995adb7e6317dfad25d90535a64e991147f4d3dd995c34fdb090428a841",
+    "38063b462538bf42feb56e59c038c9b969ba4d7e6d4e75a191356da33ce133ef",
+    "5ecf1d7331871389c8dd9682227e9a909d8fba89265553827234a0308d5b1169",
+    "161b50a0739c25b293f193733f5834b50d7b0a837157876bade14b3ea0b64d65",
+    "080008ea957c771fcc45c40e7a901d12dfef15b1c8eaaa258847c88d20f3a43d",
+    "29f76d56dfe88a49530572f946a6951cc592e1df59bdd9ed2156f5ef67dc0e15"
+   ],
+   "ref_cameras": [
+    "nikon",
+    "nikon",
+    "nikon",
+    "nikon",
+    "sigma",
+    "nikon",
+    "nikon"
+   ]
+  },
+  {
+   "scene": 130003,
+   "camera": "gauss",
+   "key": "A",
+   "setting": "mixed",
+   "skin_tone": 0.4,
+   "sha": "72a77b37ce3b7af10e33b9ccb54b4b4a4b32ed61322649bd776b8de415ffdfc5",
+   "refs": [
+    "49c62ab37a2acfdec2d0379e736e67301a57b85593b6b2b9a0249943a3d9b937",
+    "bf6a6800abc880e8aff8ecb0ec7c7fb0e073f25cf67dac05b3f2e59a219f92c0",
+    "e60eefe7b5b73c7ee94fa89af66f88356c50972ef14c77c1593166712b8ce0f8",
+    "ed1e3458a43e9d2dd5406407e6d396d419b5f166b5c52a51cbb9f297dab0a3f3",
+    "861745761329c91d329467833520e4d007df39df413fd4bc7c8b02aef4df3a59",
+    "48555fa039e03adf7ddd717bae79e303955fa86755a7e6b967b80f846cfbb0b4",
+    "416b49bc7b3f10f14e5d1b9518aa1f2a3edf6b4bc64ca4ffc5893d4469e5401d"
+   ],
+   "ref_cameras": [
+    "gauss",
+    "gauss",
+    "gauss",
+    "gauss",
+    "nikon",
+    "gauss",
+    "gauss"
+   ]
+  },
+  {
+   "scene": 130004,
+   "camera": "nikon",
+   "key": "D65",
+   "setting": "indoor",
+   "skin_tone": 0.8,
+   "sha": "f8048a4e97483785e4a07e456bde5488a5fe7fd1c16a36a3ff174c26793cf25e",
+   "refs": [
+    "80c35b338fad2bb039ee8d2756d51057ce25e4bacb381eb54e5a47062943e404",
+    "09b74f8f4576b3fe61358a91cc88f54fdc33c73a2bb157c189af9dba626e617b",
+    "9ed42fe4259b24f17d9151ffd29cbee3822edef1323cb561d3d425e25c5b3aac",
+    "b2d41daaa66db6ac609e4b2023fe011d2f44fff4d7032812db03632f52d91220",
+    "e00220a74f55d8cdecf8b5aea983abe63da37cec026c04341877e8a675f82ff7",
+    "436c7a270a87e8e25aef897447a873ba243c1cf3e60b9747ca22bd0d3b0e3c13",
+    "ef06fcd0226cf7f0b9fa2ec75b6f80ba3b3443cf273ffe7bac062c4b855b2ac1"
+   ],
+   "ref_cameras": [
+    "nikon",
+    "nikon",
+    "nikon",
+    "nikon",
+    "gauss",
+    "nikon",
+    "nikon"
+   ]
+  },
+  {
+   "scene": 130005,
+   "camera": "nikon",
+   "key": "D75",
+   "setting": "outdoor",
+   "skin_tone": 0.8,
+   "sha": "b0eecc4d59d46ff8f2f097551cba7fd2dfd1775cf34b4aef92e1d1e8c84c99ca",
+   "refs": [
+    "c1981e003b790e168ce08d0851e45bf994aa252a3f21787b7082507bcd687ac6",
+    "5d0333c2466f854bf1be0748495651faad104e3f206a4bf9d20bc20728fded45",
+    "e12fbd3ae2f38286e95c60ecbef6a149316896de94952d56dd909cb6e755011f",
+    "450e94e0a2e15889f95c68d033a948c887bbcd0709b7d08e3fb58b96f69eeb45",
+    "da205189dd08287f3747f3c6a998fedd65ba09e24c736e1145815a459a93eb22",
+    "b88c688abc18ffc7a48466f2485ca75df9280ac9998743719ac460663060a8ee",
+    "37eea536a5f7d696f37e02c72e3b166b496f12fd94482466874bdd1eb8d8c087"
+   ],
+   "ref_cameras": [
+    "nikon",
+    "nikon",
+    "nikon",
+    "nikon",
+    "sigma",
+    "nikon",
+    "nikon"
+   ]
+  },
+  {
+   "scene": 130006,
+   "camera": "gauss",
+   "key": "D50",
+   "setting": "mixed",
+   "skin_tone": 1.2,
+   "sha": "43e0898213eec381837fe05189ba48004140eca25dbe5dd1767e2d11c583906e",
+   "refs": [
+    "3df39469ae4ebe1a22ad2e15a439f05978f753081989d5e25bd73e24ae64eded",
+    "e9b7f3d20dd6b40a9542a30ae7f9d0080ce6a35a46f89478603f2ee3ba8d05a6",
+    "5c9493a73b1782d65908d6f2185bd654d6c60cb7549688d26ad7af9addbf0bc3",
+    "855b5871bf68582136fd12a09c5a0ba22a9eba34ce17587065e808bd243af648",
+    "24ab01bb52542e9d22a08de7da92e8735631eddd56045d3f9d3b36e8c7edabbe",
+    "94c73c963321a91c91a225560257f3c9689a3ef38f0759e0ef3f8a74843ff16e",
+    "bceb8494d1bd1a60ca821cd997af9e5986d9d82ce8aa62e4a433a26f5e14f4d6"
+   ],
+   "ref_cameras": [
+    "gauss",
+    "gauss",
+    "gauss",
+    "gauss",
+    "nikon",
+    "gauss",
+    "gauss"
+   ]
+  },
+  {
+   "scene": 130007,
+   "camera": "gauss",
+   "key": "K3200",
+   "setting": "backlit",
+   "skin_tone": 0.4,
+   "sha": "497cbc959179f26396790752f712d481c5aa0e9b028cc66de2931ea95fcfe728",
+   "refs": [
+    "175c3b406ccc167c9c70addc4eb7de7c33175503bc80bc19a2ef8b1b41cadd62",
+    "c62fcaf73d4d969caa1f2e9bb542e7fea9f1b48401106b6d58ba6dcc8d2d5093",
+    "fa8950a803fdbefa55d3c01a698367870eb0af7ef7ed483fd836fbe88b9ab8aa",
+    "51fea65d6b09b9f292034f929f4ce89fb27ffb4a57290018878a7a8e3cfafafd",
+    "13f8aa508c2d7a071fb5cad17a6bf7307dc8aa8cd9530e651b812c6e8538062b",
+    "94dc6ea8f7b66f5f40d91e8af87e687b2e7e8d747343e6d5e155a31b90c56a31",
+    "49c90d19dedeccb339fcdcf84a37823ad7da507db4f2f708cd458eb6e41803c9"
+   ],
+   "ref_cameras": [
+    "gauss",
+    "gauss",
+    "gauss",
+    "gauss",
+    "nikon",
+    "gauss",
+    "gauss"
+   ]
+  },
+  {
+   "scene": 130008,
+   "camera": "gauss",
+   "key": "K4300",
+   "setting": "indoor",
+   "skin_tone": 1.2,
+   "sha": "47a112131bb3f6b3affff08190a33faf2b574ae17e10731788a06cf6df83b011",
+   "refs": [
+    "7bdc8b5cd90cc2e223c1ef27d35857125adaf5a83d17240ed66e0d505d314111",
+    "477aaec16544cd7e336d5813da2b65c6c2d5e8d89ca822672084cfe7a31e9397",
+    "560130511cabfb95a2e54a723e68e3200881aa947f8fcd923f6964f9ed8aff77",
+    "ce5f50ccf009e5e9f566c5243b14fa64a842ad6123a0e23a32bbc333eec2f076",
+    "25b8745a940c446d0be1c4f6bd0a67ec3aab7281f6679e181a2ff8bcceda5104",
+    "ef9643e8fa2d962bf18071841d73c92413f9c0577c82a9bea6b010a36d388f1a",
+    "7f482c8536598e258f51f7468716141db7a460d9c8fd740f3b69acacd09c6fb0"
+   ],
+   "ref_cameras": [
+    "gauss",
+    "gauss",
+    "gauss",
+    "gauss",
+    "nikon",
+    "gauss",
+    "gauss"
+   ]
+  },
+  {
+   "scene": 130009,
+   "camera": "nikon",
+   "key": "D50",
+   "setting": "outdoor",
+   "skin_tone": 0.8,
+   "sha": "242c2a3b421b2fb4863e304a805d5f6c0c3111f50ed3b4464aa361dbfe7e6ee3",
+   "refs": [
+    "a29bd66995d59990b5d8976cbd8d9a3910e9662ab6284bc22185095e4ecfdd04",
+    "59157296aaa7e162d5b0d03d2f7e476358bfcae3663eacf9ab7363070c0ea987",
+    "dd32d0e68c163600b506d43de0d721be9dda0dcb4a5c8cf38236964e2ae3591e",
+    "6a132d67f438f97ed195b3bb94d4784239611af29c1e7f980300baf6714bfa67",
+    "de2580d9790ce5fbc28fb8209d122f19d6fdce6d579ea2e727a08a521cb3a0d6",
+    "2e6b6be9c881e3847ed84c55a44ecc5bdc56c00ae52dbc72dac4ac728955a331",
+    "151d4c5b68b10086ef7cbe420339161043de36a5d2bc11f1a8ef3e735d1d3cad"
+   ],
+   "ref_cameras": [
+    "nikon",
+    "nikon",
+    "nikon",
+    "nikon",
+    "sigma",
+    "nikon",
+    "nikon"
+   ]
+  },
+  {
+   "scene": 130010,
+   "camera": "sigma",
+   "key": "A",
+   "setting": "indoor",
+   "skin_tone": 1.55,
+   "sha": "9d916587d7691f8b86a81da674966bc2aa2136aa039bc94eebdd5abe1c8a9c8c",
+   "refs": [
+    "b17ed4856442e2100476f5dc7ab3a6480848e26c9785384f92602d61e675dfdc",
+    "188b036040db53e1d5b16b5585dad5bf3966eb5ea482243412957504bf84d51c",
+    "1d14cb18c96a12ccb62d8b3bb553cf64d6ec3acdc3848e7bbcabd36f4dcd7bfc",
+    "40959a8390d5df6655b9b27785fa8883ec8fd9dea169977d66a3e86244409a8c",
+    "612d529f3530fc4eb064dc64b9d3e980bb2769b1412c0e2acded118f9c36a5d9",
+    "5a83eb881be944991d4509f31a1c0f1250d68ce8fdd5b9178cd2a29c366c2ff9",
+    "25bfe84f01957b9e72526a71b80520ae8f71564c0805afb51d155daf95651fb4"
+   ],
+   "ref_cameras": [
+    "sigma",
+    "sigma",
+    "sigma",
+    "sigma",
+    "nikon",
+    "sigma",
+    "sigma"
+   ]
+  },
+  {
+   "scene": 130011,
+   "camera": "gauss",
+   "key": "D75",
+   "setting": "mixed",
+   "skin_tone": 1.55,
+   "sha": "a5b69fadf53910de3e68b7d8c1c7a6fbcc6512b9ce64ceccc9b6c2a0626a8ecb",
+   "refs": [
+    "006b791325ba4f72ad30d34e5e22744e513697bbe66ab3ddb449e49778b8e929",
+    "3239fec9f7b8d2107fd7fdefd1d54924fd678e1fff7ab672dc006636fb4d3b18",
+    "76b31a3db952693f2da35ad1f6cff575472a8f7f4cddce7900d64e1749916593",
+    "c2d143a7578d80f6334bc69b98b3745d4e3f8abebfc56cec9eee5b4dfd4791cf",
+    "8fde1bca813f03763aa222512b5bba03805c8d0cce2e2be8ce14a8dd9b77c613",
+    "a6b4cf1e1be92170c5dc42b23c99bec6be730da7c0693cdaccd092ee04988b3f",
+    "536c658fd7bfd026fc5fa977c517cdd7ba7c8ae066b9bec36cafd7171104d207"
+   ],
+   "ref_cameras": [
+    "gauss",
+    "gauss",
+    "gauss",
+    "gauss",
+    "sigma",
+    "gauss",
+    "gauss"
+   ]
+  }
+ ]
+}
