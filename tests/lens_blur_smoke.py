@@ -21,7 +21,7 @@ from tone_relay.lens_blur import Correction
 from tone_relay.model_store import DEPTH_FP32, MODNET
 
 
-def check(root, photos, models, lab=False):
+def check(root, photos, models, lab=False, planes=False):
     app = QApplication.instance() or QApplication([])
     app.setQuitOnLastWindowClosed(False)
     files = ('1508214751196-bcfd4ca60f91.jpg', '1441974231531-c6227db76b6e.jpg')
@@ -69,6 +69,16 @@ def check(root, photos, models, lab=False):
         settle()
         maps = w.display_ai_mattes['_lens']
         assert maps.alpha is not None
+        if planes:
+            panel.separate.click()
+            panel.change(gradient=(.5, .1, .5, .9))
+            panel.sheets[1][1].setValue(55.)
+            settle()
+            both = w.display_ai_mattes['_lens']
+            assert both.alpha is maps.alpha and both.subject is maps.subject
+            assert both.backing is not None
+            assert w.current.optics.lens.planes == (.1, .55, .8)
+            maps = both
         panel.params['amount'].box.setValue(73)
         panel.pupils.button(3).click()
         panel.change(strokes=(Correction('focus', ((.26, .5), (.3, .6))),))
@@ -102,6 +112,7 @@ def check(root, photos, models, lab=False):
         settle()
         second = w.current.optics.lens
         assert second.shape == 'ring' and not second.strokes and second.mode == 'subject'
+        assert not second.planes and not second.gradient
         assert w.display_ai_mattes['_lens'] is not maps
         w._undo()
         assert not w.current.optics.lens.enabled
@@ -130,6 +141,7 @@ if __name__ == '__main__':
     parser.add_argument('photos', type=Path)
     parser.add_argument('models', type=Path)
     parser.add_argument('--lab', action='store_true')
+    parser.add_argument('--planes', action='store_true')
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        check(Path(folder), args.photos, args.models, lab=args.lab)
+        check(Path(folder), args.photos, args.models, lab=args.lab or args.planes, planes=args.planes)

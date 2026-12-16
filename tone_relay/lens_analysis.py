@@ -95,6 +95,7 @@ class LensMaps:
     backends: tuple
     versions: tuple
     protect_interior: bool = False
+    backing: np.ndarray | None = None
 
     @cached_property
     def _refine(self):
@@ -110,6 +111,18 @@ class LensMaps:
                 raise ValueError('Enable MODNet for the opacity view')
             mask = cv2.resize(source, image.shape[1::-1])
             return to_u16(np.repeat(mask[..., None], 3, axis=2))
+        if settings.planes:
+            if self.alpha is None or self.backing is None:
+                raise ValueError('Missing registered plane data')
+            from .lens_blur import sample_plane
+
+            def separate(rgb, z, frame, box):
+                a = sample_plane(self.alpha, frame, box)
+                rear = sample_plane(self.backing, frame, box)
+                front = np.full_like(rear, settings.planes[2])
+                return np.where(a >= .5, front, rear), (a, front, rear)
+
+            return render_lens(image, self.depth, settings, subject=self.subject, refine=separate, **kwargs)
         if settings.renderer == 2 and settings.gradient:
             # Do not let a portrait refiner pull an explicitly drawn plane
             # back onto the old geometry.
@@ -126,7 +139,7 @@ def prepare_lab(image, maps, settings):
         return maps
     z, a = maps.depth, maps.alpha
     detail = False
-    if settings.gradient:
+    if settings.gradient and not settings.planes:
         # Keep the edited aspect ratio independent of the model patch lattice.
         h, w = image.shape[:2]
         f = min(1., 1560 / max(h, w))
@@ -143,10 +156,22 @@ def prepare_lab(image, maps, settings):
                                                        cv2.resize(maps.subject, size))
             if seeds.any():
                 z, a = high, new_alpha
+    backing = None
+    if settings.planes:
+        far, near, front = settings.planes
+        if a is None or not 0 <= far <= near <= front <= 1:
+            raise ValueError('Expected ordered depths and portrait alpha')
+        backing = np.full_like(a, far)
+        if settings.gradient:
+            backing += (near-far) * ramp(a.shape, settings.gradient)
+            np.minimum(backing, front, out=backing)
+        backing.setflags(write=False)
+        # Only for picking and the histogram. Render both layers separately.
+        z = np.where(a >= .5, front, backing).astype('f')
     z.setflags(write=False)
     if a is not None:
         a.setflags(write=False)
-    return replace(maps, depth=z, alpha=a, protect_interior=detail)
+    return replace(maps, depth=z, alpha=a, protect_interior=detail, backing=backing)
 
 
 def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):
@@ -167,7 +192,7 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
     dep = (None, path) if device else _registered('depth', settings.depth_model)
     sub = _registered('subject', settings.subject_model)
     mat = _registered('portrait_alpha', settings.alpha_model) if settings.alpha_model else None
-    key = (dep, sub, mat, gpu, settings.renderer, settings.gradient)
+    key = (dep, sub, mat, gpu, settings.renderer, settings.gradient, settings.planes)
     if cache.get('key') == key:
         return cache['maps']
     from .imaging import resize_photo

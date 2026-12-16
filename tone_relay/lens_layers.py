@@ -50,11 +50,15 @@ def pair(rgb, opacity, front, rear):
     return a, f, b, fr, br
 
 
-def layered(rgb, opacity, front, rear, settings, frame, origin):
+def layered(rgb, opacity, front, rear, settings, frame, origin, *, explicit=False):
     """Normalized foreground scatter over a locally supported backing sheet."""
     from .bokeh_renderer import _filter_layer, _radiance, composite, nodes_for
 
     a, fg, bg, fr, br = pair(rgb, opacity, front, rear)
+    if explicit:
+        # Color can be estimated from neighbors, but do not smooth the
+        # registered depths across a correction or a painted focus boundary.
+        fr, br = front, rear
     under = composite(bg, br, settings, frame, origin)
     premul = a[...,None]*_radiance(fg, fr, settings.boost)
     radius = abs(fr)

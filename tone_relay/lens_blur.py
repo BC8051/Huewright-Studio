@@ -50,7 +50,8 @@ class LensBlur:
     renderer: int = 1
     foreground: float = 1.
     background: float = 1.
-    gradient: tuple = ()   # optional whole-frame far-to-near override
+    gradient: tuple = ()   # far-to-near direction in edited coordinates
+    planes: tuple = ()     # optional rear start, rear end and matte depth
 
     @property
     def active(self):
@@ -89,8 +90,15 @@ def decode_lens(data):
     gradient = tuple(unit(v) for v in data.get('gradient', ()))
     if gradient and (len(gradient) != 4 or math.dist(gradient[:2], gradient[2:]) < .025):
         raise ValueError('Invalid focus gradient')
+    planes = data.get('planes', ())
+    if not isinstance(planes, (list, tuple)):
+        raise ValueError('Invalid Lens Blur surfaces')
+    if planes and (len(planes) != 3 or data.get('renderer') != 2 or not data.get('alpha_model')
+                   or any(type(v) not in (int, float) for v in planes)
+                   or not 0 <= planes[0] <= planes[1] <= planes[2] <= 1):
+        raise ValueError('Invalid Lens Blur surface depths')
     return LensBlur(enabled=data.get('enabled') is True, amount=unit(data.get('amount', .5)),
-                    renderer=data.get('renderer', 1), gradient=gradient,
+                    renderer=data.get('renderer', 1), gradient=gradient, planes=tuple(planes),
                     foreground=unit(data.get('foreground', 1)), background=unit(data.get('background', 1)),
                     shape=data['shape'] if data.get('shape') in SHAPES else 'circle',
                     cat_eye=unit(data.get('cat_eye', 0)), boost=unit(data.get('boost', .2)),
@@ -208,7 +216,10 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     if depth.ndim != 2 or not depth.size or not np.isfinite(depth).all() or depth.min() < 0 or depth.max() > 1:
         raise ValueError('Expected finite relative inverse depth in [0,1]')
     interval = focus_range(depth, settings, subject)
-    if not visualize and not settings.strokes and interval[0] <= depth.min() and interval[1] >= depth.max():
+    if settings.planes and (settings.renderer != 2 or refine is None):
+        raise ValueError('Expected a registered foreground and background')
+    if (not visualize and not settings.strokes and not settings.planes and
+            interval[0] <= depth.min() and interval[1] >= depth.max()):
         return image
     h, w = image.shape[:2]
     radius = max(h, w) * .023 * settings.amount
@@ -249,6 +260,8 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             split = None
             if refine is not None:
                 z, split = refine(rgb, z, (h, w), box)
+            if settings.planes and split is None:
+                raise ValueError('Missing foreground coverage')
             coc = signed_coc(z, interval)
             corrected = None
             if split is not None:
@@ -283,13 +296,22 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             else:
                 linear = srgb_to_linear(rgb)
                 coc = map_radius(coc, settings)
+                explicit = bool(settings.planes) and not live
                 if split is not None:
                     front, rear = map_radius(front, settings), map_radius(rear, settings)
-                    from .depth_refinement import emitters
-                    split = emitters(linear, opacity, front * radius, rear * radius)
-                base = composite(linear, coc * radius, settings, (h, w),
-                                 (top, left), live=live, split=split)
-                if settings.renderer == 2 and not live and split is not None:
+                    if not explicit:
+                        from .depth_refinement import emitters
+                        split = emitters(linear, opacity, front * radius, rear * radius)
+                if explicit:
+                    # Use both known sheets, including behind a translucent
+                    # foreground. Keep the same operator with and without paint.
+                    from .lens_layers import layered
+                    base = layered(linear, opacity, front*radius, rear*radius,
+                                   settings, (h, w), (top, left), explicit=True)
+                else:
+                    base = composite(linear, coc * radius, settings, (h, w),
+                                     (top, left), live=live, split=split)
+                if settings.renderer == 2 and not live and not explicit and split is not None:
                     from .lens_layers import refine_coverage
                     base = refine_coverage(base, linear, opacity, front*radius, rear*radius,
                                            settings, (h, w), (top, left), corrected)

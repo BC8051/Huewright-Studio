@@ -118,6 +118,8 @@ class FocusBand(QWidget):
 def transfer(source, target, *, style=True, interval=None):
     """Reuse a style, never the other photo's localized painting or device map."""
     if style:
+        if source.renderer == 1:
+            target = replace(target, gradient=(), planes=())
         target = replace(target, enabled=source.enabled, amount=source.amount, shape=source.shape,
                          cat_eye=source.cat_eye, boost=source.boost,
                          renderer=source.renderer, foreground=source.foreground,
@@ -166,7 +168,7 @@ class LensPanel(QWidget):
         knob('amount', '模糊量', 50)
         self.lab = QCheckBox('進階景深（研究版）')
         self.lab.setToolTip('僅供測試圖庫使用，舊版無法讀取進階景深')
-        self.lab.clicked.connect(lambda on: self.change(renderer=2 if on else 1, gradient=()))
+        self.lab.clicked.connect(lambda on: self.change(renderer=2 if on else 1, gradient=(), planes=()))
         v.addWidget(self.lab)
         knob('foreground', '前景模糊', 100)
         knob('background', '背景模糊', 100)
@@ -210,8 +212,25 @@ class LensPanel(QWidget):
         line = row()
         self.gradient = button(line, '畫出平面（遠 → 近）', lambda: self.choose('gradient'))
         self.gradient.setCheckable(True)
-        self.gradient.setToolTip('沿單一平面從遠端拖到近端，取代整張深度圖')
-        self.clear_gradient = button(line, '恢復深度圖', lambda: self.change(gradient=()))
+        self.gradient.setToolTip('從遠端拖到近端。分離主體時只改背景，否則取代整張深度圖。')
+        self.clear_gradient = button(line, '恢復深度圖', lambda: self.change(gradient=(), planes=()))
+        self.separate = QCheckBox('分離主體與背景平面')
+        self.separate.setToolTip('需開啟人像透明度。主體使用固定深度，畫線只調整背景。')
+        self.separate.clicked.connect(lambda on: self.change(planes=(.1, .6, .8) if on else ()))
+        v.addWidget(self.separate)
+        self.sheets = []
+        for i, title in enumerate(('背景遠端', '背景近端（畫線後）', '主體深度')):
+            box = QDoubleSpinBox()
+            box.setAccessibleName(title)
+            box.setDecimals(1)
+            box.setSuffix('%')
+            box.setKeyboardTracking(False)
+            line = row()
+            caption = label(title)
+            line.addWidget(caption)
+            line.addWidget(box)
+            box.valueChanged.connect(lambda value, k=i: self.set_plane(k, value/100))
+            self.sheets.append((caption, box))
         self.viz = QCheckBox('深度視覺化')
         self.viz.setToolTip('暖色為近景，冷色為遠景，綠色為焦內')
         self.viz.clicked.connect(lambda: editor._queue_preview(1))
@@ -228,7 +247,9 @@ class LensPanel(QWidget):
         self.device.clicked.connect(lambda on: self.change(depth_model=DEVICE if on else ''))
         v.addWidget(self.device)
         self.matte = QCheckBox('人像透明度（MODNet）')
-        self.matte.clicked.connect(lambda on: self.change(alpha_model=MODNET.version if on else ''))
+        self.matte.clicked.connect(lambda on: self.change(
+            alpha_model=MODNET.version if on else '', planes=(),
+            gradient=() if self.settings.planes else self.settings.gradient))
         v.addWidget(self.matte)
         line = row()
         button(line, '開啟模型庫…', editor._model_center)
@@ -271,6 +292,16 @@ class LensPanel(QWidget):
         editor.canvas.installEventFilter(self)
         editor.canvas.lens_panel = self
 
+    def set_plane(self, index, value):
+        far, near, front = self.settings.planes
+        if index == 0:
+            far, near = value, max(near, value)
+        elif index == 1:
+            near = value
+        else:
+            near, front = min(near, value), value
+        self.change(planes=(far, near, front))
+
     def preview_mode(self):
         return self.views.currentData() if self.viz.isChecked() else False
 
@@ -309,7 +340,22 @@ class LensPanel(QWidget):
         for control in (self.params['foreground'], self.params['background'],
                         self.gradient, self.clear_gradient):
             control.setVisible(lab)
-        self.clear_gradient.setEnabled(bool(settings.gradient))
+        self.clear_gradient.setEnabled(bool(settings.gradient or settings.planes))
+        self.separate.setVisible(lab)
+        self.separate.setEnabled(bool(settings.alpha_model))
+        self.separate.setChecked(bool(settings.planes))
+        for i, (caption, box) in enumerate(self.sheets):
+            visible = lab and bool(settings.planes)
+            caption.setVisible(visible)
+            box.setVisible(visible)
+            if visible:
+                far, near, front = settings.planes
+                limits = ((0, near if settings.gradient else front), (far, front),
+                          (near if settings.gradient else far, 1))
+                with QSignalBlocker(box):
+                    box.setRange(*(100*x for x in limits[i]))
+                    box.setValue(100*settings.planes[i])
+                box.setEnabled(i != 1 or bool(settings.gradient))
         self.matte.setChecked(bool(settings.alpha_model))
         self.device.setChecked(settings.depth_model == DEVICE)
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background'):
@@ -398,7 +444,10 @@ class LensPanel(QWidget):
             self.path = []
             if self.tool == 'gradient':
                 if math.dist(points[0], points[-1]) >= .025:
-                    self.change(gradient=points[0]+points[-1], mode='manual', low=.46, high=.54)
+                    if self.settings.planes:
+                        self.change(gradient=points[0]+points[-1])
+                    else:
+                        self.change(gradient=points[0]+points[-1], mode='manual', low=.46, high=.54)
                 self.choose(None)
             elif self.tool == 'area':
                 self.change(mode='area', region=points[0]+points[-1])

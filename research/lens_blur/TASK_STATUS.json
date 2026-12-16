@@ -171,6 +171,13 @@
       "checks": "Linux 230 tests OK. E3 replay 74 charts and 58 photo outputs exact. F1 preserves all charts and 46 R1/U2 photo outputs.",
       "result": "See research/lens_blur/continuation/followup/REPORT.md. Right antler 2107 to 775, face 46 to zero. Left tip and backlight defects remain.",
       "next": "Separate plane direction from front coverage, validate paired geometry and cross-platform behavior."
+    },
+    {
+      "verified_parent": "baa741af389f3c1ff7864679fc452687d8db7723",
+      "task": "F2 · separate portrait and backing plane in the native editor",
+      "checks": "Linux 235 tests OK, 21 guided probes, 12 F1 portraits reverified, two-photo Qt TIFF replay exact. F1 CI 49734416564 passed.",
+      "result": "See continuation/followup/REPORT.md. Reduced transparent-frame edge error with manual depths and registered alpha. One-pixel shift and backlight regressions retained.",
+      "next": "Evaluate ambiguous depth, inspect real failures, verify hosted F2 and deliver offline comparisons."
     }
   ]
 }
