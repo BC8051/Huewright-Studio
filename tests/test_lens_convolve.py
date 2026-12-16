@@ -139,3 +139,24 @@ class NativeCompositeTest(unittest.TestCase):
                         self.assertLessEqual(int(np.abs(expected.astype(int) - reference.astype(int)).max()), 2)
         finally:
             L.set_backend(previous)
+
+
+class NativeLayoutTest(unittest.TestCase):
+    @unittest.skipUnless(native_available(), 'native library not built')
+    def test_non_contiguous_views_fall_back(self):
+        from tone_relay.bokeh_renderer import composite
+        from tone_relay.lens_blur import LensBlur
+        rng = np.random.default_rng(5)
+        rgb = rng.random((90, 120, 3), np.float32)
+        radii = ((rng.random((90, 120)) - .5) * 12).astype(np.float32)
+        s = LensBlur(enabled=True, amount=.8, mode='manual', low=.45, high=.55, renderer=2)
+        previous = L.active()
+        try:
+            L.set_backend('opencv')
+            expected = composite(np.ascontiguousarray(rgb[:, ::-1]), np.ascontiguousarray(radii[:, ::-1]),
+                                 s, (90, 120), (0, 0))
+            L.set_backend('exact', 1)
+            out = composite(rgb[:, ::-1], radii[:, ::-1], s, (90, 120), (0, 0))
+        finally:
+            L.set_backend(previous)
+        np.testing.assert_allclose(out, expected, atol=3e-5)

@@ -320,3 +320,9 @@ def node_blend(result, valid, color, alpha):
     qp, qs = _view(result, np.float32, 3)
     vp, vs = _view(valid.view(np.uint8), np.uint8, 1)
     _library().lc_node_blend(qp, qs, vp, vs, color.ctypes.data, alpha.ctypes.data, h, w)
+
+
+def layout_ok(light, radii):
+    """The native passes need rows with contiguous pixels (any row stride)."""
+    return (light.ndim == 3 and light.shape[2] == 3 and radii.ndim == 2 and light.strides[2] == light.itemsize
+            and light.strides[1] == 3 * light.itemsize and radii.strides[1] == radii.itemsize)

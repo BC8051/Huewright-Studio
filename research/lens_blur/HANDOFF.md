@@ -1,5 +1,7 @@
 # ToneRelay Lens Blur Lab · 續接
 
+**F8（2026-12-17，研究版）**：分支 `research/lens-blur-f8`（從 F7 `ac734a5`）。先讀 [F8 報告](f8/REPORT.md)。消融結果：主瓶頸是 AI 深度形狀（比真值深度差 10 倍）；F5–F7 舊點選評測有偏差；hybrid 在 AI 深度下 −14%，但 61 MP 峰值 5.8 GiB。F7 原生核心的產品候選另見 PR #18。
+
 **F7（2026-12-17，研究版）**：分支 `research/lens-blur-f7`（從 F6 `825de96`）。先讀 [F7 報告](f7/REPORT.md)、[預登記門檻](f7/GATES.md)、[帳本](f7/LEDGER.md)。可替換卷積後端 `tone_relay/lens_convolve.py`，預設仍是 OpenCV；`exact` 通過門檻，40 MP 127 s → 32 s，520 px 拖曳 30 ms。深度兩階段分塊不採用。沒有 GPU 效能、Lightroom 或盲評。
 
 **F6（2026-12-16，研究版）**：分支 `research/lens-blur-f6`。先讀 [F6 報告](f6/REPORT.md) 與 [第三方授權](f6/THIRD_PARTY.md)。Renderer Arena 實測 R1、R2、F3、F5、BokehMe（CPU 移植）與 Dr.Bokeh 式獨立原型。結論：保留 R2 核心；主要瓶頸是深度；F6 候選為 R2＋matte 邊緣帶分層（`render_hybrid`）搭配 BiRefNet Lite。沒有 Lightroom 對照、盲評、GPU 或實體機驗證。

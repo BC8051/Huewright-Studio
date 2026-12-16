@@ -351,5 +351,25 @@
    "GPU path uploads per convolution; nodes not on GPU"
   ],
   "next": "physical M4/RTX 3080 run of webgpu + exact; per-CPU native packaging with runtime dispatch; real-photo depth review; BiRefNet local alpha refinement; Lightroom exports then blind review"
+ },
+ "f8": {
+  "owner": "Claude agent (Anthropic), 2026-12-17",
+  "branch": "research/lens-blur-f8",
+  "base_sha": "ac734a5c8e3e9e98b89d442caa12275e2ac7a4e8",
+  "status": "research",
+  "renderer_default": 1,
+  "product_ready": false,
+  "lightroom_parity": "pending (no Lightroom outputs)",
+  "blind_review": "pending",
+  "decision": "bottleneck is AI depth shape (10x vs true depth; ~70% local, not scale); old arena click biased F5-F7 stage-3 numbers; keep +-.04 plateau with AI depth; hybrid -14% with AI depth but 61 MP 5.8 GiB; F8 alpha refinement and flip TTA no gain; prior-bokeh guard -2.7% opt-in",
+  "product_candidate": "product/lens-native-2.3.3, draft PR #18 (separate verdict)",
+  "evidence": "research/lens_blur/f8/REPORT.md; research/lens_blur/f8/results/",
+  "not_run": [
+   "Lightroom",
+   "sealed H01-H30",
+   "physical GPU / M4 / RTX 3080",
+   "Studio UI integration"
+  ],
+  "next": "depth ordering at matte edges; tile + native hybrid band; prior-bokeh estimator; Lightroom exports"
  }
 }

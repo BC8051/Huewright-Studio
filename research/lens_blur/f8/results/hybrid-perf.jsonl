@@ -1,0 +1,4 @@
+{"pipeline": "r2", "size": 40, "sample": "native 40 MP photo", "shape": [5178, 7752, 3], "backend": "exact", "threads": 2, "prepare_s": 0.01, "render_s": 28.16, "peak_rss_mib": 845, "changed": true, "status": null}
+{"pipeline": "hybrid", "size": 40, "sample": "native 40 MP photo", "shape": [5178, 7752, 3], "backend": "exact", "threads": 2, "prepare_s": 11.72, "render_s": 216.87, "peak_rss_mib": 3991, "changed": true, "status": null}
+{"pipeline": "r2", "size": 61, "sample": "61 MP Lanczos upscale", "shape": [6336, 9504, 3], "backend": "exact", "threads": 2, "prepare_s": 0.01, "render_s": 54.28, "peak_rss_mib": 1087, "changed": true, "status": null}
+{"pipeline": "hybrid", "size": 61, "sample": "61 MP Lanczos upscale", "shape": [6336, 9504, 3], "backend": "exact", "threads": 2, "prepare_s": 12.79, "render_s": 370.99, "peak_rss_mib": 5792, "changed": true, "status": null}

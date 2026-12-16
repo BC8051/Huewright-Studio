@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from .lens_convolve import correlate, native_nodes, node_blend, node_prepare, node_resolve
+from .lens_convolve import correlate, layout_ok, native_nodes, node_blend, node_prepare, node_resolve
 
 
 @lru_cache(maxsize=384)
@@ -150,7 +150,8 @@ def composite(rgb, radii, settings, frame, origin, *, live=False, split=None):
     composite_rgb = np.zeros_like(rgb)
     light = _radiance(rgb, radii, settings.boost)
     coverage = np.zeros_like(radii, dtype=bool)
-    fast = split is None and native_nodes() and radii.dtype == np.float32 and light.dtype == np.float32
+    fast = (split is None and radii.dtype == np.float32 and light.dtype == np.float32
+            and layout_ok(light, radii) and native_nodes())
     for i, node in enumerate(nodes):
         left = nodes[i-1] if i else node - 1
         right = nodes[i+1] if i+1 < len(nodes) else node + 1
