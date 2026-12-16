@@ -15,7 +15,7 @@ from tone_relay.color import apply_cube, rgb_to_lab, lab_to_rgb
 from . import engine as G
 from .pairing import RESIDUAL_MAX, paired_cube, register, verify_fit
 
-VERSION = 'p1-route-1'
+VERSION = 'p1-route-2'
 IDENTITY_SHIFT = .01    # occupancy-weighted OKLab shift of a paired fit treated as no grade (~1 dE dead-band)
 
 
@@ -26,6 +26,7 @@ class MatchConfig:
     conservative: float = 0.            # >0 shrinks cross-scene displacement by k x between-reference spread
     conflict_ratio: float = .8          # per-ref displacement disagreement that triggers a 'conflict' flag
     cube_size: int = 33
+    pairing_rule: str = 'v2'            # 'v1' = P1 M3 global texture rule; 'v2' adds tile agreement
 
 
 def _grid(n=33):
@@ -61,7 +62,7 @@ def fit(source, references, weights=None, cfg: MatchConfig = MatchConfig()):
     refs = []
     for i, (r, w) in enumerate(zip(references, weights)):
         G.checked(r)
-        p = register(source, r, threshold=cfg.same_scene_threshold)
+        p = register(source, r, threshold=cfg.same_scene_threshold, rule=cfg.pairing_rule)
         kind = 'identity' if p.identity else 'same-scene' if p.same_scene else 'cross-scene'
         cube_i = residual = None
         if kind == 'same-scene':

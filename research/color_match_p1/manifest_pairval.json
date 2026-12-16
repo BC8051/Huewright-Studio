@@ -1,0 +1,1237 @@
+{
+ "split": "pairval",
+ "pairs": [
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "096d65fcc3fa6700"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "7369b7837d5aa790"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "2d96b97e5077198c"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "ab0af182d368fccb"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "6c301f7d4c534d5b"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "d6f7a6e6e92a2983"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "costume",
+   "look": "cross_process",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "82a5db2c18e6213e"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "burst",
+   "look": "sepia_soft",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "c622390cb293e18a"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "83b970b1bd4f84eb"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "6242a3130eed27b9"
+  },
+  {
+   "base": "s50000-indoor-sigma-t0.40-red-magenta-D65",
+   "kind": "unrelated",
+   "look": "bleach_bypass",
+   "source_sha": "8bd4f74491ddef96",
+   "ref_sha": "3d065e9ae7b2fc3d"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "b9c01f0468fd2c1d"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "6431f1776d1d15d3"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "30e8f01ac901a5bb"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "bf5e9d95b4f47c52"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "7c84ed3ae63c53c3"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "6ce3d3c59595df9d"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "costume",
+   "look": "cyan_night",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "c91f5e2c8b52ab88"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "burst",
+   "look": "pastel",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "d25279a1adad0efb"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "costume",
+   "look": "cyan_night",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "95a70522cffab449"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "burst",
+   "look": "sepia_soft",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "5bcf18a0a6f7cdd0"
+  },
+  {
+   "base": "s50001-mixed-nikon-t0.40-blonde-grey-D65",
+   "kind": "unrelated",
+   "look": "cyan_night",
+   "source_sha": "5a81492ff40239c2",
+   "ref_sha": "a4217a4b1def91be"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "d2b69ee7af469e02"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "39099f7a66ac58a1"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "131f13120ed5cf36"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "c1c3bac34b0de7e9"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "5592a4bc08cad500"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "1b9f9c2800e7c2fb"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "costume",
+   "look": "cross_process",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "1dcc19b8a9c028f8"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "burst",
+   "look": "cross_process",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "8ecfbce976973993"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "151cc434f2a961c7"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "91075f18badecc20"
+  },
+  {
+   "base": "s50002-indoor-nikon-t0.40-black-black-D75",
+   "kind": "unrelated",
+   "look": "cyan_night",
+   "source_sha": "0935ba2888cc4b4b",
+   "ref_sha": "98f1d788d67c14f8"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "ffc262f6c27b3a07"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "2ec4d2a088be75a2"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "9950ebce20e61f75"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "060e3c000b86ef33"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "f4d349426c243534"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "2347753f8a43717b"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "costume",
+   "look": "cyan_night",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "c4ad840d1c5c553c"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "9c9a5000d5a038dc"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "costume",
+   "look": "cyan_night",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "8a35659a37c9c617"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "burst",
+   "look": "pastel",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "ce4326d2b3457f20"
+  },
+  {
+   "base": "s50003-outdoor-nikon-t1.55-purple-grey-A",
+   "kind": "unrelated",
+   "look": "sepia_soft",
+   "source_sha": "39f3504af001bed0",
+   "ref_sha": "94c4a9c7fa15f7c3"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "0c5b2b63c5c0f309"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "9496dfdb3d87aee8"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "1baf7a866d4139a1"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "657c29472a33cbf5"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "e8b146c6c1306971"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "8796b0fc09570a19"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "costume",
+   "look": "pastel",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "984a57dbb6c5128d"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "burst",
+   "look": "sepia_soft",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "ed90ce305e266997"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "costume",
+   "look": "pastel",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "38ca67b01df4ed6e"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "c42331f139eedffe"
+  },
+  {
+   "base": "s50004-mixed-sigma-t1.20-purple-red-D65",
+   "kind": "unrelated",
+   "look": "sepia_soft",
+   "source_sha": "ba0c57bd8f014bd6",
+   "ref_sha": "e883e1d191a35e7d"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "54968127c7be264d"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "c9e1f985b234aff3"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "b968944c951c285a"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "364fc154ac7956c2"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "ce86224c87490091"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "f033b01f163ae7e5"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "6448259c58840851"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "a8afeddb5f63ed02"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "d20368c8ea302912"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "burst",
+   "look": "pastel",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "583aa7f1a8eb85cf"
+  },
+  {
+   "base": "s50005-mixed-sigma-t0.80-blonde-magenta-D75",
+   "kind": "unrelated",
+   "look": "cyan_night",
+   "source_sha": "76db474e4eef2388",
+   "ref_sha": "42470ac5f9e14d70"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "9968d8693f76395c"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "cb4200eaea51429f"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "1b7e51e8adb34709"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "d184d8665d539111"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "2d66f40cc7fe9690"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "c5860230df638c9f"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "costume",
+   "look": "pastel",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "712da79fa2b26d96"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "burst",
+   "look": "cross_process",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "ae437c367508bc59"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "costume",
+   "look": "bleach_bypass",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "1070601f8fbd1ffb"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "a9aaeb35a4eec482"
+  },
+  {
+   "base": "s50006-outdoor-nikon-t0.80-silver-red-D50",
+   "kind": "unrelated",
+   "look": "bleach_bypass",
+   "source_sha": "a3c4a8fc84216eb2",
+   "ref_sha": "6ad0fc8d6dc03437"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "14d3ff02a98ae640"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "24f3bdac59f56eb8"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "d8ca66cf72e7d4fd"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "c4b7efd8e2a1ea02"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "409ae7285b2c26cf"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "3575cafd2d7e8211"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "costume",
+   "look": "cross_process",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "df50fa86eb8d2418"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "cf8ab682fb1f3887"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "50649b868db47993"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "ce970c5c28813006"
+  },
+  {
+   "base": "s50007-backlit-nikon-t0.00-silver-red-D50",
+   "kind": "unrelated",
+   "look": "cross_process",
+   "source_sha": "943b811d38eaf674",
+   "ref_sha": "3ac546bd0affacd4"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "9c57797e730dc715"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "e581e6beeb3a45f8"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "1fff8bb239d3c432"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "841b967ca87bad80"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "f08067c606c94f7d"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "da7ba5aef0d9c047"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "costume",
+   "look": "bleach_bypass",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "156ea4a944793e23"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "36c44cc5e349ca0f"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "costume",
+   "look": "bleach_bypass",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "5c73636771db35fe"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "burst",
+   "look": "cross_process",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "c2e34307cfe48d2a"
+  },
+  {
+   "base": "s50008-indoor-gauss-t0.40-purple-white-D75",
+   "kind": "unrelated",
+   "look": "sepia_soft",
+   "source_sha": "dfb0e03b9e107002",
+   "ref_sha": "a6421aaae8a44394"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "2da3cfbdad586b71"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "9597ae6ee0ba0ee4"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "fb95473a82aef80c"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "3454626e85c5894b"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "e5a3129cce1ea2f6"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "07f3695e16ac8008"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "7d18b19bffb7a7f4"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "afa6a3d39d36ef35"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "costume",
+   "look": "cyan_night",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "fa36000dd7832191"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "e3b1749ba0e053ce"
+  },
+  {
+   "base": "s50009-outdoor-sigma-t0.40-blue-navy-A",
+   "kind": "unrelated",
+   "look": "cross_process",
+   "source_sha": "19c1f087fb0a7602",
+   "ref_sha": "94be9bc52165addc"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "e8c5b87c0a221440"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "e15dfba147c2156b"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "254988340c4275ed"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "9ff75169d2216588"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "c890cfb210b89dd2"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "a2b6bd000fa33c79"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "costume",
+   "look": "pastel",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "f0b2058c59f537e8"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "4260456678e3b5f3"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "costume",
+   "look": "cyan_night",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "13479a97c5be86e2"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "06e8874d09325823"
+  },
+  {
+   "base": "s50010-mixed-sigma-t0.80-pink-magenta-D65",
+   "kind": "unrelated",
+   "look": "sepia_soft",
+   "source_sha": "a676a49e997e87ad",
+   "ref_sha": "d3d816cdad440577"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "202139d3b594712e"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "bb40c70d6a809804"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "f535379b731b6952"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "417d8e48456252b5"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "0a7d6293ff27a21e"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "4e2c4c28dcffa827"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "costume",
+   "look": "cross_process",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "46ff61f2fb4c13cc"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "burst",
+   "look": "cross_process",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "e17c383159f937ab"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "e4a2d7596ed1a218"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "burst",
+   "look": "sepia_soft",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "64fce8d66f807934"
+  },
+  {
+   "base": "s50011-indoor-sigma-t0.40-pink-black-D65",
+   "kind": "unrelated",
+   "look": "pastel",
+   "source_sha": "ac08d1be53fd5a96",
+   "ref_sha": "841174a991aa35c4"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "c7031dc8a496c251"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "8bd8fd1598bf879a"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "49b14c74e6a86ef6"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "9c10d1bd71157b62"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "c3e73e63e933cd85"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "0d4cfe759cde4ba4"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "260fcf8e9bd4e028"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "fa912135dc767425"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "costume",
+   "look": "pastel",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "ade2c1ec0e0e705a"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "burst",
+   "look": "pastel",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "a48286bf337b5d3f"
+  },
+  {
+   "base": "s50012-indoor-gauss-t0.80-red-navy-K3200",
+   "kind": "unrelated",
+   "look": "bleach_bypass",
+   "source_sha": "44ed77bca075cf81",
+   "ref_sha": "f9ff0a192de49bbc"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "0c29189589bc107e"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "c56a47044f6483d2"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "b38978117530bcda"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "69e3434c0186ab0e"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "1f25eb84d10c3b93"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "42dc2b875e4ef02d"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "costume",
+   "look": "bleach_bypass",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "17a6cef93c4780c3"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "burst",
+   "look": "pastel",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "52bd439cc2b00a9a"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "costume",
+   "look": "cross_process",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "b702962b41f39e16"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "burst",
+   "look": "sepia_soft",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "94faa2f73792fe26"
+  },
+  {
+   "base": "s50013-mixed-nikon-t0.80-black-magenta-A",
+   "kind": "unrelated",
+   "look": "pastel",
+   "source_sha": "b09abb7fe46402e8",
+   "ref_sha": "6296596fd15c95a5"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "a884b38d09cbbcf2"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "c10ed9b5aef23d0a"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "2a26336065648c3e"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "40e5536d00adaf06"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "b5234017ea29bf9b"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "3546b74100f0d7e0"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "costume",
+   "look": "bleach_bypass",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "ffdda362b96043f7"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "05f5b882ae098faf"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "costume",
+   "look": "sepia_soft",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "8f3c32710c60ff04"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "burst",
+   "look": "pastel",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "15dced856441aed1"
+  },
+  {
+   "base": "s50014-outdoor-nikon-t0.00-purple-magenta-D65",
+   "kind": "unrelated",
+   "look": "pastel",
+   "source_sha": "43086a47a36871a7",
+   "ref_sha": "5f5b7c8325067063"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "positive",
+   "look": "bleach_bypass",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "d6736328c58d5ed8"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "positive",
+   "look": "sepia_soft",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "5024fbfa499926c6"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "positive",
+   "look": "cross_process",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "89b057a5678392ca"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "positive",
+   "look": "pastel",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "6ffaa1387d9d4499"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "positive",
+   "look": "cyan_night",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "3995c65f9ce1dd36"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "identity",
+   "look": "identity",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "fb0bc2ed125ebcfb"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "costume",
+   "look": "bleach_bypass",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "71941fbc144478d3"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "burst",
+   "look": "bleach_bypass",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "e76ddeb0dcf87626"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "costume",
+   "look": "cyan_night",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "400e05996855ae0c"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "burst",
+   "look": "cyan_night",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "41eb7df1dcd91fc0"
+  },
+  {
+   "base": "s50015-backlit-nikon-t0.00-silver-grey-D50",
+   "kind": "unrelated",
+   "look": "sepia_soft",
+   "source_sha": "9a9c0e243d02c6ae",
+   "ref_sha": "692a90a9206ec679"
+  }
+ ]
+}

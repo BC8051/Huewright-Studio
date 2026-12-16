@@ -30,6 +30,9 @@ class Pairing:
     warp: np.ndarray | None = None
     residual: float | None = None  # median OKLab error of the paired global fit (same scene only)
     reason: str = ''
+    tiles_ok: float | None = None   # fraction of informative tiles whose texture agrees (v2)
+    tile_median: float | None = None
+    tiles_n: int = 0
 
 
 def _grey(image, side=SIDE):
@@ -71,7 +74,39 @@ def _inits(shape_s, shape_r):
     return [cv2.invertAffineTransform(m) for m in out]
 
 
-def register(source, reference, *, threshold=.80):
+RULE = 'v2'          # 'v1' = P1 M3 rule (global texture only); 'v2' adds tile-wise texture agreement
+TILE_GRID = 4
+TILE_CORR = .3       # a tile 'agrees' above this band-pass correlation
+TILES_MIN = .70      # v2: fraction of informative tiles that must agree
+TEXTURE_MIN_V2 = .40 # v2: global texture floor (spatial agreement carries the main decision)
+
+
+def tile_stats(gs, gw, valid, grid=TILE_GRID):
+    """Band-pass correlation per tile over the registered overlap. Tiles without texture are
+    ignored (a flat wall or sky carries no evidence either way)."""
+    bs, bw = _band(gs), _band(gw)
+    h, w = gs.shape
+    energy = np.abs(bs)[valid]
+    floor = max(float(np.percentile(energy, 50)) * .5, 1e-4) if energy.size else 1e-4
+    corrs = []
+    for i in range(grid):
+        for j in range(grid):
+            sl = (slice(i * h // grid, (i + 1) * h // grid), slice(j * w // grid, (j + 1) * w // grid))
+            v = valid[sl]
+            if v.sum() < 150:
+                continue
+            a, b = bs[sl][v], bw[sl][v]
+            if np.mean(np.abs(a)) < floor:
+                continue
+            corrs.append(_corr(a, b))
+    corrs = np.array(corrs)
+    if not corrs.size:
+        return 0., 0., 0
+    return float((corrs >= TILE_CORR).mean()), float(np.median(corrs)), int(corrs.size)
+
+
+def register(source, reference, *, threshold=.80, rule=None):
+    rule = rule or RULE
     gs, ss = _grey(source)
     gr, sr = _grey(reference)
     # coarse screen at 96 px: unrelated scenes stop here
@@ -98,8 +133,17 @@ def register(source, reference, *, threshold=.80):
     warped_g = cv2.warpAffine(gr, warp, (ws, hs), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
     vg = cv2.erode(valid.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
     texture = _corr(_band(gs)[vg], _band(warped_g)[vg])
-    if texture < TEXTURE_MIN:
-        return Pairing(False, score, texture=texture, coverage=coverage, reason=f'fine texture correlation {texture:.2f}')
+    ok, tmed, tn = tile_stats(gs, warped_g, vg)
+    stats = dict(texture=texture, coverage=coverage, tiles_ok=ok, tile_median=tmed, tiles_n=tn)
+    if rule == 'v1':
+        if texture < TEXTURE_MIN:
+            return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
+    else:
+        if texture < TEXTURE_MIN_V2:
+            return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
+        if ok < TILES_MIN:
+            # e.g. same costume in a different place: only the person's tiles agree
+            return Pairing(False, score, reason=f'texture agrees in {ok:.0%} of tiles (< {TILES_MIN:.0%})', **stats)
     # full-resolution warp: rescale the low-res affine
     full = warp.copy()
     # low-res: x_r*sr = A (x_s*ss) + t  =>  x_r = (A ss/sr) x_s + t/sr
@@ -111,7 +155,7 @@ def register(source, reference, *, threshold=.80):
     vmask = _warp_valid(reference, full, source.shape)[::2, ::2]
     d = np.linalg.norm(lab_s - lab_r, axis=-1)[vmask]
     med = float(np.median(d)) if d.size else np.inf
-    return Pairing(True, score, texture, med < .006, med, coverage, full)
+    return Pairing(True, score, identity=med < .006, median_delta=med, warp=full, **stats)
 
 
 TEXTURE_MIN = .5
