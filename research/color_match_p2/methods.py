@@ -22,6 +22,8 @@ DESCRIPTIONS = {
     's22_75': 'Scene 2.2 at 75 % strength',
     's22_cc': 'Scene 2.2 fitted between illuminant-normalised images, source WB kept',
     's22_content': 'Scene 2.2 + content guard (face .9 skin .8 hair .5 clothes .5 sky .5 vegetation .4)',
+    's22_50': 'Scene 2.2 at 50 % strength',
+    's22_content75': 'Scene 2.2 at 75 % + content guard (P2 candidate)',
 }
 CONTENT = dict(face=.9, skin=.8, hair=.5, clothes=.5, sky=.5, custom=.4)
 DEFAULT = tuple(DESCRIPTIONS)
@@ -87,7 +89,7 @@ def run_all(src, refs, masks, ref_masks, names=None):
     for n in names:
         if n == 'none':
             outs[n] = src
-        elif n in ('s22', 's22_guard', 's22_75', 's22_content'):
+        elif n in ('s22', 's22_guard', 's22_75', 's22_content', 's22_50', 's22_content75'):
             if s22 is None:
                 s22 = G.scene22_cube(src, refs)
             o = G.render_cube_guarded(src, s22)
@@ -97,6 +99,10 @@ def run_all(src, refs, masks, ref_masks, names=None):
                 outs[n] = guard(src, o, masks)
             elif n == 's22_content':
                 outs[n] = guard(src, o, masks, 'content')
+            elif n == 's22_50':
+                outs[n] = to_u16(x + (as_float(o) - x) * .5)
+            elif n == 's22_content75':
+                outs[n] = guard(src, to_u16(x + (as_float(o) - x) * .75), masks, 'content')
             else:
                 outs[n] = to_u16(x + (as_float(o) - x) * .75)
         elif n == 's22_cc':

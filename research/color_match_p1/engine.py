@@ -35,7 +35,7 @@ from tone_relay.color import (apply_cube, as_float, lab_to_rgb, linear_to_srgb, 
 from .masks import REGIONS, Refine, Stroke, apply_strokes, refine, masks_digest, stroke_dict
 
 SCHEMA = 'tonerelay.colormatch.p1/1'
-ENGINE_VERSION = 'p1.1'   # p1.1: protected refine core (Refine.core=.002), pairing v3
+ENGINE_VERSION = 'p1.2'   # p1.1: refine core, pairing v3; p1.2: unguarded pixels pass through, threaded strips
 QUANT = (.005, .05, .25, .5, .75, .95, .995)
 BANDS = (.30, .55, .80)                     # OKLab L centres for shadow / mid / highlight neutrals
 DIMS = [f'q{q}' for q in QUANT] + [f'cast_{b}_{c}' for b in ('s', 'm', 'h') for c in 'ab'] + ['chroma']
@@ -217,7 +217,9 @@ def _jsonable(x):
 # p1.0 used a probabilistic union, which protected a pixel split 50/50 between hair and face at
 # only 75 % even with both regions at 100 %. Kept selectable for reproducing p1.0 results.
 UNION = 'additive'
-GUARD_MAX_PIXELS = 12_000_000   # masks / guard weights are computed at most at this size
+GUARD_MAX_PIXELS = 12_000_000
+PASS_UNGUARDED = True   # p1.2 (False reproduces p1.1 bit-exactly)
+THREADS = max(1, min(8, __import__('os').cpu_count() or 1))   # masks / guard weights are computed at most at this size
 
 
 def guard_weight(recipe, masks, image, max_pixels=GUARD_MAX_PIXELS):
@@ -278,8 +280,8 @@ def render(original, recipe: Recipe, masks=None, *, verify=True, return_weight=F
     out = np.empty_like(original)
     cube = recipe.global_cube()
     identity = recipe.global_identity()
-    rows = 256
-    for y0 in range(0, len(original), rows):
+
+    def strip(y0, rows=256):
         s = slice(y0, y0 + rows)
         src = as_float(original[s])      # strip-wise: no full-frame float copy
         wb = apply_wb(src, recipe.wb.gains) if recipe.wb.active() else src
@@ -292,15 +294,29 @@ def render(original, recipe: Recipe, masks=None, *, verify=True, return_weight=F
             w = weight[s, ..., None].astype(np.float32)
             res = looked + (base - looked) * w
         else:
-            la, lb = rgb_to_lab(looked), rgb_to_lab(base)
-            w, t = weight[s, ..., None].astype(np.float32), tone_lock[s].astype(np.float32)
-            mix = la.copy()
-            mix[..., 1:] = la[..., 1:] + (lb[..., 1:] - la[..., 1:]) * w
-            mix[..., 0] = la[..., 0] + (lb[..., 0] - la[..., 0]) * t
-            res = lab_to_rgb(mix)
+            w, t = weight[s].astype(np.float32), tone_lock[s].astype(np.float32)
+            res = looked.copy()
+            # p1.2: only guarded pixels take the OKLab round trip; unguarded pixels are the look itself
+            sel = (w > 0) | (t > 0) if PASS_UNGUARDED else np.ones(w.shape, bool)
+            if sel.any():
+                la, lb = rgb_to_lab(looked[sel]), rgb_to_lab(base[sel])
+                ws, ts = w[sel][:, None], t[sel]
+                mix = la.copy()
+                mix[:, 1:] = la[:, 1:] + (lb[:, 1:] - la[:, 1:]) * ws
+                mix[:, 0] = la[:, 0] + (lb[:, 0] - la[:, 0]) * ts
+                res[sel] = lab_to_rgb(mix)
         if recipe.strength < 1:
             res = src + (res - src) * recipe.strength
         out[s] = to_u16(res)
+
+    starts = range(0, len(original), 256)
+    if THREADS > 1 and len(original) > 1024:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(THREADS) as pool:
+            list(pool.map(strip, starts))
+    else:
+        for y0 in starts:
+            strip(y0)
     return (out, weight) if return_weight else out
 
 

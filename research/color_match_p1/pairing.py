@@ -86,13 +86,16 @@ NOISE_FLAT_PCT = 40  # flat = lowest 40 % gradient after a 2 px blur
 NOISE_MAX_PX = 1_200_000
 
 
-def noise_fingerprint(source, reference, warp):
+def noise_fingerprint(source, reference, warp, refine=True):
     """Correlation of pixel-level noise in flat areas after registration.
 
     A re-crop, re-size or re-grade of the same photograph keeps its sensor/compression noise;
     a different exposure (burst shot, other camera, same costume elsewhere) has independent
     noise. Compared at the coarser of the two samplings so resized references stay comparable.
-    Returns None when there is too little flat area to decide (callers fail closed)."""
+    p1-route-3: the warp from the 256 px registration is first refined by ECC at the comparison
+    resolution (sub-pixel error at 1600 px decorrelated noise of true same-photo pairs).
+    Returns (correlation or None, refined full-resolution warp). None = too little flat area
+    (callers fail closed)."""
     s = float(np.sqrt(abs(np.linalg.det(warp[:, :2]))))
     h, w = source.shape[:2]
     k = min(1., s, float(np.sqrt(NOISE_MAX_PX / (h * w))))
@@ -101,18 +104,34 @@ def noise_fingerprint(source, reference, warp):
     W = warp.copy()
     W[:, :2] = warp[:, :2] / k
     ref_l = rgb_to_lab(as_float(reference))[..., 0].astype(np.float32)
+    if refine and REFINE_WARP:
+        try:
+            crit = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 40, 1e-6)
+            # band-pass images: invariant to the grade's tone curve, sharp enough for sub-pixel fit
+            bs = cv2.GaussianBlur(g_s, (0, 0), .7) - cv2.GaussianBlur(g_s, (0, 0), 2.5)
+            br = cv2.GaussianBlur(ref_l, (0, 0), .7 * s / k if s / k > 0 else .7) - cv2.GaussianBlur(ref_l, (0, 0), 2.5 * s / k)
+            _, W2 = cv2.findTransformECC(bs, br, W.astype(np.float32), cv2.MOTION_AFFINE, crit, None, 1)
+            if np.abs(W2 - W).max() < 6:           # accept only a small correction
+                W = W2
+        except cv2.error:
+            pass
     g_r = cv2.warpAffine(ref_l, W, (ws, hs), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
     valid = cv2.warpAffine(np.ones_like(ref_l), W, (ws, hs), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP) > 0
     valid = cv2.erode(valid.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    full = W.copy()
+    full[:, :2] = W[:, :2] * k
     if valid.sum() < 2000:
-        return None
+        return None, full
     sm = cv2.GaussianBlur(g_s, (0, 0), 2.)
     grad = np.hypot(cv2.Sobel(sm, cv2.CV_32F, 1, 0), cv2.Sobel(sm, cv2.CV_32F, 0, 1))
     flat = valid & (grad < np.percentile(grad[valid], NOISE_FLAT_PCT))
     if flat.sum() < 2000:
-        return None
+        return None, full
     hp = lambda g: g - cv2.GaussianBlur(g, (0, 0), 1.)
-    return _corr(hp(g_s)[flat], hp(g_r)[flat])
+    return _corr(hp(g_s)[flat], hp(g_r)[flat]), full
+
+
+REFINE_WARP = True   # p1-route-3
 
 
 def tile_stats(gs, gw, valid, grid=TILE_GRID):
@@ -186,8 +205,9 @@ def register(source, reference, *, threshold=.80, rule=None):
     else:
         if texture < TEXTURE_MIN_V2:
             return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
-        nz = noise_fingerprint(source, reference, full)
+        nz, refined = noise_fingerprint(source, reference, full)
         stats['noise'] = nz
+        full = refined
         if nz is None:
             return Pairing(False, score, reason='too little flat area for a noise fingerprint: not treated as the same photo', **stats)
         if nz < NOISE_MIN:

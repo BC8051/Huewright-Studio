@@ -15,7 +15,7 @@ from tone_relay.color import apply_cube, rgb_to_lab, lab_to_rgb
 from . import engine as G
 from .pairing import RESIDUAL_MAX, paired_cube, register, verify_fit
 
-VERSION = 'p1-route-2'
+VERSION = 'p1-route-3'   # route-3: sub-pixel ECC refinement before the noise fingerprint
 IDENTITY_SHIFT = .01    # occupancy-weighted OKLab shift of a paired fit treated as no grade (~1 dE dead-band)
 
 
