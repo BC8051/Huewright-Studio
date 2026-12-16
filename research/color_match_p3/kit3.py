@@ -106,7 +106,7 @@ def content_guard(fixtures, out):
 
 
 def multi_ref(fixtures, out):
-    """P3: one target, six cross-scene references sharing a vignetted look."""
+    """P3: one target, one vs six cross-scene references sharing a look (frozen P3 config)."""
     import json as _json
     from research.color_match_p1 import engine as G
     from research.color_match_p1 import synth as S
@@ -118,16 +118,20 @@ def multi_ref(fixtures, out):
     for look in ('faded_teal_vig', 'tobacco'):
         src = targets['nasa_demo']
         refs = [S.grade(v, look) for v in pool.values()]
-        est = P.estimate(refs, cfg=cfg)
-        kept = [P.devignette(refs[i], est.vignette) for i in est.kept]
-        s22x = P.apply_vignette(cube_render(src, G.scene22_cube(src, kept)), est.vignette)
         folder = out / 'C_multi_reference' / look
         for i, r in enumerate(refs):
             save(folder, f'reference_{i}_{list(pool)[i]}', r, notes.setdefault(f'C/{look}', {}))
-        for key, img in (('original', src), ('scene22_k6', cube_render(src, G.scene22_cube(src, refs))),
-                         ('p3_s22x_vig_k6', s22x), ('known_target', S.grade(src, look))):
+        for key, img in (('original', src), ('scene22_k1', cube_render(src, G.scene22_cube(src, refs[:1]))),
+                         ('scene22_k6', cube_render(src, G.scene22_cube(src, refs))),
+                         ('p3_colour_consensus_k6', P.render(src, P.estimate(refs, cfg=cfg))),
+                         ('known_target', S.grade(src, look))):
             save(folder, key, img, notes[f'C/{look}'])
-        notes[f'C/{look}']['p3'] = dict(vignette=round(est.vignette, 3), kept=est.kept, rejected=est.rejected)
+        import os
+        if os.environ.get('WCT2_PYTHON'):
+            from .bench3 import WCT2
+            wct2 = WCT2()
+            save(folder, 'wct2_k1_research_only', wct2(src, refs[:1]), notes[f'C/{look}'])
+            save(folder, 'wct2_k6_research_only', wct2(src, refs), notes[f'C/{look}'])
     (out / 'C_multi_reference' / 'notes.json').write_text(json.dumps(notes, indent=1))
 
 

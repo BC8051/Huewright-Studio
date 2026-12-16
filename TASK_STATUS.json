@@ -175,6 +175,34 @@
       "evidence": "research/color_match_p2/README.md",
       "next": "See HANDOFF.md (AI Color Matching P2).",
       "integration": "no production merge, no release; recommendations only"
+    },
+    {
+      "id": "color-match-v3-p3",
+      "agent": "Claude (color matching)",
+      "branch": "research/color-matching-v3-p3",
+      "base_sha": "5799bd21d6bb81fbc775a5450070f87507ce0c24",
+      "status": "p3_evidence_recorded",
+      "freeze": {
+        "manifests": "a6ecc98",
+        "blind_config": "e2b2bd8"
+      },
+      "tests": [
+        "research/color_match_p3/test_p3.py: 9 passed.",
+        "p3dev once: Scene 2.2 consensus 5.54 (k1) -> 4.65 (k5) dE00, none 6.21; P3 colour consensus and E1 worse; exclusion recall 0.10; vignette separation 27-38 % false positives (k>=3).",
+        "p3blind once (frozen e2b2bd8): none 6.80; Scene 2.2 6.07 (k1) -> 5.69 (k5); P3 6.61 -> 6.18; E1 7.28 -> 6.68; WCT2 19.32 / 17.43; style identification <= 0.07 among 21 looks for every method.",
+        "SNR on p3dev: tone 0.23, cast 0.54, chroma 0.62 (about 76 / 14 / 10 cross-scene references for z = 2).",
+        "RAW study: pixel illuminant estimates 2.8-12.4 deg from AsShotNeutral; display 33^3 / 64^3 approximation of a camera-space WB change 0.33-0.76 / 0.18-0.41 dE00 mean.",
+        "Parity of the product ports: same-scene 132/132 on pairdev; content guard max 36/65535."
+      ],
+      "failed_or_open": [
+        "First p3blind run aborted by OOM (WCT2 worker leak) before any result was written; rerun with the same config.",
+        "No method identifies the shared look; automatic reference exclusion and vignette separation are NO-GO.",
+        "WCT2 utils/ are CC BY-NC-SA 4.0 and its weights' provenance is unreviewed: research only.",
+        "No colour chart or spectral data: no spectral model was attempted."
+      ],
+      "next_action": "Owner review. Integration recommendation: keep Scene 2.2 consensus as the multi-reference path, show the reference count, prefer same-camera references; do not integrate P3 colour consensus, E1 or WCT2.",
+      "rollback": "Research only; product untouched (v2.3.3).",
+      "evidence": "research/color_match_p3/README.md"
     }
   ],
   "delivery": {

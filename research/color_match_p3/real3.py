@@ -88,13 +88,22 @@ def run(fixtures, manifest, cfg, methods):
                 for m in methods:
                     if m == 'wct2' and case not in ('k1', 'k6'):
                         continue
-                    out, info = B.method(m, target, refs, masks, prior, config, oracle, wct2)
+                    try:
+                        out, info = B.method(m, target, refs, masks, prior, config, oracle, wct2)
+                    except Exception as error:      # recorded, never silently dropped
+                        rows.append(dict(target=tname, look=look, case=case, method=m, error=repr(error)[:300]))
+                        if m == 'wct2':
+                            wct2.close()
+                            wct2 = B.WCT2()
+                        continue
                     d = B.de(out, gt)
                     so = B.small(out)
                     dists = {k: float(np.abs(so.astype(float) - v.astype(float)).mean()) for k, v in bank.items()}
                     rows.append(dict(target=tname, look=look, case=case, method=m, de=round(float(d.mean()), 4),
                                      ident=min(dists, key=dists.get) == look, vig=round(abs(B.ratio(out) - B.ratio(gt)), 4),
                                      **{k: v for k, v in info.items() if k in ('rejected', 'vignette', 'n_eff')}))
+    if wct2 is not None:
+        wct2.close()
     return rows
 
 
@@ -115,11 +124,12 @@ def main():
     for m in a.methods:
         summary[m] = {}
         for c, _ in CASES:
-            sel = [r for r in rows if r['method'] == m and r['case'] == c]
+            sel = [r for r in rows if r['method'] == m and r['case'] == c and 'error' not in r]
             if sel:
                 summary[m][c] = dict(de=round(float(np.mean([r['de'] for r in sel])), 3),
                                      ident=round(float(np.mean([r['ident'] for r in sel])), 3),
-                                     vig=round(float(np.mean([r['vig'] for r in sel])), 4), n=len(sel))
+                                     vig=round(float(np.mean([r['vig'] for r in sel])), 4), n=len(sel),
+                                     errors=sum(1 for r in rows if r['method'] == m and r['case'] == c and 'error' in r))
     Path(out).write_text(json.dumps(dict(config=cfg, summary=summary, rows=rows), indent=1) + '\n')
     print(json.dumps(summary, indent=1))
 

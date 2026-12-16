@@ -1,0 +1,4592 @@
+{
+ "config": {
+  "reject": 1000000000.0,
+  "shrink": 0.5,
+  "vignette": false,
+  "vignette_min": 0.06,
+  "vignette_refs": 3,
+  "min_kept": 0.5,
+  "tone": false,
+  "reject_on": "colour"
+ },
+ "summary": {
+  "none": {
+   "k1": {
+    "de": 6.179,
+    "ident": 0.0,
+    "vig": 0.2204,
+    "n": 15,
+    "errors": 0
+   },
+   "k3": {
+    "de": 6.179,
+    "ident": 0.0,
+    "vig": 0.2204,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 6.179,
+    "ident": 0.0,
+    "vig": 0.2204,
+    "n": 15,
+    "errors": 0
+   },
+   "contaminated": {
+    "de": 6.179,
+    "ident": 0.0,
+    "vig": 0.2204,
+    "n": 15,
+    "errors": 0
+   }
+  },
+  "s22": {
+   "k1": {
+    "de": 6.424,
+    "ident": 0.0,
+    "vig": 0.2184,
+    "n": 15,
+    "errors": 0
+   },
+   "k3": {
+    "de": 6.431,
+    "ident": 0.0,
+    "vig": 0.2084,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 5.867,
+    "ident": 0.0,
+    "vig": 0.2141,
+    "n": 15,
+    "errors": 0
+   },
+   "contaminated": {
+    "de": 6.259,
+    "ident": 0.0,
+    "vig": 0.2078,
+    "n": 15,
+    "errors": 0
+   }
+  },
+  "s22_75": {
+   "k1": {
+    "de": 6.024,
+    "ident": 0.0,
+    "vig": 0.2189,
+    "n": 15,
+    "errors": 0
+   },
+   "k3": {
+    "de": 6.021,
+    "ident": 0.0,
+    "vig": 0.2113,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 5.703,
+    "ident": 0.0,
+    "vig": 0.2157,
+    "n": 15,
+    "errors": 0
+   },
+   "contaminated": {
+    "de": 5.965,
+    "ident": 0.0,
+    "vig": 0.2109,
+    "n": 15,
+    "errors": 0
+   }
+  },
+  "p2": {
+   "k1": {
+    "de": 5.971,
+    "ident": 0.0,
+    "vig": 0.2207,
+    "n": 15,
+    "errors": 0
+   },
+   "k3": {
+    "de": 5.958,
+    "ident": 0.0,
+    "vig": 0.2132,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 5.749,
+    "ident": 0.0,
+    "vig": 0.2177,
+    "n": 15,
+    "errors": 0
+   },
+   "contaminated": {
+    "de": 5.938,
+    "ident": 0.0,
+    "vig": 0.2135,
+    "n": 15,
+    "errors": 0
+   }
+  },
+  "e1": {
+   "k1": {
+    "de": 6.534,
+    "ident": 0.0,
+    "vig": 0.1916,
+    "n": 15,
+    "errors": 0
+   },
+   "k3": {
+    "de": 5.888,
+    "ident": 0.0,
+    "vig": 0.1865,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 6.065,
+    "ident": 0.0,
+    "vig": 0.1882,
+    "n": 15,
+    "errors": 0
+   },
+   "contaminated": {
+    "de": 6.18,
+    "ident": 0.0,
+    "vig": 0.1977,
+    "n": 15,
+    "errors": 0
+   }
+  },
+  "p3": {
+   "k1": {
+    "de": 7.626,
+    "ident": 0.067,
+    "vig": 0.2032,
+    "n": 15,
+    "errors": 0
+   },
+   "k3": {
+    "de": 6.19,
+    "ident": 0.0,
+    "vig": 0.2051,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 4.563,
+    "ident": 0.0,
+    "vig": 0.2075,
+    "n": 15,
+    "errors": 0
+   },
+   "contaminated": {
+    "de": 5.034,
+    "ident": 0.0,
+    "vig": 0.2121,
+    "n": 15,
+    "errors": 0
+   }
+  },
+  "oracle": {
+   "k1": {
+    "de": 5.686,
+    "ident": 0.0,
+    "vig": 0.212,
+    "n": 15,
+    "errors": 0
+   },
+   "k3": {
+    "de": 5.686,
+    "ident": 0.0,
+    "vig": 0.212,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 5.686,
+    "ident": 0.0,
+    "vig": 0.212,
+    "n": 15,
+    "errors": 0
+   },
+   "contaminated": {
+    "de": 5.686,
+    "ident": 0.0,
+    "vig": 0.212,
+    "n": 15,
+    "errors": 0
+   }
+  },
+  "wct2": {
+   "k1": {
+    "de": 12.895,
+    "ident": 0.333,
+    "vig": 0.1908,
+    "n": 15,
+    "errors": 0
+   },
+   "k6": {
+    "de": 11.621,
+    "ident": 0.2,
+    "vig": 0.1839,
+    "n": 15,
+    "errors": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "none",
+   "de": 4.4989,
+   "ident": false,
+   "vig": 0.0206
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "s22",
+   "de": 4.6082,
+   "ident": false,
+   "vig": 0.0178
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.4286,
+   "ident": false,
+   "vig": 0.0185
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.4029,
+   "ident": false,
+   "vig": 0.0188
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "e1",
+   "de": 4.4382,
+   "ident": false,
+   "vig": 0.0205,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "p3",
+   "de": 6.6954,
+   "ident": false,
+   "vig": 0.0201,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "oracle",
+   "de": 4.3103,
+   "ident": false,
+   "vig": 0.0206,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "wct2",
+   "de": 12.1776,
+   "ident": true,
+   "vig": 0.108
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "none",
+   "de": 4.4989,
+   "ident": false,
+   "vig": 0.0206
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "s22",
+   "de": 4.3236,
+   "ident": false,
+   "vig": 0.0164
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 4.1969,
+   "ident": false,
+   "vig": 0.0174
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.1626,
+   "ident": false,
+   "vig": 0.0176
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "e1",
+   "de": 4.4989,
+   "ident": false,
+   "vig": 0.0206,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "p3",
+   "de": 5.4481,
+   "ident": false,
+   "vig": 0.0201,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "oracle",
+   "de": 4.3103,
+   "ident": false,
+   "vig": 0.0206,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "none",
+   "de": 4.4989,
+   "ident": false,
+   "vig": 0.0206
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "s22",
+   "de": 4.2562,
+   "ident": false,
+   "vig": 0.0188
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.1653,
+   "ident": false,
+   "vig": 0.0193
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.1789,
+   "ident": false,
+   "vig": 0.0195
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "e1",
+   "de": 4.4989,
+   "ident": false,
+   "vig": 0.0206,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "p3",
+   "de": 2.8669,
+   "ident": false,
+   "vig": 0.0206,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "oracle",
+   "de": 4.3103,
+   "ident": false,
+   "vig": 0.0206,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "wct2",
+   "de": 11.9498,
+   "ident": false,
+   "vig": 0.0321
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "none",
+   "de": 4.4989,
+   "ident": false,
+   "vig": 0.0206
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 4.2446,
+   "ident": false,
+   "vig": 0.0187
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 4.1378,
+   "ident": false,
+   "vig": 0.0192
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 4.1376,
+   "ident": false,
+   "vig": 0.0194
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 4.4989,
+   "ident": false,
+   "vig": 0.0206,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 3.0522,
+   "ident": false,
+   "vig": 0.0205,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "coco872",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 4.3103,
+   "ident": false,
+   "vig": 0.0206,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "none",
+   "de": 4.5324,
+   "ident": false,
+   "vig": 0.0165
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "s22",
+   "de": 4.41,
+   "ident": false,
+   "vig": 0.014
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 3.9504,
+   "ident": false,
+   "vig": 0.0146
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "p2",
+   "de": 3.8256,
+   "ident": false,
+   "vig": 0.0151
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "e1",
+   "de": 4.3814,
+   "ident": false,
+   "vig": 0.0164,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "p3",
+   "de": 5.6699,
+   "ident": true,
+   "vig": 0.0157,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "oracle",
+   "de": 3.5517,
+   "ident": false,
+   "vig": 0.0165,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k1",
+   "method": "wct2",
+   "de": 13.3775,
+   "ident": true,
+   "vig": 0.1573
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k3",
+   "method": "none",
+   "de": 4.5324,
+   "ident": false,
+   "vig": 0.0165
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k3",
+   "method": "s22",
+   "de": 4.0516,
+   "ident": false,
+   "vig": 0.0136
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 3.6605,
+   "ident": false,
+   "vig": 0.0143
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k3",
+   "method": "p2",
+   "de": 3.5421,
+   "ident": false,
+   "vig": 0.0146
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k3",
+   "method": "e1",
+   "de": 4.5324,
+   "ident": false,
+   "vig": 0.0165,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k3",
+   "method": "p3",
+   "de": 3.5606,
+   "ident": false,
+   "vig": 0.016,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k3",
+   "method": "oracle",
+   "de": 3.5517,
+   "ident": false,
+   "vig": 0.0165,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "none",
+   "de": 4.5324,
+   "ident": false,
+   "vig": 0.0165
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "s22",
+   "de": 3.7235,
+   "ident": false,
+   "vig": 0.0145
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 3.7522,
+   "ident": false,
+   "vig": 0.015
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "p2",
+   "de": 3.7926,
+   "ident": false,
+   "vig": 0.0151
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "e1",
+   "de": 4.5324,
+   "ident": false,
+   "vig": 0.0165,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "p3",
+   "de": 2.7588,
+   "ident": false,
+   "vig": 0.0162,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "oracle",
+   "de": 3.5517,
+   "ident": false,
+   "vig": 0.0165,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "k6",
+   "method": "wct2",
+   "de": 11.5444,
+   "ident": false,
+   "vig": 0.0023
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "none",
+   "de": 4.5324,
+   "ident": false,
+   "vig": 0.0165
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 3.8811,
+   "ident": false,
+   "vig": 0.0145
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 3.8112,
+   "ident": false,
+   "vig": 0.015
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 3.7992,
+   "ident": false,
+   "vig": 0.0151
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 4.5324,
+   "ident": false,
+   "vig": 0.0165,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 3.282,
+   "ident": false,
+   "vig": 0.0161,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "coco872",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 3.5517,
+   "ident": false,
+   "vig": 0.0165,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "none",
+   "de": 7.0012,
+   "ident": false,
+   "vig": 0.0014
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "s22",
+   "de": 5.5279,
+   "ident": false,
+   "vig": 0.004
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.6765,
+   "ident": false,
+   "vig": 0.0034
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.6207,
+   "ident": false,
+   "vig": 0.0015
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "e1",
+   "de": 7.0012,
+   "ident": false,
+   "vig": 0.0014,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "p3",
+   "de": 6.7495,
+   "ident": false,
+   "vig": 0.0023,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "oracle",
+   "de": 5.7508,
+   "ident": false,
+   "vig": 0.0016,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "wct2",
+   "de": 17.0663,
+   "ident": false,
+   "vig": 0.1473
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "none",
+   "de": 7.0012,
+   "ident": false,
+   "vig": 0.0014
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "s22",
+   "de": 5.4034,
+   "ident": false,
+   "vig": 0.0047
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 4.7386,
+   "ident": false,
+   "vig": 0.0039
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.7772,
+   "ident": false,
+   "vig": 0.0022
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "e1",
+   "de": 6.985,
+   "ident": false,
+   "vig": 0.0015,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "p3",
+   "de": 5.054,
+   "ident": false,
+   "vig": 0.0023,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "oracle",
+   "de": 5.7508,
+   "ident": false,
+   "vig": 0.0016,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "none",
+   "de": 7.0012,
+   "ident": false,
+   "vig": 0.0014
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "s22",
+   "de": 4.6951,
+   "ident": false,
+   "vig": 0.001
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.484,
+   "ident": false,
+   "vig": 0.0011
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.8449,
+   "ident": false,
+   "vig": 0.0007
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "e1",
+   "de": 6.7041,
+   "ident": false,
+   "vig": 0.0015,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "p3",
+   "de": 3.8877,
+   "ident": false,
+   "vig": 0.0014,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "oracle",
+   "de": 5.7508,
+   "ident": false,
+   "vig": 0.0016,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "wct2",
+   "de": 14.9237,
+   "ident": false,
+   "vig": 0.032
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "none",
+   "de": 7.0012,
+   "ident": false,
+   "vig": 0.0014
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 5.8461,
+   "ident": false,
+   "vig": 0.0015
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 5.4509,
+   "ident": false,
+   "vig": 0.0015
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 5.5454,
+   "ident": false,
+   "vig": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 7.0012,
+   "ident": false,
+   "vig": 0.0014,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 5.0446,
+   "ident": false,
+   "vig": 0.0019,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "coco872",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 5.7508,
+   "ident": false,
+   "vig": 0.0016,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "none",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "s22",
+   "de": 8.4463,
+   "ident": false,
+   "vig": 0.2372
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 8.2179,
+   "ident": false,
+   "vig": 0.2369
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "p2",
+   "de": 8.078,
+   "ident": false,
+   "vig": 0.2365
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "e1",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "p3",
+   "de": 9.2379,
+   "ident": false,
+   "vig": 0.2365,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "oracle",
+   "de": 8.425,
+   "ident": false,
+   "vig": 0.2357,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "wct2",
+   "de": 13.6905,
+   "ident": false,
+   "vig": 0.1635
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "none",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "s22",
+   "de": 8.0697,
+   "ident": false,
+   "vig": 0.235
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 7.9465,
+   "ident": false,
+   "vig": 0.2352
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "p2",
+   "de": 7.8491,
+   "ident": false,
+   "vig": 0.2351
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "e1",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "p3",
+   "de": 8.6717,
+   "ident": false,
+   "vig": 0.2357,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "oracle",
+   "de": 8.425,
+   "ident": false,
+   "vig": 0.2357,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "none",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "s22",
+   "de": 8.195,
+   "ident": false,
+   "vig": 0.2365
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 8.0526,
+   "ident": false,
+   "vig": 0.2364
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "p2",
+   "de": 7.9681,
+   "ident": false,
+   "vig": 0.2361
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "e1",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "p3",
+   "de": 7.3636,
+   "ident": false,
+   "vig": 0.2348,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "oracle",
+   "de": 8.425,
+   "ident": false,
+   "vig": 0.2357,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "wct2",
+   "de": 15.317,
+   "ident": true,
+   "vig": 0.3382
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "none",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 8.0504,
+   "ident": false,
+   "vig": 0.2359
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 7.9662,
+   "ident": false,
+   "vig": 0.2359
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 7.9098,
+   "ident": false,
+   "vig": 0.2357
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 7.9551,
+   "ident": false,
+   "vig": 0.2359,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 7.6866,
+   "ident": false,
+   "vig": 0.2351,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "coco872",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 8.425,
+   "ident": false,
+   "vig": 0.2357,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "none",
+   "de": 7.2247,
+   "ident": false,
+   "vig": 0.1654
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "s22",
+   "de": 8.0363,
+   "ident": false,
+   "vig": 0.167
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 7.749,
+   "ident": false,
+   "vig": 0.1666
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "p2",
+   "de": 7.5058,
+   "ident": false,
+   "vig": 0.1663
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "e1",
+   "de": 7.0429,
+   "ident": false,
+   "vig": 0.166,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "p3",
+   "de": 9.0253,
+   "ident": false,
+   "vig": 0.1657,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "oracle",
+   "de": 6.5046,
+   "ident": false,
+   "vig": 0.1642,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "wct2",
+   "de": 11.9945,
+   "ident": true,
+   "vig": 0.0389
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "none",
+   "de": 7.2247,
+   "ident": false,
+   "vig": 0.1654
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "s22",
+   "de": 7.8387,
+   "ident": false,
+   "vig": 0.1673
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 7.5981,
+   "ident": false,
+   "vig": 0.1668
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "p2",
+   "de": 7.369,
+   "ident": false,
+   "vig": 0.1668
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "e1",
+   "de": 7.2247,
+   "ident": false,
+   "vig": 0.1654,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "p3",
+   "de": 7.358,
+   "ident": false,
+   "vig": 0.1654,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "oracle",
+   "de": 6.5046,
+   "ident": false,
+   "vig": 0.1642,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "none",
+   "de": 7.2247,
+   "ident": false,
+   "vig": 0.1654
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "s22",
+   "de": 7.2608,
+   "ident": false,
+   "vig": 0.1659
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 7.2195,
+   "ident": false,
+   "vig": 0.1658
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "p2",
+   "de": 7.224,
+   "ident": false,
+   "vig": 0.1657
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "e1",
+   "de": 7.2247,
+   "ident": false,
+   "vig": 0.1654,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "p3",
+   "de": 6.5269,
+   "ident": false,
+   "vig": 0.1654,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "oracle",
+   "de": 6.5046,
+   "ident": false,
+   "vig": 0.1642,
+   "vignette": 0.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "wct2",
+   "de": 11.4601,
+   "ident": false,
+   "vig": 0.1906
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "none",
+   "de": 7.2247,
+   "ident": false,
+   "vig": 0.1654
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 7.7421,
+   "ident": false,
+   "vig": 0.1672
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 7.5499,
+   "ident": false,
+   "vig": 0.1667
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 7.3493,
+   "ident": false,
+   "vig": 0.1666
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 7.2247,
+   "ident": false,
+   "vig": 0.1654,
+   "rejected": []
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 6.7986,
+   "ident": false,
+   "vig": 0.1656,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "coco872",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 6.5046,
+   "ident": false,
+   "vig": 0.1642,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "none",
+   "de": 4.6396,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "s22",
+   "de": 5.1807,
+   "ident": false,
+   "vig": 0.162
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.9016,
+   "ident": false,
+   "vig": 0.1628
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.8801,
+   "ident": false,
+   "vig": 0.1656
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "e1",
+   "de": 5.544,
+   "ident": false,
+   "vig": 0.0872,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "p3",
+   "de": 6.6415,
+   "ident": false,
+   "vig": 0.1241,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "oracle",
+   "de": 3.6854,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "wct2",
+   "de": 10.7158,
+   "ident": false,
+   "vig": 0.0416
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "none",
+   "de": 4.6396,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "s22",
+   "de": 5.4309,
+   "ident": false,
+   "vig": 0.1313
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 5.0197,
+   "ident": false,
+   "vig": 0.1395
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.9503,
+   "ident": false,
+   "vig": 0.1423
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "e1",
+   "de": 3.858,
+   "ident": false,
+   "vig": 0.0732,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "p3",
+   "de": 5.4816,
+   "ident": false,
+   "vig": 0.1268,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "oracle",
+   "de": 3.6854,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "none",
+   "de": 4.6396,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "s22",
+   "de": 5.0754,
+   "ident": false,
+   "vig": 0.1304
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.7541,
+   "ident": false,
+   "vig": 0.1389
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.7473,
+   "ident": false,
+   "vig": 0.1427
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "e1",
+   "de": 4.3981,
+   "ident": false,
+   "vig": 0.0772,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "p3",
+   "de": 2.8332,
+   "ident": false,
+   "vig": 0.134,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "oracle",
+   "de": 3.6854,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "wct2",
+   "de": 9.8936,
+   "ident": false,
+   "vig": 0.1687
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "none",
+   "de": 4.6396,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 5.0425,
+   "ident": false,
+   "vig": 0.123
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 4.7288,
+   "ident": false,
+   "vig": 0.1333
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 4.7426,
+   "ident": false,
+   "vig": 0.1373
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 4.4519,
+   "ident": false,
+   "vig": 0.0984,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 2.9133,
+   "ident": false,
+   "vig": 0.1378,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 3.6854,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "none",
+   "de": 4.808,
+   "ident": false,
+   "vig": 0.1395
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "s22",
+   "de": 5.2675,
+   "ident": false,
+   "vig": 0.1347
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.6102,
+   "ident": false,
+   "vig": 0.1359
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.6198,
+   "ident": false,
+   "vig": 0.1395
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "e1",
+   "de": 3.8429,
+   "ident": false,
+   "vig": 0.0757,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "p3",
+   "de": 5.583,
+   "ident": false,
+   "vig": 0.0964,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "oracle",
+   "de": 3.7485,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k1",
+   "method": "wct2",
+   "de": 11.8857,
+   "ident": true,
+   "vig": 0.0537
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k3",
+   "method": "none",
+   "de": 4.808,
+   "ident": false,
+   "vig": 0.1395
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k3",
+   "method": "s22",
+   "de": 5.2954,
+   "ident": false,
+   "vig": 0.1061
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 4.5949,
+   "ident": false,
+   "vig": 0.1143
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.5846,
+   "ident": false,
+   "vig": 0.1182
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k3",
+   "method": "e1",
+   "de": 3.9341,
+   "ident": false,
+   "vig": 0.066,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k3",
+   "method": "p3",
+   "de": 4.0131,
+   "ident": false,
+   "vig": 0.1002,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k3",
+   "method": "oracle",
+   "de": 3.7485,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "none",
+   "de": 4.808,
+   "ident": false,
+   "vig": 0.1395
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "s22",
+   "de": 4.5797,
+   "ident": false,
+   "vig": 0.1139
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.1946,
+   "ident": false,
+   "vig": 0.1202
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.2625,
+   "ident": false,
+   "vig": 0.1247
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "e1",
+   "de": 4.7279,
+   "ident": false,
+   "vig": 0.0688,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "p3",
+   "de": 3.2473,
+   "ident": false,
+   "vig": 0.1053,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "oracle",
+   "de": 3.7485,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "k6",
+   "method": "wct2",
+   "de": 9.9153,
+   "ident": false,
+   "vig": 0.1882
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "none",
+   "de": 4.808,
+   "ident": false,
+   "vig": 0.1395
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 4.7222,
+   "ident": false,
+   "vig": 0.1024
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 4.1978,
+   "ident": false,
+   "vig": 0.1116
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 4.2472,
+   "ident": false,
+   "vig": 0.1165
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 4.8452,
+   "ident": false,
+   "vig": 0.0822,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 3.5339,
+   "ident": false,
+   "vig": 0.1112,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 3.7485,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "none",
+   "de": 5.9616,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "s22",
+   "de": 5.1122,
+   "ident": false,
+   "vig": 0.133
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.7521,
+   "ident": false,
+   "vig": 0.1325
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.8696,
+   "ident": false,
+   "vig": 0.1335
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "e1",
+   "de": 7.106,
+   "ident": false,
+   "vig": 0.1542,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "p3",
+   "de": 7.0833,
+   "ident": false,
+   "vig": 0.1651,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "oracle",
+   "de": 5.6866,
+   "ident": false,
+   "vig": 0.1644,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "wct2",
+   "de": 13.884,
+   "ident": false,
+   "vig": 0.0793
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "none",
+   "de": 5.9616,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "s22",
+   "de": 5.2123,
+   "ident": false,
+   "vig": 0.1229
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 4.888,
+   "ident": false,
+   "vig": 0.125
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.9948,
+   "ident": false,
+   "vig": 0.1251
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "e1",
+   "de": 5.9898,
+   "ident": false,
+   "vig": 0.1445,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "p3",
+   "de": 5.31,
+   "ident": false,
+   "vig": 0.1569,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "oracle",
+   "de": 5.6866,
+   "ident": false,
+   "vig": 0.1644,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "none",
+   "de": 5.9616,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "s22",
+   "de": 4.0311,
+   "ident": false,
+   "vig": 0.1605
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.233,
+   "ident": false,
+   "vig": 0.1532
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.4846,
+   "ident": false,
+   "vig": 0.1505
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "e1",
+   "de": 5.6386,
+   "ident": false,
+   "vig": 0.1515,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "p3",
+   "de": 2.9007,
+   "ident": false,
+   "vig": 0.1362,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "oracle",
+   "de": 5.6866,
+   "ident": false,
+   "vig": 0.1644,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "wct2",
+   "de": 11.8381,
+   "ident": false,
+   "vig": 0.2572
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "none",
+   "de": 5.9616,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 5.5723,
+   "ident": false,
+   "vig": 0.1523
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 5.2602,
+   "ident": false,
+   "vig": 0.147
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 5.2931,
+   "ident": false,
+   "vig": 0.144
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 6.0195,
+   "ident": false,
+   "vig": 0.1564,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 4.4085,
+   "ident": false,
+   "vig": 0.1472,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 5.6866,
+   "ident": false,
+   "vig": 0.1644,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "none",
+   "de": 7.3191,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "s22",
+   "de": 8.3289,
+   "ident": false,
+   "vig": 0.4157
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 7.9931,
+   "ident": false,
+   "vig": 0.4165
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "p2",
+   "de": 7.8299,
+   "ident": false,
+   "vig": 0.4192
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "e1",
+   "de": 8.073,
+   "ident": false,
+   "vig": 0.4014,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "p3",
+   "de": 9.3215,
+   "ident": false,
+   "vig": 0.3869,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "oracle",
+   "de": 8.4354,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "wct2",
+   "de": 13.4959,
+   "ident": false,
+   "vig": 0.5628
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "none",
+   "de": 7.3191,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "s22",
+   "de": 8.5594,
+   "ident": false,
+   "vig": 0.4145
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 8.1267,
+   "ident": false,
+   "vig": 0.4156
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "p2",
+   "de": 7.9171,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "e1",
+   "de": 7.3637,
+   "ident": false,
+   "vig": 0.4101,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "p3",
+   "de": 8.1953,
+   "ident": false,
+   "vig": 0.3979,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "oracle",
+   "de": 8.4354,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "none",
+   "de": 7.3191,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "s22",
+   "de": 8.4557,
+   "ident": false,
+   "vig": 0.4118
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 8.0572,
+   "ident": false,
+   "vig": 0.4135
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "p2",
+   "de": 7.8529,
+   "ident": false,
+   "vig": 0.4185
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "e1",
+   "de": 7.3926,
+   "ident": false,
+   "vig": 0.4042,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "p3",
+   "de": 6.3719,
+   "ident": false,
+   "vig": 0.4195,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "oracle",
+   "de": 8.4354,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "wct2",
+   "de": 12.2071,
+   "ident": false,
+   "vig": 0.2691
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "none",
+   "de": 7.3191,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 8.2292,
+   "ident": false,
+   "vig": 0.4007
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 7.9078,
+   "ident": false,
+   "vig": 0.4052
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 7.6994,
+   "ident": false,
+   "vig": 0.4119
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 7.4038,
+   "ident": false,
+   "vig": 0.4019,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 6.6568,
+   "ident": false,
+   "vig": 0.4201,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 8.4354,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "none",
+   "de": 8.0072,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "s22",
+   "de": 8.7826,
+   "ident": false,
+   "vig": 0.5723
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 8.4122,
+   "ident": false,
+   "vig": 0.5738
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "p2",
+   "de": 8.3648,
+   "ident": false,
+   "vig": 0.5782
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "e1",
+   "de": 8.81,
+   "ident": false,
+   "vig": 0.4997,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "p3",
+   "de": 9.87,
+   "ident": false,
+   "vig": 0.5313,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "oracle",
+   "de": 6.81,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "wct2",
+   "de": 12.5576,
+   "ident": false,
+   "vig": 0.3885
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "none",
+   "de": 8.0072,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "s22",
+   "de": 8.8903,
+   "ident": false,
+   "vig": 0.5697
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 8.4579,
+   "ident": false,
+   "vig": 0.5719
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "p2",
+   "de": 8.3875,
+   "ident": false,
+   "vig": 0.5768
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "e1",
+   "de": 7.5013,
+   "ident": false,
+   "vig": 0.488,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "p3",
+   "de": 8.3812,
+   "ident": false,
+   "vig": 0.5365,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "oracle",
+   "de": 6.81,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "none",
+   "de": 8.0072,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "s22",
+   "de": 7.788,
+   "ident": false,
+   "vig": 0.571
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 7.6873,
+   "ident": false,
+   "vig": 0.5729
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "p2",
+   "de": 7.7618,
+   "ident": false,
+   "vig": 0.578
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "e1",
+   "de": 7.9936,
+   "ident": false,
+   "vig": 0.4923,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "p3",
+   "de": 7.1702,
+   "ident": false,
+   "vig": 0.5421,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "oracle",
+   "de": 6.81,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "wct2",
+   "de": 10.6392,
+   "ident": true,
+   "vig": 0.1981
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "none",
+   "de": 8.0072,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 8.4883,
+   "ident": false,
+   "vig": 0.5612
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 8.1787,
+   "ident": false,
+   "vig": 0.5655
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 8.181,
+   "ident": false,
+   "vig": 0.5729
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 8.0218,
+   "ident": false,
+   "vig": 0.5241,
+   "rejected": []
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 7.3178,
+   "ident": false,
+   "vig": 0.5548,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "nasa_demo",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 6.81,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "none",
+   "de": 4.653,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "s22",
+   "de": 5.1827,
+   "ident": false,
+   "vig": 0.1621
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.9048,
+   "ident": false,
+   "vig": 0.1628
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.8848,
+   "ident": false,
+   "vig": 0.1657
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "e1",
+   "de": 5.6514,
+   "ident": false,
+   "vig": 0.0863,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "p3",
+   "de": 6.6489,
+   "ident": false,
+   "vig": 0.1241,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "oracle",
+   "de": 3.6901,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k1",
+   "method": "wct2",
+   "de": 10.7233,
+   "ident": false,
+   "vig": 0.0409
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "none",
+   "de": 4.653,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "s22",
+   "de": 5.4333,
+   "ident": false,
+   "vig": 0.1311
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 5.0227,
+   "ident": false,
+   "vig": 0.1393
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.9546,
+   "ident": false,
+   "vig": 0.1422
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "e1",
+   "de": 3.8567,
+   "ident": false,
+   "vig": 0.0713,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "p3",
+   "de": 5.4881,
+   "ident": false,
+   "vig": 0.1267,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k3",
+   "method": "oracle",
+   "de": 3.6901,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "none",
+   "de": 4.653,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "s22",
+   "de": 5.0786,
+   "ident": false,
+   "vig": 0.1303
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.7582,
+   "ident": false,
+   "vig": 0.1388
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.7525,
+   "ident": false,
+   "vig": 0.1427
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "e1",
+   "de": 4.4067,
+   "ident": false,
+   "vig": 0.0768,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "p3",
+   "de": 2.8359,
+   "ident": false,
+   "vig": 0.134,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "oracle",
+   "de": 3.6901,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "k6",
+   "method": "wct2",
+   "de": 9.9192,
+   "ident": false,
+   "vig": 0.1688
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "none",
+   "de": 4.653,
+   "ident": false,
+   "vig": 0.1649
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 5.0466,
+   "ident": false,
+   "vig": 0.1229
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 4.7334,
+   "ident": false,
+   "vig": 0.1332
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 4.7481,
+   "ident": false,
+   "vig": 0.1373
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 4.4624,
+   "ident": false,
+   "vig": 0.098,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 2.9191,
+   "ident": false,
+   "vig": 0.1378,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "astronaut",
+   "look": "tobacco",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 3.6901,
+   "ident": false,
+   "vig": 0.1335,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "none",
+   "de": 4.8064,
+   "ident": false,
+   "vig": 0.1396
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "s22",
+   "de": 5.2672,
+   "ident": false,
+   "vig": 0.1347
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.6104,
+   "ident": false,
+   "vig": 0.1359
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.62,
+   "ident": false,
+   "vig": 0.1396
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "e1",
+   "de": 3.9165,
+   "ident": false,
+   "vig": 0.0749,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "p3",
+   "de": 5.5834,
+   "ident": false,
+   "vig": 0.0964,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "oracle",
+   "de": 3.7461,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k1",
+   "method": "wct2",
+   "de": 11.9001,
+   "ident": true,
+   "vig": 0.0525
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k3",
+   "method": "none",
+   "de": 4.8064,
+   "ident": false,
+   "vig": 0.1396
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k3",
+   "method": "s22",
+   "de": 5.3016,
+   "ident": false,
+   "vig": 0.1058
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 4.5993,
+   "ident": false,
+   "vig": 0.1141
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.5878,
+   "ident": false,
+   "vig": 0.118
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k3",
+   "method": "e1",
+   "de": 3.8171,
+   "ident": false,
+   "vig": 0.0641,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k3",
+   "method": "p3",
+   "de": 4.0121,
+   "ident": false,
+   "vig": 0.1001,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k3",
+   "method": "oracle",
+   "de": 3.7461,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "none",
+   "de": 4.8064,
+   "ident": false,
+   "vig": 0.1396
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "s22",
+   "de": 4.5887,
+   "ident": false,
+   "vig": 0.1138
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.1992,
+   "ident": false,
+   "vig": 0.1202
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.2652,
+   "ident": false,
+   "vig": 0.1247
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "e1",
+   "de": 4.5743,
+   "ident": false,
+   "vig": 0.0664,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "p3",
+   "de": 3.2418,
+   "ident": false,
+   "vig": 0.1053,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "oracle",
+   "de": 3.7461,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "k6",
+   "method": "wct2",
+   "de": 9.9451,
+   "ident": false,
+   "vig": 0.1886
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "none",
+   "de": 4.8064,
+   "ident": false,
+   "vig": 0.1396
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 4.7297,
+   "ident": false,
+   "vig": 0.1023
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 4.2026,
+   "ident": false,
+   "vig": 0.1115
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 4.2507,
+   "ident": false,
+   "vig": 0.1165
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 4.849,
+   "ident": false,
+   "vig": 0.0818,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 3.5289,
+   "ident": false,
+   "vig": 0.1112,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "astronaut",
+   "look": "nordic",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 3.7461,
+   "ident": false,
+   "vig": 0.1306,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "none",
+   "de": 5.9419,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "s22",
+   "de": 5.1022,
+   "ident": false,
+   "vig": 0.1331
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 4.7467,
+   "ident": false,
+   "vig": 0.1326
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "p2",
+   "de": 4.8642,
+   "ident": false,
+   "vig": 0.1336
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "e1",
+   "de": 7.2001,
+   "ident": false,
+   "vig": 0.1554,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "p3",
+   "de": 7.0825,
+   "ident": false,
+   "vig": 0.1653,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "oracle",
+   "de": 5.6919,
+   "ident": false,
+   "vig": 0.1645,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k1",
+   "method": "wct2",
+   "de": 13.8806,
+   "ident": false,
+   "vig": 0.079
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "none",
+   "de": 5.9419,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "s22",
+   "de": 5.2034,
+   "ident": false,
+   "vig": 0.1231
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 4.883,
+   "ident": false,
+   "vig": 0.1251
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "p2",
+   "de": 4.9894,
+   "ident": false,
+   "vig": 0.1252
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "e1",
+   "de": 5.9696,
+   "ident": false,
+   "vig": 0.1446,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "p3",
+   "de": 5.3071,
+   "ident": false,
+   "vig": 0.157,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k3",
+   "method": "oracle",
+   "de": 5.6919,
+   "ident": false,
+   "vig": 0.1645,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "none",
+   "de": 5.9419,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "s22",
+   "de": 4.0318,
+   "ident": false,
+   "vig": 0.1607
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 4.2357,
+   "ident": false,
+   "vig": 0.1534
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "p2",
+   "de": 4.4853,
+   "ident": false,
+   "vig": 0.1506
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "e1",
+   "de": 5.6405,
+   "ident": false,
+   "vig": 0.1517,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "p3",
+   "de": 2.8962,
+   "ident": false,
+   "vig": 0.1363,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "oracle",
+   "de": 5.6919,
+   "ident": false,
+   "vig": 0.1645,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "k6",
+   "method": "wct2",
+   "de": 11.8574,
+   "ident": false,
+   "vig": 0.2566
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "none",
+   "de": 5.9419,
+   "ident": false,
+   "vig": 0.1312
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 5.5667,
+   "ident": false,
+   "vig": 0.1525
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 5.2571,
+   "ident": false,
+   "vig": 0.1472
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 5.2891,
+   "ident": false,
+   "vig": 0.1441
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 5.9989,
+   "ident": false,
+   "vig": 0.1567,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 4.3997,
+   "ident": false,
+   "vig": 0.1473,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "astronaut",
+   "look": "magenta_dusk",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 5.6919,
+   "ident": false,
+   "vig": 0.1645,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "none",
+   "de": 7.3217,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "s22",
+   "de": 8.3307,
+   "ident": false,
+   "vig": 0.4156
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 7.9941,
+   "ident": false,
+   "vig": 0.4165
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "p2",
+   "de": 7.8306,
+   "ident": false,
+   "vig": 0.4192
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "e1",
+   "de": 8.1705,
+   "ident": false,
+   "vig": 0.4,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "p3",
+   "de": 9.3252,
+   "ident": false,
+   "vig": 0.3868,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "oracle",
+   "de": 8.4388,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k1",
+   "method": "wct2",
+   "de": 13.5075,
+   "ident": false,
+   "vig": 0.5619
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "none",
+   "de": 7.3217,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "s22",
+   "de": 8.5606,
+   "ident": false,
+   "vig": 0.4145
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 8.1273,
+   "ident": false,
+   "vig": 0.4156
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "p2",
+   "de": 7.9171,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "e1",
+   "de": 7.3654,
+   "ident": false,
+   "vig": 0.41,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "p3",
+   "de": 8.1951,
+   "ident": false,
+   "vig": 0.3979,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k3",
+   "method": "oracle",
+   "de": 8.4388,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "none",
+   "de": 7.3217,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "s22",
+   "de": 8.4578,
+   "ident": false,
+   "vig": 0.4117
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 8.0584,
+   "ident": false,
+   "vig": 0.4135
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "p2",
+   "de": 7.8534,
+   "ident": false,
+   "vig": 0.4185
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "e1",
+   "de": 7.3939,
+   "ident": false,
+   "vig": 0.4041,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "p3",
+   "de": 6.3729,
+   "ident": false,
+   "vig": 0.4196,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "oracle",
+   "de": 8.4388,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "k6",
+   "method": "wct2",
+   "de": 12.2365,
+   "ident": false,
+   "vig": 0.2696
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "none",
+   "de": 7.3217,
+   "ident": false,
+   "vig": 0.4189
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 8.2308,
+   "ident": false,
+   "vig": 0.4007
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 7.9083,
+   "ident": false,
+   "vig": 0.4052
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 7.6994,
+   "ident": false,
+   "vig": 0.4119
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 7.4049,
+   "ident": false,
+   "vig": 0.4018,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 6.6552,
+   "ident": false,
+   "vig": 0.4203,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "astronaut",
+   "look": "punchy_warm_vig",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 8.4388,
+   "ident": false,
+   "vig": 0.3856,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "none",
+   "de": 8.0101,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "s22",
+   "de": 8.7822,
+   "ident": false,
+   "vig": 0.5723
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "s22_75",
+   "de": 8.4123,
+   "ident": false,
+   "vig": 0.5739
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "p2",
+   "de": 8.3653,
+   "ident": false,
+   "vig": 0.5783
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "e1",
+   "de": 8.8798,
+   "ident": false,
+   "vig": 0.499,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "p3",
+   "de": 9.8674,
+   "ident": false,
+   "vig": 0.5313,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 1.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "oracle",
+   "de": 6.8084,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k1",
+   "method": "wct2",
+   "de": 12.5633,
+   "ident": false,
+   "vig": 0.387
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "none",
+   "de": 8.0101,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "s22",
+   "de": 8.8934,
+   "ident": false,
+   "vig": 0.5697
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "s22_75",
+   "de": 8.4594,
+   "ident": false,
+   "vig": 0.5719
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "p2",
+   "de": 8.3885,
+   "ident": false,
+   "vig": 0.5768
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "e1",
+   "de": 7.4673,
+   "ident": false,
+   "vig": 0.4861,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "p3",
+   "de": 8.3797,
+   "ident": false,
+   "vig": 0.5365,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 3.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k3",
+   "method": "oracle",
+   "de": 6.8084,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "none",
+   "de": 8.0101,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "s22",
+   "de": 7.795,
+   "ident": false,
+   "vig": 0.571
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "s22_75",
+   "de": 7.6909,
+   "ident": false,
+   "vig": 0.5729
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "p2",
+   "de": 7.7643,
+   "ident": false,
+   "vig": 0.5781
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "e1",
+   "de": 7.8992,
+   "ident": false,
+   "vig": 0.4899,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "p3",
+   "de": 7.168,
+   "ident": false,
+   "vig": 0.542,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 6.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "oracle",
+   "de": 6.8084,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "k6",
+   "method": "wct2",
+   "de": 10.6621,
+   "ident": true,
+   "vig": 0.1977
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "none",
+   "de": 8.0101,
+   "ident": false,
+   "vig": 0.5786
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "s22",
+   "de": 8.4913,
+   "ident": false,
+   "vig": 0.5612
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "s22_75",
+   "de": 8.1807,
+   "ident": false,
+   "vig": 0.5655
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "p2",
+   "de": 8.1828,
+   "ident": false,
+   "vig": 0.573
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "e1",
+   "de": 8.0326,
+   "ident": false,
+   "vig": 0.5238,
+   "rejected": []
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "p3",
+   "de": 7.315,
+   "ident": false,
+   "vig": 0.5548,
+   "rejected": [],
+   "vignette": 0.0,
+   "n_eff": 5.0
+  },
+  {
+   "target": "astronaut",
+   "look": "faded_teal_vig",
+   "case": "contaminated",
+   "method": "oracle",
+   "de": 6.8084,
+   "ident": false,
+   "vig": 0.5564,
+   "vignette": 0.0
+  }
+ ]
+}

@@ -48,21 +48,37 @@ class WCT2:
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.n = 0
 
+    def close(self):
+        if self.proc.poll() is None:
+            self.proc.stdin.close()
+            self.proc.wait(timeout=60)
+        import shutil
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    MAX_SIDE = 512    # worker memory: larger inputs run at 512 px and the output is resized back
+
     def __call__(self, target, refs):
         self.n += 1
         c = f'{self.dir}/c{self.n}.npy'
-        np.save(c, target)
+        fit = lambda x: x if max(x.shape[:2]) <= self.MAX_SIDE else cv2.resize(
+            x, (round(x.shape[1] * self.MAX_SIDE / max(x.shape[:2])), round(x.shape[0] * self.MAX_SIDE / max(x.shape[:2]))),
+            interpolation=cv2.INTER_AREA)
+        np.save(c, fit(target))
         styles = []
         for i, r in enumerate(refs):
             styles.append(f'{self.dir}/s{self.n}_{i}.npy')
-            np.save(styles[-1], r)
+            np.save(styles[-1], fit(r))
         o = f'{self.dir}/o{self.n}.npy'
         self.proc.stdin.write(f'{c}|{",".join(styles)}|{o}\n')
         self.proc.stdin.flush()
         reply = self.proc.stdout.readline().strip()
         if reply != 'ok':
-            raise RuntimeError(reply)
-        return np.load(o)
+            raise RuntimeError(reply or 'worker exited')
+        out = np.load(o)
+        if out.shape != target.shape:
+            out = np.clip(cv2.resize(out.astype(np.float32), target.shape[1::-1], interpolation=cv2.INTER_CUBIC),
+                          0, 65535).astype(np.uint16)
+        return out
 
 HERE = Path(__file__).resolve().parent
 
@@ -168,7 +184,11 @@ def scene_job(args):
                 if m == 'wct2' and case not in WCT2_CASES:
                     continue
                 t = time.perf_counter()
-                out, info = method(m, target.image, refs, masks, prior, cfg, oracle, wct2)
+                try:
+                    out, info = method(m, target.image, refs, masks, prior, cfg, oracle, wct2)
+                except Exception as error:      # recorded, never silently dropped
+                    rows.append(dict(scene=spec.seed, look=look, case=case, method=m, error=repr(error)[:300]))
+                    continue
                 seconds = time.perf_counter() - t
                 d = de(out, gt)
                 so = small(out)
@@ -178,6 +198,8 @@ def scene_job(args):
                                  ident=min(dists, key=dists.get) == look,
                                  vig=round(abs(ratio(out) - ratio(gt)), 4), seconds=round(seconds, 3),
                                  refs=[int(i) for i in idx], **info))
+    if wct2 is not None:
+        wct2.close()
     return rows
 
 
@@ -187,14 +209,15 @@ def summarise(rows, methods):
     for m in methods:
         out[m] = {}
         for c in cases:
-            sel = [r for r in rows if r['method'] == m and r['case'] == c]
+            sel = [r for r in rows if r['method'] == m and r['case'] == c and 'error' not in r]
+            errors = sum(1 for r in rows if r['method'] == m and r['case'] == c and 'error' in r)
             if not sel:
                 continue
             item = dict(de=round(float(np.mean([r['de'] for r in sel])), 3),
                         de_p90=round(float(np.percentile([r['de'] for r in sel], 90)), 3),
                         de_person=round(float(np.mean([r['de_person'] for r in sel if r['de_person'] is not None])), 3),
                         ident=round(float(np.mean([r['ident'] for r in sel])), 3),
-                        vig=round(float(np.mean([r['vig'] for r in sel])), 4), n=len(sel))
+                        vig=round(float(np.mean([r['vig'] for r in sel])), 4), n=len(sel), errors=errors)
             vig_looks = [r for r in sel if r['look'] in D.VIGNETTED]
             if vig_looks:
                 item['vig_on_vignetted_looks'] = round(float(np.mean([r['vig'] for r in vig_looks])), 4)

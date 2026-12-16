@@ -2,6 +2,12 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## AI Color Matching 3.0 · P3 (research, 2026-12-17)
+
+- Branch `research/color-matching-v3-p3` from P2 `5799bd2`. New manifests frozen first (`a6ecc98`), blind config frozen on p3dev evidence (`e2b2bd8`), p3blind and a real-photo set evaluated once. Report: [research/color_match_p3/README.md](research/color_match_p3/README.md).
+- Multi-reference Scene 2.2 improves measurably with more references (p3blind 6.07 -> 5.69 dE00, none 6.80), but no method identifies the look (<= 0.07 of 21). Tone curves are not identifiable from 1-5 cross-scene references (SNR 0.23). P3 colour consensus, E1 and WCT2 are not recommended.
+- Product candidates from this round: same-scene match (PR #16) and content guard (PR #17).
+
 ## 2.3.1 Build 20301
 
 The remote head at handoff was `922d801d3fced511f54c07efe3ae839bff557bb7`. Development resumed from a clean checkout on `studio/2.3.1`. The earlier worktree still contains the modified engineering note, hardware validator, package smoke test and local model link. Its lighting feature worktree contains the original untracked benchmark and note. The new checkout carries reviewed versions of the benchmark, validation and package test changes. The model path is recreated with digest-verified assets.

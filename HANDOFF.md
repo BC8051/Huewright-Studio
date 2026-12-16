@@ -1,3 +1,13 @@
+# AI Color Matching P3 handoff
+
+Branch `research/color-matching-v3-p3` (from P2 `5799bd2`). Owner Claude (color matching). Read [the P3 report](research/color_match_p3/README.md) and [licences](research/color_match_p3/LICENSES_P3.md).
+
+- Resume: P1 setup, `python -m pytest -q research/color_match_p3/test_p3.py`. p3blind and p3real are spent: never retune on them; build p4 manifests with new seeds and looks.
+- WCT2 (research only): isolated venv + `wct2/convert_wct2.py` (weights_only -> safetensors) + `wct2/worker.py`; never run the upstream `transfer.py` or `utils/`.
+- Product side: PR #16 (same-scene, `product/color-match-same-scene-2.3.3`) and PR #17 (content guard, `product/color-match-content-guard-2.3.3`), both on v2.3.3 `548f3a0`, drafts, not merged.
+- Next: licensed real multi-reference sets that share a known preset (same photographer, same LUT); RAW-reference path using AsShotNeutral and the camera matrix as measured layers; native Mac/Windows timing.
+- Rollback: research only; product untouched.
+
 # AI Color Matching P2 handoff
 
 Branch `research/color-matching-v3-p2` (from P1 `a6ce454`). Read [the P2 report](research/color_match_p2/README.md), [licenses and models](research/color_match_p2/LICENSES_AND_MODELS.md) and the P1 [same-scene toggle contract](research/color_match_p1/SAME_SCENE_TOGGLE_CONTRACT.md).
