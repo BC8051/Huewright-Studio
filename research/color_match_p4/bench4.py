@@ -98,7 +98,12 @@ def p4_estimate(names, expert, paired, prior, tuning):
     return P.Style('paired' if paired else 'unpaired', len(names), disp, consensus, conf)
 
 
+VARIANTS = {}   # name -> (base method, Tuning, Controls); filled from the frozen file
+
+
 def run_method(m, target, tname, names, expert, masks, prior, tuning, controls):
+    if m in VARIANTS:
+        m, tuning, controls = VARIANTS[m]
     if m == 'none':
         return target
     if m in ('s22', 's22_75', 'p2'):
@@ -136,12 +141,18 @@ def jump(src, out):
     return float(np.percentile(g, 95))
 
 
+def _tuning(d):
+    return P.Tuning(**{k: tuple(v) if isinstance(v, list) else v for k, v in d.items()})
+
+
 def target_job(args):
     global DATA
-    DATA, split, tname, pool, methods, tuning_d, controls_d = args
+    DATA, split, tname, pool, methods, tuning_d, controls_d, variants = args
     prior = P.load_prior()
-    tuning = P.Tuning(**{k: tuple(v) if isinstance(v, list) else v for k, v in tuning_d.items()})
+    tuning = _tuning(tuning_d)
     controls = P.Controls(**controls_d)
+    for name, v in variants.items():
+        VARIANTS[name] = (v['base'], _tuning(v.get('tuning', {})), P.Controls(**v.get('controls', {})))
     target = load(tname, 'orig')
     masks, _ = model_masks(target)
     skin = (np.maximum(masks['face'], masks['skin']) > .5)
@@ -182,7 +193,7 @@ def target_job(args):
 
 def summarise(rows):
     out = {}
-    for m in METHODS:
+    for m in dict.fromkeys(r['method'] for r in rows):
         for k in KS:
             sel = [r for r in rows if r['method'] == m and r['k'] == k and 'error' not in r]
             if not sel:
@@ -214,17 +225,23 @@ def main():
     if a.split == 'holdout':
         if not a.frozen or a.tuning != '{}' or a.controls != '{}':
             raise SystemExit('holdout is scored once, with the frozen file only')
+        if a.targets or a.output.exists():
+            raise SystemExit('holdout uses every target and never overwrites an earlier score')
+    variants = {}
+    if a.frozen:
         frozen = json.loads(a.frozen.read_text())
-        tuning, controls = frozen['tuning'], frozen['controls']
+        tuning, controls, variants = frozen['tuning'], frozen['controls'], frozen.get('variants', {})
+        a.methods = list(frozen['methods'])
     pool = sorted(manifest['splits'][a.split])
     targets = pool if not a.targets else pool[:a.targets]
     t0 = time.time()
     rows = []
-    jobs = [(a.data, a.split, t, pool, a.methods, tuning, controls) for t in targets]
+    jobs = [(a.data, a.split, t, pool, a.methods, tuning, controls, variants) for t in targets]
     with ProcessPoolExecutor(a.workers) as ex:
         for part in ex.map(target_job, jobs):
             rows += part
-    report = dict(split=a.split, n_targets=len(targets), tuning=tuning, controls=controls,
+    report = dict(split=a.split, n_targets=len(targets), tuning=tuning, controls=controls, variants=variants,
+                  frozen=str(a.frozen) if a.frozen else None,
                   seconds=round(time.time() - t0, 1), summary=summarise(rows), rows=rows)
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=1) + '\n')

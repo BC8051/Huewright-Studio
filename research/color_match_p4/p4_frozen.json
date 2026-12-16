@@ -1,0 +1,171 @@
+{
+ "version": "p4-frozen-1",
+ "frozen_at": "2026-12-17T06:40+08:00",
+ "split_manifest": "research/color_match_p4/manifest_fivek.json",
+ "selection_rule": "tune4.py docstring (declared before the val run); val 123 targets at 256 px",
+ "tuning": {},
+ "controls": {},
+ "methods": [
+  "none",
+  "s22",
+  "s22_75",
+  "p2",
+  "p3",
+  "p4u",
+  "p4p",
+  "same_scene",
+  "p4p_valbest",
+  "p4p_rawedit",
+  "p4u_noprotect",
+  "p4p_noprotect"
+ ],
+ "variants": {
+  "p4u": {
+   "base": "p4u",
+   "tuning": {
+    "n0": 1.0,
+    "single_prior": [
+     0.0947,
+     0.0,
+     0.0
+    ],
+    "adapt_paired": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "max_tone": 0.12,
+    "max_cast": 0.03,
+    "max_chroma": 0.35,
+    "paired_n0": 0.0
+   },
+   "role": "candidate",
+   "val_status": "safe"
+  },
+  "p4p": {
+   "base": "p4p",
+   "tuning": {
+    "n0": 4.0,
+    "single_prior": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "adapt_paired": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max_tone": 0.12,
+    "max_cast": 0.03,
+    "max_chroma": 0.35,
+    "paired_n0": 3.0
+   },
+   "role": "candidate",
+   "val_status": "not_safe",
+   "note": "no paired configuration met rule (a): k=1 mean 9.951 vs none 9.933; rule fell back to the most conservative configuration"
+  },
+  "p4p_valbest": {
+   "base": "p4p",
+   "tuning": {
+    "n0": 1.0,
+    "single_prior": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "adapt_paired": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "max_tone": 0.12,
+    "max_cast": 0.03,
+    "max_chroma": 0.35,
+    "paired_n0": 3.0
+   },
+   "role": "ablation only, not eligible for Go (failed rule (a) on val)"
+  },
+  "p4p_rawedit": {
+   "base": "p4p",
+   "tuning": {
+    "n0": 1.0,
+    "single_prior": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "adapt_paired": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max_tone": 0.12,
+    "max_cast": 0.03,
+    "max_chroma": 0.35,
+    "paired_n0": 0.0
+   },
+   "role": "ablation: mean paired edit, no shrinkage, no consensus"
+  },
+  "p4u_noprotect": {
+   "base": "p4u",
+   "tuning": {
+    "n0": 1.0,
+    "single_prior": [
+     0.0947,
+     0.0,
+     0.0
+    ],
+    "adapt_paired": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "max_tone": 0.12,
+    "max_cast": 0.03,
+    "max_chroma": 0.35,
+    "paired_n0": 0.0
+   },
+   "controls": {
+    "skin": 0.0,
+    "objects": 0.0,
+    "sky": 0.0
+   },
+   "role": "ablation: protection off"
+  },
+  "p4p_noprotect": {
+   "base": "p4p",
+   "tuning": {
+    "n0": 4.0,
+    "single_prior": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "adapt_paired": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max_tone": 0.12,
+    "max_cast": 0.03,
+    "max_chroma": 0.35,
+    "paired_n0": 3.0
+   },
+   "controls": {
+    "skin": 0.0,
+    "objects": 0.0,
+    "sky": 0.0
+   },
+   "role": "ablation: protection off"
+  }
+ },
+ "go_criteria": {
+  "baseline": "s22",
+  "rule": "a P4 candidate is Go for a product candidate PR only if, on holdout, for k in {3,5,10,20}: mean \u0394E00 < s22 AND < none, paired-bootstrap 95% CI of (candidate - s22) entirely below 0, de_objects and de_skin not worse than none by > 0.10, clip not above s22, and at k=1 mean \u0394E00 not above none. Otherwise it stays in research."
+ },
+ "val_reference": {
+  "none_de": 9.932581714417148,
+  "none_obj": 10.087491308861383
+ }
+}
