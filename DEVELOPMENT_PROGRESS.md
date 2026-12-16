@@ -2,6 +2,10 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## Lens Blur research F7 (not a release)
+
+Branch `research/lens-blur-f7` from F6 `825de96`. Replaceable aperture convolution backend (default unchanged); the native `exact` backend passes pre-registered gates (max 1 code) and cuts X-T5 40 MP rendering from 127 s to 32 s on 2 Linux cores. FFT and float32 direct were rejected by the gates. Two-stage tiled depth was not adopted. WebGPU kernel verified for correctness on a software adapter only. See `research/lens_blur/f7/REPORT.md`.
+
 ## Lens Blur research F6 (not a release)
 
 Branch `research/lens-blur-f6` from F5.1 `ddb0ae0`. Renderer Arena: R2 kept as the core; BokehMe (CPU port) and a Dr.Bokeh-style prototype measured but not adopted; depth is the main bottleneck. Candidate: R2 plus band-limited layered pass with the BiRefNet Lite matte. Linux CPU only; Lightroom, blind review, GPU and physical hardware pending. See `research/lens_blur/f6/REPORT.md`.

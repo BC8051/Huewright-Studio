@@ -1,5 +1,7 @@
 # ToneRelay Lens Blur Lab · 續接
 
+**F7（2026-12-17，研究版）**：分支 `research/lens-blur-f7`（從 F6 `825de96`）。先讀 [F7 報告](f7/REPORT.md)、[預登記門檻](f7/GATES.md)、[帳本](f7/LEDGER.md)。可替換卷積後端 `tone_relay/lens_convolve.py`，預設仍是 OpenCV；`exact` 通過門檻，40 MP 127 s → 32 s，520 px 拖曳 30 ms。深度兩階段分塊不採用。沒有 GPU 效能、Lightroom 或盲評。
+
 **F6（2026-12-16，研究版）**：分支 `research/lens-blur-f6`。先讀 [F6 報告](f6/REPORT.md) 與 [第三方授權](f6/THIRD_PARTY.md)。Renderer Arena 實測 R1、R2、F3、F5、BokehMe（CPU 移植）與 Dr.Bokeh 式獨立原型。結論：保留 R2 核心；主要瓶頸是深度；F6 候選為 R2＋matte 邊緣帶分層（`render_hybrid`）搭配 BiRefNet Lite。沒有 Lightroom 對照、盲評、GPU 或實體機驗證。
 
 **F5（2026-12-16，研究版）**：分支 `research/lens-blur-f5`，從 F4 `2da67b2` 分出，獨立 worktree。先讀 [F5 報告](f5/REPORT.md) 與 [Lightroom 最小匯出清單](f5/LR_EXPORT_CHECKLIST.md)。新增選用的深度證據與局部透視平面（`tone_relay/lens_confidence.py`），以及多層前乘合成（`tone_relay/lens_multilayer.py`）。Studio 新增「多層景深合成（F5 研究版）」與「套用建議方向」。R1 預設不變，`research/lens-blur-engine-v2` 沒有改動。尚未通過 Lightroom 對照、盲評、實體 M4／RTX 3080 與 GPU 驗證。
@@ -144,3 +146,4 @@ python -m research.lens_blur.bench --studio
 
 - F5.1 · research/lens-blur-f5 `ddb0ae0` · Claude agent. Ordered backing slices and guided backing depth. White left tip 5349.3 to 4197.1 (F1 4121.1). Six scenes rise by 1e-6 to 1.8e-5; listed in f5/REPORT.md.
 - F6 · research/lens-blur-f6 · Claude agent. Renderer Arena in three stages (truth inputs, shared model inputs, one input changed at a time). Mean MAE: truth inputs R2 0.001722 and F5 0.001718 best, BokehMe 0.009421; model inputs all renderers 0.0228 to 0.0272; true depth halves the error. Candidate R2 + band-limited F5 layering with BiRefNet Lite matte at 0.019656 against R2 0.023908. 78 to 80 % of render time is cv2.filter2D. 252 tests OK. Next step — Lightroom exports, sealed blind review, a convolution backend with GPU validation on real hardware.
+- F7 · research/lens-blur-f7 · Claude agent. Pre-registered gates, then replaceable convolution backend. exact (span/direct64) max 1 code on X-T5 520 px to 61 MP and 41 kit renders; fft rejected (679 codes after coverage division), float32 direct rejected (4 codes). X-T5 40 MP 127 s to 32 s, 1560 px 6.2 s to 1.10 s, drag 87 to 30 ms on 2 cores. WGSL kernel correct on llvmpipe only. Two-stage tiled depth worse for hybrid (0.019887 vs 0.019656); flip TTA helps R2 3.5 %. 260 tests (259 OK, 1 expected skip). Next step — physical GPU and native packaging, real-photo depth review, Lightroom exports.

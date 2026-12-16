@@ -1,304 +1,355 @@
 {
-  "owner": "Codex",
-  "branch": "research/lens-blur-engine-v2",
-  "remote": "https://github.com/BC8051/ToneRelay-Studio",
-  "base": "f05168e82cf0f208415b1396915064cb8e2d7af5",
-  "verified_source_before_docs": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
-  "hosted_computation": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
-  "hosted_run": 49746045437,
-  "local_tests": 237,
-  "scope": "Isolated opt-in Studio version 2, plus offline CPU reference. No merge, new shipped weights, packaging or release.",
+ "owner": "Codex",
+ "branch": "research/lens-blur-engine-v2",
+ "remote": "https://github.com/BC8051/ToneRelay-Studio",
+ "base": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+ "verified_source_before_docs": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+ "hosted_computation": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+ "hosted_run": 49746045437,
+ "local_tests": 237,
+ "scope": "Isolated opt-in Studio version 2, plus offline CPU reference. No merge, new shipped weights, packaging or release.",
+ "renderer_default": 1,
+ "product_ready": false,
+ "all_platform_release_verified": false,
+ "work": [
+  {
+   "id": "LB0",
+   "status": "replayed",
+   "evidence": "9 analytic charts, 54 outputs, 36 cross-overs, 24 focus trials, 11 real development inputs, 30 sealed photos. Need production incident originals and more surfaces."
+  },
+  {
+   "id": "LB1",
+   "status": "partial",
+   "evidence": "Sources and rights register. Additional code, training material, conversion review and independent ports pending."
+  },
+  {
+   "id": "LB2",
+   "status": "partial",
+   "evidence": "92 inferences including pinned DA3 Small/Base, two V2 variants and new perspective controls. V2 retained. Two ambiguous old slopes still fail."
+  },
+  {
+   "id": "LB3",
+   "status": "partial",
+   "evidence": "Twelve F1 portrait variants. White right antler and face retention improved. Left tip still fails. Matte displacement, translucent and backlight errors remain."
+  },
+  {
+   "id": "LB4",
+   "status": "partial",
+   "evidence": "Signed C1 focus transition, independently scaled near/far sides, direction drag and gated inverse plane recovery. Metric calibration still open."
+  },
+  {
+   "id": "LB5",
+   "status": "partial",
+   "evidence": "Continuous CPU ray solution and analytic pupil reference, Studio bounded layered coverage. AI frame and overlapping edge errors persist."
+  },
+  {
+   "id": "LB6",
+   "status": "preliminary",
+   "evidence": "Analytic circle and existing selectable shapes, highlight and cat-eye probes. No field calibration or matched real lens claim."
+  },
+  {
+   "id": "LB7",
+   "status": "preliminary",
+   "evidence": "FP32 and signed HDR numerical checks only. No RAW integration change."
+  },
+  {
+   "id": "LB8",
+   "status": "not_started",
+   "evidence": "No refinement model selected or trained."
+  },
+  {
+   "id": "LB9",
+   "status": "partial",
+   "evidence": "Stage clocks, measured CPU drag, bounded non-matte 40 MP run, and tagged TIFF readback. GPU and large portrait qualification missing."
+  },
+  {
+   "id": "LB10",
+   "status": "partial",
+   "evidence": "Studio lab UI, five previews, manual dual-depth control, direction advice and full projection. Qt replay/export parity. Keep catalogs separate."
+  },
+  {
+   "id": "LB11",
+   "status": "prepared",
+   "evidence": "F3 manual viewer with 41 entries. 19 matched RGB16 sets with 100 TIFFs. No Lightroom exports or human votes. H01-H30 sealed."
+  },
+  {
+   "id": "LB12",
+   "status": "open",
+   "evidence": "Hosted tests pass on four CPU runners. Intel macOS optics only. No app package, physical acceptance or release."
+  }
+ ],
+ "next": [
+  "Resolve inconsistent ordering on the two old slope controls. Acquire real calibrated geometry without tuning on H01-H30.",
+  "Correct residual edge alignment and left antler failures under 1 px shifts, without boosting textured background. Benchmark full-resolution portrait runs separately.",
+  "Register actual Lightroom TIFF results and measured optics, run the sealed review and validate native packages on physical devices before considering integration."
+ ],
+ "resume": "HANDOFF.md",
+ "rollback": "Close the isolated Studio lab, retain its catalog separately and use v2.3.2 with the original production catalog. See continuation/INTEGRATION.md.",
+ "continuation": [
+  {
+   "verified_parent": "d28229ae3365a5089cdac3d2362c37429395c9b5",
+   "task": "Lens continuation A0 · verified intake",
+   "checks": "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
+   "result": "Matched all 54 existing outputs, 11 photo sources, RGB16 triplets and depth hashes. No change to R1. Preserve the separate studio worktree's staged removals.",
+   "next": "Compare an independently pinned DA3 export against V2, test perspective depth, then review occlusion and UI. No Lightroom reference in intake."
+  },
+  {
+   "verified_parent": "748f2cfcba9a8a5b91cccc4d2faf5ed204baf5ae",
+   "task": "A1 · depth selection and surface geometry",
+   "checks": "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests.",
+   "result": "V2 FP32 perspective MAE 0.010069 to 0.003702 on three new charts. DA3 Small helps floor and hurts edges. Keep V2. Shell push for intake lacked credentials. GitHub Git Data fast-forward plus fetched tree verification recovered it.",
+   "next": "See research/lens_blur/continuation/REPORT.md for replay. Work on occlusion and fine attachments, then integrate opt-in UI and run hosted tests."
+  },
+  {
+   "verified_parent": "a8681953952883d1d2e616f660b8e2d20095fecb",
+   "task": "B · portrait support and crop ablation",
+   "checks": "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200.",
+   "result": "The depth-supported matte recovers the staff and reduces antler loss. The crop variant damages the staff. Keep it offline only. Detail does not fix every edge. Part C optical work in engine.py, optical_checks.py and test_lb2_continuous.py is in progress outside this checkpoint.",
+   "next": "Replay research/lens_blur/continuation/REPORT.md. Validate fixed-sample radius correction and add optional Studio controls."
+  },
+  {
+   "verified_parent": "766b1f18952f0f91205d81784fa49b379f83e851",
+   "task": "C · continuous radius and highlight energy",
+   "checks": "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json.",
+   "result": "Truth slopes improve from 0.003221 to 0.002940. AI on the original two slopes stays unchanged. The two manual drags average 0.010993 using extra information.",
+   "next": "Integrate surface, matte, finite aperture and diagnostics into the existing Qt panel behind an opt-in version. Re-run benchmarks and compare observed limitations."
+  },
+  {
+   "verified_parent": "af1795d45c4d1d566bc7c8f682a3c42f8cf6cf59",
+   "task": "D1 · opt-in Studio integration",
+   "checks": "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed.",
+   "result": "Same R1 checksums. Finer PSF improves known and perspective slopes. Alpha and ambiguous AI slopes remain weak. Review first-studio records in continuation/REPORT.md. Hosted a868195 passed all four jobs.",
+   "next": "Test mixed-pixel visibility, record stage timings and prepare private paired review. No merge or packaging."
+  },
+  {
+   "verified_parent": "a62e7efdad288868eb3a9d4b6fbdea3011aba52c",
+   "task": "D2 · layered output candidate",
+   "checks": "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs.",
+   "result": "True-depth partial MAE 0.029612 to 0.003645. FP32 partial 0.192977 to 0.116058. Two old slopes, transparent frame AI edge and real face preservation remain problematic.",
+   "next": "Inspect focus leakage, timing and review images. Keep R1 default."
+  },
+  {
+   "verified_parent": "c636107bb1515569685bc2e70de8bcfc5ffb06b5",
+   "task": "D3 · focused object protection and latency",
+   "checks": "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs.",
+   "result": "A weak matte could change a focused staff. Its 1200px U2-Net-P crop returned from 191.76 to zero. Restored foreground overlap after a transparent-frame regression. Fine mode initial preview 10 s. See continuation/PERFORMANCE.md.",
+   "next": "Confirm hosted coverage and ship a private offline review page with tagged TIFF inputs. Keep test catalogs separate."
+  },
+  {
+   "verified_parent": "6cfb63016f22dfabaeb57028a3657003b4c22c8f",
+   "task": "E1 · isolated native test launcher",
+   "checks": "Hosted 49709021653 on 6cfb630 passed Ubuntu, macOS 26, macOS Intel and Windows. Intel optics only. 29 optical and 50 lens tests repeated locally. Started the lab twice and verified rejection of a foreign catalog.",
+   "result": "Use python -m benchmarks.lens_blur_studio with a dedicated directory. See continuation/INTEGRATION.md. Tools for full X-T5 and offline review still under validation. No application files changed after 6cfb630.",
+   "next": "Complete full-frame TIFF readback, review assets and restore instructions. Hardware and Lightroom signoff remain open."
+  },
+  {
+   "verified_parent": "65e0d9b34211cf48012a91de1f3b037db6fce843",
+   "task": "E2 · full-resolution geometry and native UI",
+   "checks": "227 Linux tests, five live diagnostic views on one photo, two Qt batch parity checks, 11 opaque proxy pairs and full X-T5 ICC readback passed.",
+   "result": "40,139,856 pixels. Wide 186.40 s vs bounded 91.78 s. Only 9 pixels differ by one RGB16 code. R1 still faster at 71.45 s. Separate inference, unpaired with Adobe. Retain both negatives and historical metrics.",
+   "next": "Confirm hosted tests on this revision and finish the offline reviewer, evidence links and handoff."
+  },
+  {
+   "verified_parent": "1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b",
+   "task": "E3 · development candidate and reproducible review delivered",
+   "checks": "Tested app 1e35ab0 passed all four hosted jobs in 49710489136. Intel optics only. Linux 227 total, 29 optical and 51 Lens subsets. Browser checked 39 items, 288 embedded choices and one mock import. ZIP, 33 RGB16 TIFFs, ICC, source audit, compile and pip check passed.",
+   "result": "Private HTML and 10-scene kit delivered. Check continuation/REPORT.md, PERFORMANCE.md, INTEGRATION.md and TEST_REPORT.md. Strong perspective and coverage gains. Old slopes, frames, overlap, fine accessories, speed and external validation still open. No new weights, product merge or release. Unrelated studio worktree untouched.",
+   "next": "Resume research/lens-blur-engine-v2 at its remote HEAD, keep R1 default and use the isolated catalog. Calibrate physical sloped surfaces and obtain actual Lightroom matches before sealed review and hardware validation."
+  }
+ ],
+ "evidence_files": [
+  "continuation/followup/REPORT.md",
+  "continuation/followup/",
+  "continuation/REPORT.md",
+  "continuation/PERFORMANCE.md",
+  "continuation/INTEGRATION.md",
+  "continuation/final-studio/",
+  "TEST_REPORT.md"
+ ],
+ "continuation_checkpoints": [
+  {
+   "verified_parent": "266be7957ff66861542981a7b299ef388a0e1633",
+   "task": "F1 · opt-in portrait detail",
+   "checks": "Linux 230 tests OK. E3 replay 74 charts and 58 photo outputs exact. F1 preserves all charts and 46 R1/U2 photo outputs.",
+   "result": "See research/lens_blur/continuation/followup/REPORT.md. Right antler 2107 to 775, face 46 to zero. Left tip and backlight defects remain.",
+   "next": "Separate plane direction from front coverage, validate paired geometry and cross-platform behavior."
+  },
+  {
+   "verified_parent": "baa741af389f3c1ff7864679fc452687d8db7723",
+   "task": "F2 · separate portrait and backing plane in the native editor",
+   "checks": "Linux 235 tests OK, 21 guided probes, 12 F1 portraits reverified, two-photo Qt TIFF replay exact. F1 CI 49734416564 passed.",
+   "result": "See continuation/followup/REPORT.md. Reduced transparent-frame edge error with manual depths and registered alpha. One-pixel shift and backlight regressions retained.",
+   "next": "Evaluate ambiguous depth, inspect real failures, verify hosted F2 and deliver offline comparisons."
+  },
+  {
+   "verified_parent": "605753649fd22521ad0f07ac8c35adde2021cfc9",
+   "task": "F3 · full-frame projection and direction uncertainty",
+   "checks": "Linux 237 tests and two-image editor and export passed. 24 model-chart checks and 23 FP32 photo checks. F2 run 49745241768 passed.",
+   "result": "No automatic direction override. Short-line manual extension lowers slope errors, reverse fails. See continuation/followup/REPORT.md.",
+   "next": "Recheck hosted source and assemble the visual and failure review."
+  },
+  {
+   "verified_parent": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+   "task": "F4 · private inspection and replay delivered, research only",
+   "checks": "Studio b6c0084 verified on Linux and CI 49746045437. All 74 chart and 58 photo outputs reproduced. 41-entry offline viewer and 100 RGB16 TIFFs verified.",
+   "result": "See research/lens_blur/continuation/followup/REPORT.md. Manual planes help ordered scenes but can keep bystanders sharp. No Lightroom, hardware or package acceptance.",
+   "next": "Keep R1 default. Check calibrated geometry, left tips, alignment and backlighting on development data. Preserve the 30 sealed scenes and isolated catalogs."
+  }
+ ],
+ "f5": {
+  "owner": "Claude agent (Anthropic), F5 session 2026-12-16",
+  "branch": "research/lens-blur-f5",
+  "base_sha": "2da67b2dcbb44d0e3496b59b3674f901e9c59f18",
+  "f3_program_baseline": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+  "verified_remote_sha": "see git ls-remote origin refs/heads/research/lens-blur-f5 (a commit cannot record its own SHA)",
+  "status": "research",
   "renderer_default": 1,
   "product_ready": false,
-  "all_platform_release_verified": false,
-  "work": [
-    {
-      "id": "LB0",
-      "status": "replayed",
-      "evidence": "9 analytic charts, 54 outputs, 36 cross-overs, 24 focus trials, 11 real development inputs, 30 sealed photos. Need production incident originals and more surfaces."
-    },
-    {
-      "id": "LB1",
-      "status": "partial",
-      "evidence": "Sources and rights register. Additional code, training material, conversion review and independent ports pending."
-    },
-    {
-      "id": "LB2",
-      "status": "partial",
-      "evidence": "92 inferences including pinned DA3 Small/Base, two V2 variants and new perspective controls. V2 retained. Two ambiguous old slopes still fail."
-    },
-    {
-      "id": "LB3",
-      "status": "partial",
-      "evidence": "Twelve F1 portrait variants. White right antler and face retention improved. Left tip still fails. Matte displacement, translucent and backlight errors remain."
-    },
-    {
-      "id": "LB4",
-      "status": "partial",
-      "evidence": "Signed C1 focus transition, independently scaled near/far sides, direction drag and gated inverse plane recovery. Metric calibration still open."
-    },
-    {
-      "id": "LB5",
-      "status": "partial",
-      "evidence": "Continuous CPU ray solution and analytic pupil reference, Studio bounded layered coverage. AI frame and overlapping edge errors persist."
-    },
-    {
-      "id": "LB6",
-      "status": "preliminary",
-      "evidence": "Analytic circle and existing selectable shapes, highlight and cat-eye probes. No field calibration or matched real lens claim."
-    },
-    {
-      "id": "LB7",
-      "status": "preliminary",
-      "evidence": "FP32 and signed HDR numerical checks only. No RAW integration change."
-    },
-    {
-      "id": "LB8",
-      "status": "not_started",
-      "evidence": "No refinement model selected or trained."
-    },
-    {
-      "id": "LB9",
-      "status": "partial",
-      "evidence": "Stage clocks, measured CPU drag, bounded non-matte 40 MP run, and tagged TIFF readback. GPU and large portrait qualification missing."
-    },
-    {
-      "id": "LB10",
-      "status": "partial",
-      "evidence": "Studio lab UI, five previews, manual dual-depth control, direction advice and full projection. Qt replay/export parity. Keep catalogs separate."
-    },
-    {
-      "id": "LB11",
-      "status": "prepared",
-      "evidence": "F3 manual viewer with 41 entries. 19 matched RGB16 sets with 100 TIFFs. No Lightroom exports or human votes. H01-H30 sealed."
-    },
-    {
-      "id": "LB12",
-      "status": "open",
-      "evidence": "Hosted tests pass on four CPU runners. Intel macOS optics only. No app package, physical acceptance or release."
-    }
+  "lightroom_parity": "pending",
+  "blind_review": "pending",
+  "platform_evidence": [
+   "Linux x86_64 CPU only; no GPU, no Apple Silicon, no Windows run in F5"
   ],
-  "next": [
-    "Resolve inconsistent ordering on the two old slope controls. Acquire real calibrated geometry without tuning on H01-H30.",
-    "Correct residual edge alignment and left antler failures under 1 px shifts, without boosting textured background. Benchmark full-resolution portrait runs separately.",
-    "Register actual Lightroom TIFF results and measured optics, run the sealed review and validate native packages on physical devices before considering integration."
-  ],
-  "resume": "HANDOFF.md",
-  "rollback": "Close the isolated Studio lab, retain its catalog separately and use v2.3.2 with the original production catalog. See continuation/INTEGRATION.md.",
-  "continuation": [
-    {
-      "verified_parent": "d28229ae3365a5089cdac3d2362c37429395c9b5",
-      "task": "Lens continuation A0 · verified intake",
-      "checks": "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
-      "result": "Matched all 54 existing outputs, 11 photo sources, RGB16 triplets and depth hashes. No change to R1. Preserve the separate studio worktree's staged removals.",
-      "next": "Compare an independently pinned DA3 export against V2, test perspective depth, then review occlusion and UI. No Lightroom reference in intake."
-    },
-    {
-      "verified_parent": "748f2cfcba9a8a5b91cccc4d2faf5ed204baf5ae",
-      "task": "A1 · depth selection and surface geometry",
-      "checks": "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests.",
-      "result": "V2 FP32 perspective MAE 0.010069 to 0.003702 on three new charts. DA3 Small helps floor and hurts edges. Keep V2. Shell push for intake lacked credentials. GitHub Git Data fast-forward plus fetched tree verification recovered it.",
-      "next": "See research/lens_blur/continuation/REPORT.md for replay. Work on occlusion and fine attachments, then integrate opt-in UI and run hosted tests."
-    },
-    {
-      "verified_parent": "a8681953952883d1d2e616f660b8e2d20095fecb",
-      "task": "B · portrait support and crop ablation",
-      "checks": "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200.",
-      "result": "The depth-supported matte recovers the staff and reduces antler loss. The crop variant damages the staff. Keep it offline only. Detail does not fix every edge. Part C optical work in engine.py, optical_checks.py and test_lb2_continuous.py is in progress outside this checkpoint.",
-      "next": "Replay research/lens_blur/continuation/REPORT.md. Validate fixed-sample radius correction and add optional Studio controls."
-    },
-    {
-      "verified_parent": "766b1f18952f0f91205d81784fa49b379f83e851",
-      "task": "C · continuous radius and highlight energy",
-      "checks": "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json.",
-      "result": "Truth slopes improve from 0.003221 to 0.002940. AI on the original two slopes stays unchanged. The two manual drags average 0.010993 using extra information.",
-      "next": "Integrate surface, matte, finite aperture and diagnostics into the existing Qt panel behind an opt-in version. Re-run benchmarks and compare observed limitations."
-    },
-    {
-      "verified_parent": "af1795d45c4d1d566bc7c8f682a3c42f8cf6cf59",
-      "task": "D1 · opt-in Studio integration",
-      "checks": "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed.",
-      "result": "Same R1 checksums. Finer PSF improves known and perspective slopes. Alpha and ambiguous AI slopes remain weak. Review first-studio records in continuation/REPORT.md. Hosted a868195 passed all four jobs.",
-      "next": "Test mixed-pixel visibility, record stage timings and prepare private paired review. No merge or packaging."
-    },
-    {
-      "verified_parent": "a62e7efdad288868eb3a9d4b6fbdea3011aba52c",
-      "task": "D2 · layered output candidate",
-      "checks": "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs.",
-      "result": "True-depth partial MAE 0.029612 to 0.003645. FP32 partial 0.192977 to 0.116058. Two old slopes, transparent frame AI edge and real face preservation remain problematic.",
-      "next": "Inspect focus leakage, timing and review images. Keep R1 default."
-    },
-    {
-      "verified_parent": "c636107bb1515569685bc2e70de8bcfc5ffb06b5",
-      "task": "D3 · focused object protection and latency",
-      "checks": "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs.",
-      "result": "A weak matte could change a focused staff. Its 1200px U2-Net-P crop returned from 191.76 to zero. Restored foreground overlap after a transparent-frame regression. Fine mode initial preview 10 s. See continuation/PERFORMANCE.md.",
-      "next": "Confirm hosted coverage and ship a private offline review page with tagged TIFF inputs. Keep test catalogs separate."
-    },
-    {
-      "verified_parent": "6cfb63016f22dfabaeb57028a3657003b4c22c8f",
-      "task": "E1 · isolated native test launcher",
-      "checks": "Hosted 49709021653 on 6cfb630 passed Ubuntu, macOS 26, macOS Intel and Windows. Intel optics only. 29 optical and 50 lens tests repeated locally. Started the lab twice and verified rejection of a foreign catalog.",
-      "result": "Use python -m benchmarks.lens_blur_studio with a dedicated directory. See continuation/INTEGRATION.md. Tools for full X-T5 and offline review still under validation. No application files changed after 6cfb630.",
-      "next": "Complete full-frame TIFF readback, review assets and restore instructions. Hardware and Lightroom signoff remain open."
-    },
-    {
-      "verified_parent": "65e0d9b34211cf48012a91de1f3b037db6fce843",
-      "task": "E2 · full-resolution geometry and native UI",
-      "checks": "227 Linux tests, five live diagnostic views on one photo, two Qt batch parity checks, 11 opaque proxy pairs and full X-T5 ICC readback passed.",
-      "result": "40,139,856 pixels. Wide 186.40 s vs bounded 91.78 s. Only 9 pixels differ by one RGB16 code. R1 still faster at 71.45 s. Separate inference, unpaired with Adobe. Retain both negatives and historical metrics.",
-      "next": "Confirm hosted tests on this revision and finish the offline reviewer, evidence links and handoff."
-    },
-    {
-      "verified_parent": "1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b",
-      "task": "E3 · development candidate and reproducible review delivered",
-      "checks": "Tested app 1e35ab0 passed all four hosted jobs in 49710489136. Intel optics only. Linux 227 total, 29 optical and 51 Lens subsets. Browser checked 39 items, 288 embedded choices and one mock import. ZIP, 33 RGB16 TIFFs, ICC, source audit, compile and pip check passed.",
-      "result": "Private HTML and 10-scene kit delivered. Check continuation/REPORT.md, PERFORMANCE.md, INTEGRATION.md and TEST_REPORT.md. Strong perspective and coverage gains. Old slopes, frames, overlap, fine accessories, speed and external validation still open. No new weights, product merge or release. Unrelated studio worktree untouched.",
-      "next": "Resume research/lens-blur-engine-v2 at its remote HEAD, keep R1 default and use the isolated catalog. Calibrate physical sloped surfaces and obtain actual Lightroom matches before sealed review and hardware validation."
-    }
-  ],
-  "evidence_files": [
-    "continuation/followup/REPORT.md",
-    "continuation/followup/",
-    "continuation/REPORT.md",
-    "continuation/PERFORMANCE.md",
-    "continuation/INTEGRATION.md",
-    "continuation/final-studio/",
-    "TEST_REPORT.md"
-  ],
-  "continuation_checkpoints": [
-    {
-      "verified_parent": "266be7957ff66861542981a7b299ef388a0e1633",
-      "task": "F1 · opt-in portrait detail",
-      "checks": "Linux 230 tests OK. E3 replay 74 charts and 58 photo outputs exact. F1 preserves all charts and 46 R1/U2 photo outputs.",
-      "result": "See research/lens_blur/continuation/followup/REPORT.md. Right antler 2107 to 775, face 46 to zero. Left tip and backlight defects remain.",
-      "next": "Separate plane direction from front coverage, validate paired geometry and cross-platform behavior."
-    },
-    {
-      "verified_parent": "baa741af389f3c1ff7864679fc452687d8db7723",
-      "task": "F2 · separate portrait and backing plane in the native editor",
-      "checks": "Linux 235 tests OK, 21 guided probes, 12 F1 portraits reverified, two-photo Qt TIFF replay exact. F1 CI 49734416564 passed.",
-      "result": "See continuation/followup/REPORT.md. Reduced transparent-frame edge error with manual depths and registered alpha. One-pixel shift and backlight regressions retained.",
-      "next": "Evaluate ambiguous depth, inspect real failures, verify hosted F2 and deliver offline comparisons."
-    },
-    {
-      "verified_parent": "605753649fd22521ad0f07ac8c35adde2021cfc9",
-      "task": "F3 · full-frame projection and direction uncertainty",
-      "checks": "Linux 237 tests and two-image editor and export passed. 24 model-chart checks and 23 FP32 photo checks. F2 run 49745241768 passed.",
-      "result": "No automatic direction override. Short-line manual extension lowers slope errors, reverse fails. See continuation/followup/REPORT.md.",
-      "next": "Recheck hosted source and assemble the visual and failure review."
-    },
-    {
-      "verified_parent": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
-      "task": "F4 · private inspection and replay delivered, research only",
-      "checks": "Studio b6c0084 verified on Linux and CI 49746045437. All 74 chart and 58 photo outputs reproduced. 41-entry offline viewer and 100 RGB16 TIFFs verified.",
-      "result": "See research/lens_blur/continuation/followup/REPORT.md. Manual planes help ordered scenes but can keep bystanders sharp. No Lightroom, hardware or package acceptance.",
-      "next": "Keep R1 default. Check calibrated geometry, left tips, alignment and backlighting on development data. Preserve the 30 sealed scenes and isolated catalogs."
-    }
-  ],
-  "f5": {
-    "owner": "Claude agent (Anthropic), F5 session 2026-12-16",
-    "branch": "research/lens-blur-f5",
-    "base_sha": "2da67b2dcbb44d0e3496b59b3674f901e9c59f18",
-    "f3_program_baseline": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
-    "verified_remote_sha": "see git ls-remote origin refs/heads/research/lens-blur-f5 (a commit cannot record its own SHA)",
-    "status": "research",
-    "renderer_default": 1,
-    "product_ready": false,
-    "lightroom_parity": "pending",
-    "blind_review": "pending",
-    "platform_evidence": [
-      "Linux x86_64 CPU only; no GPU, no Apple Silicon, no Windows run in F5"
-    ],
-    "tests": {
-      "passed": [
-        "full unittest discover tests/test_*.py: 248 OK",
-        "tests/test_f5_confidence.py (4)",
-        "tests/test_f5_multilayer.py (7)",
-        "test_l*.py (125)",
-        "offscreen Qt gui_smoke (enable, research, MODNet, layers, undo/redo pixel-identical, depth view, catalog save)"
-      ],
-      "failed": [],
-      "skipped": [],
-      "not_run": [
-        "hosted CI on F5 commits",
-        "physical M4 / RTX 3080",
-        "Lightroom",
-        "sealed H01-H30 blind review"
-      ]
-    },
-    "evidence": "research/lens_blur/f5/REPORT.md; research/lens_blur/f5/results/",
-    "artifacts": [
-      "ToneRelay-Lens-Blur-F5.html",
-      "ToneRelay-Lens-Blur-F5-RGB16.zip (88 TIFF)",
-      "ToneRelay-Lens-Blur-F5-XT5-Full.zip (3 TIFF, 7752x5178)",
-      "hashes in f5/results/packages.json"
-    ],
-    "dirty_paths": [],
-    "known_failures": [
-      "incline/floor auto direction unidentifiable (flagged, not fixed)",
-      "white-1200 left tip worse than F1",
-      "ornament bystander sharp (focus range covers it)",
-      "F5 worse on white-antler/glasses/rails/overlap synthetic",
-      "guided alpha rejected",
-      "F5 still render slower than F3",
-      "16 Wikimedia dev sources unavailable (HTTP 429)"
-    ],
-    "next_action": "Three LR exports per f5/LR_EXPORT_CHECKLIST.md; fix left-tip occlusion against window frame; rerun Wikimedia dev sources when not rate limited; hosted CI; then sealed blind review",
-    "go_no_go": "NO-GO for product merge; research only",
-    "rollback": "Untick 多層景深合成 or 進階景深; or check out F4 2da67b2 / F3 b6c0084 / v2.3.2",
-    "f5_1": {
-      "checkpoint": "ddb0ae0e6f04ba616113e3f4218c3af48ec1cac6",
-      "status": "research",
-      "left_tip": "5349.3 -> 4197.1 (F1 4121.1)",
-      "strict_no_regression": false,
-      "note": "six scenes rise by 1e-6..1.8e-5; white-antler still behind F3 with MODNet"
-    }
+  "tests": {
+   "passed": [
+    "full unittest discover tests/test_*.py: 248 OK",
+    "tests/test_f5_confidence.py (4)",
+    "tests/test_f5_multilayer.py (7)",
+    "test_l*.py (125)",
+    "offscreen Qt gui_smoke (enable, research, MODNet, layers, undo/redo pixel-identical, depth view, catalog save)"
+   ],
+   "failed": [],
+   "skipped": [],
+   "not_run": [
+    "hosted CI on F5 commits",
+    "physical M4 / RTX 3080",
+    "Lightroom",
+    "sealed H01-H30 blind review"
+   ]
   },
-  "f6": {
-    "owner": "Claude agent (Anthropic), 2026-12-16",
-    "branch": "research/lens-blur-f6",
-    "base_sha": "ddb0ae0e6f04ba616113e3f4218c3af48ec1cac6",
-    "verified_remote_sha": "see git ls-remote (a commit cannot record its own SHA)",
-    "status": "research",
-    "renderer_default": 1,
-    "product_ready": false,
-    "lightroom_parity": "pending",
-    "blind_review": "pending",
-    "decision": "keep R2 core; candidate render_hybrid (R2 + F5 layered pass in the matte band) with BiRefNet Lite as matte",
-    "third_party": {
-      "BokehMe": "Apache-2.0 code @8b3ed55; CPU port validated (final MAE 0.0042 vs author JPEG); weights training-data rights unreviewed, not for packaging",
-      "DrBokeh": "no license file; CUDA only; not run, not read; independent paper prototype only"
-    },
-    "tests": {
-      "passed": [
-        "unittest discover tests/test_*.py: 252 OK (4 new in test_f6_hybrid.py)"
-      ],
-      "failed": [],
-      "skipped": [],
-      "not_run": [
-        "GPU (none available)",
-        "physical M4 / RTX 3080 / Intel Mac / Windows",
-        "Lightroom",
-        "sealed H01-H30",
-        "hosted CI"
-      ]
-    },
-    "evidence": "research/lens_blur/f6/REPORT.md; research/lens_blur/f6/results/",
-    "artifacts": [
-      "ToneRelay-Lens-Blur-F6-Arena.html",
-      "ToneRelay-Lens-Blur-F6-RGB16.zip (299 TIFF; manifest in f6/results/package-manifest.json)"
-    ],
-    "dirty_paths": [],
-    "known_failures": [
-      "all renderers ~10x worse with model depth than true depth",
-      "BokehMe worst under model inputs",
-      "hybrid slightly worse than R2 with true depth",
-      "40 MP hybrid not measured",
-      "still preview 1560 px 7-18 s on CPU"
-    ],
-    "next_action": "LR exports per f5/LR_EXPORT_CHECKLIST.md; convolution backend (CPU FFT/C++ then Metal/CUDA) validated on hardware; product PR for opt-in hybrid + BiRefNet matte after blind review",
-    "go_no_go": "NO-GO for product merge; research only",
-    "rollback": "hybrid is research-only code; untick research options or use F5 ddb0ae0 / F4 2da67b2 / v2.3.2"
+  "evidence": "research/lens_blur/f5/REPORT.md; research/lens_blur/f5/results/",
+  "artifacts": [
+   "ToneRelay-Lens-Blur-F5.html",
+   "ToneRelay-Lens-Blur-F5-RGB16.zip (88 TIFF)",
+   "ToneRelay-Lens-Blur-F5-XT5-Full.zip (3 TIFF, 7752x5178)",
+   "hashes in f5/results/packages.json"
+  ],
+  "dirty_paths": [],
+  "known_failures": [
+   "incline/floor auto direction unidentifiable (flagged, not fixed)",
+   "white-1200 left tip worse than F1",
+   "ornament bystander sharp (focus range covers it)",
+   "F5 worse on white-antler/glasses/rails/overlap synthetic",
+   "guided alpha rejected",
+   "F5 still render slower than F3",
+   "16 Wikimedia dev sources unavailable (HTTP 429)"
+  ],
+  "next_action": "Three LR exports per f5/LR_EXPORT_CHECKLIST.md; fix left-tip occlusion against window frame; rerun Wikimedia dev sources when not rate limited; hosted CI; then sealed blind review",
+  "go_no_go": "NO-GO for product merge; research only",
+  "rollback": "Untick 多層景深合成 or 進階景深; or check out F4 2da67b2 / F3 b6c0084 / v2.3.2",
+  "f5_1": {
+   "checkpoint": "ddb0ae0e6f04ba616113e3f4218c3af48ec1cac6",
+   "status": "research",
+   "left_tip": "5349.3 -> 4197.1 (F1 4121.1)",
+   "strict_no_regression": false,
+   "note": "six scenes rise by 1e-6..1.8e-5; white-antler still behind F3 with MODNet"
   }
+ },
+ "f6": {
+  "owner": "Claude agent (Anthropic), 2026-12-16",
+  "branch": "research/lens-blur-f6",
+  "base_sha": "ddb0ae0e6f04ba616113e3f4218c3af48ec1cac6",
+  "verified_remote_sha": "see git ls-remote (a commit cannot record its own SHA)",
+  "status": "research",
+  "renderer_default": 1,
+  "product_ready": false,
+  "lightroom_parity": "pending",
+  "blind_review": "pending",
+  "decision": "keep R2 core; candidate render_hybrid (R2 + F5 layered pass in the matte band) with BiRefNet Lite as matte",
+  "third_party": {
+   "BokehMe": "Apache-2.0 code @8b3ed55; CPU port validated (final MAE 0.0042 vs author JPEG); weights training-data rights unreviewed, not for packaging",
+   "DrBokeh": "no license file; CUDA only; not run, not read; independent paper prototype only"
+  },
+  "tests": {
+   "passed": [
+    "unittest discover tests/test_*.py: 252 OK (4 new in test_f6_hybrid.py)"
+   ],
+   "failed": [],
+   "skipped": [],
+   "not_run": [
+    "GPU (none available)",
+    "physical M4 / RTX 3080 / Intel Mac / Windows",
+    "Lightroom",
+    "sealed H01-H30",
+    "hosted CI"
+   ]
+  },
+  "evidence": "research/lens_blur/f6/REPORT.md; research/lens_blur/f6/results/",
+  "artifacts": [
+   "ToneRelay-Lens-Blur-F6-Arena.html",
+   "ToneRelay-Lens-Blur-F6-RGB16.zip (299 TIFF; manifest in f6/results/package-manifest.json)"
+  ],
+  "dirty_paths": [],
+  "known_failures": [
+   "all renderers ~10x worse with model depth than true depth",
+   "BokehMe worst under model inputs",
+   "hybrid slightly worse than R2 with true depth",
+   "40 MP hybrid not measured",
+   "still preview 1560 px 7-18 s on CPU"
+  ],
+  "next_action": "LR exports per f5/LR_EXPORT_CHECKLIST.md; convolution backend (CPU FFT/C++ then Metal/CUDA) validated on hardware; product PR for opt-in hybrid + BiRefNet matte after blind review",
+  "go_no_go": "NO-GO for product merge; research only",
+  "rollback": "hybrid is research-only code; untick research options or use F5 ddb0ae0 / F4 2da67b2 / v2.3.2"
+ },
+ "f7": {
+  "owner": "Claude agent (Anthropic), 2026-12-16/17",
+  "branch": "research/lens-blur-f7",
+  "base_sha": "825de965aa1e7f2aa7c809b5b2db79ae5ef2dce7",
+  "verified_remote_sha": "see git ls-remote (a commit cannot record its own SHA); last data checkpoint 815e6cb",
+  "status": "research",
+  "renderer_default": 1,
+  "product_ready": false,
+  "lightroom_parity": "pending (no Lightroom outputs in project)",
+  "blind_review": "pending (H01-H30 sealed)",
+  "decision": "convolution backend 'exact' (OpenCV below 11x11, else span or direct64 by cost) passes pre-registered gates; fft/auto and float32 direct rejected; two-stage tiled depth not adopted; flip TTA +3.5% for R2 only; confidence map usable as UI hint",
+  "performance_linux_2core": {
+   "drag_520_p50_ms": 30,
+   "drag_520_p95_ms": 43,
+   "still_1560_p50_s": 1.1,
+   "still_1560_p95_s": 1.61,
+   "full_40mp_s": 32.2,
+   "full_61mp_s": 52.3,
+   "opencv_40mp_s": 127.0
+  },
+  "tests": {
+   "passed": [
+    "unittest discover: 260 run, 259 OK, 1 skipped (native-missing fallback; passes with TONERELAY_LENS_NATIVE=/nonexistent)",
+    "kit gate: 41/41 renders max 1 code",
+    "WGSL kernel executed on llvmpipe (OpenGL): max abs 2.4e-7, impulse exact"
+   ],
+   "failed": [
+    "fft/auto render gate (max 679 codes)",
+    "direct float32 render gate (max 4 codes)"
+   ],
+   "skipped": [],
+   "not_run": [
+    "GPU performance (no GPU)",
+    "physical M4 / RTX 3080 / Intel Mac / Windows",
+    "macOS OpenMP build",
+    "Lightroom",
+    "sealed H01-H30",
+    "hosted CI"
+   ]
+  },
+  "evidence": "research/lens_blur/f7/REPORT.md; research/lens_blur/f7/GATES.md; research/lens_blur/f7/results/",
+  "dirty_paths": [],
+  "known_failures": [
+   "depth remains the quality bottleneck; no automatic depth gain with licensed models",
+   "1560 p95 1.61 s over 1.5 s target",
+   "cat-eye still ~3.6 s at 1560",
+   "hybrid matte split path still uses NumPy node ops",
+   "GPU path uploads per convolution; nodes not on GPU"
+  ],
+  "next": "physical M4/RTX 3080 run of webgpu + exact; per-CPU native packaging with runtime dispatch; real-photo depth review; BiRefNet local alpha refinement; Lightroom exports then blind review"
+ }
 }
