@@ -2,6 +2,10 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## Lens Blur research F6 (not a release)
+
+Branch `research/lens-blur-f6` from F5.1 `ddb0ae0`. Renderer Arena: R2 kept as the core; BokehMe (CPU port) and a Dr.Bokeh-style prototype measured but not adopted; depth is the main bottleneck. Candidate: R2 plus band-limited layered pass with the BiRefNet Lite matte. Linux CPU only; Lightroom, blind review, GPU and physical hardware pending. See `research/lens_blur/f6/REPORT.md`.
+
 ## Lens Blur research F5 (not a release)
 
 Branch `research/lens-blur-f5` from F4 `2da67b2`. Opt-in depth evidence, local perspective plane and multi-layer compositing behind the research checkbox. R1 stays the default. Linux CPU evidence only. Lightroom parity, blind review, hosted CI and physical M4/RTX 3080 checks are pending. See `research/lens_blur/f5/REPORT.md`.

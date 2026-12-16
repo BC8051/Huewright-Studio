@@ -77,3 +77,7 @@
 ## F5（2026-12-16，research/lens-blur-f5）
 
 Linux x86_64、CPython 3.12.3、v2.3.2 鎖定依賴、ONNX Runtime 1.23.2 CPU、單執行緒。實際執行並通過：`tests/test_f5_confidence.py`（4 項）、`tests/test_f5_multilayer.py`（7 項）、`test_l*.py`（125 項）、offscreen Qt F5 控制煙霧測試（含 Undo/Redo 逐位一致與圖庫儲存）。完整 `python -m unittest discover -s tests -p "test_*.py"` 共 248 項通過（F4 為 237 項，新增 11 項）。F4 圖表深度逐位重現；實拍深度有主機浮點差異（R1 最多差 1 code，track-512 例外）。未執行：F5 提交的 hosted CI、實體 M4／RTX 3080、Lightroom、盲評。詳見 [f5/REPORT.md](f5/REPORT.md)。
+
+## F6（2026-12-16，research/lens-blur-f6）
+
+Linux x86_64 CPU、CPython 3.12.3、ORT 1.23.2。完整 `unittest discover` 252 項通過（新增 `tests/test_f6_hybrid.py` 4 項：hybrid 在無 matte 邊緣時與 R2 逐位相同、只改動邊緣帶、BokehMe kernel 保持平坦場、分層原型在零 CoC 的已知 soft-disk 洩漏上限）。BokehMe CPU 移植對作者輸出驗證見 f6/THIRD_PARTY.md。未執行：GPU、實體硬體、Lightroom、封存盲評、hosted CI。

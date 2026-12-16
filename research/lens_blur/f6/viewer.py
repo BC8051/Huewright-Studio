@@ -61,7 +61,7 @@ def main(out, arena1, arena2, photo_dir, stamp=''):
             .replace('DATA_STAMP', html.escape(stamp)).replace('SCENES', json.dumps(scenes), 1))
     page = page.replace('Lens Blur F5 · 同圖對照', 'Lens Blur F6 · Renderer Arena')
     page = page.replace("const b=k.includes('f5')?'f5':(k.includes('f5_auto')?'f5_auto':k[k.length-1]);",
-                        "const b=k.includes('reference')?'reference':(k.includes('f5')?'f5':k[k.length-1]);")
+                        "const b=k.includes('reference')?'reference':(k.includes('f6_hybrid_birefnet')?'f6_hybrid_birefnet':(k.includes('f5')?'f5':k[k.length-1]));")
     out.write_text(page, encoding='utf-8')
     print(out, len(scenes), 'scenes', out.stat().st_size, 'bytes')
 

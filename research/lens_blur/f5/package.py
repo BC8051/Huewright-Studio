@@ -15,10 +15,11 @@ def entry(path, arcname):
     data = path.read_bytes()
     with tifffile.TiffFile(path) as t:
         a = t.asarray()
-        icc = t.pages[0].tags.get(34675)
+        tag = t.pages[0].tags.get(34675)
+        icc = hashlib.sha256(tag.value).hexdigest() if tag else None   # read while the file is open
     return dict(file=arcname, bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
                 rgb16=hashlib.sha256(a.tobytes()).hexdigest(), shape=list(a.shape), dtype=str(a.dtype),
-                icc_sha256=hashlib.sha256(icc.value).hexdigest() if icc else None)
+                icc_sha256=icc)
 
 
 def build(out, groups, readme):

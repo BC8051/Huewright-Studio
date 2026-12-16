@@ -246,6 +246,59 @@
     ],
     "next_action": "Three LR exports per f5/LR_EXPORT_CHECKLIST.md; fix left-tip occlusion against window frame; rerun Wikimedia dev sources when not rate limited; hosted CI; then sealed blind review",
     "go_no_go": "NO-GO for product merge; research only",
-    "rollback": "Untick 多層景深合成 or 進階景深; or check out F4 2da67b2 / F3 b6c0084 / v2.3.2"
+    "rollback": "Untick 多層景深合成 or 進階景深; or check out F4 2da67b2 / F3 b6c0084 / v2.3.2",
+    "f5_1": {
+      "checkpoint": "ddb0ae0e6f04ba616113e3f4218c3af48ec1cac6",
+      "status": "research",
+      "left_tip": "5349.3 -> 4197.1 (F1 4121.1)",
+      "strict_no_regression": false,
+      "note": "six scenes rise by 1e-6..1.8e-5; white-antler still behind F3 with MODNet"
+    }
+  },
+  "f6": {
+    "owner": "Claude agent (Anthropic), 2026-12-16",
+    "branch": "research/lens-blur-f6",
+    "base_sha": "ddb0ae0e6f04ba616113e3f4218c3af48ec1cac6",
+    "verified_remote_sha": "see git ls-remote (a commit cannot record its own SHA)",
+    "status": "research",
+    "renderer_default": 1,
+    "product_ready": false,
+    "lightroom_parity": "pending",
+    "blind_review": "pending",
+    "decision": "keep R2 core; candidate render_hybrid (R2 + F5 layered pass in the matte band) with BiRefNet Lite as matte",
+    "third_party": {
+      "BokehMe": "Apache-2.0 code @8b3ed55; CPU port validated (final MAE 0.0042 vs author JPEG); weights training-data rights unreviewed, not for packaging",
+      "DrBokeh": "no license file; CUDA only; not run, not read; independent paper prototype only"
+    },
+    "tests": {
+      "passed": [
+        "unittest discover tests/test_*.py: 252 OK (4 new in test_f6_hybrid.py)"
+      ],
+      "failed": [],
+      "skipped": [],
+      "not_run": [
+        "GPU (none available)",
+        "physical M4 / RTX 3080 / Intel Mac / Windows",
+        "Lightroom",
+        "sealed H01-H30",
+        "hosted CI"
+      ]
+    },
+    "evidence": "research/lens_blur/f6/REPORT.md; research/lens_blur/f6/results/",
+    "artifacts": [
+      "ToneRelay-Lens-Blur-F6-Arena.html",
+      "ToneRelay-Lens-Blur-F6-RGB16.zip (299 TIFF; manifest in f6/results/package-manifest.json)"
+    ],
+    "dirty_paths": [],
+    "known_failures": [
+      "all renderers ~10x worse with model depth than true depth",
+      "BokehMe worst under model inputs",
+      "hybrid slightly worse than R2 with true depth",
+      "40 MP hybrid not measured",
+      "still preview 1560 px 7-18 s on CPU"
+    ],
+    "next_action": "LR exports per f5/LR_EXPORT_CHECKLIST.md; convolution backend (CPU FFT/C++ then Metal/CUDA) validated on hardware; product PR for opt-in hybrid + BiRefNet matte after blind review",
+    "go_no_go": "NO-GO for product merge; research only",
+    "rollback": "hybrid is research-only code; untick research options or use F5 ddb0ae0 / F4 2da67b2 / v2.3.2"
   }
 }
