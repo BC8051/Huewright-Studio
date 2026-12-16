@@ -1,0 +1,240 @@
+{
+ "A_same_scene": {
+  "A/xt5": {
+   "original": {
+    "file": "original.tif",
+    "note": "RAW, Legacy decode"
+   },
+   "reference": {
+    "file": "reference.tif",
+    "note": "crop + known grade, JPEG q92"
+   },
+   "scene22_toggle_off": {
+    "file": "scene22_toggle_off.tif",
+    "note": "current 2.3.3 path"
+   },
+   "same_scene_toggle_on": {
+    "file": "same_scene_toggle_on.tif",
+    "note": "route same-scene-paired"
+   },
+   "known_target": {
+    "file": "known_target.tif",
+    "note": "the known grade on the original"
+   },
+   "route": {
+    "status": "same-scene-paired",
+    "seconds": 4.9,
+    "ecc": 0.9936,
+    "noise": 0.9431,
+    "paired_residual": 0.00555
+   }
+  },
+  "A/a7rv": {
+   "original": {
+    "file": "original.tif",
+    "note": "RAW, Legacy decode"
+   },
+   "reference": {
+    "file": "reference.tif",
+    "note": "crop + known grade, JPEG q92"
+   },
+   "scene22_toggle_off": {
+    "file": "scene22_toggle_off.tif",
+    "note": "current 2.3.3 path"
+   },
+   "same_scene_toggle_on": {
+    "file": "same_scene_toggle_on.tif",
+    "note": "route same-scene-paired"
+   },
+   "known_target": {
+    "file": "known_target.tif",
+    "note": "the known grade on the original"
+   },
+   "route": {
+    "status": "same-scene-paired",
+    "seconds": 2.29,
+    "ecc": 0.9859,
+    "noise": 0.9079,
+    "paired_residual": 0.01036
+   }
+  },
+  "A/eos70d": {
+   "original": {
+    "file": "original.tif",
+    "note": "RAW, Legacy decode"
+   },
+   "reference": {
+    "file": "reference.tif",
+    "note": "crop + known grade, JPEG q92"
+   },
+   "scene22_toggle_off": {
+    "file": "scene22_toggle_off.tif",
+    "note": "current 2.3.3 path"
+   },
+   "same_scene_toggle_on": {
+    "file": "same_scene_toggle_on.tif",
+    "note": "route same-scene-paired"
+   },
+   "known_target": {
+    "file": "known_target.tif",
+    "note": "the known grade on the original"
+   },
+   "route": {
+    "status": "same-scene-paired",
+    "seconds": 3.86,
+    "ecc": 0.9914,
+    "noise": 0.9357,
+    "paired_residual": 0.00614
+   }
+  }
+ },
+ "B_content_guard": {
+  "B/coco872": {
+   "original": {
+    "file": "original.tif",
+    "note": ""
+   },
+   "reference": {
+    "file": "reference.tif",
+    "note": "scikit-image coffee + tobacco look"
+   },
+   "scene22": {
+    "file": "scene22.tif",
+    "note": "current 2.3.3 path"
+   },
+   "soft_suggestion_default": {
+    "file": "soft_suggestion_default.tif",
+    "note": "P2 candidate defaults"
+   },
+   "known_target": {
+    "file": "known_target.tif",
+    "note": "the look on the original"
+   },
+   "guard_seconds": 4.81
+  },
+  "B/nasa_demo": {
+   "original": {
+    "file": "original.tif",
+    "note": ""
+   },
+   "reference": {
+    "file": "reference.tif",
+    "note": "scikit-image coffee + tobacco look"
+   },
+   "scene22": {
+    "file": "scene22.tif",
+    "note": "current 2.3.3 path"
+   },
+   "soft_suggestion_default": {
+    "file": "soft_suggestion_default.tif",
+    "note": "P2 candidate defaults"
+   },
+   "known_target": {
+    "file": "known_target.tif",
+    "note": "the look on the original"
+   },
+   "guard_seconds": 3.76
+  },
+  "B/astronaut": {
+   "original": {
+    "file": "original.tif",
+    "note": ""
+   },
+   "reference": {
+    "file": "reference.tif",
+    "note": "scikit-image coffee + tobacco look"
+   },
+   "scene22": {
+    "file": "scene22.tif",
+    "note": "current 2.3.3 path"
+   },
+   "soft_suggestion_default": {
+    "file": "soft_suggestion_default.tif",
+    "note": "P2 candidate defaults"
+   },
+   "known_target": {
+    "file": "known_target.tif",
+    "note": "the look on the original"
+   },
+   "guard_seconds": 3.18
+  }
+ },
+ "C_multi_reference": {
+  "C/faded_teal_vig": {
+   "reference_0_xt5": {
+    "file": "reference_0_xt5.tif"
+   },
+   "reference_1_a7rv": {
+    "file": "reference_1_a7rv.tif"
+   },
+   "reference_2_eos70d": {
+    "file": "reference_2_eos70d.tif"
+   },
+   "reference_3_coffee": {
+    "file": "reference_3_coffee.tif"
+   },
+   "reference_4_chelsea": {
+    "file": "reference_4_chelsea.tif"
+   },
+   "reference_5_rocket": {
+    "file": "reference_5_rocket.tif"
+   },
+   "original": {
+    "file": "original.tif"
+   },
+   "scene22_k1": {
+    "file": "scene22_k1.tif"
+   },
+   "scene22_k6": {
+    "file": "scene22_k6.tif"
+   },
+   "p3_colour_consensus_k6": {
+    "file": "p3_colour_consensus_k6.tif"
+   },
+   "known_target": {
+    "file": "known_target.tif"
+   },
+   "wct2_k1_research_only": {
+    "file": "wct2_k1_research_only.tif"
+   }
+  },
+  "C/tobacco": {
+   "reference_0_xt5": {
+    "file": "reference_0_xt5.tif"
+   },
+   "reference_1_a7rv": {
+    "file": "reference_1_a7rv.tif"
+   },
+   "reference_2_eos70d": {
+    "file": "reference_2_eos70d.tif"
+   },
+   "reference_3_coffee": {
+    "file": "reference_3_coffee.tif"
+   },
+   "reference_4_chelsea": {
+    "file": "reference_4_chelsea.tif"
+   },
+   "reference_5_rocket": {
+    "file": "reference_5_rocket.tif"
+   },
+   "original": {
+    "file": "original.tif"
+   },
+   "scene22_k1": {
+    "file": "scene22_k1.tif"
+   },
+   "scene22_k6": {
+    "file": "scene22_k6.tif"
+   },
+   "p3_colour_consensus_k6": {
+    "file": "p3_colour_consensus_k6.tif"
+   },
+   "known_target": {
+    "file": "known_target.tif"
+   },
+   "wct2_k1_research_only": {
+    "file": "wct2_k1_research_only.tif"
+   }
+  }
+ }
+}

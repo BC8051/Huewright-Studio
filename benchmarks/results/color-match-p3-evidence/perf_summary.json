@@ -1,0 +1,98 @@
+{
+ "platform": "Linux x86-64, 2 vCPU, CPython 3.12.13, no GPU; Mac / Windows / RTX 3080 not measured",
+ "same_scene_route_1560px_s": {
+  "raw_jpeg_X-T5.RAF": {
+   "raw_vs_ungraded_jpeg": 1.44,
+   "raw_vs_graded_crop_jpeg": 2.2
+  },
+  "raw_jpeg_a7RV-lossless-large.ARW": {
+   "raw_vs_ungraded_jpeg": 2.11,
+   "raw_vs_graded_crop_jpeg": 2.24
+  },
+  "raw_jpeg_70D-full.CR2": {
+   "raw_vs_ungraded_jpeg": 1.63,
+   "raw_vs_graded_crop_jpeg": 2.23
+  }
+ },
+ "same_scene_route_1024px_s": {
+  "A/xt5": 4.9,
+  "A/a7rv": 2.29,
+  "A/eos70d": 3.86
+ },
+ "same_scene_export": "unchanged render path (cube only): 61 MP a7R V 5.0 s, 1.35 GiB peak (content-guard perf, plain rows)",
+ "content_guard_full_size": [
+  {
+   "raw": "70D-full.CR2",
+   "mode": "plain",
+   "megapixels": 20.2,
+   "decode_s": 4.77,
+   "render_total_s": 1.62,
+   "peak_rss_gib": 0.56,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "70D-full.CR2",
+   "mode": "guard",
+   "megapixels": 20.2,
+   "decode_s": 4.92,
+   "plan_s": 8.83,
+   "render_total_s": 15.27,
+   "peak_rss_gib": 1.84,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "X-T5.RAF",
+   "mode": "plain",
+   "megapixels": 40.1,
+   "decode_s": 21.08,
+   "render_total_s": 3.74,
+   "peak_rss_gib": 0.95,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "X-T5.RAF",
+   "mode": "guard",
+   "megapixels": 40.1,
+   "decode_s": 22.35,
+   "plan_s": 11.47,
+   "render_total_s": 26.03,
+   "peak_rss_gib": 1.95,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "a7RV-lossless-large.ARW",
+   "mode": "plain",
+   "megapixels": 61.0,
+   "decode_s": 18.25,
+   "render_total_s": 4.99,
+   "peak_rss_gib": 1.35,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "a7RV-lossless-large.ARW",
+   "mode": "guard",
+   "megapixels": 61.0,
+   "decode_s": 15.38,
+   "plan_s": 10.83,
+   "render_total_s": 31.41,
+   "peak_rss_gib": 2.07,
+   "output_dtype": "uint16"
+  }
+ ],
+ "content_guard_1024px_s": {
+  "B/coco872": 4.81,
+  "B/nasa_demo": 3.76,
+  "B/astronaut": 3.18
+ },
+ "p3_methods_360x270_mean_s": {
+  "none": 0.0,
+  "s22": 0.136,
+  "s22_75": 0.135,
+  "p2": 2.266,
+  "e1": 0.862,
+  "p3": 0.643,
+  "oracle": 0.024,
+  "wct2": 10.479
+ },
+ "wct2_memory": "worker peak about 2 GiB at 512 px; 1024 px with 6 pooled references exceeded 5.4 GiB and was killed (OOM)"
+}

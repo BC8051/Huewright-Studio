@@ -203,6 +203,23 @@
       "next_action": "Owner review. Integration recommendation: keep Scene 2.2 consensus as the multi-reference path, show the reference count, prefer same-camera references; do not integrate P3 colour consensus, E1 or WCT2.",
       "rollback": "Research only; product untouched (v2.3.3).",
       "evidence": "research/color_match_p3/README.md"
+    },
+    {
+      "id": "color-match-v3-p3-evidence",
+      "agent": "Claude (color matching)",
+      "branch": "research/color-matching-v3-p3-evidence",
+      "base_sha": "090df67",
+      "status": "evidence_recorded",
+      "tests": [
+        "RGB16 kit: 54 TIFF (zlib), 114,486,134 bytes zip, SHA-256 b66ca464c0c70e839e47aa984950c83be72a04e633db4c1935a8588b5d3a8d5b; per-file SHA in kit_manifest.json.",
+        "Performance summary in benchmarks/results/color-match-p3-evidence/perf_summary.json (Linux 2 vCPU only)."
+      ],
+      "failed_or_open": [
+        "Native Mac/Windows/RTX 3080 timing not measured."
+      ],
+      "next_action": "Owner review together with PR #16, PR #17 and the P3 report.",
+      "rollback": "Evidence only.",
+      "evidence": "research/color_match_p3/EVIDENCE_RGB16_PERF.md"
     }
   ],
   "delivery": {

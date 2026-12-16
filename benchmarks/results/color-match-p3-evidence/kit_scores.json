@@ -1,0 +1,46 @@
+{
+ "A_same_scene/a7rv": {
+  "original": 3.625,
+  "same_scene_toggle_on": 0.795,
+  "scene22_toggle_off": 2.341
+ },
+ "A_same_scene/eos70d": {
+  "original": 5.431,
+  "same_scene_toggle_on": 0.62,
+  "scene22_toggle_off": 3.175
+ },
+ "A_same_scene/xt5": {
+  "original": 5.36,
+  "same_scene_toggle_on": 0.6,
+  "scene22_toggle_off": 3.342
+ },
+ "B_content_guard/astronaut": {
+  "original": 4.653,
+  "scene22": 3.696,
+  "soft_suggestion_default": 3.412
+ },
+ "B_content_guard/coco872": {
+  "original": 4.499,
+  "scene22": 4.85,
+  "soft_suggestion_default": 3.95
+ },
+ "B_content_guard/nasa_demo": {
+  "original": 4.64,
+  "scene22": 3.698,
+  "soft_suggestion_default": 3.415
+ },
+ "C_multi_reference/faded_teal_vig": {
+  "original": 8.007,
+  "p3_colour_consensus_k6": 7.17,
+  "scene22_k1": 8.783,
+  "scene22_k6": 7.788,
+  "wct2_k1_research_only": 12.558
+ },
+ "C_multi_reference/tobacco": {
+  "original": 4.64,
+  "p3_colour_consensus_k6": 2.833,
+  "scene22_k1": 5.181,
+  "scene22_k6": 5.075,
+  "wct2_k1_research_only": 10.716
+ }
+}

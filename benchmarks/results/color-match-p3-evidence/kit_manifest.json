@@ -1,0 +1,542 @@
+{
+ "A_same_scene/a7rv/known_target.tif": {
+  "sha256": "952ebc674d6b2f2ba2520727b17539d494714b62c23c1b84e768e2b932862fce",
+  "bytes": 4104777,
+  "shape": [
+   682,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/a7rv/original.tif": {
+  "sha256": "72c51154ef7a81f06dd0302bc8068953ebef1efcab094c85f5630bc07855ee94",
+  "bytes": 4108205,
+  "shape": [
+   682,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/a7rv/reference.tif": {
+  "sha256": "e132edce2cb1e67548631febbf309be1df45e2735946fcc1ce987c804e565fa4",
+  "bytes": 1744050,
+  "shape": [
+   620,
+   938,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/a7rv/same_scene_toggle_on.tif": {
+  "sha256": "bf8689d177d46a186f89607ef4d5796183be66ee0938119b3218b79dc06f198e",
+  "bytes": 4101893,
+  "shape": [
+   682,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/a7rv/scene22_toggle_off.tif": {
+  "sha256": "4f1247cc16bec5432d9280a8348c79ce317ac37c91bb81586d6d66cdf1d15f9f",
+  "bytes": 4102520,
+  "shape": [
+   682,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/eos70d/known_target.tif": {
+  "sha256": "ef8febba3f02f1c3ebae30cd514eb424961e8e1a451350fa360f081bcfa0158e",
+  "bytes": 4056735,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/eos70d/original.tif": {
+  "sha256": "9be061482c0ac8a3b5108b7de1060ec9773947331bdb7f08940c004eef88ee39",
+  "bytes": 4080367,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/eos70d/reference.tif": {
+  "sha256": "c4409a4d8e1bda38141b15a7e4a333c42797997edc3fa80a54ddd2fdbdc7e62b",
+  "bytes": 1086651,
+  "shape": [
+   622,
+   938,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/eos70d/same_scene_toggle_on.tif": {
+  "sha256": "3a9275b6cc933b1f558602aafa05e8f9e3f66076d41d5a72d0990396b6dfb79a",
+  "bytes": 4060831,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/eos70d/scene22_toggle_off.tif": {
+  "sha256": "bd13059bf0fb6d7aa8632bf70c364554aac96a9c565c7f89ccd6d4f9b405e686",
+  "bytes": 4070138,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/xt5/known_target.tif": {
+  "sha256": "70adbf172cfe99dff38c11116fab1cd8113084d40b5eccf4bc40bd6a4f2cc151",
+  "bytes": 4010919,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/xt5/original.tif": {
+  "sha256": "32ffad150f9894b3cf664155eb5d8538eab6d19877693221012a763a40ac7a6a",
+  "bytes": 4024282,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/xt5/reference.tif": {
+  "sha256": "7fb776e17f905f5e8cd9d5245b5a5940b52dc35f3b0fac1593a38b9c0352ae08",
+  "bytes": 1105539,
+  "shape": [
+   622,
+   938,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/xt5/same_scene_toggle_on.tif": {
+  "sha256": "4bc7427f60bd40929c3831eecb58cf578cbff6e7964080fc35a071331b9dac4c",
+  "bytes": 4047776,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "A_same_scene/xt5/scene22_toggle_off.tif": {
+  "sha256": "705a4f9586d014977fd0d7ce2bf3d2974236c5b711e35f9dcd914c70b2c27998",
+  "bytes": 4053980,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/astronaut/known_target.tif": {
+  "sha256": "54c5b2993863e664e65457c1873eff856cc83b665b52852b45d338cc44b77380",
+  "bytes": 1192955,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/astronaut/original.tif": {
+  "sha256": "0871fce07736ccf537d3f7080c1ce2c1659726e09fa66821168635e7fa7d43fc",
+  "bytes": 844535,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/astronaut/reference.tif": {
+  "sha256": "c53348ba110e93b0dd190a788c778427bafd28de68577b2569e78f8e5406e04e",
+  "bytes": 1150125,
+  "shape": [
+   400,
+   600,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/astronaut/scene22.tif": {
+  "sha256": "1c5231a5223249b4a26173c892927f6842543196cf8eb95827ae7a3ed2f47d70",
+  "bytes": 1195943,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/astronaut/soft_suggestion_default.tif": {
+  "sha256": "d0cb5dfb3af54601e65aebf16b5873c93a04e081ea8e6310700daf14c60a0c5c",
+  "bytes": 1258650,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/coco872/known_target.tif": {
+  "sha256": "84168f2d4ccfc9a360a76e42fedf91ffe75709fbcf4fbc8a4bb3a61bd76ad586",
+  "bytes": 1741649,
+  "shape": [
+   640,
+   621,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/coco872/original.tif": {
+  "sha256": "499a58301129e038fcb0478bf72e875c3b8df7ccfafe1d0a46aa83f9894a5b04",
+  "bytes": 1329684,
+  "shape": [
+   640,
+   621,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/coco872/reference.tif": {
+  "sha256": "c53348ba110e93b0dd190a788c778427bafd28de68577b2569e78f8e5406e04e",
+  "bytes": 1150125,
+  "shape": [
+   400,
+   600,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/coco872/scene22.tif": {
+  "sha256": "16ac027f68e42964175ce82786954fd24c67f0be9e16f7c848c6532ee706ec31",
+  "bytes": 1750084,
+  "shape": [
+   640,
+   621,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/coco872/soft_suggestion_default.tif": {
+  "sha256": "439ee0e9fb61d43d3e11016c6bfee9cf46dffb38849d686698ac52cdc6b4a261",
+  "bytes": 2022343,
+  "shape": [
+   640,
+   621,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/nasa_demo/known_target.tif": {
+  "sha256": "ff15c277decf0c9b8f83a727cec3a5b2966cdc926b613b4a2558be3e80940b75",
+  "bytes": 986375,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/nasa_demo/original.tif": {
+  "sha256": "dfcdd983554e0250a95c38672d25716fa44db665289d8c3147a15b6c5aa1bb0d",
+  "bytes": 792580,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/nasa_demo/reference.tif": {
+  "sha256": "c53348ba110e93b0dd190a788c778427bafd28de68577b2569e78f8e5406e04e",
+  "bytes": 1150125,
+  "shape": [
+   400,
+   600,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/nasa_demo/scene22.tif": {
+  "sha256": "be7b1da579aad7e9e9aa784b7c341a70bc5d439f56441294a8c3828d7f89451b",
+  "bytes": 992575,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "B_content_guard/nasa_demo/soft_suggestion_default.tif": {
+  "sha256": "dd6ccb87281658f117f6d628f56cbabbd8a8f0f993223a401d2cb380f39496bf",
+  "bytes": 1115779,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/known_target.tif": {
+  "sha256": "2c39c26b91518fd4bd1ee038d4048751c6e5d3723672944a89e135ad9b401c74",
+  "bytes": 1403685,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/original.tif": {
+  "sha256": "dfcdd983554e0250a95c38672d25716fa44db665289d8c3147a15b6c5aa1bb0d",
+  "bytes": 792580,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/p3_colour_consensus_k6.tif": {
+  "sha256": "97c7e5c9baa52be7255b921c5bb13c67494753dfc0558cd22e1a6e50a8fa49e1",
+  "bytes": 989177,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/reference_0_xt5.tif": {
+  "sha256": "d9fbaefca503dbb5f0def83349b36536bcc0fefc082b683751b32fe48dbdb22a",
+  "bytes": 4049990,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/reference_1_a7rv.tif": {
+  "sha256": "c180e8dee24b4c87425a41fb9e998d2302879dd6f14a9eb046ef4941b1309ac4",
+  "bytes": 4092778,
+  "shape": [
+   682,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/reference_2_eos70d.tif": {
+  "sha256": "b3536e0bdd13a8b65f879a5482f14d959430f23475f91e295e6cb04f5c74dd28",
+  "bytes": 4077187,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/reference_3_coffee.tif": {
+  "sha256": "1edb9a8045eb77f4ffb368be0d298be13c160125b46f5d12693e32363d2911fe",
+  "bytes": 1341513,
+  "shape": [
+   400,
+   600,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/reference_4_chelsea.tif": {
+  "sha256": "fce4ea1f1886959ea7c10cc1cb3c11da7d10be308f5656449294a9840af9cf7f",
+  "bytes": 757866,
+  "shape": [
+   300,
+   451,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/reference_5_rocket.tif": {
+  "sha256": "c9006e1eeb1e0b712a92c73dd54fdfcde4dfce5d1657d26ce3bc48fa79aa8185",
+  "bytes": 1351800,
+  "shape": [
+   427,
+   640,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/scene22_k1.tif": {
+  "sha256": "1d100f1141b230cb4b51e3d428ad1e8df11f063d7dc206b4063f89e8455702ba",
+  "bytes": 989907,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/scene22_k6.tif": {
+  "sha256": "61398afa26b0774f41943a6a7bd6bf9c5afe82887ec1f1500af5e8733b7eadc6",
+  "bytes": 988873,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/faded_teal_vig/wct2_k1_research_only.tif": {
+  "sha256": "a387db09992742f88b6a4289223876eedb3f8af4efd9edfe93098e0bb4a23872",
+  "bytes": 1467902,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/known_target.tif": {
+  "sha256": "ff15c277decf0c9b8f83a727cec3a5b2966cdc926b613b4a2558be3e80940b75",
+  "bytes": 986375,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/original.tif": {
+  "sha256": "dfcdd983554e0250a95c38672d25716fa44db665289d8c3147a15b6c5aa1bb0d",
+  "bytes": 792580,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/p3_colour_consensus_k6.tif": {
+  "sha256": "ed2f8eb7334a4bb5f60f03ace4346b834bfcee6b813c37effcf1070025b8170b",
+  "bytes": 988600,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/reference_0_xt5.tif": {
+  "sha256": "16d908a062291cc2fbaf1d860810672d700c1cc6345ceb40df8532ac9c09aebb",
+  "bytes": 4031000,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/reference_1_a7rv.tif": {
+  "sha256": "0b15327c626106cebb4b30512bc8b63736441c4efc8303f3ac06b1a0b220c922",
+  "bytes": 4089948,
+  "shape": [
+   682,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/reference_2_eos70d.tif": {
+  "sha256": "333ff3a368bdc7b1587b02f85554f35b55fc74da12e45cd20d08a2bb4bd2e135",
+  "bytes": 4043837,
+  "shape": [
+   684,
+   1024,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/reference_3_coffee.tif": {
+  "sha256": "c53348ba110e93b0dd190a788c778427bafd28de68577b2569e78f8e5406e04e",
+  "bytes": 1150125,
+  "shape": [
+   400,
+   600,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/reference_4_chelsea.tif": {
+  "sha256": "03654c6115a24e786155e0eddabafb1f04606af63985e537edd36b83fe8bb581",
+  "bytes": 548027,
+  "shape": [
+   300,
+   451,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/reference_5_rocket.tif": {
+  "sha256": "c389ae179f135459a0de596a4baeda2f4d6d85e7d57c52b8d542c6de627fac2a",
+  "bytes": 642559,
+  "shape": [
+   427,
+   640,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/scene22_k1.tif": {
+  "sha256": "f2ddea9f71dccb2abf0e5d616428764a1d2af2aa6f82ddf31e7f50ffb947da14",
+  "bytes": 988818,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/scene22_k6.tif": {
+  "sha256": "5cc125cce492e87ade48260710d92ddefbf5a8ae1dd658bde180be4ecd4d9e37",
+  "bytes": 988263,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ },
+ "C_multi_reference/tobacco/wct2_k1_research_only.tif": {
+  "sha256": "aaeb38c9392731ef3b4a0a2a5058f3551a45a6fe3987ffd6e655aea186466f86",
+  "bytes": 1467205,
+  "shape": [
+   512,
+   512,
+   3
+  ],
+  "dtype": "uint16"
+ }
+}

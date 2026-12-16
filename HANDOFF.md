@@ -1,3 +1,7 @@
+# P3 evidence (research/color-matching-v3-p3-evidence)
+
+Evidence only, from P3 `090df67`. Read [the evidence record](research/color_match_p3/EVIDENCE_RGB16_PERF.md). The RGB16 zip is not in Git (SHA-256 b66ca464…8d5b); rebuild with `research/color_match_p3/kit3.py` as its docstring says and compare against `kit_manifest.json`. Rollback: none needed.
+
 # AI Color Matching P3 handoff
 
 Branch `research/color-matching-v3-p3` (from P2 `5799bd2`). Owner Claude (color matching). Read [the P3 report](research/color_match_p3/README.md) and [licences](research/color_match_p3/LICENSES_P3.md).
