@@ -1,0 +1,122 @@
+[
+ {
+  "scene": "wig-window",
+  "factor": 2,
+  "bilinear": 0.12562279403209686,
+  "guided": 0.16082298755645752
+ },
+ {
+  "scene": "wig-window",
+  "factor": 4,
+  "bilinear": 0.19008678197860718,
+  "guided": 0.19826312363147736
+ },
+ {
+  "scene": "backlit-hair",
+  "factor": 2,
+  "bilinear": 0.12447066605091095,
+  "guided": 0.1416947841644287
+ },
+ {
+  "scene": "backlit-hair",
+  "factor": 4,
+  "bilinear": 0.16894665360450745,
+  "guided": 0.16880491375923157
+ },
+ {
+  "scene": "staff-forward",
+  "factor": 2,
+  "bilinear": 0.10882913321256638,
+  "guided": 0.24047833681106567
+ },
+ {
+  "scene": "staff-forward",
+  "factor": 4,
+  "bilinear": 0.2423313409090042,
+  "guided": 0.28589943051338196
+ },
+ {
+  "scene": "glasses",
+  "factor": 2,
+  "bilinear": 0.14423279464244843,
+  "guided": 0.1387639045715332
+ },
+ {
+  "scene": "glasses",
+  "factor": 4,
+  "bilinear": 0.25036993622779846,
+  "guided": 0.21674561500549316
+ },
+ {
+  "scene": "rail-front",
+  "factor": 2,
+  "bilinear": 0.11608017235994339,
+  "guided": 0.11837098002433777
+ },
+ {
+  "scene": "rail-front",
+  "factor": 4,
+  "bilinear": 0.2368711531162262,
+  "guided": 0.19429031014442444
+ },
+ {
+  "scene": "bystander",
+  "factor": 2,
+  "bilinear": 0.10868579149246216,
+  "guided": 0.1810988038778305
+ },
+ {
+  "scene": "bystander",
+  "factor": 4,
+  "bilinear": 0.16605378687381744,
+  "guided": 0.196510910987854
+ },
+ {
+  "scene": "reach-forward",
+  "factor": 2,
+  "bilinear": 0.09918626397848129,
+  "guided": 0.14281167089939117
+ },
+ {
+  "scene": "reach-forward",
+  "factor": 4,
+  "bilinear": 0.21151874959468842,
+  "guided": 0.18418747186660767
+ },
+ {
+  "scene": "white-antler",
+  "factor": 2,
+  "bilinear": 0.14946192502975464,
+  "guided": 0.11523301154375076
+ },
+ {
+  "scene": "white-antler",
+  "factor": 4,
+  "bilinear": 0.23683768510818481,
+  "guided": 0.1746525913476944
+ },
+ {
+  "scene": "backlit-strands",
+  "factor": 2,
+  "bilinear": 0.14946192502975464,
+  "guided": 0.12366370111703873
+ },
+ {
+  "scene": "backlit-strands",
+  "factor": 4,
+  "bilinear": 0.23683768510818481,
+  "guided": 0.17692366242408752
+ },
+ {
+  "scene": "transparent-frame",
+  "factor": 2,
+  "bilinear": 0.20278742909431458,
+  "guided": 0.3055412769317627
+ },
+ {
+  "scene": "transparent-frame",
+  "factor": 4,
+  "bilinear": 0.30853429436683655,
+  "guided": 0.3062466084957123
+ }
+]

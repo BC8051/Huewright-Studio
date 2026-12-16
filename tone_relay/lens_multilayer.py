@@ -235,15 +235,64 @@ def build_layers(image, depth, alpha, subject, settings, *, frame=None):
     return alphas, depths, interval, evidence
 
 
-def render_auto(image, depth, alpha, subject, settings):
-    """F5 opt-in entry: RGB16 or float sRGB in, same type out. CPU reference."""
+def guided_alpha(guide, alpha, radius=6, eps=2e-3):
+    """Edge-aware upsampling of a low-resolution matte (guided filter, He et al.).
+
+    Recovers strand-scale transitions that bilinear upsampling smears, using
+    the full-resolution photo as the guide. Output clipped to [0, 1].
+    """
+    g = np.asarray(guide, np.float32)
+    if g.ndim == 3:
+        g = g @ np.array([.2126, .7152, .0722], np.float32)
+    p = cv2.resize(np.asarray(alpha, np.float32), g.shape[::-1], interpolation=cv2.INTER_LINEAR)
+    k = (2 * radius + 1,) * 2
+    mean = lambda x: cv2.blur(x, k)
+    mg, mp = mean(g), mean(p)
+    a = (mean(g * p) - mg * mp) / (mean(g * g) - mg * mg + eps)
+    b = mp - a * mg
+    q = mean(a) * g + mean(b)
+    # Keep confident interiors exactly; only the transition band is refined.
+    band = (cv2.dilate(p, np.ones((5, 5), np.uint8)) - cv2.erode(p, np.ones((5, 5), np.uint8))) > .02
+    return np.clip(np.where(band, q, p), 0, 1).astype(np.float32)
+
+
+def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=None, refine_alpha=False):
+    """F5 opt-in entry: RGB16 or float sRGB in, same type out. Tiled CPU reference.
+
+    Model planes may be at analysis resolution; they are resampled per tile
+    on the full-frame pixel grid. The matte is guided-upsampled per tile.
+    """
+    import math
     from .color import as_float, linear_to_srgb, srgb_to_linear, to_u16
-    from .lens_blur import map_radius, signed_coc
-    alphas, depths, interval, evidence = build_layers(image, depth, alpha, subject, settings)
+    from .lens_blur import map_radius, sample_plane, signed_coc
     h, w = image.shape[:2]
+    grid = max(np.shape(alpha)[:2], np.shape(depth)[:2], key=max)
+    if max(grid) < max(h, w):
+        small = cv2.resize(image, grid[::-1], interpolation=cv2.INTER_AREA)
+        alphas, depths, interval, evidence = build_layers(small, depth, alpha, subject, settings, frame=grid)
+    else:
+        alphas, depths, interval, evidence = build_layers(image, depth, alpha, subject, settings)
     radius = max(h, w) * .023 * settings.amount
-    radii = [map_radius(signed_coc(z, interval), settings) * radius for z in depths]
-    lin = srgb_to_linear(as_float(image))
-    out = linear_to_srgb(render_layers(lin, alphas, radii, settings))
-    return (to_u16(out) if image.dtype == np.uint16 else out), dict(interval=interval, layers=len(alphas),
-                                                                      evidence=evidence.mode)
+    reach = float(max(abs(map_radius(signed_coc(z, interval), settings)).max() for z in depths)) * radius
+    pad = int(math.ceil(2 * reach + 48))
+    out = np.empty_like(image, dtype=np.uint16 if image.dtype == np.uint16 else np.float32)
+    tiles = [(y, x) for y in range(0, h, tile) for x in range(0, w, tile)]
+    for n, (y, x) in enumerate(tiles):
+        if progress:
+            progress(n, len(tiles))
+        y1, x1 = min(h, y + tile), min(w, x + tile)
+        top, left, bottom, right = max(0, y - pad), max(0, x - pad), min(h, y1 + pad), min(w, x1 + pad)
+        box = (top, left, bottom, right)
+        srgb = as_float(image[top:bottom, left:right])
+        lin = srgb_to_linear(srgb)
+        ta = [sample_plane(np.asarray(a, np.float32), (h, w), box) for a in alphas]
+        if refine_alpha:
+            ta = [ta[0]] + [guided_alpha(srgb, a) if a.any() else a for a in ta[1:]]
+        tz = [sample_plane(np.asarray(z, np.float32), (h, w), box) for z in depths]
+        radii = [map_radius(signed_coc(z, interval), settings) * radius for z in tz]
+        res = linear_to_srgb(render_layers(lin, ta, radii, settings, frame=(h, w), origin=(top, left)))
+        core = res[y - top:y1 - top, x - left:x1 - left]
+        out[y:y1, x:x1] = to_u16(core) if image.dtype == np.uint16 else core
+    if progress:
+        progress(len(tiles), len(tiles))
+    return out, dict(interval=interval, layers=len(alphas), evidence=evidence.mode, pad=pad)

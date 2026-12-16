@@ -1,0 +1,449 @@
+[
+ {
+  "scene": "70D-full",
+  "size": [
+   342,
+   512
+  ],
+  "input": "dda6b81f9d7afcc5cc824be2939e566a965ed1f4ba943316031994df885680cb",
+  "input_match": true,
+  "focus": [
+   0.05765625,
+   0.13765625
+  ],
+  "versions": {
+   "r1": {
+    "output": "608987abf05f901ec6729dc93223c07fa908a97048a2b9f02c517bada968dc3d",
+    "f4_match": false,
+    "ms": 126.8,
+    "changed_vs_input": 936.6293383741472
+   },
+   "f3": {
+    "output": "bde6ec9071928b9c53841ff000770e8fc6aacc2922ea3b6a3625a5fb9fc07d2f",
+    "f4_match": false,
+    "ms": 117.4,
+    "changed_vs_input": 889.7156489857456
+   },
+   "f5": {
+    "output": "9847244dbb1c6e217fa4dd99281ded03732bcf215c30f32ca13ec279bc558d7c",
+    "ms": 749.4,
+    "info": {
+     "interval": [
+      0.05765625,
+      0.13765625
+     ],
+     "layers": 2,
+     "evidence": "conflict",
+     "pad": 62
+    },
+    "changed_vs_input": 888.4239613791423,
+    "vs_f3": 5.392180266203703
+   }
+  },
+  "analysis_ms": 16121.4
+ },
+ {
+  "scene": "X-T5",
+  "size": [
+   342,
+   512
+  ],
+  "input": "e037a1d928e6d4c92214c618511866b5054592055d7e8d226e940faf021941ef",
+  "input_match": true,
+  "focus": [
+   0.45609375,
+   0.54390625
+  ],
+  "versions": {
+   "r1": {
+    "output": "047bdc16a6363a264d8a16e7ef72cccef43da4e5ba744ae67c680af30bd4605e",
+    "f4_match": false,
+    "ms": 79.9,
+    "changed_vs_input": 1271.1081738090886
+   },
+   "f3": {
+    "output": "a2a95448bbb7d04957178af1bd2786e5a5b5176643810e0b134561ef2f03ac3e",
+    "f4_match": false,
+    "ms": 177.4,
+    "changed_vs_input": 1254.3337311921296
+   },
+   "f5": {
+    "output": "6ed33bcc224a830209e8c1709b14a0e111a31e4e2b1430bdc1d57dfb9989c56b",
+    "ms": 177.6,
+    "info": {
+     "interval": [
+      0.45609375,
+      0.54390625
+     ],
+     "layers": 2,
+     "evidence": "plane",
+     "pad": 55
+    },
+    "changed_vs_input": 922.1730076602096,
+    "vs_f3": 478.3298649183723
+   }
+  },
+  "analysis_ms": 15325.4
+ },
+ {
+  "scene": "a7RV-lossless-large",
+  "size": [
+   341,
+   512
+  ],
+  "input": "b135ddceb64a041d195e0c1563ab0f117f2153cbcc60c492bcdd2bad77adb91a",
+  "input_match": true,
+  "focus": [
+   0.03421875,
+   0.12203125000000001
+  ],
+  "versions": {
+   "r1": {
+    "output": "e5fb33a5d2d241f5344b454ae4a6e0f24daf65196109906359fec897129a4631",
+    "f4_match": false,
+    "ms": 137.7,
+    "changed_vs_input": 984.5247987689394
+   },
+   "f3": {
+    "output": "5845e764c3a6d54d0f6161163f4ca4b91350fdc282044f00ca072c2dd79bfc82",
+    "f4_match": false,
+    "ms": 145.2,
+    "changed_vs_input": 886.9582015976296
+   },
+   "f5": {
+    "output": "b17bbbb7ee480ff99564704b64d555ed22f0eb634f0cfba7d6331bf81d67e477",
+    "ms": 728.5,
+    "info": {
+     "interval": [
+      0.03421875,
+      0.12203125000000001
+     ],
+     "layers": 2,
+     "evidence": "scene",
+     "pad": 62
+    },
+    "changed_vs_input": 886.7145993707234,
+    "vs_f3": 2.2192673967497556
+   }
+  },
+  "analysis_ms": 15052.7
+ },
+ {
+  "scene": "forest",
+  "size": [
+   341,
+   512
+  ],
+  "input": "7f4f99fcab612ca62d66478a6576ecbb3be008466e6bb826a7d6b46677d6d1e2",
+  "input_match": true,
+  "focus": [
+   0.08890624999999999,
+   0.20796875
+  ],
+  "versions": {
+   "r1": {
+    "output": "d9e8d853f28508437708f8b3d676a559c0f48d8a45045495f238b0a8dba5ac06",
+    "f4_match": false,
+    "ms": 261.4,
+    "changed_vs_input": 998.0744803121945
+   },
+   "f3": {
+    "output": "e37d511542e0a096213056a52f8d6dfd0798b44d583e4a81e588433388f75061",
+    "f4_match": false,
+    "ms": 304.6,
+    "changed_vs_input": 890.3353933742669
+   },
+   "f5": {
+    "output": "b08bd41a696ac39c6a9e5a7cd3643be454f600a34c48faebbe696bde8550f31c",
+    "ms": 810.9,
+    "info": {
+     "interval": [
+      0.08890624999999999,
+      0.20796875
+     ],
+     "layers": 2,
+     "evidence": "scene",
+     "pad": 61
+    },
+    "changed_vs_input": 849.6731503543499,
+    "vs_f3": 104.8363938019306
+   }
+  },
+  "analysis_ms": 15087.9
+ },
+ {
+  "scene": "glasses",
+  "size": [
+   346,
+   512
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "night",
+  "size": [
+   368,
+   512
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "people",
+  "size": [
+   512,
+   497
+  ],
+  "input": "c89644fcfc4100e8243cd9e0afa175498593502ecb997268f45339084d484ba1",
+  "input_match": true,
+  "focus": [
+   0.62015625,
+   1.0
+  ],
+  "versions": {
+   "r1": {
+    "output": "9557057763d8442a946a1d376746be7c5cef39ed1ca8b2bd50675cefea763c08",
+    "f4_match": false,
+    "ms": 226.3,
+    "changed_vs_input": 2578.4973971432764
+   },
+   "f3": {
+    "output": "c6df7bcdf826ae15cfa3f8a32f1284459cf5c9176477158a99521fbbbe6e6942",
+    "f4_match": false,
+    "ms": 787.0,
+    "changed_vs_input": 2616.3547757901574
+   },
+   "f3_fine": {
+    "output": "22a76f07ce2740070b09c60819938d71e95169801d8848f65072e814cf8b25de",
+    "f4_match": false,
+    "ms": 847.6,
+    "changed_vs_input": 2630.1525808496813
+   },
+   "f5": {
+    "output": "715f7cade0c20c26c2d78699d67aa92f869eba472957d671b412d5cd8359d0cd",
+    "ms": 869.5,
+    "info": {
+     "interval": [
+      0.62015625,
+      1.0
+     ],
+     "layers": 2,
+     "evidence": "scene",
+     "pad": 58
+    },
+    "changed_vs_input": 2606.7666166268446,
+    "vs_f3": 71.86482174295774
+   }
+  },
+  "analysis_ms": 15304.9
+ },
+ {
+  "scene": "pink",
+  "size": [
+   512,
+   384
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "portrait",
+  "size": [
+   341,
+   512
+  ],
+  "input": "5f904d494ae671d651c067e383db4a5b31bbb4b9c27b9fd0577bd55d67021665",
+  "input_match": true,
+  "focus": [
+   0.59671875,
+   1.0
+  ],
+  "versions": {
+   "r1": {
+    "output": "a5e2a7a7347d467de0725a59ce99187048faa60e06acc9f22e96e7e573fa73df",
+    "f4_match": false,
+    "ms": 150.0,
+    "changed_vs_input": 479.43021635202837
+   },
+   "f3": {
+    "output": "4b857d71deed3dbaca842e640ca9d2fdcdd29cbd8ff7435e206e5e0f010196db",
+    "f4_match": false,
+    "ms": 290.6,
+    "changed_vs_input": 496.7328762677175
+   },
+   "f3_fine": {
+    "output": "a022d3edbf49f8159aa8e757e7820dcf3593ebbabafe9b62cccc14dd96c1ddf6",
+    "f4_match": false,
+    "ms": 381.9,
+    "changed_vs_input": 508.62642427297163
+   },
+   "f5": {
+    "output": "4a787f9c0de4cb9d5a29589c48fca7e6ad15f5f5fe0b006ae640b9962908bf7c",
+    "ms": 249.5,
+    "info": {
+     "interval": [
+      0.59671875,
+      1.0
+     ],
+     "layers": 2,
+     "evidence": "stationary",
+     "pad": 58
+    },
+    "changed_vs_input": 529.1823794904692,
+    "vs_f3": 123.90367065310362
+   }
+  },
+  "analysis_ms": 15559.8
+ },
+ {
+  "scene": "studio",
+  "size": [
+   384,
+   512
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "white",
+  "size": [
+   512,
+   384
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "portrait",
+  "size": [
+   640,
+   960
+  ],
+  "input": "899ac15d4d14de05b6689dbbd2f47e939b4a7684280f12e03e02456f65689e9a",
+  "input_match": true,
+  "focus": [
+   0.58109375,
+   1.0
+  ],
+  "versions": {
+   "r1": {
+    "output": "e9f05f466a0fac488e60072921f495e4821ba259031c8dd060113f4140d0eba1",
+    "f4_match": false,
+    "ms": 1240.2,
+    "changed_vs_input": 511.4391227213542
+   },
+   "f3": {
+    "output": "6425baf3d483fe9c066f451accb990d1f5adedfcebb174841d66d69d57eb66d4",
+    "f4_match": false,
+    "ms": 5123.3,
+    "changed_vs_input": 586.4218663194445
+   },
+   "f3_fine": {
+    "output": "85548e0c12cd61dd2dfe27f0ce7eb30bbf8b737752c7d8ecb3cae4acae0db7be",
+    "f4_match": false,
+    "ms": 5347.6,
+    "changed_vs_input": 599.6636566840277
+   },
+   "f5": {
+    "output": "14c9ff51c861feb97dc7593fea601152a69cba1eb2c81e893351f64554377f36",
+    "ms": 3703.9,
+    "info": {
+     "interval": [
+      0.58109375,
+      1.0
+     ],
+     "layers": 2,
+     "evidence": "stationary",
+     "pad": 65
+    },
+    "changed_vs_input": 534.3603043619792,
+    "vs_f3": 123.55581868489584
+   }
+  },
+  "analysis_ms": 15022.4
+ },
+ {
+  "scene": "white",
+  "size": [
+   1200,
+   901
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "elf",
+  "size": [
+   512,
+   369
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "fence",
+  "size": [
+   512,
+   512
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "ornament",
+  "size": [
+   512,
+   384
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "petals",
+  "size": [
+   170,
+   512
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "platform",
+  "size": [
+   384,
+   512
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "silver",
+  "size": [
+   341,
+   512
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "spectacles",
+  "size": [
+   512,
+   384
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "stairs",
+  "size": [
+   512,
+   384
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "track",
+  "size": [
+   512,
+   340
+  ],
+  "status": "source unavailable"
+ },
+ {
+  "scene": "walkway",
+  "size": [
+   384,
+   512
+  ],
+  "status": "source unavailable"
+ }
+]

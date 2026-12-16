@@ -119,7 +119,7 @@ def transfer(source, target, *, style=True, interval=None):
     """Reuse a style, never the other photo's localized painting or device map."""
     if style:
         if source.renderer == 1:
-            target = replace(target, gradient=(), planes=(), full_plane=False)
+            target = replace(target, gradient=(), planes=(), full_plane=False, layers=False)
         target = replace(target, enabled=source.enabled, amount=source.amount, shape=source.shape,
                          cat_eye=source.cat_eye, boost=source.boost,
                          renderer=source.renderer, foreground=source.foreground,
@@ -168,7 +168,8 @@ class LensPanel(QWidget):
         knob('amount', '模糊量', 50)
         self.lab = QCheckBox('進階景深（研究版）')
         self.lab.setToolTip('僅供測試圖庫使用，舊版無法讀取進階景深')
-        self.lab.clicked.connect(lambda on: self.change(renderer=2 if on else 1, gradient=(), planes=()))
+        self.lab.clicked.connect(lambda on: self.change(renderer=2 if on else 1, gradient=(), planes=(),
+                                                        layers=False))
         v.addWidget(self.lab)
         knob('foreground', '前景模糊', 100)
         knob('background', '背景模糊', 100)
@@ -217,12 +218,20 @@ class LensPanel(QWidget):
         self.advice = label('深度方向不確定。若是單一平面，請從遠往近畫線。', wrap=True)
         self.advice.hide()
         v.addWidget(self.advice)
+        self.suggest = button(row(), '套用建議方向', self.apply_suggestion)
+        self.suggest.setToolTip('由透視紋理估計的遠→近方向。這是使用者修正，不是自動結果。')
+        self.suggest.hide()
+        self.layers = QCheckBox('多層景深合成（F5 研究版）')
+        self.layers.setToolTip('主體、前伸道具與背後行人各用自己的深度；前乘透明度合成。僅限測試圖庫。')
+        self.layers.clicked.connect(lambda on: self.change(layers=on, planes=() if on else self.settings.planes))
+        v.addWidget(self.layers)
         self.full = QCheckBox('沿畫線方向延伸至全圖')
         self.full.clicked.connect(lambda on: self.change(full_plane=on))
         v.addWidget(self.full)
         self.separate = QCheckBox('分離主體與背景平面')
         self.separate.setToolTip('需開啟人像透明度。主體使用固定深度，畫線只調整背景。')
-        self.separate.clicked.connect(lambda on: self.change(planes=(.1, .6, .8) if on else ()))
+        self.separate.clicked.connect(lambda on: self.change(planes=(.1, .6, .8) if on else (),
+                                                             layers=False if on else self.settings.layers))
         v.addWidget(self.separate)
         self.sheets = []
         for i, title in enumerate(('背景遠端', '背景近端（畫線後）', '主體深度')):
@@ -298,6 +307,12 @@ class LensPanel(QWidget):
         editor.canvas.installEventFilter(self)
         editor.canvas.lens_panel = self
 
+    def apply_suggestion(self):
+        evidence = getattr(self.maps, 'evidence', None)
+        line = evidence.suggestion() if evidence is not None else None
+        if line:
+            self.change(gradient=tuple(min(1., max(0., v)) for v in line), full_plane=True)
+
     def set_plane(self, index, value):
         far, near, front = self.settings.planes
         if index == 0:
@@ -352,6 +367,8 @@ class LensPanel(QWidget):
         self.full.setVisible(lab and bool(settings.gradient))
         self.full.setChecked(settings.full_plane)
         self.separate.setVisible(lab)
+        self.layers.setVisible(lab)
+        self.layers.setChecked(settings.layers)
         self.separate.setEnabled(bool(settings.alpha_model))
         self.separate.setChecked(bool(settings.planes))
         for i, (caption, box) in enumerate(self.sheets):
@@ -374,9 +391,18 @@ class LensPanel(QWidget):
         self.show_maps(self.maps)
 
     def show_maps(self, maps):
-        self.advice.setVisible(bool(self.settings.renderer == 2 and self.settings.enabled
-                                    and not self.settings.gradient and not self.settings.planes
-                                    and maps is not None and maps.ambiguous))
+        show = bool(self.settings.renderer == 2 and self.settings.enabled
+                    and not self.settings.gradient and not self.settings.planes
+                    and maps is not None and maps.ambiguous)
+        evidence = getattr(maps, 'evidence', None) if show else None
+        text = '深度方向不確定。若是單一平面，請從遠往近畫線。'
+        if evidence is not None and evidence.mode == 'conflict':
+            text = '模型深度與透視紋理方向不一致。可套用建議方向，或自行從遠往近畫線。'
+        elif evidence is not None and evidence.mode == 'stationary':
+            text = '畫面紋理沒有透視變化，無法判斷斜面方向。請從遠往近畫線。'
+        set_text(self.advice, text)
+        self.advice.setVisible(show)
+        self.suggest.setVisible(bool(evidence is not None and evidence.suggestion()))
         key = None if maps is None else (id(maps), self.settings.mode, self.settings.region,
                                         self.settings.low, self.settings.high)
         if maps is not None and self.maps is maps and getattr(self, '_band_key', None) == key:

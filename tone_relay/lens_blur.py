@@ -53,6 +53,7 @@ class LensBlur:
     gradient: tuple = ()   # far-to-near direction in edited coordinates
     full_plane: bool = False
     planes: tuple = ()     # optional rear start, rear end and matte depth
+    layers: bool = False   # F5 research: multi-layer premultiplied compositor
 
     @property
     def active(self):
@@ -101,7 +102,10 @@ def decode_lens(data):
                    or any(type(v) not in (int, float) for v in planes)
                    or not 0 <= planes[0] <= planes[1] <= planes[2] <= 1):
         raise ValueError('Invalid Lens Blur surface depths')
-    return LensBlur(enabled=data.get('enabled') is True, amount=unit(data.get('amount', .5)),
+    layers = data.get('layers', False)
+    if type(layers) is not bool or (layers and (data.get('renderer') != 2 or planes)):
+        raise ValueError('Invalid Lens Blur layer mode')
+    return LensBlur(enabled=data.get('enabled') is True, amount=unit(data.get('amount', .5)), layers=layers,
                     renderer=data.get('renderer', 1), gradient=gradient, full_plane=full, planes=tuple(planes),
                     foreground=unit(data.get('foreground', 1)), background=unit(data.get('background', 1)),
                     shape=data['shape'] if data.get('shape') in SHAPES else 'circle',

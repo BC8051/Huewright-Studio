@@ -97,6 +97,7 @@ class LensMaps:
     protect_interior: bool = False
     backing: np.ndarray | None = None
     ambiguous: bool = False
+    evidence: object = None   # F5 DepthEvidence when layer mode is on
 
     @cached_property
     def _refine(self):
@@ -124,6 +125,11 @@ class LensMaps:
                 return np.where(a >= .5, front, rear), (a, front, rear)
 
             return render_lens(image, self.depth, settings, subject=self.subject, refine=separate, **kwargs)
+        if settings.layers and not settings.gradient and not view:
+            from .lens_multilayer import render_auto
+            alpha = self.alpha if self.alpha is not None else np.zeros_like(self.subject)
+            return render_auto(image, self.depth, alpha, self.subject, settings,
+                               progress=kwargs.get('progress'))[0]
         if settings.renderer == 2 and settings.gradient:
             # Do not let a portrait refiner pull an explicitly drawn plane
             # back onto the old geometry.
@@ -159,6 +165,11 @@ def prepare_lab(image, maps, settings):
                                                        cv2.resize(maps.subject, size))
             if seeds.any():
                 z, a = high, new_alpha
+    evidence = None
+    if settings.layers and not settings.gradient:
+        from .lens_confidence import assess
+        evidence = assess(image, z, exclude=maps.subject)
+        ambiguous = ambiguous or evidence.low_confidence
     backing = None
     if settings.planes:
         far, near, front = settings.planes
@@ -174,7 +185,8 @@ def prepare_lab(image, maps, settings):
     z.setflags(write=False)
     if a is not None:
         a.setflags(write=False)
-    return replace(maps, depth=z, alpha=a, protect_interior=detail, backing=backing, ambiguous=ambiguous)
+    return replace(maps, depth=z, alpha=a, protect_interior=detail, backing=backing, ambiguous=ambiguous,
+                   evidence=evidence)
 
 
 def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):
@@ -195,7 +207,8 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
     dep = (None, path) if device else _registered('depth', settings.depth_model)
     sub = _registered('subject', settings.subject_model)
     mat = _registered('portrait_alpha', settings.alpha_model) if settings.alpha_model else None
-    key = (dep, sub, mat, gpu, settings.renderer, settings.gradient, settings.planes, settings.full_plane)
+    key = (dep, sub, mat, gpu, settings.renderer, settings.gradient, settings.planes, settings.full_plane,
+           settings.layers)
     if cache.get('key') == key:
         return cache['maps']
     from .imaging import resize_photo

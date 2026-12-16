@@ -65,3 +65,37 @@ class MultiLayerTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SettingsTest(unittest.TestCase):
+    def test_layer_mode_round_trip_and_guards(self):
+        from dataclasses import asdict
+        from tone_relay.lens_blur import decode_lens
+        s = LensBlur(enabled=True, renderer=2, layers=True)
+        self.assertTrue(decode_lens(asdict(s)).layers)
+        self.assertFalse(decode_lens({'enabled': True}).layers)        # old catalogs
+        with self.assertRaises(ValueError):
+            decode_lens({'enabled': True, 'renderer': 1, 'layers': True})
+        with self.assertRaises(ValueError):
+            decode_lens({'enabled': True, 'renderer': 2, 'layers': 'yes'})
+
+    def test_maps_dispatch_and_r1_unchanged(self):
+        from dataclasses import replace
+        from tone_relay.lens_analysis import LensMaps, prepare_lab
+        rng = np.random.default_rng(5)
+        im = (rng.random((96, 128, 3)) * 65535).astype(np.uint16)
+        y = np.linspace(0, 1, 96, dtype='f')[:, None].repeat(128, 1)
+        subject = np.zeros((96, 128), 'f')
+        subject[30:80, 50:80] = 1
+        depth = np.where(subject > 0, .9, y).astype('f')
+        base = LensBlur(enabled=True, mode='manual', low=.85, high=.95, amount=.6, boost=0.)
+        maps = LensMaps(depth, subject, subject, (), ())
+        r1 = prepare_lab(im, maps, base).render(im, base)
+        lab = replace(base, renderer=2, layers=True)
+        m = prepare_lab(im, maps, lab)
+        self.assertIsNotNone(m.evidence)
+        out = m.render(im, lab)
+        self.assertEqual(out.shape, im.shape)
+        self.assertEqual(out.dtype, np.uint16)
+        self.assertFalse(np.array_equal(out, r1))
+        np.testing.assert_array_equal(prepare_lab(im, maps, base).render(im, base), r1)
