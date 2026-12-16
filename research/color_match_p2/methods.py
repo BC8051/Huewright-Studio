@@ -27,6 +27,8 @@ DESCRIPTIONS = {
 }
 CONTENT = dict(face=.9, skin=.8, hair=.5, clothes=.5, sky=.5, custom=.4)
 DEFAULT = tuple(DESCRIPTIONS)
+P2_CANDIDATE = 's22_content75'   # frozen on p2dev before p2blind (see README)
+BLIND = ('none', 's22', 's22_guard', 'reinhard', 'mkl', 'cc_mkl', 'sem_guard', 's22_75', 's22_50', 's22_content', 's22_content75')
 
 
 def _pool(refs, masks=None):
