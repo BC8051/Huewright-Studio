@@ -83,6 +83,73 @@ class RawEngine22Tests(TestCase):
         np.testing.assert_array_equal(proxy.diagnostics.mask, at_native.diagnostics.mask)
         np.testing.assert_array_equal(raw_data, original)
 
+    @staticmethod
+    def _bayer(layout, width, height, linear, flip=0):
+        classes = np.asarray(layout)[np.arange(height)[:, None] % 2, np.arange(width)[None, :] % 2]
+        color = np.where(classes == 3, 1, classes)
+        gains = np.array([2.1, 1., 1.6, 1.], np.float32)
+        counts = np.take_along_axis(linear, color[..., None], -1)[..., 0] / gains[classes]
+        data = np.rint(512 + counts * 15871).clip(0, 16383).astype(np.uint16)
+        raw = SimpleNamespace(raw_image_visible=data, sizes=SimpleNamespace(pixel_aspect=1.))
+        sensor = Sensor('ARW', 'Bayer', (width, height), np.asarray(layout, np.intp), 'RGBG',
+                        (512.,) * 4, (16383.,) * 4, tuple(gains), (True,) * 4, 100., flip)
+        return raw, sensor
+
+    def test_bayer_preview_keeps_channels_registered_with_reduced_full_frame(self):
+        height, width = 403, 601
+        y, x = np.indices((height, width), dtype=np.float32)
+        blob = np.exp(-((x - 300.7)**2 + (y - 201.3)**2) / (2 * 9.**2))
+        stripes = .5 + .45 * np.sin((x + .4 * y) * .07)
+        linear = np.stack([.04 + .55 * blob, .05 + .3 * stripes * (1 - blob), .03 + .5 * blob], -1).astype(np.float32)
+        options = RawOptions('fp32', 'edge', .85, .1, .23)
+        for layout in ([[0, 1], [3, 2]], [[2, 1], [3, 0]], [[1, 0], [2, 3]], [[3, 2], [0, 1]]):
+            for flip in (0, 5):
+                raw, sensor = self._bayer(layout, width, height, linear, flip)
+                original = raw.raw_image_visible.copy()
+                with mock.patch('tone_relay.raw_engine.camera_matrix', return_value=np.eye(3, dtype=np.float32)):
+                    full = _fp32_scene(raw, sensor, options, None, None)
+                    proxy = _fp32_scene(raw, sensor, options, 120, None)
+                np.testing.assert_array_equal(raw.raw_image_visible, original)
+                wanted = cv2.resize(full.rgb, proxy.rgb.shape[:2][::-1], interpolation=cv2.INTER_AREA)
+                for channel in (0, 2):
+                    shifts = []
+                    for image in (proxy.rgb, wanted):
+                        weight = np.clip(image[..., channel] - np.median(image[..., channel]), 0, None)
+                        yy, xx = np.indices(weight.shape)
+                        shifts.append(((weight * yy).sum() / weight.sum(), (weight * xx).sum() / weight.sum()))
+                    np.testing.assert_allclose(shifts[0], shifts[1], atol=.02)
+                rmse = float(np.sqrt(np.mean((proxy.rgb - wanted)**2)))
+                self.assertLess(rmse, .004, (layout, flip))
+
+    def test_bayer_preview_reduced_less_than_twice_uses_native_development(self):
+        height, width = 141, 197
+        y, x = np.indices((height, width), dtype=np.float32)
+        linear = np.stack([.3 + .2 * np.sin(x * .3), .4 + .2 * np.cos(y * .2), .2 + .1 * np.sin((x + y) * .1)], -1)
+        raw, sensor = self._bayer([[0, 1], [3, 2]], width, height, linear.astype(np.float32))
+        options = RawOptions('fp32', 'edge', .85, .1, 0.)
+        with mock.patch('tone_relay.raw_engine.camera_matrix', return_value=np.eye(3, dtype=np.float32)):
+            full = _fp32_scene(raw, sensor, options, None, None)
+            proxy = _fp32_scene(raw, sensor, options, 150, None)
+        wanted = cv2.resize(full.rgb, proxy.rgb.shape[:2][::-1], interpolation=cv2.INTER_AREA)
+        np.testing.assert_allclose(proxy.rgb, wanted, rtol=0, atol=4e-7)
+
+    def test_bayer_preview_marks_clipped_samples_and_recovers_at_preview_scale(self):
+        height, width = 480, 640
+        y, x = np.indices((height, width), dtype=np.float32)
+        spot = np.exp(-((x - 320)**2 + (y - 240)**2) / (2 * 60.**2))
+        linear = np.stack([.2 + 2.6 * spot, .25 + .7 * spot, .15 + .5 * spot], -1).astype(np.float32)
+        raw, sensor = self._bayer([[0, 1], [3, 2]], width, height, linear)
+        options = RawOptions('fp32', 'edge', .85, .1, 0.)
+        with mock.patch('tone_relay.raw_engine.camera_matrix', return_value=np.eye(3, dtype=np.float32)):
+            full = _fp32_scene(raw, sensor, options, None, None)
+            proxy = _fp32_scene(raw, sensor, options, 160, None)
+        self.assertEqual(proxy.diagnostics.sensor_saturated, full.diagnostics.sensor_saturated)
+        self.assertGreater(full.diagnostics.sensor_saturated, 0)
+        fraction = lambda mask, bit: np.count_nonzero(mask & bit) / mask.size
+        for bit in (1, 4):
+            self.assertGreater(fraction(proxy.diagnostics.mask, bit), 0)
+            self.assertAlmostEqual(fraction(proxy.diagnostics.mask, bit), fraction(full.diagnostics.mask, bit), delta=.01)
+
     def test_highlight_recovery_rejects_mixed_color_evidence(self):
         rgb = np.full((125, 129, 3), [.5, .84, .64], np.float32)
         rgb[:, 64:] = [.95, .4, .31]
