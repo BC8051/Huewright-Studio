@@ -13,9 +13,10 @@ import numpy as np
 from tone_relay.color import apply_cube, rgb_to_lab, lab_to_rgb
 
 from . import engine as G
-from .pairing import paired_cube, register
+from .pairing import RESIDUAL_MAX, paired_cube, register, verify_fit
 
 VERSION = 'p1-route-1'
+IDENTITY_SHIFT = .01    # occupancy-weighted OKLab shift of a paired fit treated as no grade (~1 dE dead-band)
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,21 @@ def fit(source, references, weights=None, cfg: MatchConfig = MatchConfig()):
         G.checked(r)
         p = register(source, r, threshold=cfg.same_scene_threshold)
         kind = 'identity' if p.identity else 'same-scene' if p.same_scene else 'cross-scene'
-        refs.append(dict(index=i, weight=float(w), kind=kind, ecc=round(p.score, 4),
+        cube_i = residual = None
+        if kind == 'same-scene':
+            cube_i = paired_cube(source, r, p, cfg.cube_size)
+            residual = verify_fit(source, r, p, cube_i)
+            if residual > RESIDUAL_MAX:     # not explainable by one global map: not the same scene/look
+                kind = 'cross-scene'
+                p = replace(p, same_scene=False, reason=f'paired residual {residual:.3f} > {RESIDUAL_MAX}')
+            else:
+                shift = float((_occupancy(source, len(cube_i)) * np.linalg.norm(_disp(cube_i), axis=1)).sum())
+                if shift < IDENTITY_SHIFT:  # registered same scene whose fitted map is ~identity
+                    kind = 'identity'
+                    p = replace(p, identity=True, reason=f'paired shift {shift * 100:.2f} < {IDENTITY_SHIFT * 100:.1f} (x100)')
+        refs.append(dict(index=i, weight=float(w), kind=kind, ecc=round(p.score, 4), texture=round(p.texture, 3),
+                         paired_residual=None if residual is None else round(residual, 4), pairing_note=p.reason,
+                         cube=cube_i if kind == 'same-scene' else None,
                          median_delta=None if not np.isfinite(p.median_delta) else round(p.median_delta, 5),
                          coverage=round(p.coverage, 3), pairing=p, sha=G.sha(r)))
     active = [r for r in refs if r['weight'] > 0]
@@ -74,7 +89,7 @@ def fit(source, references, weights=None, cfg: MatchConfig = MatchConfig()):
     occ = _occupancy(source)
     if same:
         # paired evidence beats distribution statistics; cross-scene references are not mixed in
-        ds = np.stack([_disp(paired_cube(source, references[r['index']], r['pairing'], cfg.cube_size)) for r in same])
+        ds = np.stack([_disp(r['cube']) for r in same])
         w = np.array([r['weight'] for r in same])
         cube = _from_disp(np.tensordot(w / w.sum(), ds, 1), cfg.cube_size)
         status = 'same-scene-paired'
@@ -121,7 +136,7 @@ def fit(source, references, weights=None, cfg: MatchConfig = MatchConfig()):
         dm = np.linalg.norm(_disp(cube), axis=1)
         magnitude = float((occ * dm).sum() * 100)      # occupancy-weighted OKLab shift x100 (~ dE)
     evidence = dict(version=VERSION, status=status, abstain=cube is None, reasons=reasons,
-                    references=[{k: v for k, v in r.items() if k != 'pairing'} for r in refs],
+                    references=[{k: v for k, v in r.items() if k not in ('pairing', 'cube')} for r in refs],
                     expected_shift=magnitude, config=asdict(cfg))
     if status.startswith('cross-scene') and len(cross) > 1:
         evidence['agreement'] = agreement

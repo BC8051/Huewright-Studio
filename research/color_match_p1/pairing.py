@@ -23,10 +23,13 @@ SIDE = 256
 class Pairing:
     same_scene: bool
     score: float               # ECC correlation on gradient images, 0..1
-    identity: bool             # registered pixels agree (no grade)
-    median_delta: float        # median OKLab distance after registration (x100 ~ dE)
-    coverage: float            # fraction of source covered by the registered reference
+    texture: float = 0.        # correlation of fine (band-pass) lightness texture after registration
+    identity: bool = False     # registered pixels agree (no grade)
+    median_delta: float = np.inf  # median OKLab distance after registration (x100 ~ dE)
+    coverage: float = 0.       # fraction of source covered by the registered reference
     warp: np.ndarray | None = None
+    residual: float | None = None  # median OKLab error of the paired global fit (same scene only)
+    reason: str = ''
 
 
 def _grey(image, side=SIDE):
@@ -75,7 +78,7 @@ def register(source, reference, *, threshold=.80):
     cs, cr = _grey(source, 96)[0], _grey(reference, 96)[0]
     coarse = _ecc(_edges(cs), _edges(cr), _inits(cs.shape, cr.shape), 25)
     if coarse is None or coarse[0] < .45:
-        return Pairing(False, 0. if coarse is None else coarse[0], False, np.inf, 0.)
+        return Pairing(False, 0. if coarse is None else coarse[0], reason='coarse ECC below .45')
     # rescale the coarse warp (96 px grids) to the 256 px grids
     init = coarse[1].copy()
     init[:, :2] = coarse[1][:, :2] * (gr.shape[1] / cr.shape[1]) / (gs.shape[1] / cs.shape[1])
@@ -84,13 +87,19 @@ def register(source, reference, *, threshold=.80):
     hs, ws = gs.shape
     best = _ecc(es, er, [init] + _inits(gs.shape, gr.shape)[:1], 80)
     if best is None:
-        return Pairing(False, coarse[0], False, np.inf, 0.)
+        return Pairing(False, coarse[0], reason='ECC failed')
     score, warp = best
     valid = cv2.warpAffine(np.ones_like(gr), warp, (ws, hs), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP) > 0
     coverage = float(valid.mean())
-    same = score >= threshold and coverage >= .35
-    if not same:
-        return Pairing(False, score, False, np.inf, coverage)
+    if score < threshold or coverage < .35:
+        return Pairing(False, score, coverage=coverage, reason='ECC or overlap below threshold')
+    # fine texture must agree too: similar layouts (two centred portraits) share coarse edges,
+    # not pixel-level texture. A monotone grade preserves band-pass lightness correlation.
+    warped_g = cv2.warpAffine(gr, warp, (ws, hs), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+    vg = cv2.erode(valid.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    texture = _corr(_band(gs)[vg], _band(warped_g)[vg])
+    if texture < TEXTURE_MIN:
+        return Pairing(False, score, texture=texture, coverage=coverage, reason=f'fine texture correlation {texture:.2f}')
     # full-resolution warp: rescale the low-res affine
     full = warp.copy()
     # low-res: x_r*sr = A (x_s*ss) + t  =>  x_r = (A ss/sr) x_s + t/sr
@@ -102,7 +111,31 @@ def register(source, reference, *, threshold=.80):
     vmask = _warp_valid(reference, full, source.shape)[::2, ::2]
     d = np.linalg.norm(lab_s - lab_r, axis=-1)[vmask]
     med = float(np.median(d)) if d.size else np.inf
-    return Pairing(True, score, med < .006, med, coverage, full)
+    return Pairing(True, score, texture, med < .006, med, coverage, full)
+
+
+TEXTURE_MIN = .5
+RESIDUAL_MAX = .035
+
+
+def _band(g):
+    return cv2.GaussianBlur(g, (0, 0), .8) - cv2.GaussianBlur(g, (0, 0), 3.)
+
+
+def _corr(a, b):
+    a = a - a.mean()
+    b = b - b.mean()
+    return float((a * b).sum() / max(np.sqrt((a * a).sum() * (b * b).sum()), 1e-12))
+
+
+def verify_fit(source, reference, pairing, cube):
+    """Residual of the paired global fit; a same-scene pair must be explained by one global map."""
+    from tone_relay.color import apply_cube
+    warped = _warp(reference, pairing.warp, source.shape)[::2, ::2]
+    valid = _warp_valid(reference, pairing.warp, source.shape)[::2, ::2]
+    pred = apply_cube(as_float(source)[::2, ::2], cube)
+    d = np.linalg.norm(rgb_to_lab(np.clip(pred, 0, 1)) - rgb_to_lab(np.clip(warped, 0, 1)), axis=-1)[valid]
+    return float(np.median(d)) if d.size else np.inf
 
 
 def _warp(image, warp, shape):

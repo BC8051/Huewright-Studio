@@ -1,0 +1,139 @@
+{
+ "summary": {
+  "positive": {
+   "scene22": {
+    "background": {
+     "mean_of_medians": 5.4004404458626825,
+     "worst_roi_p95": 11.911630484387976
+    },
+    "person": {
+     "mean_of_medians": 4.105113032358552,
+     "worst_roi_p95": 13.192447591604408
+    }
+   },
+   "repository": {
+    "background": {
+     "mean_of_medians": 5.40111236978205,
+     "worst_roi_p95": 11.98171067340424
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   },
+   "card": {
+    "background": {
+     "mean_of_medians": 5.400775758011106,
+     "worst_roi_p95": 11.956249247589632
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   }
+  },
+  "identity": {
+   "scene22": {
+    "background": {
+     "mean_of_medians": 2.719591007179829,
+     "worst_roi_p95": 6.750492458944061
+    },
+    "person": {
+     "mean_of_medians": 3.1328200974289855,
+     "worst_roi_p95": 9.400024078925306
+    }
+   },
+   "repository": {
+    "background": {
+     "mean_of_medians": 2.7168640570073412,
+     "worst_roi_p95": 6.747489557301939
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   },
+   "card": {
+    "background": {
+     "mean_of_medians": 2.7179741165559554,
+     "worst_roi_p95": 6.750492458944061
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   }
+  }
+ },
+ "p0_summary": {
+  "positive": {
+   "scene22": {
+    "background": {
+     "mean_of_medians": 5.4004404458626825,
+     "worst_roi_p95": 11.911630484387976
+    },
+    "person": {
+     "mean_of_medians": 4.105113032358552,
+     "worst_roi_p95": 13.192447591604408
+    }
+   },
+   "repository": {
+    "background": {
+     "mean_of_medians": 5.40111236978205,
+     "worst_roi_p95": 11.98171067340424
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   },
+   "card": {
+    "background": {
+     "mean_of_medians": 5.400775758011106,
+     "worst_roi_p95": 11.956249247589632
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   }
+  },
+  "identity": {
+   "scene22": {
+    "background": {
+     "mean_of_medians": 2.719591007179829,
+     "worst_roi_p95": 6.750492458944061
+    },
+    "person": {
+     "mean_of_medians": 3.1328200974289855,
+     "worst_roi_p95": 9.400024078925306
+    }
+   },
+   "repository": {
+    "background": {
+     "mean_of_medians": 2.7168640570073412,
+     "worst_roi_p95": 6.747489557301939
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   },
+   "card": {
+    "background": {
+     "mean_of_medians": 2.7179741165559554,
+     "worst_roi_p95": 6.750492458944061
+    },
+    "person": {
+     "mean_of_medians": 0.0,
+     "worst_roi_p95": 0.0
+    }
+   }
+  }
+ },
+ "hash_mismatches": 4,
+ "cases": 15,
+ "max_roi_abs_diff": 0.0,
+ "tolerance": 0.05,
+ "numeric_match": true
+}
