@@ -176,6 +176,7 @@ class Tuning:
     max_tone: float = .12         # largest tone quantile move (OKLab L)
     max_cast: float = .03         # largest neutral-cast move (OKLab a/b)
     max_chroma: float = .35       # largest log chroma move per sector
+    paired_n0: float = 0.         # paired cube shrinkage n / (n + paired_n0); 0 = apply the mean edit fully
 
 
 @dataclass
@@ -234,7 +235,8 @@ def render(target, style: Style, controls: Controls = Controls(), masks=None, tu
     x = as_float(target)
     lab0 = rgb_to_lab(np.clip(x, 0, 1))
     if style.disp is not None:
-        x = apply_cube(x, cube_from_disp(style.disp))
+        shrink = style.n / (style.n + tuning.paired_n0)
+        x = apply_cube(x, cube_from_disp(style.disp * shrink))
     lab = rgb_to_lab(np.clip(x, 0, 1))
     cur = stats(np.clip(x, 0, 1))
     k = controls.strength * controls.consistency

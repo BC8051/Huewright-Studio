@@ -43,6 +43,24 @@ from .splits import EXPERTS, KS, references, split_of
 METHODS = ('none', 's22', 's22_75', 'p2', 'p3', 'p4u', 'p4p', 'same_scene')
 DATA = None
 
+# P3 re-describes every reference for every target (24 bootstraps each). The result depends only on
+# (pixels, seed), so cache it: identical outputs, ~10x faster P3 rows.
+_describe = G.describe
+_describe_cache = {}
+
+
+def _cached_describe(image, *, tiles=6, boots=24, seed=0):
+    from hashlib import sha1
+    key = (sha1(np.ascontiguousarray(image).tobytes()).hexdigest(), tiles, boots, seed)
+    if key not in _describe_cache:
+        if len(_describe_cache) > 20000:
+            _describe_cache.clear()
+        _describe_cache[key] = _describe(image, tiles=tiles, boots=boots, seed=seed)
+    return _describe_cache[key]
+
+
+G.describe = _cached_describe
+
 
 def load(name, suffix):
     return np.asarray(Image.open(Path(DATA) / 'img' / f'{name}_{suffix}.png')).astype(np.uint16) * 257
