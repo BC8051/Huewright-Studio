@@ -1,0 +1,3383 @@
+[
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "incline",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "42e7fcf1fb2f6b620788c62b2603cb8ec8c0bd64688d7f922ff70da01acb445c",
+  "ms": 368.2,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.038160067051649094,
+  "psnr": 24.732438484045083,
+  "ssim": 0.7015523910522461,
+  "edge": null,
+  "p99": 0.16509224474430084
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "incline",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "dea41d6ea0d86a8845228ba2da97b3ea4e361bf9f42bbca5d525e766cb4de8e1",
+  "ms": 339.6,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.04932380095124245,
+  "psnr": 23.144334979173028,
+  "ssim": 0.5865957140922546,
+  "edge": null,
+  "p99": 0.17128196358680725
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "incline",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "42e7fcf1fb2f6b620788c62b2603cb8ec8c0bd64688d7f922ff70da01acb445c",
+  "ms": 291.6,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.038160067051649094,
+  "psnr": 24.732438484045083,
+  "ssim": 0.7015523910522461,
+  "edge": null,
+  "p99": 0.16509224474430084
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "incline",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "42e7fcf1fb2f6b620788c62b2603cb8ec8c0bd64688d7f922ff70da01acb445c",
+  "ms": 365.5,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.038160067051649094,
+  "psnr": 24.732438484045083,
+  "ssim": 0.7015523910522461,
+  "edge": null,
+  "p99": 0.16509224474430084
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "incline",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "42e7fcf1fb2f6b620788c62b2603cb8ec8c0bd64688d7f922ff70da01acb445c",
+  "ms": 352.3,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.038160067051649094,
+  "psnr": 24.732438484045083,
+  "ssim": 0.7015523910522461,
+  "edge": null,
+  "p99": 0.16509224474430084
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "incline",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "3646361f415e485bb4b05a15739a57dae913595f75a658279efa1da4db9750b5",
+  "ms": 114.2,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.041568927466869354,
+  "psnr": 25.21242517828987,
+  "ssim": 0.7145102024078369,
+  "edge": null,
+  "p99": 0.12244617193937302
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "incline",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "42e7fcf1fb2f6b620788c62b2603cb8ec8c0bd64688d7f922ff70da01acb445c",
+  "ms": 336.4,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.038160067051649094,
+  "psnr": 24.732438484045083,
+  "ssim": 0.7015523910522461,
+  "edge": null,
+  "p99": 0.16509224474430084
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "floor",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "d0f70d4bdbba810f1e1f761b657a9bab47331c7f608758c5fe6bc19d80c328e0",
+  "ms": 496.4,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.14184166491031647,
+  "psnr": 14.197027059879275,
+  "ssim": 0.3418247699737549,
+  "edge": null,
+  "p99": 0.5811838507652283
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "floor",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "97f43d5b057bba1973d90cbe43efb66fe41491a0a97c72c188368549efbe3ce7",
+  "ms": 702.9,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.11869748681783676,
+  "psnr": 15.351510042522774,
+  "ssim": 0.4327106177806854,
+  "edge": null,
+  "p99": 0.562369704246521
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "floor",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "d0f70d4bdbba810f1e1f761b657a9bab47331c7f608758c5fe6bc19d80c328e0",
+  "ms": 694.8,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.14184166491031647,
+  "psnr": 14.197027059879275,
+  "ssim": 0.3418247699737549,
+  "edge": null,
+  "p99": 0.5811838507652283
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "floor",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "e7c0eaa891c71b34d9d198f3cd2efa97785150b24b9e1f315744ae4c0d881123",
+  "ms": 1019.4,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.10384056717157364,
+  "psnr": 16.075794348403292,
+  "ssim": 0.5791732668876648,
+  "edge": null,
+  "p99": 0.5517053604125977
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "floor",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "d0f70d4bdbba810f1e1f761b657a9bab47331c7f608758c5fe6bc19d80c328e0",
+  "ms": 610.5,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.14184166491031647,
+  "psnr": 14.197027059879275,
+  "ssim": 0.3418247699737549,
+  "edge": null,
+  "p99": 0.5811838507652283
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "floor",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "1de1236fd704d1cfa19cd8189d173ec2910ea9e122bfeebb7ae86d124303b620",
+  "ms": 172.2,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.0705704316496849,
+  "psnr": 18.74841318295769,
+  "ssim": 0.7625396251678467,
+  "edge": null,
+  "p99": 0.4194584786891937
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "floor",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "05c28f0cd3c6bf657a50aa976028ba124e0235bda480a413b1da35d23958e904",
+  "ms": 778.6,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.14184178411960602,
+  "psnr": 14.19702578412119,
+  "ssim": 0.34182414412498474,
+  "edge": null,
+  "p99": 0.5811838507652283
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "near-rail",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "5e563e020ade044e514e8832ed64365061b942190dd2e2c7ba162a457601acd9",
+  "ms": 1577.7,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.058185551315546036,
+  "psnr": 21.558670103156665,
+  "ssim": 0.5520294904708862,
+  "edge": 0.053149376064538956,
+  "p99": 0.20368391275405884,
+  "halo": 0.0536118820309639,
+  "subject_interior": 0.027754247188568115
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "near-rail",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "5a37920ae2368a5fb2b50ab8f0c9854fac3fce3b9a5950567fceec4d6d196ef3",
+  "ms": 1637.2,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.05294260382652283,
+  "psnr": 22.128132632830535,
+  "ssim": 0.608928382396698,
+  "edge": 0.051351480185985565,
+  "p99": 0.199012890458107,
+  "halo": 0.05128573998808861,
+  "subject_interior": 0.02774422988295555
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "near-rail",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "5e563e020ade044e514e8832ed64365061b942190dd2e2c7ba162a457601acd9",
+  "ms": 1573.3,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.058185551315546036,
+  "psnr": 21.558670103156665,
+  "ssim": 0.5520294904708862,
+  "edge": 0.053149376064538956,
+  "p99": 0.20368391275405884,
+  "halo": 0.0536118820309639,
+  "subject_interior": 0.027754247188568115
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "near-rail",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "fab4618b190e9b974e8082269c7b132fff9ea618bfc94bce7c206a470f9c71d3",
+  "ms": 1301.9,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.057209402322769165,
+  "psnr": 21.724564287226954,
+  "ssim": 0.5570108890533447,
+  "edge": 0.046511657536029816,
+  "p99": 0.19823388755321503,
+  "halo": 0.04773837327957153,
+  "subject_interior": 0.027278531342744827
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "near-rail",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "5e563e020ade044e514e8832ed64365061b942190dd2e2c7ba162a457601acd9",
+  "ms": 1580.3,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.058185551315546036,
+  "psnr": 21.558670103156665,
+  "ssim": 0.5520294904708862,
+  "edge": 0.053149376064538956,
+  "p99": 0.20368391275405884,
+  "halo": 0.0536118820309639,
+  "subject_interior": 0.027754247188568115
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "near-rail",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "741a6fede6ba4a1ee58c8dbe8b7a010f5006af2daf0513c845c76cf31970f57c",
+  "ms": 1209.9,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.0035792056005448103,
+  "psnr": 32.651726558451706,
+  "ssim": 0.9811556339263916,
+  "edge": 0.024349451065063477,
+  "p99": 0.08092410862445831,
+  "halo": 0.011984533630311489,
+  "subject_interior": 0.013023529201745987
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "near-rail",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "d0d6817a61562a896c47b7385b1de3bb8c5531a7430766dd3cdc53ca7b103c13",
+  "ms": 1284.8,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.05721531808376312,
+  "psnr": 21.723666423729014,
+  "ssim": 0.5569636821746826,
+  "edge": 0.0465523786842823,
+  "p99": 0.19823388755321503,
+  "halo": 0.04795881360769272,
+  "subject_interior": 0.026904305443167686
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "white-antler",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "8e5be1970e32fcf7b49bdac0cccc43f5563ff6b99aaae23bde36948c07d40c39",
+  "ms": 1020.3,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.011322093196213245,
+  "psnr": 25.49706889152113,
+  "ssim": 0.9466574788093567,
+  "edge": 0.059610094875097275,
+  "p99": 0.29302099347114563,
+  "halo": 0.06482411921024323,
+  "subject_interior": 0.0011275926372036338
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "white-antler",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "daf6372a2ed99d67c9b41644d0774ff89dbf2aaff3ee95a3435775837dbcd436",
+  "ms": 885.3,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.01131207961589098,
+  "psnr": 25.463650411696616,
+  "ssim": 0.9467966556549072,
+  "edge": 0.059579674154520035,
+  "p99": 0.2945827543735504,
+  "halo": 0.06468281149864197,
+  "subject_interior": 0.0010363871697336435
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "white-antler",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "8e5be1970e32fcf7b49bdac0cccc43f5563ff6b99aaae23bde36948c07d40c39",
+  "ms": 824.4,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.011322093196213245,
+  "psnr": 25.49706889152113,
+  "ssim": 0.9466574788093567,
+  "edge": 0.059610094875097275,
+  "p99": 0.29302099347114563,
+  "halo": 0.06482411921024323,
+  "subject_interior": 0.0011275926372036338
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "white-antler",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "a2ef8ddcf0dd52070d3cb135f4cf6f62c736617f0d7bfd444af8487f0c88d698",
+  "ms": 904.7,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.006117377430200577,
+  "psnr": 28.67108166698255,
+  "ssim": 0.981757402420044,
+  "edge": 0.03164687380194664,
+  "p99": 0.20476134121418,
+  "halo": 0.03831742703914642,
+  "subject_interior": 6.850382927581222e-09
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "white-antler",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "8e5be1970e32fcf7b49bdac0cccc43f5563ff6b99aaae23bde36948c07d40c39",
+  "ms": 971.1,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.011322093196213245,
+  "psnr": 25.49706889152113,
+  "ssim": 0.9466574788093567,
+  "edge": 0.059610094875097275,
+  "p99": 0.29302099347114563,
+  "halo": 0.06482411921024323,
+  "subject_interior": 0.0011275926372036338
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "white-antler",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "ad90461a60369687f248cfe46db8ed7d49c968a8a5c8c2df36d398712dcfb9ae",
+  "ms": 720.0,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.005318621639162302,
+  "psnr": 28.673826445719214,
+  "ssim": 0.9723074436187744,
+  "edge": 0.02792530506849289,
+  "p99": 0.14491790533065796,
+  "halo": 0.028461597859859467,
+  "subject_interior": 0.0011635919800028205
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "white-antler",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "2bcbbefac6910e67355f4d15ce4f665e8addb850a84d693b189eb905ecb4a5f3",
+  "ms": 836.9,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.00714954873546958,
+  "psnr": 28.08428376132866,
+  "ssim": 0.9784196019172668,
+  "edge": 0.03720258176326752,
+  "p99": 0.2478821575641632,
+  "halo": 0.044283539056777954,
+  "subject_interior": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "backlit-strands",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "cd4455cd4567016d6d11da6850b3e3917438ce42a8a68088754fbffa923c8a87",
+  "ms": 991.9,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.012057927437126637,
+  "psnr": 27.05452044711683,
+  "ssim": 0.9366475343704224,
+  "edge": 0.050738610327243805,
+  "p99": 0.24522428214550018,
+  "halo": 0.054233867675065994,
+  "subject_interior": 0.000540856912266463
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "backlit-strands",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "34f2061ead894cf9ae808c3c324ae164b2351d9577fffda81216c1d06e70561b",
+  "ms": 1081.1,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.012367759831249714,
+  "psnr": 26.656954389631725,
+  "ssim": 0.9340938925743103,
+  "edge": 0.053808167576789856,
+  "p99": 0.2721107006072998,
+  "halo": 0.05770642310380936,
+  "subject_interior": 0.0005522669525817037
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "backlit-strands",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "cd4455cd4567016d6d11da6850b3e3917438ce42a8a68088754fbffa923c8a87",
+  "ms": 952.0,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.012057927437126637,
+  "psnr": 27.05452044711683,
+  "ssim": 0.9366475343704224,
+  "edge": 0.050738610327243805,
+  "p99": 0.24522428214550018,
+  "halo": 0.054233867675065994,
+  "subject_interior": 0.000540856912266463
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "backlit-strands",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "928d64318f1b13691766c832c1af6e06dcc625e346f7a02840af0812bf59e3b8",
+  "ms": 632.8,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.006052561569958925,
+  "psnr": 33.76926108324397,
+  "ssim": 0.9857436418533325,
+  "edge": 0.018579155206680298,
+  "p99": 0.10482703894376755,
+  "halo": 0.02100669965147972,
+  "subject_interior": 2.0114451615427242e-07
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "backlit-strands",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "cd4455cd4567016d6d11da6850b3e3917438ce42a8a68088754fbffa923c8a87",
+  "ms": 901.7,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.012057927437126637,
+  "psnr": 27.05452044711683,
+  "ssim": 0.9366475343704224,
+  "edge": 0.050738610327243805,
+  "p99": 0.24522428214550018,
+  "halo": 0.054233867675065994,
+  "subject_interior": 0.000540856912266463
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "backlit-strands",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "546a22bf1c8073dc5a73b9d54beee1c988f5a3713bdf180c71195a8c652427c5",
+  "ms": 579.9,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.005144559312611818,
+  "psnr": 32.25803505125814,
+  "ssim": 0.98476642370224,
+  "edge": 0.021812697872519493,
+  "p99": 0.09538421034812927,
+  "halo": 0.02343260869383812,
+  "subject_interior": 0.000521654321346432
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "backlit-strands",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "c07c84035de9e0fa498fc4d1f38ac614737a6623fad1dfb21a66280b8e3633b6",
+  "ms": 279.1,
+  "click": [
+   0.5013054830287206,
+   0.5669291338582677
+  ],
+  "mae": 0.00601486349478364,
+  "psnr": 33.368746108537394,
+  "ssim": 0.9856916069984436,
+  "edge": 0.018380124121904373,
+  "p99": 0.12009259313344955,
+  "halo": 0.02246217243373394,
+  "subject_interior": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "transparent-frame",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "4710c1f7fd8af65bd06af5bc7efa4717cf481f81616d5b6233c5ac92c4765ad1",
+  "ms": 713.9,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.0559065081179142,
+  "psnr": 21.465995553139177,
+  "ssim": 0.5448706150054932,
+  "edge": 0.04207785800099373,
+  "p99": 0.2074124664068222,
+  "halo": 0.039212580770254135
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "transparent-frame",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "d044ef3f5fac82300d9bd7c47491f1544ffe6b68c4e01e06119822b97a76d8d0",
+  "ms": 445.9,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.048944324254989624,
+  "psnr": 22.204862767783805,
+  "ssim": 0.6159689426422119,
+  "edge": 0.042242567986249924,
+  "p99": 0.20321623980998993,
+  "halo": 0.03900957480072975
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "transparent-frame",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "4710c1f7fd8af65bd06af5bc7efa4717cf481f81616d5b6233c5ac92c4765ad1",
+  "ms": 469.5,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.0559065081179142,
+  "psnr": 21.465995553139177,
+  "ssim": 0.5448706150054932,
+  "edge": 0.04207785800099373,
+  "p99": 0.2074124664068222,
+  "halo": 0.039212580770254135
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "transparent-frame",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "39bd191ad75691c482b78a64563a48016d40cbf658a1ad11c9773ca7cdbebbf4",
+  "ms": 537.0,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.05593858286738396,
+  "psnr": 21.463539146978718,
+  "ssim": 0.5444558262825012,
+  "edge": 0.04255182668566704,
+  "p99": 0.20738066732883453,
+  "halo": 0.03982099890708923
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "transparent-frame",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "4710c1f7fd8af65bd06af5bc7efa4717cf481f81616d5b6233c5ac92c4765ad1",
+  "ms": 341.6,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.0559065081179142,
+  "psnr": 21.465995553139177,
+  "ssim": 0.5448706150054932,
+  "edge": 0.04207785800099373,
+  "p99": 0.2074124664068222,
+  "halo": 0.039212580770254135
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "transparent-frame",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "4334905fbbf7f041214c6b256233631bb49d7194c8b89cc4ead42e41e71b6c4d",
+  "ms": 253.2,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.004585819784551859,
+  "psnr": 32.95845227027155,
+  "ssim": 0.9546542763710022,
+  "edge": 0.037729647010564804,
+  "p99": 0.11648724228143692,
+  "halo": 0.01934123784303665
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "transparent-frame",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "79b143bd9ea8fdfb1c7ee0427ffa231b68f56ffd0bbdb5595ff85f13065a1f82",
+  "ms": 395.0,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 0.05678095296025276,
+  "psnr": 21.42334598369819,
+  "ssim": 0.5394754409790039,
+  "edge": 0.04553642123937607,
+  "p99": 0.2074124664068222,
+  "halo": 0.040500011295080185
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "overlap",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "67ebec89bc68937bdd756100c127aff2989e233d6a95f53d946857fc5f6b15c7",
+  "ms": 1036.0,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.025120778009295464,
+  "psnr": 28.48287875200215,
+  "ssim": 0.82368403673172,
+  "edge": 0.035114433616399765,
+  "p99": 0.1259315013885498,
+  "halo": 0.03517860174179077,
+  "subject_interior": 0.018558701500296593,
+  "layer2": 0.04966014251112938
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "overlap",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "5c4795cf1b1fc4abe9f5d5edbd038d63eced4c2f485b846716b1978e7824783c",
+  "ms": 1054.2,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.02469770610332489,
+  "psnr": 28.6944183579055,
+  "ssim": 0.8243783712387085,
+  "edge": 0.03263884037733078,
+  "p99": 0.11356157064437866,
+  "halo": 0.03389987722039223,
+  "subject_interior": 0.017403969541192055,
+  "layer2": 0.04339158907532692
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "overlap",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "67ebec89bc68937bdd756100c127aff2989e233d6a95f53d946857fc5f6b15c7",
+  "ms": 868.1,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.025120778009295464,
+  "psnr": 28.48287875200215,
+  "ssim": 0.82368403673172,
+  "edge": 0.035114433616399765,
+  "p99": 0.1259315013885498,
+  "halo": 0.03517860174179077,
+  "subject_interior": 0.018558701500296593,
+  "layer2": 0.04966014251112938
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "overlap",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "cbd06a8ca5a3f8726b7b9dd9e936e2be1fc46f06fd982e357a70a31be5f5ce61",
+  "ms": 734.6,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.02416139841079712,
+  "psnr": 28.771694726364117,
+  "ssim": 0.8322077989578247,
+  "edge": 0.030510280281305313,
+  "p99": 0.13007405400276184,
+  "halo": 0.0346776582300663,
+  "subject_interior": 0.016179775819182396,
+  "layer2": 0.0460989773273468
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "overlap",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "67ebec89bc68937bdd756100c127aff2989e233d6a95f53d946857fc5f6b15c7",
+  "ms": 970.2,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.025120778009295464,
+  "psnr": 28.48287875200215,
+  "ssim": 0.82368403673172,
+  "edge": 0.035114433616399765,
+  "p99": 0.1259315013885498,
+  "halo": 0.03517860174179077,
+  "subject_interior": 0.018558701500296593,
+  "layer2": 0.04966014251112938
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "overlap",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "47daea5a5fa83ba77ce4207c5e9824d188267d1cb3c6fd2947dd1953b4e7c484",
+  "ms": 351.4,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.010218936018645763,
+  "psnr": 31.20976390225976,
+  "ssim": 0.9485918879508972,
+  "edge": 0.03099004738032818,
+  "p99": 0.14166705310344696,
+  "halo": 0.03210437670350075,
+  "subject_interior": 0.01717178337275982,
+  "layer2": 0.05737439915537834
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "overlap",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "140ae03b2807b51fb63a206c5a08b38e2276073d755e74d0f3e677c3757c0961",
+  "ms": 1044.4,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.0240949634462595,
+  "psnr": 28.80284445196082,
+  "ssim": 0.8336238861083984,
+  "edge": 0.030196253210306168,
+  "p99": 0.12654969096183777,
+  "halo": 0.033895768225193024,
+  "subject_interior": 0.016184180974960327,
+  "layer2": 0.045233480632305145
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-edge",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "afc53d9d671489ab0d7c762793dd1494f39d8def5f48c67a75b26fdbe608a7de",
+  "ms": 1267.1,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.0016417711740359664,
+  "psnr": 36.522154110016494,
+  "ssim": 0.9852619171142578,
+  "edge": 0.007242890074849129,
+  "p99": 0.03499048948287964,
+  "halo": 0.01284515205770731,
+  "subject_interior": 0.0002938204270321876
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-edge",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "4fe510dc218fd7fcd920d8fc3d1829bee648af03707ed572e972598a554e0e05",
+  "ms": 1148.4,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.001618986832909286,
+  "psnr": 36.19055184474129,
+  "ssim": 0.9854627251625061,
+  "edge": 0.007043460384011269,
+  "p99": 0.03509124368429184,
+  "halo": 0.012676502577960491,
+  "subject_interior": 0.0002807382552418858
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-edge",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "afc53d9d671489ab0d7c762793dd1494f39d8def5f48c67a75b26fdbe608a7de",
+  "ms": 1033.1,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.0016417711740359664,
+  "psnr": 36.522154110016494,
+  "ssim": 0.9852619171142578,
+  "edge": 0.007242890074849129,
+  "p99": 0.03499048948287964,
+  "halo": 0.01284515205770731,
+  "subject_interior": 0.0002938204270321876
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-edge",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "1721cfcb265211c6673f1baa1a28835403a72b47b215def42bc8f9439a5bf3bf",
+  "ms": 956.1,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.0012193635338917375,
+  "psnr": 38.72212909176132,
+  "ssim": 0.989445149898529,
+  "edge": 0.005985709372907877,
+  "p99": 0.030355079099535942,
+  "halo": 0.011714642867445946,
+  "subject_interior": 5.220284583629109e-05
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-edge",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "afc53d9d671489ab0d7c762793dd1494f39d8def5f48c67a75b26fdbe608a7de",
+  "ms": 1225.8,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.0016417711740359664,
+  "psnr": 36.522154110016494,
+  "ssim": 0.9852619171142578,
+  "edge": 0.007242890074849129,
+  "p99": 0.03499048948287964,
+  "halo": 0.01284515205770731,
+  "subject_interior": 0.0002938204270321876
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-edge",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "fe29702952b968a0a8a0cb8d857f2014a22463fee265256483a837687039b10e",
+  "ms": 959.4,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.001423271489329636,
+  "psnr": 33.823150843266475,
+  "ssim": 0.9882603883743286,
+  "edge": 0.004754817113280296,
+  "p99": 0.03328201547265053,
+  "halo": 0.010806098580360413,
+  "subject_interior": 0.0002294845035066828
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-edge",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "2de4d6a76bfd2b10844f09ec6763cef236b6d92c96917c367d6725d2fefa33d8",
+  "ms": 761.4,
+  "click": [
+   0.49869451697127937,
+   0.5826771653543307
+  ],
+  "mae": 0.000799332745373249,
+  "psnr": 47.44342580231,
+  "ssim": 0.9939731955528259,
+  "edge": 0.0049190158024430275,
+  "p99": 0.022558394819498062,
+  "halo": 0.009592734277248383,
+  "subject_interior": 1.2463478014979046e-05
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-spot",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "95370cee0eb1b32dbde33610676ba64ed515a212972afa79ddfdd161a113507b",
+  "ms": 1062.5,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 2.3507693185820244e-05,
+  "psnr": 50.47545533577417,
+  "ssim": 0.9989278316497803,
+  "edge": null,
+  "p99": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-spot",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "95370cee0eb1b32dbde33610676ba64ed515a212972afa79ddfdd161a113507b",
+  "ms": 868.5,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 2.3507693185820244e-05,
+  "psnr": 50.47545533577417,
+  "ssim": 0.9989278316497803,
+  "edge": null,
+  "p99": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-spot",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "95370cee0eb1b32dbde33610676ba64ed515a212972afa79ddfdd161a113507b",
+  "ms": 1178.6,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 2.3507693185820244e-05,
+  "psnr": 50.47545533577417,
+  "ssim": 0.9989278316497803,
+  "edge": null,
+  "p99": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-spot",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "95370cee0eb1b32dbde33610676ba64ed515a212972afa79ddfdd161a113507b",
+  "ms": 1155.8,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 2.3507693185820244e-05,
+  "psnr": 50.47545533577417,
+  "ssim": 0.9989278316497803,
+  "edge": null,
+  "p99": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-spot",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "95370cee0eb1b32dbde33610676ba64ed515a212972afa79ddfdd161a113507b",
+  "ms": 1219.9,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 2.3507693185820244e-05,
+  "psnr": 50.47545533577417,
+  "ssim": 0.9989278316497803,
+  "edge": null,
+  "p99": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-spot",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "95370cee0eb1b32dbde33610676ba64ed515a212972afa79ddfdd161a113507b",
+  "ms": 126.6,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 2.3507693185820244e-05,
+  "psnr": 50.47545533577417,
+  "ssim": 0.9989278316497803,
+  "edge": null,
+  "p99": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "f4",
+  "scene": "night-spot",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "95370cee0eb1b32dbde33610676ba64ed515a212972afa79ddfdd161a113507b",
+  "ms": 824.3,
+  "click": [
+   0.49869451697127937,
+   0.49606299212598426
+  ],
+  "mae": 2.3507693185820244e-05,
+  "psnr": 50.47545533577417,
+  "ssim": 0.9989278316497803,
+  "edge": null,
+  "p99": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "pavement",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "8abd6eaaa95fd7b867dddf516023765d7e0f86c3cf2453e2a1e83d72c8320bbf",
+  "ms": 336.5,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0043879239819943905,
+  "psnr": 39.39241511483582,
+  "ssim": 0.9907873272895813,
+  "edge": null,
+  "p99": 0.04862631484866142
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "pavement",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "b219c9afc5831e5646e16766ecf9133d1dfad8110bbfac44dd53169f0f0e7acc",
+  "ms": 302.3,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.004294152837246656,
+  "psnr": 39.53120522472274,
+  "ssim": 0.991156280040741,
+  "edge": null,
+  "p99": 0.047750432044267654
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "pavement",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "2e048257b73dbb96d9b9bfb33132d24eac21715499e8dc2359e1615b773eca34",
+  "ms": 312.2,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0043879239819943905,
+  "psnr": 39.39241401589092,
+  "ssim": 0.9907873272895813,
+  "edge": null,
+  "p99": 0.04862631484866142
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "pavement",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "e19731880a2c8bb49dd8a20cd21aa436e2b844e02f40205c0ac70564bb2eba0b",
+  "ms": 392.9,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.004386462736874819,
+  "psnr": 39.39385002461109,
+  "ssim": 0.9907904863357544,
+  "edge": null,
+  "p99": 0.04862631484866142
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "pavement",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "8abd6eaaa95fd7b867dddf516023765d7e0f86c3cf2453e2a1e83d72c8320bbf",
+  "ms": 286.9,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0043879239819943905,
+  "psnr": 39.39241511483582,
+  "ssim": 0.9907873272895813,
+  "edge": null,
+  "p99": 0.04862631484866142
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "pavement",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "9abde09fffd9ea03c8af1e24e9dc72fb01a0522b1a1b82d40694a5d7d1c3ebec",
+  "ms": 331.9,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.004094893578439951,
+  "psnr": 39.84851075658233,
+  "ssim": 0.992077112197876,
+  "edge": null,
+  "p99": 0.04424316808581352
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "pavement",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "e19731880a2c8bb49dd8a20cd21aa436e2b844e02f40205c0ac70564bb2eba0b",
+  "ms": 289.0,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.004386462736874819,
+  "psnr": 39.39385002461109,
+  "ssim": 0.9907904863357544,
+  "edge": null,
+  "p99": 0.04862631484866142
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "tilted",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "991e32179e74cf4ec02270941cd89eb19ead60bc81ef212ab468a1e5665992b7",
+  "ms": 436.5,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0034098359756171703,
+  "psnr": 39.72730051315752,
+  "ssim": 0.9929854273796082,
+  "edge": null,
+  "p99": 0.04718334600329399
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "tilted",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "ab57718b49ce31b034b845f715960beff868a7f5ac461f2c8cb81af9c56fc75f",
+  "ms": 461.3,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0033610884565860033,
+  "psnr": 39.80948685689593,
+  "ssim": 0.9931289553642273,
+  "edge": null,
+  "p99": 0.04663507640361786
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "tilted",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "c2532eb4f5e36d68f491a47b6c28d15b7318a9cd57039439f1fc883810cb0523",
+  "ms": 509.6,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0034098352771252394,
+  "psnr": 39.72730051315752,
+  "ssim": 0.9929854273796082,
+  "edge": null,
+  "p99": 0.04718334600329399
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "tilted",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "5adc97c97817d19ffc6de93a5608281499bd716269bc22e0eedc9988a99f7e5e",
+  "ms": 410.2,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0039039195980876684,
+  "psnr": 37.604892031598126,
+  "ssim": 0.9889390468597412,
+  "edge": null,
+  "p99": 0.06318251043558121
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "tilted",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "991e32179e74cf4ec02270941cd89eb19ead60bc81ef212ab468a1e5665992b7",
+  "ms": 386.2,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0034098359756171703,
+  "psnr": 39.72730051315752,
+  "ssim": 0.9929854273796082,
+  "edge": null,
+  "p99": 0.04718334600329399
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "tilted",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "78f3c8384b5b534fa1cb7b3b6691d2c5fc2f2ecbb9a1c43a532743a580b01997",
+  "ms": 425.1,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.004022593144327402,
+  "psnr": 39.22100892472761,
+  "ssim": 0.9920820593833923,
+  "edge": null,
+  "p99": 0.05028873682022095
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "tilted",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "dd3e49043a5b2ec07ccfe26e9ed9dcc066a24e31821aa630e9dd9272250f9af7",
+  "ms": 334.6,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0033272348809987307,
+  "psnr": 39.82968336704229,
+  "ssim": 0.9932321906089783,
+  "edge": null,
+  "p99": 0.046990640461444855
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "opposite",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "62d7ee7ed0a39341d60192b582038020a963744f42bfaef278e50c7a2ed0f2d2",
+  "ms": 377.0,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0031120649073272943,
+  "psnr": 39.77822717551232,
+  "ssim": 0.9933902025222778,
+  "edge": null,
+  "p99": 0.049756862223148346
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "opposite",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "d199a13d07715a8b788a5ef586509d6030aee589c2e35e5f6203c73f6bd4d9bb",
+  "ms": 454.9,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.004070153925567865,
+  "psnr": 38.12293024762267,
+  "ssim": 0.99024897813797,
+  "edge": null,
+  "p99": 0.06044206768274307
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "opposite",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "e78cc3798fafeecbb518dd819ab8b48b29563a27f8044e23f9bd81b49e7cafc9",
+  "ms": 440.5,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0031120649073272943,
+  "psnr": 39.778226274733015,
+  "ssim": 0.9933902025222778,
+  "edge": null,
+  "p99": 0.049756862223148346
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "opposite",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "dbb059edbdb7f09a87838798dcbc75866b336ae33d3fe1d5c1c4be6fc0182874",
+  "ms": 353.2,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0038311402313411236,
+  "psnr": 37.46773918906098,
+  "ssim": 0.9890366196632385,
+  "edge": null,
+  "p99": 0.06701945513486862
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "opposite",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "62d7ee7ed0a39341d60192b582038020a963744f42bfaef278e50c7a2ed0f2d2",
+  "ms": 447.2,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.0031120649073272943,
+  "psnr": 39.77822717551232,
+  "ssim": 0.9933902025222778,
+  "edge": null,
+  "p99": 0.049756862223148346
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "opposite",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "f89ba5284d54375ba35047cf7b92cd23c9747734428d0a7c802464c3107cbc79",
+  "ms": 513.0,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.004072763491421938,
+  "psnr": 38.70769496789461,
+  "ssim": 0.99149489402771,
+  "edge": null,
+  "p99": 0.054785288870334625
+ },
+ {
+  "stage": 3,
+  "group": "perspective",
+  "scene": "opposite",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "0c2a098187d4a7a3cb7324b2030be17b7ce0cdec8d4527b897d204cfe7cb9a6e",
+  "ms": 255.1,
+  "click": [
+   0.49843260188087773,
+   0.4973821989528796
+  ],
+  "mae": 0.003041101386770606,
+  "psnr": 40.00509623874451,
+  "ssim": 0.9936872124671936,
+  "edge": null,
+  "p99": 0.048255711793899536
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-bricks-floor",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "392ac41b5a68e2dc44277efdc03d6b498625a0246a8f02c680aa9e253825c064",
+  "ms": 575.8,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.010980572551488876,
+  "psnr": 32.83293343262037,
+  "ssim": 0.9019684195518494,
+  "edge": null,
+  "p99": 0.08398867398500443
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-bricks-floor",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "6addda60f4259474b53da01819a797d1b28a171f6a4c1cd443a26a3e665b49dd",
+  "ms": 627.6,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.011027418076992035,
+  "psnr": 32.793825564562354,
+  "ssim": 0.9012578129768372,
+  "edge": null,
+  "p99": 0.08454915136098862
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-bricks-floor",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "7ff843a66bca0ca5a2ba8d8cbdb706416308c4ca48c7be4a12e711195894bc05",
+  "ms": 574.6,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.010980572551488876,
+  "psnr": 32.83293343262037,
+  "ssim": 0.9019685387611389,
+  "edge": null,
+  "p99": 0.08398867398500443
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-bricks-floor",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "a57ef440dbebf67920216c65f7aca07a34a6a58b1fb896cdde1d0bfe92d01600",
+  "ms": 917.8,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.010992788709700108,
+  "psnr": 32.82734430691312,
+  "ssim": 0.9017781019210815,
+  "edge": null,
+  "p99": 0.08394408226013184
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-bricks-floor",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "392ac41b5a68e2dc44277efdc03d6b498625a0246a8f02c680aa9e253825c064",
+  "ms": 575.7,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.010980572551488876,
+  "psnr": 32.83293343262037,
+  "ssim": 0.9019684195518494,
+  "edge": null,
+  "p99": 0.08398867398500443
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-bricks-floor",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "465d83b165839bdcc7077fb81ae24f88b49c45c490d04c88048b573484161e77",
+  "ms": 634.7,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.010975192300975323,
+  "psnr": 32.83740632253509,
+  "ssim": 0.9020509719848633,
+  "edge": null,
+  "p99": 0.08386978507041931
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-bricks-floor",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "392ac41b5a68e2dc44277efdc03d6b498625a0246a8f02c680aa9e253825c064",
+  "ms": 498.5,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.010980572551488876,
+  "psnr": 32.83293343262037,
+  "ssim": 0.9019684195518494,
+  "edge": null,
+  "p99": 0.08398867398500443
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-tilted-tiles",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "a70801927160d125e90ad27bf52c068d4767cac434b6cd3f5fa8fa488e64c3b5",
+  "ms": 555.2,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.01963259093463421,
+  "psnr": 27.35223852664476,
+  "ssim": 0.901631236076355,
+  "edge": null,
+  "p99": 0.16977982223033905
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-tilted-tiles",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "c7b0c69d67ba8f38992c589401336d50aedb8f7138bbad5ae44107a3a489c73a",
+  "ms": 521.2,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.01960931532084942,
+  "psnr": 27.34972180405103,
+  "ssim": 0.9017747044563293,
+  "edge": null,
+  "p99": 0.1698744297027588
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-tilted-tiles",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "912505eb5386c53383f56a83806d0580f50801f59388833d1f462bb11cfb7bb2",
+  "ms": 671.4,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.01963258907198906,
+  "psnr": 27.352238251843776,
+  "ssim": 0.9016311168670654,
+  "edge": null,
+  "p99": 0.16977982223033905
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-tilted-tiles",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "9e1fbb3620fd6a2a6ecb19bc5d49100d0ef93f34455909d486e959319fcbb3a6",
+  "ms": 879.6,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.020313020795583725,
+  "psnr": 26.99586831159904,
+  "ssim": 0.8949263095855713,
+  "edge": null,
+  "p99": 0.18105989694595337
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-tilted-tiles",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "a70801927160d125e90ad27bf52c068d4767cac434b6cd3f5fa8fa488e64c3b5",
+  "ms": 425.9,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.01963259093463421,
+  "psnr": 27.35223852664476,
+  "ssim": 0.901631236076355,
+  "edge": null,
+  "p99": 0.16977982223033905
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-tilted-tiles",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "87d4a506996156b64c19384471c53f841dd5576974be79fc447ced5701089f65",
+  "ms": 623.1,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.019385963678359985,
+  "psnr": 27.3988024956728,
+  "ssim": 0.9030075073242188,
+  "edge": null,
+  "p99": 0.1699688881635666
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-tilted-tiles",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "a70801927160d125e90ad27bf52c068d4767cac434b6cd3f5fa8fa488e64c3b5",
+  "ms": 500.3,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.01963259093463421,
+  "psnr": 27.35223852664476,
+  "ssim": 0.901631236076355,
+  "edge": null,
+  "p99": 0.16977982223033905
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-wall-right",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "d88af966942eccaeb4a2961170b4908298e30a2616ff8f853cd26cafa77a6ae7",
+  "ms": 582.5,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.009362668730318546,
+  "psnr": 33.32540288115378,
+  "ssim": 0.9373508095741272,
+  "edge": null,
+  "p99": 0.08602443337440491
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-wall-right",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "af819ee2759202e97d6d57ea4624e9f965c0b2b5d1c934d56465f757fb4f1b97",
+  "ms": 590.4,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.009670118801295757,
+  "psnr": 33.01037002728558,
+  "ssim": 0.9340574741363525,
+  "edge": null,
+  "p99": 0.09113649278879166
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-wall-right",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "5672f1cb00ab753ac56f863435227134fb120987b00625338ebcd464ce0a0fe1",
+  "ms": 605.5,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.009362669661641121,
+  "psnr": 33.32540342478548,
+  "ssim": 0.9373508095741272,
+  "edge": null,
+  "p99": 0.08602443337440491
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-wall-right",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "cb9a2d4900f55aa828c69d6d1eae8431016440b3943f1491b834be1608875544",
+  "ms": 856.2,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.007741834502667189,
+  "psnr": 33.85714340838047,
+  "ssim": 0.9547639489173889,
+  "edge": null,
+  "p99": 0.08766134083271027
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-wall-right",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "d88af966942eccaeb4a2961170b4908298e30a2616ff8f853cd26cafa77a6ae7",
+  "ms": 429.4,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.009362668730318546,
+  "psnr": 33.32540288115378,
+  "ssim": 0.9373508095741272,
+  "edge": null,
+  "p99": 0.08602443337440491
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-wall-right",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "2a352198596385e087ef9909c1a82457ed986bc3e5f78dd0dc73e343d004e08a",
+  "ms": 457.5,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.009689095430076122,
+  "psnr": 32.98974536098376,
+  "ssim": 0.9338333606719971,
+  "edge": null,
+  "p99": 0.09155373275279999
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-wall-right",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "d88af966942eccaeb4a2961170b4908298e30a2616ff8f853cd26cafa77a6ae7",
+  "ms": 460.2,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.009362668730318546,
+  "psnr": 33.32540288115378,
+  "ssim": 0.9373508095741272,
+  "edge": null,
+  "p99": 0.08602443337440491
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-noise",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "3ed2fb4944f18f235e64f1a1deb790a67106e0432270a4e093b53add76d6eafb",
+  "ms": 1462.6,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.061527591198682785,
+  "psnr": 21.39018820005683,
+  "ssim": 0.4496723711490631,
+  "edge": null,
+  "p99": 0.25294986367225647
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-noise",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "00ad9f69b4d8787b37ccc898add3be3fe7ca322789dd60b9077b51743501434f",
+  "ms": 1490.1,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.06809687614440918,
+  "psnr": 20.678052007259836,
+  "ssim": 0.40706193447113037,
+  "edge": null,
+  "p99": 0.26351141929626465
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-noise",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "3ed2fb4944f18f235e64f1a1deb790a67106e0432270a4e093b53add76d6eafb",
+  "ms": 1341.6,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.061527591198682785,
+  "psnr": 21.39018820005683,
+  "ssim": 0.4496723711490631,
+  "edge": null,
+  "p99": 0.25294986367225647
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-noise",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "3ed2fb4944f18f235e64f1a1deb790a67106e0432270a4e093b53add76d6eafb",
+  "ms": 1433.5,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.061527591198682785,
+  "psnr": 21.39018820005683,
+  "ssim": 0.4496723711490631,
+  "edge": null,
+  "p99": 0.25294986367225647
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-noise",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "3ed2fb4944f18f235e64f1a1deb790a67106e0432270a4e093b53add76d6eafb",
+  "ms": 1434.3,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.061527591198682785,
+  "psnr": 21.39018820005683,
+  "ssim": 0.4496723711490631,
+  "edge": null,
+  "p99": 0.25294986367225647
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-noise",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "353b4c5f6d3505b58a4fce2f38b2eaac26e72899c1212daa7d0882ad427e64e1",
+  "ms": 467.8,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.045928288251161575,
+  "psnr": 24.16943466477308,
+  "ssim": 0.6559730768203735,
+  "edge": null,
+  "p99": 0.17713502049446106
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-noise",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "3ed2fb4944f18f235e64f1a1deb790a67106e0432270a4e093b53add76d6eafb",
+  "ms": 1474.5,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.061527591198682785,
+  "psnr": 21.39018820005683,
+  "ssim": 0.4496723711490631,
+  "edge": null,
+  "p99": 0.25294986367225647
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-tiles",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "c945279f8b933950b158469903cb1d05537b6cc2e59c437352b8e9c2fba8e4e4",
+  "ms": 1267.2,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.05755111575126648,
+  "psnr": 21.134065964055576,
+  "ssim": 0.6245409250259399,
+  "edge": null,
+  "p99": 0.2883545458316803
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-tiles",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "fc0d9cb995b53a054fea6c8a706bd1824e81a1bbc4008e8626b1bf0c11efde5f",
+  "ms": 902.7,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.05887948349118233,
+  "psnr": 20.966083133214205,
+  "ssim": 0.6135650277137756,
+  "edge": null,
+  "p99": 0.29064616560935974
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-tiles",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "c945279f8b933950b158469903cb1d05537b6cc2e59c437352b8e9c2fba8e4e4",
+  "ms": 716.9,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.05755111575126648,
+  "psnr": 21.134065964055576,
+  "ssim": 0.6245409250259399,
+  "edge": null,
+  "p99": 0.2883545458316803
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-tiles",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "513aa29894d0e7b45207239cca31369d4a0610f70a66e1432874e40caf6d75ef",
+  "ms": 1080.3,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.05093828961253166,
+  "psnr": 22.100897079889133,
+  "ssim": 0.6801832318305969,
+  "edge": null,
+  "p99": 0.2766357958316803
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-tiles",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "c945279f8b933950b158469903cb1d05537b6cc2e59c437352b8e9c2fba8e4e4",
+  "ms": 741.7,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.05755111575126648,
+  "psnr": 21.134065964055576,
+  "ssim": 0.6245409250259399,
+  "edge": null,
+  "p99": 0.2883545458316803
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-tiles",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "ad67a87c9a336a687b6754f6272147856d809c17ddddfcccec5c2b158b5c410c",
+  "ms": 236.2,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.04778306186199188,
+  "psnr": 22.68935441100455,
+  "ssim": 0.7210133671760559,
+  "edge": null,
+  "p99": 0.24583254754543304
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-ortho-tiles",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "c945279f8b933950b158469903cb1d05537b6cc2e59c437352b8e9c2fba8e4e4",
+  "ms": 1563.1,
+  "click": [
+   0.49869451697127937,
+   0.4980392156862745
+  ],
+  "mae": 0.05755111575126648,
+  "psnr": 21.134065964055576,
+  "ssim": 0.6245409250259399,
+  "edge": null,
+  "p99": 0.2883545458316803
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-floor-person",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "5a7c6bf0a3d26f211f8e2899053952ad97f5a6096f957e7d444447bfac4429be",
+  "ms": 753.4,
+  "click": [
+   0.5195822454308094,
+   0.5725490196078431
+  ],
+  "mae": 0.004534650128334761,
+  "psnr": 39.432981702049084,
+  "ssim": 0.9877821803092957,
+  "edge": 0.00833210814744234,
+  "p99": 0.0311079490929842,
+  "halo": 0.020893022418022156,
+  "subject_interior": 0.00011419234942877665
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-floor-person",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "7e416cfa97d90ecb2e8eeb39612ae22087dce97ddf75d0aa99066524319ed92a",
+  "ms": 701.6,
+  "click": [
+   0.5195822454308094,
+   0.5725490196078431
+  ],
+  "mae": 0.004498692229390144,
+  "psnr": 39.29703018438048,
+  "ssim": 0.9876395463943481,
+  "edge": 0.008365347981452942,
+  "p99": 0.030763758346438408,
+  "halo": 0.0227214265614748,
+  "subject_interior": 0.00011113189975731075
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-floor-person",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "a85301a048ead91bcf3af945f735ef5799da7da837dbb897fa92fdb8e9ce1624",
+  "ms": 756.9,
+  "click": [
+   0.5195822454308094,
+   0.5725490196078431
+  ],
+  "mae": 0.004534728359431028,
+  "psnr": 39.43494608782136,
+  "ssim": 0.9877819418907166,
+  "edge": 0.008329886011779308,
+  "p99": 0.0311079490929842,
+  "halo": 0.020904304459691048,
+  "subject_interior": 0.00011419477959861979
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-floor-person",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "5282dc2a34a86a9499b109ceaa54bf518c773490faf7154af687179c6d7e987d",
+  "ms": 829.7,
+  "click": [
+   0.5195822454308094,
+   0.5725490196078431
+  ],
+  "mae": 0.004178395960479975,
+  "psnr": 41.34382909876421,
+  "ssim": 0.9904884696006775,
+  "edge": 0.005889385938644409,
+  "p99": 0.027852993458509445,
+  "halo": 0.012481261044740677,
+  "subject_interior": 1.6440456107602586e-08
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-floor-person",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "48caaa24fe156043201641ebcc90bb43eb2846984abdb54cfc0a726670b484c2",
+  "ms": 838.0,
+  "click": [
+   0.5195822454308094,
+   0.5725490196078431
+  ],
+  "mae": 0.0045356000773608685,
+  "psnr": 39.45263167233878,
+  "ssim": 0.9877951145172119,
+  "edge": 0.00833478569984436,
+  "p99": 0.031207233667373657,
+  "halo": 0.020922400057315826,
+  "subject_interior": 0.00011420203372836113
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-floor-person",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "a6ef8970b5e116c8c6f6daf3850ee49f96f1a4d1fdd66621f59f07b9f416663c",
+  "ms": 1470.4,
+  "click": [
+   0.5195822454308094,
+   0.5725490196078431
+  ],
+  "mae": 0.002125062979757786,
+  "psnr": 41.19952132067691,
+  "ssim": 0.9929476976394653,
+  "edge": 0.007405226118862629,
+  "p99": 0.020620455965399742,
+  "halo": 0.021472131833434105,
+  "subject_interior": 0.0001110085504478775
+ },
+ {
+  "stage": 3,
+  "group": "dev",
+  "scene": "dev-floor-person",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "57902d7f523ca3bc0ae0311262bd16fe15f7adb2a07bc64be2f5332fe13b4a33",
+  "ms": 1700.8,
+  "click": [
+   0.5195822454308094,
+   0.5725490196078431
+  ],
+  "mae": 0.004024687223136425,
+  "psnr": 41.971577347637464,
+  "ssim": 0.9915902614593506,
+  "edge": 0.004075434524565935,
+  "p99": 0.026511255651712418,
+  "halo": 0.0071598440408706665,
+  "subject_interior": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "wig-window",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "b1d2d7842bb147e3c2f0159d4673294eca4119cfadfbd39c49c74c338fe09340",
+  "ms": 661.9,
+  "click": [
+   0.5013054830287206,
+   0.6941176470588235
+  ],
+  "mae": 0.013665731996297836,
+  "psnr": 26.033267808040566,
+  "ssim": 0.9244939088821411,
+  "edge": 0.06267648935317993,
+  "p99": 0.2519485354423523,
+  "halo": 0.06521045416593552,
+  "subject_interior": 0.0014632983366027474
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "wig-window",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "d0cb2e4ddd9eba827d698a8d0ded46372b724d53b5aac0823e827f4aa5317d96",
+  "ms": 1403.6,
+  "click": [
+   0.5013054830287206,
+   0.6941176470588235
+  ],
+  "mae": 0.01267403643578291,
+  "psnr": 26.363748205377206,
+  "ssim": 0.9294501543045044,
+  "edge": 0.05877097323536873,
+  "p99": 0.24533304572105408,
+  "halo": 0.06168714165687561,
+  "subject_interior": 0.0001497868652222678
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "wig-window",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "b1d2d7842bb147e3c2f0159d4673294eca4119cfadfbd39c49c74c338fe09340",
+  "ms": 1656.3,
+  "click": [
+   0.5013054830287206,
+   0.6941176470588235
+  ],
+  "mae": 0.013665731996297836,
+  "psnr": 26.033267808040566,
+  "ssim": 0.9244939088821411,
+  "edge": 0.06267648935317993,
+  "p99": 0.2519485354423523,
+  "halo": 0.06521045416593552,
+  "subject_interior": 0.0014632983366027474
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "wig-window",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "176f93d5009b09b637185c0410c2b39fdcb08a05e40ad97e585f91ca346a8f23",
+  "ms": 1772.7,
+  "click": [
+   0.5013054830287206,
+   0.6941176470588235
+  ],
+  "mae": 0.011317911557853222,
+  "psnr": 27.482176124399473,
+  "ssim": 0.9450859427452087,
+  "edge": 0.04871363937854767,
+  "p99": 0.22112904489040375,
+  "halo": 0.044949959963560104,
+  "subject_interior": 0.001393756945617497
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "wig-window",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "b1d2d7842bb147e3c2f0159d4673294eca4119cfadfbd39c49c74c338fe09340",
+  "ms": 1471.6,
+  "click": [
+   0.5013054830287206,
+   0.6941176470588235
+  ],
+  "mae": 0.013665731996297836,
+  "psnr": 26.033267808040566,
+  "ssim": 0.9244939088821411,
+  "edge": 0.06267648935317993,
+  "p99": 0.2519485354423523,
+  "halo": 0.06521045416593552,
+  "subject_interior": 0.0014632983366027474
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "wig-window",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "a387af08f9cdb6ac8006d141d5d5695278063102d7ca96493cc36d05862d09dc",
+  "ms": 1324.0,
+  "click": [
+   0.5013054830287206,
+   0.6941176470588235
+  ],
+  "mae": 0.005207102280110121,
+  "psnr": 31.874678262836873,
+  "ssim": 0.9822834730148315,
+  "edge": 0.021204186603426933,
+  "p99": 0.13163362443447113,
+  "halo": 0.025338731706142426,
+  "subject_interior": 6.915388803463429e-05
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "wig-window",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "2ac24b1b18d47b82d9983512f36562dbbf09a10e932196fdb7386fc082088ed0",
+  "ms": 1462.0,
+  "click": [
+   0.5013054830287206,
+   0.6941176470588235
+  ],
+  "mae": 0.008926971815526485,
+  "psnr": 29.390482885035468,
+  "ssim": 0.9675710201263428,
+  "edge": 0.03643063083291054,
+  "p99": 0.18639059364795685,
+  "halo": 0.03116803988814354,
+  "subject_interior": 0.0013851880794391036
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "backlit-hair",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "8f6f8e506951e9a2b9a9766c2542d8aec804f79be0ad9bdb94816220dd0113d8",
+  "ms": 1716.3,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.017596473917365074,
+  "psnr": 24.052098909755095,
+  "ssim": 0.929846465587616,
+  "edge": 0.07260122150182724,
+  "p99": 0.33523449301719666,
+  "halo": 0.08647645264863968,
+  "subject_interior": 0.00018954822735395283
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "backlit-hair",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "63c2144656923a25f65159a22eb49682d2b58abcc9a6c5effa9a3c0d287d37a8",
+  "ms": 1868.6,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.016126008704304695,
+  "psnr": 24.288523375931327,
+  "ssim": 0.9346843361854553,
+  "edge": 0.06955673545598984,
+  "p99": 0.3314216434955597,
+  "halo": 0.08240197598934174,
+  "subject_interior": 5.983878509141505e-05
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "backlit-hair",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "8f6f8e506951e9a2b9a9766c2542d8aec804f79be0ad9bdb94816220dd0113d8",
+  "ms": 1974.1,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.017596473917365074,
+  "psnr": 24.052098909755095,
+  "ssim": 0.929846465587616,
+  "edge": 0.07260122150182724,
+  "p99": 0.33523449301719666,
+  "halo": 0.08647645264863968,
+  "subject_interior": 0.00018954822735395283
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "backlit-hair",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "fe48fed11dd6598059a145f5df5473d533c0c1c7a0d57ff7dab3647142450df6",
+  "ms": 1859.1,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.005409812554717064,
+  "psnr": 33.5182424219325,
+  "ssim": 0.9851042628288269,
+  "edge": 0.014032619073987007,
+  "p99": 0.08532382547855377,
+  "halo": 0.016029762104153633,
+  "subject_interior": 0.00013899953046347946
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "backlit-hair",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "8f6f8e506951e9a2b9a9766c2542d8aec804f79be0ad9bdb94816220dd0113d8",
+  "ms": 1873.4,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.017596473917365074,
+  "psnr": 24.052098909755095,
+  "ssim": 0.929846465587616,
+  "edge": 0.07260122150182724,
+  "p99": 0.33523449301719666,
+  "halo": 0.08647645264863968,
+  "subject_interior": 0.00018954822735395283
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "backlit-hair",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "719ebfa873a5f9403453190b4e7f9178a31fbd59e6e96286d713fd9d2449537f",
+  "ms": 1323.7,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.008330265991389751,
+  "psnr": 28.127301176942268,
+  "ssim": 0.9755992889404297,
+  "edge": 0.034460753202438354,
+  "p99": 0.21477243304252625,
+  "halo": 0.04466766119003296,
+  "subject_interior": 6.0037418734282255e-05
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "backlit-hair",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "48f1549e5e708f8333366bb95bc3144058497783eb4ab1dcfeda9cf41456be62",
+  "ms": 1256.8,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.003700690343976021,
+  "psnr": 40.613073210863334,
+  "ssim": 0.9951163530349731,
+  "edge": 0.006773003842681646,
+  "p99": 0.039137572050094604,
+  "halo": 0.009675637818872929,
+  "subject_interior": 0.00013854310964234173
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "staff-forward",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "8ee249ab81ad7a2ac570352d4ea8e119cc4fc188822cf19e8cbc8757149503a1",
+  "ms": 463.0,
+  "click": [
+   0.42036553524804177,
+   0.7647058823529411
+  ],
+  "mae": 0.0027245134115219116,
+  "psnr": 36.40462787693512,
+  "ssim": 0.9895761013031006,
+  "edge": 0.006547393277287483,
+  "p99": 0.058945149183273315,
+  "halo": 0.0067088305950164795,
+  "subject_interior": 0.0017051922623068094,
+  "layer2": 0.013098768889904022
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "staff-forward",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "7ae6e339d7e7ce4a576e4dbff23ef149b39e10924da94c07299efbd5e8853040",
+  "ms": 706.7,
+  "click": [
+   0.42036553524804177,
+   0.7647058823529411
+  ],
+  "mae": 0.0030743007082492113,
+  "psnr": 35.46376221905016,
+  "ssim": 0.9868478775024414,
+  "edge": 0.007460116874426603,
+  "p99": 0.05314913019537926,
+  "halo": 0.007472285069525242,
+  "subject_interior": 1.8808390450431034e-05,
+  "layer2": 0.012361730448901653
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "staff-forward",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "8ee249ab81ad7a2ac570352d4ea8e119cc4fc188822cf19e8cbc8757149503a1",
+  "ms": 525.7,
+  "click": [
+   0.42036553524804177,
+   0.7647058823529411
+  ],
+  "mae": 0.0027245134115219116,
+  "psnr": 36.40462787693512,
+  "ssim": 0.9895761013031006,
+  "edge": 0.006547393277287483,
+  "p99": 0.058945149183273315,
+  "halo": 0.0067088305950164795,
+  "subject_interior": 0.0017051922623068094,
+  "layer2": 0.013098768889904022
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "staff-forward",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "4b97afbc7246ccf0e6ee865a4ea7716d36f39623462eeb6562629357739cdec1",
+  "ms": 523.8,
+  "click": [
+   0.42036553524804177,
+   0.7647058823529411
+  ],
+  "mae": 0.003300535725429654,
+  "psnr": 32.76006618721428,
+  "ssim": 0.982451319694519,
+  "edge": 0.0058898902498185635,
+  "p99": 0.08504550158977509,
+  "halo": 0.0045822905376553535,
+  "subject_interior": 0.001694176346063614,
+  "layer2": 0.012682409957051277
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "staff-forward",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "8ee249ab81ad7a2ac570352d4ea8e119cc4fc188822cf19e8cbc8757149503a1",
+  "ms": 487.7,
+  "click": [
+   0.42036553524804177,
+   0.7647058823529411
+  ],
+  "mae": 0.0027245134115219116,
+  "psnr": 36.40462787693512,
+  "ssim": 0.9895761013031006,
+  "edge": 0.006547393277287483,
+  "p99": 0.058945149183273315,
+  "halo": 0.0067088305950164795,
+  "subject_interior": 0.0017051922623068094,
+  "layer2": 0.013098768889904022
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "staff-forward",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "3548870a94d2770c6d9412344739b2fcdd1ce28a0659b42b0a4937b971c721c9",
+  "ms": 300.6,
+  "click": [
+   0.42036553524804177,
+   0.7647058823529411
+  ],
+  "mae": 0.0020630492363125086,
+  "psnr": 36.80046938774412,
+  "ssim": 0.9911624193191528,
+  "edge": 0.00582142872735858,
+  "p99": 0.06521575152873993,
+  "halo": 0.0061690546572208405,
+  "subject_interior": 1.5268893548636697e-05,
+  "layer2": 0.013449725694954395
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "staff-forward",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "aecd8e5f995c0670460249dd4290c3c2333a6ce1a7a4c2b7acfb47255037a552",
+  "ms": 547.2,
+  "click": [
+   0.42036553524804177,
+   0.7647058823529411
+  ],
+  "mae": 0.0026318663731217384,
+  "psnr": 36.44303154523062,
+  "ssim": 0.9901300072669983,
+  "edge": 0.005824068561196327,
+  "p99": 0.05876515060663223,
+  "halo": 0.004605948459357023,
+  "subject_interior": 0.001694207196123898,
+  "layer2": 0.012512678280472755
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "glasses",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "b0d62ba17df5df32e7861b302ac1771b7d259f03d15e8fb3ec7c53f797bbe05e",
+  "ms": 1287.5,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0024079103022813797,
+  "psnr": 36.06102222696584,
+  "ssim": 0.9884808659553528,
+  "edge": 0.006325880065560341,
+  "p99": 0.06394342333078384,
+  "halo": 0.00931396335363388,
+  "subject_interior": 0.00016195366333704442,
+  "layer2": 9.956215762940701e-06
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "glasses",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "79b1509ee7a7a53ab2d9d625a977a379d910eb81d2dd99b721ab585ae6ee1afe",
+  "ms": 1282.9,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0023932058829814196,
+  "psnr": 36.00580068382091,
+  "ssim": 0.9882409572601318,
+  "edge": 0.006381711456924677,
+  "p99": 0.06612727791070938,
+  "halo": 0.009335323236882687,
+  "subject_interior": 0.0002080119593301788,
+  "layer2": 1.688548582023941e-05
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "glasses",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "b0d62ba17df5df32e7861b302ac1771b7d259f03d15e8fb3ec7c53f797bbe05e",
+  "ms": 989.3,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0024079103022813797,
+  "psnr": 36.06102222696584,
+  "ssim": 0.9884808659553528,
+  "edge": 0.006325880065560341,
+  "p99": 0.06394342333078384,
+  "halo": 0.00931396335363388,
+  "subject_interior": 0.00016195366333704442,
+  "layer2": 9.956215762940701e-06
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "glasses",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "bc852bbef9031241d441f14119471d2fd9d7edca095701ca7cacd38377e67d4f",
+  "ms": 758.9,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.002773736836388707,
+  "psnr": 33.63152233811386,
+  "ssim": 0.983698308467865,
+  "edge": 0.005608773790299892,
+  "p99": 0.07979230582714081,
+  "halo": 0.007536209188401699,
+  "subject_interior": 0.00011670208186842501,
+  "layer2": 8.741549351043432e-08
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "glasses",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "b0d62ba17df5df32e7861b302ac1771b7d259f03d15e8fb3ec7c53f797bbe05e",
+  "ms": 696.7,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0024079103022813797,
+  "psnr": 36.06102222696584,
+  "ssim": 0.9884808659553528,
+  "edge": 0.006325880065560341,
+  "p99": 0.06394342333078384,
+  "halo": 0.00931396335363388,
+  "subject_interior": 0.00016195366333704442,
+  "layer2": 9.956215762940701e-06
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "glasses",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "0a27d9eeed4cf553547a348548e8238620afeebf46b3779e5420dafc75a3f320",
+  "ms": 470.3,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.001992007251828909,
+  "psnr": 36.16473858516909,
+  "ssim": 0.9890740513801575,
+  "edge": 0.005690521560609341,
+  "p99": 0.06649136543273926,
+  "halo": 0.008946492336690426,
+  "subject_interior": 4.8872552724787965e-05,
+  "layer2": 1.005355989036616e-05
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "glasses",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "3f33158c888d6ff7186086f8b9de65cc3dbbe249004aeb24ce450dc19589843c",
+  "ms": 741.2,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.002077830722555518,
+  "psnr": 39.266212655217196,
+  "ssim": 0.991685152053833,
+  "edge": 0.004742440767586231,
+  "p99": 0.05652404949069023,
+  "halo": 0.0070948819629848,
+  "subject_interior": 0.00011664635530905798,
+  "layer2": 0.0
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "rail-front",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "62ec418304cc91f6e651b99214ca3e1b043a99609d86111b931382ae85e0cccd",
+  "ms": 703.4,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0058616953901946545,
+  "psnr": 33.59326918686061,
+  "ssim": 0.9713999629020691,
+  "edge": 0.01603872887790203,
+  "p99": 0.10081207752227783,
+  "halo": 0.007971951737999916,
+  "subject_interior": 0.005284721031785011,
+  "layer2": 0.02871423214673996
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "rail-front",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "828eca9573ced4a13e1bd979a404d39310bc134e1984f37b6d4c30a98e0d6ea9",
+  "ms": 869.2,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.007064084056764841,
+  "psnr": 32.58138772422834,
+  "ssim": 0.9672185182571411,
+  "edge": 0.020319923758506775,
+  "p99": 0.11435114592313766,
+  "halo": 0.007564164698123932,
+  "subject_interior": 0.003430123906582594,
+  "layer2": 0.03898674249649048
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "rail-front",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "62ec418304cc91f6e651b99214ca3e1b043a99609d86111b931382ae85e0cccd",
+  "ms": 691.9,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0058616953901946545,
+  "psnr": 33.59326918686061,
+  "ssim": 0.9713999629020691,
+  "edge": 0.01603872887790203,
+  "p99": 0.10081207752227783,
+  "halo": 0.007971951737999916,
+  "subject_interior": 0.005284721031785011,
+  "layer2": 0.02871423214673996
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "rail-front",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "a54d14418b5b7d57c57b510eee1cfd2c59b2139b64bd53c8cdb1a51c1915d6d9",
+  "ms": 816.8,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.004491596017032862,
+  "psnr": 35.03013390670253,
+  "ssim": 0.9778739213943481,
+  "edge": 0.008913218043744564,
+  "p99": 0.059426940977573395,
+  "halo": 0.00910508818924427,
+  "subject_interior": 0.004864594433456659,
+  "layer2": 0.012126252986490726
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "rail-front",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "62ec418304cc91f6e651b99214ca3e1b043a99609d86111b931382ae85e0cccd",
+  "ms": 702.0,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0058616953901946545,
+  "psnr": 33.59326918686061,
+  "ssim": 0.9713999629020691,
+  "edge": 0.01603872887790203,
+  "p99": 0.10081207752227783,
+  "halo": 0.007971951737999916,
+  "subject_interior": 0.005284721031785011,
+  "layer2": 0.02871423214673996
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "rail-front",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "4a71c186fc5960737c5021cb66d8b9c81abdd826fb07d6d0532efd36c161de0c",
+  "ms": 343.8,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.0031636450439691544,
+  "psnr": 36.34162403133259,
+  "ssim": 0.9890751242637634,
+  "edge": 0.009223626926541328,
+  "p99": 0.05663800239562988,
+  "halo": 0.005202372092753649,
+  "subject_interior": 0.0004940158105455339,
+  "layer2": 0.019042789936065674
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "rail-front",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "7998ae2172521d2566cca11bf58d124c0523476824466a014cb95490d8ef32fb",
+  "ms": 611.5,
+  "click": [
+   0.49869451697127937,
+   0.7647058823529411
+  ],
+  "mae": 0.005915231537073851,
+  "psnr": 33.80412794153961,
+  "ssim": 0.9723637700080872,
+  "edge": 0.01658126898109913,
+  "p99": 0.09038514643907547,
+  "halo": 0.008969626389443874,
+  "subject_interior": 0.004856779705733061,
+  "layer2": 0.02916243113577366
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "bystander",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "a592ce080958f0c252bd4076b5a96ef3ec957e388a2cac8bfb6a711fa3f63d19",
+  "ms": 564.5,
+  "click": [
+   0.4699738903394256,
+   0.7647058823529411
+  ],
+  "mae": 0.005993229802697897,
+  "psnr": 33.093592790251655,
+  "ssim": 0.950668454170227,
+  "edge": 0.018894340842962265,
+  "p99": 0.07604610174894333,
+  "halo": 0.021305281668901443,
+  "subject_interior": 0.0012578725581988692,
+  "layer1": 0.014988675713539124
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "bystander",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "6783a1dbd9636ea0d76436a6a86f5e55931174dc3c57b0dd3760b0ace32c2938",
+  "ms": 671.1,
+  "click": [
+   0.4699738903394256,
+   0.7647058823529411
+  ],
+  "mae": 0.005609599873423576,
+  "psnr": 32.93239578484878,
+  "ssim": 0.9508491158485413,
+  "edge": 0.019513176754117012,
+  "p99": 0.0797770693898201,
+  "halo": 0.022063588723540306,
+  "subject_interior": 8.639946463517845e-05,
+  "layer1": 0.01464094314724207
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "bystander",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "a592ce080958f0c252bd4076b5a96ef3ec957e388a2cac8bfb6a711fa3f63d19",
+  "ms": 465.6,
+  "click": [
+   0.4699738903394256,
+   0.7647058823529411
+  ],
+  "mae": 0.005993229802697897,
+  "psnr": 33.093592790251655,
+  "ssim": 0.950668454170227,
+  "edge": 0.018894340842962265,
+  "p99": 0.07604610174894333,
+  "halo": 0.021305281668901443,
+  "subject_interior": 0.0012578725581988692,
+  "layer1": 0.014988675713539124
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "bystander",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "4f0cf7d26569fe974eb535ff28d753358ae488d9006a14f40ee5edb776bbcb2c",
+  "ms": 620.2,
+  "click": [
+   0.4699738903394256,
+   0.7647058823529411
+  ],
+  "mae": 0.005381462629884481,
+  "psnr": 32.9347090527594,
+  "ssim": 0.9531179070472717,
+  "edge": 0.012276184745132923,
+  "p99": 0.07965075969696045,
+  "halo": 0.008222746662795544,
+  "subject_interior": 0.001217323704622686,
+  "layer1": 0.015185938216745853
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "bystander",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "a592ce080958f0c252bd4076b5a96ef3ec957e388a2cac8bfb6a711fa3f63d19",
+  "ms": 581.0,
+  "click": [
+   0.4699738903394256,
+   0.7647058823529411
+  ],
+  "mae": 0.005993229802697897,
+  "psnr": 33.093592790251655,
+  "ssim": 0.950668454170227,
+  "edge": 0.018894340842962265,
+  "p99": 0.07604610174894333,
+  "halo": 0.021305281668901443,
+  "subject_interior": 0.0012578725581988692,
+  "layer1": 0.014988675713539124
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "bystander",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "02afe980543cc3a71b123af2f7e0c93dcaa57b49e53d5419c75f48cbacf54a94",
+  "ms": 693.7,
+  "click": [
+   0.4699738903394256,
+   0.7647058823529411
+  ],
+  "mae": 0.0034616643097251654,
+  "psnr": 33.947807287403236,
+  "ssim": 0.9808330535888672,
+  "edge": 0.013331451453268528,
+  "p99": 0.07252581417560577,
+  "halo": 0.02056368999183178,
+  "subject_interior": 7.83261566539295e-05,
+  "layer1": 0.0019163707038387656
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "bystander",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "4a47178d3f4985c75efa97b7589c900bca1a824dcb7a60fb2ad092bee3df5fc5",
+  "ms": 451.8,
+  "click": [
+   0.4699738903394256,
+   0.7647058823529411
+  ],
+  "mae": 0.004495231434702873,
+  "psnr": 36.86334054363372,
+  "ssim": 0.9615422487258911,
+  "edge": 0.009992562234401703,
+  "p99": 0.06431447714567184,
+  "halo": 0.005437443498522043,
+  "subject_interior": 0.0012172822607681155,
+  "layer1": 0.015245561487972736
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "reach-forward",
+  "method": "f5",
+  "inputs": "fp32+modnet+u2netp",
+  "output": "430e1a9744db3ca71ad3f7109628fba2a678be6058040aef8f946246273c2432",
+  "ms": 557.0,
+  "click": [
+   0.39947780678851175,
+   0.7647058823529411
+  ],
+  "mae": 0.0033771886955946684,
+  "psnr": 33.11050887699889,
+  "ssim": 0.9854782819747925,
+  "edge": 0.012735084630548954,
+  "p99": 0.042572543025016785,
+  "halo": 0.018353581428527832,
+  "subject_interior": 0.0016136735212057829,
+  "layer2": 0.019721513614058495
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "reach-forward",
+  "method": "f5",
+  "inputs": "q4+modnet+u2netp",
+  "output": "c888232bee91e1152f1db7235f9f35a69e507fbbaa6404cd86fa626cd3cd240a",
+  "ms": 790.3,
+  "click": [
+   0.39947780678851175,
+   0.7647058823529411
+  ],
+  "mae": 0.004266800824552774,
+  "psnr": 32.107097853531336,
+  "ssim": 0.9823154807090759,
+  "edge": 0.01458819955587387,
+  "p99": 0.06454887986183167,
+  "halo": 0.02045833133161068,
+  "subject_interior": 1.808239903766662e-05,
+  "layer2": 0.02194908633828163
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "reach-forward",
+  "method": "f5",
+  "inputs": "f5depth+modnet+u2netp",
+  "output": "430e1a9744db3ca71ad3f7109628fba2a678be6058040aef8f946246273c2432",
+  "ms": 550.7,
+  "click": [
+   0.39947780678851175,
+   0.7647058823529411
+  ],
+  "mae": 0.0033771886955946684,
+  "psnr": 33.11050887699889,
+  "ssim": 0.9854782819747925,
+  "edge": 0.012735084630548954,
+  "p99": 0.042572543025016785,
+  "halo": 0.018353581428527832,
+  "subject_interior": 0.0016136735212057829,
+  "layer2": 0.019721513614058495
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "reach-forward",
+  "method": "f5",
+  "inputs": "fp32+birefnet_as_alpha+u2netp",
+  "output": "f983afcab31decd28e79ec79dfd07be4a358686a8666b019e2d359f63a1b0be9",
+  "ms": 525.2,
+  "click": [
+   0.39947780678851175,
+   0.7647058823529411
+  ],
+  "mae": 0.0033598134759813547,
+  "psnr": 32.81855005582682,
+  "ssim": 0.9848477840423584,
+  "edge": 0.011938707903027534,
+  "p99": 0.0431535504758358,
+  "halo": 0.014657472260296345,
+  "subject_interior": 0.0016005473444238305,
+  "layer2": 0.01965225301682949
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "reach-forward",
+  "method": "f5",
+  "inputs": "fp32+modnet+birefnet",
+  "output": "430e1a9744db3ca71ad3f7109628fba2a678be6058040aef8f946246273c2432",
+  "ms": 488.6,
+  "click": [
+   0.39947780678851175,
+   0.7647058823529411
+  ],
+  "mae": 0.0033771886955946684,
+  "psnr": 33.11050887699889,
+  "ssim": 0.9854782819747925,
+  "edge": 0.012735084630548954,
+  "p99": 0.042572543025016785,
+  "halo": 0.018353581428527832,
+  "subject_interior": 0.0016136735212057829,
+  "layer2": 0.019721513614058495
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "reach-forward",
+  "method": "f5",
+  "inputs": "truthdepth+modnet+u2netp",
+  "output": "d0ed52035d1245e223a13c84aa032818e106e7e2ace92bf9572c9442c4fa9256",
+  "ms": 367.3,
+  "click": [
+   0.39947780678851175,
+   0.7647058823529411
+  ],
+  "mae": 0.002334283199161291,
+  "psnr": 33.6178611834339,
+  "ssim": 0.9885469079017639,
+  "edge": 0.011109024286270142,
+  "p99": 0.04093995690345764,
+  "halo": 0.0188874751329422,
+  "subject_interior": 1.8081273083225824e-05,
+  "layer2": 0.019059857353568077
+ },
+ {
+  "stage": 3,
+  "group": "family",
+  "scene": "reach-forward",
+  "method": "f5",
+  "inputs": "fp32+truthalpha+u2netp",
+  "output": "5924c0e014d97c0ca9ee3a0468d6be732e41c97f8d4ab5f9899cdd39459a6263",
+  "ms": 501.0,
+  "click": [
+   0.39947780678851175,
+   0.7647058823529411
+  ],
+  "mae": 0.003110457444563508,
+  "psnr": 33.73471224330514,
+  "ssim": 0.9876372218132019,
+  "edge": 0.011218941770493984,
+  "p99": 0.040995966643095016,
+  "halo": 0.012561271898448467,
+  "subject_interior": 0.0016004990320652723,
+  "layer2": 0.019584521651268005
+ }
+]
