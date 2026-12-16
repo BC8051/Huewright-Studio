@@ -30,7 +30,8 @@ from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
 from .adobe import read_photo_settings, save_raw_sidecar
-from .batch import BatchPhoto, BatchProgress, BatchReference, BatchResult, export_groups, process_batch
+from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
+                    process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
                     neutral_balance, palette, point_color_mask, rgb_to_lab)
 from .color_gpu import accelerator
@@ -62,6 +63,7 @@ from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, le
                       pose_guides, protected_clothing)
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
+from . import same_scene
 from .lens_blur_panel import LensPanel, transfer
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
@@ -152,6 +154,7 @@ class Edit:
     film: Film = field(default_factory=Film)
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
+    match_p1: dict | None = None
     # Settings that produced the cached Photo (not necessarily the current
     # target while a Kelvin edit is being rendered).
     decoded_options: tuple[RawOptions, Negative] | None = None
@@ -517,6 +520,7 @@ class MainWindow(QMainWindow):
         self.reference_file = None
         self.reference_epoch = 0
         self.reference_loading = False
+        self.file_digests = {}
         self.loading = set()
         self.matching = {}
         self.detecting = set()
@@ -924,6 +928,12 @@ class MainWindow(QMainWindow):
         set_tooltip(self.mode_combo, '跨場景會保留來源物件的色相。整體色盤會把參考的色彩分布套到主體和背景。')
         self.mode_combo.currentIndexChanged.connect(self._match_mode_changed)
         controls.addWidget(self.mode_combo)
+        self.same_scene_toggle = QCheckBox('同場景精準追色（研究）')
+        set_tooltip(self.same_scene_toggle, '參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，'
+                    '逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。')
+        self.same_scene_toggle.setChecked(self.settings.value('color_same_scene', False, type=bool))
+        self.same_scene_toggle.toggled.connect(self._same_scene_toggled)
+        controls.addWidget(self.same_scene_toggle)
         actions = QHBoxLayout()
         self.match_button = button('分析並追色', self._match, 'Primary')
         self.match_batch_button = button('批次追色', self._match_batch)
@@ -2081,6 +2091,16 @@ class MainWindow(QMainWindow):
             self._read_external_settings(shot)
             self._invalidate_match(shot)
             copied = self.settings_clipboard.changes()
+            record = copied.pop('match_p1', None)
+            if shot.path == getattr(self, 'lens_copy_source', None):
+                copied['match_p1'] = record
+            elif record is not None and record.get('status') != 'cross-scene':
+                # A paired cube (or an identity decision) belongs to its own original:
+                # other photos keep their own match until they are analysed themselves.
+                for name in ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode'):
+                    copied.pop(name, None)
+            else:
+                copied['match_p1'] = None
             if shot.path != getattr(self, 'lens_copy_source', None):
                 lens = transfer(copied['optics'].lens, shot.optics.lens)
                 copied['optics'] = replace(copied['optics'], lens=pin_models(lens, self.models) if lens.enabled else lens)
@@ -2372,7 +2392,7 @@ class MainWindow(QMainWindow):
                     y, x = (index // 4) * 100 + (100 - h) // 2, (index % 4) * 120 + (120 - w) // 2
                     sheet[y:y+h, x:x+w] = thumb
                 dominant = frames[max(range(len(frames)), key=weights.__getitem__)]
-                return ReferenceGroup(combine_scenes(samples, weights), sheet), palette(dominant)
+                return ReferenceGroup(combine_scenes(samples, weights), sheet, paths, weights), palette(dominant)
             if path.suffix.lower() == '.cube':
                 look = read_cube(path)
                 size = len(look.table)
@@ -2599,10 +2619,15 @@ class MainWindow(QMainWindow):
         self._sync_film()
         if not ready:
             set_text(self.file_status, '正在載入來源照片' if shot in self.loading else '尚未載入照片')
-        if not ready or not self.reference:
+        problem = self._same_scene_problem(shot) if ready else None
+        if problem is not None and shot not in self.matching:
+            set_text(self.match_note, same_scene.PROBLEM_TEXT[problem])
+        elif not ready or not self.reference:
             set_text(self.match_note, '先載入來源與參考照片。')
         elif shot in self.matching:
             set_text(self.match_note, '正在分析參考色調…')
+        elif shot.match_p1 is not None and shot.reference_epoch == self.reference_epoch:
+            set_text(self.match_note, self._same_scene_note(shot.match_p1))
         elif shot.match and shot.reference_epoch != self.reference_epoch:
             set_text(self.match_note, '目前仍用上一組追色。可用新的參考照重新分析。')
         elif shot.match and shot.fitted_mode != shot.match_mode:
@@ -2857,6 +2882,48 @@ class MainWindow(QMainWindow):
         shot.match_revision += 1
         self.matching.pop(shot, None)
 
+    def _same_scene_toggled(self, checked):
+        self.settings.setValue('color_same_scene', bool(checked))
+        self._sync()
+
+    def _file_digest(self, path):
+        try:
+            key = (path, file_signature(path))
+        except OSError:
+            return None
+        digest = self.file_digests.get(key)
+        if digest is None:
+            try:
+                digest = self.file_digests[key] = same_scene.file_sha256(path)
+            except OSError:
+                return None
+        return digest
+
+    def _same_scene_problem(self, shot):
+        record = shot.match_p1
+        if record is None or record.get('status') != 'same-scene-paired':
+            return None
+        return same_scene.problem(record, shot.match, file_sha=self._file_digest(shot.path),
+                                  decode=same_scene.decode_digest(shot.raw, shot.negative))
+
+    def _effective_match(self, shot):
+        """The match to render: a same-scene record that no longer fits the original is refused."""
+        return None if self._same_scene_problem(shot) else shot.match
+
+    @staticmethod
+    def _same_scene_note(record):
+        status = record['status']
+        if status == 'identity':
+            return '參考與原圖是同一張照片且沒有調色，沒有可追的風格，照片未改色。'
+        if status == 'cross-scene':
+            return '不是同一張照片，已改用一般追色。'
+        first = next(r for r in record['references'] if r.get('kind') == 'same-scene')
+        text = '同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。'
+        if 'cross-scene-ignored' in record['reasons']:
+            text += '已忽略不同場景的參考。'
+        return text.format(ecc=f"{first['ecc']:.2f}", noise=f"{first['noise']:.2f}",
+                           residual=f"{first['paired_residual'] * 100:.1f}")
+
     def _match(self):
         shot, ref = self.current, self.reference
         if (not (shot and shot.photo and ref) or shot in self.matching
@@ -2865,12 +2932,16 @@ class MainWindow(QMainWindow):
             return
         epoch = self.reference_epoch
         mode = 'scene' if isinstance(ref, ReferenceGroup) else shot.match_mode
-        if shot.match is not None and shot.reference_epoch == epoch and shot.fitted_mode == mode:
+        precise = self.same_scene_toggle.isChecked() and not isinstance(ref, CubeLook)
+        fitted = (shot.match is not None or shot.match_p1 is not None)
+        if (fitted and shot.reference_epoch == epoch and shot.fitted_mode == mode
+                and (shot.match_p1 is not None) == precise):
             self._message('這張照片已套用目前的參考色調。')
             return
         self._finish_drag_edit()
         revision = shot.match_revision
         source = shot.photo.image
+        source_path, decode = shot.path, same_scene.decode_digest(shot.raw, shot.negative)
         settings = (shot.tone / 100, shot.chroma / 100, shot.skin / 100)
         normalize_lut = isinstance(ref, CubeLook) and (shot.match is None or shot.match.lut is not ref)
         request = MatchRequest(epoch, self.undo_history[-1] if self.undo_history else None)
@@ -2886,22 +2957,43 @@ class MainWindow(QMainWindow):
                         self._alert('無法擬合參考色調', error)
                 else:
                     self._finish_drag_edit()
+                    match, record = result
                     strength = dict(tone=100, chroma=100, skin=0) if normalize_lut else {}
-                    change = PhotoChange.apply(shot, match=result, reference_epoch=epoch,
+                    title = '套用 LUT' if isinstance(ref, CubeLook) else '參考追色'
+                    if record is not None and record['status'] != 'cross-scene':
+                        # Same photo: the paired cube is the whole look; identity keeps the original.
+                        strength = dict(tone=100, chroma=100, skin=0) if match is not None else {}
+                        title = '同場景追色'
+                    change = PhotoChange.apply(shot, match=match, match_p1=record, reference_epoch=epoch,
                                                fitted_mode=mode, **strength)
                     if change is not None:
-                        title = '套用 LUT' if isinstance(ref, CubeLook) else '參考追色'
                         self._record_edit(title, (change,))
                     if self.current is shot:
                         self._queue_preview(1)
-                        self._message(self._fit_note(result))
+                        self._message(self._same_scene_note(record) if record is not None
+                                      else self._fit_note(match))
             self._sync()
         def work(_status):
             if isinstance(ref, CubeLook):
-                return Match(lut=ref)
+                return Match(lut=ref), None
+            record = None
+            if precise:
+                if isinstance(ref, ReferenceGroup):
+                    frames = tuple(load_photo(path, PREVIEW).image for path in ref.paths)
+                    files = tuple(same_scene.file_sha256(path) for path in ref.paths)
+                    weights = ref.weights
+                else:
+                    frames, weights = (ref.image,), None
+                    files = (same_scene.file_sha256(self.reference_file),) if self.reference_file else ()
+                route = same_scene.analyse(source, frames, weights, files=files)
+                record = same_scene.record(route, source, decode, same_scene.file_sha256(source_path))
+                if route.status == 'same-scene-paired':
+                    return same_scene.make_match(route), record
+                if route.status == 'identity':
+                    return None, record
             result = fit_match(source, ref.sample if isinstance(ref, ReferenceGroup) else ref.image, mode)
             build_cube(result, *settings)
-            return result
+            return result, record
         self._job(work, completed)
 
     def _tone_changed(self, knob):
@@ -2912,7 +3004,7 @@ class MainWindow(QMainWindow):
     def _clear_match(self):
         if self.current:
             self._invalidate_match(self.current)
-            self._change_photo('清除追色', match=None, reference_epoch=-1, fitted_mode=None)
+            self._change_photo('清除追色', match=None, reference_epoch=-1, fitted_mode=None, match_p1=None)
             self._sync()
             self._queue_preview()
 
@@ -3853,7 +3945,7 @@ class MainWindow(QMainWindow):
             self.preview_timer.start(delay)
 
     def _render_snapshot(self, shot):
-        color = (shot.match, shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade)
+        color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade)
         portrait = shot.portrait if shot.analysis is not None else Retouch()
         film = self._trial_film(shot) or shot.film
         return shot.photo.image, color, shot.optics, portrait, tuple(shot.strokes), shot.analysis, film
@@ -3999,14 +4091,14 @@ class MainWindow(QMainWindow):
             return '共通中性色較少，已降低色偏和亮度轉移。'
         return '已套用參考色調。可拖曳分割線比較。'
 
-    @staticmethod
-    def _snapshot(shot, portrait=None):
+    def _snapshot(self, shot, portrait=None):
         return BatchPhoto(shot.path, shot.photo.image if (shot.photo is not None
                           and shot.decoded_options == (shot.raw, shot.negative)) else None,
                           shot.grade, shot.optics, shot.portrait if portrait is None else portrait,
-                          tuple(shot.strokes), shot.analysis, shot.match,
+                          tuple(shot.strokes), shot.analysis, self._effective_match(shot),
                           shot.tone/100, shot.chroma/100, shot.skin/100, shot.match_mode, shot.fitted_mode, shot.film,
-                          shot.raw, shot.negative)
+                          shot.raw, shot.negative,
+                          None if self._same_scene_problem(shot) else shot.match_p1)
 
     def _batch_reference(self, shot):
         if self.reference is None or self.reference_loading:
@@ -4017,10 +4109,18 @@ class MainWindow(QMainWindow):
             if shot.match is None or shot.match.lut is not self.reference:
                 strength = (1., 1., 0.)
             return BatchReference(self.reference, shot.match_mode, anchor, *strength)
+        precise = None
+        if self.same_scene_toggle.isChecked():
+            if isinstance(self.reference, ReferenceGroup):
+                precise = SameSceneBatch(paths=self.reference.paths, weights=self.reference.weights)
+            else:
+                precise = SameSceneBatch(paths=(self.reference_file,) if self.reference_file else (),
+                                         images=(self.reference.image,))
         if isinstance(self.reference, ReferenceGroup):
-            return BatchReference(self.reference.sample, 'scene', anchor, anchor.tone, anchor.chroma, anchor.protect)
+            return BatchReference(self.reference.sample, 'scene', anchor, anchor.tone, anchor.chroma, anchor.protect,
+                                  precise)
         return BatchReference(self.reference.image, shot.match_mode, anchor,
-                              anchor.tone, anchor.chroma, anchor.protect)
+                              anchor.tone, anchor.chroma, anchor.protect, precise)
 
     def _match_batch(self):
         if not self.photos or self.batch_job is not None or self.export_job is not None or self.matching:
@@ -4102,11 +4202,17 @@ class MainWindow(QMainWindow):
             for result in results:
                 shot = photos_by_path[result.photo.source]
                 values = {}
-                if (result.fit is not None and epoch == self.reference_epoch
-                        and shot.match_revision == revisions[shot.path]):
+                current = epoch == self.reference_epoch and shot.match_revision == revisions[shot.path]
+                if current and result.match_p1 is not None and result.match_p1['status'] != 'cross-scene':
+                    values.update(match=result.fit, match_p1=result.match_p1, reference_epoch=epoch,
+                                  match_mode=reference.mode, fitted_mode=reference.mode)
+                    if result.strength is not None:
+                        values.update(zip(('tone', 'chroma', 'skin'), (round(v * 100) for v in result.strength)))
+                elif result.fit is not None and current:
                     values.update(match=result.fit, reference_epoch=epoch, match_mode=reference.mode,
                                   fitted_mode=reference.mode, tone=round(reference.tone * 100),
-                                  chroma=round(reference.chroma * 100), skin=round(reference.protect * 100))
+                                  chroma=round(reference.chroma * 100), skin=round(reference.protect * 100),
+                                  match_p1=result.match_p1)
                 if portrait is not None and result.outputs:
                     values['portrait'] = portrait
                 change = PhotoChange.apply(shot, **values)
@@ -4120,7 +4226,8 @@ class MainWindow(QMainWindow):
                     self._request_detection()
                 self._queue_preview()
 
-            successes = sum(bool(result.outputs) if destination is not None else result.fit is not None
+            successes = sum(bool(result.outputs) if destination is not None
+                            else result.fit is not None or result.match_p1 is not None
                             for result in results)
             failures = [f'{r.photo.source.name}\n' + '\n'.join(r.problems)
                         for r in results if r.problems]
@@ -4171,7 +4278,7 @@ class MainWindow(QMainWindow):
             self.settings.setValue('adobe_converter', dialog.converter)
         stem = dialog.filename.text()
         formats, converter, render_workers = dialog.formats, dialog.converter, dialog.workers
-        args = shot.match, shot.tone / 100, shot.chroma / 100, shot.skin / 100, shot.grade
+        args = self._effective_match(shot), shot.tone / 100, shot.chroma / 100, shot.skin / 100, shot.grade
         photo = self._snapshot(shot)
         state = EditSettings.from_edit(shot)
         self._message('正在準備輸出…')

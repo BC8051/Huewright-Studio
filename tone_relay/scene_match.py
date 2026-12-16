@@ -55,6 +55,9 @@ class SceneSample:
 class ReferenceGroup:
     sample: SceneSample
     image: np.ndarray
+    # Source files and weights, kept for the same-scene route (which needs full frames).
+    paths: tuple = ()
+    weights: tuple = ()
 
 
 def _consensus_weights(values, weights, radius):

@@ -24,6 +24,7 @@ from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
 from .removal import decode_selection
+from .same_scene import load_record
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -45,6 +46,8 @@ class EditSettings:
     film: Film = Film()
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
+    # Same-scene precise match evidence (tonerelay.colormatch.p1/1). The cube lives in match.lut.
+    match_p1: dict | None = None
 
     @classmethod
     def from_edit(cls, photo):
@@ -282,7 +285,16 @@ def decode_state(encoded):
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
+        _load_match_p1(data.get('match_p1')),
     )
+
+
+def _load_match_p1(data):
+    # An unreadable or unsupported record never blocks the catalog: match.lut still replays.
+    try:
+        return load_record(data)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
 
 
 def file_signature(path):

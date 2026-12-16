@@ -1,0 +1,150 @@
+{
+ "route_version": "p1-route-3",
+ "python": "3.12.13",
+ "machine": "x86_64",
+ "system": "Linux",
+ "cases": {
+  "demo_real_regrade_route": {
+   "status": "same-scene-paired",
+   "identical": true,
+   "render_sha": "26b1a8693427b166c70eb1281855105beb07630a2f886c2ac9d3e3a29a56a93c"
+  },
+  "coco_same_reference_3x": {
+   "status": "same-scene-paired",
+   "identical": true,
+   "render_sha": "c1db322a08099df21f19a659f096b1c57bf475c234a1f81f579fa7b7bf834371"
+  },
+  "coco_identity_3x": {
+   "status": "identity",
+   "identical": true,
+   "render_sha": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876"
+  },
+  "coco_A_B_A": {
+   "a_b_a_equal": true,
+   "b_differs": true
+  },
+  "coco_refit_on_output": {
+   "reanalysed_output": "identity",
+   "neutral_monotone": true,
+   "old_distribution_refit_change_per_round": [
+    0.02097,
+    0.00939,
+    0.00438,
+    0.00207
+   ]
+  },
+  "coco_recipe_new_process": {
+   "replay_equal": true,
+   "status": "same-scene-paired"
+  },
+  "batch_twice_and_reverse": {
+   "statuses": {
+    "same.png": [
+     "same-scene-paired",
+     "9f6d28dfd6d07b31fdd80815c7437d0f48f2f55c54003bdeb761130d928b7148"
+    ],
+    "graded.png": [
+     "identity",
+     null
+    ],
+    "other.png": [
+     "cross-scene",
+     "c282695f0f407128120b72d6ef610c8a35fecacaf7373668d7116afb0f8c5f87"
+    ]
+   },
+   "repeat_equal": true,
+   "reverse_equal": true,
+   "originals_unchanged": true
+  },
+  "raw_jpeg_X-T5.RAF": {
+   "decode_s": 3.27,
+   "size": [
+    1042,
+    1560
+   ],
+   "raw_vs_ungraded_jpeg": {
+    "status": "identity",
+    "ecc": 1.0,
+    "noise": 0.956,
+    "residual": null,
+    "seconds": 1.44
+   },
+   "raw_vs_graded_crop_jpeg": {
+    "status": "same-scene-paired",
+    "ecc": 0.9938,
+    "noise": 0.9628,
+    "residual": 0.00606,
+    "seconds": 2.2,
+    "mean_abs_vs_known_grade": 0.00324,
+    "mean_abs_no_edit": 0.04213
+   },
+   "jpeg_original_raw_reference": {
+    "status": "identity",
+    "ecc": 1.0,
+    "noise": 0.9556,
+    "residual": null,
+    "seconds": 1.37
+   }
+  },
+  "raw_jpeg_a7RV-lossless-large.ARW": {
+   "decode_s": 4.34,
+   "size": [
+    1039,
+    1560
+   ],
+   "raw_vs_ungraded_jpeg": {
+    "status": "identity",
+    "ecc": 1.0,
+    "noise": 0.9585,
+    "residual": 0.01054,
+    "seconds": 2.11
+   },
+   "raw_vs_graded_crop_jpeg": {
+    "status": "same-scene-paired",
+    "ecc": 0.9879,
+    "noise": 0.9566,
+    "residual": 0.01027,
+    "seconds": 2.24,
+    "mean_abs_vs_known_grade": 0.00593,
+    "mean_abs_no_edit": 0.04153
+   },
+   "jpeg_original_raw_reference": {
+    "status": "identity",
+    "ecc": 1.0,
+    "noise": 0.9596,
+    "residual": 0.01051,
+    "seconds": 1.93
+   }
+  },
+  "raw_jpeg_70D-full.CR2": {
+   "decode_s": 1.44,
+   "size": [
+    1042,
+    1560
+   ],
+   "raw_vs_ungraded_jpeg": {
+    "status": "identity",
+    "ecc": 1.0,
+    "noise": 0.9591,
+    "residual": 0.00669,
+    "seconds": 1.63
+   },
+   "raw_vs_graded_crop_jpeg": {
+    "status": "same-scene-paired",
+    "ecc": 0.9918,
+    "noise": 0.9626,
+    "residual": 0.00704,
+    "seconds": 2.23,
+    "mean_abs_vs_known_grade": 0.00275,
+    "mean_abs_no_edit": 0.04134
+   },
+   "jpeg_original_raw_reference": {
+    "status": "identity",
+    "ecc": 1.0,
+    "noise": 0.9592,
+    "residual": 0.00661,
+    "seconds": 1.98
+   }
+  }
+ }
+}

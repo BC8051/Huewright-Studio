@@ -2,6 +2,12 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## Candidate: same-scene precise color match (on 2.3.3, not released)
+
+- Branch `product/color-match-same-scene-2.3.3` from published `548f3a0`. Research toggle in the reference match panel, off by default. Ports AI Color Matching P1 route-3 (`tone_relay/same_scene.py`), stores evidence in `EditSettings.match_p1`, keeps the cube in `match.lut`.
+- Linux (CPython 3.12, 2 vCPU): 198 unit tests (19 new), color and Qt smokes, harness verify pass. 132/132 parity with the research route. Repeat matrix and RAW/JPEG same-photo checks pass. Native platforms not run.
+- Evidence: [candidate record](docs/studio/COLOR-SAME-SCENE-2.3.3-CANDIDATE.md).
+
 ## 2.3.3 Build 20303
 
 - Branch `studio/2.3.3` from published `f05168e`. Only change: FP32 2×2 Bayer preview registration (`tone_relay/raw_engine.py`, +3 regression tests), ported from `research/raw-bayer-preview-parity` `29d49bf`.
