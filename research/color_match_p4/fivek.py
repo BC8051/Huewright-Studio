@@ -57,12 +57,12 @@ def _edge(x):
 ROTATIONS = {0: None, 90: cv2.ROTATE_90_CLOCKWISE, -90: cv2.ROTATE_90_COUNTERCLOCKWISE, 180: cv2.ROTATE_180}
 
 
-def register(original, expert):
+def register(original, expert, full_shape=None):
     """Original -> expert frame. The mirror's DNG rendering ignores the EXIF orientation and keeps
     the full sensor area, so try the four orientations, centre-crop to the expert size, refine
     the translation by phase correlation on edges, and score by edge correlation.
     Returns (aligned original, edge correlation, rotation, (dx, dy))."""
-    h, w = expert.shape[:2]
+    h, w = full_shape or expert.shape[:2]
     best = (None, -1., None, None)
     for rot, code in ROTATIONS.items():
         o = original if code is None else cv2.rotate(original, code)
@@ -71,7 +71,7 @@ def register(original, expert):
             continue
         y0, x0 = (ho - h) // 2, (wo - w) // 2
         size = (max(32, w // 4), max(32, h // 4))
-        ee = _edge(cv2.resize(expert, size, interpolation=cv2.INTER_AREA))
+        ee = _edge(cv2.resize(expert, size, interpolation=cv2.INTER_AREA) if expert.shape[1::-1] != size else expert)
         cc = _edge(cv2.resize(o[y0:y0 + h, x0:x0 + w], size, interpolation=cv2.INTER_AREA))
         (dx, dy), _ = cv2.phaseCorrelate(cc, ee)
         dx, dy = dx * w / size[0], dy * h / size[1]
@@ -84,25 +84,44 @@ def register(original, expert):
     return best
 
 
+def _column(f, name):
+    """One column chunk at a time, one cell at a time: the mirror stores each shard as a single
+    row group (reading both image columns at once needs ~5 GiB)."""
+    for batch in f.iter_batches(batch_size=1, columns=[name], use_threads=False):
+        yield batch.column(0)[0].as_py()
+
+
 def extract(shard, expert, out):
     out = Path(out)
     (out / 'img').mkdir(parents=True, exist_ok=True)
     meta_path = out / f'meta_{expert}_{Path(shard).stem}.json'
-    rows = []
-    f = pq.ParquetFile(shard)
-    for batch in f.iter_batches(batch_size=1):
-        r = batch.to_pylist()[0]
-        name = Path(r['original']['path']).stem
-        exp_img, profile = to_srgb(Image.open(io.BytesIO(r['augmented']['bytes'])))
-        orig = np.asarray(Image.open(io.BytesIO(r['original']['bytes'])).convert('RGB'))
-        aligned, score, rot, shift = register(orig, exp_img)
+    import pyarrow as pa
+    pa.set_memory_pool(pa.system_memory_pool())
+    f = pq.ParquetFile(shard, memory_map=True, pre_buffer=False, buffer_size=8 << 20)
+    labels = f.read_row_group(0, columns=list(LABELS), use_threads=False).to_pylist()
+    experts, rows = {}, []
+    for cell in _column(f, 'augmented'):
+        name = Path(cell['path']).stem
+        img, profile = to_srgb(Image.open(io.BytesIO(cell['bytes'])))
+        # keep only what is needed: the 512 px product and a quarter-size copy for registration
+        h, w = img.shape[:2]
+        quarter = cv2.resize(img, (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+        experts[name] = (resize(img), quarter, (h, w), profile, sha256(cell['bytes']).hexdigest())
+        del img
+    for cell, lab in zip(_column(f, 'original'), labels):
+        name = Path(cell['path']).stem
+        e_small, quarter, (h, w), profile, exp_sha = experts.pop(name)
+        orig = np.asarray(Image.open(io.BytesIO(cell['bytes'])).convert('RGB'))
+        aligned, score, rot, shift = register(orig, quarter, (h, w))
+        del orig
         row = dict(name=name, expert=expert, edge_corr=round(score, 4), rotation=rot,
                    shift=None if shift is None else list(map(int, shift)), expert_icc=profile,
-                   source_original_sha256=sha256(r['original']['bytes']).hexdigest(),
-                   source_expert_sha256=sha256(r['augmented']['bytes']).hexdigest(),
-                   **{k: LABELS[k][r[k]] for k in LABELS})
+                   source_original_sha256=sha256(cell['bytes']).hexdigest(), source_expert_sha256=exp_sha,
+                   **{k: LABELS[k][lab[k]] for k in LABELS})
         if aligned is not None and score >= MIN_CORR:
-            e_small, o_small = resize(exp_img), resize(aligned)
+            o_small = resize(aligned)
+            if o_small.shape != e_small.shape:
+                o_small = cv2.resize(o_small, e_small.shape[1::-1], interpolation=cv2.INTER_AREA)
             Image.fromarray(e_small).save(out / 'img' / f'{name}_{expert}.png')
             opath = out / 'img' / f'{name}_orig.png'
             if not opath.exists():
