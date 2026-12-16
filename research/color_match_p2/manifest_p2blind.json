@@ -1,0 +1,119 @@
+{
+ "split": "p2blind",
+ "looks": [
+  "golden_hour",
+  "moody_desat",
+  "kodak_warm",
+  "cyan_shadow"
+ ],
+ "scenes": [
+  {
+   "scene": "s90000-mixed-nikon-t1.20-mint-red-K3200",
+   "sha": "5833770b72eaa06898bd4fa0f0c517a36e38bd941ff23571c7cc8f46353e1156",
+   "refs": [
+    "05c3791e3753f9153cbe4bb4fdb876503b920e80386251a8e4be52745f5cffe2",
+    "88131d904a4b959631b8c36189ab377470854bc29c7cded303735778d6869306",
+    "e6301f6d24a92b1c01d0f892bc5da5d4fda8ffff8c25b6339f9126ed21bdab3d"
+   ]
+  },
+  {
+   "scene": "s90001-outdoor-gauss-t0.40-silver-green-K3200",
+   "sha": "1239c83424b1861a5777aa7ab42b398d220f30a3a7654c49065750f8ec2b550b",
+   "refs": [
+    "73d48a2799a1b6641e1acc3e3cdf3fc51d0826477a90a17db1687773ce7602fe",
+    "da4891909ea5920d6978cc1ce5885ae63b2e5a1a5eabd844c6a1514cb0ec2587",
+    "3076792944a2dcdef558303f12974d4c0323a7170f92fd0bceaa4e56b32f030b"
+   ]
+  },
+  {
+   "scene": "s90002-indoor-nikon-t1.55-red-navy-D75",
+   "sha": "e76ea895e8d1513eb46076a83627f201771cc49ff1dcfcaa44b47e5401c30d64",
+   "refs": [
+    "d8bf147b613ab6abe6d2ef7aab15476759d5019d5ee35cab76c86517a5e8fa78",
+    "78125603935958dc4386f644c70e1f2fd3413328485381674de5d624f070958c",
+    "875b6ae6f67d66a1cd51f89aa3fae351dd5ec717750c640cab2f084051c5badd"
+   ]
+  },
+  {
+   "scene": "s90003-backlit-gauss-t0.00-purple-green-D50",
+   "sha": "75e648f901156e5c6cbabe08782bf8f84f3e5a4417e484fbeecc295c941411e6",
+   "refs": [
+    "6838416603cc2f7190b086904e0fb12934bc111cd9363900bd12ed11dd1d29d6",
+    "751087f4d06e15d11c659bf7a2c73e5c72bb5f50ceba7778ebcc8dd91b3fe69b",
+    "a6252b52e3ee75475964090798304140443ec507756a369171125392ccb10210"
+   ]
+  },
+  {
+   "scene": "s90004-outdoor-nikon-t0.80-silver-yellow-A",
+   "sha": "0b38289391fb1bf4cf1f146712ca2c62518caa5f1fdc2591752a2956c618b25c",
+   "refs": [
+    "6ca3ab60dfc1de0d4ed91f9fa622f9fcdb94045608e8059a5b71bfeda4ad9685",
+    "9db26e9c3d6a7115a7c8e6a48b0118b0749b7e7caad5c8626cbee5c0f408939c",
+    "e203180c19187e3c391e21d4e40de4028e9791ec8359e9f582b9f0de9f1b96c1"
+   ]
+  },
+  {
+   "scene": "s90005-backlit-sigma-t0.00-black-yellow-K3200",
+   "sha": "0e3ea32f853f5532ca93757ecedf6abb96656641b88303cd542453d1dde9bc82",
+   "refs": [
+    "58852975fd88ff11cdcf4251b55e00396e19c0cf3b82a44415fc1283f0e57b7a",
+    "799ef8e53bf64d84841f6fa25f4048b29df1c608610f0a1562607c99bcb7e1e0",
+    "2002a7038ccff89d3c7e3dfb935459616a322ea7118ea41dc2281ff33c9e2b47"
+   ]
+  },
+  {
+   "scene": "s90006-mixed-nikon-t0.40-mint-grey-D75",
+   "sha": "795ab8cf03655b905df5601d8983123ed2280d2d30779d4bee97d91cefc28c4e",
+   "refs": [
+    "03061fca673f68864aee29a433b3e3e3927a38a0f0929a5e251e26d9174f4280",
+    "2e532863cc504655dd9c07ab6322b8b94157488b6297d3a3097b76d4e111c91c",
+    "6c03ffbf69be0c2031a23cfcecd556b220086f2607aa895841cefdc936c5e8b7"
+   ]
+  },
+  {
+   "scene": "s90007-outdoor-gauss-t0.40-black-red-D65",
+   "sha": "c74a8e95673c0dadbdf4c3ee52394d41ffd5a490cff9583d582281ab0b2068b4",
+   "refs": [
+    "b8ec226c7ed850281ac459114f6591fca030a1020acecfef43ae13d669721b36",
+    "4b88f65448dad517d2a408a49f9e575e89c868d048d0d647160f14c6dba53eb9",
+    "a082cdf7e4c65e5fd6aaf4ea76c54f00cb3a42317e8c34bfa9ffde3326c4e9fb"
+   ]
+  },
+  {
+   "scene": "s90008-indoor-gauss-t1.55-silver-red-D50",
+   "sha": "8c3c9cdd8377265273af150a794f59a3f8914829a266b1a3afdfbfd4f98117de",
+   "refs": [
+    "e53d84867bc8cf592f5c53aa9785a09709a0db49b7a549467fbd06c1b1e6ce7b",
+    "29e68fdcfd2de91d931232c1d27a00bd58fb34e2c99ecbdc55772f49f8205328",
+    "0c2374c85352330778c952a63ac019cbd0bbdd35d89129538db2bc0db51ea3f1"
+   ]
+  },
+  {
+   "scene": "s90009-backlit-gauss-t0.80-blue-navy-A",
+   "sha": "2af0d515c8f15df9d4b9ca731e2e5fdf4211285634a106141c44a9655efbee52",
+   "refs": [
+    "078562be317f6a92924740a4cb4715028c59055fb95b19626d5eb28401b69fa1",
+    "3e5fabb89824632522f380b37675296a3896fefc0f5fcf645a369ab352f00174",
+    "4aa935956ba5eb8c0cfd1733fb3398f83f9f54eb0411b85a157203310b3a0c61"
+   ]
+  },
+  {
+   "scene": "s90010-backlit-gauss-t0.40-blonde-black-A",
+   "sha": "ddc3b753b2526e52686452a86b66141cda3f05b94050f6b10860fe6d77540dea",
+   "refs": [
+    "79882a0fae58e409ec851f2db1acd5141ca81ee916f982f429de96e044d10d13",
+    "9b20e84460a5eb455de8e187a0eafc7833b02b82a844312e33d23a6108255b1e",
+    "735bd3d29926666f74a244a7f349a8790ae0e9c6e24b45a1ef5c58d554bcde2e"
+   ]
+  },
+  {
+   "scene": "s90011-backlit-sigma-t1.20-pink-white-D65",
+   "sha": "48a415b625868727906e9002aa600adb4f92324476725675aa84bcc90e5332d9",
+   "refs": [
+    "6c9206971404aa0243b6d25c612b11e4e3b9a7c98d5e6a697884cc84b6b370a0",
+    "f0931c7ef4a7275a9dc6f2904ecacabc9c085161355b8f1830b6145b8c6e8047",
+    "ad57091617d6b7ee6665f99c7fda745508fe1f098c0a3b7cc12a994f4874c294"
+   ]
+  }
+ ]
+}

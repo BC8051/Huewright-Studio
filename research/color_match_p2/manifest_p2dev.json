@@ -1,0 +1,102 @@
+{
+ "split": "p2dev",
+ "looks": [
+  "teal_orange",
+  "warm_fade",
+  "cool_matte",
+  "vivid",
+  "green_film"
+ ],
+ "scenes": [
+  {
+   "scene": "s80000-outdoor-sigma-t0.00-purple-black-K3200",
+   "sha": "2f2c05ea1a4b81a1da9b0799fcb5585b9f8369cdb438371b3ae3ac26ee6c8e10",
+   "refs": [
+    "bf15b1b62ef5e5ad9c33781c19cc3c85d8b13ec301ff2a38ccf708f40d0d7f84",
+    "c902e1ece4e5635be46d81da9808c9c37bd2985fe3c63fc600e788924bc27004",
+    "32bb397d814616465577d6d2ca0905f8ed9a3406e6aa365f62d44dacfc2a00b5"
+   ]
+  },
+  {
+   "scene": "s80001-indoor-sigma-t1.20-blue-navy-D65",
+   "sha": "a8c7c63caa549ad3071befe926e7d1e86d15d7c586a5c346a1bd21c2bbd57ba5",
+   "refs": [
+    "768ad5b7406bc8ea2c5d90e7cbfb6e9c8b437d4f140b3c15249fddad7af057fe",
+    "b1b58193397a9c3d11aab45a65e7869c1ba64ff6031453d22f467a6651bed630",
+    "2a13f53708ae00d250931492265aa4f552516d509dbbbb0e670d03e44096b48b"
+   ]
+  },
+  {
+   "scene": "s80002-indoor-gauss-t1.55-pink-navy-D50",
+   "sha": "d0b096eb76e8c830c1c921ae95e77233cc86196e0f0bb23bc05f8b1468e002ee",
+   "refs": [
+    "2610e3fbdbf7a892d280e1f1f6604530a4e0fcd62eca3fcb3febfd13ae86f6f2",
+    "845c144ee9265df329ba6bf461ec55214626f198d79a0c4639f4bcab00f00ee9",
+    "f7a5509476a4d17b13be8bda85ebff4d64ce7417aa94fb34c2a0116b6b39bbc9"
+   ]
+  },
+  {
+   "scene": "s80003-outdoor-sigma-t1.55-blue-green-D50",
+   "sha": "df01afc80290b63269cbdf365158727bb4d25ce6aeedf7e0dfb77d3f83296173",
+   "refs": [
+    "54286aa838de9d2685224ed56bcf1436df3a6d535f06d92537d3e88e6f08ad09",
+    "eb50e800bf396a7c44800b0fae34e098127e2f6672b5aeb71e84729bc8fd6618",
+    "42a85c1c0aaac2b7896fac18abea025155d3b43d23d613aa358aa8519c638c77"
+   ]
+  },
+  {
+   "scene": "s80004-backlit-sigma-t1.20-mint-grey-A",
+   "sha": "738d908177d5df9c6e8e3ef56781d1508754c8e144b99c16e7d30b6f7a5cbf0c",
+   "refs": [
+    "2b8c613f29cf01eb72524c573dcf2f6f6a10466d6ded86ed25ed3b02f3c1fb24",
+    "50168db1936b3bd8f9ae723e6763e552d2b598afb35fa209c8e70dc2303622de",
+    "e02bdf792a5f61afb0558fb102c288c9b2018e55b642be51b2e0d49da59df9b4"
+   ]
+  },
+  {
+   "scene": "s80005-mixed-nikon-t0.40-mint-navy-D75",
+   "sha": "4246acfb48d865a22971f77385fa814327de74ab15e07d190b84f3c118a5ba1b",
+   "refs": [
+    "cea079c1397aef86ebb81105e73a4b878083fd302b4dcd0dd84a7ab2749a2110",
+    "5afa703256833b5dd4d84a5320869825909b70a1f2b9b66372671842a447a966",
+    "7344f078a6f4880d1572650280090a33e40be33dedf1307902ee99128af5beaa"
+   ]
+  },
+  {
+   "scene": "s80006-outdoor-gauss-t0.00-purple-black-K3200",
+   "sha": "687e35087aa39dfc4b8265ce6dfc8b6d83668f871d8a029cdfad4f66679c2c5f",
+   "refs": [
+    "1077f1240b645aeb04bb37ea4325ee367ac3fdfea5e3fc3a9ad3d9b778862ccb",
+    "1899aebf648b853601c1cd23df3083f4ababb0509af2254dc7b125ba71cd24e2",
+    "312b41451565c669435748b3a44cadfdb1302eeb08356ec82dcd3c2ab9e3b719"
+   ]
+  },
+  {
+   "scene": "s80007-mixed-gauss-t1.55-blonde-black-D75",
+   "sha": "0e1e9cfcab5ff2be22da8099f53fce9b6424d27d00dc087753d97744004ccc18",
+   "refs": [
+    "4117159d4fdea973b25b74c99a0863aaa485efb592d020384dc426512bfa7316",
+    "887ce864513f47951e7651919d1adbd68fa01ff659b0978571925652a1398370",
+    "9e7a1aa8ce994abb598754e039f573a3444f489636e27448acd210cbc05a28d4"
+   ]
+  },
+  {
+   "scene": "s80008-outdoor-gauss-t1.55-red-black-A",
+   "sha": "8a921c1d71a163bb79db4d6b769eee4a8cde63006588e1e2bb37613516888cd9",
+   "refs": [
+    "8bf18ec59cbe0bfccaa47f3b6e7ed386efa145f644521e5ba94b53cb8cfd0eb5",
+    "d5de227ac8730e9b7ee1de93e468b3400b2a7beae9d9dcbf48b5e61f1ef4aa9f",
+    "eb1985eabb46fbaa517abffaeaada5e1e14a78f13294af066eec3294c8a39f14"
+   ]
+  },
+  {
+   "scene": "s80009-outdoor-nikon-t0.00-black-yellow-D65",
+   "sha": "5c7539b09968152f2a47d5b0330c8a0615e2481bb36f793043076bb009dc0afa",
+   "refs": [
+    "fd7000dc98e9d43c88c05a371b958e24640fbbc1cef8c58f25e190fa5abe3b41",
+    "5b495f76903c87d38a507d2bbd842ca3f35cf2648e65ccae407016b5992a3cc0",
+    "5b7fd2a71b677327d9c1dfb6668a7c973975e45e9aeb782ea3db6f5a0023550f"
+   ]
+  }
+ ]
+}
