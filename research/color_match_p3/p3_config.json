@@ -1,0 +1,12 @@
+{
+ "frozen_after": "p3dev only (benchmarks/results/color-match-p3/p3dev_v1.json and the vignette separation check in README)",
+ "prior": "prior_p3dev_v2.json",
+ "blind_methods": ["none", "s22", "s22_75", "p2", "e1", "p3", "oracle", "wct2"],
+ "decisions": {
+  "tone": "off: p3dev SNR 0.23 (about 76 cross-scene references for z = 2)",
+  "vignette": "off: confounded with tone curves on content with a radial luminance gradient; 27-38 % false vignettes at k >= 3 on p3dev",
+  "reference_exclusion": "off: p3dev recall of contaminating references 0.10 with 0.4 false exclusions per case"
+ },
+ "p3": {"reject": 1e9, "shrink": 0.5, "vignette": false, "vignette_min": 0.06, "vignette_refs": 3,
+        "min_kept": 0.5, "tone": false, "reject_on": "colour"}
+}

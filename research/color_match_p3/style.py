@@ -34,12 +34,13 @@ from tone_relay.color import apply_cube, as_float, rgb_to_lab
 from research.color_match_p1 import engine as G
 
 HERE = Path(__file__).resolve().parent
-PRIOR = HERE / 'prior_p3dev.json'
+PRIOR = HERE / 'prior_p3dev_v2.json'      # v2: symmetric (least-darkened quadrant) radial profile
+PRIOR_V1 = HERE / 'prior_p3dev.json'
 NQ = len(G.QUANT)
 CAST = slice(NQ, NQ + 6)
 RINGS = np.linspace(0, 1.15, 9)          # radius bins (normalised, corner ~ 1.0-1.15)
 LUMA = np.array([.2126, .7152, .0722], np.float32)
-VERSION = 'p3-style-1'
+VERSION = 'p3-style-2'
 
 
 # ------------------------------------------------------------------ descriptors
@@ -50,14 +51,28 @@ def radius(shape):
 
 
 def radial_profile(image):
-    """log(mean display luma in ring / mean luma in the centre ring), 8 values."""
+    """log(mean display luma in ring / centre), 8 rings, taken from the least-darkened quadrant.
+
+    A lens or creative vignette darkens all four quadrants alike; scene content (sky above,
+    floor below, a dark wall at one side) does not. Using the brightest quadrant at each ring
+    keeps a symmetric vignette and drops most one-sided content (p3dev: v1 profile gave 25-80 %
+    false vignettes)."""
     x = as_float(image)
     small = cv2.resize(x, (96, max(8, round(96 * x.shape[0] / x.shape[1]))), interpolation=cv2.INTER_AREA)
     y = small @ LUMA
+    h, w = y.shape
     r = radius(y.shape)
     idx = np.clip(np.digitize(r, RINGS) - 1, 0, len(RINGS) - 2)
-    means = np.array([y[idx == i].mean() if (idx == i).any() else np.nan for i in range(len(RINGS) - 1)])
-    return np.log(np.maximum(means, 1e-4) / max(means[0], 1e-4))
+    centre = max(float(y[idx == 0].mean()), 1e-4)
+    yy, xx = np.mgrid[:h, :w]
+    quads = [(yy < h / 2) & (xx < w / 2), (yy < h / 2) & (xx >= w / 2), (yy >= h / 2) & (xx < w / 2), (yy >= h / 2) & (xx >= w / 2)]
+    prof = np.full((4, len(RINGS) - 1), np.nan)
+    for q, sel in enumerate(quads):
+        for i in range(len(RINGS) - 1):
+            m = sel & (idx == i)
+            if m.sum() >= 4:
+                prof[q, i] = np.log(max(float(y[m].mean()), 1e-4) / centre)
+    return np.nanmax(prof, axis=0)
 
 
 def vignette_shape(r, start=.35, stop=1.15):
@@ -108,6 +123,7 @@ class P3Config:
     shrink: float = .5           # soft threshold in units of sigma / sqrt(n_kept)
     vignette: bool = True
     vignette_min: float = .06    # do not apply a vignette below this amount
+    vignette_refs: int = 3       # p3dev: one or two references cannot separate a vignette from content
     min_kept: float = .5         # keep at least this fraction of the reference weight
     tone: bool = False           # p3dev SNR: the tone curve needs ~76 cross-scene references (z = 2)
     reject_on: str = 'colour'    # 'colour' (casts + chroma) or 'all' descriptor dimensions
@@ -152,7 +168,7 @@ def estimate(refs, weights=None, prior=None, cfg: P3Config = P3Config()):
     v = 0.
     if cfg.vignette:
         v, _ = estimate_vignette(refs, prior, weights)
-        if v < cfg.vignette_min * (1 + 1 / np.sqrt(max(weights.astype(bool).sum(), 1))):
+        if (weights > 0).sum() < cfg.vignette_refs or v < cfg.vignette_min:
             v = 0.
     descs = [G.describe(devignette(r, v), seed=i + 1) for i, r in enumerate(refs)]
     s = np.array([dd['d'] - mu for dd in descs])
