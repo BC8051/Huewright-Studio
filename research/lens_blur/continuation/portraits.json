@@ -1,0 +1,731 @@
+[
+  {
+    "scene": "glasses",
+    "size": [
+      346,
+      512
+    ],
+    "input": "2758802ee9e0e714d56ebe64f79f7e67c8cc5861194408c2b4179137c86c686d",
+    "variants": {
+      "global": {
+        "seeds": 0,
+        "altered": 0,
+        "output": "d3df7cc02485a885f7122c05a62cdd159daf5d3e5c208e00e69a967b49cdc4ee",
+        "refinement_ms": 12.44986099993639,
+        "render_and_restrict_ms": 0.010425000027680653,
+        "pixels_changed": 0,
+        "errors": {
+          "frame": {
+            "r1": 26.111,
+            "r2": 18.389,
+            "new": 18.389
+          },
+          "face": {
+            "r1": 0.0,
+            "r2": 0.0,
+            "new": 0.0
+          },
+          "open": {
+            "r1": 139.167,
+            "r2": 142.083,
+            "new": 142.083
+          }
+        }
+      }
+    },
+    "probes": {
+      "frame": {
+        "subject": [
+          0.9885,
+          0.9961,
+          0.9998,
+          0.9991,
+          0.9944,
+          0.9956
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "modnet": [
+          0.9999,
+          0.9992,
+          0.9994,
+          0.9994,
+          0.9997,
+          0.9715
+        ]
+      },
+      "face": {
+        "subject": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "modnet": [
+          0.9995,
+          0.9999,
+          0.9995,
+          0.9995
+        ]
+      },
+      "open": {
+        "subject": [
+          0.003,
+          0.0002,
+          0.0002,
+          0.0003
+        ],
+        "birefnet": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "modnet": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  {
+    "scene": "people",
+    "size": [
+      512,
+      497
+    ],
+    "input": "c89644fcfc4100e8243cd9e0afa175498593502ecb997268f45339084d484ba1",
+    "variants": {
+      "global": {
+        "seeds": 0,
+        "altered": 0,
+        "output": "d747c7a8c78fedf5877411babf25b732b660b1b4241a9c7f265a0766824a3aa3",
+        "refinement_ms": 3.8808900000049107,
+        "render_and_restrict_ms": 0.007450999987668183,
+        "pixels_changed": 0,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "pink",
+    "size": [
+      512,
+      384
+    ],
+    "input": "2d055d3beba0c4b315781e2f9445a41e667d2f0aaeb964027b3e517ff44d6f1e",
+    "variants": {
+      "global": {
+        "seeds": 0,
+        "altered": 0,
+        "output": "fb0b85df39482abdd763ad410cc66dbc5f480ac59b630f605fccd5c0d47c3652",
+        "refinement_ms": 4.438731999925949,
+        "render_and_restrict_ms": 0.007871999969211174,
+        "pixels_changed": 0,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "portrait",
+    "size": [
+      341,
+      512
+    ],
+    "input": "5f904d494ae671d651c067e383db4a5b31bbb4b9c27b9fd0577bd55d67021665",
+    "variants": {
+      "global": {
+        "seeds": 0,
+        "altered": 0,
+        "output": "ef0016f7632fc1dcdd031ec168c17df6c0d6756f19998dc57607e33a8f08a603",
+        "refinement_ms": 4.117438999969636,
+        "render_and_restrict_ms": 0.005829000087942404,
+        "pixels_changed": 0,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "studio",
+    "size": [
+      384,
+      512
+    ],
+    "input": "cb95bbd7f8b1b11d830958a9409faa041e217e47868559e58ae8da487a629731",
+    "variants": {
+      "global": {
+        "seeds": 3,
+        "altered": 9,
+        "output": "03966ac8fdcd80e7ee985c97517e753ad898d72e9ebf7094830765ce626fea2b",
+        "refinement_ms": 61.071548000086295,
+        "render_and_restrict_ms": 2636.144200999979,
+        "pixels_changed": 0,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "white",
+    "size": [
+      512,
+      384
+    ],
+    "input": "f03beeda0e999fb7316934f4bf576295bd81652221d6f6466c43d3b749705c7e",
+    "variants": {
+      "global": {
+        "seeds": 2475,
+        "altered": 2915,
+        "output": "97c03630b5673cfc2a892117f64e5deb7e2b51da5a8efe9118d24c4f2ba24718",
+        "refinement_ms": 35.50876699989658,
+        "render_and_restrict_ms": 2502.5949100000844,
+        "pixels_changed": 4515,
+        "errors": {
+          "staff": {
+            "r1": 0.0,
+            "r2": 1697.667,
+            "new": 0.0
+          },
+          "antler": {
+            "r1": 1837.524,
+            "r2": 9685.667,
+            "new": 2500.048
+          },
+          "face": {
+            "r1": 0.0,
+            "r2": 0.0,
+            "new": 0.0
+          },
+          "open": {
+            "r1": 2169.222,
+            "r2": 1811.222,
+            "new": 1619.0
+          },
+          "staff_box": {
+            "r1": 0.0,
+            "r2": 2905.738,
+            "new": 1.332
+          },
+          "background_box": {
+            "r1": 5940.599,
+            "r2": 5912.091,
+            "new": 5912.091
+          },
+          "face_box": {
+            "r1": 0.005,
+            "r2": 0.0,
+            "new": 0.0
+          },
+          "antler_box": {
+            "r1": 2322.093,
+            "r2": 4149.997,
+            "new": 868.379
+          }
+        }
+      },
+      "crop": {
+        "seeds": 1622,
+        "altered": 2194,
+        "output": "059b471dacd4d4a07fc3cc9731f180133e782a4d9285f1c321d2f5cec544362e",
+        "refinement_ms": 26.269205999938094,
+        "render_and_restrict_ms": 2697.4706270000297,
+        "pixels_changed": 5340,
+        "errors": {
+          "staff": {
+            "r1": 0.0,
+            "r2": 1697.667,
+            "new": 1435.8
+          },
+          "antler": {
+            "r1": 1837.524,
+            "r2": 9685.667,
+            "new": 5816.048
+          },
+          "face": {
+            "r1": 0.0,
+            "r2": 0.0,
+            "new": 0.0
+          },
+          "open": {
+            "r1": 2169.222,
+            "r2": 1811.222,
+            "new": 1593.278
+          },
+          "staff_box": {
+            "r1": 0.0,
+            "r2": 2905.738,
+            "new": 2709.332
+          },
+          "background_box": {
+            "r1": 5940.599,
+            "r2": 5912.091,
+            "new": 5912.091
+          },
+          "face_box": {
+            "r1": 0.005,
+            "r2": 0.0,
+            "new": 0.0
+          },
+          "antler_box": {
+            "r1": 2322.093,
+            "r2": 4149.997,
+            "new": 995.948
+          }
+        }
+      }
+    },
+    "probes": {
+      "staff": {
+        "subject": [
+          0.1802,
+          0.1288,
+          0.1344,
+          0.1074,
+          0.1447
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "modnet": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "antler": {
+        "subject": [
+          0.126,
+          0.0903,
+          0.0471,
+          0.0497,
+          0.0312,
+          0.0287,
+          0.0192
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          0.9999,
+          0.9991,
+          0.9998,
+          0.9941
+        ],
+        "modnet": [
+          0.0584,
+          0.0027,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "face": {
+        "subject": [
+          0.8597,
+          0.9258,
+          0.9032,
+          0.9631
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "modnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "open": {
+        "subject": [
+          0.0619,
+          0.0044,
+          0.0016,
+          0.0156,
+          0.0009,
+          0.0007
+        ],
+        "birefnet": [
+          0.0,
+          0.0,
+          0.0,
+          0.4026,
+          0.0,
+          0.0
+        ],
+        "modnet": [
+          0.0005,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "local_pass": {
+      "crop": [
+        117,
+        114,
+        309,
+        308
+      ],
+      "depth_ms": 1096.1665009999706,
+      "semantic_ms": 9418.479571000034,
+      "delta": 0.02651911973953247,
+      "local_depth": "7030475d055abc91e7e742dd5f39441e4b94d29b89b1eacab65437d4f99df9fd",
+      "local_mask": "2a3f1134f02a5f7e08d10560103089aaade251e339f6d22f2cd7e20b4c0e166c"
+    }
+  },
+  {
+    "scene": "portrait",
+    "size": [
+      640,
+      960
+    ],
+    "input": "899ac15d4d14de05b6689dbbd2f47e939b4a7684280f12e03e02456f65689e9a",
+    "variants": {
+      "global": {
+        "seeds": 0,
+        "altered": 0,
+        "output": "250575e744d2417497b214119de2fed43890e09d6f66bfd9c85eac18dd1118b5",
+        "refinement_ms": 13.821049000057428,
+        "render_and_restrict_ms": 0.01569400001244503,
+        "pixels_changed": 0,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "white",
+    "size": [
+      1200,
+      901
+    ],
+    "input": "d4608d27c1dc65e78f0701d2fcd48a5932871607075360a47df58b583fc84f7f",
+    "variants": {
+      "global": {
+        "seeds": 12375,
+        "altered": 14170,
+        "output": "71dab08f95e93472430470f79577c4d1826d37b21c7e7884554d03bf2aa7ba33",
+        "refinement_ms": 171.3631190000342,
+        "render_and_restrict_ms": 13537.556608999921,
+        "pixels_changed": 27031,
+        "errors": {
+          "staff": {
+            "r1": 0.0,
+            "r2": 1777.8,
+            "new": 0.0
+          },
+          "antler": {
+            "r1": 2.762,
+            "r2": 4626.476,
+            "new": 0.0
+          },
+          "face": {
+            "r1": 0.0,
+            "r2": 0.0,
+            "new": 0.0
+          },
+          "open": {
+            "r1": 2176.0,
+            "r2": 3814.889,
+            "new": 3156.444
+          },
+          "staff_box": {
+            "r1": 0.0,
+            "r2": 4078.414,
+            "new": 53.84
+          },
+          "background_box": {
+            "r1": 6949.378,
+            "r2": 6971.752,
+            "new": 6971.752
+          },
+          "face_box": {
+            "r1": 4.929,
+            "r2": 51.688,
+            "new": 51.688
+          },
+          "antler_box": {
+            "r1": 2559.809,
+            "r2": 4592.434,
+            "new": 2304.251
+          }
+        }
+      },
+      "crop": {
+        "seeds": 12486,
+        "altered": 14740,
+        "output": "25f7c90ddbf4d99609ab7e1691a40151dfda67b09c6a07f0b3280a04f5c55020",
+        "refinement_ms": 137.76056300002892,
+        "render_and_restrict_ms": 13695.930900999996,
+        "pixels_changed": 33167,
+        "errors": {
+          "staff": {
+            "r1": 0.0,
+            "r2": 1777.8,
+            "new": 0.0
+          },
+          "antler": {
+            "r1": 2.762,
+            "r2": 4626.476,
+            "new": 0.0
+          },
+          "face": {
+            "r1": 0.0,
+            "r2": 0.0,
+            "new": 0.0
+          },
+          "open": {
+            "r1": 2176.0,
+            "r2": 3814.889,
+            "new": 2838.278
+          },
+          "staff_box": {
+            "r1": 0.0,
+            "r2": 4078.414,
+            "new": 1500.812
+          },
+          "background_box": {
+            "r1": 6949.378,
+            "r2": 6971.752,
+            "new": 6971.752
+          },
+          "face_box": {
+            "r1": 4.929,
+            "r2": 51.688,
+            "new": 51.688
+          },
+          "antler_box": {
+            "r1": 2559.809,
+            "r2": 4592.434,
+            "new": 1498.48
+          }
+        }
+      }
+    },
+    "probes": {
+      "staff": {
+        "subject": [
+          0.1739,
+          0.1268,
+          0.1177,
+          0.0966,
+          0.1499
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "modnet": [
+          0.0,
+          0.0002,
+          0.0,
+          0.0002,
+          0.0001
+        ]
+      },
+      "antler": {
+        "subject": [
+          0.1287,
+          0.0774,
+          0.0335,
+          0.0292,
+          0.0138,
+          0.0104,
+          0.0089
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.9989,
+          0.9999,
+          0.9991
+        ],
+        "modnet": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "face": {
+        "subject": [
+          0.9049,
+          0.945,
+          0.9292,
+          0.9701
+        ],
+        "birefnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "modnet": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "open": {
+        "subject": [
+          0.0342,
+          0.0024,
+          0.0005,
+          0.0054,
+          0.0005,
+          0.0004
+        ],
+        "birefnet": [
+          0.0,
+          0.0,
+          0.0,
+          0.0106,
+          0.0,
+          0.0
+        ],
+        "modnet": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "local_pass": {
+      "crop": [
+        275,
+        267,
+        724,
+        722
+      ],
+      "depth_ms": 739.4888759999958,
+      "semantic_ms": 8533.621369000002,
+      "delta": 0.031639665365219116,
+      "local_depth": "d509fba5eb620697dc46f318dde4fde4068ab4b32525486dfdf7a3dae3e4577d",
+      "local_mask": "a3841687363e25d7ecb97fc522ed39c9edb5748b8d89a65ce038f9071b633a69"
+    }
+  },
+  {
+    "scene": "elf",
+    "size": [
+      512,
+      369
+    ],
+    "input": "d1687e6d13cb8038a7154b73cc9bfa2ad31ebef53cfd1eed602fa8ee87bc94fa",
+    "variants": {
+      "global": {
+        "seeds": 1135,
+        "altered": 1186,
+        "output": "65c6c6ca8965e0615c2cecc2b3de2b5fb16d00cc0d26656f252de6425958b320",
+        "refinement_ms": 37.56331500005672,
+        "render_and_restrict_ms": 2295.7538849999537,
+        "pixels_changed": 2255,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "ornament",
+    "size": [
+      512,
+      384
+    ],
+    "input": "7f8c12779cdaa438da7897cd44a85abe9c8eeaf2911f1424b14b1a802a635cb2",
+    "variants": {
+      "global": {
+        "seeds": 75,
+        "altered": 133,
+        "output": "2ac25837843941d5b7b5755fd700e870c84ca697ca1a1cc6506aa060fd704d9a",
+        "refinement_ms": 28.81038299994998,
+        "render_and_restrict_ms": 2424.9015200000485,
+        "pixels_changed": 429,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "silver",
+    "size": [
+      341,
+      512
+    ],
+    "input": "2489fa81298cc35354e41721e386773953381faaa1033b7f1a89f2f8ca69e13a",
+    "variants": {
+      "global": {
+        "seeds": 5767,
+        "altered": 5851,
+        "output": "fe060daad1d5eb849a02a077db8cd3f8d8c43b752428ccd39a8096acca201c5d",
+        "refinement_ms": 21.235114999967664,
+        "render_and_restrict_ms": 2145.7591170000114,
+        "pixels_changed": 6291,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  },
+  {
+    "scene": "spectacles",
+    "size": [
+      512,
+      384
+    ],
+    "input": "ef966eb8af9e7df3c9a634386f734d6f8d4547ef27e90c47c3f672c2e434ff42",
+    "variants": {
+      "global": {
+        "seeds": 0,
+        "altered": 0,
+        "output": "5b3f3dc76e54fa5f0398f070333a6e615f7557c4c4f7c9a941048a055e8b4f09",
+        "refinement_ms": 4.569500000002336,
+        "render_and_restrict_ms": 0.060598999993999314,
+        "pixels_changed": 0,
+        "errors": {}
+      }
+    },
+    "probes": {}
+  }
+]

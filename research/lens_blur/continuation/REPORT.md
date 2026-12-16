@@ -43,3 +43,24 @@ python -m research.lens_blur.paired ../lb6-depth ../lb6-paired
 python -m unittest discover -s tests -p 'test_lb2*.py'
 python -m unittest discover -s tests -p 'test_lens*.py'
 ```
+
+## B · 細件與前後景交界
+
+在 [原實拍](../photos.json) 之外另選 [10 張公開開發來源](additional.json)。原始照片、模型以及裁切均在 Git 外。補充前景花瓣、階梯與欄杆、鐵軌、圍籬、透視、月台多人、眼鏡、淺色頭髮與飾品。逐一檢查 SHA-256，與 H01–30 完全分開。詳見[額外測試](extra-results.json)及[配件局部介入](portraits.json)。延用凍結的 512、1200 白假髮和 960 逆光人像。12 個人像輸入含兩個不同尺寸複測。
+
+全圖 BiRefNet Lite 在 1200 白假髮的 7 個角飾點及 5 個手杖點平均輸出約 1，U²-Net-P 為 0.04 和 0.13，MODNet 約 0。眼鏡框的 6 點三者都接近 1。這些是人工挑選的開發點，量到物件支持度，不是整張分割或透明度準確率。保留 MODNet 作為肖像透明度，BiRefNet 只在同一連通物件有足夠人體與局部深度支持時提供額外候選。排除明顯半透明先驗。邊緣用鄰近前後景線性 RGB 投影，未變區保留 LB5 原始輸出。因 BiRefNet 成本高，不自動下載或強迫切換。
+
+|原圖局部 RGB16 平均絕對變動|R1|原 R2|全圖候選|另加局部重推|
+|---|---:|---:|---:|---:|
+|512 手杖|0.00|2905.74|1.33|2709.33|
+|512 角飾|2322.09|4150.00|868.38|995.95|
+|1200 手杖|0.00|4078.41|53.84|1500.81|
+|1200 角飾|2559.81|4592.43|2304.25|1498.48|
+
+此表限離線 R2，Amount 0.65，128 樣本，焦段不變。角飾框含背景，接近原圖也可能是背景沒有充分模糊。1200 的臉框及遠背景框與原 R2 一致。512 角飾 7 點仍比 R1 差，眼鏡框沒變。100% 檢視可見角端斷裂、鋸齒、杖頭孔洞和背景亮邊。用固定框重新跑 V2 與 BiRefNet 雖帶回上方角尖，手杖兩個尺寸都退步。停止將該裁切方案納入應用，保留反例。沒有照片真值或有效真人選票。
+
+從 additional.json 的 url 欄取得經授權的影像，以 file 欄命名並保存在額外來源目錄。新環境帶 --prepare 生成額外 10 景，已準備的目錄須省略此選項。
+
+```bash
+python -m research.lens_blur.portraits ../offline-models ../extra-source ../photo-comparison ../photo-1200 ../lb6-extra ../lb6-portrait --prepare
+```

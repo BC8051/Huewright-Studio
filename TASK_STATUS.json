@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "A1 · depth selection and surface geometry",
-      "checkpoint_sha": "748f2cfcba9a8a5b91cccc4d2faf5ed204baf5ae",
+      "status": "B · portrait support and crop ablation",
+      "checkpoint_sha": "a8681953952883d1d2e616f660b8e2d20095fecb",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -107,10 +107,11 @@
         "201 unit tests passed including 30 synthetic blind pairs, metadata removal and mismatch rejection. 30 decoded photos in the sealed manifest, no acceptance votes. Offline proof sheets checked against pixel hashes.",
         "201 local tests and source audit passed. Validated ten scoped records, all JSONL and input hashes. Prior four hosted CPU checks passed at 31da613. No Lightroom score or native-app signoff.",
         "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
-        "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests."
+        "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests.",
+        "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200."
       ],
       "uncommitted": [],
-      "next": "See research/lens_blur/continuation/REPORT.md for replay. Work on occlusion and fine attachments, then integrate opt-in UI and run hosted tests.",
+      "next": "Replay research/lens_blur/continuation/REPORT.md. Validate fixed-sample radius correction and add optional Studio controls.",
       "evidence": "research/lens_blur/"
     }
   ],
