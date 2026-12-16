@@ -1,0 +1,173 @@
+"""Same-scene detection, identity detection and paired (correspondence) look fitting.
+
+Cross-scene references only offer distribution statistics, which cannot separate
+grade from content. When the reference shows the same scene (the same photo, an
+earlier edit of it, a re-crop or a re-size), pixels can be registered and the look
+is fitted from real correspondences, and a reference identical to the source is
+detected exactly. ECC (enhanced correlation coefficient) is invariant to affine
+photometric change, which makes registration tolerant to the grade itself.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import cv2
+import numpy as np
+
+from tone_relay.color import as_float, lab_to_rgb, rgb_to_lab
+
+SIDE = 256
+
+
+@dataclass(frozen=True)
+class Pairing:
+    same_scene: bool
+    score: float               # ECC correlation on gradient images, 0..1
+    identity: bool             # registered pixels agree (no grade)
+    median_delta: float        # median OKLab distance after registration (x100 ~ dE)
+    coverage: float            # fraction of source covered by the registered reference
+    warp: np.ndarray | None = None
+
+
+def _grey(image, side=SIDE):
+    x = as_float(image)
+    h, w = x.shape[:2]
+    s = side / max(h, w)
+    x = cv2.resize(x, (max(8, round(w * s)), max(8, round(h * s))), interpolation=cv2.INTER_AREA)
+    g = rgb_to_lab(np.clip(x, 0, 1))[..., 0].astype(np.float32)
+    return g, s
+
+
+def _edges(g):
+    gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    return cv2.GaussianBlur(np.hypot(gx, gy), (0, 0), 1.)
+
+
+def _ecc(es, er, inits, iterations):
+    best = None
+    crit = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, iterations, 1e-5)
+    for init in inits:
+        try:
+            score, warp = cv2.findTransformECC(es, er, init.copy(), cv2.MOTION_AFFINE, crit, None, 5)
+        except cv2.error:
+            continue
+        if best is None or score > best[0]:
+            best = (float(score), warp)
+    return best
+
+
+def _inits(shape_s, shape_r):
+    hs, ws = shape_s
+    hr, wr = shape_r
+    out = [np.array([[ws / wr, 0, 0], [0, hs / hr, 0]], np.float32)]
+    for scale in (1., .85, 1.2):
+        k = scale * min(ws / wr, hs / hr)
+        out.append(np.array([[k, 0, (ws - wr * k) / 2], [0, k, (hs - hr * k) / 2]], np.float32))
+    # ECC warps map template (source) coordinates into the input (reference)
+    return [cv2.invertAffineTransform(m) for m in out]
+
+
+def register(source, reference, *, threshold=.80):
+    gs, ss = _grey(source)
+    gr, sr = _grey(reference)
+    # coarse screen at 96 px: unrelated scenes stop here
+    cs, cr = _grey(source, 96)[0], _grey(reference, 96)[0]
+    coarse = _ecc(_edges(cs), _edges(cr), _inits(cs.shape, cr.shape), 25)
+    if coarse is None or coarse[0] < .45:
+        return Pairing(False, 0. if coarse is None else coarse[0], False, np.inf, 0.)
+    # rescale the coarse warp (96 px grids) to the 256 px grids
+    init = coarse[1].copy()
+    init[:, :2] = coarse[1][:, :2] * (gr.shape[1] / cr.shape[1]) / (gs.shape[1] / cs.shape[1])
+    init[:, 2] = coarse[1][:, 2] * (gr.shape[1] / cr.shape[1])
+    es, er = _edges(gs), _edges(gr)
+    hs, ws = gs.shape
+    best = _ecc(es, er, [init] + _inits(gs.shape, gr.shape)[:1], 80)
+    if best is None:
+        return Pairing(False, coarse[0], False, np.inf, 0.)
+    score, warp = best
+    valid = cv2.warpAffine(np.ones_like(gr), warp, (ws, hs), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP) > 0
+    coverage = float(valid.mean())
+    same = score >= threshold and coverage >= .35
+    if not same:
+        return Pairing(False, score, False, np.inf, coverage)
+    # full-resolution warp: rescale the low-res affine
+    full = warp.copy()
+    # low-res: x_r*sr = A (x_s*ss) + t  =>  x_r = (A ss/sr) x_s + t/sr
+    full[:, :2] = warp[:, :2] * ss / sr
+    full[:, 2] = warp[:, 2] / sr
+    lab_s = rgb_to_lab(as_float(source)[::2, ::2])
+    warped = _warp(reference, full, source.shape)
+    lab_r = rgb_to_lab(as_float(warped)[::2, ::2])
+    vmask = _warp_valid(reference, full, source.shape)[::2, ::2]
+    d = np.linalg.norm(lab_s - lab_r, axis=-1)[vmask]
+    med = float(np.median(d)) if d.size else np.inf
+    return Pairing(True, score, med < .006, med, coverage, full)
+
+
+def _warp(image, warp, shape):
+    return cv2.warpAffine(as_float(image), warp, (shape[1], shape[0]), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                          borderMode=cv2.BORDER_CONSTANT)
+
+
+def _warp_valid(image, warp, shape):
+    one = np.ones(image.shape[:2], np.float32)
+    v = cv2.warpAffine(one, warp, (shape[1], shape[0]), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+    return cv2.erode((v > 0).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+
+
+def paired_cube(source, reference, pairing: Pairing, n=33, bins=17):
+    """Lattice regression of reference colour on source colour, filled toward the data by
+    multi-scale normalized convolution in the displacement domain (identity where unseen)."""
+    warped = _warp(reference, pairing.warp, source.shape)
+    valid = _warp_valid(reference, pairing.warp, source.shape)
+    # avoid edge pixels where small misregistration mixes colours
+    g = _edges(rgb_to_lab(as_float(source))[..., 0].astype(np.float32))
+    valid &= g < np.quantile(g, .8)
+    src = as_float(source)[valid]
+    dst = np.clip(warped[valid], 0, 1)
+    if len(src) > 400000:
+        pick = np.random.default_rng(0).choice(len(src), 400000, replace=False)
+        src, dst = src[pick], dst[pick]
+    ls, ld = rgb_to_lab(src), rgb_to_lab(dst)
+    idx = np.clip(np.rint(src * (bins - 1)).astype(int), 0, bins - 1)
+    flat = (idx[:, 0] * bins + idx[:, 1]) * bins + idx[:, 2]
+    count = np.bincount(flat, minlength=bins ** 3).astype(np.float64)
+    disp = np.stack([np.bincount(flat, ld[:, c] - ls[:, c], bins ** 3) for c in range(3)], -1)
+    disp = disp.reshape(bins, bins, bins, 3)
+    count = count.reshape(bins, bins, bins)
+    # smooth in 3D with increasing radius, prefer data, decay to identity far from data
+    out = np.zeros_like(disp)
+    known = count > 0
+    out[known] = disp[known] / count[known][:, None]
+    weight = np.minimum(count, 25.) / 25.
+    filled = known.copy()
+    for sigma in (1., 2., 4.):
+        num = np.stack([_blur3(out[..., c] * weight, sigma) for c in range(3)], -1)
+        den = _blur3(weight, sigma)
+        new = (~filled) & (den > 1e-3)
+        out[new] = num[new] / den[new][:, None] * np.exp(-sigma / 4)
+        filled |= new
+    lightly = np.stack([_blur3(out[..., c], .7) for c in range(3)], -1)
+    axis = np.linspace(0, 1, bins, dtype=np.float32)
+    grid = np.stack(np.meshgrid(axis, axis, axis, indexing='ij'), -1)
+    target = lab_to_rgb(rgb_to_lab(grid.reshape(-1, 3)) + lightly.reshape(-1, 3)).reshape(grid.shape)
+    if n == bins:
+        return target.astype(np.float32)
+    return _resample(target, n)
+
+
+def _blur3(v, sigma):
+    r = int(np.ceil(3 * sigma))
+    k = np.exp(-.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    for axis in range(3):
+        v = np.apply_along_axis(lambda m: np.convolve(np.pad(m, r, mode='edge'), k, 'valid'), axis, v)
+    return v
+
+
+def _resample(cube, n):
+    from tone_relay.color import apply_cube
+    axis = np.linspace(0, 1, n, dtype=np.float32)
+    grid = np.stack(np.meshgrid(axis, axis, axis, indexing='ij'), -1)
+    return apply_cube(grid.reshape(-1, 3), cube).reshape(grid.shape).astype(np.float32)

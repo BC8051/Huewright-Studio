@@ -1,0 +1,44 @@
+{
+ "split": "dev",
+ "looks": [
+  "teal_orange",
+  "warm_fade",
+  "cool_matte",
+  "vivid",
+  "green_film"
+ ],
+ "scenes": [
+  {
+   "name": "s100-outdoor-nikon-t1.55-black-navy-D65",
+   "sha256": "1f003ad68ed59d722f3c1b7db2222791d5070e451a8a7862a23cb575ec427372"
+  },
+  {
+   "name": "s101-indoor-sigma-t1.20-pink-white-K3200",
+   "sha256": "b5ffaaaa3f295015b02848e1e8481e3c61d03cca269ad833efe0ef1810aca141"
+  },
+  {
+   "name": "s102-backlit-nikon-t0.80-blonde-black-D50",
+   "sha256": "9e87618dd409fb6495df0ff563a7985e23fb6813e636c4f1ed768695dc9d5802"
+  },
+  {
+   "name": "s103-outdoor-sigma-t1.55-blue-red-D75",
+   "sha256": "b32747ac3a90c42d796c139b4de775fa4f855e50bf5418027b6604a5b5e2fffb"
+  },
+  {
+   "name": "s104-mixed-nikon-t0.00-silver-grey-D65",
+   "sha256": "2c410bf4b8a1f9bd7fcf41d25f98e972e3e43f2674d8a57bf3d50d6c07abee78"
+  },
+  {
+   "name": "s105-indoor-nikon-t0.40-mint-black-A",
+   "sha256": "ba55a223bea065365383819d78883294ffdf51f2149b72ec069f46beecfcd29e"
+  },
+  {
+   "name": "s106-outdoor-nikon-t1.55-purple-white-D50",
+   "sha256": "8a88b907dc2643e149621e354bf0c849bb8b014230c78c899f8a6a53ac62eeb9"
+  },
+  {
+   "name": "s107-backlit-sigma-t0.80-red-yellow-D65",
+   "sha256": "2e9045828ecf32d235548e7f3699f90ea3437bd6b245a8c9eb25e92ab0ebca4f"
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "split": "holdout",
+ "looks": [
+  "bleach_bypass",
+  "sepia_soft",
+  "cross_process",
+  "pastel",
+  "cyan_night"
+ ],
+ "scenes": [
+  {
+   "name": "s9000-outdoor-gauss-t0.40-pink-black-D65",
+   "sha256": "4d673c2a684ed34ba0cb4007936cf523c82221973ccd0da8ee96d437945960e6"
+  },
+  {
+   "name": "s9001-indoor-gauss-t1.55-silver-white-K2800",
+   "sha256": "e7ceea4bf401ca67d2f8b76deef01535c514c246c150fb4a714b0235d1acc43e"
+  },
+  {
+   "name": "s9002-backlit-sigma-t0.00-mint-white-D75",
+   "sha256": "d82e01e1e86fd0019b9ad2b320be7df0b3ec14bcac09629ba4b99abfacdf2a53"
+  },
+  {
+   "name": "s9003-mixed-sigma-t1.20-blue-black-D50",
+   "sha256": "5b0f5aff800212b15c8ef786bb41e2b858657ae475243c7d6f091adaf2603bcf"
+  },
+  {
+   "name": "s9004-outdoor-nikon-t1.55-red-green-D75",
+   "sha256": "c413c9793aed0b8e43b1e05c43c696224195bedeb285430aaba23ca8c3c9ecc9"
+  },
+  {
+   "name": "s9005-indoor-sigma-t1.55-blonde-magenta-A",
+   "sha256": "82e1d3ebd5efd8a206f09c96b9beccc3214c9901fe459ead28caf572c447b549"
+  },
+  {
+   "name": "s9006-backlit-gauss-t0.40-purple-grey-D50",
+   "sha256": "4dc01ffe6054e7019baa12627db896e1404a77928a589f9c438dfc7caafe2626"
+  },
+  {
+   "name": "s9007-outdoor-sigma-t1.55-black-white-D50",
+   "sha256": "c0385454d10b92253f11f61f1b70c6296ce5d95385a6d8618061bfbb0fb954de"
+  },
+  {
+   "name": "s9008-mixed-gauss-t0.40-pink-navy-D65",
+   "sha256": "12076b1dfa712520c139de1569b5c3e992621b15d8fd31c80f1e607f86ae9a7f"
+  },
+  {
+   "name": "s9009-indoor-nikon-t0.00-black-red-K3400",
+   "sha256": "fc7d0df9728bc2dcfd44be4a40dca1ad720c7e1e423ff6e0a2d76e5cb1671962"
+  }
+ ]
+}
