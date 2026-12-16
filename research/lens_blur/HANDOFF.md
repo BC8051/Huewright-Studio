@@ -1,8 +1,12 @@
 # ToneRelay Lens Blur Lab · 續接
 
-本輪桌面程式固定在 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。研究分支遠端 HEAD 另含最新重播工具與紀錄。先讀[本輪成果](continuation/REPORT.md)、[預覽與 40 MP 性能](continuation/PERFORMANCE.md)、[分支測試](TEST_REPORT.md)和[隔離啟動與回退](continuation/INTEGRATION.md)。從專案根目錄執行 `python -m benchmarks.lens_blur_metrics` 可先核對已提交數據。
+最新桌面與測試為 [b6c0084](https://github.com/BC8051/ToneRelay-Studio/commit/b6c008431863bc78fbe7d1b432c78c6587a08d5f)，[GitHub Actions 四項通過](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49746045437)。以研究分支遠端 HEAD 續接，先讀 [F1–F4 交接、畫質、失敗、重播與回退](continuation/followup/REPORT.md)、[驗證狀態](TEST_REPORT.md)。正式 R1 不變。自動細件改善只在 BiRefNet Lite、MODNet 與進階 AI 深度同開時生效。雙層與斜面方向都需人工輸入。建議優先驗左角尖、逆光、透明度偏移與真實透視校準，不要用合成層深冒充自動模型。封存組保持未開封。
 
-下次先驗證兩個舊斜面方向、透明框與多層交疊，並檢查角飾鋸齒和手杖末端。請使用新的物理標定開發對照，保持 30 景封存。DA3 兩個候選已測，未進 Studio。不可將離線光線積分與桌面近似混為一談。
+## E3 與先前基線
+
+E3 舊版桌面程式固定在 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。研究分支遠端 HEAD 另含最新重播工具與紀錄。另見[E3 成果](continuation/REPORT.md)、[預覽與 40 MP 性能](continuation/PERFORMANCE.md)、[分支測試](TEST_REPORT.md)和[隔離啟動與回退](continuation/INTEGRATION.md)。從專案根目錄執行 `python -m benchmarks.lens_blur_metrics` 可先核對已提交數據。
+
+E3 的問題包括兩個舊斜面方向、透明框與多層交疊、角飾鋸齒和手杖末端。請使用新的物理標定開發對照，保持 30 景封存。DA3 兩個候選已測，未進 Studio。不可將離線光線積分與桌面近似混為一談。
 
 **繼續使用 research/lens-blur-engine-v2，先處理 AI 斜面與細件。** 原生 Qt 已有可選的進階景深，保留 R1 預設。尚未提供 Mac、Windows 或 GPU App。沒有更新正式 Release。
 
@@ -129,3 +133,5 @@ python -m research.lens_blur.bench --studio
 - baa741af389f3c1ff7864679fc452687d8db7723 · F2 · separate portrait and backing plane in the native editor · Codex, research/lens-blur-engine-v2. Linux 235 tests OK, 21 guided probes, 12 F1 portraits reverified, two-photo Qt TIFF replay exact. F1 CI 49734416564 passed. See continuation/followup/REPORT.md. Reduced transparent-frame edge error with manual depths and registered alpha. One-pixel shift and backlight regressions retained. Next step — Evaluate ambiguous depth, inspect real failures, verify hosted F2 and deliver offline comparisons.
 
 - 605753649fd22521ad0f07ac8c35adde2021cfc9 · F3 · full-frame projection and direction uncertainty · Codex, research/lens-blur-engine-v2. Linux 237 tests and two-image editor and export passed. 24 model-chart checks and 23 FP32 photo checks. F2 run 49745241768 passed. No automatic direction override. Short-line manual extension lowers slope errors, reverse fails. See continuation/followup/REPORT.md. Next step — Recheck hosted source and assemble the visual and failure review.
+
+- b6c008431863bc78fbe7d1b432c78c6587a08d5f · F4 · private inspection and replay delivered, research only · Codex, research/lens-blur-engine-v2. Studio b6c0084 verified on Linux and CI 49746045437. All 74 chart and 58 photo outputs reproduced. 41-entry offline viewer and 100 RGB16 TIFFs verified. See research/lens_blur/continuation/followup/REPORT.md. Manual planes help ordered scenes but can keep bystanders sharp. No Lightroom, hardware or package acceptance. Next step — Keep R1 default. Check calibrated geometry, left tips, alignment and backlighting on development data. Preserve the 30 sealed scenes and isolated catalogs.

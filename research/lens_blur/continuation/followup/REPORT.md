@@ -95,3 +95,33 @@ python -m research.lens_blur.direction_checks ../models ../sources ../dir
 python tests/lens_blur_smoke.py ../sources ../models --planes
 python -m benchmarks.lens_blur_latency ../models ../orig/white planes
 ```
+
+## F4 · 最終重播與人工對照
+
+[已測試的 Studio 原始碼](https://github.com/BC8051/ToneRelay-Studio/commit/b6c008431863bc78fbe7d1b432c78c6587a08d5f) · [測試與平台範圍](../../TEST_REPORT.md) · [四個 CI 工作](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49746045437) · [整合與回退](../INTEGRATION.md)。F4 只增加對照工具、資料及文件。主線與發行標籤不動。程式預設維持 R1。
+
+- 以全部 21 張 SHA-256 鎖定來源，包括三個 RAW，重建原本 11 景、10 景補充及兩個不同尺寸。實拍 58 份輸出逐一比對 F1，包含 23 份 R1、23 份進階 U²-Net-P 和 12 份 BiRefNet Lite。74 份合成輸出逐一符合 E3。兩張舊斜面自動 FP32 MAE 仍為 0.081010，真值 0.003225。沒有用短線延伸分數替代它們。
+- [十二份手動預覽](manual.json)以同一主體版本和相同焦段對照 F1。每張都套用由上往下的直線，主體固定到焦段中點，遠端 0.1、近端 0.55，數值不超過主體。這是固定手動情境，沒有逐張尋找最佳值。高速變更幾何仍需要重新準備深度和透明度。render_inclusive_ms 包括分層，請用前文的獨立時鐘比較光學時間。
+- 失敗實拍包括 ornament-512，後方行人隨雙層主體變清楚，人物和環境的距離感減弱。people-512 的樹叢細節也更強。白假髮主體接近背景窗框時左角尖破損。glasses-512 在兩個階段之間的 RGB16 變動均值約 52，不能由此判定鏡片正確。單一主體深度無法表現大幅前伸的配件與其他前景遮擋。
+- 對照頁包含 23 組實拍、14 組合成、4 份原尺寸 X-T5 既有裁切。第一張預設 E3 和 F1 的同模型比較，可切到右角、左角失敗、臉部和手杖。另可切換方向反例、透明度偏移及兩層遮罩。原尺寸裁切沿用 E3，並未重新跑 F3 的 40 MP。尚無人評，僅提供判讀工具。
+- 隔離 Chromium 158 及 Playwright，1366 × 850 與 390 × 840。371 個選項逐一解碼和核對尺寸，214 組快速配對有效，348 張唯一 WebP。交換、拖曳區重置、切圖、記錄保留、評分 JSON 匯出、錯誤尺寸拒絕、等尺寸空白 PNG 載入與水平版面檢查均通過，沒有外連。空白圖僅用來測輸入。未匯入真實 Adobe 成品。
+- [RGB16 對照包](KIT.md)共 19 景、100 份 TIFF，含實拍角飾、眼鏡、夜景與失敗合成幾何。所有輸出已核對 sRGB ICC、原像素、檔案 SHA-256、CRC。重新打包核對 100 份像素相同。ICC 產生日期與 ZIP 時間會影響檔案雜湊。影像、權重及對照包不進 Git。
+
+|私人交付|本次檔案 SHA-256|
+|---|---|
+|ToneRelay-Lens-Blur-F3.html|1cbedb1180c6224746dd721cd70d5922a4e2c34a3f308fa5b085003bda4525f3|
+|ToneRelay-Lens-Blur-F3-RGB16.zip|f42f0beb9cc03f66a361fff4a0fc8ea5bc495f1085031108c5a0d30b52d99180|
+
+### 重建與驗收邊界
+
+接前述 F1 起始資料，E3 的原始頁面依[上輪步驟](../REPORT.md)保留全部 39 個項目。sources 需含 photos.approved() 與 additional.json 的指定檔名，會先檢查來源雜湊。模型目錄必須為已登錄的版本。最後三個輸入目錄沿用 studio_checks 的位置，支援 scene/input.tif 和 scene-尺寸/input.tif，逐一核實像素。以下輸出路徑使用新的空白位置。
+
+```bash
+python -m research.lens_blur.studio_checks ../depth ../orig ../large ../extra ../final
+python -m benchmarks.lens_blur_metrics ../final
+python -m benchmarks.lens_blur_followup render ../models ../sources ../manual
+python -m benchmarks.lens_blur_followup extend ../ToneRelay-Lens-Blur-Review.html ../manual ../planes ../dir ../ToneRelay-Lens-Blur-F3.html
+python -m benchmarks.lens_blur_f3_kit ../ToneRelay-Lens-Blur-F3.html ../final ../manual ../planes ../dir ../ToneRelay-Lens-Blur-F3-RGB16.zip ../orig ../large ../extra
+```
+
+建議在產品開發線另開審查分支，先只審 F1 細件，再審 F2、F3 欄位、同步、模型與預覽快取。研究版設定仍限獨立圖庫。退回 F1 前先在 F3 清除平面，完整回退則關閉研究版並用原圖庫與既有正式安裝。不要直接將整個研究分支合入 Studio。下一步要取得配準的真實景深資料與 Lightroom 同圖輸出，檢查斜面、細件和逆光，再做封存 30 景盲評與實體 M4、RTX 3080 和三平台完整包驗收。沒有這些證據前維持研究狀態。

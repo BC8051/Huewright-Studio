@@ -1,6 +1,6 @@
 # Lens Blur · 研究分支的試用與整合
 
-目前建議只供內部試用，維持 Renderer 1 預設，不合併或重新發布。桌面候選程式為 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。其後的工具、數據和說明在相同分支持續更新。啟動器位於 [benchmarks/lens_blur_studio.py](../../../benchmarks/lens_blur_studio.py)。
+目前建議只供內部試用，維持 Renderer 1 預設，不合併或重新發布。桌面候選程式為 [b6c0084](https://github.com/BC8051/ToneRelay-Studio/commit/b6c008431863bc78fbe7d1b432c78c6587a08d5f)。[F 系列操作與回退](followup/REPORT.md)。E3 程式為 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。其後的工具、數據和說明在相同分支持續更新。啟動器位於 [benchmarks/lens_blur_studio.py](../../../benchmarks/lens_blur_studio.py)。
 
 ## 獨立圖庫
 
@@ -13,7 +13,7 @@ python -m benchmarks.lens_blur_studio ../lens-test-catalog
 
 - 這是從原始碼啟動的 Studio，沿用既有 Qt 介面。第一行會建立獨立圖庫、寫入識別檔，核對並複製本機已登錄的 V2 FP32、U²-Net-P、MODNet，在顯示後自動關閉。缺少本機權重時省略 --models，啟動後在測試圖庫的模型庫準備既有模型。未加入 DA3。
 - 第二行會在同一測試目錄留存偏好設定、模型、圖庫，使用時選取測試圖片副本。啟動器不接受原始碼內部路徑及未帶識別檔的非空目錄。舊版 Studio 無法讀取 renderer=2 的照片設定。不要用一般啟動方式開啟日常圖庫測試。
-- 選擇「鏡頭模糊」和「啟用鏡頭模糊」，再勾「進階景深（研究版）」。用主體對焦或點選，調近景、遠景端點。選單可看深度、焦內、近景、主體和透明度。對只有單一平面的圖，可從遠到近畫一條線，拖曳結束後選「恢復深度圖」即可移除整幅幾何覆寫。
+- 選擇「鏡頭模糊」和「啟用鏡頭模糊」，再勾「進階景深（研究版）」。用主體對焦或點選，調近景、遠景端點。選單可看深度、焦內、近景、主體和透明度。對只有單一平面的圖，可從遠到近畫一條線，拖曳結束後選「恢復深度圖」可移除畫線、全幅延伸與雙層設定。開啟 MODNet 後可試「分離主體與背景平面」，僅在單一主體與背景層次明確時使用。舊版研究圖庫不認識 planes 與 full_plane。匯入舊版前先移除幾何覆寫並以測試副本驗證。
 - 以白假髮測試時先固定焦段，查看手杖和背景，另在模型庫選 BiRefNet Lite 並按「改用目前模型」。MODNet 與 AI 深度同開才能測細件保護。切換後可能需重新計算。記錄模型版本與參數，傾斜平面手修和自動結果分開。
 
 Linux offscreen 已測試首次建立、載入三個本地權重、關閉與重開。已用既有非空測試目錄確認拒絕寫入與原內容不變。Qt 有離屏平台和缺少完整成品圖示的警告，未測開啟簽署後的程式包。

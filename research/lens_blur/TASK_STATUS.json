@@ -3,10 +3,10 @@
   "branch": "research/lens-blur-engine-v2",
   "remote": "https://github.com/BC8051/ToneRelay-Studio",
   "base": "f05168e82cf0f208415b1396915064cb8e2d7af5",
-  "verified_source_before_docs": "1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b",
-  "hosted_computation": "1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b",
-  "hosted_run": 49710489136,
-  "local_tests": 227,
+  "verified_source_before_docs": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+  "hosted_computation": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+  "hosted_run": 49746045437,
+  "local_tests": 237,
   "scope": "Isolated opt-in Studio version 2, plus offline CPU reference. No merge, new shipped weights, packaging or release.",
   "renderer_default": 1,
   "product_ready": false,
@@ -30,7 +30,7 @@
     {
       "id": "LB3",
       "status": "partial",
-      "evidence": "Three registered priors tested, opt-in BiRefNet detail with MODNet and local radiance decomposition. White prop and transparent edge failures remain."
+      "evidence": "Twelve F1 portrait variants. White right antler and face retention improved. Left tip still fails. Matte displacement, translucent and backlight errors remain."
     },
     {
       "id": "LB4",
@@ -65,12 +65,12 @@
     {
       "id": "LB10",
       "status": "partial",
-      "evidence": "Studio opt-in UI, 5 views, isolated launcher, serial history, brush and real Qt parity. Legacy Studio rejects v2 settings."
+      "evidence": "Studio lab UI, five previews, manual dual-depth control, direction advice and full projection. Qt replay/export parity. Keep catalogs separate."
     },
     {
       "id": "LB11",
       "status": "prepared",
-      "evidence": "39-item manual page and ten RGB16 control sets. No Lightroom output or votes. H01-H30 sealed."
+      "evidence": "F3 manual viewer with 41 entries. 19 matched RGB16 sets with 100 TIFFs. No Lightroom exports or human votes. H01-H30 sealed."
     },
     {
       "id": "LB12",
@@ -80,7 +80,7 @@
   ],
   "next": [
     "Resolve inconsistent ordering on the two old slope controls. Acquire real calibrated geometry without tuning on H01-H30.",
-    "Inspect antler tips, the transparent frame and overlapping subjects. Keep crop reinference offline. Profile full-resolution portrait tiles separately.",
+    "Correct residual edge alignment and left antler failures under 1 px shifts, without boosting textured background. Benchmark full-resolution portrait runs separately.",
     "Register actual Lightroom TIFF results and measured optics, run the sealed review and validate native packages on physical devices before considering integration."
   ],
   "resume": "HANDOFF.md",
@@ -158,6 +158,8 @@
     }
   ],
   "evidence_files": [
+    "continuation/followup/REPORT.md",
+    "continuation/followup/",
     "continuation/REPORT.md",
     "continuation/PERFORMANCE.md",
     "continuation/INTEGRATION.md",
@@ -185,6 +187,13 @@
       "checks": "Linux 237 tests and two-image editor and export passed. 24 model-chart checks and 23 FP32 photo checks. F2 run 49745241768 passed.",
       "result": "No automatic direction override. Short-line manual extension lowers slope errors, reverse fails. See continuation/followup/REPORT.md.",
       "next": "Recheck hosted source and assemble the visual and failure review."
+    },
+    {
+      "verified_parent": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+      "task": "F4 · private inspection and replay delivered, research only",
+      "checks": "Studio b6c0084 verified on Linux and CI 49746045437. All 74 chart and 58 photo outputs reproduced. 41-entry offline viewer and 100 RGB16 TIFFs verified.",
+      "result": "See research/lens_blur/continuation/followup/REPORT.md. Manual planes help ordered scenes but can keep bystanders sharp. No Lightroom, hardware or package acceptance.",
+      "next": "Keep R1 default. Check calibrated geometry, left tips, alignment and backlighting on development data. Preserve the 30 sealed scenes and isolated catalogs."
     }
   ]
 }

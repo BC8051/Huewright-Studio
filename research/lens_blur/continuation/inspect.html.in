@@ -64,6 +64,8 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}.eyebrow{color:var(--
 const $=id=>document.getElementById(id), {scenes,images}=JSON.parse($('data').textContent);
 $('data').remove();
 const notes={
+ 'crossing-rail':['地板與近景欄杆','地板由上而下靠近。比較整幅平面與雙層，再檢查偏移 1 px 時的漏色。'],
+ 'crossing-pane':['反向地板與透明片','下方是遠端。透明片保持焦內，後方紋理獨立模糊。請檢查細框與內部紋理。'],
  'xt5-crane':['X-T5 · 吊臂','細鋼索、背景天空和前端線條的接縫。留意模糊是否切斷支架。'],
  'xt5-roof':['X-T5 · 屋頂邊界','比較屋頂、遠方樹梢和斜向格線。近景不應牽引遠景的顏色。'],
  'xt5-focus':['X-T5 · 中央焦段','以畫面中心附近的瓦片和細節檢查局部清晰度。'],
@@ -92,9 +94,12 @@ const notes={
  'night-edge':['高光與輪廓','檢查點光源是否穿過清晰輪廓。'], 'night-spot':['單點光源','檢查圓盤、邊緣和能量。AI 估計的直徑仍然偏大。建議放大至 400%。'],
  pavement:['正面透視地面','查看中段焦平面和近遠端是否出現模糊平台。'],tilted:['右傾透視平面','沿傾斜格線看焦點過渡，檢查近遠兩側的半徑是否連續。'],opposite:['反向透視平面','方向與前圖相反，用以檢查平面校正是否只對單一方向有效。']
 };
-$('inventory').textContent='23 組實拍 · 12 張合成'+(scenes.length>35?' · 4 幅原尺寸裁切':'');
+$('inventory').textContent='23 組實拍 · '+scenes.filter(s=>s.kind==='chart').length+' 張合成'+(scenes.length>35?' · 4 幅原尺寸裁切':'');
 const labels={
- input:'原圖',r1:'Studio 原版 R1',studio:'進階版 · U²-Net-P',fine:'進階版 · BiRefNet Lite',r2:'離線 R2 · 原版',global:'離線 R2 · 細件保護',crop:'離線 R2 · 局部重推（棄用）',
+ f1:'F1 · 自動細件',f2:'F2 · 手動雙層',matte:'F1 · 透明度',twoDepth:'F2 · 深度和焦段',
+ inferred:'AI 深度＋指定遮罩',whole:'原整幅畫線',guided:'F2 · 手動雙層',shift:'F2 · 遮罩右偏 1 px',
+ rotated:'旋轉後重推',mean:'平均深度（棄用）',short:'手動短線',extended:'F3 · 短線延伸',reversed:'方向畫反（反例）',
+ input:'原圖',r1:'Studio 原版 R1',studio:'進階版 · U²-Net-P',fine:'E3 · BiRefNet Lite',r2:'離線 R2 · 原版',global:'離線 R2 · 細件保護',crop:'離線 R2 · 局部重推（棄用）',
  reference:'獨立光線參考','fp32-v1':'R1 · V2 FP32','fp32-v2':'進階版 · V2 FP32','truth-v1':'R1 · 真值深度','truth-v2':'進階版 · 真值深度',
  'q4-v1':'R1 · V2 Q4','q4-v2':'進階版 · V2 Q4','drag-v2':'進階版 · 手動畫線','ray-truth':'離線 R2 新版 · 真值','ray-fp32':'離線 R2 新版 · V2 FP32',
  'pair-fp32':'原 R2 · V2 FP32','pair-small':'原 R2 · DA3 Small','pair-base':'原 R2 · DA3 Base',lr:'Lightroom · 自行載入'
@@ -104,7 +109,7 @@ const local=new Map(),reviews=new Map(),votes=[...$('votes').children];
 let current,scale=0,session=0,drag=null;
 scenes.forEach((s,i)=>{
  const text=notes[s.name][0]+(s.kind==='photo'?' · '+Math.max(...s.wh)+' px':'');
- scene.add(new Option((s.kind==='crop'?'原尺寸　':i<23?'實拍　':'合成　')+text,i));
+ scene.add(new Option((s.kind==='crop'?'原尺寸　':s.kind==='photo'?'實拍　':'合成　')+text,i));
 });
 function button(where,text,fn){
  const el=document.createElement('button');el.textContent=text;el.onclick=fn;$(where).append(el);
@@ -174,12 +179,24 @@ function choose(a,b){slider.value=50;compare(a,b);}
 function loadScene(){
  current=scenes[Number(scene.value)];const s=current,photo=s.kind!=='chart',crop=s.kind==='crop',extra=local.get(s.id);
  const [title,note]=notes[s.name];
- $('title').textContent=title;$('note').textContent=note;
+ $('title').textContent=title;
+ const f1=!!s.assets.f1, guided=!!s.assets.guided, extended=!!s.assets.extended;
+ const correction=s.assets.whole?'whole':'inferred';
+ const detail={
+  white:'比較右側角尖缺口與臉部。左側角尖仍融入窗框。手杖內部較穩，但 R1 在固定檢查區保留得更完整。',
+  spectacles:'放大檢查頭頂細髮，部分紋理有流失風險。',elf:'左側藍髮下的細絲仍可見背景色塊。',
+  portrait:'逆光髮絲旁的亮斑邊緣有變硬情形。請分別檢查兩種尺寸。',
+  ornament:'雙層把整個主體放在同一深度，注意長型飾品和背景之間的落差。'
+ };
+ $('note').textContent=f1&&detail[s.name]?detail[s.name]:note;
  $('type').textContent=crop?'40 MP  /  原尺寸裁切':photo?'Photo  /  實拍代理':'Chart  /  合成圖表';
  $('count').textContent=(+scene.value+1)+' / '+scenes.length;
  $('settings').textContent='焦段 '+s.focus.map(x=>x.toFixed(3)).join(' – ')+'　Amount '+Math.round(s.amount*100)+'%　圓形　Boost 0';
- $('status').textContent=extra?'已載入 '+extra.name:s.files?'本景有附 RGB16 TIFF 對照檔。':'目前沒有載入外部對照。';
+ $('status').textContent=extra?'已載入 '+extra.name:s.files?'上輪對照包收錄了本景的 RGB16 輸入。':'目前沒有載入外部對照。';
  $('tips').textContent=crop?'完整 7752 × 5178 影像先渲染，再按原像素裁切。左上起算，右下不含。範圍 ['+s.xyxy.join(', ')+']。':photo?'R1 與進階版共用焦段。離線 R2 採逐光線運算，和桌面候選分開列示。':'平均絕對誤差越低越好。合成圖只更換深度，透明區沿用已知 alpha。模型比較固定使用同一版 R2。';
+ if(f1)$('tips').textContent='F1 和 E3 都用 BiRefNet Lite 與 MODNet。F2 是額外手動示範，背景由上到下，遠端、近端、固定主體的相對深度依序為 '+s.geometry.map(x=>x.toFixed(3)).join('、')+'。';
+ if(guided)$('tips').textContent='這組使用已知透明度。雙層為手動控制，錯位版將同一遮罩往右移 1 px。'+(s.assets.whole?'原操作只指定一張整幅平面。':'「AI 深度＋指定遮罩」經桌面邊緣修正，請用這一欄與 F2 比較。');
+ if(extended)$('tips').textContent='短線與延伸使用同一段手勢。自動深度沒有使用方向提示，反例刻意畫反。';
  const cr=$('credits');cr.replaceChildren();
  function credit(text,url){
   const tag=document.createElement(url?'a':'span');tag.textContent=text;
@@ -191,10 +208,16 @@ function loadScene(){
   pick.replaceChildren();
   for(const key of Object.keys(labels))if(key in s.assets||key==='lr'&&extra)pick.add(new Option(labels[key],key));
  }
- const primary=photo?'studio':'fp32-v2',first=photo?'r1':'fp32-v1';
+ const primary=f1?'f1':guided?'guided':extended?'extended':photo?'studio':'fp32-v2';
+ const first=f1?'fine':guided?correction:extended?'short':photo?'r1':'fp32-v1';
  $('presets').replaceChildren();$('helpers').replaceChildren();
- const preset=(label,a,b)=>button('presets',label,()=>choose(a,b));
- preset('原版與進階',first,primary);preset('原圖與進階','input',primary);
+ const preset=(label,a,b)=>{if(s.assets[a]&&(s.assets[b]||b==='lr'&&extra))button('presets',label,()=>choose(a,b))};
+ preset(f1?'E3 與 F1':guided?'原操作與雙層':extended?'短線與延伸':'原版與進階',first,primary);
+ preset('原圖與候選','input',primary);
+ if(f1){preset('原版與 F1','r1','f1');preset('手動雙層','f1','f2');preset('遮罩與深度','matte','twoDepth')}
+ if(guided)preset('錯位反例','guided','shift');
+ if(extended){preset('畫反方向','extended','reversed');preset('旋轉實驗','fp32-v2','mean')}
+ if(guided||extended)preset('原版與自動','fp32-v1','fp32-v2');
  if(photo){
   if(s.assets.fine)preset('兩種分割','studio','fine');
   if(s.assets.global)preset('離線細件','r2','global');
@@ -210,14 +233,14 @@ function loadScene(){
  }
  if(extra)preset('外部對照',primary,'lr');
  if(s.name==='white'){
-  for(const [label,x,y] of [['角飾',.545,.324],['臉部',.48,.365],['手杖',.665,.405],['背景',.27,.50]])
+  for(const [label,x,y] of [['右角飾',.545,.324],['左角失敗',.425,.29],['臉部',.48,.365],['手杖',.665,.405],['背景',.27,.50]])
    button('helpers',label,()=>{zoom(4,x,y);slider.value=50;clip()});
  }else if(!crop&&s.name!=='X-T5'){
   button('helpers','放大中心',()=>zoom(2,.5,.5));
   if(s.point&&s.name!=='X-T5')button('helpers','檢查點',()=>zoom(4,...s.point));
  }
  choose(first,primary);
- if(s.id==='white-1200')zoom(1,.51,.40);else if(crop)zoom(1,.5,.5);else zoom(0,.5,.5);
+ if(s.id==='white-1200')zoom(f1?2:1,.52,.37);else if(crop)zoom(1,.5,.5);else zoom(0,.5,.5);
 }
 function jump(step){scene.value=(+scene.value+step+scenes.length)%scenes.length;loadScene()}
 scene.onchange=loadScene;$('next').onclick=()=>jump(1);$('prev').onclick=()=>jump(-1);
@@ -249,7 +272,7 @@ $('file').onchange=async()=>{
   if(current!==s){URL.revokeObjectURL(url);return}
   if(img.naturalWidth!==s.wh[0]||img.naturalHeight!==s.wh[1])throw Error('尺寸不符。此圖需要 '+s.wh.join(' × ')+' 像素。');
   const old=local.get(s.id);if(old)URL.revokeObjectURL(old.url);
-  local.set(s.id,{url,name:f.name,rev:++session});loadScene();choose(s.kind==='photo'?'studio':'fp32-v2','lr');
+  local.set(s.id,{url,name:f.name,rev:++session});loadScene();choose(s.assets.f1?'f1':s.assets.guided?'guided':s.assets.extended?'extended':s.kind==='photo'?'studio':'fp32-v2','lr');
  }catch(err){URL.revokeObjectURL(url);if(current===s)$('status').textContent=err.message||'無法讀取圖片。'}
 };
 scene.value=0;loadScene();stage.style.cursor='grab';

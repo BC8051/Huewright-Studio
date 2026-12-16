@@ -1,5 +1,21 @@
 # 驗證紀錄 · Lens Blur Lab 研究分支
 
+## 2026-12-16 · F3 實作與 F4 證據
+
+程式 [b6c0084](https://github.com/BC8051/ToneRelay-Studio/commit/b6c008431863bc78fbe7d1b432c78c6587a08d5f)，[GitHub Actions 四項通過](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49746045437)。最終報告與離線工具不修改 Studio 或測試。[F 系列完整紀錄](continuation/followup/REPORT.md)。
+
+|環境|驗證範圍|
+|---|---|
+|Linux x86_64 本機|237 項測試、離屏 Qt 雙層與延伸、雙圖重開與 TIFF 一致、依賴與來源審計。重播 74 個光學輸出、23 組實拍共 58 份輸出逐位吻合預期|
+|[Ubuntu 24.04](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49746045437/job/153245820882)|基準、光學、合成、CPU 壓力、Studio 和 Qt|
+|[macOS 26 arm64](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49746045437/job/153245820673)|光學、鎖版環境、Studio 和離屏 Qt|
+|[macOS 15 Intel](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49746045437/job/153245820830)|僅 NumPy 光學，無 Studio 和 Qt|
+|[Windows Server 2022](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49746045437/job/153245820327)|光學、鎖版環境、Studio 和離屏 Qt|
+
+離線頁 41 項，348 張唯一圖，371 個圖像選項與 214 個快速比較均有配對。19 組 100 份 RGB16 TIFF 核對 ICC、SHA-256、CRC 並完成第二次組包的像素核對。沒有 Lightroom 原始輸出、真人盲評、GPU 驗收或完整安裝包。GitHub hosted runner 成績限於實際工作範圍。
+
+## E3 舊版
+
 ## 2026-12-16 · 桌面候選
 
 桌面與渲染程式為 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。[GitHub Actions](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49710489136) 四項成功。後續只更新重播、離線評圖和文件。見[結果與反例](continuation/REPORT.md)、[分階段計時](continuation/PERFORMANCE.md)和[整合條件](continuation/INTEGRATION.md)。
