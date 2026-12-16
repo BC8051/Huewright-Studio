@@ -5,6 +5,8 @@ import math
 import cv2
 import numpy as np
 
+from .lens_convolve import correlate
+
 
 @lru_cache(maxsize=384)
 def aperture(shape, radius, dx=0., dy=0.):
@@ -41,11 +43,10 @@ def aperture(shape, radius, dx=0., dy=0.):
 def _integrate(data, shape, radius, eye, frame, origin, step, precise=False):
     if precise and shape == 'circle' and not eye:
         from .lens_pupil import circle
-        return cv2.filter2D(data, -1, circle(radius), borderType=cv2.BORDER_REPLICATE)
+        return correlate(data, circle(radius))
 
     def convolve(patch, dx=0., dy=0.):
-        return cv2.filter2D(patch, -1, aperture(shape, radius, dx, dy),
-                            borderType=cv2.BORDER_REPLICATE)
+        return correlate(patch, aperture(shape, radius, dx, dy))
 
     if not eye:
         return convolve(data)

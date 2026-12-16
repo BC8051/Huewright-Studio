@@ -11,3 +11,4 @@
 | # | 時間 | 內容 | 測試 |
 |---|---|---|---|
 | 0 | 2026-12-16 23:15 | 開分支、建立帳本 | 無程式變更 |
+| 1 | 2026-12-16 23:45 | 預先登記卷積門檻 `GATES.md`；`tone_relay/lens_convolve.py`（opencv／fft／direct／span／auto，預設 opencv）；C 參考 `tone_relay/native/lens_conv.c`；`bokeh_renderer` 改經後端呼叫（預設輸出不變） | 259 項 unittest 通過（1 項為「無原生庫」回退測試，另以 `TONERELAY_LENS_NATIVE=/nonexistent` 單獨執行通過）；F6 2560 px 重現：總 20.47 s、filter2D 16.78 s（82%），F6 記錄 20.86／15.89 s |

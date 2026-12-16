@@ -331,3 +331,8 @@ seeds/
 
 # Pinned release weights are assembled outside the source tree.
 /tone_relay/assets/models/
+
+# F7 native lens convolution build products
+/tone_relay/native/liblens_conv.so
+/tone_relay/native/liblens_conv.dylib
+/tone_relay/native/lens_conv.dll
