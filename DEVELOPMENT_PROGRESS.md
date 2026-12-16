@@ -136,3 +136,6 @@ See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remo
 - From `2d8bfdc709e9c4f183e2fec148574f1f99dbb4d1` — B preserved small subject interiors on two photos and left controlled background error close to baseline. Full-strength protection regressed an intended global grade. 44 tests plus three subtests passed. Next — Index experiments, model licenses and integration gates. Keep A out of automatic use.
 
 - From `3ae76aacd697be22927edc3208890bf30ce447d9` — 16 result digests verified, seven research comparisons indexed. 44 tests and three subtests passed. Linux only. No application changes. Next — Resume with HANDOFF.md. Extend RAF serial equivalence to other fixtures, validate adjustable person protection on hair edges, and reject the current automatic estimator.
+
+### Product integration (2026-12-16)
+Ported to `product/raw-bayer-preview-parity-2.3.2` (`93dc67b`, base `f05168e`), draft PR #15; see `docs/studio/RAW-BAYER-PREVIEW-2.3.3-CANDIDATE.md` there.
