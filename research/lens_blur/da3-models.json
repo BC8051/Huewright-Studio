@@ -1,0 +1,42 @@
+{
+  "small": {
+    "repo": "onnx-community/depth-anything-v3-small",
+    "revision": "0b6a7f3bf5595f9950b91389e0da3a0de130324c",
+    "license": "apache-2.0",
+    "upstream": "https://huggingface.co/depth-anything/DA3-SMALL",
+    "files": [
+      {
+        "name": "onnx/model.onnx",
+        "size": 640691,
+        "sha256": "396008798244a074297fd88e450433b1357fc687f534939375c804ded86e7b2a",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v3-small/resolve/0b6a7f3bf5595f9950b91389e0da3a0de130324c/onnx/model.onnx"
+      },
+      {
+        "name": "onnx/model.onnx_data",
+        "size": 104702464,
+        "sha256": "802bb24741e67f5bb2b369fc64d40afe11439cc895d676d658d65cfb75c9860f",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v3-small/resolve/0b6a7f3bf5595f9950b91389e0da3a0de130324c/onnx/model.onnx_data"
+      }
+    ]
+  },
+  "base": {
+    "repo": "onnx-community/depth-anything-v3-base",
+    "revision": "c56b234c94b459a116d5dc782edf4f2db5889276",
+    "license": "apache-2.0",
+    "upstream": "https://huggingface.co/depth-anything/DA3-BASE",
+    "files": [
+      {
+        "name": "onnx/model.onnx",
+        "size": 646912,
+        "sha256": "d9e7775d8b0340ce9416cfdb4356651ef72abab75eb1485f0aeefa352d78255c",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v3-base/resolve/c56b234c94b459a116d5dc782edf4f2db5889276/onnx/model.onnx"
+      },
+      {
+        "name": "onnx/model.onnx_data",
+        "size": 412068352,
+        "sha256": "09de4dcff3fefe48b04fedbf146151f3339e6115416a72bf9b36dee3aafd03bd",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v3-base/resolve/c56b234c94b459a116d5dc782edf4f2db5889276/onnx/model.onnx_data"
+      }
+    ]
+  }
+}

@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "Lens continuation A0 · verified intake",
-      "checkpoint_sha": "d28229ae3365a5089cdac3d2362c37429395c9b5",
+      "status": "A1 · depth selection and surface geometry",
+      "checkpoint_sha": "748f2cfcba9a8a5b91cccc4d2faf5ed204baf5ae",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -106,10 +106,11 @@
         "199 unit cases passed locally. 24 focus renders, 18 boundary records, two additional proxy sizes, six plus two attachment comparisons per mode. Source audit passed.",
         "201 unit tests passed including 30 synthetic blind pairs, metadata removal and mismatch rejection. 30 decoded photos in the sealed manifest, no acceptance votes. Offline proof sheets checked against pixel hashes.",
         "201 local tests and source audit passed. Validated ten scoped records, all JSONL and input hashes. Prior four hosted CPU checks passed at 31da613. No Lightroom score or native-app signoff.",
-        "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed."
+        "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
+        "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests."
       ],
       "uncommitted": [],
-      "next": "Compare an independently pinned DA3 export against V2, test perspective depth, then review occlusion and UI. No Lightroom reference in intake.",
+      "next": "See research/lens_blur/continuation/REPORT.md for replay. Work on occlusion and fine attachments, then integrate opt-in UI and run hosted tests.",
       "evidence": "research/lens_blur/"
     }
   ],

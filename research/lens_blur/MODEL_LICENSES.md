@@ -15,3 +15,9 @@ Engineering screen only. No authorization for new commercial use or redistributi
 | [MaGGIe](https://github.com/hmchuong/MaGGIe/blob/main/LICENSE.md) | Multi-instance reference, CC BY-NC 4.0, blob 2be537de. | No product use. Keep optional per-instance priors and occlusion order distinct. |
 
 Exact historical locks, SHA-256 and sizes in [registered-models.json](registered-models.json) are identifiers only. Runtime remains the existing [ModelStore](../../tone_relay/model_store.py), including independent hash checks on external ONNX data, RAM checks and opt-in selection. Respect a missing model as unavailable. No remote Python model code. Third-party renderer licenses and datasets are in [the database](LENS_BLUR_RESEARCH_DATABASE.md).
+
+## 2026-12-16 · Isolated single-frame DA3 trial
+
+The upstream [Small](https://huggingface.co/depth-anything/DA3-SMALL) and [Base](https://huggingface.co/depth-anything/DA3-BASE) cards and the corresponding onnx-community metadata list Apache-2.0. [Immutable revision, sizes and SHA-256](da3-models.json) cover both parts of each export. Same converter organization as the V2 registry. No alternate mirrors, external model code, unpinned graphs, bundled weights or registration. The export cards have very little information. Numerical conversion fidelity, notice chain, data provenance, mobile/GPU compatibility and rights for distribution remain unverified. Exclude both from packaging.
+
+Python 3.12, ONNX Runtime 1.23.2 CPU, one image per call, max 518 on a multiple-of-14 lattice. FP32 ImageNet RGB [1,1,3,H,W] to positive depth and auxiliary confidence [1,1,H,W]. Depth inverted before matching V2 P4/P96. No confidence threshold assumptions. Gross weight bytes 105,343,155 and 412,715,264 respectively. One CPU model at a time on a 9.7 GiB Linux guest, no desktop cache. Refuse invalid data or missing models. Keep registered V2 as the only app path. Use a separate environment for resource qualification.

@@ -92,6 +92,13 @@
       "checks": "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
       "result": "Matched all 54 existing outputs, 11 photo sources, RGB16 triplets and depth hashes. No change to R1. Preserve the separate studio worktree's staged removals.",
       "next": "Compare an independently pinned DA3 export against V2, test perspective depth, then review occlusion and UI. No Lightroom reference in intake."
+    },
+    {
+      "verified_parent": "748f2cfcba9a8a5b91cccc4d2faf5ed204baf5ae",
+      "task": "A1 · depth selection and surface geometry",
+      "checks": "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests.",
+      "result": "V2 FP32 perspective MAE 0.010069 to 0.003702 on three new charts. DA3 Small helps floor and hurts edges. Keep V2. Shell push for intake lacked credentials. GitHub Git Data fast-forward plus fetched tree verification recovered it.",
+      "next": "See research/lens_blur/continuation/REPORT.md for replay. Work on occlusion and fine attachments, then integrate opt-in UI and run hosted tests."
     }
   ]
 }
