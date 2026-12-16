@@ -1,0 +1,176 @@
+{
+ "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+ "processor": "x86_64",
+ "python": "3.12.3",
+ "cpu_count": 2,
+ "omp": "2",
+ "repeats": 2,
+ "rows": {
+  "2MP": {
+   "shape": [
+    1200,
+    1600
+   ],
+   "masks": {
+    "cold_s": 1.777,
+    "warm_median_s": 1.369
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.409,
+    "warm_median_s": 0.403
+   },
+   "fit_same_scene": {
+    "cold_s": 2.771,
+    "warm_median_s": 2.726
+   },
+   "render_guarded": {
+    "cold_s": 0.931,
+    "warm_median_s": 0.974
+   },
+   "cube_only": {
+    "cold_s": 0.203,
+    "warm_median_s": 0.203
+   },
+   "render_p2_content": {
+    "cold_s": 1.257,
+    "warm_median_s": 1.196
+   },
+   "engine": "p1.2",
+   "threads": 2,
+   "peak_rss_mib": 1371.6
+  },
+  "12MP": {
+   "shape": [
+    3000,
+    4000
+   ],
+   "masks": {
+    "cold_s": 1.942,
+    "warm_median_s": 1.561
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.659,
+    "warm_median_s": 0.658
+   },
+   "fit_same_scene": {
+    "cold_s": 5.73,
+    "warm_median_s": 5.754
+   },
+   "render_guarded": {
+    "cold_s": 8.336,
+    "warm_median_s": 8.518
+   },
+   "cube_only": {
+    "cold_s": 1.569,
+    "warm_median_s": 1.537
+   },
+   "render_p2_content": {
+    "cold_s": 10.183,
+    "warm_median_s": 9.71
+   },
+   "engine": "p1.2",
+   "threads": 2,
+   "peak_rss_mib": 2644.3
+  },
+  "24MP": {
+   "shape": [
+    4000,
+    6000
+   ],
+   "masks": {
+    "cold_s": 2.168,
+    "warm_median_s": 1.643
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.445,
+    "warm_median_s": 0.452
+   },
+   "fit_same_scene": {
+    "cold_s": 1.921,
+    "warm_median_s": 1.937
+   },
+   "render_guarded": {
+    "cold_s": 10.958,
+    "warm_median_s": 10.951
+   },
+   "cube_only": {
+    "cold_s": 2.782,
+    "warm_median_s": 2.478
+   },
+   "render_p2_content": {
+    "cold_s": 13.215,
+    "warm_median_s": 14.132
+   },
+   "engine": "p1.2",
+   "threads": 2,
+   "peak_rss_mib": 3108.3
+  },
+  "40MP": {
+   "shape": [
+    5184,
+    7752
+   ],
+   "masks": {
+    "cold_s": 1.923,
+    "warm_median_s": 1.752
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.467,
+    "warm_median_s": 0.449
+   },
+   "fit_same_scene": {
+    "cold_s": 1.827,
+    "warm_median_s": 1.977
+   },
+   "render_guarded": {
+    "cold_s": 15.416,
+    "warm_median_s": 14.622
+   },
+   "cube_only": {
+    "cold_s": 5.422,
+    "warm_median_s": 5.572
+   },
+   "render_p2_content": {
+    "cold_s": 17.608,
+    "warm_median_s": 17.545
+   },
+   "engine": "p1.2",
+   "threads": 2,
+   "peak_rss_mib": 3536.0
+  },
+  "61MP": {
+   "shape": [
+    6336,
+    9504
+   ],
+   "masks": {
+    "cold_s": 2.28,
+    "warm_median_s": 1.745
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.426,
+    "warm_median_s": 0.436
+   },
+   "fit_same_scene": {
+    "cold_s": 2.105,
+    "warm_median_s": 1.983
+   },
+   "render_guarded": {
+    "cold_s": 19.499,
+    "warm_median_s": 20.232
+   },
+   "cube_only": {
+    "cold_s": 7.99,
+    "warm_median_s": 7.764
+   },
+   "render_p2_content": {
+    "cold_s": 23.409,
+    "warm_median_s": 23.385
+   },
+   "engine": "p1.2",
+   "threads": 2,
+   "peak_rss_mib": 4059.1
+  }
+ },
+ "note": "Linux x86-64 CPU only; shared 2-core VM; no GPU. Not evidence for Apple Silicon, Windows or CUDA. Engine p1.2 (unguarded pass-through, 2 threads). Each size in its own process. render_p2_content = P2 candidate (Scene 2.2 75 % + content guard)."
+}

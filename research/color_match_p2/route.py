@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import cv2
 import numpy as np
 
 from research.color_match_p1 import engine as G
@@ -35,7 +36,10 @@ def content_masks(masks, image):
     """Add the vegetation heuristic as the 'custom' plane (unless the user painted one)."""
     out = dict(masks)
     if not np.any(out.get('custom', 0)):
-        out['custom'] = T.class_masks(masks, image)['vegetation']
+        # masks may live at a working resolution (<= 12 MP); derive vegetation at that size
+        shape = next(iter(masks.values())).shape[:2]
+        small = image if image.shape[:2] == shape else cv2.resize(image, shape[::-1], interpolation=cv2.INTER_AREA)
+        out['custom'] = T.class_masks(masks, small)['vegetation']
     return out
 
 

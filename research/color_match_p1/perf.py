@@ -26,7 +26,7 @@ from . import match as M
 from . import synth as S
 from .masks import model_masks
 
-SIZES = {'2MP': (1200, 1600), '12MP': (3000, 4000), '24MP': (4000, 6000), '40MP': (5184, 7752)}
+SIZES = {'2MP': (1200, 1600), '12MP': (3000, 4000), '24MP': (4000, 6000), '40MP': (5184, 7752), '61MP': (6336, 9504)}
 
 
 def timed(fn, repeats):
@@ -58,10 +58,17 @@ def main():
         rec = G.Recipe(G.sha(img), cube=cube, regions=G.preset('person'))
         _, t_render = timed(lambda: G.render(img, rec, masks), a.repeats)
         _, t_cube = timed(lambda: G.render_cube_guarded(img, cube), a.repeats)
+        from research.color_match_p2.route import recipe as p2_recipe
+        r2, m2 = p2_recipe(analysis, refs, model_masks(analysis)[0], cross_policy='p2')
+        from research.color_match_p2.route import content_masks
+        rec2 = G.Recipe(G.sha(img), cube=r2.cube, regions=r2.regions)
+        full_masks = content_masks(masks, img)
+        _, t_p2 = timed(lambda: G.render(img, rec2, full_masks), a.repeats)
         same = S.grade(img[::4, ::4], 'warm_fade')
         _, t_paired = timed(lambda: M.fit(analysis, [same]), a.repeats)
         rows[name] = dict(shape=[h, w], masks=t_masks, fit_cross_scene=t_fit, fit_same_scene=t_paired,
-                          render_guarded=t_render, cube_only=t_cube,
+                          render_guarded=t_render, cube_only=t_cube, render_p2_content=t_p2,
+                          engine=G.ENGINE_VERSION, threads=G.THREADS,
                           peak_rss_mib=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1))
         print(name, json.dumps(rows[name]), flush=True)
     report = dict(platform=platform.platform(), processor=platform.processor(), python=platform.python_version(),

@@ -1,0 +1,80 @@
+{
+ "repeat_same_ref": {
+  "passed": true,
+  "hashes": [
+   "d826d8f8efdca5d5",
+   "d826d8f8efdca5d5",
+   "d826d8f8efdca5d5"
+  ]
+ },
+ "switch_refs": {
+  "passed": true,
+  "a": "d826d8f8efdca5d5",
+  "b": "de72bb7193b7eb26",
+  "a_again": "d826d8f8efdca5d5"
+ },
+ "undo_redo": {
+  "passed": true,
+  "undo": true,
+  "redo": true
+ },
+ "batch_twice": {
+  "passed": true
+ },
+ "save_reopen": {
+  "passed": true,
+  "new_process_hash": "d826d8f8efdca5d5"
+ },
+ "raw_jpeg": {
+  "passed": true,
+  "rows": [
+   {
+    "file": "X-T5.RAF",
+    "ungraded_jpeg": "identity",
+    "graded_jpeg_crop": "same-scene-paired",
+    "jpeg_source_raw_ref": "same-scene-paired",
+    "noise": [
+     0.9587,
+     0.9645
+    ]
+   },
+   {
+    "file": "a7RV-lossless-large.ARW",
+    "ungraded_jpeg": "identity",
+    "graded_jpeg_crop": "same-scene-paired",
+    "jpeg_source_raw_ref": "same-scene-paired",
+    "noise": [
+     0.9604,
+     0.9598
+    ]
+   },
+   {
+    "file": "70D-full.CR2",
+    "ungraded_jpeg": "identity",
+    "graded_jpeg_crop": "same-scene-paired",
+    "jpeg_source_raw_ref": "same-scene-paired",
+    "noise": [
+     0.9602,
+     0.9629
+    ]
+   }
+  ]
+ },
+ "p2_policy": {
+  "passed": true,
+  "mode": "p2-content",
+  "hash": "b5da2594ce494dd8"
+ },
+ "routing": {
+  "passed": true,
+  "same_crop": "same-scene-paired",
+  "cross": "cross-scene-scene22",
+  "identical": "identity"
+ },
+ "legacy_feedback": {
+  "note": "anti-pattern reproduced for reference; P1/P2 never do this",
+  "neutral_axis_monotone": true,
+  "min_channel_step": -0.016877666115760803
+ },
+ "all_passed": true
+}

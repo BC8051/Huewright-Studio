@@ -1,0 +1,1016 @@
+{
+ "engine": "p1.2",
+ "route": "p1-route-3",
+ "p2": "p2-cross-1",
+ "colour": "encoded sRGB, 16-bit, no ICC tag",
+ "cases": {
+  "real_nasa_cross_golden_hour": {
+   "note": "real subject, cross-scene reference (coffee)",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "aff0492b7952c784a53ac102608f17cb2cf0bba8e28052ebcfca66d031ab5a5c",
+     "shape": [
+      400,
+      600,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "193ec175ed5a581460f1f8b285c42b3052fd748b7e5600321aa9d606ce843e92",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "420662c863c5ac4af88c633b8cc26acd853b5693fe6b45dc64e6f5b25570450a",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "66b7ff42de207295be1f6594d3d3e3274df3a5aae19d9aed39b4fab504c31453",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "40078192d5ddf8ce8a2548f54d1265a84ac8f1e7d5c8f1f8c2a1691d2eb3a86b",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 6.248,
+    "out_scene22": 3.538,
+    "out_p1": 3.602,
+    "out_p2": 3.832
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 3.35,
+    "out_p1": 1.185,
+    "out_p2": 1.551
+   }
+  },
+  "real_nasa_consensus_golden_hour": {
+   "note": "three cross-scene references",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "aff0492b7952c784a53ac102608f17cb2cf0bba8e28052ebcfca66d031ab5a5c",
+     "shape": [
+      400,
+      600,
+      3
+     ]
+    },
+    "reference_1": {
+     "file": "reference_1.tif",
+     "pixel_sha256": "a344295dd177175a9b499a182cb024a1e1c82c7dde047c8d2b78cd6f289b26d4",
+     "shape": [
+      300,
+      451,
+      3
+     ]
+    },
+    "reference_2": {
+     "file": "reference_2.tif",
+     "pixel_sha256": "2480581c6791e9df097f60404ec495e67613548326e93269958c94b5230dcd5e",
+     "shape": [
+      427,
+      640,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "193ec175ed5a581460f1f8b285c42b3052fd748b7e5600321aa9d606ce843e92",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "0f88350abd016ae6cd70c9d565d10cee81ddfc3215d20eb8133b4ab27128e500",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "bdced32f16f916c2677b45de3377895935b4d73244ece7c3bed8ab40a4775988",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "68899e3d938f53f3a33c860adf3bcefba57af281d484cec8be5a68d9a5879f91",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 6.248,
+    "out_scene22": 3.473,
+    "out_p1": 3.871,
+    "out_p2": 4.502
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 1.337,
+    "out_p1": 0.577,
+    "out_p2": 0.609
+   }
+  },
+  "real_nasa_ungraded_reference": {
+   "note": "ungraded cross-scene reference: ideal output = source",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "fd1e6014ef20908b5d9c0ed120e5c2a4a7920c2677ca2c64da1787f899388d1c",
+     "shape": [
+      400,
+      600,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "f519084b3ccb0b6394dcc82db185e82bd06aeff8e85284a86157d2703c14f162",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "07f21abf45f1b9c3a54b3c60797621e14b3c6d875fc95834168bb397435a43d6",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "5410fdf3a39dfe8fa6263426fcbd6f202edd128143695d284d66ea9830ef31e0",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 0.0,
+    "out_scene22": 3.813,
+    "out_p1": 1.111,
+    "out_p2": 1.757
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 3.813,
+    "out_p1": 1.111,
+    "out_p2": 1.757
+   }
+  },
+  "real_nasa_same_photo_kodak_warm": {
+   "note": "same photograph re-cropped and graded",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "3116c93257a810e94e63aacb7cc13df1f8ab55d1f8c1ce6e93093fc30a41a29b",
+     "shape": [
+      462,
+      472,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "6a628b06aa55bd6fb05effcccde2fdac808fef5bf0b5087f80e64b04fce61041",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "0409dfae9f7fbabd44df40cadcbdf1f6f102d744b23b160683dc0d43f9cec804",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "b96aa0138185ab1193ee725c40a44a5b912e57b5acfcd71a2b9fafc4f41c231b",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "b96aa0138185ab1193ee725c40a44a5b912e57b5acfcd71a2b9fafc4f41c231b",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    }
+   },
+   "route": "same-scene-paired",
+   "dE00_median_vs_target": {
+    "out_none": 7.233,
+    "out_scene22": 3.047,
+    "out_p1": 1.399,
+    "out_p2": 1.399
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 3.756,
+    "out_p1": 4.341,
+    "out_p2": 4.341
+   }
+  },
+  "real_coco_cross_golden_hour": {
+   "note": "real subject, cross-scene reference (coffee)",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "aff0492b7952c784a53ac102608f17cb2cf0bba8e28052ebcfca66d031ab5a5c",
+     "shape": [
+      400,
+      600,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "3a0b3bc7775c3097b41359eeed86c4436b65c8499606b5ced6c1c22691bb1dcb",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "9121c80478326e6d108b6f569adf1a99ed7efa249dc46b780c1423401c24e78d",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "de4de0bae8245c497220b003866a66cfa51d93b734c708d66f15b661792d5ba8",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "6ccded99cf81e1e2ed3fff509900b69776b71a69710ad064647349f5b68d2b19",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 5.839,
+    "out_scene22": 4.448,
+    "out_p1": 4.69,
+    "out_p2": 3.647
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 5.146,
+    "out_p1": 3.961,
+    "out_p2": 2.421
+   }
+  },
+  "real_coco_consensus_golden_hour": {
+   "note": "three cross-scene references",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "aff0492b7952c784a53ac102608f17cb2cf0bba8e28052ebcfca66d031ab5a5c",
+     "shape": [
+      400,
+      600,
+      3
+     ]
+    },
+    "reference_1": {
+     "file": "reference_1.tif",
+     "pixel_sha256": "a344295dd177175a9b499a182cb024a1e1c82c7dde047c8d2b78cd6f289b26d4",
+     "shape": [
+      300,
+      451,
+      3
+     ]
+    },
+    "reference_2": {
+     "file": "reference_2.tif",
+     "pixel_sha256": "2480581c6791e9df097f60404ec495e67613548326e93269958c94b5230dcd5e",
+     "shape": [
+      427,
+      640,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "3a0b3bc7775c3097b41359eeed86c4436b65c8499606b5ced6c1c22691bb1dcb",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "6391c1dc198e3efb7efb094cd74bc69d75aec3aad55d70a85b54b663625e901d",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "ccfc45ff43ba65b475499a088c85cb1146cf6f57a2858340666ea9e67505794d",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "54356d359fb55f463520df821203b2f9c9599217027e8e970a2cdeb8bc55bc98",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 5.839,
+    "out_scene22": 4.273,
+    "out_p1": 4.211,
+    "out_p2": 4.21
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 3.962,
+    "out_p1": 3.019,
+    "out_p2": 1.762
+   }
+  },
+  "real_coco_ungraded_reference": {
+   "note": "ungraded cross-scene reference: ideal output = source",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "fd1e6014ef20908b5d9c0ed120e5c2a4a7920c2677ca2c64da1787f899388d1c",
+     "shape": [
+      400,
+      600,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "ab362f408cb399ce478e5e1e4adc6676feb5bfc99d63a87031d33e40aa0a0da6",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "b17df100603f96b400328994d5234ed8b768fa147d5e7414f8ffc10ad5b30750",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "21bba45515ef2edff9148249e6d63ad59792eede8965b8aa49651bd27f4a74be",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 0.0,
+    "out_scene22": 5.722,
+    "out_p1": 4.654,
+    "out_p2": 3.12
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 5.722,
+    "out_p1": 4.654,
+    "out_p2": 3.12
+   }
+  },
+  "real_coco_same_photo_kodak_warm": {
+   "note": "same photograph re-cropped and graded",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "106021e47641614dc236bde24902706b3039acdd912c484cc6f36a2e1c031da9",
+     "shape": [
+      590,
+      581,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "917e1434858c9ff04ac7803bb4781884dd5d02268a5998029d60b3a98bed94ed",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "1fcfd04b213c50370fde5bc3ef2de86f65b518a417899b9de254fafd0ba13464",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "d0546c13bc04f3927aa521b5edacad0ab18f2a5fe87bcc5250314609c2a02c8e",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "d0546c13bc04f3927aa521b5edacad0ab18f2a5fe87bcc5250314609c2a02c8e",
+     "shape": [
+      640,
+      621,
+      3
+     ]
+    }
+   },
+   "route": "same-scene-paired",
+   "dE00_median_vs_target": {
+    "out_none": 6.577,
+    "out_scene22": 4.6,
+    "out_p1": 0.743,
+    "out_p2": 0.743
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 2.132,
+    "out_p1": 4.306,
+    "out_p2": 4.306
+   }
+  },
+  "real_nasa_demo_reference": {
+   "note": "real same-photo regrade shipped with v2.3.0",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "c9d7360237a1083199976d0bb3a9558f1c0b00109fc8b8b04b0f68157b7f1c54",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "c9d7360237a1083199976d0bb3a9558f1c0b00109fc8b8b04b0f68157b7f1c54",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "ee4cf92ec805bf056a3172a6f7365494fe2155ced51a487ed767d3ab8abc7507",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "06a6bde00e483a4056107f740d11c4ea1705cefb57f76d0dea424d597e6c4055",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "06a6bde00e483a4056107f740d11c4ea1705cefb57f76d0dea424d597e6c4055",
+     "shape": [
+      512,
+      512,
+      3
+     ]
+    }
+   },
+   "route": "same-scene-paired",
+   "dE00_median_vs_target": {
+    "out_none": 6.32,
+    "out_scene22": 2.707,
+    "out_p1": 1.937,
+    "out_p2": 1.937
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 2.923,
+    "out_p1": 4.472,
+    "out_p2": 4.472
+   }
+  },
+  "synthetic_90000_cross_golden_hour": {
+   "note": "synthetic spectral scene s90000-mixed-nikon-t1.20-mint-red-K3200, oracle masks",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "5833770b72eaa06898bd4fa0f0c517a36e38bd941ff23571c7cc8f46353e1156",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "86c4d84d2af1e84901ad1add03b953447dd6de1b6b72eb85f943a181b0007f38",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "4670dcc69b0b266e1e4c722961a0b3e601e1faf869a141253bef00c876ec3690",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "5833770b72eaa06898bd4fa0f0c517a36e38bd941ff23571c7cc8f46353e1156",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "cc717716bfe5c97d929990e3bac0a5cf1cb0be8f8a6eace27c85af67c37c2003",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "084bb460012ead47302472ccc38eea16c118864257cbd341905d4387920fbccb",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "d7213e5925fad494419eaa176f2fdc0eea0d57c30cf2b9e8c8066e703cc8a6e5",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 7.681,
+    "out_scene22": 5.995,
+    "out_p1": 7.18,
+    "out_p2": 6.547
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 5.642,
+    "out_p1": 5.47,
+    "out_p2": 4.215
+   }
+  },
+  "synthetic_90001_cross_moody_desat": {
+   "note": "synthetic spectral scene s90001-outdoor-gauss-t0.40-silver-green-K3200, oracle masks",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "1239c83424b1861a5777aa7ab42b398d220f30a3a7654c49065750f8ec2b550b",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "eae7d0a0ac709ee992a48fe8e3152dbff2ef69aa0f560be7aee30668a3a75d50",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "55550102bb58b876792236041706ae2a48b7ec4e4f48cf834d49ff60431e8740",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "1239c83424b1861a5777aa7ab42b398d220f30a3a7654c49065750f8ec2b550b",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "bbf2496c62e3f2b24ba51329a659ec23b766292be80cdbbff9015b3d00c78816",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "04dff6eb2288929883622a69c8edadecfa2a494872c4282f5724e798c6c94aca",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "305de8c1cbdd122d1dcbb6af767cd3241f254b5752c4970163fd1d6cd9d2048c",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 7.983,
+    "out_scene22": 8.374,
+    "out_p1": 8.813,
+    "out_p2": 8.033
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 2.826,
+    "out_p1": 1.497,
+    "out_p2": 1.286
+   }
+  },
+  "synthetic_90002_cross_kodak_warm": {
+   "note": "synthetic spectral scene s90002-indoor-nikon-t1.55-red-navy-D75, oracle masks",
+   "files": {
+    "source": {
+     "file": "source.tif",
+     "pixel_sha256": "e76ea895e8d1513eb46076a83627f201771cc49ff1dcfcaa44b47e5401c30d64",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "reference_0": {
+     "file": "reference_0.tif",
+     "pixel_sha256": "cbc25ad0e5ba22b0ca9cab6745eb29c102e4b24f87e0709b83706a8f0ce6779f",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "target_known_look": {
+     "file": "target_known_look.tif",
+     "pixel_sha256": "73c1c6b4548c018bf57231a7ad552880081991b7540c5f7c2a779e78f03be0a7",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_none": {
+     "file": "out_none.tif",
+     "pixel_sha256": "e76ea895e8d1513eb46076a83627f201771cc49ff1dcfcaa44b47e5401c30d64",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_scene22": {
+     "file": "out_scene22.tif",
+     "pixel_sha256": "526a9aa2462f2a9a1f93a9bad483faeb3d0d8d56536591bf79795b958a8eff72",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_p1": {
+     "file": "out_p1.tif",
+     "pixel_sha256": "547fcff7cc4a1d7d987c1b16a2c61d9371bbaf1d9aef760f9788a73c632f8ea8",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    },
+    "out_p2": {
+     "file": "out_p2.tif",
+     "pixel_sha256": "221789c537b4b86f81a08542301f0b8b932f82ee17b66f1683f1ade4fa9279e9",
+     "shape": [
+      480,
+      360,
+      3
+     ]
+    }
+   },
+   "route": "cross-scene-scene22",
+   "dE00_median_vs_target": {
+    "out_none": 6.889,
+    "out_scene22": 5.322,
+    "out_p1": 3.704,
+    "out_p2": 4.154
+   },
+   "dE00_median_change": {
+    "out_none": 0.0,
+    "out_scene22": 5.392,
+    "out_p1": 2.817,
+    "out_p2": 2.842
+   }
+  }
+ }
+}
