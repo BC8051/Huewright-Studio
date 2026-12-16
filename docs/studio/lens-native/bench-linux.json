@@ -1,0 +1,131 @@
+{
+ "host": {
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cpus": 2,
+  "python": "3.12.3",
+  "opencv": "4.13.0",
+  "ci": false,
+  "runner": null
+ },
+ "native": {
+  "enabled": true,
+  "active": true,
+  "variant": "lens_core_avx2.so",
+  "features": [
+   "AVX2",
+   "FMA",
+   "built-AVX2"
+  ],
+  "threads": 2,
+  "self_test": true,
+  "error": null,
+  "machine": "x86_64",
+  "system": "Linux"
+ },
+ "summary": {
+  "520": {
+   "original_p50": 0.02462935500000185,
+   "native_p50": 0.02065613199999916,
+   "max_code": 0
+  },
+  "1560": {
+   "original_p50": 1.4791721409999354,
+   "native_p50": 0.4170599389999552,
+   "max_code": 1
+  }
+ },
+ "rows": [
+  {
+   "side": 520,
+   "live": true,
+   "amount": 0.3,
+   "original_s": 0.022292205000098875,
+   "native_s": 0.018081062999954156,
+   "max_code": 0,
+   "mean_code": 0.0
+  },
+  {
+   "side": 520,
+   "live": true,
+   "amount": 0.45,
+   "original_s": 0.022755586000016592,
+   "native_s": 0.019711074000042572,
+   "max_code": 0,
+   "mean_code": 0.0
+  },
+  {
+   "side": 520,
+   "live": true,
+   "amount": 0.6000000000000001,
+   "original_s": 0.024930100999995375,
+   "native_s": 0.021295023999982732,
+   "max_code": 0,
+   "mean_code": 0.0
+  },
+  {
+   "side": 520,
+   "live": true,
+   "amount": 0.75,
+   "original_s": 0.02462935500000185,
+   "native_s": 0.02065613199999916,
+   "max_code": 0,
+   "mean_code": 0.0
+  },
+  {
+   "side": 520,
+   "live": true,
+   "amount": 0.9,
+   "original_s": 0.06913580700006605,
+   "native_s": 0.023294577999990906,
+   "max_code": 0,
+   "mean_code": 0.0
+  },
+  {
+   "side": 1560,
+   "live": false,
+   "amount": 0.3,
+   "original_s": 0.4127590989999135,
+   "native_s": 0.2512937909999664,
+   "max_code": 1,
+   "mean_code": 0.0003081854043392505
+  },
+  {
+   "side": 1560,
+   "live": false,
+   "amount": 0.45,
+   "original_s": 0.8786058289999801,
+   "native_s": 0.32768436399999246,
+   "max_code": 1,
+   "mean_code": 0.0005820595003287311
+  },
+  {
+   "side": 1560,
+   "live": false,
+   "amount": 0.6000000000000001,
+   "original_s": 1.4791721409999354,
+   "native_s": 0.4170599389999552,
+   "max_code": 1,
+   "mean_code": 0.0004302268244575937
+  },
+  {
+   "side": 1560,
+   "live": false,
+   "amount": 0.75,
+   "original_s": 1.8699090910000677,
+   "native_s": 0.5287054100000432,
+   "max_code": 1,
+   "mean_code": 0.0003069526627218935
+  },
+  {
+   "side": 1560,
+   "live": false,
+   "amount": 0.9,
+   "original_s": 2.2032191219999504,
+   "native_s": 0.5794423280000274,
+   "max_code": 1,
+   "mean_code": 0.00025723208415516106
+  }
+ ]
+}

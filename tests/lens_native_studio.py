@@ -2,10 +2,10 @@
 
     QT_QPA_PLATFORM=offscreen python tests/lens_native_studio.py PHOTO MODELS OUT.json [--skip-export]
 
-For each mode (original code, native core) in a fresh window and settings
-file: open PHOTO, apply Lens Blur, wait for the preview, step the Amount
-slider through nine values (each change waits for its preview), then export
-a full-size 16-bit TIFF with the batch exporter. Reports per-step preview
+One window, one settings file, one export snapshot; the Lens Blur core is
+switched between original, native and original again (noise floor). Steps:
+five Amount values (each previewed in all three modes), then three full-size
+16-bit TIFF exports. Reports per-step preview
 latency, preview and TIFF differences between the modes, and checks that the
 original file is unchanged. These are end-to-end UI timings of this machine,
 not a statement about other hardware.
@@ -31,16 +31,22 @@ from tone_relay.exports import Formats
 from tone_relay.model_store import DEPTH_FP32, SUBJECT
 
 
-def run_mode(root, photo, models, native, export):
+def run(root, photo, models, export):
+    """One window and one export snapshot; only the Lens Blur core is switched.
+
+    The RAW preview path is not repeatable between windows (two original-code
+    windows differ by mean ~79 codes on the X-T5 RAW), so every comparison is
+    made inside one window: original, native, then original again, which
+    measures the noise floor of the comparison itself.
+    """
     app = QApplication.instance() or QApplication([])
     app.setQuitOnLastWindowClosed(False)
-    lens_native._reset(native)
-    work = root / ('native' if native else 'original')
+    work = root / 'studio'
     work.mkdir()
     path = Path(copyfile(photo, work / photo.name))
     digest = sha256(path.read_bytes()).hexdigest()
 
-    def wait(condition, limit=600):
+    def wait(condition, limit=900):
         deadline = monotonic() + limit
         while not condition():
             app.processEvents()
@@ -49,10 +55,12 @@ def run_mode(root, photo, models, native, export):
             sleep(.005)
 
     def settle():
-        t = perf_counter()
         wait(lambda: w.last_preview == w.preview_revision and not w.preview_running)
         assert not w.preview_failed, w.status.text()
-        return perf_counter() - t
+
+    def mode(native):
+        lens_native._reset(native)
+        assert lens_native.status()['active'] == native, lens_native.status()
 
     settings = QSettings(str(work / 'settings.ini'), QSettings.Format.IniFormat)
     w = MainWindow(settings=settings, data_dir=str(work))
@@ -63,48 +71,86 @@ def run_mode(root, photo, models, native, export):
             pass                                    # bundled or already present
     w.show()
     w.add_files([str(path)])
-    rec = dict(native=native, status=lens_native.status())
+    rec = dict(photo=photo.name, steps=[])
     try:
         wait(lambda: w.current and w.preview_pixels is not None)
         settle()
         w._open_tool('lens')
         panel = w.lens_panel
-        t = perf_counter()
+        mode(False)
         panel.apply.click()
         settle()
-        rec['first_preview_s'] = round(perf_counter() - t, 3)
         rec['preview_shape'] = list(w.preview_pixels.shape)
-        steps = []
-        for value in (30, 38, 45, 52, 60, 67, 75, 82, 90):
+        for value in (30, 45, 60, 75, 90):
+            step = dict(amount=value)
+            mode(False)
             t = perf_counter()
             panel.params['amount'].box.setValue(value)
             settle()
-            steps.append(round(perf_counter() - t, 4))
-        rec['amount_steps_s'] = steps
-        rec['amount_p50_s'] = round(float(np.percentile(steps, 50)), 4)
-        rec['amount_p95_s'] = round(float(np.percentile(steps, 95)), 4)
-        preview = w.preview_pixels.copy()
-        if export:
-            snapshots = tuple(w._snapshot(s) for s in w.photos)
+            step['original_s'] = round(perf_counter() - t, 4)
+            first = w.preview_pixels.copy()
+            mode(True)
             t = perf_counter()
-            results = process_batch(snapshots, destination=work, formats=Formats(tiff=True), workers=1)
-            rec['export_s'] = round(perf_counter() - t, 2)
-            assert len(results) == 1 and not results[0].problems, results[0].problems
-            pixels = tifffile.imread(results[0].outputs[0])
-            rec['export_shape'] = list(pixels.shape)
-            np.save(work / 'export.npy', pixels)
-        np.save(work / 'preview.npy', preview)
+            w._queue_preview(1)
+            settle()
+            step['native_s'] = round(perf_counter() - t, 4)
+            native = w.preview_pixels.copy()
+            mode(False)
+            w._queue_preview(1)
+            settle()
+            again = w.preview_pixels.copy()
+            step['native_vs_original'] = diff(native, first)
+            step['original_vs_original'] = diff(again, first)
+            rec['steps'].append(step)
+            print(json.dumps(step), flush=True)
+        rec['status'] = (mode(True), lens_native.status())[1]
+        if export:
+            snapshot = tuple(w._snapshot(s) for s in w.photos)
+            outputs = {}
+            # The 2.3.3 export re-runs the Lens analysis models each time and is not
+            # bit-repeatable (measured here: original vs original up to 4913 codes on
+            # 0.33 % of the X-T5 pixels). Reuse the first export's analysis so the
+            # comparison isolates the renderer; the unpinned case is recorded first.
+            from tone_relay import lens_analysis
+            real, kept = lens_analysis.analyze, {}
+
+            def pinned(image, settings, **kw):
+                key = (kw.get('path'), image.shape)
+                if key not in kept:
+                    kept[key] = real(image, settings, **kw)
+                return kept[key]
+            runs = (('unpinned_a', False, False), ('unpinned_b', False, False),
+                    ('original', False, True), ('native', True, True), ('original_again', False, True))
+            for label, native, pin in runs:
+                mode(native)
+                out = work / label
+                out.mkdir()
+                lens_analysis.analyze = pinned if pin else real
+                t = perf_counter()
+                try:
+                    results = process_batch(snapshot, destination=out, formats=Formats(tiff=True), workers=1)
+                finally:
+                    lens_analysis.analyze = real
+                rec[f'export_{label}_s'] = round(perf_counter() - t, 2)
+                assert len(results) == 1 and not results[0].problems, results[0].problems
+                outputs[label] = tifffile.imread(results[0].outputs[0])
+                print(label, rec[f'export_{label}_s'], flush=True)
+            rec['export_shape'] = list(outputs['native'].shape)
+            rec['export_unpinned_repeat'] = diff(outputs['unpinned_b'], outputs['unpinned_a'])
+            rec['export_native_vs_original'] = diff(outputs['native'], outputs['original'])
+            rec['export_original_vs_original'] = diff(outputs['original_again'], outputs['original'])
         rec['source_unchanged'] = sha256(path.read_bytes()).hexdigest() == digest
     finally:
+        lens_native._reset(True)
         w.close()
         wait(lambda: not w.isVisible())
         w.deleteLater()
         app.processEvents()
-    return rec, work
+    return rec
 
 
 def diff(a, b):
-    d = np.abs(np.load(a).astype(np.int32) - np.load(b).astype(np.int32))
+    d = np.abs(a.astype(np.int32) - b.astype(np.int32))
     return dict(max_code=int(d.max()), mean_code=round(float(d.mean()), 5), within_1=round(float((d <= 1).mean()), 7))
 
 
@@ -117,19 +163,16 @@ def main():
     p.add_argument('--skip-export', action='store_true')
     args = p.parse_args()
     with TemporaryDirectory() as folder:
-        root = Path(folder)
-        orig, wo = run_mode(root, args.photo, args.models, False, not args.skip_export)
-        nat, wn = run_mode(root, args.photo, args.models, True, not args.skip_export)
-        report = dict(photo=args.photo.name, original=orig, native=nat, preview_diff=diff(wo / 'preview.npy', wn / 'preview.npy'))
-        if not args.skip_export:
-            report['export_diff'] = diff(wo / 'export.npy', wn / 'export.npy')
+        report = run(Path(folder), args.photo, args.models, not args.skip_export)
     args.out.write_text(json.dumps(report, indent=1) + '\n')
-    print(json.dumps(report))
-    assert nat['status']['active'] and not orig['status']['active']
-    assert orig['source_unchanged'] and nat['source_unchanged']
-    for key in ('preview_diff', 'export_diff'):
-        if key in report:
-            assert report[key]['max_code'] <= 2, report[key]
+    assert report['status']['active'] and report['source_unchanged']
+    for step in report['steps']:
+        assert step['original_vs_original']['max_code'] == 0, ('comparison not repeatable', step)
+        assert step['native_vs_original']['max_code'] <= 2, step
+    if 'export_native_vs_original' in report:
+        assert report['export_original_vs_original']['max_code'] == 0, report['export_original_vs_original']
+        assert report['export_native_vs_original']['max_code'] <= 2, report['export_native_vs_original']
+    print('PASS')
 
 
 if __name__ == '__main__':

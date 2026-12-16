@@ -77,6 +77,19 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Model-free timing (hosted VM, not physical hardware)
         run: python benchmarks/lens_native_bench.py lens-native-${{ matrix.runner }}.json --sides 520 1560 2560
+      - name: Publish the timing summary as an annotation (readable through the REST API)
+        if: always()
+        shell: bash
+        run: |
+          python - <<'EOF'
+          import json, pathlib
+          p = pathlib.Path('lens-native-${{ matrix.runner }}.json')
+          if p.exists():
+              r = json.loads(p.read_text())
+              brief = dict(host=r['host'], native=dict(variant=r['native']['variant'], features=r['native']['features']),
+                           summary=r['summary'])
+              print('::notice title=lens-native ${{ matrix.runner }}::' + json.dumps(brief, separators=(',', ':')))
+          EOF
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
