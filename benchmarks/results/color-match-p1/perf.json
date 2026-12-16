@@ -1,0 +1,119 @@
+{
+ "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+ "processor": "x86_64",
+ "python": "3.12.3",
+ "cpu_count": 2,
+ "omp": "2",
+ "repeats": 2,
+ "rows": {
+  "2MP": {
+   "shape": [
+    1200,
+    1600
+   ],
+   "masks": {
+    "cold_s": 1.878,
+    "warm_median_s": 1.442
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.555,
+    "warm_median_s": 0.457
+   },
+   "fit_same_scene": {
+    "cold_s": 2.565,
+    "warm_median_s": 2.574
+   },
+   "render_guarded": {
+    "cold_s": 1.913,
+    "warm_median_s": 1.726
+   },
+   "cube_only": {
+    "cold_s": 0.36,
+    "warm_median_s": 0.319
+   },
+   "peak_rss_mib": 1171.3
+  },
+  "12MP": {
+   "shape": [
+    3000,
+    4000
+   ],
+   "masks": {
+    "cold_s": 2.362,
+    "warm_median_s": 1.894
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.654,
+    "warm_median_s": 0.62
+   },
+   "fit_same_scene": {
+    "cold_s": 0.843,
+    "warm_median_s": 0.82
+   },
+   "render_guarded": {
+    "cold_s": 11.691,
+    "warm_median_s": 10.338
+   },
+   "cube_only": {
+    "cold_s": 1.771,
+    "warm_median_s": 1.649
+   },
+   "peak_rss_mib": 2383.1
+  },
+  "24MP": {
+   "shape": [
+    4000,
+    6000
+   ],
+   "masks": {
+    "cold_s": 2.575,
+    "warm_median_s": 1.832
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.486,
+    "warm_median_s": 0.438
+   },
+   "fit_same_scene": {
+    "cold_s": 0.942,
+    "warm_median_s": 0.933
+   },
+   "render_guarded": {
+    "cold_s": 17.078,
+    "warm_median_s": 17.326
+   },
+   "cube_only": {
+    "cold_s": 3.603,
+    "warm_median_s": 3.764
+   },
+   "peak_rss_mib": 2521.6
+  },
+  "40MP": {
+   "shape": [
+    5184,
+    7752
+   ],
+   "masks": {
+    "cold_s": 2.13,
+    "warm_median_s": 2.027
+   },
+   "fit_cross_scene": {
+    "cold_s": 0.545,
+    "warm_median_s": 0.5
+   },
+   "fit_same_scene": {
+    "cold_s": 1.171,
+    "warm_median_s": 1.152
+   },
+   "render_guarded": {
+    "cold_s": 21.472,
+    "warm_median_s": 22.726
+   },
+   "cube_only": {
+    "cold_s": 5.509,
+    "warm_median_s": 5.25
+   },
+   "peak_rss_mib": 2727.1
+  }
+ },
+ "note": "Linux x86-64 CPU only; shared 2-core VM; no GPU. Not evidence for Apple Silicon, Windows or CUDA. Each size measured in its own process (peak RSS per size). Guard planes capped at 12 MP working resolution, strip-wise colour conversion."
+}

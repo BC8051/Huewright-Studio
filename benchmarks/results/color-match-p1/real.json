@@ -1,0 +1,2586 @@
+{
+ "cases": [
+  {
+   "subject": "nasa",
+   "look": "teal_orange",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 5.947675652808698,
+     "all_vs_target": 5.327471508946983,
+     "change": 0.0,
+     "worst_box_p95": 8.97625103583727
+    },
+    "s22": {
+     "person_change": 3.5026650010253166,
+     "person_vs_target": 3.7305237091607424,
+     "bg_vs_target": 4.729179969879595,
+     "all_vs_target": 4.56748811390221,
+     "change": 2.9252764054828493,
+     "worst_box_p95": 16.87440652037152
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 4.712883220596121,
+     "all_vs_target": 4.7098815623228205,
+     "change": 0.0,
+     "worst_box_p95": 16.87440652037152
+    },
+    "P1": {
+     "person_change": 0.6633424326719988,
+     "person_vs_target": 4.602489829076513,
+     "bg_vs_target": 4.593253460052558,
+     "all_vs_target": 4.570184075021269,
+     "change": 0.969687474446673,
+     "worst_box_p95": 16.18639199395469
+    },
+    "P1full": {
+     "person_change": 3.5026650010253166,
+     "person_vs_target": 3.7305237091607424,
+     "bg_vs_target": 4.729167301790011,
+     "all_vs_target": 4.567489828311357,
+     "change": 2.925547311664629,
+     "worst_box_p95": 16.87440652037152
+    },
+    "P1lock": {
+     "person_change": 0.5217212770473165,
+     "person_vs_target": 4.489461590973037,
+     "bg_vs_target": 4.586118257301845,
+     "all_vs_target": 4.519590020999413,
+     "change": 0.9279306620993845,
+     "worst_box_p95": 16.186371191035875
+    },
+    "P1s50": {
+     "person_change": 2.0662326588744366,
+     "person_vs_target": 3.830674396710758,
+     "bg_vs_target": 4.651049314037045,
+     "all_vs_target": 4.511345648095835,
+     "change": 2.0349835922383526,
+     "worst_box_p95": 16.527988409554542
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "teal_orange",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.76); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 5.947675652808698,
+     "all_vs_target": 5.327471508946983,
+     "change": 0.0,
+     "worst_box_p95": 8.97625103583727
+    },
+    "s22": {
+     "person_change": 2.2557923152618575,
+     "person_vs_target": 4.329633651016204,
+     "bg_vs_target": 4.070413982897931,
+     "all_vs_target": 4.196948573909229,
+     "change": 1.503830024962642,
+     "worst_box_p95": 10.068309648294829
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 4.060379973633508,
+     "all_vs_target": 4.227086477084256,
+     "change": 0.0,
+     "worst_box_p95": 10.068309648294829
+    },
+    "P1": {
+     "person_change": 0.41646695246185644,
+     "person_vs_target": 4.779696963062843,
+     "bg_vs_target": 4.063794248181455,
+     "all_vs_target": 4.23628501900503,
+     "change": 0.5886656608499214,
+     "worst_box_p95": 9.983190844868519
+    },
+    "P1full": {
+     "person_change": 2.2557923152618575,
+     "person_vs_target": 4.329633651016204,
+     "bg_vs_target": 4.070413982897931,
+     "all_vs_target": 4.196948573909229,
+     "change": 1.5037648540649107,
+     "worst_box_p95": 10.068309648294829
+    },
+    "P1lock": {
+     "person_change": 0.30585165159825717,
+     "person_vs_target": 4.681208325364743,
+     "bg_vs_target": 4.058500793570765,
+     "all_vs_target": 4.2121919949519775,
+     "change": 0.5497006355399449,
+     "worst_box_p95": 9.980595501110885
+    },
+    "P1s50": {
+     "person_change": 1.3082146551048621,
+     "person_vs_target": 4.402540163174727,
+     "bg_vs_target": 4.066906004340132,
+     "all_vs_target": 4.196964216770731,
+     "change": 1.0299617230679914,
+     "worst_box_p95": 10.024368142815952
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "teal_orange",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.77); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 5.947675652808698,
+     "all_vs_target": 5.327471508946983,
+     "change": 0.0,
+     "worst_box_p95": 8.97625103583727
+    },
+    "s22": {
+     "person_change": 2.3779650648128308,
+     "person_vs_target": 3.9337370595118344,
+     "bg_vs_target": 4.033868633535369,
+     "all_vs_target": 4.118330045402007,
+     "change": 1.4270370720711785,
+     "worst_box_p95": 10.554121059952978
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 4.022501236981339,
+     "all_vs_target": 4.190477309553931,
+     "change": 0.0,
+     "worst_box_p95": 10.554121059952978
+    },
+    "P1": {
+     "person_change": 0.3351609874607884,
+     "person_vs_target": 4.6771377792441795,
+     "bg_vs_target": 4.006005617608408,
+     "all_vs_target": 4.14453083836215,
+     "change": 0.6220911318069906,
+     "worst_box_p95": 10.488116903905743
+    },
+    "P1full": {
+     "person_change": 2.3779215926002206,
+     "person_vs_target": 3.9337370595118344,
+     "bg_vs_target": 4.033868633535369,
+     "all_vs_target": 4.118330045402007,
+     "change": 1.4270330218409235,
+     "worst_box_p95": 10.554121059952978
+    },
+    "P1lock": {
+     "person_change": 0.31868632033769523,
+     "person_vs_target": 4.641055988738738,
+     "bg_vs_target": 4.004553073427485,
+     "all_vs_target": 4.132874461245514,
+     "change": 0.6188590723067986,
+     "worst_box_p95": 10.485678039319172
+    },
+    "P1s50": {
+     "person_change": 1.3546378036461377,
+     "person_vs_target": 4.128846435878751,
+     "bg_vs_target": 4.016086865924396,
+     "all_vs_target": 4.111555537271127,
+     "change": 1.16151416819825,
+     "worst_box_p95": 10.52792766009777
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "teal_orange",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 5.947675652808698,
+     "all_vs_target": 5.327471508946983,
+     "change": 0.0,
+     "worst_box_p95": 8.97625103583727
+    },
+    "s22": {
+     "person_change": 2.2789708391044137,
+     "person_vs_target": 3.1302206849778185,
+     "bg_vs_target": 2.979177698171801,
+     "all_vs_target": 3.307486883796055,
+     "change": 2.022508320574996,
+     "worst_box_p95": 7.867187558715646
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 4.790434392483941,
+     "bg_vs_target": 3.015428061641501,
+     "all_vs_target": 3.561694469356977,
+     "change": 0.0,
+     "worst_box_p95": 7.867187558715646
+    },
+    "P1": {
+     "person_change": 2.0762476496606563,
+     "person_vs_target": 3.69487790994463,
+     "bg_vs_target": 0.8658995952989912,
+     "all_vs_target": 1.9980929765464657,
+     "change": 2.9935668982043078,
+     "worst_box_p95": 3.6151493224495366
+    },
+    "P1full": {
+     "person_change": 4.160477940683509,
+     "person_vs_target": 0.7075269626808445,
+     "bg_vs_target": 0.6755546160052276,
+     "all_vs_target": 0.7280562362718072,
+     "change": 4.600427618638626,
+     "worst_box_p95": 6.2067043785255835
+    },
+    "P1lock": {
+     "person_change": 0.7192859805598687,
+     "person_vs_target": 4.090742742128019,
+     "bg_vs_target": 0.8817808848368571,
+     "all_vs_target": 2.0191140867960065,
+     "change": 1.8865914477905106,
+     "worst_box_p95": 3.6205504396060046
+    },
+    "P1s50": {
+     "person_change": 2.880967764950885,
+     "person_vs_target": 2.1771968652419864,
+     "bg_vs_target": 0.7740476849494119,
+     "all_vs_target": 1.4105973574679032,
+     "change": 3.672041425286836,
+     "worst_box_p95": 4.601473895068144
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "warm_fade",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 6.929534146062963,
+     "all_vs_target": 4.738735546460573,
+     "change": 0.0,
+     "worst_box_p95": 11.583284157374381
+    },
+    "s22": {
+     "person_change": 4.1779653163686685,
+     "person_vs_target": 2.1397900761007143,
+     "bg_vs_target": 3.932152581524076,
+     "all_vs_target": 2.695193994269772,
+     "change": 3.4292336886194303,
+     "worst_box_p95": 9.929014840263815
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 3.9424971420000543,
+     "all_vs_target": 3.2385811969816904,
+     "change": 0.0,
+     "worst_box_p95": 9.929014840263815
+    },
+    "P1": {
+     "person_change": 0.6389048578504125,
+     "person_vs_target": 2.9703182009041673,
+     "bg_vs_target": 3.775346607173731,
+     "all_vs_target": 3.088370760121411,
+     "change": 1.411992181328419,
+     "worst_box_p95": 9.368938936469332
+    },
+    "P1full": {
+     "person_change": 4.1779653163686685,
+     "person_vs_target": 2.1397900761007143,
+     "bg_vs_target": 3.932152581524076,
+     "all_vs_target": 2.6952576338623477,
+     "change": 3.4292336886194303,
+     "worst_box_p95": 9.929014840263815
+    },
+    "P1lock": {
+     "person_change": 0.6384980969376904,
+     "person_vs_target": 2.9606774670437823,
+     "bg_vs_target": 3.7756657094440755,
+     "all_vs_target": 3.08648529031859,
+     "change": 1.412411287961533,
+     "worst_box_p95": 9.367805114598962
+    },
+    "P1s50": {
+     "person_change": 2.4343116581355613,
+     "person_vs_target": 1.8805039230119307,
+     "bg_vs_target": 3.852841464478199,
+     "all_vs_target": 2.772454092661296,
+     "change": 2.6565369832108017,
+     "worst_box_p95": 9.641801036189335
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "warm_fade",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 6.929534146062963,
+     "all_vs_target": 4.738735546460573,
+     "change": 0.0,
+     "worst_box_p95": 11.583284157374381
+    },
+    "s22": {
+     "person_change": 3.0067640785236054,
+     "person_vs_target": 1.779796096504679,
+     "bg_vs_target": 3.5439083926393025,
+     "all_vs_target": 2.30420583083834,
+     "change": 2.0836827099090827,
+     "worst_box_p95": 7.305865969277634
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 3.5577003036913966,
+     "all_vs_target": 3.237463989041248,
+     "change": 0.0,
+     "worst_box_p95": 6.689636026966833
+    },
+    "P1": {
+     "person_change": 0.39505942673827965,
+     "person_vs_target": 3.0582106674961356,
+     "bg_vs_target": 3.4610082348894142,
+     "all_vs_target": 3.082741141271404,
+     "change": 0.7885220127643183,
+     "worst_box_p95": 6.611240348856293
+    },
+    "P1full": {
+     "person_change": 3.0067640785236054,
+     "person_vs_target": 1.7798806581933568,
+     "bg_vs_target": 3.5439083926393025,
+     "all_vs_target": 2.30420583083834,
+     "change": 2.0836827099090827,
+     "worst_box_p95": 7.305865969277634
+    },
+    "P1lock": {
+     "person_change": 0.3954420268368857,
+     "person_vs_target": 3.0587685401744253,
+     "bg_vs_target": 3.4610082348894142,
+     "all_vs_target": 3.083802055860314,
+     "change": 0.7885586727290093,
+     "worst_box_p95": 6.611240348856293
+    },
+    "P1s50": {
+     "person_change": 1.7193458101544643,
+     "person_vs_target": 2.036977099444518,
+     "bg_vs_target": 3.5016818778815817,
+     "all_vs_target": 2.649030465592002,
+     "change": 1.5832359180997557,
+     "worst_box_p95": 6.5332018337786915
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "warm_fade",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.71); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 6.929534146062963,
+     "all_vs_target": 4.738735546460573,
+     "change": 0.0,
+     "worst_box_p95": 11.583284157374381
+    },
+    "s22": {
+     "person_change": 1.896210389012276,
+     "person_vs_target": 2.1282674818260507,
+     "bg_vs_target": 4.670195535180266,
+     "all_vs_target": 3.4946628192357396,
+     "change": 1.4147944906204675,
+     "worst_box_p95": 6.773020068973814
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 4.674776214432856,
+     "all_vs_target": 3.579343967938166,
+     "change": 0.0,
+     "worst_box_p95": 6.893766584620004
+    },
+    "P1": {
+     "person_change": 0.2569080811372872,
+     "person_vs_target": 3.196122226882568,
+     "bg_vs_target": 4.828499197729088,
+     "all_vs_target": 3.6467907570790157,
+     "change": 0.5050025624296535,
+     "worst_box_p95": 6.849316550778306
+    },
+    "P1full": {
+     "person_change": 1.896210389012276,
+     "person_vs_target": 2.1282674818260507,
+     "bg_vs_target": 4.670195535180266,
+     "all_vs_target": 3.4946628192357396,
+     "change": 1.4147944906204675,
+     "worst_box_p95": 6.773020068973814
+    },
+    "P1lock": {
+     "person_change": 0.25655259034853767,
+     "person_vs_target": 3.1963954019501073,
+     "bg_vs_target": 4.828499197729088,
+     "all_vs_target": 3.646956928158178,
+     "change": 0.5046709457944586,
+     "worst_box_p95": 6.849316550778306
+    },
+    "P1s50": {
+     "person_change": 1.0730962297192552,
+     "person_vs_target": 2.5684721177825165,
+     "bg_vs_target": 4.752305056991014,
+     "all_vs_target": 3.5644934953245535,
+     "change": 1.045891266574441,
+     "worst_box_p95": 6.794684900831711
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "warm_fade",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 6.929534146062963,
+     "all_vs_target": 4.738735546460573,
+     "change": 0.0,
+     "worst_box_p95": 11.583284157374381
+    },
+    "s22": {
+     "person_change": 2.9818964681633813,
+     "person_vs_target": 1.3236083855647163,
+     "bg_vs_target": 2.730878195928758,
+     "all_vs_target": 1.6141008198432232,
+     "change": 2.8735818374268236,
+     "worst_box_p95": 6.3292026447124226
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 3.4051270664048854,
+     "bg_vs_target": 2.738641887080577,
+     "all_vs_target": 2.7987673324843376,
+     "change": 0.0,
+     "worst_box_p95": 6.5585457628668395
+    },
+    "P1": {
+     "person_change": 1.1988550919226675,
+     "person_vs_target": 2.5729751386560404,
+     "bg_vs_target": 1.2919656406661044,
+     "all_vs_target": 1.7982274585813092,
+     "change": 3.337194227349666,
+     "worst_box_p95": 3.868627960104824
+    },
+    "P1full": {
+     "person_change": 3.3172309696271682,
+     "person_vs_target": 0.42645088297389605,
+     "bg_vs_target": 0.9109324349771489,
+     "all_vs_target": 0.595585787041737,
+     "change": 4.5153068189814265,
+     "worst_box_p95": 7.115912549570365
+    },
+    "P1lock": {
+     "person_change": 0.5038997595587986,
+     "person_vs_target": 2.901789324172823,
+     "bg_vs_target": 1.297973121479141,
+     "all_vs_target": 2.0947491529811435,
+     "change": 2.1711082911662816,
+     "worst_box_p95": 4.059035709934481
+    },
+    "P1s50": {
+     "person_change": 2.1438819306122987,
+     "person_vs_target": 1.3810217760187655,
+     "bg_vs_target": 1.1023482603707302,
+     "all_vs_target": 1.1015627921194928,
+     "change": 4.008773510453017,
+     "worst_box_p95": 4.106126360772171
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "bleach_bypass",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 5.886328634779041,
+     "all_vs_target": 5.916872467211292,
+     "change": 0.0,
+     "worst_box_p95": 11.073173248158232
+    },
+    "s22": {
+     "person_change": 3.230727984179872,
+     "person_vs_target": 7.966775561328167,
+     "bg_vs_target": 9.412768989512815,
+     "all_vs_target": 8.011916525708257,
+     "change": 3.370644193455165,
+     "worst_box_p95": 12.804690810854812
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 9.412768989512815,
+     "all_vs_target": 7.887520983228058,
+     "change": 0.0,
+     "worst_box_p95": 12.804690810854812
+    },
+    "P1": {
+     "person_change": 0.5514868438086546,
+     "person_vs_target": 6.720330823649057,
+     "bg_vs_target": 9.133700591988605,
+     "all_vs_target": 7.728428164793537,
+     "change": 1.3694663893541428,
+     "worst_box_p95": 12.18800913692721
+    },
+    "P1full": {
+     "person_change": 3.2307103196240248,
+     "person_vs_target": 7.966898167238482,
+     "bg_vs_target": 9.412768989512815,
+     "all_vs_target": 8.011916525708257,
+     "change": 3.370644193455165,
+     "worst_box_p95": 12.804690810854812
+    },
+    "P1lock": {
+     "person_change": 0.5502442490701633,
+     "person_vs_target": 6.715212469753875,
+     "bg_vs_target": 9.133130290193973,
+     "all_vs_target": 7.732179621813109,
+     "change": 1.3694418515508981,
+     "worst_box_p95": 12.186665125116173
+    },
+    "P1s50": {
+     "person_change": 1.886302472253788,
+     "person_vs_target": 7.259576966745779,
+     "bg_vs_target": 9.286612296828094,
+     "all_vs_target": 7.776551198542365,
+     "change": 2.2166023194643945,
+     "worst_box_p95": 12.484231980034451
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "bleach_bypass",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 5.886328634779041,
+     "all_vs_target": 5.916872467211292,
+     "change": 0.0,
+     "worst_box_p95": 11.073173248158232
+    },
+    "s22": {
+     "person_change": 1.9983430061252643,
+     "person_vs_target": 7.376236425936766,
+     "bg_vs_target": 7.365846916032197,
+     "all_vs_target": 7.25598361351981,
+     "change": 1.5787570237582633,
+     "worst_box_p95": 10.964516587374662
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 7.367077384320527,
+     "all_vs_target": 7.305623088734127,
+     "change": 0.0,
+     "worst_box_p95": 10.980406814514057
+    },
+    "P1": {
+     "person_change": 0.3169540405594205,
+     "person_vs_target": 6.675721523417855,
+     "bg_vs_target": 7.209496880873651,
+     "all_vs_target": 7.149912762994875,
+     "change": 0.6736640786273764,
+     "worst_box_p95": 10.97835737513576
+    },
+    "P1full": {
+     "person_change": 1.9983430061252643,
+     "person_vs_target": 7.376236425936766,
+     "bg_vs_target": 7.365846916032197,
+     "all_vs_target": 7.25598361351981,
+     "change": 1.5787793732701216,
+     "worst_box_p95": 10.964516587374662
+    },
+    "P1lock": {
+     "person_change": 0.303747807842572,
+     "person_vs_target": 6.658679050143657,
+     "bg_vs_target": 7.208319195057379,
+     "all_vs_target": 7.161977435291787,
+     "change": 0.6724744739458552,
+     "worst_box_p95": 10.976933544368785
+    },
+    "P1s50": {
+     "person_change": 1.1451685361901562,
+     "person_vs_target": 6.97837827797887,
+     "bg_vs_target": 7.286791485150058,
+     "all_vs_target": 7.1527548583975555,
+     "change": 1.225581486605611,
+     "worst_box_p95": 10.970974127963919
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "bleach_bypass",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.78); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 5.886328634779041,
+     "all_vs_target": 5.916872467211292,
+     "change": 0.0,
+     "worst_box_p95": 11.073173248158232
+    },
+    "s22": {
+     "person_change": 2.0308845984690485,
+     "person_vs_target": 7.324065082538882,
+     "bg_vs_target": 7.676479491288962,
+     "all_vs_target": 7.40721299966821,
+     "change": 2.0847515844434166,
+     "worst_box_p95": 11.005881820919338
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 7.679751595759924,
+     "all_vs_target": 7.428888609184312,
+     "change": 0.0,
+     "worst_box_p95": 11.00730050049236
+    },
+    "P1": {
+     "person_change": 0.322680164188599,
+     "person_vs_target": 6.6415756254337595,
+     "bg_vs_target": 7.4897404059777,
+     "all_vs_target": 7.241412571140973,
+     "change": 0.8988078855233144,
+     "worst_box_p95": 11.010693047509227
+    },
+    "P1full": {
+     "person_change": 2.0308815358015795,
+     "person_vs_target": 7.324065082538882,
+     "bg_vs_target": 7.676690497719861,
+     "all_vs_target": 7.40721299966821,
+     "change": 2.0847515844434166,
+     "worst_box_p95": 11.005881820919338
+    },
+    "P1lock": {
+     "person_change": 0.3169726145794892,
+     "person_vs_target": 6.6230891147908375,
+     "bg_vs_target": 7.488424637439782,
+     "all_vs_target": 7.246540384007772,
+     "change": 0.8989267999530844,
+     "worst_box_p95": 11.007718772459155
+    },
+    "P1s50": {
+     "person_change": 1.1608941802006052,
+     "person_vs_target": 6.9423851895769575,
+     "bg_vs_target": 7.5810157861514575,
+     "all_vs_target": 7.305462855568935,
+     "change": 1.6233725283923992,
+     "worst_box_p95": 11.007207756152102
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "bleach_bypass",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 5.886328634779041,
+     "all_vs_target": 5.916872467211292,
+     "change": 0.0,
+     "worst_box_p95": 11.073173248158232
+    },
+    "s22": {
+     "person_change": 1.9642014470091904,
+     "person_vs_target": 5.483547315495564,
+     "bg_vs_target": 5.06714284562169,
+     "all_vs_target": 4.345348401346104,
+     "change": 2.3024635713969386,
+     "worst_box_p95": 11.057788086622116
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.602170048243213,
+     "bg_vs_target": 5.059046534478694,
+     "all_vs_target": 4.475036287928804,
+     "change": 0.0,
+     "worst_box_p95": 11.057788086622116
+    },
+    "P1": {
+     "person_change": 3.269078040645556,
+     "person_vs_target": 4.791048592213616,
+     "bg_vs_target": 1.6377026248476518,
+     "all_vs_target": 1.4201608244636232,
+     "change": 4.457699712670341,
+     "worst_box_p95": 5.841955456483257
+    },
+    "P1full": {
+     "person_change": 5.5242197806303315,
+     "person_vs_target": 1.4027225348505545,
+     "bg_vs_target": 1.43378199037336,
+     "all_vs_target": 0.9146683632660364,
+     "change": 5.552549917750946,
+     "worst_box_p95": 8.390737169920587
+    },
+    "P1lock": {
+     "person_change": 0.9399408405474529,
+     "person_vs_target": 5.674265318205073,
+     "bg_vs_target": 1.6853759492945681,
+     "all_vs_target": 1.5749082310657743,
+     "change": 2.0236675381744123,
+     "worst_box_p95": 5.433168109502361
+    },
+    "P1s50": {
+     "person_change": 4.026366606929767,
+     "person_vs_target": 3.119041093446262,
+     "bg_vs_target": 1.5518244759975677,
+     "all_vs_target": 1.281384905003209,
+     "change": 4.904449443726101,
+     "worst_box_p95": 6.686323623293906
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "cross_process",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 9.831574412655193,
+     "all_vs_target": 11.773720404037245,
+     "change": 0.0,
+     "worst_box_p95": 16.377543644057955
+    },
+    "s22": {
+     "person_change": 2.9421680700034867,
+     "person_vs_target": 5.392730961516854,
+     "bg_vs_target": 8.433412549414497,
+     "all_vs_target": 8.949188767678717,
+     "change": 2.1855532523473418,
+     "worst_box_p95": 24.50538669229851
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 8.365775598394643,
+     "all_vs_target": 9.064995588484255,
+     "change": 0.0,
+     "worst_box_p95": 24.50538669229851
+    },
+    "P1": {
+     "person_change": 0.5605740549604946,
+     "person_vs_target": 6.716663098097164,
+     "bg_vs_target": 8.426655037570617,
+     "all_vs_target": 9.261946505246971,
+     "change": 0.9246071567444103,
+     "worst_box_p95": 23.875226059305422
+    },
+    "P1full": {
+     "person_change": 2.942156424314108,
+     "person_vs_target": 5.392730961516854,
+     "bg_vs_target": 8.433412549414497,
+     "all_vs_target": 8.949188767678717,
+     "change": 2.1855532523473418,
+     "worst_box_p95": 24.50538669229851
+    },
+    "P1lock": {
+     "person_change": 0.43179369692567743,
+     "person_vs_target": 6.5924756518186705,
+     "bg_vs_target": 8.432319922569766,
+     "all_vs_target": 9.256638027155267,
+     "change": 0.865631505791133,
+     "worst_box_p95": 23.876928305167624
+    },
+    "P1s50": {
+     "person_change": 1.7211358943827575,
+     "person_vs_target": 6.045834088414426,
+     "bg_vs_target": 8.42681852303141,
+     "all_vs_target": 9.086497234181914,
+     "change": 1.5569159038631295,
+     "worst_box_p95": 24.207618065706683
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "cross_process",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.68); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 9.831574412655193,
+     "all_vs_target": 11.773720404037245,
+     "change": 0.0,
+     "worst_box_p95": 16.377543644057955
+    },
+    "s22": {
+     "person_change": 3.4629433729847605,
+     "person_vs_target": 7.090555212452088,
+     "bg_vs_target": 9.321481416748199,
+     "all_vs_target": 11.252834574443977,
+     "change": 2.3167766342372733,
+     "worst_box_p95": 15.862327356072612
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 9.351121130611338,
+     "all_vs_target": 11.445093799850223,
+     "change": 0.0,
+     "worst_box_p95": 15.862327356072612
+    },
+    "P1": {
+     "person_change": 0.760397232325665,
+     "person_vs_target": 6.879501023596067,
+     "bg_vs_target": 9.333743240915858,
+     "all_vs_target": 11.337335257623701,
+     "change": 0.8782597361118776,
+     "worst_box_p95": 15.618159919137915
+    },
+    "P1full": {
+     "person_change": 3.4629433729847605,
+     "person_vs_target": 7.090555212452088,
+     "bg_vs_target": 9.321481416748199,
+     "all_vs_target": 11.252795860275349,
+     "change": 2.3167766342372733,
+     "worst_box_p95": 15.862327356072612
+    },
+    "P1lock": {
+     "person_change": 0.6538583880479346,
+     "person_vs_target": 6.743216786746319,
+     "bg_vs_target": 9.338520798320696,
+     "all_vs_target": 11.334834295512369,
+     "change": 0.8247714646123083,
+     "worst_box_p95": 15.615140820330174
+    },
+    "P1s50": {
+     "person_change": 2.042683379378024,
+     "person_vs_target": 6.872254464252765,
+     "bg_vs_target": 9.329148943524467,
+     "all_vs_target": 11.265021045821946,
+     "change": 1.5913972098350704,
+     "worst_box_p95": 15.741450484600708
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "cross_process",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.54); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 9.831574412655193,
+     "all_vs_target": 11.773720404037245,
+     "change": 0.0,
+     "worst_box_p95": 16.377543644057955
+    },
+    "s22": {
+     "person_change": 0.9366339834586488,
+     "person_vs_target": 6.206229411182595,
+     "bg_vs_target": 9.226080681679603,
+     "all_vs_target": 10.65993572780671,
+     "change": 0.6863201601476565,
+     "worst_box_p95": 14.947782770224709
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 9.203609963710031,
+     "all_vs_target": 10.722306114220222,
+     "change": 0.0,
+     "worst_box_p95": 14.947782770224709
+    },
+    "P1": {
+     "person_change": 0.14909446256737816,
+     "person_vs_target": 6.646806983697398,
+     "bg_vs_target": 9.260122552673872,
+     "all_vs_target": 10.794236431093626,
+     "change": 0.24814441713291674,
+     "worst_box_p95": 15.009027162360573
+    },
+    "P1full": {
+     "person_change": 0.9367221517717148,
+     "person_vs_target": 6.205968270303103,
+     "bg_vs_target": 9.226080681679603,
+     "all_vs_target": 10.65993572780671,
+     "change": 0.6863201601476565,
+     "worst_box_p95": 14.947782770224709
+    },
+    "P1lock": {
+     "person_change": 0.14923682349468395,
+     "person_vs_target": 6.6469556115359225,
+     "bg_vs_target": 9.260269872416027,
+     "all_vs_target": 10.794272272412233,
+     "change": 0.24824460250203903,
+     "worst_box_p95": 15.009027162360573
+    },
+    "P1s50": {
+     "person_change": 0.5351640690895022,
+     "person_vs_target": 6.423431983503115,
+     "bg_vs_target": 9.243580538270939,
+     "all_vs_target": 10.725825561738674,
+     "change": 0.4385970586537213,
+     "worst_box_p95": 14.9782249907195
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "cross_process",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 9.831574412655193,
+     "all_vs_target": 11.773720404037245,
+     "change": 0.0,
+     "worst_box_p95": 16.377543644057955
+    },
+    "s22": {
+     "person_change": 4.9338126251632515,
+     "person_vs_target": 3.2119116670940517,
+     "bg_vs_target": 4.8130993351775775,
+     "all_vs_target": 5.926234655780988,
+     "change": 4.217155715021523,
+     "worst_box_p95": 12.928187721595
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.7247874111265595,
+     "bg_vs_target": 4.833057030543004,
+     "all_vs_target": 6.882046817369337,
+     "change": 0.0,
+     "worst_box_p95": 12.928187721595
+    },
+    "P1": {
+     "person_change": 2.804445022706029,
+     "person_vs_target": 4.673364619983087,
+     "bg_vs_target": 1.373879683729733,
+     "all_vs_target": 2.2419176325334744,
+     "change": 5.365714102944427,
+     "worst_box_p95": 9.466735454049745
+    },
+    "P1full": {
+     "person_change": 6.428999512976564,
+     "person_vs_target": 0.6245550137279964,
+     "bg_vs_target": 0.8774453905714165,
+     "all_vs_target": 0.8638910805124085,
+     "change": 9.120199787085257,
+     "worst_box_p95": 10.886209142574536
+    },
+    "P1lock": {
+     "person_change": 1.0777258608339777,
+     "person_vs_target": 5.626539136359312,
+     "bg_vs_target": 1.3813401900788904,
+     "all_vs_target": 3.1919557086675208,
+     "change": 3.565288393284586,
+     "worst_box_p95": 9.494040453404311
+    },
+    "P1s50": {
+     "person_change": 4.481180103950423,
+     "person_vs_target": 2.4380545015671835,
+     "bg_vs_target": 1.0972566771366659,
+     "all_vs_target": 1.6320445666158294,
+     "change": 6.895372866124887,
+     "worst_box_p95": 9.342116212673158
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "identity",
+   "kind": "id_cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "s22": {
+     "person_change": 3.2752963749259547,
+     "person_vs_target": 3.2752963749259547,
+     "bg_vs_target": 5.524391441891802,
+     "all_vs_target": 3.8127479058598164,
+     "change": 3.8127479058598164,
+     "worst_box_p95": 8.874840595092524
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 5.448785822490492,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 8.874840595092524
+    },
+    "P1": {
+     "person_change": 0.5638240703423959,
+     "person_vs_target": 0.5638240703423959,
+     "bg_vs_target": 5.103021703733118,
+     "all_vs_target": 1.4466057346070875,
+     "change": 1.4466057346070875,
+     "worst_box_p95": 8.323355294560884
+    },
+    "P1full": {
+     "person_change": 3.2752963749259547,
+     "person_vs_target": 3.2752963749259547,
+     "bg_vs_target": 5.524391441891802,
+     "all_vs_target": 3.8127479058598164,
+     "change": 3.8127479058598164,
+     "worst_box_p95": 8.874840595092524
+    },
+    "P1lock": {
+     "person_change": 0.5552114202445741,
+     "person_vs_target": 0.5552114202445741,
+     "bg_vs_target": 5.103070196017732,
+     "all_vs_target": 1.446539438386591,
+     "change": 1.446539438386591,
+     "worst_box_p95": 8.323464684985566
+    },
+    "P1s50": {
+     "person_change": 1.915101880680947,
+     "person_vs_target": 1.915101880680947,
+     "bg_vs_target": 5.3193962288649494,
+     "all_vs_target": 2.7592529972597473,
+     "change": 2.7592529972597473,
+     "worst_box_p95": 8.596422879815943
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "identity",
+   "kind": "id_multi",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.77); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "s22": {
+     "person_change": 2.433499563908905,
+     "person_vs_target": 2.433499563908905,
+     "bg_vs_target": 3.420250983081686,
+     "all_vs_target": 1.6702087675622725,
+     "change": 1.6702087675622725,
+     "worst_box_p95": 7.757853102798066
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 3.3988973836033556,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 7.757853102798066
+    },
+    "P1": {
+     "person_change": 0.3609981380577007,
+     "person_vs_target": 0.3609981380577007,
+     "bg_vs_target": 3.18941511863358,
+     "all_vs_target": 0.55624151398687,
+     "change": 0.55624151398687,
+     "worst_box_p95": 7.234381639396468
+    },
+    "P1full": {
+     "person_change": 2.433499563908905,
+     "person_vs_target": 2.433499563908905,
+     "bg_vs_target": 3.420250983081686,
+     "all_vs_target": 1.6702087675622725,
+     "change": 1.6702087675622725,
+     "worst_box_p95": 7.757853102798066
+    },
+    "P1lock": {
+     "person_change": 0.36092395600837196,
+     "person_vs_target": 0.36092395600837196,
+     "bg_vs_target": 3.1893410159336777,
+     "all_vs_target": 0.5561436740595435,
+     "change": 0.5561436740595435,
+     "worst_box_p95": 7.234381639396468
+    },
+    "P1s50": {
+     "person_change": 1.3930316726294183,
+     "person_vs_target": 1.3930316726294183,
+     "bg_vs_target": 3.3037634430561607,
+     "all_vs_target": 1.1544022424283127,
+     "change": 1.1544022424283127,
+     "worst_box_p95": 7.49305898659561
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "identity",
+   "kind": "id_same",
+   "route": "identity",
+   "reasons": [
+    "reference shows the same pixels as the original: no style difference, keep original"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "s22": {
+     "person_change": 0.17393496298507702,
+     "person_vs_target": 0.17393496298507702,
+     "bg_vs_target": 0.33791688183078583,
+     "all_vs_target": 0.2598277638357105,
+     "change": 0.2598277638357105,
+     "worst_box_p95": 0.7631329192857023
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.332382670988617,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.7631329192857023
+    },
+    "P1": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "P1full": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "P1lock": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "P1s50": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    }
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "demo_reference",
+   "kind": "same_real",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 5.916706145267856,
+     "bg_vs_target": 7.859499868084151,
+     "all_vs_target": 6.320304916687155,
+     "change": 0.0,
+     "worst_box_p95": 11.287547619104439
+    },
+    "s22": {
+     "person_change": 3.7565293629110545,
+     "person_vs_target": 2.8697673132316392,
+     "bg_vs_target": 3.0529194762002807,
+     "all_vs_target": 2.706810872787826,
+     "change": 2.9232418172098233,
+     "worst_box_p95": 6.532426304697435
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 5.916706145267856,
+     "bg_vs_target": 3.0624772342984894,
+     "all_vs_target": 3.7167777486168854,
+     "change": 0.0,
+     "worst_box_p95": 6.304659715251408
+    },
+    "P1": {
+     "person_change": 2.2701377616436607,
+     "person_vs_target": 4.41388716332492,
+     "bg_vs_target": 1.5116385158464516,
+     "all_vs_target": 1.8939838808962013,
+     "change": 4.57191039843152,
+     "worst_box_p95": 5.282235189881936
+    },
+    "P1full": {
+     "person_change": 5.4102462128594135,
+     "person_vs_target": 1.0455906302946987,
+     "bg_vs_target": 1.2047875084779902,
+     "all_vs_target": 1.2290474315379898,
+     "change": 6.211610373343779,
+     "worst_box_p95": 8.147905748310825
+    },
+    "P1lock": {
+     "person_change": 0.9198498635014056,
+     "person_vs_target": 4.984607266698704,
+     "bg_vs_target": 1.5292905736048148,
+     "all_vs_target": 2.448688030870259,
+     "change": 2.674847516510251,
+     "worst_box_p95": 4.019272164709466
+    },
+    "P1s50": {
+     "person_change": 3.710062119717714,
+     "person_vs_target": 2.503734613017567,
+     "bg_vs_target": 1.3575394498137188,
+     "all_vs_target": 1.5620758143898716,
+     "change": 5.315335599042497,
+     "worst_box_p95": 5.772091898096921
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "teal_orange",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 5.335632382566661,
+     "all_vs_target": 5.612381057341077,
+     "change": 0.0,
+     "worst_box_p95": 6.589029735433244
+    },
+    "s22": {
+     "person_change": 4.549313318908936,
+     "person_vs_target": 4.356624814479145,
+     "bg_vs_target": 8.469282117457777,
+     "all_vs_target": 4.83991318209213,
+     "change": 4.428110343831285,
+     "worst_box_p95": 21.938845320541287
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 8.469514804898184,
+     "all_vs_target": 5.522541957414457,
+     "change": 3.9409849668807184,
+     "worst_box_p95": 21.938845320541287
+    },
+    "P1": {
+     "person_change": 0.9863234579484891,
+     "person_vs_target": 4.567684416494683,
+     "bg_vs_target": 8.079198307848669,
+     "all_vs_target": 5.307103036204719,
+     "change": 3.6993150325258006,
+     "worst_box_p95": 20.4659749161492
+    },
+    "P1full": {
+     "person_change": 4.549313318908936,
+     "person_vs_target": 4.356624814479145,
+     "bg_vs_target": 8.469282117457777,
+     "all_vs_target": 4.839915183822282,
+     "change": 4.428110343831285,
+     "worst_box_p95": 21.938845320541287
+    },
+    "P1lock": {
+     "person_change": 0.9845687275084462,
+     "person_vs_target": 4.56031837817507,
+     "bg_vs_target": 8.078888430921173,
+     "all_vs_target": 5.304324205066202,
+     "change": 3.6987007582977034,
+     "worst_box_p95": 20.466354265954458
+    },
+    "P1s50": {
+     "person_change": 2.6473346135773017,
+     "person_vs_target": 4.043713252677602,
+     "bg_vs_target": 8.264621309006184,
+     "all_vs_target": 4.946058285938102,
+     "change": 3.907031937811534,
+     "worst_box_p95": 21.17843584562752
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "teal_orange",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 5.335632382566661,
+     "all_vs_target": 5.612381057341077,
+     "change": 0.0,
+     "worst_box_p95": 6.589029735433244
+    },
+    "s22": {
+     "person_change": 3.9824469570238286,
+     "person_vs_target": 3.890104408627291,
+     "bg_vs_target": 6.150269960352464,
+     "all_vs_target": 5.565139591029087,
+     "change": 5.3136698175343104,
+     "worst_box_p95": 13.20607484630014
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 6.149778517808359,
+     "all_vs_target": 5.743926109764226,
+     "change": 4.92911204425805,
+     "worst_box_p95": 13.20607484630014
+    },
+    "P1": {
+     "person_change": 0.8960917600075592,
+     "person_vs_target": 4.600643989362561,
+     "bg_vs_target": 5.96241614570292,
+     "all_vs_target": 5.5569647068727415,
+     "change": 4.578136640694223,
+     "worst_box_p95": 12.478007327228555
+    },
+    "P1full": {
+     "person_change": 3.9824469570238286,
+     "person_vs_target": 3.890104408627291,
+     "bg_vs_target": 6.150269960352464,
+     "all_vs_target": 5.565119927480968,
+     "change": 5.3136698175343104,
+     "worst_box_p95": 13.20607484630014
+    },
+    "P1lock": {
+     "person_change": 0.8834299548546416,
+     "person_vs_target": 4.5619339632208025,
+     "bg_vs_target": 5.960692969376643,
+     "all_vs_target": 5.550948831281418,
+     "change": 4.577501201747379,
+     "worst_box_p95": 12.476544505019492
+    },
+    "P1s50": {
+     "person_change": 2.3932562069267744,
+     "person_vs_target": 3.9413988277724057,
+     "bg_vs_target": 6.049888208364752,
+     "all_vs_target": 5.493606207944819,
+     "change": 4.902587550345843,
+     "worst_box_p95": 12.83610329500885
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "teal_orange",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 5.335632382566661,
+     "all_vs_target": 5.612381057341077,
+     "change": 0.0,
+     "worst_box_p95": 6.589029735433244
+    },
+    "s22": {
+     "person_change": 3.7497222839639903,
+     "person_vs_target": 3.4337768626928185,
+     "bg_vs_target": 5.7085405967019724,
+     "all_vs_target": 4.9179914312932835,
+     "change": 4.612010513122488,
+     "worst_box_p95": 12.64829365446404
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 5.708956912981854,
+     "all_vs_target": 5.143951568918636,
+     "change": 4.292909609790191,
+     "worst_box_p95": 12.64829365446404
+    },
+    "P1": {
+     "person_change": 0.8048719224254535,
+     "person_vs_target": 4.559636768610733,
+     "bg_vs_target": 5.569885021461911,
+     "all_vs_target": 5.0518749434205406,
+     "change": 3.9970989388390157,
+     "worst_box_p95": 11.975397804645699
+    },
+    "P1full": {
+     "person_change": 3.7497222839639903,
+     "person_vs_target": 3.4337768626928185,
+     "bg_vs_target": 5.7085405967019724,
+     "all_vs_target": 4.9179914312932835,
+     "change": 4.612010513122488,
+     "worst_box_p95": 12.64829365446404
+    },
+    "P1lock": {
+     "person_change": 0.8003329690843579,
+     "person_vs_target": 4.53534485039179,
+     "bg_vs_target": 5.569567190023691,
+     "all_vs_target": 5.0467607268619,
+     "change": 3.9969296030368757,
+     "worst_box_p95": 11.97551977449931
+    },
+    "P1s50": {
+     "person_change": 2.223258758704177,
+     "person_vs_target": 3.7727919142038453,
+     "bg_vs_target": 5.637798859072417,
+     "all_vs_target": 4.941520545946985,
+     "change": 4.288743857702412,
+     "worst_box_p95": 12.30404961055737
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "teal_orange",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 5.335632382566661,
+     "all_vs_target": 5.612381057341077,
+     "change": 0.0,
+     "worst_box_p95": 6.589029735433244
+    },
+    "s22": {
+     "person_change": 0.999868851767026,
+     "person_vs_target": 4.690991345916251,
+     "bg_vs_target": 4.120831407988035,
+     "all_vs_target": 4.55876849656708,
+     "change": 1.5626416981552709,
+     "worst_box_p95": 5.838932516671338
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 5.085560928439985,
+     "bg_vs_target": 4.120831407988035,
+     "all_vs_target": 4.595436362622665,
+     "change": 1.5057071569641605,
+     "worst_box_p95": 5.83856825871272
+    },
+    "P1": {
+     "person_change": 2.1109709108538857,
+     "person_vs_target": 3.6958164133549394,
+     "bg_vs_target": 1.4800085502505598,
+     "all_vs_target": 1.2569250728256907,
+     "change": 4.5715229312876255,
+     "worst_box_p95": 4.08614517644052
+    },
+    "P1full": {
+     "person_change": 4.640645013149421,
+     "person_vs_target": 0.6891801654421444,
+     "bg_vs_target": 1.349448064952127,
+     "all_vs_target": 0.9129376943788458,
+     "change": 5.160180046448923,
+     "worst_box_p95": 8.235988897116721
+    },
+    "P1lock": {
+     "person_change": 0.9355013250362525,
+     "person_vs_target": 4.157959414391529,
+     "bg_vs_target": 1.476130326518283,
+     "all_vs_target": 1.2669295727579684,
+     "change": 4.499900518382361,
+     "worst_box_p95": 3.513946631087385
+    },
+    "P1s50": {
+     "person_change": 3.115979823196408,
+     "person_vs_target": 2.238485723669278,
+     "bg_vs_target": 1.4074081177704367,
+     "all_vs_target": 1.142365970732055,
+     "change": 4.8615934665075375,
+     "worst_box_p95": 5.595596820065808
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "warm_fade",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 4.202904217033337,
+     "all_vs_target": 4.858813623946637,
+     "change": 0.0,
+     "worst_box_p95": 6.457288424352784
+    },
+    "s22": {
+     "person_change": 6.3781661742782365,
+     "person_vs_target": 5.271573154967263,
+     "bg_vs_target": 5.291196606684189,
+     "all_vs_target": 4.960543256359433,
+     "change": 6.668157033657767,
+     "worst_box_p95": 13.549888626631235
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 5.290633519166253,
+     "all_vs_target": 5.333250420611097,
+     "change": 5.954183535073487,
+     "worst_box_p95": 13.549888626631235
+    },
+    "P1": {
+     "person_change": 1.365468615893527,
+     "person_vs_target": 6.582664366093518,
+     "bg_vs_target": 4.801807785186776,
+     "all_vs_target": 5.205880420515259,
+     "change": 5.562022389311474,
+     "worst_box_p95": 12.390952363990158
+    },
+    "P1full": {
+     "person_change": 6.3781661742782365,
+     "person_vs_target": 5.271573154967263,
+     "bg_vs_target": 5.291196606684189,
+     "all_vs_target": 4.960543256359433,
+     "change": 6.668157033657767,
+     "worst_box_p95": 13.549888626631235
+    },
+    "P1lock": {
+     "person_change": 1.3646103928016466,
+     "person_vs_target": 6.580974131484017,
+     "bg_vs_target": 4.801858277565266,
+     "all_vs_target": 5.207624526223967,
+     "change": 5.56190790194726,
+     "worst_box_p95": 12.391191422892316
+    },
+    "P1s50": {
+     "person_change": 3.748734628415691,
+     "person_vs_target": 5.714789085443643,
+     "bg_vs_target": 5.039082512091792,
+     "all_vs_target": 5.200426753902291,
+     "change": 5.947419494044027,
+     "worst_box_p95": 12.973839851645412
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "warm_fade",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 4.202904217033337,
+     "all_vs_target": 4.858813623946637,
+     "change": 0.0,
+     "worst_box_p95": 6.457288424352784
+    },
+    "s22": {
+     "person_change": 4.741168904495585,
+     "person_vs_target": 5.053400028187198,
+     "bg_vs_target": 3.087171607976887,
+     "all_vs_target": 4.539010538337296,
+     "change": 5.932440864086399,
+     "worst_box_p95": 10.930461994675605
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 3.0866624294673537,
+     "all_vs_target": 4.94522573435443,
+     "change": 5.35607175401655,
+     "worst_box_p95": 8.134405464670285
+    },
+    "P1": {
+     "person_change": 1.0073643812531883,
+     "person_vs_target": 6.648541060178381,
+     "bg_vs_target": 2.901837842965632,
+     "all_vs_target": 4.735790889989436,
+     "change": 4.973571198284983,
+     "worst_box_p95": 7.461576663094775
+    },
+    "P1full": {
+     "person_change": 4.741168904495585,
+     "person_vs_target": 5.053400028187198,
+     "bg_vs_target": 3.087171607976887,
+     "all_vs_target": 4.539010538337296,
+     "change": 5.932440864086399,
+     "worst_box_p95": 10.930461994675605
+    },
+    "P1lock": {
+     "person_change": 1.0072932570976536,
+     "person_vs_target": 6.648621778267513,
+     "bg_vs_target": 2.901837842965632,
+     "all_vs_target": 4.735932608103063,
+     "change": 4.9734427688072245,
+     "worst_box_p95": 7.461576663094775
+    },
+    "P1s50": {
+     "person_change": 2.8273352058746575,
+     "person_vs_target": 5.705106009568503,
+     "bg_vs_target": 2.986307185306905,
+     "all_vs_target": 4.703939757194956,
+     "change": 5.502281098303686,
+     "worst_box_p95": 7.789179855194317
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "warm_fade",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 4.202904217033337,
+     "all_vs_target": 4.858813623946637,
+     "change": 0.0,
+     "worst_box_p95": 6.457288424352784
+    },
+    "s22": {
+     "person_change": 3.6207838446683653,
+     "person_vs_target": 6.555232528324799,
+     "bg_vs_target": 3.1654720732304673,
+     "all_vs_target": 5.2124022208933845,
+     "change": 5.015071551446045,
+     "worst_box_p95": 8.958783655857856
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 3.1654720732304673,
+     "all_vs_target": 5.19486096967375,
+     "change": 4.507061492172099,
+     "worst_box_p95": 8.958783655857856
+    },
+    "P1": {
+     "person_change": 0.8232866764636357,
+     "person_vs_target": 6.902013480692823,
+     "bg_vs_target": 3.0617653502687805,
+     "all_vs_target": 5.080245730730173,
+     "change": 4.1902703774516645,
+     "worst_box_p95": 8.197482040762148
+    },
+    "P1full": {
+     "person_change": 3.6207838446683653,
+     "person_vs_target": 6.555232528324799,
+     "bg_vs_target": 3.1654720732304673,
+     "all_vs_target": 5.2124022208933845,
+     "change": 5.015191795828928,
+     "worst_box_p95": 8.958783655857856
+    },
+    "P1lock": {
+     "person_change": 0.8232130889762366,
+     "person_vs_target": 6.902134246058619,
+     "bg_vs_target": 3.0617653502687805,
+     "all_vs_target": 5.080226935070274,
+     "change": 4.1902703774516645,
+     "worst_box_p95": 8.197804737462116
+    },
+    "P1s50": {
+     "person_change": 2.174249406886788,
+     "person_vs_target": 6.684740470209661,
+     "bg_vs_target": 3.110905590782341,
+     "all_vs_target": 5.144779069258618,
+     "change": 4.4648106638652525,
+     "worst_box_p95": 8.57022098107169
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "warm_fade",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 4.202904217033337,
+     "all_vs_target": 4.858813623946637,
+     "change": 0.0,
+     "worst_box_p95": 6.457288424352784
+    },
+    "s22": {
+     "person_change": 3.006456342818863,
+     "person_vs_target": 4.779574923552959,
+     "bg_vs_target": 2.1205864055381696,
+     "all_vs_target": 2.459147055921406,
+     "change": 3.312762335526685,
+     "worst_box_p95": 4.453254910547404
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 7.183667099499735,
+     "bg_vs_target": 2.1205864055381696,
+     "all_vs_target": 2.510289193369877,
+     "change": 2.9072493215509647,
+     "worst_box_p95": 3.329206699761343
+    },
+    "P1": {
+     "person_change": 2.075734586621243,
+     "person_vs_target": 5.548027162448799,
+     "bg_vs_target": 0.9629972852910533,
+     "all_vs_target": 0.8980175340955143,
+     "change": 4.329900492134041,
+     "worst_box_p95": 3.3403085691742898
+    },
+    "P1full": {
+     "person_change": 6.804394470138656,
+     "person_vs_target": 0.5393546606225204,
+     "bg_vs_target": 0.898194043015544,
+     "all_vs_target": 0.5876828829418825,
+     "change": 5.080063205141638,
+     "worst_box_p95": 12.366589338481507
+    },
+    "P1lock": {
+     "person_change": 1.5461046287568547,
+     "person_vs_target": 5.697349868792956,
+     "bg_vs_target": 0.9166233985136247,
+     "all_vs_target": 0.8491796677008164,
+     "change": 4.2665473755536905,
+     "worst_box_p95": 2.8138764422534823
+    },
+    "P1s50": {
+     "person_change": 4.229754726085498,
+     "person_vs_target": 3.1921493567147285,
+     "bg_vs_target": 0.9176895362760819,
+     "all_vs_target": 0.815390489538663,
+     "change": 4.858006868165426,
+     "worst_box_p95": 7.667503637362579
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "bleach_bypass",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 6.089788918067276,
+     "all_vs_target": 6.165127562629027,
+     "change": 0.0,
+     "worst_box_p95": 10.525723068812168
+    },
+    "s22": {
+     "person_change": 5.3580469782170415,
+     "person_vs_target": 7.70189108593554,
+     "bg_vs_target": 9.84699239389947,
+     "all_vs_target": 10.136343753521713,
+     "change": 6.95198181413977,
+     "worst_box_p95": 15.711468318185124
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 9.842785493740951,
+     "all_vs_target": 9.339154198384879,
+     "change": 5.433055553883973,
+     "worst_box_p95": 15.711468318185124
+    },
+    "P1": {
+     "person_change": 1.1616343640929097,
+     "person_vs_target": 5.919631649193021,
+     "bg_vs_target": 9.307128284997507,
+     "all_vs_target": 8.932752813073005,
+     "change": 5.221087888336257,
+     "worst_box_p95": 14.63470739260482
+    },
+    "P1full": {
+     "person_change": 5.3580469782170415,
+     "person_vs_target": 7.701936667949884,
+     "bg_vs_target": 9.846552002537386,
+     "all_vs_target": 10.136343753521713,
+     "change": 6.95198181413977,
+     "worst_box_p95": 15.711468318185124
+    },
+    "P1lock": {
+     "person_change": 1.1616885189672839,
+     "person_vs_target": 5.919587963497673,
+     "bg_vs_target": 9.307353168913336,
+     "all_vs_target": 8.932660139296814,
+     "change": 5.221184626290737,
+     "worst_box_p95": 14.63470739260482
+    },
+    "P1s50": {
+     "person_change": 3.1147104439262683,
+     "person_vs_target": 6.408100185044438,
+     "bg_vs_target": 9.573566760739189,
+     "all_vs_target": 9.325374320629722,
+     "change": 6.206950595723396,
+     "worst_box_p95": 15.159050758674214
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "bleach_bypass",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 6.089788918067276,
+     "all_vs_target": 6.165127562629027,
+     "change": 0.0,
+     "worst_box_p95": 10.525723068812168
+    },
+    "s22": {
+     "person_change": 3.227134921779523,
+     "person_vs_target": 6.567178805199674,
+     "bg_vs_target": 7.336840924923227,
+     "all_vs_target": 7.984654916234992,
+     "change": 4.751320933514672,
+     "worst_box_p95": 10.702481894005363
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 7.332139086721242,
+     "all_vs_target": 7.549039239825465,
+     "change": 3.9109063576954135,
+     "worst_box_p95": 10.702481894005363
+    },
+    "P1": {
+     "person_change": 0.7284945220933203,
+     "person_vs_target": 6.0189541055626705,
+     "bg_vs_target": 7.128469120313273,
+     "all_vs_target": 7.363712065514327,
+     "change": 3.6527480173462066,
+     "worst_box_p95": 10.44783242953616
+    },
+    "P1full": {
+     "person_change": 3.227134921779523,
+     "person_vs_target": 6.567178805199674,
+     "bg_vs_target": 7.336840924923227,
+     "all_vs_target": 7.984654916234992,
+     "change": 4.751320933514672,
+     "worst_box_p95": 10.702481894005363
+    },
+    "P1lock": {
+     "person_change": 0.7140674108072207,
+     "person_vs_target": 6.005933062867729,
+     "bg_vs_target": 7.12605406531906,
+     "all_vs_target": 7.355221349424319,
+     "change": 3.6521087946929542,
+     "worst_box_p95": 10.446388596855671
+    },
+    "P1s50": {
+     "person_change": 1.9126976839589138,
+     "person_vs_target": 6.097186175892778,
+     "bg_vs_target": 7.230078491314759,
+     "all_vs_target": 7.582050433748957,
+     "change": 4.231013992885192,
+     "worst_box_p95": 10.57260135079771
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "bleach_bypass",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 6.089788918067276,
+     "all_vs_target": 6.165127562629027,
+     "change": 0.0,
+     "worst_box_p95": 10.525723068812168
+    },
+    "s22": {
+     "person_change": 3.5318874974399117,
+     "person_vs_target": 6.878536072961751,
+     "bg_vs_target": 7.217958400346323,
+     "all_vs_target": 7.927213800264692,
+     "change": 4.820529163419844,
+     "worst_box_p95": 11.052083444923738
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 7.212964825632776,
+     "all_vs_target": 7.524205231866831,
+     "change": 4.267058464923173,
+     "worst_box_p95": 11.052083444923738
+    },
+    "P1": {
+     "person_change": 0.7951434012187577,
+     "person_vs_target": 6.0738738498833,
+     "bg_vs_target": 7.018513382300885,
+     "all_vs_target": 7.338078965664312,
+     "change": 3.988286583624346,
+     "worst_box_p95": 10.70775539795029
+    },
+    "P1full": {
+     "person_change": 3.5318874974399117,
+     "person_vs_target": 6.878536072961751,
+     "bg_vs_target": 7.217958400346323,
+     "all_vs_target": 7.927213800264692,
+     "change": 4.820529163419844,
+     "worst_box_p95": 11.052083444923738
+    },
+    "P1lock": {
+     "person_change": 0.7888810697993506,
+     "person_vs_target": 6.064747384453782,
+     "bg_vs_target": 7.01737487045429,
+     "all_vs_target": 7.331891084770145,
+     "change": 3.988169679602154,
+     "worst_box_p95": 10.706463632475336
+    },
+    "P1s50": {
+     "person_change": 2.1104452927751485,
+     "person_vs_target": 6.29727081782716,
+     "bg_vs_target": 7.112113281696717,
+     "all_vs_target": 7.576212119065087,
+     "change": 4.268258259286013,
+     "worst_box_p95": 10.86879958532681
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "bleach_bypass",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 6.089788918067276,
+     "all_vs_target": 6.165127562629027,
+     "change": 0.0,
+     "worst_box_p95": 10.525723068812168
+    },
+    "s22": {
+     "person_change": 0.8203091632951174,
+     "person_vs_target": 5.659921151246083,
+     "bg_vs_target": 5.0368362464824505,
+     "all_vs_target": 5.265994092185363,
+     "change": 1.3170915572146844,
+     "worst_box_p95": 8.775525562681818
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 6.1239996926161355,
+     "bg_vs_target": 5.037187173995782,
+     "all_vs_target": 5.303017428702787,
+     "change": 1.2148261011637471,
+     "worst_box_p95": 8.775525562681818
+    },
+    "P1": {
+     "person_change": 3.2074774667447272,
+     "person_vs_target": 4.181225487049167,
+     "bg_vs_target": 1.7876676406547438,
+     "all_vs_target": 1.7528390406247136,
+     "change": 5.038831381049057,
+     "worst_box_p95": 5.52680695964197
+    },
+    "P1full": {
+     "person_change": 5.191000106493588,
+     "person_vs_target": 1.40578860791727,
+     "bg_vs_target": 1.698189179835456,
+     "all_vs_target": 1.448243877946005,
+     "change": 5.375946995490247,
+     "worst_box_p95": 7.842398153905206
+    },
+    "P1lock": {
+     "person_change": 1.087575893419359,
+     "person_vs_target": 5.0702434415169,
+     "bg_vs_target": 1.8388284532814256,
+     "all_vs_target": 1.949136470184602,
+     "change": 4.782080555539443,
+     "worst_box_p95": 4.587861484943634
+    },
+    "P1s50": {
+     "person_change": 3.806846186050932,
+     "person_vs_target": 2.862147304571142,
+     "bg_vs_target": 1.7404504965867171,
+     "all_vs_target": 1.6335764164571782,
+     "change": 5.168592915765082,
+     "worst_box_p95": 5.955735546033863
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "cross_process",
+   "kind": "cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 5.719813593561898,
+     "all_vs_target": 7.977245227874949,
+     "change": 0.0,
+     "worst_box_p95": 11.734266992737702
+    },
+    "s22": {
+     "person_change": 4.748072536807097,
+     "person_vs_target": 12.006101378347616,
+     "bg_vs_target": 8.710920348264668,
+     "all_vs_target": 9.882071709185198,
+     "change": 4.011387005827982,
+     "worst_box_p95": 21.93922583950664
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 8.710920348264668,
+     "all_vs_target": 9.870251186880406,
+     "change": 3.584426994787979,
+     "worst_box_p95": 21.93922583950664
+    },
+    "P1": {
+     "person_change": 1.0735886830082466,
+     "person_vs_target": 12.029383374574827,
+     "bg_vs_target": 8.42301334690607,
+     "all_vs_target": 9.803313295856249,
+     "change": 3.3877184012883435,
+     "worst_box_p95": 20.341844303994307
+    },
+    "P1full": {
+     "person_change": 4.747904769886847,
+     "person_vs_target": 12.006101378347616,
+     "bg_vs_target": 8.711199816314188,
+     "all_vs_target": 9.882071709185198,
+     "change": 4.01139797295227,
+     "worst_box_p95": 21.93922583950664
+    },
+    "P1lock": {
+     "person_change": 1.0724192437956985,
+     "person_vs_target": 12.025929888342972,
+     "bg_vs_target": 8.422749396028703,
+     "all_vs_target": 9.803313295856249,
+     "change": 3.387680035687853,
+     "worst_box_p95": 20.341622770024678
+    },
+    "P1s50": {
+     "person_change": 2.7709067764960014,
+     "person_vs_target": 11.839630370573644,
+     "bg_vs_target": 8.559597511455488,
+     "all_vs_target": 9.849803856451523,
+     "change": 3.6169518199082504,
+     "worst_box_p95": 21.103632991472143
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "cross_process",
+   "kind": "consensus",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.68); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 5.719813593561898,
+     "all_vs_target": 7.977245227874949,
+     "change": 0.0,
+     "worst_box_p95": 11.734266992737702
+    },
+    "s22": {
+     "person_change": 2.362411895851321,
+     "person_vs_target": 10.23882908759717,
+     "bg_vs_target": 4.981343255897546,
+     "all_vs_target": 7.2986766206488864,
+     "change": 1.6658127061422658,
+     "worst_box_p95": 10.818464179010503
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 4.98239588085362,
+     "all_vs_target": 7.353408322551659,
+     "change": 1.1787404036414209,
+     "worst_box_p95": 10.813185565786066
+    },
+    "P1": {
+     "person_change": 0.5372802774657592,
+     "person_vs_target": 11.728347603738168,
+     "bg_vs_target": 5.020915014159195,
+     "all_vs_target": 7.366386650495269,
+     "change": 1.2865351726670906,
+     "worst_box_p95": 10.88310133965952
+    },
+    "P1full": {
+     "person_change": 2.362411895851321,
+     "person_vs_target": 10.238793239602431,
+     "bg_vs_target": 4.981343255897546,
+     "all_vs_target": 7.2986766206488864,
+     "change": 1.6658127061422658,
+     "worst_box_p95": 10.818464179010503
+    },
+    "P1lock": {
+     "person_change": 0.5195816010233905,
+     "person_vs_target": 11.710451766716169,
+     "bg_vs_target": 5.021461845281288,
+     "all_vs_target": 7.364169979475978,
+     "change": 1.285562649175442,
+     "worst_box_p95": 10.882919112395454
+    },
+    "P1s50": {
+     "person_change": 1.4032717243925124,
+     "person_vs_target": 11.007338297047152,
+     "bg_vs_target": 5.002994362941288,
+     "all_vs_target": 7.33770037457928,
+     "change": 1.5007185498667224,
+     "worst_box_p95": 10.84864226882768
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "cross_process",
+   "kind": "conflict",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "references disagree (agreement 0.58); review before applying"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 5.719813593561898,
+     "all_vs_target": 7.977245227874949,
+     "change": 0.0,
+     "worst_box_p95": 11.734266992737702
+    },
+    "s22": {
+     "person_change": 2.376354829911377,
+     "person_vs_target": 11.536848910790937,
+     "bg_vs_target": 6.746928119385883,
+     "all_vs_target": 8.403298838235747,
+     "change": 2.858239373594667,
+     "worst_box_p95": 11.304368569565208
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 6.746574833607899,
+     "all_vs_target": 8.389695440527866,
+     "change": 2.5486355611050127,
+     "worst_box_p95": 11.304368569565208
+    },
+    "P1": {
+     "person_change": 0.5377282797106083,
+     "person_vs_target": 12.021730258972678,
+     "bg_vs_target": 6.641557396860151,
+     "all_vs_target": 8.303112389967302,
+     "change": 2.382364769727429,
+     "worst_box_p95": 11.016350693269203
+    },
+    "P1full": {
+     "person_change": 2.376354829911377,
+     "person_vs_target": 11.536848910790937,
+     "bg_vs_target": 6.746928119385883,
+     "all_vs_target": 8.403298838235747,
+     "change": 2.858239373594667,
+     "worst_box_p95": 11.304368569565208
+    },
+    "P1lock": {
+     "person_change": 0.5310283207237501,
+     "person_vs_target": 12.00923849427291,
+     "bg_vs_target": 6.6412314202426606,
+     "all_vs_target": 8.303845855227955,
+     "change": 2.3820826746143373,
+     "worst_box_p95": 11.016695318374921
+    },
+    "P1s50": {
+     "person_change": 1.4076605294980022,
+     "person_vs_target": 11.75094202907216,
+     "bg_vs_target": 6.6942305987171435,
+     "all_vs_target": 8.354628263571845,
+     "change": 2.645121167883408,
+     "worst_box_p95": 11.148934047560477
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "cross_process",
+   "kind": "same",
+   "route": "same-scene-paired",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 5.719813593561898,
+     "all_vs_target": 7.977245227874949,
+     "change": 0.0,
+     "worst_box_p95": 11.734266992737702
+    },
+    "s22": {
+     "person_change": 4.609419720371295,
+     "person_vs_target": 7.964012559242347,
+     "bg_vs_target": 2.6144805386126704,
+     "all_vs_target": 3.9593611668718482,
+     "change": 4.4244928603115525,
+     "worst_box_p95": 8.393159973273455
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 12.187484861572177,
+     "bg_vs_target": 2.615930069982101,
+     "all_vs_target": 4.0402297576686195,
+     "change": 3.780079449720994,
+     "worst_box_p95": 6.809808466138961
+    },
+    "P1": {
+     "person_change": 3.847330896147568,
+     "person_vs_target": 8.896527468772524,
+     "bg_vs_target": 1.2090457121004847,
+     "all_vs_target": 1.3792814686806087,
+     "change": 6.875773614583327,
+     "worst_box_p95": 5.941171750038723
+    },
+    "P1full": {
+     "person_change": 11.522007561693835,
+     "person_vs_target": 0.8056187998069142,
+     "bg_vs_target": 1.0566934837694089,
+     "all_vs_target": 0.7744490682061598,
+     "change": 7.900788421045069,
+     "worst_box_p95": 17.845032297844455
+    },
+    "P1lock": {
+     "person_change": 2.701122832310584,
+     "person_vs_target": 9.40571917132877,
+     "bg_vs_target": 1.1817997561554536,
+     "all_vs_target": 1.3605611626819876,
+     "change": 6.84363486831414,
+     "worst_box_p95": 4.453168834542083
+    },
+    "P1s50": {
+     "person_change": 7.582072087681499,
+     "person_vs_target": 4.776212434033445,
+     "bg_vs_target": 1.1218321185106706,
+     "all_vs_target": 1.209874770882351,
+     "change": 7.5681662719032206,
+     "worst_box_p95": 11.30184874489493
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "identity",
+   "kind": "id_cross",
+   "route": "cross-scene-scene22",
+   "reasons": [
+    "single cross-scene reference: grade and scene content cannot be separated; identity cannot be detected automatically"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "s22": {
+     "person_change": 4.51031594390435,
+     "person_vs_target": 4.51031594390435,
+     "bg_vs_target": 5.886888106811391,
+     "all_vs_target": 5.7221069313569055,
+     "change": 5.7221069313569055,
+     "worst_box_p95": 13.05145549709459
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 5.882056691001394,
+     "all_vs_target": 5.018807188370852,
+     "change": 5.018807188370852,
+     "worst_box_p95": 13.05145549709459
+    },
+    "P1": {
+     "person_change": 0.9906133201681115,
+     "person_vs_target": 0.9906133201681115,
+     "bg_vs_target": 5.4282324240431885,
+     "all_vs_target": 4.682057305350135,
+     "change": 4.682057305350135,
+     "worst_box_p95": 11.999285200225168
+    },
+    "P1full": {
+     "person_change": 4.51031594390435,
+     "person_vs_target": 4.51031594390435,
+     "bg_vs_target": 5.886888106811391,
+     "all_vs_target": 5.7221069313569055,
+     "change": 5.7221069313569055,
+     "worst_box_p95": 13.05145549709459
+    },
+    "P1lock": {
+     "person_change": 0.9903708212301942,
+     "person_vs_target": 0.9903708212301942,
+     "bg_vs_target": 5.4282324240431885,
+     "all_vs_target": 4.682057305350135,
+     "change": 4.682057305350135,
+     "worst_box_p95": 11.999285200225168
+    },
+    "P1s50": {
+     "person_change": 2.672756563660598,
+     "person_vs_target": 2.672756563660598,
+     "bg_vs_target": 5.656260552217978,
+     "all_vs_target": 5.158457701919435,
+     "change": 5.158457701919435,
+     "worst_box_p95": 12.517499945406511
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "identity",
+   "kind": "id_multi",
+   "route": "cross-scene-scene22",
+   "reasons": [],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "s22": {
+     "person_change": 3.9167418444991027,
+     "person_vs_target": 3.9167418444991027,
+     "bg_vs_target": 4.324460880048197,
+     "all_vs_target": 4.5142202610684175,
+     "change": 4.5142202610684175,
+     "worst_box_p95": 7.959821140267676
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 4.318533574901172,
+     "all_vs_target": 3.903001124700047,
+     "change": 3.903001124700047,
+     "worst_box_p95": 6.898652683029125
+    },
+    "P1": {
+     "person_change": 0.8485727442939927,
+     "person_vs_target": 0.8485727442939927,
+     "bg_vs_target": 3.9869759634570503,
+     "all_vs_target": 3.663839880529382,
+     "change": 3.663839880529382,
+     "worst_box_p95": 6.4009575646032255
+    },
+    "P1full": {
+     "person_change": 3.9167418444991027,
+     "person_vs_target": 3.9167418444991027,
+     "bg_vs_target": 4.324460880048197,
+     "all_vs_target": 4.5142202610684175,
+     "change": 4.5142202610684175,
+     "worst_box_p95": 7.959821140267676
+    },
+    "P1lock": {
+     "person_change": 0.84826315322968,
+     "person_vs_target": 0.84826315322968,
+     "bg_vs_target": 3.9871007017021185,
+     "all_vs_target": 3.663673915756936,
+     "change": 3.663673915756936,
+     "worst_box_p95": 6.400298808549642
+    },
+    "P1s50": {
+     "person_change": 2.3281005843047833,
+     "person_vs_target": 2.3281005843047833,
+     "bg_vs_target": 4.154358742649273,
+     "all_vs_target": 4.256531608093516,
+     "change": 4.256531608093516,
+     "worst_box_p95": 6.653001952215966
+    }
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "identity",
+   "kind": "id_same",
+   "route": "identity",
+   "reasons": [
+    "reference shows the same pixels as the original: no style difference, keep original"
+   ],
+   "metrics": {
+    "none": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "s22": {
+     "person_change": 0.10968282015645942,
+     "person_vs_target": 0.10968282015645942,
+     "bg_vs_target": 0.17946659981219815,
+     "all_vs_target": 0.1464226844613687,
+     "change": 0.1464226844613687,
+     "worst_box_p95": 0.2796740769708996
+    },
+    "B": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.17931001793824164,
+     "all_vs_target": 0.12424373107752043,
+     "change": 0.12424373107752043,
+     "worst_box_p95": 0.2512685827428478
+    },
+    "P1": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "P1full": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "P1lock": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    },
+    "P1s50": {
+     "person_change": 0.0,
+     "person_vs_target": 0.0,
+     "bg_vs_target": 0.0,
+     "all_vs_target": 0.0,
+     "change": 0.0,
+     "worst_box_p95": 0.0
+    }
+   }
+  }
+ ],
+ "skipped": [],
+ "provenance": {
+  "portrait.onnx": "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+  "skyseg.onnx": "a682db3cf218f6c46e3010f09a3aa3c1d2b2d68c28a2a5825592a2b4997b69d5"
+ }
+}

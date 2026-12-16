@@ -28,8 +28,11 @@ def _pinned(name):
     return expected
 
 
-def model_masks(image, *, sky=True):
+def model_masks(image, *, sky=True, max_pixels=12_000_000):
     """Model-derived soft masks for a real photograph (encoded sRGB16).
+
+    The models run at 256/320 px; planes are returned at the image size, or at a working
+    size of at most max_pixels for very large images (the guard resizes as needed).
 
     Uses the pinned MediaPipe portrait segmenter (6 classes) shipped in v2.3.0 and,
     optionally, the pinned sky segmenter. Returns (masks, provenance).
@@ -37,7 +40,9 @@ def model_masks(image, *, sky=True):
     from tone_relay.portrait_segments import segment_portrait
     provenance = {'portrait.onnx': _pinned('portrait.onnx')}
     seg = segment_portrait(image, [])
-    shape = image.shape[:2]
+    h, w = image.shape[:2]
+    k = min(1., float(np.sqrt(max_pixels / (h * w))))
+    shape = (max(8, round(h * k)), max(8, round(w * k)))
 
     def up(m):
         return cv2.resize(np.asarray(m, np.float32), shape[::-1], interpolation=cv2.INTER_LINEAR).clip(0, 1)
@@ -52,7 +57,7 @@ def model_masks(image, *, sky=True):
     if sky:
         from tone_relay.ai_masks import _u2net
         provenance['skyseg.onnx'] = _pinned('skyseg.onnx')
-        s = _u2net(image, 'sky')
+        s = _u2net(image if k == 1 else cv2.resize(image, shape[::-1], interpolation=cv2.INTER_AREA), 'sky')
         s = (s - s.min()) / max(float(s.max() - s.min()), 1e-6)
         out['sky'] = up(s) * out['background']
         out['background'] = (out['background'] - out['sky']).clip(0, 1)

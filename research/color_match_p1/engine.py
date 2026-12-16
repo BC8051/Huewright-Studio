@@ -213,17 +213,39 @@ def _jsonable(x):
 
 
 # =============================================================== rendering
-def guard_weight(recipe, masks, image):
-    shape = image.shape[:2]
-    planes = apply_strokes(masks, recipe.strokes, shape) if recipe.strokes else masks
-    weight = np.zeros(shape, np.float32)       # soft union of strength-scaled regions
+GUARD_MAX_PIXELS = 12_000_000   # masks / guard weights are computed at most at this size
+
+
+def guard_weight(recipe, masks, image, max_pixels=GUARD_MAX_PIXELS):
+    """Soft union of strength-scaled, refined region masks.
+
+    Above max_pixels the masks are refined at a working resolution (all refine lengths are
+    fractions of the short side, so the result is resolution-independent) and the two weight
+    planes are upsampled as float16. At or below max_pixels the computation is full-size.
+    """
+    h, w = image.shape[:2]
+    scale = min(1., float(np.sqrt(max_pixels / (h * w))))
+    if scale < 1:
+        ws = (max(8, round(w * scale)), max(8, round(h * scale)))
+        work = cv2.resize(image, ws, interpolation=cv2.INTER_AREA)
+    else:
+        work = image
+    shape = work.shape[:2]
+    planes = {k: (v if v.shape == shape else cv2.resize(np.asarray(v, np.float32), shape[::-1], interpolation=cv2.INTER_AREA))
+              for k, v in masks.items()}
+    if recipe.strokes:
+        planes = apply_strokes(planes, recipe.strokes, shape)
+    weight = np.zeros(shape, np.float32)
     tone_lock = np.zeros(shape, np.float32)
     for r in recipe.regions:
         if r.strength <= 0 or r.name not in planes:
             continue
-        m = refine(planes[r.name], image, recipe.refine) * r.strength
+        m = refine(planes[r.name], work, recipe.refine) * r.strength
         tone_lock = np.maximum(tone_lock, m * (1 - r.tone_pass))
         weight = 1 - (1 - weight) * (1 - m)
+    if scale < 1:
+        weight = cv2.resize(weight, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float16)
+        tone_lock = cv2.resize(tone_lock, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float16)
     return weight, tone_lock
 
 
@@ -237,20 +259,19 @@ def render(original, recipe: Recipe, masks=None, *, verify=True, return_weight=F
     checked(original)
     if verify and recipe.source_sha is not None and recipe.source_sha != sha(original):
         raise ValueError('Recipe is bound to a different original (cross-photo contamination guard)')
-    x = as_float(original)
     needs_masks = any(r.strength > 0 for r in recipe.regions)
     if needs_masks and masks is None:
         raise ValueError('Guard requested but no masks supplied')
     weight = tone_lock = None
     if needs_masks:
         weight, tone_lock = guard_weight(recipe, masks, original)
-    out = np.empty_like(x)
+    out = np.empty_like(original)
     cube = recipe.global_cube()
     identity = recipe.global_identity()
     rows = 256
-    for y0 in range(0, len(x), rows):
+    for y0 in range(0, len(original), rows):
         s = slice(y0, y0 + rows)
-        src = x[s]
+        src = as_float(original[s])      # strip-wise: no full-frame float copy
         wb = apply_wb(src, recipe.wb.gains) if recipe.wb.active() else src
         looked = apply_cube(wb, cube) if not identity else wb
         # what a protected pixel may receive: unguarded WB or nothing
@@ -258,20 +279,19 @@ def render(original, recipe: Recipe, masks=None, *, verify=True, return_weight=F
         if weight is None:
             res = looked
         elif recipe.blend_space == 'rgb':        # P0 B: straight RGB mix, tone locked too
-            w = weight[s, ..., None]
+            w = weight[s, ..., None].astype(np.float32)
             res = looked + (base - looked) * w
         else:
             la, lb = rgb_to_lab(looked), rgb_to_lab(base)
-            w, t = weight[s, ..., None], tone_lock[s]
+            w, t = weight[s, ..., None].astype(np.float32), tone_lock[s].astype(np.float32)
             mix = la.copy()
             mix[..., 1:] = la[..., 1:] + (lb[..., 1:] - la[..., 1:]) * w
             mix[..., 0] = la[..., 0] + (lb[..., 0] - la[..., 0]) * t
             res = lab_to_rgb(mix)
         if recipe.strength < 1:
             res = src + (res - src) * recipe.strength
-        out[s] = res
-    result = to_u16(out)
-    return (result, weight) if return_weight else result
+        out[s] = to_u16(res)
+    return (out, weight) if return_weight else out
 
 
 def export_cube(recipe, n=None):
@@ -521,16 +541,23 @@ def p0_b_weight(masks):
 
 
 def render_cube_guarded(original, cube, weight=None, *, space='rgb', tone_pass=0.):
-    """Apply an arbitrary global cube (e.g. Scene 2.2) with an optional guard weight."""
-    x = as_float(checked(original))
-    mapped = apply_cube(x, cube)
-    if weight is None:
-        return to_u16(mapped)
-    w = weight[..., None]
-    if space == 'rgb':
-        return to_u16(mapped + (x - mapped) * w)
-    la, lb = rgb_to_lab(mapped), rgb_to_lab(x)
-    mix = la.copy()
-    mix[..., 1:] += (lb[..., 1:] - la[..., 1:]) * w
-    mix[..., 0] += (lb[..., 0] - la[..., 0]) * w[..., 0] * (1 - tone_pass)
-    return to_u16(lab_to_rgb(mix))
+    """Apply an arbitrary global cube (e.g. Scene 2.2) with an optional guard weight, strip-wise."""
+    checked(original)
+    out = np.empty_like(original)
+    for y0 in range(0, len(original), 256):
+        s = slice(y0, y0 + 256)
+        x = as_float(original[s])
+        mapped = apply_cube(x, cube)
+        if weight is None:
+            out[s] = to_u16(mapped)
+            continue
+        w = np.asarray(weight[s], np.float32)[..., None]
+        if space == 'rgb':
+            out[s] = to_u16(mapped + (x - mapped) * w)
+            continue
+        la, lb = rgb_to_lab(mapped), rgb_to_lab(x)
+        mix = la.copy()
+        mix[..., 1:] += (lb[..., 1:] - la[..., 1:]) * w
+        mix[..., 0] += (lb[..., 0] - la[..., 0]) * w[..., 0] * (1 - tone_pass)
+        out[s] = to_u16(lab_to_rgb(mix))
+    return out
