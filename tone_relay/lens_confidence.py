@@ -55,19 +55,23 @@ def _gray(image):
 
 
 def texture_scale(image):
-    """Energy-weighted log2 scale centroid and texture strength per pixel."""
+    """Energy-weighted log2 scale centroid, texture strength, fine-band energy share."""
     g = _gray(image)
     h, w = g.shape
     window = max(3., min(h, w) / 9)
     num = np.zeros_like(g)
     den = np.zeros_like(g)
+    bands = []
     for s in SIGMAS:
         log = cv2.Laplacian(cv2.GaussianBlur(g, (0, 0), s), cv2.CV_32F) * (s * s)
         e = cv2.GaussianBlur(log * log, (0, 0), window)
         num += e * math.log2(s)
         den += e
+        bands.append(float(e.mean()))
     centroid = num / np.maximum(den, 1e-12)
-    return centroid, den
+    # Share of energy at the three finest scales: a texture that is already
+    # defocused in the source carries no usable scale gradient either way.
+    return centroid, den, sum(bands[:3]) / max(sum(bands), 1e-12)
 
 
 def _plane(values, weight=None):
@@ -115,7 +119,7 @@ def assess(image, depth, *, exclude=None, min_range=.35, min_fit=.6, planar=.85)
     # Pixel-unit gradient so that aspect ratio does not bias the angle.
     mh, mw = small.shape
     model_dir = _unit((mc[0] / mw, mc[1] / mh))
-    centroid, energy = texture_scale(image)
+    centroid, energy, fine = texture_scale(image)
     strong = energy > .05 * np.percentile(energy, 95)
     weight = np.where(strong, energy / np.percentile(energy, 95), 0).astype('d')
     if keep is not None:
@@ -130,14 +134,16 @@ def assess(image, depth, *, exclude=None, min_range=.35, min_fit=.6, planar=.85)
     evident = rng >= min_range and fit >= min_fit
     angle = _angle(model_dir, tex_dir) if evident else None
     slope = float(np.ptp(cv2.resize(small, (3, 3), interpolation=cv2.INTER_AREA)))
-    stationary = not evident and strong.mean() > .8 and rng < min_range / 3
+    stationary = not evident and strong.mean() > .8 and rng < min_range / 3 and fine >= .3
     if stationary and slope > .25:
         # Uniform texture everywhere, yet the depth has a large ramp. Even a
         # clean plane is then only a guess of the sign: never confirm it.
         mode, conf = 'stationary', .15
     elif explained >= planar and (not evident or angle < 45):
         mode, conf = 'plane', float(min(1, explained) * (1 if evident else .6))
-    elif evident and (angle is None or angle > 90 or explained < .5):
+    elif evident and explained >= planar and angle > 90:
+        # Only a clean single-surface prediction can be contradicted by the
+        # texture of that surface; mixed scenes (sky, buildings) are not.
         mode, conf = 'conflict', float(max(0., 1 - (angle or 180) / 180) * .5)
     else:
         mode, conf = 'scene', float(.5 + .5 * min(1, max(0, explained)))

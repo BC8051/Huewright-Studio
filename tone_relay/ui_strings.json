@@ -1083,7 +1083,13 @@
     "請選取要同步的設定": "Select settings to sync",
     "缺少可對位的裝置深度圖": "No registered device depth found",
     "修飾後請使用 AI 深度": "Use AI depth after retouching",
-    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library"
+    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library",
+    "套用建議方向": "Apply suggested direction",
+    "由透視紋理估計的遠→近方向。這是使用者修正，不是自動結果。": "Far-to-near direction estimated from perspective texture. This is a user correction, not an automatic result.",
+    "多層景深合成（F5 研究版）": "Multi-layer depth compositing (F5 research)",
+    "主體、前伸道具與背後行人各用自己的深度；前乘透明度合成。僅限測試圖庫。": "Subject, forward props and bystanders keep their own depth; premultiplied alpha compositing. Test catalogs only.",
+    "模型深度與透視紋理方向不一致。可套用建議方向，或自行從遠往近畫線。": "Model depth disagrees with the perspective texture. Apply the suggested direction or draw from far to near.",
+    "畫面紋理沒有透視變化，無法判斷斜面方向。請從遠往近畫線。": "The texture shows no perspective change, so the slope direction cannot be determined. Draw from far to near."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2169,6 +2175,12 @@
     "請選取要同步的設定": "请选择要同步的设置",
     "缺少可對位的裝置深度圖": "缺少可对齐的设备深度图",
     "修飾後請使用 AI 深度": "修饰后请使用 AI 深度",
-    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · 请在模型库安装或修复模型"
+    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · 请在模型库安装或修复模型",
+    "套用建議方向": "套用建议方向",
+    "由透視紋理估計的遠→近方向。這是使用者修正，不是自動結果。": "由透视纹理估计的远→近方向。这是用户修正，不是自动结果。",
+    "多層景深合成（F5 研究版）": "多层景深合成（F5 研究版）",
+    "主體、前伸道具與背後行人各用自己的深度；前乘透明度合成。僅限測試圖庫。": "主体、前伸道具与背后行人各用自己的深度；预乘透明度合成。仅限测试图库。",
+    "模型深度與透視紋理方向不一致。可套用建議方向，或自行從遠往近畫線。": "模型深度与透视纹理方向不一致。可套用建议方向，或自行从远往近画线。",
+    "畫面紋理沒有透視變化，無法判斷斜面方向。請從遠往近畫線。": "画面纹理没有透视变化，无法判断斜面方向。请从远往近画线。"
   }
 }
