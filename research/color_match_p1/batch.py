@@ -28,18 +28,27 @@ def file_sha(path):
     return sha256(Path(path).read_bytes()).hexdigest()
 
 
-def process(image, references, template: G.Recipe, *, cfg=M.MatchConfig(), masks=None, provenance=None):
-    """One photograph. `template` carries user settings (mode, strengths, refine, strength)."""
+def process(image, references, template: G.Recipe, *, cfg=M.MatchConfig(), masks=None, provenance=None,
+            cross_policy='p1'):
+    """One photograph. `template` carries user settings (mode, strengths, refine, strength).
+    cross_policy 'p2' applies the frozen P2 cross-scene candidate (see research/color_match_p2/route.py)."""
     G.checked(image)
-    if masks is None and any(r.strength > 0 for r in template.regions):
+    if masks is None and (any(r.strength > 0 for r in template.regions) or cross_policy == 'p2'):
         masks, provenance = model_masks(image)
-    cube, evidence = M.fit(image, references, cfg=cfg)
+    if cross_policy == 'p2':
+        from research.color_match_p2.route import recipe as p2_recipe
+        fitted, masks = p2_recipe(image, references, masks, cross_policy='p2', cfg=cfg)
+        if fitted.mode == 'p2-content':
+            template = replace(template, regions=fitted.regions, mode='p2-content')
+        cube, evidence = fitted.cube, fitted.fit
+    else:
+        cube, evidence = M.fit(image, references, cfg=cfg)
     recipe = replace(template, source_sha=G.sha(image), cube=cube, fit=evidence, strokes=(),
                      mask_provenance=provenance or {}, cube_size=cfg.cube_size)
     return G.render(image, recipe, masks), recipe
 
 
-def run(paths, reference_paths, out_dir, *, mode='person', strength=1., tone_pass=1., max_side=None):
+def run(paths, reference_paths, out_dir, *, mode='person', strength=1., tone_pass=1., max_side=None, cross_policy='p1'):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=False)
     refs = [load_photo(p, 1600).image for p in reference_paths]
@@ -50,7 +59,7 @@ def run(paths, reference_paths, out_dir, *, mode='person', strength=1., tone_pas
         start = time.perf_counter()
         before = file_sha(path)
         image = load_photo(path, max_side).image if max_side else load_photo(path).image
-        out, recipe = process(image, refs, template)
+        out, recipe = process(image, refs, template, cross_policy=cross_policy)
         stem = f'{i:03d}_{Path(path).stem}'
         tifffile.imwrite(out_dir / f'{stem}.tif', out, photometric='rgb', metadata=None, software='ToneRelay P1 research')
         (out_dir / f'{stem}.recipe.json').write_text(recipe.to_json())
@@ -74,8 +83,10 @@ if __name__ == '__main__':
     p.add_argument('--strength', type=float, default=1.)
     p.add_argument('--tone-pass', type=float, default=1.)
     p.add_argument('--max-side', type=int)
+    p.add_argument('--cross-policy', default='p1', choices=['p1', 'p2'])
     p.add_argument('images', nargs='+', type=Path)
     a = p.parse_args()
-    m = run(a.images, a.ref, a.out, mode=a.mode, strength=a.strength, tone_pass=a.tone_pass, max_side=a.max_side)
+    m = run(a.images, a.ref, a.out, mode=a.mode, strength=a.strength, tone_pass=a.tone_pass, max_side=a.max_side,
+            cross_policy=a.cross_policy)
     for r in m['rows']:
         print(r['index'], r['status'], r['seconds'], r['output_pixel_sha'][:12])

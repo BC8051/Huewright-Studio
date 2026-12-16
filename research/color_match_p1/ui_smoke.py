@@ -106,7 +106,9 @@ def main():
     rec = G.Recipe.from_json(Path(a.work / 'export' / 'nasa.p1.recipe.json').read_text())
     from .masks import model_masks
     m, _ = model_masks(nasa)
-    log['export_replay_exact'] = bool(np.array_equal(G.render(nasa, rec, m), tifffile.imread(res['tiff'])))
+    from research.color_match_p2.route import replay_masks
+    log['export_replay_exact'] = bool(np.array_equal(G.render(nasa, rec, replay_masks(rec, m, nasa)), tifffile.imread(res['tiff'])))
+    log['p2_cross_policy'] = bool((rec.fit or {}).get('p2'))
     log['original_untouched'] = bool(np.array_equal(tifffile.imread(src), nasa))
     # batch: the same three photos in two orders -> identical per-photo outputs
     from .batch import run

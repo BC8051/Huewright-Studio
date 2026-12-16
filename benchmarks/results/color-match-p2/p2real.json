@@ -1,0 +1,3659 @@
+{
+ "note": "real photos, P0 interior boxes; P2 candidate frozen before this run",
+ "summary": {
+  "consensus": {
+   "none": {
+    "all": 5.1272301867381636,
+    "change": 0.0,
+    "person_intrinsic": 0.0,
+    "person_style": 5.9045220999381085,
+    "bg_style": 5.431846626871742,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22": {
+    "all": 5.543835379068686,
+    "change": 3.0210116607912885,
+    "person_intrinsic": 2.965791027408901,
+    "person_style": 5.761110106180118,
+    "bg_style": 5.531008963166722,
+    "new_clip_pct": 2.0967525496511005e-05,
+    "n": 12
+   },
+   "s22_guard": {
+    "all": 5.411669721533694,
+    "change": 2.0800861957728802,
+    "person_intrinsic": 0.4135361699772781,
+    "person_style": 5.913501654571017,
+    "bg_style": 5.419496052592932,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "reinhard": {
+    "all": 14.618100753793387,
+    "change": 13.96059337849944,
+    "person_intrinsic": 12.65463369514727,
+    "person_style": 13.827063269002783,
+    "bg_style": 13.5637887797957,
+    "new_clip_pct": 0.020065921900161033,
+    "n": 12
+   },
+   "mkl": {
+    "all": 13.629531496677194,
+    "change": 13.777015465674667,
+    "person_intrinsic": 12.086369073155211,
+    "person_style": 12.528325855134158,
+    "bg_style": 13.623322364274165,
+    "new_clip_pct": 0.0495462627482555,
+    "n": 12
+   },
+   "cc_mkl": {
+    "all": 15.049148500079719,
+    "change": 13.551008826618116,
+    "person_intrinsic": 11.252776091063936,
+    "person_style": 13.255608276048834,
+    "bg_style": 14.454762133057082,
+    "new_clip_pct": 0.13331152710681696,
+    "n": 12
+   },
+   "sem_guard": {
+    "all": 11.832623625120311,
+    "change": 12.10053331491491,
+    "person_intrinsic": 3.9239356307357744,
+    "person_style": 6.842991611801182,
+    "bg_style": 12.594218390478844,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_75": {
+    "all": 5.333668499336006,
+    "change": 2.25283334115417,
+    "person_intrinsic": 2.2303983780985726,
+    "person_style": 5.662807577484102,
+    "bg_style": 5.2112405121005665,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_50": {
+    "all": 5.218611294243338,
+    "change": 1.4901267708450563,
+    "person_intrinsic": 1.4879341269737998,
+    "person_style": 5.6831486564848275,
+    "bg_style": 5.153680527219049,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_content": {
+    "all": 5.248934071301811,
+    "change": 1.876442545979649,
+    "person_intrinsic": 1.0365220138329736,
+    "person_style": 5.837646427764633,
+    "bg_style": 5.147558569848418,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_content75": {
+    "all": 5.172298808497131,
+    "change": 1.3827431349348256,
+    "person_intrinsic": 0.7723314742250805,
+    "person_style": 5.841204565514403,
+    "bg_style": 5.06998500945604,
+    "new_clip_pct": 0.0,
+    "n": 12
+   }
+  },
+  "cross": {
+   "none": {
+    "all": 5.1272301867381636,
+    "change": 0.0,
+    "person_intrinsic": 0.0,
+    "person_style": 5.9045220999381085,
+    "bg_style": 5.431846626871742,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22": {
+    "all": 5.862757474432758,
+    "change": 4.248635501377873,
+    "person_intrinsic": 4.142544799973572,
+    "person_style": 5.641674212782353,
+    "bg_style": 6.436437559473774,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_guard": {
+    "all": 5.734414190691727,
+    "change": 2.577868316238025,
+    "person_intrinsic": 0.5367890120626487,
+    "person_style": 5.879835209145049,
+    "bg_style": 6.200627322442247,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "reinhard": {
+    "all": 16.460536826044574,
+    "change": 17.10563465629089,
+    "person_intrinsic": 13.309857722860086,
+    "person_style": 12.905830619189581,
+    "bg_style": 16.817225289849052,
+    "new_clip_pct": 0.06301402789703058,
+    "n": 12
+   },
+   "mkl": {
+    "all": 16.1687295159989,
+    "change": 17.459707061656115,
+    "person_intrinsic": 13.130606169873795,
+    "person_style": 11.507300311228187,
+    "bg_style": 16.877227172527295,
+    "new_clip_pct": 0.15236071854333885,
+    "n": 12
+   },
+   "cc_mkl": {
+    "all": 14.883962668454314,
+    "change": 15.209021348487951,
+    "person_intrinsic": 11.131454842331868,
+    "person_style": 11.21232775512721,
+    "bg_style": 15.501457398849283,
+    "new_clip_pct": 2.0785527375201287,
+    "n": 12
+   },
+   "sem_guard": {
+    "all": 13.821158432871735,
+    "change": 14.047210500768854,
+    "person_intrinsic": 4.992496333170004,
+    "person_style": 7.4174137957267945,
+    "bg_style": 15.46105365785745,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_75": {
+    "all": 5.428676761508654,
+    "change": 3.183911353997241,
+    "person_intrinsic": 3.0976754099799138,
+    "person_style": 5.439367152024622,
+    "bg_style": 5.655713398463209,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_50": {
+    "all": 5.148565931196572,
+    "change": 2.1123557254818324,
+    "person_intrinsic": 2.0613919007357273,
+    "person_style": 5.474933396634639,
+    "bg_style": 5.260885474592694,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_content": {
+    "all": 5.419026713713848,
+    "change": 2.7210784968810606,
+    "person_intrinsic": 1.4568585760656065,
+    "person_style": 5.741982327440443,
+    "bg_style": 5.589795084564308,
+    "new_clip_pct": 0.0,
+    "n": 12
+   },
+   "s22_content75": {
+    "all": 5.124521100370035,
+    "change": 2.025807617800872,
+    "person_intrinsic": 1.0833581051061365,
+    "person_style": 5.758169339453893,
+    "bg_style": 5.188963990467366,
+    "new_clip_pct": 0.0,
+    "n": 12
+   }
+  },
+  "id_cross": {
+   "none": {
+    "all": 0.0,
+    "change": 0.0,
+    "person_intrinsic": 0.0,
+    "person_style": 0.0,
+    "bg_style": 0.0,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22": {
+    "all": 4.767427418608361,
+    "change": 4.767427418608361,
+    "person_intrinsic": 3.8928061594151524,
+    "person_style": 3.8928061594151524,
+    "bg_style": 5.705639774351596,
+    "new_clip_pct": 0.0012580515297906602,
+    "n": 2
+   },
+   "s22_guard": {
+    "all": 2.882888897631437,
+    "change": 2.882888897631437,
+    "person_intrinsic": 0.4829016721789423,
+    "person_style": 0.4829016721789423,
+    "bg_style": 5.249782628573179,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "reinhard": {
+    "all": 17.76760408789884,
+    "change": 17.76760408789884,
+    "person_intrinsic": 13.98617395771204,
+    "person_style": 13.98617395771204,
+    "bg_style": 18.76687186487714,
+    "new_clip_pct": 0.0030193236714975845,
+    "n": 2
+   },
+   "mkl": {
+    "all": 17.680845897921216,
+    "change": 17.680845897921216,
+    "person_intrinsic": 13.166933305515434,
+    "person_style": 13.166933305515434,
+    "bg_style": 18.316841017297236,
+    "new_clip_pct": 0.013461151368760065,
+    "n": 2
+   },
+   "cc_mkl": {
+    "all": 16.816023233283246,
+    "change": 16.816023233283246,
+    "person_intrinsic": 12.225679703068643,
+    "person_style": 12.225679703068643,
+    "bg_style": 17.798119147416287,
+    "new_clip_pct": 0.7208635265700483,
+    "n": 2
+   },
+   "sem_guard": {
+    "all": 14.221264347683203,
+    "change": 14.221264347683203,
+    "person_intrinsic": 5.438355828707659,
+    "person_style": 5.438355828707659,
+    "bg_style": 16.969542053985343,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_75": {
+    "all": 3.5942541211135497,
+    "change": 3.5942541211135497,
+    "person_intrinsic": 2.926363038550397,
+    "person_style": 2.926363038550397,
+    "bg_style": 4.26063858348433,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_50": {
+    "all": 2.413451349268596,
+    "change": 2.413451349268596,
+    "person_intrinsic": 1.9563219734463675,
+    "person_style": 1.9563219734463675,
+    "bg_style": 2.823320927489208,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_content": {
+    "all": 3.2797243423413267,
+    "change": 3.2797243423413267,
+    "person_intrinsic": 1.4360217125163002,
+    "person_style": 1.4360217125163002,
+    "bg_style": 4.296682790024336,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_content75": {
+    "all": 2.438374978232738,
+    "change": 2.438374978232738,
+    "person_intrinsic": 1.0741096648167574,
+    "person_style": 1.0741096648167574,
+    "bg_style": 3.2343605144650813,
+    "new_clip_pct": 0.0,
+    "n": 2
+   }
+  },
+  "id_multi": {
+   "none": {
+    "all": 0.0,
+    "change": 0.0,
+    "person_intrinsic": 0.0,
+    "person_style": 0.0,
+    "bg_style": 0.0,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22": {
+    "all": 3.092214514315345,
+    "change": 3.092214514315345,
+    "person_intrinsic": 3.175120704204004,
+    "person_style": 3.175120704204004,
+    "bg_style": 3.8723559315649414,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_guard": {
+    "all": 2.012107604889996,
+    "change": 2.012107604889996,
+    "person_intrinsic": 0.3793474342516861,
+    "person_style": 0.3793474342516861,
+    "bg_style": 3.5796423591857254,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "reinhard": {
+    "all": 14.136076587684153,
+    "change": 14.136076587684153,
+    "person_intrinsic": 12.916378957723316,
+    "person_style": 12.916378957723316,
+    "bg_style": 13.361273687402281,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "mkl": {
+    "all": 14.376012817715567,
+    "change": 14.376012817715567,
+    "person_intrinsic": 12.212636686389,
+    "person_style": 12.212636686389,
+    "bg_style": 14.09118267340408,
+    "new_clip_pct": 0.04038345410628019,
+    "n": 2
+   },
+   "cc_mkl": {
+    "all": 13.703680956478909,
+    "change": 13.703680956478909,
+    "person_intrinsic": 11.580688521023731,
+    "person_style": 11.580688521023731,
+    "bg_style": 13.28400355622835,
+    "new_clip_pct": 0.028054549114331726,
+    "n": 2
+   },
+   "sem_guard": {
+    "all": 12.817037871647923,
+    "change": 12.817037871647923,
+    "person_intrinsic": 4.0618797203943995,
+    "person_style": 4.0618797203943995,
+    "bg_style": 13.360356537839145,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_75": {
+    "all": 2.326710139031504,
+    "change": 2.326710139031504,
+    "person_intrinsic": 2.3802044961026807,
+    "person_style": 2.3802044961026807,
+    "bg_style": 2.901329354477144,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_50": {
+    "all": 1.5554279516779073,
+    "change": 1.5554279516779073,
+    "person_intrinsic": 1.5843152451736382,
+    "person_style": 1.5843152451736382,
+    "bg_style": 1.9331263400364462,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_content": {
+    "all": 1.954236889843373,
+    "change": 1.954236889843373,
+    "person_intrinsic": 1.1284799225965545,
+    "person_style": 1.1284799225965545,
+    "bg_style": 2.8620658300326776,
+    "new_clip_pct": 0.0,
+    "n": 2
+   },
+   "s22_content75": {
+    "all": 1.4408907167461624,
+    "change": 1.4408907167461624,
+    "person_intrinsic": 0.8398362248026964,
+    "person_style": 0.8398362248026964,
+    "bg_style": 2.1610661222028806,
+    "new_clip_pct": 0.0,
+    "n": 2
+   }
+  }
+ },
+ "cases": [
+  {
+   "subject": "nasa",
+   "look": "teal_orange",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 5.327471508946983,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 4.790434392483941,
+     "bg_style": 5.947675652808698,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.56748811390221,
+     "change": 2.9252764054828493,
+     "person_intrinsic": 3.5026650010253166,
+     "person_style": 3.7305237091607424,
+     "bg_style": 4.729179969879595,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 4.587061264660726,
+     "change": 0.7909760726634154,
+     "person_intrinsic": 0.501412451726159,
+     "person_style": 4.729917985778045,
+     "bg_style": 4.58931245918293,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 14.10444524883425,
+     "change": 13.18721023278161,
+     "person_intrinsic": 11.711993989907773,
+     "person_style": 11.040742684103762,
+     "bg_style": 15.285950768788524,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 15.016620198325674,
+     "change": 14.385352132712436,
+     "person_intrinsic": 12.472017355728168,
+     "person_style": 11.323727712766015,
+     "bg_style": 17.048288076157874,
+     "new_clip_pct": 0.011444091796875
+    },
+    "cc_mkl": {
+     "all": 11.10328556523944,
+     "change": 10.29705722751329,
+     "person_intrinsic": 9.856551025103986,
+     "person_style": 9.714676738903927,
+     "bg_style": 12.108721304960213,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 11.243749830078954,
+     "change": 8.210619692655035,
+     "person_intrinsic": 4.377062448020796,
+     "person_style": 6.791315961841643,
+     "bg_style": 16.115633370983844,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.261491802392021,
+     "change": 2.218892830946131,
+     "person_intrinsic": 2.691369220579402,
+     "person_style": 3.671277079401584,
+     "bg_style": 4.366295164008295,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 4.349024355835454,
+     "change": 1.498617416428297,
+     "person_intrinsic": 1.838689862515978,
+     "person_style": 3.813792376210586,
+     "bg_style": 4.435077545829259,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.52074124387749,
+     "change": 1.3480810935224041,
+     "person_intrinsic": 1.141705894729861,
+     "person_style": 4.38279512866612,
+     "bg_style": 4.624458587892216,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.374311881733547,
+     "change": 1.018850388884772,
+     "person_intrinsic": 0.8663826688695654,
+     "person_style": 4.4442086904470335,
+     "bg_style": 4.346069624437396,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "d6339da35bb27b5c",
+    "s22_guard": "2031a7fe0adf18c2",
+    "reinhard": "9ed3b273663165f9",
+    "mkl": "af425002861cfccc",
+    "cc_mkl": "473a7a5cfa529f60",
+    "sem_guard": "fbd75a050c922f80",
+    "s22_75": "d2da3fc56784e6fc",
+    "s22_50": "c1db927426d83b82",
+    "s22_content": "7674f533db334df1",
+    "s22_content75": "48165112a8b3f46d"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "teal_orange",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 5.327471508946983,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 4.790434392483941,
+     "bg_style": 5.947675652808698,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.196948573909229,
+     "change": 1.503830024962642,
+     "person_intrinsic": 2.2557923152618575,
+     "person_style": 4.329633651016204,
+     "bg_style": 4.070413982897931,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 4.244867934906968,
+     "change": 0.49830729854866207,
+     "person_intrinsic": 0.3427908497003857,
+     "person_style": 4.84472065568273,
+     "bg_style": 4.063799393812623,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 11.47733359309381,
+     "change": 9.511107782958625,
+     "person_intrinsic": 10.386383792616266,
+     "person_style": 11.763075654673777,
+     "bg_style": 13.587082474417903,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 10.426964527748034,
+     "change": 11.068353195111575,
+     "person_intrinsic": 11.409090523498469,
+     "person_style": 11.916077381069888,
+     "bg_style": 12.061883827936484,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 13.99434533674647,
+     "change": 12.98083379384825,
+     "person_intrinsic": 11.072568290753196,
+     "person_style": 12.992274058302499,
+     "bg_style": 16.514161535773727,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 9.964574768035536,
+     "change": 6.824974084413043,
+     "person_intrinsic": 2.984898398893332,
+     "person_style": 5.902244749092961,
+     "bg_style": 12.937078239622759,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.198295362610549,
+     "change": 1.0949814553568342,
+     "person_intrinsic": 1.715260631723613,
+     "person_style": 4.291404163118954,
+     "bg_style": 4.079487383419724,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 4.390470082728816,
+     "change": 0.7153328500753368,
+     "person_intrinsic": 1.1597092173611452,
+     "person_style": 4.356307907095971,
+     "bg_style": 4.342655101316098,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.215211777765779,
+     "change": 0.8095828471769408,
+     "person_intrinsic": 0.6599847489011862,
+     "person_style": 4.675126087501599,
+     "bg_style": 4.067543934984809,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.277765065732363,
+     "change": 0.6015616896825352,
+     "person_intrinsic": 0.4957638179694183,
+     "person_style": 4.694095326406031,
+     "bg_style": 4.107053544052923,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "80e318ff7a4fd446",
+    "s22_guard": "cffcecd9a7ab67dc",
+    "reinhard": "412f4ba632cc19b4",
+    "mkl": "9d5c3ee54314e3ae",
+    "cc_mkl": "1ebcb8b1310a6caf",
+    "sem_guard": "44a93e9ec61fb807",
+    "s22_75": "8bd7c155057b53a5",
+    "s22_50": "c443450a28a2cbb1",
+    "s22_content": "22f00beedccd19fa",
+    "s22_content75": "d994b829ccb7317f"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "warm_fade",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 4.738735546460573,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 3.4051270664048854,
+     "bg_style": 6.929534146062963,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 2.695193994269772,
+     "change": 3.4292336886194303,
+     "person_intrinsic": 4.1779653163686685,
+     "person_style": 2.1397900761007143,
+     "bg_style": 3.932152581524076,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 3.1373617806105836,
+     "change": 1.0920136946241605,
+     "person_intrinsic": 0.4194350791052049,
+     "person_style": 3.146348295748522,
+     "bg_style": 3.770809858256127,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 13.361839176725834,
+     "change": 15.88752633390372,
+     "person_intrinsic": 10.198614234085325,
+     "person_style": 9.650599653191017,
+     "bg_style": 14.254139432334895,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 13.16099750127631,
+     "change": 17.33056587518958,
+     "person_intrinsic": 10.414045665307086,
+     "person_style": 9.390176488305167,
+     "bg_style": 14.471133258213307,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 11.971485393750179,
+     "change": 15.048865733488151,
+     "person_intrinsic": 9.298293780273028,
+     "person_style": 8.666742643746089,
+     "bg_style": 12.426700947139286,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 11.13625629171528,
+     "change": 14.691720559830465,
+     "person_intrinsic": 5.237312271878351,
+     "person_style": 5.969723725977819,
+     "bg_style": 13.354717864073072,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 2.7685268420326263,
+     "change": 2.5949758429102285,
+     "person_intrinsic": 3.2139460908562647,
+     "person_style": 1.6826227939008447,
+     "bg_style": 3.458541927575171,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 3.355212127069068,
+     "change": 1.744306859638822,
+     "person_intrinsic": 2.199142975848012,
+     "person_style": 1.918795835015154,
+     "bg_style": 4.229854675170228,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 2.9213081319407177,
+     "change": 2.150344546640202,
+     "person_intrinsic": 1.3280523334807122,
+     "person_style": 2.712253236878832,
+     "bg_style": 3.8155449313905194,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 3.108559609115651,
+     "change": 1.5984287450195325,
+     "person_intrinsic": 1.0035052641271494,
+     "person_style": 2.8199433921078936,
+     "bg_style": 3.4558881515478497,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "712759afd17d1275",
+    "s22_guard": "0d62a18733fb0d6b",
+    "reinhard": "6e78fc25e79ab15b",
+    "mkl": "0a5f80d0693c3090",
+    "cc_mkl": "f8331aa09a43e7ab",
+    "sem_guard": "2c23d84f0878b056",
+    "s22_75": "cac28bef63878f00",
+    "s22_50": "4ddf163fd68aab86",
+    "s22_content": "6ae49bb94161f297",
+    "s22_content75": "0332dd2e66b511ff"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "warm_fade",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 4.738735546460573,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 3.4051270664048854,
+     "bg_style": 6.929534146062963,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 2.30420583083834,
+     "change": 2.0836827099090827,
+     "person_intrinsic": 3.0067640785236054,
+     "person_style": 1.779796096504679,
+     "bg_style": 3.5439083926393025,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 3.1378697224378067,
+     "change": 0.6288479326431683,
+     "person_intrinsic": 0.23390987321382137,
+     "person_style": 3.2070974214842223,
+     "bg_style": 3.460459131089759,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 10.401996478445621,
+     "change": 10.912740612706816,
+     "person_intrinsic": 11.766010863162473,
+     "person_style": 11.813802606870157,
+     "bg_style": 10.520618237718883,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 9.688641851134017,
+     "change": 10.826947839592911,
+     "person_intrinsic": 11.944700856530938,
+     "person_style": 11.534426268769414,
+     "bg_style": 10.781116824904984,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 13.395637154055743,
+     "change": 12.49475646478897,
+     "person_intrinsic": 11.76667072513508,
+     "person_style": 11.989415463303397,
+     "bg_style": 13.981628500513645,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 8.84042823498487,
+     "change": 12.30389190370001,
+     "person_intrinsic": 3.460191026640763,
+     "person_style": 4.697286145282539,
+     "bg_style": 9.939495555924172,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 2.827531687024373,
+     "change": 1.5505972267384338,
+     "person_intrinsic": 2.310390622135946,
+     "person_style": 1.725288969071548,
+     "bg_style": 3.6057971057887968,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 3.355212127069068,
+     "change": 1.02644300274227,
+     "person_intrinsic": 1.579359373910833,
+     "person_style": 2.108963618246752,
+     "bg_style": 4.62442606291649,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 2.8742789138753797,
+     "change": 1.1676917757247867,
+     "person_intrinsic": 0.7837997983138151,
+     "person_style": 2.8068336298131045,
+     "bg_style": 3.4807140181583214,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 3.277143791108438,
+     "change": 0.872773344693142,
+     "person_intrinsic": 0.5893197910499836,
+     "person_style": 2.9306587037193235,
+     "bg_style": 3.7555468756042374,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "38710e00d9b89662",
+    "s22_guard": "2ffe9db506f23b89",
+    "reinhard": "341a4d35a06e2cdb",
+    "mkl": "24ef5513efaf56e7",
+    "cc_mkl": "d02f0f220fcaa2fa",
+    "sem_guard": "729b432c4c9ea2f4",
+    "s22_75": "f80c30bfa7afe028",
+    "s22_50": "d6ff8232fe838e56",
+    "s22_content": "112d94d79f7ba1d6",
+    "s22_content75": "fd2d4fbdf8f05970"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "golden_hour",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 6.247783312614575,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 6.4982318714265075,
+     "bg_style": 6.8201629933972825,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 3.5376731647423534,
+     "change": 3.3498306634969284,
+     "person_intrinsic": 3.887050546482456,
+     "person_style": 4.524297329572092,
+     "bg_style": 3.1200841825677528,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 3.6024255164404115,
+     "change": 1.1853348896479334,
+     "person_intrinsic": 0.6720519542507142,
+     "person_style": 6.660429621700057,
+     "bg_style": 3.0628891840932617,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 13.365362625096017,
+     "change": 16.189360198474223,
+     "person_intrinsic": 11.631484692279388,
+     "person_style": 10.772207767617736,
+     "bg_style": 16.36968555488274,
+     "new_clip_pct": 0.0080108642578125
+    },
+    "mkl": {
+     "all": 14.303529634031316,
+     "change": 17.191720805247268,
+     "person_intrinsic": 12.032359156370399,
+     "person_style": 10.388292582671061,
+     "bg_style": 16.34044444227517,
+     "new_clip_pct": 0.0057220458984375
+    },
+    "cc_mkl": {
+     "all": 9.406876907165096,
+     "change": 11.395794325136123,
+     "person_intrinsic": 8.720739619763657,
+     "person_style": 8.63599132484499,
+     "bg_style": 10.573030672582442,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 12.144512068497733,
+     "change": 15.85961866860648,
+     "person_intrinsic": 3.665620663837604,
+     "person_style": 7.384654857124352,
+     "bg_style": 15.179840307508973,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 3.5925863830511453,
+     "change": 2.5495738557734815,
+     "person_intrinsic": 2.9982165074562204,
+     "person_style": 4.642974361101248,
+     "bg_style": 3.0517849080958794,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 4.387504795647205,
+     "change": 1.7234916821716788,
+     "person_intrinsic": 2.0613777105896536,
+     "person_style": 5.1420542569377945,
+     "bg_style": 3.7452654931154217,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 3.5331100244924745,
+     "change": 2.0527418003385316,
+     "person_intrinsic": 1.246407058920909,
+     "person_style": 6.171489754991996,
+     "bg_style": 3.0750296903550463,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 3.8317276374559026,
+     "change": 1.550756135885155,
+     "person_intrinsic": 0.9416336598187686,
+     "person_style": 6.2292261743531085,
+     "bg_style": 3.06670933494742,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "420662c863c5ac4a",
+    "s22_guard": "177cae39b603802e",
+    "reinhard": "8a1591a5f24649b8",
+    "mkl": "cb640397e44093af",
+    "cc_mkl": "8953e543d186f467",
+    "sem_guard": "ad3d7a31471d6db4",
+    "s22_75": "b309e4f854c68355",
+    "s22_50": "6d4fa9522b95cade",
+    "s22_content": "b9cc87daa0eff98c",
+    "s22_content75": "b390dac8f68cf7e1"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "golden_hour",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 6.247783312614575,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 6.4982318714265075,
+     "bg_style": 6.8201629933972825,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 3.473214844857769,
+     "change": 1.3365571367641293,
+     "person_intrinsic": 2.5553074339947752,
+     "person_style": 5.230927784720218,
+     "bg_style": 2.7773579652930755,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 3.871407167857897,
+     "change": 0.5773682555917794,
+     "person_intrinsic": 0.4409496587301647,
+     "person_style": 6.6349809157521475,
+     "bg_style": 2.894831465980013,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 11.891469298806305,
+     "change": 10.048915337980244,
+     "person_intrinsic": 11.566305741252373,
+     "person_style": 12.755191793794397,
+     "bg_style": 12.109567633264149,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 12.683434613199552,
+     "change": 11.545884133755765,
+     "person_intrinsic": 12.146919279719347,
+     "person_style": 12.641673755894487,
+     "bg_style": 11.774834400571725,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 16.965833979125875,
+     "change": 12.978953943124655,
+     "person_intrinsic": 11.964822065471841,
+     "person_style": 13.893069408941736,
+     "bg_style": 16.937253491798078,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 9.959918292565185,
+     "change": 12.91181335977086,
+     "person_intrinsic": 2.667206120896688,
+     "person_style": 7.0967640194347,
+     "bg_style": 11.754047271747405,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.13341146622305,
+     "change": 0.98745093270917,
+     "person_intrinsic": 1.9546812668761928,
+     "person_style": 5.411533581865687,
+     "bg_style": 3.3835887323826745,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 5.119752985701448,
+     "change": 0.6460713510644137,
+     "person_intrinsic": 1.328798618081662,
+     "person_style": 5.72265181861584,
+     "bg_style": 4.451059267337485,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 3.779555934478874,
+     "change": 0.8164958163974383,
+     "person_intrinsic": 0.724554019272678,
+     "person_style": 6.386962939276855,
+     "bg_style": 2.8486507348324785,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.501594357154158,
+     "change": 0.6091118769512441,
+     "person_intrinsic": 0.5452646462086687,
+     "person_style": 6.4015784149216275,
+     "bg_style": 3.5501640999287822,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "0f88350abd016ae6",
+    "s22_guard": "c0f40980d5b1dca9",
+    "reinhard": "244c26bfec752be9",
+    "mkl": "1ad37c270ed5faf0",
+    "cc_mkl": "49d8585776cf3860",
+    "sem_guard": "ea505e41a7bda2a2",
+    "s22_75": "a01e2f8154dba703",
+    "s22_50": "ca1caabbe8aa6d27",
+    "s22_content": "998de2ce534df53b",
+    "s22_content75": "eba154532f6bf0f3"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "moody_desat",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 6.85596078692221,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 10.004612516699638,
+     "bg_style": 7.1042810085259305,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 9.92921902156073,
+     "change": 2.3806772929602387,
+     "person_intrinsic": 2.4600904587140526,
+     "person_style": 11.071033318188396,
+     "bg_style": 9.68348243335862,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 9.45256347881667,
+     "change": 0.6600151490363484,
+     "person_intrinsic": 0.2914575613184453,
+     "person_style": 10.116684214797232,
+     "bg_style": 9.465516171538274,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 12.845004995921558,
+     "change": 11.101019782564777,
+     "person_intrinsic": 10.74474800855925,
+     "person_style": 9.851201367907665,
+     "bg_style": 13.849908349217126,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 13.13064373857086,
+     "change": 11.21059306032462,
+     "person_intrinsic": 10.613701350712153,
+     "person_style": 9.561373399875997,
+     "bg_style": 14.157621420738812,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 14.981894377367713,
+     "change": 12.821786646120149,
+     "person_intrinsic": 11.223924262445763,
+     "person_style": 11.509082589077616,
+     "bg_style": 15.949046910763665,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 11.226429745847046,
+     "change": 9.758371189529337,
+     "person_intrinsic": 9.621307786232544,
+     "person_style": 9.133488335453618,
+     "bg_style": 13.636532635999265,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 9.115466725062108,
+     "change": 1.7988558566255513,
+     "person_intrinsic": 1.865116645818613,
+     "person_style": 10.781193752768418,
+     "bg_style": 8.994942461974537,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 8.325047668744512,
+     "change": 1.2076928573647703,
+     "person_intrinsic": 1.2566775248559277,
+     "person_style": 10.49841741439826,
+     "bg_style": 8.28239454830981,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 9.593200536927906,
+     "change": 1.0524058810367647,
+     "person_intrinsic": 0.8953511354358253,
+     "person_style": 10.391161919184906,
+     "bg_style": 9.524516120460275,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 8.832489779275384,
+     "change": 0.7921671070406935,
+     "person_intrinsic": 0.6757717088651972,
+     "person_style": 10.28745561558986,
+     "bg_style": 8.871932914047045,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "343a5033560ad48b",
+    "s22_guard": "809f965144adb387",
+    "reinhard": "847fd82a980359ed",
+    "mkl": "74612d658eacaabc",
+    "cc_mkl": "1a305f183900f152",
+    "sem_guard": "5141319167fc85b5",
+    "s22_75": "81b149ed4a512a07",
+    "s22_50": "dce7ca3897e68280",
+    "s22_content": "4efbc44cf0d48b70",
+    "s22_content75": "7b5fb1be773d5456"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "moody_desat",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 6.85596078692221,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 10.004612516699638,
+     "bg_style": 7.1042810085259305,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 8.931107692039582,
+     "change": 1.3234565902162083,
+     "person_intrinsic": 1.8170575763641512,
+     "person_style": 10.732745703791535,
+     "bg_style": 8.922374865670326,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 8.546448865235762,
+     "change": 0.3270434054383734,
+     "person_intrinsic": 0.16815437071260744,
+     "person_style": 10.063958314906964,
+     "bg_style": 8.752755447651028,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 8.8036785639898,
+     "change": 10.733070304028411,
+     "person_intrinsic": 12.553113027596494,
+     "person_style": 7.129820096004415,
+     "bg_style": 10.259989608257948,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 9.137748346555606,
+     "change": 11.264591801473724,
+     "person_intrinsic": 12.308690919521153,
+     "person_style": 7.708511222273983,
+     "bg_style": 11.065184770342919,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 9.734287793182498,
+     "change": 11.010018787624379,
+     "person_intrinsic": 12.515071633129635,
+     "person_style": 8.93126211080674,
+     "bg_style": 11.97751935910145,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 9.91610883157728,
+     "change": 8.83515650746041,
+     "person_intrinsic": 6.8879424271791905,
+     "person_style": 7.712719820870262,
+     "bg_style": 11.120609863586125,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 8.337130436178986,
+     "change": 0.9954837763538101,
+     "person_intrinsic": 1.3735234872814377,
+     "person_style": 10.516080879713897,
+     "bg_style": 8.38256992982805,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 7.799610698979231,
+     "change": 0.665388522512416,
+     "person_intrinsic": 0.9223399118597911,
+     "person_style": 10.326551478148996,
+     "bg_style": 7.86852312441757,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 8.63624616125801,
+     "change": 0.5745316855122202,
+     "person_intrinsic": 0.5396618522753504,
+     "person_style": 10.207209107731472,
+     "bg_style": 8.796868462327465,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 8.129159578346595,
+     "change": 0.4304098343948586,
+     "person_intrinsic": 0.40601250188504356,
+     "person_style": 10.155521732832822,
+     "bg_style": 8.290516108055831,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "280ffbdb296ebb65",
+    "s22_guard": "8a4643edec1b254f",
+    "reinhard": "e528ee6336435159",
+    "mkl": "3c6d7dbc5d490782",
+    "cc_mkl": "9d4510cafe4ced80",
+    "sem_guard": "d18db304177ca70e",
+    "s22_75": "62fb1065cac5000a",
+    "s22_50": "6a6cea7a0b1d5ce7",
+    "s22_content": "1cc514d80be54deb",
+    "s22_content75": "fd3103987c4601e7"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "kodak_warm",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 7.23268510311777,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 7.680596208342794,
+     "bg_style": 6.918595956434068,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 5.0967531282470695,
+     "change": 2.9072911065758946,
+     "person_intrinsic": 3.780122573780016,
+     "person_style": 5.275358355499885,
+     "bg_style": 4.660784958343338,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 5.968613356289002,
+     "change": 1.0585465076934872,
+     "person_intrinsic": 0.5661277862002194,
+     "person_style": 7.679876025932457,
+     "bg_style": 4.716321904213584,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 14.018069364466204,
+     "change": 16.044280895514085,
+     "person_intrinsic": 11.477103491497337,
+     "person_style": 10.358755205828706,
+     "bg_style": 17.076463153932604,
+     "new_clip_pct": 0.1651763916015625
+    },
+    "mkl": {
+     "all": 14.86577512317548,
+     "change": 17.281279230672993,
+     "person_intrinsic": 11.665481091953126,
+     "person_style": 9.82283199001379,
+     "bg_style": 17.49325041700096,
+     "new_clip_pct": 0.148773193359375
+    },
+    "cc_mkl": {
+     "all": 10.661472697491654,
+     "change": 13.061244527700762,
+     "person_intrinsic": 10.407122034381494,
+     "person_style": 9.414038086677465,
+     "bg_style": 12.360329008726644,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 13.197602390088534,
+     "change": 14.779259565205013,
+     "person_intrinsic": 3.2615697826224035,
+     "person_style": 7.58872524130899,
+     "bg_style": 16.917949325386605,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 5.394419334973346,
+     "change": 2.246796222834975,
+     "person_intrinsic": 2.9220869296589336,
+     "person_style": 5.676981097752571,
+     "bg_style": 4.929167116757845,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 6.01389163501939,
+     "change": 1.5426019555036832,
+     "person_intrinsic": 2.00561765416953,
+     "person_style": 6.266378799900399,
+     "bg_style": 5.540338943291517,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 5.568929796264244,
+     "change": 1.6170239417610963,
+     "person_intrinsic": 1.161679955387785,
+     "person_style": 7.184975604666508,
+     "bg_style": 4.690981155624906,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 5.846338769035048,
+     "change": 1.2506198018005317,
+     "person_intrinsic": 0.8849335601790805,
+     "person_style": 7.315990644583473,
+     "bg_style": 5.013079514133639,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "87c03d2b0751c99a",
+    "s22_guard": "078fa155ed7ec221",
+    "reinhard": "b545c150a7cce78f",
+    "mkl": "a33db5f8e5cf4ece",
+    "cc_mkl": "4e2f3b9a5e959d8e",
+    "sem_guard": "d2074ff8b9673bc7",
+    "s22_75": "6cb6efebe3b69d4e",
+    "s22_50": "c67af87ba4bc262d",
+    "s22_content": "8bca4d3e9de7c926",
+    "s22_content75": "2077d465772199ae"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "kodak_warm",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 7.23268510311777,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 7.680596208342794,
+     "bg_style": 6.918595956434068,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 7.095002129276523,
+     "change": 1.4068320588268413,
+     "person_intrinsic": 1.9060156416144682,
+     "person_style": 7.205017856827472,
+     "bg_style": 5.9337244409519165,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 7.099973686109916,
+     "change": 0.6771204193867126,
+     "person_intrinsic": 0.5970429100287392,
+     "person_style": 7.927454767816982,
+     "bg_style": 6.059843804824662,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 12.21127996116366,
+     "change": 9.477749625802334,
+     "person_intrinsic": 11.405845115885754,
+     "person_style": 12.782696900354827,
+     "bg_style": 12.915076593684622,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 11.194505144642916,
+     "change": 10.40773117220215,
+     "person_intrinsic": 12.694255782023765,
+     "person_style": 13.146706421616203,
+     "bg_style": 12.957385199369986,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 15.93012782679488,
+     "change": 11.51658973998786,
+     "person_intrinsic": 11.180754478729547,
+     "person_style": 13.231500048426918,
+     "bg_style": 16.347743988660625,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 11.554563837731678,
+     "change": 12.071074663074944,
+     "person_intrinsic": 2.4546884533784907,
+     "person_style": 7.597545242094694,
+     "bg_style": 14.5934139420972,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 7.323339220751129,
+     "change": 1.0477793094258612,
+     "person_intrinsic": 1.4407114536912704,
+     "person_style": 7.3187546989314045,
+     "bg_style": 6.1964945003561525,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 7.428187218545044,
+     "change": 0.6935493545337535,
+     "person_intrinsic": 0.9682779349190276,
+     "person_style": 7.447278337865666,
+     "bg_style": 6.44862059070928,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 7.123470827399226,
+     "change": 0.8828313357444048,
+     "person_intrinsic": 0.7347312131862643,
+     "person_style": 7.884003386634741,
+     "bg_style": 6.023686776906634,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 7.311957966394026,
+     "change": 0.6603491612710508,
+     "person_intrinsic": 0.5509261695004107,
+     "person_style": 7.8302104478467776,
+     "bg_style": 6.258960352205272,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "313854fe3c8563b0",
+    "s22_guard": "a15ab8af885c6a78",
+    "reinhard": "def2bec8a2cfed37",
+    "mkl": "8c59f354600ee411",
+    "cc_mkl": "168a4d6c02971e04",
+    "sem_guard": "f24eab1bcc94f3b1",
+    "s22_75": "5050e49c1f641f9b",
+    "s22_50": "acf446539c087348",
+    "s22_content": "bdfb5491685194e6",
+    "s22_content75": "97e942addcddd9cc"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "cyan_shadow",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.5831783080287162,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.24020802011167128,
+     "bg_style": 1.4016704402652185,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 5.993971420630813,
+     "change": 2.8616088215139914,
+     "person_intrinsic": 3.5431155877339537,
+     "person_style": 3.7443848184325343,
+     "bg_style": 6.133686927587047,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 4.823680620936368,
+     "change": 0.789891580260278,
+     "person_intrinsic": 0.45942479241366435,
+     "person_style": 0.6364017599364288,
+     "bg_style": 5.799011251334058,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 15.45838344018823,
+     "change": 13.79875312260005,
+     "person_intrinsic": 11.277356650010809,
+     "person_style": 11.563203034730577,
+     "bg_style": 16.933588193013577,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 16.410468367876977,
+     "change": 14.470255044387034,
+     "person_intrinsic": 11.607649246621918,
+     "person_style": 11.914749948507875,
+     "bg_style": 17.938844518280643,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 15.773383156770912,
+     "change": 13.674150536123786,
+     "person_intrinsic": 11.222284432217927,
+     "person_style": 11.520545069615068,
+     "bg_style": 17.21446766573889,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 12.612401887565804,
+     "change": 10.385098889942599,
+     "person_intrinsic": 6.07119913680688,
+     "person_style": 6.300618567478911,
+     "bg_style": 17.13688227398148,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.791255922659672,
+     "change": 2.118448872843234,
+     "person_intrinsic": 2.7066508696073837,
+     "person_style": 2.9016453366136594,
+     "bg_style": 5.043141449918705,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 3.4285393499807832,
+     "change": 1.3933516501790368,
+     "person_intrinsic": 1.8369889515131252,
+     "person_style": 2.020688998145689,
+     "bg_style": 3.817074085531319,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 5.331710770317011,
+     "change": 1.6257679549218267,
+     "person_intrinsic": 1.333084895787106,
+     "person_style": 1.5163318858990638,
+     "bg_style": 5.89637980860618,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.375577174627275,
+     "change": 1.2172025356991725,
+     "person_intrinsic": 1.0086666698941509,
+     "person_style": 1.1891957367402124,
+     "bg_style": 4.851873392317448,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "46771a2572c5b909",
+    "s22_guard": "c703fea17f0d1c84",
+    "reinhard": "3a13c855a7a69933",
+    "mkl": "4028195873e4c116",
+    "cc_mkl": "061e5cca00cc1631",
+    "sem_guard": "286349532ca1a9fc",
+    "s22_75": "c373d29723d64630",
+    "s22_50": "fccba982de89d94e",
+    "s22_content": "1a201140cbb24931",
+    "s22_content75": "70455e60025c16b6"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "cyan_shadow",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.5831783080287162,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.24020802011167128,
+     "bg_style": 1.4016704402652185,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.5609780031519165,
+     "change": 1.572517167066172,
+     "person_intrinsic": 2.4762763117660027,
+     "person_style": 2.6562645037305708,
+     "bg_style": 5.559032721845372,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 3.9094855619942264,
+     "change": 0.3543673347901094,
+     "person_intrinsic": 0.23108294707556987,
+     "person_style": 0.38042783083958004,
+     "bg_style": 5.28950544191064,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 10.813456851168862,
+     "change": 10.834431569372033,
+     "person_intrinsic": 11.929577110310246,
+     "person_style": 11.91675172117363,
+     "bg_style": 10.973132793704027,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 10.786810787299036,
+     "change": 12.0811116548652,
+     "person_intrinsic": 11.76942999464134,
+     "person_style": 11.797093260241276,
+     "bg_style": 11.170017668751797,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 11.888842321051856,
+     "change": 12.411364064247408,
+     "person_intrinsic": 11.696429847719921,
+     "person_style": 11.715767107594303,
+     "bg_style": 11.62111579772179,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 10.266853112989981,
+     "change": 7.99254626075192,
+     "person_intrinsic": 4.008926229522792,
+     "person_style": 4.210916575284158,
+     "bg_style": 12.784964790801899,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 3.9045390466160694,
+     "change": 1.1586956222879836,
+     "person_intrinsic": 1.885046722630139,
+     "person_style": 2.0675975050436843,
+     "bg_style": 4.636649225858421,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 3.0653658401811823,
+     "change": 0.7531625219959716,
+     "person_intrinsic": 1.27494361652085,
+     "person_style": 1.460259704935431,
+     "bg_style": 3.6090234640070875,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.018085592120398,
+     "change": 0.7388671470681965,
+     "person_intrinsic": 0.7387899689492542,
+     "person_style": 0.9249087900032418,
+     "bg_style": 5.370014029701828,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 3.5989155598478146,
+     "change": 0.5475406061146753,
+     "person_intrinsic": 0.5556987655875419,
+     "person_style": 0.7360378468765519,
+     "bg_style": 4.475465395464542,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "8eae4cba43476f8a",
+    "s22_guard": "929d1742edfcd796",
+    "reinhard": "2fc5691cdd49b497",
+    "mkl": "d4cef09ea88cc33a",
+    "cc_mkl": "f4cc43794316f85f",
+    "sem_guard": "6a3b3c3d58b78f68",
+    "s22_75": "da379837694126cd",
+    "s22_50": "dcf6b71d2bd9992d",
+    "s22_content": "3d78249841123c65",
+    "s22_content75": "657af27b66d1719a"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "identity",
+   "kind": "id_cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.0,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.0,
+     "bg_style": 0.0,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 3.8127479058598164,
+     "change": 3.8127479058598164,
+     "person_intrinsic": 3.2752963749259547,
+     "person_style": 3.2752963749259547,
+     "bg_style": 5.524391441891802,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 1.111412615557231,
+     "change": 1.111412615557231,
+     "person_intrinsic": 0.4070270018060956,
+     "person_style": 0.4070270018060956,
+     "bg_style": 5.08461584135342,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 15.380541606344234,
+     "change": 15.380541606344234,
+     "person_intrinsic": 11.856314173894843,
+     "person_style": 11.856314173894843,
+     "bg_style": 18.123403387991434,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 16.110536215916397,
+     "change": 16.110536215916397,
+     "person_intrinsic": 11.935394451017915,
+     "person_style": 11.935394451017915,
+     "bg_style": 18.365221939591734,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 15.577240232321628,
+     "change": 15.577240232321628,
+     "person_intrinsic": 11.566745996939146,
+     "person_style": 11.566745996939146,
+     "bg_style": 17.687514624081768,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 12.550954304975908,
+     "change": 12.550954304975908,
+     "person_intrinsic": 5.973919310314386,
+     "person_style": 5.973919310314386,
+     "bg_style": 17.402182024933953,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 2.9271594955069977,
+     "change": 2.9271594955069977,
+     "person_intrinsic": 2.500590379577469,
+     "person_style": 2.500590379577469,
+     "bg_style": 4.24900104958936,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 1.989370405972304,
+     "change": 1.989370405972304,
+     "person_intrinsic": 1.6973496020495522,
+     "person_style": 1.6973496020495522,
+     "bg_style": 2.8997961128289766,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 2.3240882351881895,
+     "change": 2.3240882351881895,
+     "person_intrinsic": 1.1842875127305814,
+     "person_style": 1.1842875127305814,
+     "bg_style": 5.22721269237685,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 1.7574303739287593,
+     "change": 1.7574303739287593,
+     "person_intrinsic": 0.8966092985752531,
+     "person_style": 0.8966092985752531,
+     "bg_style": 4.01252784583751,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "f519084b3ccb0b63",
+    "s22_guard": "f1bcc6b9515c17d6",
+    "reinhard": "1160feab24fbd0e4",
+    "mkl": "adb9a8e49ba6f5b8",
+    "cc_mkl": "6fe7ef3b1d6435e9",
+    "sem_guard": "c9430dea74d47119",
+    "s22_75": "0de619a7f95d554b",
+    "s22_50": "6704da4b45297a97",
+    "s22_content": "0a9799ae97257397",
+    "s22_content75": "3e334fc2d1540595"
+   }
+  },
+  {
+   "subject": "nasa",
+   "look": "identity",
+   "kind": "id_multi",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.0,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.0,
+     "bg_style": 0.0,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 1.6702087675622725,
+     "change": 1.6702087675622725,
+     "person_intrinsic": 2.433499563908905,
+     "person_style": 2.433499563908905,
+     "bg_style": 3.420250983081686,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 0.42657629771908534,
+     "change": 0.42657629771908534,
+     "person_intrinsic": 0.23801958832883052,
+     "person_style": 0.23801958832883052,
+     "bg_style": 3.182696869408623,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 10.046882925392243,
+     "change": 10.046882925392243,
+     "person_intrinsic": 11.64711361713042,
+     "person_style": 11.64711361713042,
+     "bg_style": 10.400194316226562,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 11.972801383288395,
+     "change": 11.972801383288395,
+     "person_intrinsic": 12.006184100469165,
+     "person_style": 12.006184100469165,
+     "bg_style": 11.681163573759363,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 11.869118411697507,
+     "change": 11.869118411697507,
+     "person_intrinsic": 11.848594965671074,
+     "person_style": 11.848594965671074,
+     "bg_style": 12.101929893722158,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 11.084667737697469,
+     "change": 11.084667737697469,
+     "person_intrinsic": 4.078338354029559,
+     "person_style": 4.078338354029559,
+     "bg_style": 12.963590385980297,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 1.2248018164566343,
+     "change": 1.2248018164566343,
+     "person_intrinsic": 1.8481232330938917,
+     "person_style": 1.8481232330938917,
+     "bg_style": 2.6305221908213636,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 0.7983416231025809,
+     "change": 0.7983416231025809,
+     "person_intrinsic": 1.247776441686294,
+     "person_style": 1.247776441686294,
+     "bg_style": 1.7997961158531932,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 0.8630533050220277,
+     "change": 0.8630533050220277,
+     "person_intrinsic": 0.7480686360794301,
+     "person_style": 0.7480686360794301,
+     "bg_style": 3.2509826998679556,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 0.6324296228338214,
+     "change": 0.6324296228338214,
+     "person_intrinsic": 0.561557111285353,
+     "person_style": 0.561557111285353,
+     "bg_style": 2.4976954733873327,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "ae096bd3a3341052",
+    "s22": "3198d92ce62983df",
+    "s22_guard": "03d909e7eacf9d8f",
+    "reinhard": "7c1be5c29e25c533",
+    "mkl": "ceed1621e1623fc5",
+    "cc_mkl": "e4615d911680ef50",
+    "sem_guard": "b9c29b98ca444ea6",
+    "s22_75": "e8c40baf81a18160",
+    "s22_50": "7f7749f946261d1b",
+    "s22_content": "6b279f59190c3ee9",
+    "s22_content75": "8fc741bda80f5ec2"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "teal_orange",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 5.612381057341077,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 5.085560928439985,
+     "bg_style": 5.335632382566661,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.83991318209213,
+     "change": 4.428110343831285,
+     "person_intrinsic": 4.549313318908936,
+     "person_style": 4.356624814479145,
+     "bg_style": 8.469282117457777,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 5.385068978362664,
+     "change": 3.669314987683024,
+     "person_intrinsic": 0.5503531103676429,
+     "person_style": 4.826671444621303,
+     "bg_style": 8.067991383282838,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 19.025703130447116,
+     "change": 19.173413981147554,
+     "person_intrinsic": 14.723411051890771,
+     "person_style": 14.995342963189438,
+     "bg_style": 18.394242129891865,
+     "new_clip_pct": 0.10945048309178745
+    },
+    "mkl": {
+     "all": 17.86321454875473,
+     "change": 18.866816699113418,
+     "person_intrinsic": 13.908934676053592,
+     "person_style": 12.337820331388816,
+     "bg_style": 18.087294535152356,
+     "new_clip_pct": 0.4300020128824477
+    },
+    "cc_mkl": {
+     "all": 16.7670693310823,
+     "change": 16.11242121094511,
+     "person_intrinsic": 11.70622885985328,
+     "person_style": 11.784973033258158,
+     "bg_style": 17.304297705725116,
+     "new_clip_pct": 6.489029790660225
+    },
+    "sem_guard": {
+     "all": 15.78974376101855,
+     "change": 15.605407566050078,
+     "person_intrinsic": 4.436360410451323,
+     "person_style": 6.625655735836133,
+     "bg_style": 16.48269313735047,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.9449988697974,
+     "change": 3.332848960424705,
+     "person_intrinsic": 3.298063320202143,
+     "person_style": 4.048344947923468,
+     "bg_style": 6.978324844182241,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 5.320486347601664,
+     "change": 2.2211685362777907,
+     "person_intrinsic": 2.1339010927634106,
+     "person_style": 4.022990451721488,
+     "bg_style": 5.928159841194882,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 5.215031641082888,
+     "change": 3.682225865266143,
+     "person_intrinsic": 1.6560129726945565,
+     "person_style": 4.401322377283817,
+     "bg_style": 6.5545682107082754,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 5.419839806012236,
+     "change": 2.802766314947797,
+     "person_intrinsic": 1.2048864668359314,
+     "person_style": 4.5222813183107835,
+     "bg_style": 5.894557702480151,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "26bcb55e4268b73c",
+    "s22_guard": "d2bf37f32b05fe27",
+    "reinhard": "c89fca283448746b",
+    "mkl": "8b60e6978fe5d03e",
+    "cc_mkl": "221226c7116ecc67",
+    "sem_guard": "71a5d0e652e4f1b0",
+    "s22_75": "c65ab1a2a642ce78",
+    "s22_50": "dfa5742cbd3cad31",
+    "s22_content": "0344aee2caac58ea",
+    "s22_content75": "4f5e55d4055de3d3"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "teal_orange",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 5.612381057341077,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 5.085560928439985,
+     "bg_style": 5.335632382566661,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 5.565139591029087,
+     "change": 5.3136698175343104,
+     "person_intrinsic": 3.9824469570238286,
+     "person_style": 3.890104408627291,
+     "bg_style": 6.150269960352464,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 5.579890683267628,
+     "change": 4.550772402679591,
+     "person_intrinsic": 0.5902296243600778,
+     "person_style": 4.828206818073042,
+     "bg_style": 5.957634552070225,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 19.787637151397583,
+     "change": 17.451749247299556,
+     "person_intrinsic": 13.794052887925057,
+     "person_style": 16.243287822442007,
+     "bg_style": 16.09495011854939,
+     "new_clip_pct": 0.013335346215781
+    },
+    "mkl": {
+     "all": 18.062552517657174,
+     "change": 16.488000057142933,
+     "person_intrinsic": 12.359857472559257,
+     "person_style": 13.371617700711358,
+     "bg_style": 17.291537768375015,
+     "new_clip_pct": 0.04654790660225443
+    },
+    "cc_mkl": {
+     "all": 17.70528479700939,
+     "change": 14.987299260128836,
+     "person_intrinsic": 10.802802945903824,
+     "person_style": 13.830855163391643,
+     "bg_style": 15.561075560720443,
+     "new_clip_pct": 1.13551731078905
+    },
+    "sem_guard": {
+     "all": 14.880707869203812,
+     "change": 14.141161769923375,
+     "person_intrinsic": 3.9152681683630037,
+     "person_style": 6.516334857307923,
+     "bg_style": 14.749752383271659,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 5.2679732748351835,
+     "change": 4.041744582676232,
+     "person_intrinsic": 2.9787102283735503,
+     "person_style": 3.8059119171642886,
+     "bg_style": 5.486835941379668,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 5.331870903531461,
+     "change": 2.6903277229771096,
+     "person_intrinsic": 1.9804198131587882,
+     "person_style": 4.00227815089327,
+     "bg_style": 5.205549313914808,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 5.407867580628618,
+     "change": 3.63886109812796,
+     "person_intrinsic": 1.555947668730404,
+     "person_style": 4.311507176777194,
+     "bg_style": 5.312389704147295,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 5.414961127690971,
+     "change": 2.6418143720080733,
+     "person_intrinsic": 1.157742249265153,
+     "person_style": 4.470207139583133,
+     "bg_style": 5.239330785965025,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "f828726e7dc75db9",
+    "s22_guard": "8b9749aea0ab6992",
+    "reinhard": "391d0a4006ab92bd",
+    "mkl": "4bab80cc34584520",
+    "cc_mkl": "17eed52d468ee4d8",
+    "sem_guard": "fa16b192a5c94341",
+    "s22_75": "791b28944a58e974",
+    "s22_50": "eca72fd9df8db017",
+    "s22_content": "8cb5d772dab34e62",
+    "s22_content75": "310429f6acd7a9b1"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "warm_fade",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 4.858813623946637,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 7.183667099499735,
+     "bg_style": 4.202904217033337,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.960543256359433,
+     "change": 6.668157033657767,
+     "person_intrinsic": 6.3781661742782365,
+     "person_style": 5.271573154967263,
+     "bg_style": 5.291196606684189,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 5.222497775410617,
+     "change": 5.5146781350479035,
+     "person_intrinsic": 0.7578057832702165,
+     "person_style": 6.77287037921785,
+     "bg_style": 4.788865044454585,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 18.26469247063147,
+     "change": 21.07532528649314,
+     "person_intrinsic": 16.35723395323129,
+     "person_style": 15.152993588492665,
+     "bg_style": 17.604844639707792,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 16.392283757929068,
+     "change": 21.31208269578134,
+     "person_intrinsic": 17.44300454687572,
+     "person_style": 12.46718679681494,
+     "bg_style": 16.0841146171618,
+     "new_clip_pct": 0.0002516103059581321
+    },
+    "cc_mkl": {
+     "all": 15.95630022526683,
+     "change": 18.508264393468707,
+     "person_intrinsic": 12.839160041766485,
+     "person_style": 11.77403147909959,
+     "bg_style": 16.491442950005244,
+     "new_clip_pct": 0.0007548309178743961
+    },
+    "sem_guard": {
+     "all": 14.353726614526508,
+     "change": 16.450302757433047,
+     "person_intrinsic": 5.488057436821322,
+     "person_style": 8.03335070893336,
+     "bg_style": 14.08104832679691,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.887700350400339,
+     "change": 4.9933699106035005,
+     "person_intrinsic": 4.710526950326022,
+     "person_style": 5.421089180280783,
+     "bg_style": 3.734247629028537,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 4.640439487565562,
+     "change": 3.3131581302647817,
+     "person_intrinsic": 3.073099117187249,
+     "person_style": 5.874841803325883,
+     "bg_style": 3.273577155545099,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.869045245612341,
+     "change": 5.059961099531821,
+     "person_intrinsic": 2.3242288139359286,
+     "person_style": 6.075630817913104,
+     "bg_style": 3.398779711617339,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.555505006737899,
+     "change": 3.6724465034368956,
+     "person_intrinsic": 1.7113384786962793,
+     "person_style": 6.354226085718091,
+     "bg_style": 3.293666015620638,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "95d5356e99cb9809",
+    "s22_guard": "f48c64eb0cd5d4c6",
+    "reinhard": "fe3cf7e7e3135cab",
+    "mkl": "1e4a599389417df1",
+    "cc_mkl": "38dcd653bbd6b33f",
+    "sem_guard": "4fbd62a6d8bb5dea",
+    "s22_75": "c2e7a84f2738c28d",
+    "s22_50": "f6814a28a7398d91",
+    "s22_content": "56c4738025c5b9aa",
+    "s22_content75": "2938be2ea194193e"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "warm_fade",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 4.858813623946637,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 7.183667099499735,
+     "bg_style": 4.202904217033337,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.539010538337296,
+     "change": 5.932440864086399,
+     "person_intrinsic": 4.741168904495585,
+     "person_style": 5.053400028187198,
+     "bg_style": 3.087171607976887,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 4.769173702020155,
+     "change": 4.921480619420936,
+     "person_intrinsic": 0.6139251502442501,
+     "person_style": 6.839266843509743,
+     "bg_style": 2.8979996653960187,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 18.548649826457513,
+     "change": 19.122207856885545,
+     "person_intrinsic": 14.625080480234132,
+     "person_style": 18.06571189137849,
+     "bg_style": 15.429120012888573,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 15.670255561575939,
+     "change": 16.707241616156526,
+     "person_intrinsic": 12.441494681938526,
+     "person_style": 14.165437254739333,
+     "bg_style": 14.226169475155228,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 16.161355904749783,
+     "change": 15.092375392741824,
+     "person_intrinsic": 10.782393434104527,
+     "person_style": 15.59973957820294,
+     "bg_style": 13.331578469717794,
+     "new_clip_pct": 0.0005032206119162642
+    },
+    "sem_guard": {
+     "all": 12.450582948303737,
+     "change": 14.322605750356377,
+     "person_intrinsic": 4.403500812982163,
+     "person_style": 7.556987719308033,
+     "bg_style": 11.618221170364155,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.3608091301487475,
+     "change": 4.475997889190815,
+     "person_intrinsic": 3.544347727764997,
+     "person_style": 5.373314866330614,
+     "bg_style": 2.6583994363256056,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 4.05261342858661,
+     "change": 2.9708507189799565,
+     "person_intrinsic": 2.3341191590122845,
+     "person_style": 5.925190552892234,
+     "bg_style": 2.8819789289806197,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.210213931754795,
+     "change": 3.8137109095731665,
+     "person_intrinsic": 1.8260657887773162,
+     "person_style": 6.162150358058097,
+     "bg_style": 2.7461685597183756,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.0479253086471205,
+     "change": 2.7821858276532696,
+     "person_intrinsic": 1.3513219764092095,
+     "person_style": 6.4578345833259165,
+     "bg_style": 2.9942263901552364,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "435496cc6755080e",
+    "s22_guard": "09b911b53d9f56de",
+    "reinhard": "aab54c008bdf21b1",
+    "mkl": "b75ea6705b4e5144",
+    "cc_mkl": "157d2e8bc5af5285",
+    "sem_guard": "dbf027cd75b38886",
+    "s22_75": "eb920fdf6b2d9430",
+    "s22_50": "40f3701194f15fae",
+    "s22_content": "9270ee6b34615f0f",
+    "s22_content75": "e247bd816808894e"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "golden_hour",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 5.838945229444965,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 8.2874145885806,
+     "bg_style": 5.331189431091088,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.447906910316061,
+     "change": 5.1459239601451765,
+     "person_intrinsic": 4.850586214705848,
+     "person_style": 5.218377563306164,
+     "bg_style": 5.277829953195452,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 4.690094517107966,
+     "change": 3.9614024336851,
+     "person_intrinsic": 0.7416736638130002,
+     "person_style": 7.95032886555822,
+     "bg_style": 5.2395741700974865,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 18.625247985821595,
+     "change": 20.650005162900378,
+     "person_intrinsic": 17.146821575994124,
+     "person_style": 16.124432803190537,
+     "bg_style": 17.820095604450366,
+     "new_clip_pct": 0.029186795491143315
+    },
+    "mkl": {
+     "all": 16.758250887577507,
+     "change": 20.421617962097457,
+     "person_intrinsic": 16.496968709403397,
+     "person_style": 12.239304078934948,
+     "bg_style": 16.907738964148766,
+     "new_clip_pct": 0.4086151368760065
+    },
+    "cc_mkl": {
+     "all": 16.411420705301488,
+     "change": 17.015441499390985,
+     "person_intrinsic": 11.259012259294408,
+     "person_style": 12.648070854278684,
+     "bg_style": 17.282430321856314,
+     "new_clip_pct": 0.11976650563607086
+    },
+    "sem_guard": {
+     "all": 14.972201406598742,
+     "change": 15.958902233877197,
+     "person_intrinsic": 4.1880557423206675,
+     "person_style": 9.154333553322349,
+     "bg_style": 15.18945165278731,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.312754643002654,
+     "change": 3.906685145069602,
+     "person_intrinsic": 3.5966850384359255,
+     "person_style": 5.756234828897409,
+     "bg_style": 5.0275510617769035,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 3.8531150214936827,
+     "change": 2.611001372547471,
+     "person_intrinsic": 2.3693696803708506,
+     "person_style": 6.572141294010084,
+     "bg_style": 4.781725472321076,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.145880149612524,
+     "change": 3.3077443693612225,
+     "person_intrinsic": 1.7962463986150292,
+     "person_style": 7.077970624418839,
+     "bg_style": 4.978684298733677,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 3.6465353367646998,
+     "change": 2.420629067918215,
+     "person_intrinsic": 1.3346600319347444,
+     "person_style": 7.354279102500392,
+     "bg_style": 4.836867135768969,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "9121c80478326e6d",
+    "s22_guard": "320f1de69a4905cd",
+    "reinhard": "2bdc68517919b80e",
+    "mkl": "a3adece8a28c2cd2",
+    "cc_mkl": "7be135726e0c7ab8",
+    "sem_guard": "0a90c1ad6afadb2d",
+    "s22_75": "0776aa406db0ac7d",
+    "s22_50": "4f1ae055a4c88d9c",
+    "s22_content": "64ec1450a21d12bc",
+    "s22_content75": "537208a5023e4c11"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "golden_hour",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 5.838945229444965,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 8.2874145885806,
+     "bg_style": 5.331189431091088,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.272578528871712,
+     "change": 3.9616124227568332,
+     "person_intrinsic": 3.4360850249858284,
+     "person_style": 6.565561720338515,
+     "bg_style": 4.543130541899288,
+     "new_clip_pct": 0.0002516103059581321
+    },
+    "s22_guard": {
+     "all": 4.209676674925707,
+     "change": 3.0186805796166922,
+     "person_intrinsic": 0.5529163444347982,
+     "person_style": 8.082489040498801,
+     "bg_style": 4.528263347620759,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 18.791401556046203,
+     "change": 18.091907003072023,
+     "person_intrinsic": 13.770274774707223,
+     "person_style": 18.5874912863703,
+     "bg_style": 16.48235516732114,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 17.334134831876476,
+     "change": 16.60924781703937,
+     "person_intrinsic": 12.541150533723528,
+     "person_style": 15.256242174050435,
+     "bg_style": 16.390606360052402,
+     "new_clip_pct": 0.04906400966183575
+    },
+    "cc_mkl": {
+     "all": 16.34422849124859,
+     "change": 12.648648054361079,
+     "person_intrinsic": 9.845855514583256,
+     "person_style": 16.45990014717249,
+     "bg_style": 13.698069336843961,
+     "new_clip_pct": 0.1663144122383253
+    },
+    "sem_guard": {
+     "all": 14.28846359697675,
+     "change": 14.85265434169738,
+     "person_intrinsic": 4.129689932321608,
+     "person_style": 9.338550529262523,
+     "bg_style": 14.059147108040886,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.1609718229639245,
+     "change": 2.9088411197520743,
+     "person_intrinsic": 2.574080152704093,
+     "person_style": 6.901415805703856,
+     "bg_style": 4.501001704252115,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 4.419925273178955,
+     "change": 1.8967441570364112,
+     "person_intrinsic": 1.7082700392293715,
+     "person_style": 7.337211442026589,
+     "bg_style": 4.648804769519198,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.22307090353398,
+     "change": 2.3889166424974198,
+     "person_intrinsic": 1.3640345245883083,
+     "person_style": 7.5763710736877865,
+     "bg_style": 4.620352342455387,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.209543854330284,
+     "change": 1.7615539495256172,
+     "person_intrinsic": 1.0156020882140193,
+     "person_style": 7.706892113827155,
+     "bg_style": 4.727193913418844,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "6391c1dc198e3efb",
+    "s22_guard": "1c64fd60092940c0",
+    "reinhard": "10f9f30af150c107",
+    "mkl": "bd6e02798e23276a",
+    "cc_mkl": "640cac0ecdee27ca",
+    "sem_guard": "feabd56e2a5124d2",
+    "s22_75": "4294cc01ebdf11f1",
+    "s22_50": "374f22a4bb3ba8a6",
+    "s22_content": "814446a211cabc8d",
+    "s22_content75": "e8eff98a602fcd0f"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "moody_desat",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 7.329557746046087,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 8.090678376196939,
+     "bg_style": 8.111162167396024,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 10.559691595669987,
+     "change": 5.884137962724599,
+     "person_intrinsic": 3.9315773897524253,
+     "person_style": 9.378157881538971,
+     "bg_style": 10.73181850313927,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 9.529421166746424,
+     "change": 4.271567983288902,
+     "person_intrinsic": 0.463525166974578,
+     "person_style": 8.064239537271444,
+     "bg_style": 10.362857255310203,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 19.427868158143582,
+     "change": 19.688328133145912,
+     "person_intrinsic": 14.957598134245465,
+     "person_style": 16.087391064318375,
+     "bg_style": 18.176786792911145,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 19.349813592350674,
+     "change": 19.529968109449552,
+     "person_intrinsic": 12.491052584030397,
+     "person_style": 13.860196091494874,
+     "bg_style": 17.824101443020865,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 19.4970082085995,
+     "change": 19.543974817153888,
+     "person_intrinsic": 12.66448235319384,
+     "person_style": 14.100197571537597,
+     "bg_style": 17.80960137258219,
+     "new_clip_pct": 0.0002516103059581321
+    },
+    "sem_guard": {
+     "all": 17.293576066329038,
+     "change": 15.835079902748532,
+     "person_intrinsic": 5.500325729190601,
+     "person_style": 7.646788351175831,
+     "bg_style": 14.507596671786114,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 9.34843303842192,
+     "change": 4.333969079298183,
+     "person_intrinsic": 2.8333752217670423,
+     "person_style": 8.766682514542287,
+     "bg_style": 9.507019482185274,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 8.236161661640702,
+     "change": 2.8208745099125885,
+     "person_intrinsic": 1.8234502369302574,
+     "person_style": 8.474264232572535,
+     "bg_style": 8.61778091067327,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 8.763863540201928,
+     "change": 3.484192409521392,
+     "person_intrinsic": 1.430620450195549,
+     "person_style": 8.182064781772187,
+     "bg_style": 9.000614578161155,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 8.157045220875947,
+     "change": 2.5687110912769753,
+     "person_intrinsic": 1.0397006063758112,
+     "person_style": 8.136699019688091,
+     "bg_style": 8.501296063487663,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "99c73c1f75b0414e",
+    "s22_guard": "ffe298944f90df92",
+    "reinhard": "9700924db3b392a3",
+    "mkl": "097609e00d0ac6a8",
+    "cc_mkl": "109ec2217bf97310",
+    "sem_guard": "3a3329d60edee8f9",
+    "s22_75": "7c709858be679a18",
+    "s22_50": "ab959be10b5e76e0",
+    "s22_content": "11a8a91423656a44",
+    "s22_content75": "81b68c72032042c8"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "moody_desat",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 7.329557746046087,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 8.090678376196939,
+     "bg_style": 8.111162167396024,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 9.103956452306733,
+     "change": 3.8615762770348976,
+     "person_intrinsic": 2.5237655172960136,
+     "person_style": 8.671657962129498,
+     "bg_style": 9.23091751635869,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 8.437933840313924,
+     "change": 2.9193820122859497,
+     "person_intrinsic": 0.3100726453116342,
+     "person_style": 8.084953924690659,
+     "bg_style": 9.037690216483945,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 15.706651343732956,
+     "change": 17.1761995975088,
+     "person_intrinsic": 12.753775704371106,
+     "person_style": 12.980896264946669,
+     "bg_style": 13.312120251706894,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 14.286770580213654,
+     "change": 16.456826223652143,
+     "person_intrinsic": 11.598143611264152,
+     "person_style": 13.025015429351996,
+     "bg_style": 13.061425870295466,
+     "new_clip_pct": 0.0
+    },
+    "cc_mkl": {
+     "all": 14.822966725863225,
+     "change": 17.138706562221735,
+     "person_intrinsic": 11.76231756395279,
+     "person_style": 13.173500335008821,
+     "bg_style": 13.900129619308336,
+     "new_clip_pct": 0.0
+    },
+    "sem_guard": {
+     "all": 11.161560417982033,
+     "change": 13.439140653300973,
+     "person_intrinsic": 4.220674560922346,
+     "person_style": 7.271081379822844,
+     "bg_style": 9.567250617073883,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 8.281990282799082,
+     "change": 2.861505182769023,
+     "person_intrinsic": 1.8585124829246067,
+     "person_style": 8.47893906338692,
+     "bg_style": 8.616986219856345,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 7.746592533040085,
+     "change": 1.8832581794055274,
+     "person_intrinsic": 1.2145853480551718,
+     "person_style": 8.34770993704734,
+     "bg_style": 8.22998477472387,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 8.070907228618154,
+     "change": 2.289442005278131,
+     "person_intrinsic": 0.9373838392161118,
+     "person_style": 8.160197769883471,
+     "bg_style": 8.38331615643653,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 7.749615376271622,
+     "change": 1.707387193070961,
+     "person_intrinsic": 0.6921414325374089,
+     "person_style": 8.138103802597119,
+     "bg_style": 8.18245615982443,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "98f7fdefa8524963",
+    "s22_guard": "f3a6cfe3ac78f4cd",
+    "reinhard": "457216ecd281b17e",
+    "mkl": "1fd4e4b7b606ed80",
+    "cc_mkl": "b3d99a92938ef9b7",
+    "sem_guard": "822d5e402f158513",
+    "s22_75": "3871c0e7b04b04b0",
+    "s22_50": "70b4bfcbb757dbbc",
+    "s22_content": "f00f85c95ffc931d",
+    "s22_content75": "ee12fcd9ec7e2a2c"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "kodak_warm",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 6.577174436504386,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 9.123603974909217,
+     "bg_style": 5.919209594214711,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 5.90023807321056,
+     "change": 4.296710334001785,
+     "person_intrinsic": 3.0763116421034415,
+     "person_style": 6.961058293499239,
+     "bg_style": 6.4749779887967644,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 5.940714801912448,
+     "change": 2.920747642140434,
+     "person_intrinsic": 0.35644349753750193,
+     "person_style": 8.845062863821346,
+     "bg_style": 6.430986347534744,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 18.30448389266037,
+     "change": 18.677812140970715,
+     "person_intrinsic": 14.548090857666384,
+     "person_style": 13.95977932461994,
+     "bg_style": 16.214306983830284,
+     "new_clip_pct": 0.4302536231884058
+    },
+    "mkl": {
+     "all": 17.387096902951722,
+     "change": 18.711791341117035,
+     "person_intrinsic": 14.9203545810929,
+     "person_style": 10.948883596685715,
+     "bg_style": 17.28880529106845,
+     "new_clip_pct": 0.2433071658615137
+    },
+    "cc_mkl": {
+     "all": 17.359907728976772,
+     "change": 17.16915440703528,
+     "person_intrinsic": 11.918464571314727,
+     "person_style": 11.961252487999548,
+     "bg_style": 17.920904797089342,
+     "new_clip_pct": 13.940720611916262
+    },
+    "sem_guard": {
+     "all": 15.27229829967098,
+     "change": 15.054344898593783,
+     "person_intrinsic": 3.3344489003473936,
+     "person_style": 9.452098389743275,
+     "bg_style": 15.789519163809212,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 5.509284250502185,
+     "change": 3.2085336753440057,
+     "person_intrinsic": 2.2818036975945217,
+     "person_style": 7.40863405397383,
+     "bg_style": 6.209170282644218,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 5.430717288227974,
+     "change": 2.0999222634405665,
+     "person_intrinsic": 1.5026384345074602,
+     "person_style": 7.998534387058086,
+     "bg_style": 5.8671674717040405,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 5.27586214528335,
+     "change": 2.7176084632408313,
+     "person_intrinsic": 1.0988792069085918,
+     "person_style": 8.302065109468039,
+     "bg_style": 6.068673080796319,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 5.215170044394677,
+     "change": 1.9906474581547389,
+     "person_intrinsic": 0.814894646450607,
+     "person_style": 8.48948263761887,
+     "bg_style": 5.864723290449637,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "2ec44d630a45f43b",
+    "s22_guard": "7f8a79b2bfb4160c",
+    "reinhard": "69b8c562df45ddca",
+    "mkl": "c5a1047983d5cb5e",
+    "cc_mkl": "5dfd4bc6b39a254b",
+    "sem_guard": "789e68fcc9fc62fc",
+    "s22_75": "741b756f4d13c8bd",
+    "s22_50": "361a7f3f212b06f8",
+    "s22_content": "c1b1358bc447a717",
+    "s22_content75": "e7665ddbe9a1d8bb"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "kodak_warm",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 6.577174436504386,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 9.123603974909217,
+     "bg_style": 5.919209594214711,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 5.991745903603575,
+     "change": 2.848552693201099,
+     "person_intrinsic": 2.7819729788332097,
+     "person_style": 8.457693673544727,
+     "bg_style": 6.54871121319652,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 5.95211232679061,
+     "change": 2.2306996440233253,
+     "person_intrinsic": 0.3674686725729178,
+     "person_style": 9.113833043546977,
+     "bg_style": 6.474777528656013,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 19.882190403309476,
+     "change": 17.49553123181615,
+     "person_intrinsic": 14.026641521801345,
+     "person_style": 18.400443525077968,
+     "bg_style": 17.30300981887958,
+     "new_clip_pct": 0.22745571658615138
+    },
+    "mkl": {
+     "all": 18.4979775431417,
+     "change": 16.763893022205433,
+     "person_intrinsic": 12.513081116062263,
+     "person_style": 14.166492351080963,
+     "bg_style": 18.53445244582247,
+     "new_clip_pct": 0.49793679549114334
+    },
+    "cc_mkl": {
+     "all": 18.90543153586667,
+     "change": 15.008063012204637,
+     "person_intrinsic": 11.17454018100965,
+     "person_style": 16.492071394027338,
+     "bg_style": 16.703110102922384,
+     "new_clip_pct": 0.29086151368760066
+    },
+    "sem_guard": {
+     "all": 15.144709896931293,
+     "change": 14.161989393266374,
+     "person_intrinsic": 3.9847270680962366,
+     "person_style": 10.057349045855702,
+     "bg_style": 16.09210157848885,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 6.033461480709945,
+     "change": 2.150429088186148,
+     "person_intrinsic": 2.073809432003046,
+     "person_style": 8.560905102406197,
+     "bg_style": 6.301417668771737,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 6.212316290190553,
+     "change": 1.440748736965029,
+     "person_intrinsic": 1.3734980039066893,
+     "person_style": 8.714824616742554,
+     "bg_style": 6.099799695866045,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 5.9009886625331225,
+     "change": 1.8170258967223034,
+     "person_intrinsic": 1.0308132857964212,
+     "person_style": 8.978247963183552,
+     "bg_style": 6.193544977799756,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 6.016757112751734,
+     "change": 1.3487927493277339,
+     "person_intrinsic": 0.7669643602507565,
+     "person_style": 8.999210112448129,
+     "bg_style": 6.080828567322833,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "8f1d3915b3957b48",
+    "s22_guard": "b71e202031ea0a07",
+    "reinhard": "320c1ee4540b2b22",
+    "mkl": "752de3a8b26dd724",
+    "cc_mkl": "5b56bb01c7f449bb",
+    "sem_guard": "4eabdb0132b6f52c",
+    "s22_75": "0201367f01229775",
+    "s22_50": "5035befb6f6f18d5",
+    "s22_content": "bb98808a3d6960c9",
+    "s22_content75": "516c0f8bd3337872"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "cyan_shadow",
+   "kind": "cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.3240755814839841,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.46413015616137027,
+     "bg_style": 1.160141532664926,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 7.8244978321919785,
+     "change": 6.706668403524522,
+     "person_intrinsic": 5.573573375829502,
+     "person_style": 6.028911238643099,
+     "bg_style": 8.732774491151398,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 6.473467031006855,
+     "change": 5.019930719085313,
+     "person_intrinsic": 0.6617572977744379,
+     "person_style": 1.1291915153576855,
+     "bg_style": 8.113392840008867,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 20.725341423598664,
+     "change": 19.794580604994508,
+     "person_intrinsic": 14.94383603495311,
+     "person_style": 15.313317973084576,
+     "bg_style": 19.826691875227702,
+     "new_clip_pct": 0.014090177133655395
+    },
+    "mkl": {
+     "all": 19.386059939166458,
+     "change": 18.804441783780632,
+     "person_intrinsic": 13.501705074336698,
+     "person_style": 13.833060717279054,
+     "bg_style": 18.88508908710854,
+     "new_clip_pct": 0.5802133655394526
+    },
+    "cc_mkl": {
+     "all": 18.717447724439904,
+     "change": 17.86010085777917,
+     "person_intrinsic": 12.461194868373797,
+     "person_style": 12.818331182487793,
+     "bg_style": 18.576515129022017,
+     "new_clip_pct": 4.392109500805153
+    },
+    "sem_guard": {
+     "all": 16.611402832523655,
+     "change": 15.977800084754648,
+     "person_intrinsic": 4.728635689510167,
+     "person_style": 4.92821212052526,
+     "bg_style": 17.140779163826146,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 6.217202975808424,
+     "change": 4.903985995293297,
+     "person_intrinsic": 4.054264427456493,
+     "person_style": 4.514725877139367,
+     "bg_style": 6.568374453410893,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 4.442651435532856,
+     "change": 3.172081472052506,
+     "person_intrinsic": 2.6357495675772755,
+     "person_style": 3.0963009103197123,
+     "bg_style": 4.612209552426398,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 5.289637338953308,
+     "change": 4.55484453743049,
+     "person_intrinsic": 2.0700337966954256,
+     "person_style": 2.5057266881419,
+     "bg_style": 5.449310840425797,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 4.131152938412148,
+     "change": 3.4264662635459904,
+     "person_intrinsic": 1.5139234992263502,
+     "person_style": 1.9550436557888955,
+     "bg_style": 4.270904746370529,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "20600fd748843948",
+    "s22_guard": "838a0b4aa4d239d5",
+    "reinhard": "c10dccf130ae26ae",
+    "mkl": "49a9203ec423bfd1",
+    "cc_mkl": "cadaa958addfa3a1",
+    "sem_guard": "51e81515e6a07d14",
+    "s22_75": "4fc99852e5e4a7e9",
+    "s22_50": "03810e45f92fcd8d",
+    "s22_content": "e94ef90535ef4ee9",
+    "s22_content75": "a1ddb5deae9c1d5f"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "cyan_shadow",
+   "kind": "consensus",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.3240755814839841,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.46413015616137027,
+     "bg_style": 1.160141532664926,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 6.492136460602474,
+     "change": 5.10741216713685,
+     "person_intrinsic": 4.106839588747491,
+     "person_style": 4.560517884743512,
+     "bg_style": 6.005094348918894,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 5.1811964925437195,
+     "change": 4.256964444849261,
+     "person_intrinsic": 0.5138909933423712,
+     "person_style": 0.9546302780503513,
+     "bg_style": 5.616392635619494,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 17.10146401790889,
+     "change": 16.671510372562707,
+     "person_intrinsic": 13.278543321904772,
+     "person_style": 13.485589664946758,
+     "bg_style": 13.778442647155284,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 15.78458165508224,
+     "change": 15.104357054898287,
+     "person_intrinsic": 11.30961410637981,
+     "person_style": 11.610617041810537,
+     "bg_style": 14.165253759711518,
+     "new_clip_pct": 0.0010064412238325283
+    },
+    "cc_mkl": {
+     "all": 14.741440135261659,
+     "change": 14.344496844137765,
+     "person_intrinsic": 10.469086412273967,
+     "person_style": 10.757944497407202,
+     "bg_style": 12.883759833602767,
+     "new_clip_pct": 0.006541867954911433
+    },
+    "sem_guard": {
+     "all": 13.563011694161563,
+     "change": 13.349391091263271,
+     "person_intrinsic": 3.9695143696326767,
+     "person_style": 4.158119257997837,
+     "bg_style": 11.914538164727094,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 5.174568781171033,
+     "change": 3.7604939084036606,
+     "person_intrinsic": 3.0557063290739803,
+     "person_style": 3.502544377072189,
+     "bg_style": 4.685658296987513,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 3.7014181491876004,
+     "change": 2.4996441318524836,
+     "person_intrinsic": 2.010888487669982,
+     "person_style": 2.4485563133072854,
+     "bg_style": 3.4337412329200507,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.527311341655402,
+     "change": 3.579353391932819,
+     "person_intrinsic": 1.542497457988572,
+     "person_style": 1.978238850624487,
+     "bg_style": 3.927453140712143,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 3.5322466036904476,
+     "change": 2.629437014524746,
+     "person_intrinsic": 1.141219891823352,
+     "person_style": 1.574104561788251,
+     "bg_style": 3.1780779214745305,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "ab22b30e7d209242",
+    "s22_guard": "8ca746ced3ccd391",
+    "reinhard": "d1897f452537b89a",
+    "mkl": "37ed12a954603580",
+    "cc_mkl": "e9988bf380ad622b",
+    "sem_guard": "3aaf6a9e9b9b12db",
+    "s22_75": "2e7e74ca73acf125",
+    "s22_50": "7fa8715cbac2aa16",
+    "s22_content": "71471ae9a99d4acf",
+    "s22_content75": "3f4880c87c0b2865"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "identity",
+   "kind": "id_cross",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "global",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.0,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.0,
+     "bg_style": 0.0,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 5.7221069313569055,
+     "change": 5.7221069313569055,
+     "person_intrinsic": 4.51031594390435,
+     "person_style": 4.51031594390435,
+     "bg_style": 5.886888106811391,
+     "new_clip_pct": 0.0025161030595813203
+    },
+    "s22_guard": {
+     "all": 4.654365179705644,
+     "change": 4.654365179705644,
+     "person_intrinsic": 0.5587763425517891,
+     "person_style": 0.5587763425517891,
+     "bg_style": 5.414949415792937,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 20.154666569453443,
+     "change": 20.154666569453443,
+     "person_intrinsic": 16.116033741529236,
+     "person_style": 16.116033741529236,
+     "bg_style": 19.41034034176284,
+     "new_clip_pct": 0.006038647342995169
+    },
+    "mkl": {
+     "all": 19.251155579926035,
+     "change": 19.251155579926035,
+     "person_intrinsic": 14.398472160012952,
+     "person_style": 14.398472160012952,
+     "bg_style": 18.268460095002737,
+     "new_clip_pct": 0.02692230273752013
+    },
+    "cc_mkl": {
+     "all": 18.054806234244868,
+     "change": 18.054806234244868,
+     "person_intrinsic": 12.88461340919814,
+     "person_style": 12.88461340919814,
+     "bg_style": 17.908723670750803,
+     "new_clip_pct": 1.4417270531400965
+    },
+    "sem_guard": {
+     "all": 15.891574390390497,
+     "change": 15.891574390390497,
+     "person_intrinsic": 4.902792347100933,
+     "person_style": 4.902792347100933,
+     "bg_style": 16.536902083036736,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 4.261348746720102,
+     "change": 4.261348746720102,
+     "person_intrinsic": 3.3521356975233245,
+     "person_style": 3.3521356975233245,
+     "bg_style": 4.272276117379301,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 2.837532292564888,
+     "change": 2.837532292564888,
+     "person_intrinsic": 2.2152943448431826,
+     "person_style": 2.2152943448431826,
+     "bg_style": 2.746845742149439,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 4.235360449494464,
+     "change": 4.235360449494464,
+     "person_intrinsic": 1.687755912302019,
+     "person_style": 1.687755912302019,
+     "bg_style": 3.3661528876718227,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 3.1193195825367166,
+     "change": 3.1193195825367166,
+     "person_intrinsic": 1.2516100310582619,
+     "person_style": 1.2516100310582619,
+     "bg_style": 2.456193183092653,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "ab362f408cb399ce",
+    "s22_guard": "9f8597ae2b26c7ee",
+    "reinhard": "ed57891e9d1064e7",
+    "mkl": "913e62593b12afe2",
+    "cc_mkl": "c7403d4a95d34d2a",
+    "sem_guard": "c4baea6f77b353c0",
+    "s22_75": "99f53215d2d04ac4",
+    "s22_50": "0fe2ed78b9d9f815",
+    "s22_content": "fcc0ca060a9cdf4a",
+    "s22_content75": "5bf0b59099bfc24b"
+   }
+  },
+  {
+   "subject": "coco",
+   "look": "identity",
+   "kind": "id_multi",
+   "info": {
+    "sem_guard": {
+     "sky": "global",
+     "skin": "class",
+     "vegetation": "global",
+     "other": "class"
+    }
+   },
+   "metrics": {
+    "none": {
+     "all": 0.0,
+     "change": 0.0,
+     "person_intrinsic": 0.0,
+     "person_style": 0.0,
+     "bg_style": 0.0,
+     "new_clip_pct": 0.0
+    },
+    "s22": {
+     "all": 4.5142202610684175,
+     "change": 4.5142202610684175,
+     "person_intrinsic": 3.9167418444991027,
+     "person_style": 3.9167418444991027,
+     "bg_style": 4.324460880048197,
+     "new_clip_pct": 0.0
+    },
+    "s22_guard": {
+     "all": 3.5976389120609067,
+     "change": 3.5976389120609067,
+     "person_intrinsic": 0.5206752801745417,
+     "person_style": 0.5206752801745417,
+     "bg_style": 3.9765878489628275,
+     "new_clip_pct": 0.0
+    },
+    "reinhard": {
+     "all": 18.225270249976063,
+     "change": 18.225270249976063,
+     "person_intrinsic": 14.18564429831621,
+     "person_style": 14.18564429831621,
+     "bg_style": 16.322353058578003,
+     "new_clip_pct": 0.0
+    },
+    "mkl": {
+     "all": 16.77922425214274,
+     "change": 16.77922425214274,
+     "person_intrinsic": 12.419089272308838,
+     "person_style": 12.419089272308838,
+     "bg_style": 16.5012017730488,
+     "new_clip_pct": 0.08076690821256038
+    },
+    "cc_mkl": {
+     "all": 15.538243501260313,
+     "change": 15.538243501260313,
+     "person_intrinsic": 11.31278207637639,
+     "person_style": 11.31278207637639,
+     "bg_style": 14.466077218734544,
+     "new_clip_pct": 0.05610909822866345
+    },
+    "sem_guard": {
+     "all": 14.549408005598377,
+     "change": 14.549408005598377,
+     "person_intrinsic": 4.045421086759239,
+     "person_style": 4.045421086759239,
+     "bg_style": 13.757122689697995,
+     "new_clip_pct": 0.0
+    },
+    "s22_75": {
+     "all": 3.4286184616063733,
+     "change": 3.4286184616063733,
+     "person_intrinsic": 2.9122857591114695,
+     "person_style": 2.9122857591114695,
+     "bg_style": 3.172136518132925,
+     "new_clip_pct": 0.0
+    },
+    "s22_50": {
+     "all": 2.3125142802532337,
+     "change": 2.3125142802532337,
+     "person_intrinsic": 1.9208540486609824,
+     "person_style": 1.9208540486609824,
+     "bg_style": 2.066456564219699,
+     "new_clip_pct": 0.0
+    },
+    "s22_content": {
+     "all": 3.045420474664718,
+     "change": 3.045420474664718,
+     "person_intrinsic": 1.508891209113679,
+     "person_style": 1.508891209113679,
+     "bg_style": 2.473148960197399,
+     "new_clip_pct": 0.0
+    },
+    "s22_content75": {
+     "all": 2.2493518106585033,
+     "change": 2.2493518106585033,
+     "person_intrinsic": 1.1181153383200397,
+     "person_style": 1.1181153383200397,
+     "bg_style": 1.8244367710184282,
+     "new_clip_pct": 0.0
+    }
+   },
+   "sha": {
+    "none": "f5bbc394e05690cf",
+    "s22": "30100c7a4fc0ba0b",
+    "s22_guard": "b85c2fa7f8ef31ac",
+    "reinhard": "4dc911ce58fd88eb",
+    "mkl": "d8b197afba97cca8",
+    "cc_mkl": "299344fb43ca1306",
+    "sem_guard": "e89a445dc9ce526f",
+    "s22_75": "3ff37e3181470b06",
+    "s22_50": "a07672a2de6064b3",
+    "s22_content": "0dc6736545bd681c",
+    "s22_content75": "6106c0a2bdad526d"
+   }
+  }
+ ]
+}

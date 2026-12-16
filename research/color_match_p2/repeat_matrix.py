@@ -127,6 +127,16 @@ def run(fixtures):
                              noise=[ungraded.fit['references'][0].get('noise'), graded.fit['references'][0].get('noise')]))
     res['raw_jpeg'] = dict(passed=all(r.get('ungraded_jpeg') == 'identity' and r.get('graded_jpeg_crop') == 'same-scene-paired'
                                       for r in raw_rows if 'skipped' not in r), rows=raw_rows)
+    # P2 cross-scene policy: repeat and save/reopen through the stored recipe
+    from research.color_match_p2.route import recipe as p2_recipe, replay_masks
+    p2 = []
+    for _ in range(3):
+        r2, m2 = p2_recipe(nasa, [ref_a], masks, cross_policy='p2')
+        p2.append(G.render(nasa, r2, m2))
+    again = G.Recipe.from_json(r2.to_json())
+    reopened = G.render(nasa, again, replay_masks(again, masks, nasa))
+    res['p2_policy'] = dict(passed=all(np.array_equal(p2[0], x) for x in p2[1:]) and np.array_equal(reopened, p2[0])
+                            and r2.mode == 'p2-content', mode=r2.mode, hash=h(p2[0]))
     # routing
     rt = {'same_crop': M.recipe(nasa, [S.grade(nasa[30:-10, 20:-30], 'vivid')]).fit['status'],
           'cross': M.recipe(nasa, [ref_a]).fit['status'],

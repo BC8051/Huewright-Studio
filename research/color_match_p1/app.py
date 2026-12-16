@@ -252,6 +252,13 @@ class Window(QMainWindow):
         brow.addWidget(self.brush_toggle)
         brow.addWidget(clear)
         panel.addLayout(brow)
+        panel.addWidget(label('跨場景策略', 'Section'))
+        self.cross_policy = QComboBox()
+        self.cross_policy.addItem('P2 候選：Scene 2.2 75%＋內容保護', 'p2')
+        self.cross_policy.addItem('P1：Scene 2.2 原強度＋人物保護', 'p1')
+        self.cross_policy.setToolTip('只影響「不同照片」的參考；同一張照片的參考一律逐像素配對，相同照片不改色')
+        self.cross_policy.currentIndexChanged.connect(lambda _i: self.analyse() if self.recipe is not None else None)
+        panel.addWidget(self.cross_policy)
         panel.addWidget(label('輸出', 'Section'))
         self.cube_size = QComboBox()
         self.cube_size.addItem('全域色表 33³', 33)
@@ -284,6 +291,7 @@ class Window(QMainWindow):
         self.original = load_photo(Path(path)).image
         self.preview = load_photo(Path(path), PREVIEW).image
         self.masks, self.provenance = model_masks(self.preview)
+        self.base_masks = self.masks
         self.recipe = None
         self.history.clear()
         self.future.clear()
@@ -335,8 +343,19 @@ class Window(QMainWindow):
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            cube, evidence = M.fit(self.preview, self.references, cfg=M.MatchConfig(cube_size=self.cube_size.currentData()))
-            self._push(self._settings_recipe(cube=cube, fit=evidence))
+            from research.color_match_p2.route import recipe as p2_recipe
+            policy = self.cross_policy.currentData()
+            rec, masks = p2_recipe(self.preview, self.references, self.base_masks, cross_policy=policy,
+                                   cfg=M.MatchConfig(cube_size=self.cube_size.currentData()))
+            self.masks = masks
+            if rec.mode == 'p2-content':
+                # show the P2 content guard in the sliders so the user can edit it
+                self.syncing = True
+                self.mode.setCurrentIndex(3)
+                for r in REGIONS:
+                    self.region_knobs[r].set_value(round(dict((x.name, x.strength) for x in rec.regions).get(r, 0) * 100))
+                self.syncing = False
+            self._push(self._settings_recipe(cube=rec.cube, fit=rec.fit))
         finally:
             QApplication.restoreOverrideCursor()
 
@@ -478,8 +497,11 @@ def export_full(source_path, original, references, preview_recipe, folder):
     import tifffile
     from tone_relay.exports import write_cube
     masks, prov = model_masks(original)
-    cube, evidence = M.fit(original, references, cfg=M.MatchConfig(cube_size=preview_recipe.cube_size))
-    rec = replace(preview_recipe, source_sha=G.sha(original), cube=cube, fit=evidence, mask_provenance=prov)
+    from research.color_match_p2.route import recipe as p2_recipe
+    policy = 'p2' if (preview_recipe.fit or {}).get('p2') else 'p1'
+    fitted, masks = p2_recipe(original, references, masks, cross_policy=policy,
+                              cfg=M.MatchConfig(cube_size=preview_recipe.cube_size))
+    rec = replace(preview_recipe, source_sha=G.sha(original), cube=fitted.cube, fit=fitted.fit, mask_provenance=prov)
     out = G.render(original, rec, masks)
     stem = Path(source_path).stem
     folder.mkdir(parents=True, exist_ok=True)
