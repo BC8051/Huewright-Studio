@@ -131,7 +131,7 @@ def multi_ref(fixtures, out):
             from .bench3 import WCT2
             wct2 = WCT2()
             save(folder, 'wct2_k1_research_only', wct2(src, refs[:1]), notes[f'C/{look}'])
-            save(folder, 'wct2_k6_research_only', wct2(src, refs), notes[f'C/{look}'])
+            wct2.close()     # k6 pooled features exceed this machine's memory next to the kit
     (out / 'C_multi_reference' / 'notes.json').write_text(json.dumps(notes, indent=1))
 
 
