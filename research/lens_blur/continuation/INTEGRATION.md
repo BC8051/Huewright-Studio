@@ -1,6 +1,6 @@
 # Lens Blur · 研究分支的試用與整合
 
-目前建議只供內部試用，維持 Renderer 1 預設，不合併或重新發布。桌面候選程式為 [6cfb630](https://github.com/BC8051/ToneRelay-Studio/commit/6cfb63016f22dfabaeb57028a3657003b4c22c8f)。其後的工具、數據和說明在相同分支持續更新。啟動器位於 [benchmarks/lens_blur_studio.py](../../../benchmarks/lens_blur_studio.py)。
+目前建議只供內部試用，維持 Renderer 1 預設，不合併或重新發布。桌面候選程式為 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。其後的工具、數據和說明在相同分支持續更新。啟動器位於 [benchmarks/lens_blur_studio.py](../../../benchmarks/lens_blur_studio.py)。
 
 ## 獨立圖庫
 

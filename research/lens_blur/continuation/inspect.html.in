@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
+<title>ToneRelay · Lens Blur 對照室</title>
+<style>
+:root{color-scheme:dark;--bg:#111416;--line:#33383b;--mint:#b9ebd4;--dim:#a5b1b7;--panel:#1b2023}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3f2;font:14px/1.55 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
+header,.row,.buttons,.brand,.tagbar,.foot{display:flex;align-items:center;gap:9px}
+header{padding:13px 24px;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{font-weight:600;letter-spacing:.4px;font-size:17px}.brand svg{color:var(--mint)}.brand small{border-left:1px solid #4b5053;padding-left:14px;margin-left:5px;font-weight:400}
+small,.sub,.foot{color:var(--dim);font-size:12px}.num,output{font-variant-numeric:tabular-nums}main{display:grid;grid-template-columns:minmax(0,1fr) 322px;min-height:calc(100dvh - 62px)}
+aside{background:var(--panel);padding:21px;border-left:1px solid var(--line)}section{min-width:0;padding:16px 21px}
+select,button,.file,textarea{font:inherit;color:inherit;min-width:0;border:1px solid #42494b;background:#262c2f;border-radius:6px;padding:7px 11px}
+button,.file,select{cursor:pointer}button:hover,select:hover,.file:hover{border-color:var(--mint)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint)}.buttons{flex-wrap:wrap;gap:6px}
+button.selected,button[aria-pressed=true]{color:#16251f;background:var(--mint);border-color:var(--mint)}.row{justify-content:space-between;flex-wrap:wrap}.row select{flex:1}
+h1,h2,p{margin:0}h1{font-size:20px;font-weight:550}h2{font-weight:550;font-size:14px}p{line-height:1.75;color:#c6cfce}a{color:var(--mint);text-decoration:none}
+#nav{max-width:640px;flex-wrap:nowrap;flex:1}#nav select{font-weight:550}.toolbar{margin-bottom:14px}.compact button{padding:6px 9px;font-size:13px}
+.tagbar{justify-content:space-between;gap:14px;margin:0 0 9px}.tagbar label{flex:1;display:flex;gap:8px;align-items:center;min-width:0}.tagbar label b{color:var(--mint)}.tagbar select{flex:1;max-width:100%;width:90px;background:#1b2023}
+#board{background:#07090b;border:1px solid #2e3437;border-radius:8px;position:relative;height:clamp(350px,calc(100dvh - 287px),1050px);overflow:hidden;isolation:isolate}
+#viewport{position:absolute;inset:0;overflow:auto;scrollbar-width:thin;touch-action:pan-x pan-y}
+#center{min-width:100%;min-height:100%;width:max-content;height:max-content;display:grid;place-items:center}
+#stack{position:relative;user-select:none;flex-shrink:0}#stack img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}#handle{position:absolute;top:0;bottom:13px;width:32px;margin-left:-16px;cursor:ew-resize;touch-action:none}
+#handle:before{content:"";position:absolute;left:15px;height:100%;width:1px;background:#fff;box-shadow:0 0 3px #000}
+#handle b{display:grid;place-items:center;position:absolute;top:calc(50% - 16px);height:32px;width:32px;background:#f9fffb;border:1px solid #202a23;border-radius:50%;color:#1c2c27;box-shadow:0 2px 8px #0005}
+#scrub{padding:8px 0;gap:9px;flex-wrap:nowrap}#scrub input{flex:1;min-width:45px;accent-color:var(--mint);cursor:ew-resize}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}.eyebrow{color:var(--mint);font-size:11px;letter-spacing:1.6px;font-weight:650;text-transform:uppercase;margin-bottom:7px}
+#note{margin:9px 0 12px}.foot{margin-top:11px;justify-content:space-between;flex-wrap:wrap}.sub{line-height:1.65}.sub strong{font-weight:500;color:#edd8b0}
+#metric{margin-top:10px}table{font-size:12px;color:#cdd8d5;text-align:right;width:100%;border-collapse:collapse}td,th{border-top:1px solid var(--line);padding:4px 1px}td:first-child,th:first-child{text-align:left}
+#status{margin-top:6px;overflow-wrap:anywhere}#load{display:block;text-align:center;margin-top:9px;color:var(--mint)}textarea{width:100%;height:68px;resize:vertical;margin-top:9px;font-size:13px}
+[hidden]{display:none!important}#credits{overflow-wrap:anywhere}.state{font-size:12px;color:#cbd3d1}.state i{display:inline-block;height:7px;width:7px;border-radius:50%;background:var(--mint);margin-right:6px}
+#tips{margin-top:8px}#votes button{flex:1}#helpers{margin:0 0 5px}#count{min-width:53px;text-align:center}.bottom{gap:5px}
+@media(max-width:930px){main{display:block}aside{border-left:0;border-top:1px solid var(--line)}#board{height:54dvh}section,aside{padding:13px}header{padding:11px 14px}.toolbar{gap:10px}#nav{flex-basis:100%}.state{font-size:11px}.brand small{display:none}}
+@media(max-width:480px){.tagbar{gap:6px}.tagbar select{font-size:12px;padding:7px 2px}.tagbar label{gap:4px}.tagbar button{padding:6px}.toolbar{margin-bottom:9px}#board{height:47dvh}.state{font-size:10px;text-align:right;max-width:205px;text-wrap:balance}.foot{font-size:11px}.brand{font-size:15px}#nav{gap:5px}#nav button{padding:6px 9px}#nav select{padding:7px 4px;font-size:13px}}
+</style>
+<header><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="14" cy="14" r="12"/><path d="M7 4.5l14 0M3 10l9-6M3 10l5 10M8 24V12l9-8M8 18h11l6-9M20 18l-6 8M20 18L14 7"/></svg>ToneRelay <small>Lens Blur &nbsp; / &nbsp; 畫質對照室</small></div><div class="state"><i></i>離線檢視　<span id="inventory"></span></div></header>
+<main><section>
+<div class="row toolbar"><div class="row" id="nav"><button id="prev" title="上一張" aria-label="上一張">‹</button><select id="scene" aria-label="選擇場景"></select><button id="next" title="下一張" aria-label="下一張">›</button><small class="num" id="count"></small></div>
+<div class="buttons compact" id="zoom"><button data-scale="0">符合視窗</button><button data-scale="1">100%</button><button data-scale="2">200%</button><button data-scale="4">400%</button></div></div>
+<div class="tagbar"><label><b>A</b><select id="left" aria-label="左側版本"></select></label><button id="swap" title="互換左右" aria-label="互換左右">⇄</button><label><b>B</b><select id="right" aria-label="右側版本"></select></label></div>
+<div id="board"><div id="viewport"><div id="center"><div id="stack"><img id="b" alt="右側影像"><img id="a" alt="左側影像"></div></div></div><div id="handle" aria-hidden="true"><b>↔</b></div></div>
+<div id="scrub" class="row compact"><button id="onlyA">只看 A</button><input type="range" id="split" min="0" max="100" value="50" aria-label="左右分隔位置"><button id="onlyB">只看 B</button><button id="half">各半</button></div>
+<div class="row bottom"><div class="buttons compact" id="helpers"></div><span id="size" class="sub num"></span></div>
+<div class="foot"><span>拖曳白線比較。放大後可拖動圖片，或用方向鍵切換場景。</span><span id="credits"></span></div>
+</section><aside>
+<div class="eyebrow" id="type"></div><h1 id="title"></h1><p id="note"></p>
+<div class="num sub" id="settings"></div><div id="metric"></div>
+<hr><h2>同圖對照</h2>
+<p class="sub" id="tips">實拍的 R1 與進階版共用焦段。離線 R2 採用逐光線運算，和桌面候選分開列示。</p>
+<div class="buttons compact" id="presets" style="margin-top:10px"></div>
+<hr><h2>Lightroom 對照</h2>
+<div class="sub">未附 Adobe 輸出。可載入本機同尺寸 PNG，僅檢查尺寸。焦段和散景直徑需另行配準。</div>
+<label id="load" class="file" for="file" tabindex="0">載入 Lightroom 圖</label><input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp">
+<div class="sub" id="status" role="status"></div>
+<hr><div class="row"><h2>我的判讀</h2><span id="tally" class="sub"></span></div>
+<div id="votes" class="buttons compact" style="margin-top:10px"><button>A 較好</button><button>相近</button><button>B 較好</button></div>
+<textarea id="memo" aria-label="判讀註記" placeholder="記下光暈、焦內破壞或深度斷層…"></textarea>
+<div class="row compact"><small>關閉前請匯出紀錄</small><button id="save">匯出 JSON</button></div>
+<hr><p class="sub">頁面將 RGB16 取高 8 位元，再以無損 WebP 顯示。100% 代表每個來源像素對應一個 CSS 像素。此處有 21 個實拍場景，兩張另作尺寸複測。原尺寸裁切來自同一個 X-T5 場景。實拍皆已縮放或顯影，效果圖另加模糊，CC BY-SA 衍生影像沿用原授權。僅用於開發檢視，未計入封存盲評。</p>
+</aside></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), {scenes,images}=JSON.parse($('data').textContent);
+$('data').remove();
+const notes={
+ 'xt5-crane':['X-T5 · 吊臂','細鋼索、背景天空和前端線條的接縫。留意模糊是否切斷支架。'],
+ 'xt5-roof':['X-T5 · 屋頂邊界','比較屋頂、遠方樹梢和斜向格線。近景不應牽引遠景的顏色。'],
+ 'xt5-focus':['X-T5 · 中央焦段','以畫面中心附近的瓦片和細節檢查局部清晰度。'],
+ 'xt5-grid':['X-T5 · 太陽能板','檢查金屬框和重複格線。觀察局部深度是否突然跳動。'],
+ white:['白假髮與角飾','先看角尖、手杖孔洞和眼睛。BiRefNet 補回部分角飾，輪廓仍有鋸齒。切到局部重推，可見手杖保護退步。'],
+ glasses:['眼鏡與臉部','比對鏡框上緣、鏡片內外、臉側髮絲和背景散景。三個先驗在已量測的框點都給出高支持。'],
+ spectacles:['眼鏡與髮絲','觀察細鏡腳、臉部輪廓和鏡片內側。'],
+ silver:['淺色頭髮','檢查亮色毛髮有無斷裂，髮梢與背景之間有無色邊。'],
+ ornament:['髮色與配件','留意飾物最外圈和細線下方的背景。'],pink:['粉色假髮','比較髮尾留色及背景是否溢入衣料。'],
+ studio:['白髮輪廓','查看靠近臉部的髮絲與深色背景之間的界線。'],elf:['角色與髮飾','檢視飾品邊緣、膚色與背景交界。'],
+ people:['多人遮擋','觀察不同距離的人是否被誤收進同一焦段。'],portrait:['逆光人像','比較臉部、逆光頭髮、肩線和遠景。兩個尺寸用來檢查尺度穩定性。'],
+ platform:['月台與人群','檢查月台縱深、近景人群及行人間的背景空隙。'],petals:['前後景花瓣','檢查近景是否自然覆蓋後方花瓣，是否有透色。'],
+ fence:['近景圍欄','先檢查細線交錯處，再看穿過網孔的背景是否連續。'],stairs:['階梯與欄杆','比較欄杆陰影和階面紋理的深度變化。'],
+ walkway:['走道透視','沿走道由遠到近檢查模糊半徑，有無突然跳回清晰。'],track:['鐵軌與地面','沿鐵軌方向查看連續過渡，另看近處石塊與遠處平面。'],
+ night:['夜間光源','比對點光源形狀和亮度。這組固定 Boost 0。'],forest:['林間遮擋','比較樹幹外緣與遠景枝葉，留意深度反轉。'],
+ 'X-T5':['Fujifilm X-T5','這是 RAF 顯影代理圖。核對屋頂、太陽能格線和吊臂，不代表全尺寸輸出。'],
+ '70D-full':['Canon EOS 70D','檢查 CR2 顯影代理圖的焦內紋理與遠近過渡。'],
+ 'a7RV-lossless-large':['Sony α7R V','檢查 ARW 顯影代理圖的細節保留和遠景過渡。'],
+ floor:['舊地板 · 排序失敗','AI 深度的方向可能顛倒。比較真值、兩款 DA3 與手動定向。手動畫線另有幾何資訊。'],
+ incline:['舊斜面 · 過渡失敗','兩張舊斜面的 AI 平均誤差仍高於 R1。換模型可能減少模糊誤差，卻把前後方向弄反。'],
+ 'near-rail':['前景欄杆','確認前景外擴是否遮擋後景，背景側有無漏色。'],
+ 'white-antler':['白色角飾與細絲','先對照真值與光線參考，再切換 AI 深度找出破壞細節的環節。'],
+ 'backlit-strands':['逆光細髮','觀察髮絲間隙的光線，部分透明區兩版使用相同可見 alpha。'],
+ 'transparent-frame':['半透明框 · 邊緣退步','真值下進階版更接近參考。FP32 下邊界誤差仍略高於 R1，請分開看透明區與外框。'],
+ overlap:['多層交疊','觀察前景跨過主體的位置。FP32 邊界平均略有退步。'],
+ 'night-edge':['高光與輪廓','檢查點光源是否穿過清晰輪廓。'], 'night-spot':['單點光源','檢查圓盤、邊緣和能量。AI 估計的直徑仍然偏大。建議放大至 400%。'],
+ pavement:['正面透視地面','查看中段焦平面和近遠端是否出現模糊平台。'],tilted:['右傾透視平面','沿傾斜格線看焦點過渡，檢查近遠兩側的半徑是否連續。'],opposite:['反向透視平面','方向與前圖相反，用以檢查平面校正是否只對單一方向有效。']
+};
+$('inventory').textContent='23 組實拍 · 12 張合成'+(scenes.length>35?' · 4 幅原尺寸裁切':'');
+const labels={
+ input:'原圖',r1:'Studio 原版 R1',studio:'進階版 · U²-Net-P',fine:'進階版 · BiRefNet Lite',r2:'離線 R2 · 原版',global:'離線 R2 · 細件保護',crop:'離線 R2 · 局部重推（棄用）',
+ reference:'獨立光線參考','fp32-v1':'R1 · V2 FP32','fp32-v2':'進階版 · V2 FP32','truth-v1':'R1 · 真值深度','truth-v2':'進階版 · 真值深度',
+ 'q4-v1':'R1 · V2 Q4','q4-v2':'進階版 · V2 Q4','drag-v2':'進階版 · 手動畫線','ray-truth':'離線 R2 新版 · 真值','ray-fp32':'離線 R2 新版 · V2 FP32',
+ 'pair-fp32':'原 R2 · V2 FP32','pair-small':'原 R2 · DA3 Small','pair-base':'原 R2 · DA3 Base',lr:'Lightroom · 自行載入'
+};
+const scene=$('scene'),left=$('left'),right=$('right'),slider=$('split'),stage=$('viewport'),stack=$('stack'),handle=$('handle');
+const local=new Map(),reviews=new Map(),votes=[...$('votes').children];
+let current,scale=0,session=0,drag=null;
+scenes.forEach((s,i)=>{
+ const text=notes[s.name][0]+(s.kind==='photo'?' · '+Math.max(...s.wh)+' px':'');
+ scene.add(new Option((s.kind==='crop'?'原尺寸　':i<23?'實拍　':'合成　')+text,i));
+});
+function button(where,text,fn){
+ const el=document.createElement('button');el.textContent=text;el.onclick=fn;$(where).append(el);
+}
+function source(key){
+ return key==='lr'?local.get(current.id).url:'data:image/webp;base64,'+images[current.assets[key]];
+}
+function record(){
+ const a=left.value,b=right.value,lr=(a==='lr'||b==='lr')?local.get(current.id):null;
+ const row={scene:current.id,A:a,B:b,external:lr?.name,revision:lr?.rev};
+ return [JSON.stringify(row),row];
+}
+function mark(){
+ const rec=reviews.get(record()[0]);
+ $('memo').value=rec?.memo||'';
+ votes.forEach(el=>el.setAttribute('aria-pressed',String(rec?.choice===el.textContent)));
+ $('tally').textContent=reviews.size+' 組紀錄';
+}
+function update(choice){
+ const [key,row]=record(),memo=$('memo').value,prior=reviews.get(key)?.choice;
+ choice=choice===undefined?prior:choice===prior?'':choice;
+ if(choice||memo)reviews.set(key,{...row,memo,choice});else reviews.delete(key);
+ if(document.activeElement!==$('memo'))mark();
+ else $('tally').textContent=reviews.size+' 組紀錄';
+}
+$('memo').oninput=()=>update();
+votes.forEach(b=>b.onclick=()=>update(b.textContent));
+$('save').onclick=()=>{
+ const file=new Blob([JSON.stringify({study:'ToneRelay Lens Blur development review',records:[...reviews.values()]},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='ToneRelay-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+function clip(){
+ const box=stack.getBoundingClientRect(), outer=stage.getBoundingClientRect();
+ const x=slider.valueAsNumber*stage.clientWidth/100;
+ handle.style.left=x+'px';
+ const rightEdge=slider.valueAsNumber===0?0:slider.valueAsNumber===100?box.width:Math.max(0,Math.min(box.width,x+outer.left-box.left));
+ $('a').style.clipPath='inset(0 '+(box.width-rightEdge)+'px 0 0)';
+}
+function zoom(level,cx,cy){
+ const old=stack.getBoundingClientRect(),view=stage.getBoundingClientRect();
+ if(cx===undefined){cx=(view.left+stage.clientWidth/2-old.left)/old.width;cy=(view.top+stage.clientHeight/2-old.top)/old.height;}
+ const [w,h]=current.wh;scale=level;
+ const ratio=level||Math.min(stage.offsetWidth/w,stage.offsetHeight/h);
+ stack.style.width=Math.floor(w*ratio)+'px';stack.style.height=Math.floor(h*ratio)+'px';
+ stack.style.imageRendering=level>1?'pixelated':'auto';
+ stage.scrollLeft=stack.clientWidth*cx-stage.clientWidth/2;
+ stage.scrollTop=stack.clientHeight*cy-stage.clientHeight/2;
+ for(const b of $('zoom').children)b.setAttribute('aria-pressed',String(+b.dataset.scale===level));
+ $('size').textContent=w+' × '+h+'　'+Math.round(100*ratio)+'%';
+ clip();
+}
+function compare(a,b){
+ left.value=a;right.value=b;
+ $('a').src=source(a);$('b').src=source(b);
+ const m=current.metrics;
+ $('metric').replaceChildren();
+ if(m&&(m[a]||m[b])){
+  const table=document.createElement('table');
+  [['線性誤差','A','B'],...['全圖','邊界','背景側','部分透明'].map((v,i)=>[v,...[a,b].map(k=>m[k]?.[i]?.toFixed(5)??'—')])].forEach(r=>{
+   const tr=table.insertRow();r.forEach(t=>tr.insertCell().textContent=t);
+  });
+  $('metric').append(table);
+ }
+ mark();clip();
+}
+function choose(a,b){slider.value=50;compare(a,b);}
+function loadScene(){
+ current=scenes[Number(scene.value)];const s=current,photo=s.kind!=='chart',crop=s.kind==='crop',extra=local.get(s.id);
+ const [title,note]=notes[s.name];
+ $('title').textContent=title;$('note').textContent=note;
+ $('type').textContent=crop?'40 MP  /  原尺寸裁切':photo?'Photo  /  實拍代理':'Chart  /  合成圖表';
+ $('count').textContent=(+scene.value+1)+' / '+scenes.length;
+ $('settings').textContent='焦段 '+s.focus.map(x=>x.toFixed(3)).join(' – ')+'　Amount '+Math.round(s.amount*100)+'%　圓形　Boost 0';
+ $('status').textContent=extra?'已載入 '+extra.name:s.files?'本景有附 RGB16 TIFF 對照檔。':'目前沒有載入外部對照。';
+ $('tips').textContent=crop?'完整 7752 × 5178 影像先渲染，再按原像素裁切。左上起算，右下不含。範圍 ['+s.xyxy.join(', ')+']。':photo?'R1 與進階版共用焦段。離線 R2 採逐光線運算，和桌面候選分開列示。':'平均絕對誤差越低越好。合成圖只更換深度，透明區沿用已知 alpha。模型比較固定使用同一版 R2。';
+ const cr=$('credits');cr.replaceChildren();
+ function credit(text,url){
+  const tag=document.createElement(url?'a':'span');tag.textContent=text;
+  if(url){tag.href=url;tag.rel='noreferrer noopener';tag.target='_blank';}
+  cr.append(tag);
+ }
+ credit(s.credit[0],s.credit[1]);cr.append('　');credit(s.credit[2],s.credit[3]);
+ for(const pick of [left,right]){
+  pick.replaceChildren();
+  for(const key of Object.keys(labels))if(key in s.assets||key==='lr'&&extra)pick.add(new Option(labels[key],key));
+ }
+ const primary=photo?'studio':'fp32-v2',first=photo?'r1':'fp32-v1';
+ $('presets').replaceChildren();$('helpers').replaceChildren();
+ const preset=(label,a,b)=>button('presets',label,()=>choose(a,b));
+ preset('原版與進階',first,primary);preset('原圖與進階','input',primary);
+ if(photo){
+  if(s.assets.fine)preset('兩種分割','studio','fine');
+  if(s.assets.global)preset('離線細件','r2','global');
+  if(s.assets.crop)preset('重推失敗','global','crop');
+  if((crop||s.name==='X-T5')&&scenes.length>35){
+   for(const [id,l] of [['X-T5-512','全景'],['xt5-crane','吊臂'],['xt5-roof','屋頂'],['xt5-focus','中央'],['xt5-grid','格線']])
+    if(s.id!==id)button('helpers',l,()=>{scene.value=scenes.findIndex(v=>v.id===id);loadScene()});
+  }
+ }else{
+  preset('真值深度','truth-v1','truth-v2');preset('光線參考','reference',primary);
+  preset('模型差異','pair-fp32','pair-small');preset('深度差距','truth-v2',primary);
+  if(s.assets['drag-v2'])preset('手動方向',primary,'drag-v2');
+ }
+ if(extra)preset('外部對照',primary,'lr');
+ if(s.name==='white'){
+  for(const [label,x,y] of [['角飾',.545,.324],['臉部',.48,.365],['手杖',.665,.405],['背景',.27,.50]])
+   button('helpers',label,()=>{zoom(4,x,y);slider.value=50;clip()});
+ }else if(!crop&&s.name!=='X-T5'){
+  button('helpers','放大中心',()=>zoom(2,.5,.5));
+  if(s.point&&s.name!=='X-T5')button('helpers','檢查點',()=>zoom(4,...s.point));
+ }
+ choose(first,primary);
+ if(s.id==='white-1200')zoom(1,.51,.40);else if(crop)zoom(1,.5,.5);else zoom(0,.5,.5);
+}
+function jump(step){scene.value=(+scene.value+step+scenes.length)%scenes.length;loadScene()}
+scene.onchange=loadScene;$('next').onclick=()=>jump(1);$('prev').onclick=()=>jump(-1);
+left.onchange=right.onchange=()=>compare(left.value,right.value);
+$('swap').onclick=()=>compare(right.value,left.value);
+for(const b of $('zoom').children)b.onclick=()=>zoom(+b.dataset.scale);
+for(const [key,val] of [['onlyA',100],['onlyB',0],['half',50]])$(key).onclick=()=>{slider.value=val;clip()};
+slider.oninput=clip;stage.onscroll=clip;
+handle.onpointerdown=e=>handle.setPointerCapture(e.pointerId);
+handle.onpointermove=e=>{if(handle.hasPointerCapture(e.pointerId)){slider.value=100*(e.clientX-stage.getBoundingClientRect().left)/stage.clientWidth;clip()}};
+stage.onpointerdown=e=>{
+ if(e.pointerType!=='mouse'||e.button)return;
+ stage.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,stage.scrollLeft,stage.scrollTop];stage.style.cursor='grabbing';
+};
+stage.onpointermove=e=>{if(drag){stage.scrollLeft=drag[2]+drag[0]-e.clientX;stage.scrollTop=drag[3]+drag[1]-e.clientY}};
+stage.onlostpointercapture=()=>{drag=null;stage.style.cursor='grab'};
+window.addEventListener('keydown',e=>{
+ if(/^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName)||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(e.key==='ArrowLeft'?-1:1)}
+});
+$('load').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+$('file').onchange=async()=>{
+ const f=$('file').files[0];$('file').value='';if(!f)return;
+ const s=current;
+ if(!['image/png','image/jpeg','image/webp'].includes(f.type)){$('status').textContent='請使用 PNG、JPEG 或 WebP。';return}
+ const img=new Image(),url=URL.createObjectURL(f);img.src=url;
+ try{
+  await img.decode();
+  if(current!==s){URL.revokeObjectURL(url);return}
+  if(img.naturalWidth!==s.wh[0]||img.naturalHeight!==s.wh[1])throw Error('尺寸不符。此圖需要 '+s.wh.join(' × ')+' 像素。');
+  const old=local.get(s.id);if(old)URL.revokeObjectURL(old.url);
+  local.set(s.id,{url,name:f.name,rev:++session});loadScene();choose(s.kind==='photo'?'studio':'fp32-v2','lr');
+ }catch(err){URL.revokeObjectURL(url);if(current===s)$('status').textContent=err.message||'無法讀取圖片。'}
+};
+scene.value=0;loadScene();stage.style.cursor='grab';
+new ResizeObserver(()=>{if(!scale)zoom(0,.5,.5);else clip()}).observe(stage);
+</script></html>

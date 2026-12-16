@@ -1,5 +1,11 @@
 # Lens Blur 2.0 · 可重播 CPU 研究路徑
 
+## 研究分支的桌面實作
+
+[目前實作與限制](continuation/REPORT.md)。Studio 的 renderer=2 是互動分層近似。原圖經 lens_analysis.prepare_lab 做平面或細件支持，經 lens_blur.map_radius 對應近遠半徑。bokeh_renderer 依半徑區間合成，圓形正軸由 lens_pupil 積分。靜態透明區由 lens_layers 解混與重組。無透明度時視焦段限制分塊範圍。拖曳降解析度，放手後重新合成。沒有把下面的研究 engine.render 接入互動介面。版本 1 保留既有預設，測試使用獨立圖庫。
+
+## 第一輪離線參考
+
 ## 邊界與相容性
 
 正式版固定在 `f05168e82cf0f208415b1396915064cb8e2d7af5`。只從研究目錄明確呼叫 `engine.render`。正式版的 Renderer 1、圖庫格式、舊參數、面板與 RAW 解碼器沒有變更。將來若接入，缺少版本欄位一律解析成 R1。切換 R2 需逐張明確選取，另存新參數並保留回放。不把物理模式的 f 值寫入舊版 amount。

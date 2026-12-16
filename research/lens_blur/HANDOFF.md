@@ -1,6 +1,10 @@
 # ToneRelay Lens Blur Lab · 續接
 
-**繼續使用 research/lens-blur-engine-v2，先處理 AI 斜面與細件。** 現在是 CPU 研究原始碼和離線診斷資料。尚未提供 Mac、Windows 或 GPU App。沒有更新正式 Release。
+本輪桌面程式固定在 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。研究分支遠端 HEAD 另含最新重播工具與紀錄。先讀[本輪成果](continuation/REPORT.md)、[預覽與 40 MP 性能](continuation/PERFORMANCE.md)、[分支測試](TEST_REPORT.md)和[隔離啟動與回退](continuation/INTEGRATION.md)。從專案根目錄執行 `python -m benchmarks.lens_blur_metrics` 可先核對已提交數據。
+
+下次先驗證兩個舊斜面方向、透明框與多層交疊，並檢查角飾鋸齒和手杖末端。請使用新的物理標定開發對照，保持 30 景封存。DA3 兩個候選已測，未進 Studio。不可將離線光線積分與桌面近似混為一談。
+
+**繼續使用 research/lens-blur-engine-v2，先處理 AI 斜面與細件。** 原生 Qt 已有可選的進階景深，保留 R1 預設。尚未提供 Mac、Windows 或 GPU App。沒有更新正式 Release。
 
 | 入口 | 內容 |
 |---|---|
@@ -11,16 +15,19 @@
 
 ## 來源與隔離
 
-起點為 studio/2.3.2 與 v2.3.2 的 `f05168e82cf0f208415b1396915064cb8e2d7af5`，包含 feature/231-lens-blur 的 `411ae27c76771ba9171b75a2253ca4937aa966f3` 和已合併 PR 13。最後一個工具與資料檢查點為 `0f4a866d32b1f7c25e28492ba04b99c72c07a05c`。這份文件的遠端 SHA 由分支查詢，避免在同一提交內記錄自己。以下在受信任的既有 clone 執行，所有輸出用新的空目錄，保留現有工作樹。
+起點為 studio/2.3.2 與 v2.3.2 的 `f05168e82cf0f208415b1396915064cb8e2d7af5`，包含 feature/231-lens-blur 的 `411ae27c76771ba9171b75a2253ca4937aa966f3` 和已合併 PR 13。第一輪工具與資料檢查點為 `0f4a866d32b1f7c25e28492ba04b99c72c07a05c`。這份文件的遠端 SHA 由分支查詢，避免在同一提交內記錄自己。以下在受信任的既有 clone 執行，所有輸出用新的空目錄，保留現有工作樹。
 
 ```bash
-git status --short
+git status --short --branch
+git branch -vv
+git log --oneline --decorate -n 20
 git ls-remote origin refs/heads/research/lens-blur-engine-v2 refs/heads/studio/2.3.2
 git fetch origin research/lens-blur-engine-v2
 git worktree add --detach ../lens-review FETCH_HEAD
 cd ../lens-review
 git merge-base --is-ancestor f05168e82cf0f208415b1396915064cb8e2d7af5 HEAD
-git diff --exit-code f05168e82cf0f208415b1396915064cb8e2d7af5 HEAD -- tone_relay requirements.txt
+git diff --exit-code f05168e82cf0f208415b1396915064cb8e2d7af5 HEAD -- requirements.txt
+git diff --stat f05168e82cf0f208415b1396915064cb8e2d7af5 HEAD -- tone_relay
 git log --oneline -15
 ```
 
@@ -90,7 +97,7 @@ python -m research.lens_blur.bench --studio
 
 裁切工具只接納已凍結的內容雜湊。跨機差異請另存新結果並核對，不能直接改寫舊數據。大尺寸速度測試在獨立程序且有足夠 RAM 時執行，不包含一般多層渲染。實機 ROI 和工具選項見 Lightroom 比較文件。
 
-## 下個檢查點
+## 原開發目標與歷史檢查點
 
 1. 不使用封存 H01–H30 調校。補有物理標定的道路與地板，分別測量幾何方向、焦段映射和光線重採樣誤差。以合成多個相距不同的人、髮絲和前景交叉測試散射方法。
 2. 保留 512、1200 兩個白假髮對照，先處理角飾局部鋸齒與手杖末端，再做高解析裁切融合和多實例透明度。保護前景細節，但不能抑制合法的模糊前景覆蓋。
@@ -114,3 +121,5 @@ python -m research.lens_blur.bench --studio
 - 6cfb63016f22dfabaeb57028a3657003b4c22c8f · E1 · isolated native test launcher · Codex, research/lens-blur-engine-v2. Hosted 49709021653 on 6cfb630 passed Ubuntu, macOS 26, macOS Intel and Windows. Intel optics only. 29 optical and 50 lens tests repeated locally. Started the lab twice and verified rejection of a foreign catalog. Use python -m benchmarks.lens_blur_studio with a dedicated directory. See continuation/INTEGRATION.md. Tools for full X-T5 and offline review still under validation. No application files changed after 6cfb630. Next step — Complete full-frame TIFF readback, review assets and restore instructions. Hardware and Lightroom signoff remain open.
 
 - 65e0d9b34211cf48012a91de1f3b037db6fce843 · E2 · full-resolution geometry and native UI · Codex, research/lens-blur-engine-v2. 227 Linux tests, five live diagnostic views on one photo, two Qt batch parity checks, 11 opaque proxy pairs and full X-T5 ICC readback passed. 40,139,856 pixels. Wide 186.40 s vs bounded 91.78 s. Only 9 pixels differ by one RGB16 code. R1 still faster at 71.45 s. Separate inference, unpaired with Adobe. Retain both negatives and historical metrics. Next step — Confirm hosted tests on this revision and finish the offline reviewer, evidence links and handoff.
+
+- 1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b · E3 · development candidate and reproducible review delivered · Codex, research/lens-blur-engine-v2. Tested app 1e35ab0 passed all four hosted jobs in 49710489136. Intel optics only. Linux 227 total, 29 optical and 51 Lens subsets. Browser checked 39 items, 288 embedded choices and one mock import. ZIP, 33 RGB16 TIFFs, ICC, source audit, compile and pip check passed. Private HTML and 10-scene kit delivered. Check continuation/REPORT.md, PERFORMANCE.md, INTEGRATION.md and TEST_REPORT.md. Strong perspective and coverage gains. Old slopes, frames, overlap, fine accessories, speed and external validation still open. No new weights, product merge or release. Unrelated studio worktree untouched. Next step — Resume research/lens-blur-engine-v2 at its remote HEAD, keep R1 default and use the isolated catalog. Calibrate physical sloped surfaces and obtain actual Lightroom matches before sealed review and hardware validation.

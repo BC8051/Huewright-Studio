@@ -1,5 +1,11 @@
 # Lens Blur 研究續接 · Studio 2.3.2
 
+**可在獨立測試圖庫試用，建議沿用 R1 作為正式預設。** 在 V2 FP32 上，桌面候選降低了三個透視平面、六張遮擋圖的邊界和三張部分透明區的平均誤差。兩張原始斜面的深度排序仍不穩，平均誤差比 R1 高 4.8%。白色角尖、半透明鏡框、前後景交疊與混合透明度的臉部像素仍是反例。缺少 Lightroom 原始輸出和真人盲評，現階段沒有等效證據。
+
+[平台驗證](../TEST_REPORT.md) · [效能與 40 MP](PERFORMANCE.md) · [試用、整合與回退](INTEGRATION.md) · [Lightroom 配準](LR-KIT.md)
+
+A 至 C 是離線研究。D1 至 D3 為 Studio 互動演算法，最終統計沿用 D2 的合成表和 D3 的實拍表。E2 補充高解析速度和逐像素驗證，E3 列出重建方式和對照頁判讀。
+
 ## A · 相對深度、透視斜面與焦外半徑
 
 以 d28229a 的 LB5 為起點。固定 512 個基礎光圈樣本，平面常半徑保留原有合併規則。焦段、Amount 1、圓形、Boost 0 和合成部分透明輸入相同。參考為獨立 1020 光線積分，重建只讀取可見資料。下表為 RGB16 回讀後線性 RGB 絕對誤差均值，各場景等權，越低越好。9 個舊場景中，27 組真值、FP32、Q4 的 R2 輸出雜湊完全重現。原版 R1 來自已驗證的 [交叉表](../cross.json)。
@@ -133,10 +139,35 @@ python tests/lens_blur_smoke.py ../lb-fixtures ../offline-models --lab
 
 手杖配合普通主體來源已回復，角尖仍不完整。D2 對 1200 臉框逐像素追查，額外變動落在混合透明度像素，完全不透明的焦內像素沒有改動。D3 臉框整體變動仍大於 R1。手杖框只含局部，不能代表杖頭已完整保留。成對比較請同時檢查背景，因為保留更多原圖也可能是漏糊。
 
-Linux 226 項通過，實圖研究版 Qt 像素雜湊為 7f57d525d2041da5e5cd2d53b4793e1157c31d5585c8cca72aba2371add6ad79 和 6db0fbb57993837a2a61dcb3e0f47b77d90de048f8223e1f4762d2968765d757。D2 [四個 CI 工作通過](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49687005697)。D3 重播前述 studio_checks 命令，最後一個參數使用 ../lb6-studio4。性能見 [分段計時](PERFORMANCE.md)。
+Linux 226 項通過，實圖研究版 Qt 像素雜湊為 7f57d525d2041da5e5cd2d53b4793e1157c31d5585c8cca72aba2371add6ad79 和 6db0fbb57993837a2a61dcb3e0f47b77d90de048f8223e1f4762d2968765d757。D2 [四個 CI 工作通過](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49687005697)。D3 重播前述 studio_checks 命令，最後一個參數使用 ../lb6-studio4。效能見 [分段計時](PERFORMANCE.md)。
 
 ## E2 · 原尺寸輸出與介面複核
 
 X-T5 建築圖整幅輸出通過 16 位元與 ICC 回讀。測試對象是未套用人像透明度的攝影場景，結果見[時間與分塊檢查](PERFORMANCE.md)。不能以這一次全尺寸測試推論髮絲或透明物件精度。11 組有可能使用較小分塊邊界的無透明度實拍代理重新輸出，R1 和進階檔案的像素雜湊均與 D3 相符。其餘人像和合成試驗仍走原路徑。
 
 原生面板的前後景控制縮短為「前景模糊」與「背景模糊」，避免中文標籤末字換行。Linux 227 項測試通過，含有筆刷和無筆刷的分塊交界檢查。512 白假髮實拍的五種 Qt 診斷視圖各異，關閉後顯示結果逐像素復原，原圖雜湊未變。兩張真實模型批次輸出通過，雜湊與 D3 相同。複查可用 [獨立測試圖庫](INTEGRATION.md)，不會變更正式圖庫。
+
+## E3 · 可重播比對與未決問題
+
+本輪交付檔案在私人工作區。Git 僅存程式、模板、來源參照和數據。頁面內的照片均為技術開發樣本。作者、原頁及授權見各圖和 TIFF 的 manifest。新舊樣本與 H01–H30 分開。
+
+|交付檔|內容|這次封裝的 SHA-256|
+|---|---|---|
+|ToneRelay-Lens-Blur-Review.html|23 組實拍代理、12 張合成和 4 幅 X-T5 原尺寸裁切|21c5eccbd841b97815f18646ba1a474f3185dde067b4441c1372fbbed951a49a|
+|ToneRelay-Lens-Blur-LR-Kit.zip|10 組、33 個帶 sRGB ICC 的 RGB16 TIFF、逐檔與像素雜湊、操作說明|114567a9a387d5eff24afa461fc7392d4f0fa04a22b4bfdbf7abdb204915218c|
+
+頁面以 8 位元無損 WebP 顯示。數值分析回到高位元來源。39 個檢視項目不代表 39 個獨立實拍，用下拉選單選圖。原圖與兩版、離線 R2、不同模型、手動平面和未採用的裁切可分開檢查。按「兩種分割」看白假髮角尖，「重推失敗」看杖頭。「舊地板」比較「手動方向」與自動推論，另以「半透明框」看分層的失敗。X-T5 從實拍代理的下方按鈕切換四個全尺寸局部，吊臂和鋼索在兩版都大幅離焦，中央屋瓦保留較多紋理，但前後交界仍有生硬的部分。未取得光學對照，不以此選優。
+
+頁面可加入同尺寸 PNG，記錄左右偏好和文字，匯出 JSON。只檢查尺寸，無法驗證來源及模糊量，重載不保存紀錄。這是有標籤的開發對照。現有資料只有 Lightroom 的輸入，沒有配對的 Adobe 成品、實拍光圈對或有效盲評。沒有 Lightroom 勝率。流程詳見 [10 組操作說明](LR-KIT.md) 及[獨立試驗設計](../LENS_BLUR_LR_COMPARISON.md)。
+
+### 重建
+
+先依 [環境與資料準備](../HANDOFF.md) 建立權重和影像資料夾。舊指令的 lab-models、images、cross、proofs 和 large 在本報告中分別命名為 offline-models、lb-fixtures、lb-cross、photo-comparison 和 photo-1200。後者只含 white 和 portrait。依序執行 A、B、C、D3 的測試與 [X-T5 全尺寸](PERFORMANCE.md)。使用新輸出檔名。若未提供全尺寸 TIFF，省略最後的 --xt5 和兩個參數即可重建前 35 項。時間戳、壓縮、ICC 生成時間與平台浮點差異會影響雜湊，優先核對相同環境中的逐圖像素。
+
+```bash
+python -m benchmarks.lens_blur_metrics
+python -m benchmarks.lens_blur_metrics ../lb6-studio4
+python -m benchmarks.lens_blur_review ../lb6-studio4 ../lb6-portrait ../photo-comparison ../photo-1200 ../lb6-extra ../lb6-optics ../lb6-paired ../ToneRelay-Lens-Blur-Review.html ../ToneRelay-Lens-Blur-LR-Kit.zip --xt5 ../ToneRelay-XT5-LR-Input.tif ../xt5-results
+```
+
+第一條只需 Python 標準庫和已提交數據。第二條對重新執行結果核對 27 個 R1 合成、23 組實拍輸入、焦段與 R1 雜湊，再按場景等權重算。第三條回讀每個 TIFF、核對 sRGB ICC、檢查每個 WebP 高 8 位元無損解碼及 ZIP CRC。

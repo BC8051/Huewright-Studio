@@ -3,11 +3,11 @@
   "branch": "research/lens-blur-engine-v2",
   "remote": "https://github.com/BC8051/ToneRelay-Studio",
   "base": "f05168e82cf0f208415b1396915064cb8e2d7af5",
-  "verified_source_before_docs": "0f4a866d32b1f7c25e28492ba04b99c72c07a05c",
-  "hosted_computation": "31da61305709cfdcfd1003a34a379e4c03600e40",
-  "hosted_run": 49585573324,
-  "local_tests": 201,
-  "scope": "Isolated Python CPU research. No public native implementation, weights or images. No merge or release.",
+  "verified_source_before_docs": "1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b",
+  "hosted_computation": "1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b",
+  "hosted_run": 49710489136,
+  "local_tests": 227,
+  "scope": "Isolated opt-in Studio version 2, plus offline CPU reference. No merge, new shipped weights, packaging or release.",
   "renderer_default": 1,
   "product_ready": false,
   "all_platform_release_verified": false,
@@ -25,27 +25,27 @@
     {
       "id": "LB2",
       "status": "partial",
-      "evidence": "DA V2 Small FP32/Q4 evaluated. Multiscale and registration tests. AI slope ordering still fails. DA3 and HR candidates not run."
+      "evidence": "92 inferences including pinned DA3 Small/Base, two V2 variants and new perspective controls. V2 retained. Two ambiguous old slopes still fail."
     },
     {
       "id": "LB3",
       "status": "partial",
-      "evidence": "Three registered priors, local trimap and radiance separation. Two prop interventions. Antlers, true multi-person and transparent material open."
+      "evidence": "Three registered priors tested, opt-in BiRefNet detail with MODNet and local radiance decomposition. White prop and transparent edge failures remain."
     },
     {
       "id": "LB4",
       "status": "partial",
-      "evidence": "Virtual and metric signed radius, shoulder, pupil styles and measured input control. Calibration, natural blur estimation and camera tests open."
+      "evidence": "Signed C1 focus transition, independently scaled near/far sides, direction drag and gated inverse plane recovery. Metric calibration still open."
     },
     {
       "id": "LB5",
       "status": "partial",
-      "evidence": "Independent reference, per-ray CPU integration, tiled optics and conditional disk reduction. Inferred layers and unknown areas remain imperfect."
+      "evidence": "Continuous CPU ray solution and analytic pupil reference, Studio bounded layered coverage. AI frame and overlapping edge errors persist."
     },
     {
       "id": "LB6",
       "status": "preliminary",
-      "evidence": "Pupil style probes only. No field calibration, real lens branding or complete cat-eye path."
+      "evidence": "Analytic circle and existing selectable shapes, highlight and cat-eye probes. No field calibration or matched real lens claim."
     },
     {
       "id": "LB7",
@@ -59,32 +59,32 @@
     },
     {
       "id": "LB9",
-      "status": "preliminary",
-      "evidence": "CPU only. General renderer misses preview budget. No physical GPU, native backend or large layered performance signoff."
+      "status": "partial",
+      "evidence": "Stage clocks, measured CPU drag, bounded non-matte 40 MP run, and tagged TIFF readback. GPU and large portrait qualification missing."
     },
     {
       "id": "LB10",
-      "status": "open",
-      "evidence": "Existing R1 Qt smoke only. R2 intentionally outside Studio."
+      "status": "partial",
+      "evidence": "Studio opt-in UI, 5 views, isolated launcher, serial history, brush and real Qt parity. Legacy Studio rejects v2 settings."
     },
     {
       "id": "LB11",
       "status": "prepared",
-      "evidence": "30 sources sealed, blind-pair utility and TIFF proofs tested. Missing Lightroom, paired optics, GPU and reviewers."
+      "evidence": "39-item manual page and ten RGB16 control sets. No Lightroom output or votes. H01-H30 sealed."
     },
     {
       "id": "LB12",
       "status": "open",
-      "evidence": "No private package. Hosted ARM core checks do not establish native launch, signing or notarization."
+      "evidence": "Hosted tests pass on four CPU runners. Intel macOS optics only. No app package, physical acceptance or release."
     }
   ],
   "next": [
-    "Fix geometric ambiguity using physical sloped targets. Compare foreground scatter against inverse sampling under measured edge errors.",
-    "Re-run the two-size prop and halo regressions. Acquire paired optical references independently of the sealed split.",
-    "Keep new weights and undecided native sources out of public history. Apple Silicon app first after image-quality checks."
+    "Resolve inconsistent ordering on the two old slope controls. Acquire real calibrated geometry without tuning on H01-H30.",
+    "Inspect antler tips, the transparent frame and overlapping subjects. Keep crop reinference offline. Profile full-resolution portrait tiles separately.",
+    "Register actual Lightroom TIFF results and measured optics, run the sealed review and validate native packages on physical devices before considering integration."
   ],
   "resume": "HANDOFF.md",
-  "rollback": "Use unchanged studio/2.3.2 on a separate checkout. Leave this branch and every catalog intact.",
+  "rollback": "Close the isolated Studio lab, retain its catalog separately and use v2.3.2 with the original production catalog. See continuation/INTEGRATION.md.",
   "continuation": [
     {
       "verified_parent": "d28229ae3365a5089cdac3d2362c37429395c9b5",
@@ -148,6 +148,20 @@
       "checks": "227 Linux tests, five live diagnostic views on one photo, two Qt batch parity checks, 11 opaque proxy pairs and full X-T5 ICC readback passed.",
       "result": "40,139,856 pixels. Wide 186.40 s vs bounded 91.78 s. Only 9 pixels differ by one RGB16 code. R1 still faster at 71.45 s. Separate inference, unpaired with Adobe. Retain both negatives and historical metrics.",
       "next": "Confirm hosted tests on this revision and finish the offline reviewer, evidence links and handoff."
+    },
+    {
+      "verified_parent": "1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b",
+      "task": "E3 · development candidate and reproducible review delivered",
+      "checks": "Tested app 1e35ab0 passed all four hosted jobs in 49710489136. Intel optics only. Linux 227 total, 29 optical and 51 Lens subsets. Browser checked 39 items, 288 embedded choices and one mock import. ZIP, 33 RGB16 TIFFs, ICC, source audit, compile and pip check passed.",
+      "result": "Private HTML and 10-scene kit delivered. Check continuation/REPORT.md, PERFORMANCE.md, INTEGRATION.md and TEST_REPORT.md. Strong perspective and coverage gains. Old slopes, frames, overlap, fine accessories, speed and external validation still open. No new weights, product merge or release. Unrelated studio worktree untouched.",
+      "next": "Resume research/lens-blur-engine-v2 at its remote HEAD, keep R1 default and use the isolated catalog. Calibrate physical sloped surfaces and obtain actual Lightroom matches before sealed review and hardware validation."
     }
+  ],
+  "evidence_files": [
+    "continuation/REPORT.md",
+    "continuation/PERFORMANCE.md",
+    "continuation/INTEGRATION.md",
+    "continuation/final-studio/",
+    "TEST_REPORT.md"
   ]
 }

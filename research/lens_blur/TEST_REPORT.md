@@ -1,5 +1,23 @@
 # 驗證紀錄 · Lens Blur Lab 研究分支
 
+## 2026-12-16 · 桌面候選
+
+桌面與渲染程式為 [1e35ab0](https://github.com/BC8051/ToneRelay-Studio/commit/1e35ab0dd1f03ba2fcdc39ebdf36f280cb3af46b)。[GitHub Actions](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49710489136) 四項成功。後續只更新重播、離線評圖和文件。見[結果與反例](continuation/REPORT.md)、[分階段計時](continuation/PERFORMANCE.md)和[整合條件](continuation/INTEGRATION.md)。
+
+|環境|通過範圍|仍缺|
+|---|---|---|
+|Linux x86_64 本機|227 項測試，內含 29 項光學與 51 項 Lens。舊版與研究版實圖、批次 TIFF 與預覽逐位一致、復原、貼上、重啟、獨立圖庫、實際白髮遮罩視圖、40 MP X-T5|Qt offscreen，缺硬體呈現及完整包|
+|[Ubuntu 24.04](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49710489136/job/153129603357)|鎖版、參照、合成回放、NumPy、CPU 壓力測試、Studio 和 Qt|無真機 GPU 證明|
+|[macOS 26 arm64](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49710489136/job/153129603816)|NumPy 光學、鎖版、Studio 和離屏 Qt 測試|未驗 M4、Metal、簽章及公證|
+|[macOS 15 Intel](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49710489136/job/153129603846)|NumPy 光學|矩陣明確跳過 Studio 與 Qt|
+|[Windows Server 2022](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49710489136/job/153129603649)|NumPy 光學、鎖版、Studio 和離屏 Qt 測試|未驗 RTX 3080、CUDA 和最終封裝|
+
+- 最終頁面以隔離的 Chromium 158、Playwright 在 1366 × 850 和 390 × 840 視窗檢查。39 項，266 張唯一內嵌圖，288 個內建選項加一張測試空白 PNG，逐一解碼及核對大小。另測分隔線、交換、放大、保留紀錄、匯出 JSON、拒絕不符尺寸、符合尺寸載入、無水平溢出和無外連。空白 PNG 只用來測上傳介面，不屬於交付檔和 Adobe 證據。系統 chromium 啟動器缺主程式，改用隔離的臨時測試安裝，產品依賴未改。
+- 10 組 TIFF 同圖包，33 個圖像、說明和清單。逐檔核對 SHA-256、RGB16、ICC 與 ZIP 完整性。沒有匯入授權版 Lightroom。沒有使用合成選票當人評。原圖、權重、私人附件都沒有上傳到 Git。
+- 登入 GitHub 的寫入使用 Git Data API 及預期父提交、完整 tree 比對、非強制快轉，回讀再核對。殼層初次推送缺認證，後期本機公開讀取遇到憑證鏈錯誤，只將匿名讀取作為比對來源。寫入及可信提交 SHA 由連接器確認。未修改 Git 的持久 TLS 設定。
+
+## 第一輪封存驗證
+
 以 [0f4a866](https://github.com/BC8051/ToneRelay-Studio/commit/0f4a866d32b1f7c25e28492ba04b99c72c07a05c) 的原始碼為本地封存點。最後一次跨平台光學核心為 [31da613](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49585573324)。後續增加評圖工具、兩個測試和文件，未更動這次跨平台測過的光學核心。
 
 | 環境 | 實際測試 | 結果與限制 |

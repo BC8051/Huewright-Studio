@@ -1,5 +1,9 @@
 # Lightroom Classic 與真實光學比較
 
+**後續工具**　[10 組對照檔](continuation/LR-KIT.md)和[39 項離線檢視](continuation/REPORT.md)可載入使用者提供的同尺寸外部輸出。目前沒有 Adobe 圖和盲評選票。原下文的大圖輸入已另行完成桌面 R1 及進階版 [X-T5 原尺寸回讀](continuation/PERFORMANCE.md)，沒有執行全尺寸逐光線離線 R2。
+
+## 先前凍結的配準與盲評設計
+
 **待驗收。** 尚無 Adobe 輸出、實拍光圈對、R2 GPU 輸出或評審。有效票數為 0，勝率及不確定區間皆未定義。不可把純 CPU 輸出或模型生成影像標成大光圈實拍。
 
 ## 分組與適用範圍
