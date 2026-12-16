@@ -230,6 +230,11 @@
     "physical_M4": "not_tested",
     "physical_RTX3080": "not_tested",
     "publication_authority": "Owner asked to publish 2.3.3 with GitHub Actions as the test platform (2026-12-16 17:53). Physical-device acceptance is again an explicit owner exception, not a precedent.",
-    "next": "Push with [stage-233] [draft-233]; Actions builds, re-downloads and verifies all three native ZIPs, attests, then creates a draft release. Publish only after reviewing the draft."
+    "next": "Push with [stage-233] [draft-233]; Actions builds, re-downloads and verifies all three native ZIPs, attests, then creates a draft release. Publish only after reviewing the draft.",
+    "actions_history": [
+      "run 49771992120 attempt 1 (8624786): audit pass; Mac_Intel built, re-downloaded and verified (all release markers); Windows artifact re-download failed on GitHub artifact storage; Mac_AppleSilicon got no macos-15 runner and was cancelled.",
+      "attempt 2: audit failed. audit_sources --history scans rev-list --all and flagged blob f602127 (research/lens_blur/f6/arena.py on research/lens-blur-f6, hard-coded sandbox home-directory path). Not part of 2.3.3.",
+      "Owner chose option B (2026-12-16 21:13): the release audit now screens the full history of the release commit only. Research branches keep their own screening."
+    ]
   }
 }

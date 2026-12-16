@@ -27,6 +27,11 @@ jobs:
         run: |
           set -euo pipefail
           git merge-base --is-ancestor 0993c18d616a12d338710dd32d84f76c2177f2c9 "$GITHUB_SHA"
+          # Audit exactly what this release ships: the full history of GITHUB_SHA.
+          # Other branches (research work) are screened by their own owners, not by this gate.
+          git checkout --detach -q "$GITHUB_SHA"
+          git for-each-ref --format='%(refname)' | while read -r ref; do git update-ref -d "$ref"; done
+          test "$(git rev-list --all | head -1)" = "$GITHUB_SHA"
           python3 scripts/audit_sources.py --history
           python3 -c 'from tone_relay import __release__,__version__,__build__; assert (__release__,__version__,__build__)==("2.3.3","2.3.3",20303)'
 

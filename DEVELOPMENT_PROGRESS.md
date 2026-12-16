@@ -9,6 +9,7 @@ The project uses isolated, remote feature branches and an integration branch. Ea
 - Upgrade replay from source: 2.3.2 seed → 2.3.3 upgrade → 2.3.2 rollback passed. Packaged native checks run in `release-233.yml`.
 - Known change: at fit-to-screen size the FP32 Bayer preview no longer reflects the RAW noise slider; full-size still applies it.
 - Physical M4 and RTX 3080 not tested; publication approved by the owner with GitHub Actions as the test platform.
+- Release audit scope (owner decision, 2026-12-16): `release-233.yml` screens the full history of the release commit only. A research branch (`research/lens-blur-f6`) pushed a hard-coded sandbox path that failed the repository-wide scan; that branch is not part of this release.
 
 ## 2.3.2 Build 20302
 
