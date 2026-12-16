@@ -35,7 +35,7 @@ class ConvolveBackendTest(unittest.TestCase):
         rng = np.random.default_rng(7)
         self.data = rng.random((97, 131, 5), np.float32) * np.float32(4.)
         self.data[40, 60, :3] = 64.
-        self.backends = [b for b in L.BACKENDS if b != 'opencv' and (b not in ('direct', 'span') or native_available())]
+        self.backends = [b for b in L.BACKENDS if b != 'opencv' and (b not in ('direct', 'direct64', 'span', 'exact') or native_available()) and b != 'webgpu']
 
     def reference(self, data, kernel):
         return cv2.filter2D(data, -1, kernel, borderType=cv2.BORDER_REPLICATE)
@@ -101,3 +101,41 @@ class ConvolveBackendTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NativeCompositeTest(unittest.TestCase):
+    """The fused native per-node passes must reproduce the NumPy composite exactly."""
+
+    @unittest.skipUnless(native_available(), 'native library not built')
+    def test_render_is_bit_identical(self):
+        from dataclasses import replace
+        from tone_relay import bokeh_renderer as B
+        from tone_relay.lens_blur import LensBlur, render_lens
+        rng = np.random.default_rng(11)
+        h, w = 150, 210
+        image = (rng.random((h, w, 3)) * 50000).astype(np.uint16)
+        image[60:64, 100:104] = 65535                    # highlight emitters
+        yy, xx = np.mgrid[0:h, 0:w]
+        depth = np.clip(.15 + .7 * xx / w + .1 * np.sin(yy / 9.), 0, 1).astype(np.float32)
+        depth[40:110, 80:130] = .5                       # sharp foreground slab
+        base = LensBlur(enabled=True, amount=.8, mode='manual', low=.45, high=.55, renderer=2)
+        previous = L.active()
+        try:
+            for kw in (dict(), dict(shape='five'), dict(boost=.7), dict(cat_eye=.8), dict(shape='ring')):
+                s = replace(base, **kw)
+                for live in (False, True):
+                    L.set_backend('direct', 1)
+                    original = B.native_nodes
+                    B.native_nodes = lambda: False
+                    try:
+                        expected = render_lens(image, depth, s, live=live)
+                    finally:
+                        B.native_nodes = original
+                    with self.subTest(settings=kw, live=live):
+                        self.assertGreater(float(np.abs(expected.astype(int) - image.astype(int)).mean()), 500)
+                        np.testing.assert_array_equal(render_lens(image, depth, s, live=live), expected)
+                        L.set_backend('opencv')
+                        reference = render_lens(image, depth, s, live=live)
+                        self.assertLessEqual(int(np.abs(expected.astype(int) - reference.astype(int)).max()), 2)
+        finally:
+            L.set_backend(previous)

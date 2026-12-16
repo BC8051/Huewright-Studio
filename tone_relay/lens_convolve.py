@@ -12,9 +12,17 @@ backend that cannot be loaded falls back to OpenCV and records why.
 Backends
     opencv  reference (cv2.filter2D)
     fft     overlap-save FFT tiles (NumPy pocketfft, float32)
-    direct  native C, every tap, OpenMP rows
+    direct  native C, every tap, OpenMP rows, float32 accumulation
+    direct64 native C, every tap, float64 accumulation
     span    native C, exact constant-run decomposition (float64 row prefix sums)
+    exact   per kernel: OpenCV's own direct path below 11 x 11 (it is the reference),
+            otherwise span or direct64, whichever the calibrated cost model says is
+            cheaper (F7 kernel calibration: span ~ 1.3 runs + 0.65 taps,
+            direct64 ~ 0.255 nonzero taps, same units)
     auto    OpenCV's own direct path below 11 x 11 taps, FFT above (no native code)
+    webgpu  lens_conv.wgsl through wgpu (Metal / D3D12 / Vulkan); start-up self test
+            against OpenCV; TONERELAY_LENS_GPU_ALLOW_CPU=1 admits software adapters
+            for correctness tests only
 """
 from functools import lru_cache
 import ctypes
@@ -26,7 +34,7 @@ import sys
 import cv2
 import numpy as np
 
-BACKENDS = ('opencv', 'fft', 'direct', 'span', 'auto')
+BACKENDS = ('opencv', 'fft', 'direct', 'direct64', 'span', 'exact', 'auto', 'webgpu')
 _state = {'name': os.environ.get('TONERELAY_LENS_CONV', 'opencv'), 'threads': 0, 'fallback': None}
 _LIB_NAME = {'darwin': 'liblens_conv.dylib', 'win32': 'lens_conv.dll'}.get(sys.platform, 'liblens_conv.so')
 
@@ -82,9 +90,18 @@ def _library():
     lib.lc_version.restype = c_int
     lib.lc_direct.argtypes = [f32, c_int, c_int, c_int, f32, c_int, c_int, f32, c_int]
     lib.lc_direct.restype = None
+    lib.lc_direct64.argtypes = lib.lc_direct.argtypes
+    lib.lc_direct64.restype = None
     lib.lc_span.argtypes = [f32, c_int, c_int, c_int, c_int, c_int, i32, f64, c_int, i32, f32, c_int, f32, c_int]
     lib.lc_span.restype = c_int
-    if lib.lc_version() != 3:
+    vp, c_long, c_float = ctypes.c_void_p, ctypes.c_long, ctypes.c_float
+    lib.lc_node_prepare.argtypes = [vp, c_long, vp, c_long, c_int, c_int, c_float, c_float, c_float, c_float, c_float, vp]
+    lib.lc_node_prepare.restype = None
+    lib.lc_node_resolve.argtypes = [vp, c_int, c_int, vp, c_long, vp, vp]
+    lib.lc_node_resolve.restype = c_long
+    lib.lc_node_blend.argtypes = [vp, c_long, vp, c_long, vp, vp, c_int, c_int]
+    lib.lc_node_blend.restype = None
+    if lib.lc_version() != 5:
         raise OSError('Native lens convolution library version mismatch')
     return lib
 
@@ -175,13 +192,14 @@ def _fft(data, kernel, block=192):
     return out[..., 0] if flat else out
 
 
-def _direct(data, kernel):
+def _direct(data, kernel, wide=False):
     data, flat = _as_hwc(data)
     h, w, c = data.shape
     k = np.ascontiguousarray(kernel, np.float32)
     src = np.ascontiguousarray(_pad(data, *k.shape))
     out = np.empty((h, w, c), np.float32)
-    _library().lc_direct(src, h, w, c, k, k.shape[0], k.shape[1], out, _state['threads'])
+    lib = _library()
+    (lib.lc_direct64 if wide else lib.lc_direct)(src, h, w, c, k, k.shape[0], k.shape[1], out, _state['threads'])
     return out[..., 0] if flat else out
 
 
@@ -200,22 +218,105 @@ def _span(data, kernel):
     return out[..., 0] if flat else out
 
 
+@lru_cache(maxsize=512)
+def _choice(key, kh, kw):
+    runs, _, taps, _ = _decompose_cached(key, kh, kw)
+    nonzero = np.count_nonzero(np.frombuffer(key, np.float32))
+    return 'span' if 1.3 * len(runs) + .65 * len(taps) < .255 * nonzero else 'direct64'
+
+
+def _exact(data, kernel):
+    if kernel.size < 121:
+        return _opencv(data, kernel)
+    k = np.ascontiguousarray(kernel, np.float32)
+    return _span(data, k) if _choice(k.tobytes(), *k.shape) == 'span' else _direct(data, k, True)
+
+
 def _auto(data, kernel):
     # OpenCV filters kernels under 11 x 11 directly and fast; from there on it
     # switches to a per-channel float64 DFT that is 5-8x slower than _fft.
     return _opencv(data, kernel) if kernel.size < 121 else _fft(data, kernel)
 
 
-_IMPL = {'opencv': _opencv, 'fft': _fft, 'direct': _direct, 'span': _span, 'auto': _auto}
+_gpu = {}
+
+
+def _webgpu(data, kernel):
+    if 'device' not in _gpu:
+        from .lens_conv_gpu import GpuCorrelator
+        device = GpuCorrelator(allow_cpu=os.environ.get('TONERELAY_LENS_GPU_ALLOW_CPU') == '1')
+        device.check()
+        _gpu['device'] = device
+    return _gpu['device'].correlate(data, kernel)
+
+
+_IMPL = {'opencv': _opencv, 'fft': _fft, 'direct': _direct, 'direct64': lambda d, k: _direct(d, k, True),
+         'span': _span, 'exact': _exact, 'auto': _auto, 'webgpu': _webgpu}
 
 
 def correlate(data, kernel, backend=None):
     """filter2D(..., BORDER_REPLICATE) through the selected backend."""
     name = backend or active()
-    if name in ('direct', 'span'):
+    if name in ('direct', 'direct64', 'span', 'exact'):
         try:
             _library()
         except OSError as error:
             _state['fallback'] = str(error)
             name = 'opencv'
+    if name == 'webgpu':
+        if 'failed' not in _gpu:
+            try:
+                return _webgpu(data, kernel)
+            except Exception as error:      # no adapter, failed self test, binding limit
+                _gpu['failed'] = f'webgpu: {error}'
+                _state['fallback'] = _gpu['failed']
+        return _opencv(data, kernel)
     return _IMPL[name](data, kernel)
+
+
+# ---------------------------------------------------------------- native per-node compositing
+
+def native_nodes():
+    """True when the fused native per-node passes should replace the NumPy ones."""
+    if active() not in ('direct', 'direct64', 'span', 'exact', 'webgpu'):
+        return False
+    try:
+        _library()
+        return True
+    except OSError as error:
+        _state['fallback'] = str(error)
+        return False
+
+
+def _view(a, dtype, channels):
+    """Address and row stride (elements) of a 2-D ROI view with contiguous rows."""
+    if a.dtype != dtype or a.strides[-1] != a.itemsize or (channels > 1 and a.strides[1] != channels * a.itemsize):
+        raise ValueError('Unsupported view layout for the native compositor')
+    return a.ctypes.data, a.strides[0] // a.itemsize
+
+
+def node_prepare(light, radii, left, node, right):
+    h, w = radii.shape
+    data = np.empty((h, w, 5), np.float32)
+    lp, ls = _view(light, np.float32, 3)
+    rp, rs = _view(radii, np.float32, 1)
+    _library().lc_node_prepare(lp, ls, rp, rs, h, w, left, node, right,
+                               float(right - node), float(node - left), data.ctypes.data)
+    return data
+
+
+def node_resolve(layer, valid):
+    layer = np.ascontiguousarray(layer, np.float32)
+    h, w = layer.shape[:2]
+    color = np.empty((h, w, 3), np.float32)
+    alpha = np.empty((h, w), np.float32)
+    vp, vs = _view(valid.view(np.uint8), np.uint8, 1)
+    missing = _library().lc_node_resolve(layer.ctypes.data, h, w, vp, vs, color.ctypes.data, alpha.ctypes.data)
+    return color, alpha, missing
+
+
+def node_blend(result, valid, color, alpha):
+    h, w = alpha.shape
+    qp, qs = _view(result, np.float32, 3)
+    vp, vs = _view(valid.view(np.uint8), np.uint8, 1)
+    _library().lc_node_blend(qp, qs, vp, vs, color.ctypes.data, alpha.ctypes.data, h, w)
