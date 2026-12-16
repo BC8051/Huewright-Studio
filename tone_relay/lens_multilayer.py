@@ -116,6 +116,51 @@ def scatter(premul, alpha, radius, settings, frame, origin):
     return acc[..., :3] / density[..., None], np.clip(acc[..., 3] / density, 0, 1)
 
 
+def scatter_ordered(premul, alpha, radius, settings, frame, origin):
+    """Signed depth slices of one layer, composited far -> near ('over').
+
+    Summing slices (scatter) lets a heavily blurred far slice wash over a thin
+    nearer object of the same layer: a horn tip, a rail, a spectacle frame.
+    Here each slice's coverage is normalized by the blurred 'surfaces up to
+    this plane' mass, as in the R2 compositor, and then placed over the
+    farther slices. Returns premultiplied rgb and coverage.
+    """
+    from .bokeh_renderer import _filter_layer, nodes_for
+    r = np.asarray(radius, np.float32)
+    far, near = float(r.min()), float(r.max())
+    if max(-far, near) <= .5:
+        return premul, alpha
+    nodes = nodes_for(max(-far, near), False, True)
+    nodes = [-x for x in nodes[:0:-1]] + nodes
+    out = np.zeros_like(premul)
+    cov = np.zeros_like(alpha)
+    for i, node in enumerate(nodes):
+        left = nodes[i - 1] if i else node - 1
+        right = nodes[i + 1] if i + 1 < len(nodes) else node + 1
+        if far >= right or near <= left:
+            continue
+        total = np.clip((right - r) / (right - node), 0., 1.)
+        mass = np.minimum(total, np.maximum((r - left) / (node - left), 0.))
+        if not mass.any():
+            continue
+        data = np.dstack([premul * mass[..., None], alpha * mass, total]).astype(np.float32)
+        if node:
+            data = _filter_layer(data, abs(node), settings, frame, origin, False)
+        a_k = np.maximum(data[..., 3], 0)
+        w = np.clip(a_k / np.maximum(data[..., 4], 1e-6), 0, 1)
+        color = np.where((a_k > 1e-6)[..., None], data[..., :3] / np.maximum(a_k, 1e-6)[..., None], 0)
+        # Premultiplied 'over': this slice in front of everything farther.
+        out = color * w[..., None] + out * (1 - w)[..., None]
+        cov = w + cov * (1 - w)
+    return out, np.clip(cov, 0, 1)
+
+
+ORDERED = True   # False reproduces the first F5 summed-slice scatter
+GUIDED_BACKING = True   # False reproduces F5 before the F5.1 fix
+MATTE_CONSISTENCY = False   # rejected on dev families (F5.1), kept for replay
+MATTE_TOL = .08
+
+
 def gather(rgb, radius, settings, frame, origin):
     """Baseline: each OUTPUT pixel averages with its own radius (no occlusion)."""
     from .bokeh_renderer import _filter_layer
@@ -150,12 +195,17 @@ def render_layers(rgb, alphas, radii, settings, *, frame=None, origin=(0, 0), co
         straight = color / np.maximum(a, .05)[..., None]
         gain = _radiance(straight, r, settings.boost if boost is None else boost) / np.maximum(straight, 1e-6)
         light = color * np.where(straight > 1e-6, gain, 1)
-        prgb, cov = scatter(light, a, r, settings, frame, origin)
+        # The opaque backing holds everything the matte missed (thin near
+        # props, rails, frames), so its slices need depth order. A matte
+        # layer is a smooth surface; ordering its split slices would count
+        # one edge twice, so it keeps the coverage-exact summed scatter.
+        spread = scatter_ordered if ORDERED and i == 0 else scatter
+        prgb, cov = spread(light, a, r, settings, frame, origin)
         # Normalized convolution over observed samples: invented fill behind
         # an occluder only contributes where no observed sample is in reach.
         w = np.clip(seen[i], 0, 1)
         if w.min() < .999:
-            wrgb, wcov = scatter(light * w[..., None], a * w, r, settings, frame, origin)
+            wrgb, wcov = spread(light * w[..., None], a * w, r, settings, frame, origin)
             trust = np.clip(wcov / np.maximum(cov, 1e-6) * 4, 0, 1)[..., None]
             ratio = wrgb / np.maximum(wcov, 1e-6)[..., None] * cov[..., None]
             prgb = trust * ratio + (1 - trust) * prgb
@@ -221,6 +271,8 @@ def build_layers(image, depth, alpha, subject, settings, *, frame=None):
     a = np.clip(grid(alpha), 0, 1)
     interval = focus_range(d, settings, sub)
     focus = .5 * (interval[0] + interval[1])
+    if MATTE_CONSISTENCY and sub is not None:
+        a = consistent_matte(a, d, sub, interval)
     core = cv2.erode((a >= .9).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
     clear = cv2.erode((a <= .05).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     # Mixed pixels carry blended depth; take each side from its pure samples.
@@ -233,6 +285,31 @@ def build_layers(image, depth, alpha, subject, settings, *, frame=None):
     if not o_alpha.any():
         alphas, depths = [alphas[0], alphas[2]], [depths[0], depths[2]]
     return alphas, depths, interval, evidence
+
+
+def consistent_matte(alpha, depth, subject, interval, *, tol=MATTE_TOL):
+    """Reconcile a portrait matte with depth and subject saliency.
+
+    A matte value is treated as coverage, so a hole in the face would let the
+    far backing (and its blur) show through, and a blob on the background
+    would pin that background into focus. Fill holes only inside the
+    matte's own closed support where saliency is high AND depth agrees with
+    the focused range; remove matte only where depth is clearly behind the
+    focused range AND saliency is low. Everything else is left untouched.
+    """
+    a = np.asarray(alpha, np.float32)
+    z = np.asarray(depth, np.float32)
+    s = np.asarray(subject, np.float32)
+    lo, hi = interval
+    k = max(3, round(.02 * max(a.shape)) | 1)
+    support = cv2.morphologyEx((a > .5).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((k, k), np.uint8)) > 0
+    agrees = (z >= lo - tol) & (z <= hi + tol)
+    hole = support & (a < .5) & (s > .6) & agrees
+    behind = (z < lo - 2 * tol) & (s < .3)
+    out = a.copy()
+    out[hole] = np.maximum(a[hole], s[hole])
+    out[behind] = np.minimum(a[behind], s[behind])
+    return out
 
 
 def guided_alpha(guide, alpha, radius=6, eps=2e-3):
@@ -289,6 +366,12 @@ def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=N
         if refine_alpha:
             ta = [ta[0]] + [guided_alpha(srgb, a) if a.any() else a for a in ta[1:]]
         tz = [sample_plane(np.asarray(z, np.float32), (h, w), box) for z in depths]
+        if GUIDED_BACKING:
+            # Align backing depth edges to image edges (the F3 refiner's first
+            # step): thin near props the matte missed keep their own depth.
+            from .depth_refinement import guided
+            gray = cv2.cvtColor(srgb.astype(np.float32), cv2.COLOR_RGB2GRAY)
+            tz[0] = guided(gray, tz[0], max(1, min(6, round(max(h, w) / 520))))
         radii = [map_radius(signed_coc(z, interval), settings) * radius for z in tz]
         res = linear_to_srgb(render_layers(lin, ta, radii, settings, frame=(h, w), origin=(top, left)))
         core = res[y - top:y1 - top, x - left:x1 - left]
