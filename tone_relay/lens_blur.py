@@ -215,7 +215,7 @@ def depth_view(depth, coc):
 
 
 def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
-                progress=None, visualize=False, refine=None, opaque_only=False):
+                progress=None, visualize=False, refine=None, opaque_only=False, prior=None):
     """Render RGB16 or float sRGB without changing input. No Qt or model dependency."""
     if not settings.enabled or not (settings.amount or visualize):
         return image
@@ -307,9 +307,17 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
                 explicit = bool(settings.planes) and not live
                 if split is not None:
                     front, rear = map_radius(front, settings), map_radius(rear, settings)
-                    if not explicit:
-                        from .depth_refinement import emitters
-                        split = emitters(linear, opacity, front * radius, rear * radius)
+                if prior is not None:
+                    # F8: only add the blur the photograph does not already have.
+                    from .lens_prior_blur import subtract
+                    present = sample_plane(prior, (h, w), box)
+                    coc = subtract(coc * radius, present) / radius
+                    if split is not None:
+                        front = subtract(front * radius, present) / radius
+                        rear = subtract(rear * radius, present) / radius
+                if split is not None and not explicit:
+                    from .depth_refinement import emitters
+                    split = emitters(linear, opacity, front * radius, rear * radius)
                 if explicit:
                     # Use both known sheets, including behind a translucent
                     # foreground. Keep the same operator with and without paint.

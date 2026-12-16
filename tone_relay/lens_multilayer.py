@@ -338,7 +338,7 @@ def guided_alpha(guide, alpha, radius=6, eps=2e-3):
 
 
 def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=None, refine_alpha=False,
-                refine_depth=True):
+                refine_depth=True, prior=None):
     """F5 opt-in entry: RGB16 or float sRGB in, same type out. Tiled CPU reference.
 
     Model planes may be at analysis resolution; they are resampled per tile
@@ -380,6 +380,10 @@ def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=N
             gray = cv2.cvtColor(srgb.astype(np.float32), cv2.COLOR_RGB2GRAY)
             tz[0] = guided(gray, tz[0], max(1, min(6, round(max(h, w) / 520))))
         radii = [map_radius(signed_coc(z, interval), settings) * radius for z in tz]
+        if prior is not None:
+            from .lens_prior_blur import subtract
+            present = sample_plane(np.asarray(prior, np.float32), (h, w), box)
+            radii = [subtract(r, present) for r in radii]
         res = linear_to_srgb(render_layers(lin, ta, radii, settings, frame=(h, w), origin=(top, left)))
         core = res[y - top:y1 - top, x - left:x1 - left]
         out[y:y1, x:x1] = to_u16(core) if image.dtype == np.uint16 else core
@@ -388,7 +392,7 @@ def render_auto(image, depth, alpha, subject, settings, *, tile=1024, progress=N
     return out, dict(interval=interval, layers=len(alphas), evidence=evidence.mode, pad=pad)
 
 
-def render_hybrid(image, depth, alpha, subject, settings, *, band_px=None, progress=None):
+def render_hybrid(image, depth, alpha, subject, settings, *, band_px=None, progress=None, prior=None):
     """F6 candidate: R2 everywhere, the F5 layered pass only near the matte edge.
 
     With correct depth R2 is the best renderer (F6 arena stage 3); the layered
@@ -408,7 +412,7 @@ def render_hybrid(image, depth, alpha, subject, settings, *, band_px=None, progr
     sub = None if subject is None else cv2.resize(np.asarray(subject, np.float32), (w, h))
     lo, hi = focus_range(d, settings, sub)
     fixed = replace(settings, mode='manual', low=lo, high=hi)
-    base = render_lens(image, d, replace(fixed, layers=False), subject=sub, progress=progress)
+    base = render_lens(image, d, replace(fixed, layers=False), subject=sub, progress=progress, prior=prior)
     a = np.clip(cv2.resize(np.asarray(alpha, np.float32), (w, h)), 0, 1)
     edge = ((a > .02) & (a < .98)) | (cv2.morphologyEx((a > .5).astype(np.uint8), cv2.MORPH_GRADIENT,
                                                        np.ones((3, 3), np.uint8)) > 0)
@@ -425,7 +429,8 @@ def render_hybrid(image, depth, alpha, subject, settings, *, band_px=None, progr
     x0, x1 = max(0, xs.min() - pad), min(w, xs.max() + pad + 1)
     crop = image[y0:y1, x0:x1]
     layered_out, _ = render_auto(crop, d[y0:y1, x0:x1], a[y0:y1, x0:x1],
-                                 None if sub is None else sub[y0:y1, x0:x1], fixed, refine_depth=False)
+                                 None if sub is None else sub[y0:y1, x0:x1], fixed, refine_depth=False,
+                                 prior=None if prior is None else prior[y0:y1, x0:x1])
     out = base.copy()
     wt = weight[y0:y1, x0:x1][..., None]
     out[y0:y1, x0:x1] = (wt * layered_out.astype(np.float32) + (1 - wt) * base[y0:y1, x0:x1].astype(np.float32)
