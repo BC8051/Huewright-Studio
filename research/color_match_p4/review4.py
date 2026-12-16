@@ -105,10 +105,10 @@ select,button{font:inherit;padding:4px 8px;border:1px solid var(--line);backgrou
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}.bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 32px;display:flex;gap:12px;align-items:center;z-index:2}
 .tag{font-weight:600}.n{color:var(--mut)}label{display:flex;gap:4px;align-items:center}
 </style></head><body>
-<div class="bar"><span class="n" id="progress"></span><button class="primary" id="export">匯出評分 JSON</button></div>
+<div class="bar"><span class="n" id="progress"></span><button class="primary" id="export">複製評分 JSON</button><textarea id="out" hidden readonly style="flex:1;height:44px;font:12px monospace"></textarea></div>
 <header><h1>ToneRelay AI 追色 P4 · 真實照片盲評</h1>
 <p>每一組：左邊兩張是「原圖」與「修圖師的版本」（要追的風格），下面是四個候選，字母順序已打亂。每個候選都用同一位修圖師的其他 __K__ 張作品當參考。</p>
-<p>請為每個候選排名（1 = 最接近修圖師的風格、而且沒有把照片弄壞），並勾選是否把人物膚色、衣服或物件換成不合理的顏色。評分只存在這個頁面裡，請按「匯出評分 JSON」保存，再把檔案交回研究聊天室解碼；字母對應的方法不在頁面中。</p></header>
+<p>請為每個候選排名（1 = 最接近修圖師的風格、而且沒有把照片弄壞），並勾選是否把人物膚色、衣服或物件換成不合理的顏色。評分只存在這個頁面裡，請按「複製評分 JSON」，把文字貼回研究聊天室解碼；字母對應的方法不在頁面中。</p></header>
 <main id="cases"></main>
 <script>
 const CASES=__CASES__;
@@ -124,7 +124,7 @@ f.innerHTML=`<img src="${l.image}" alt="候選 ${l.letter}"><figcaption><span cl
 f.querySelector('select').onchange=e=>{(ratings[c.id]=ratings[c.id]||{})[l.letter]={...(ratings[c.id][l.letter]||{}),rank:+e.target.value};save()};
 f.querySelector('input').onchange=e=>{(ratings[c.id]=ratings[c.id]||{})[l.letter]={...(ratings[c.id][l.letter]||{}),wrong:e.target.checked};save()};
 row.appendChild(f)});root.appendChild(s)});
-document.getElementById('export').onclick=()=>{const blob=new Blob([JSON.stringify({schema:'tonerelay.p4.review/1',ratings},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='p4_review_ratings.json';a.click()};
+document.getElementById('export').onclick=async()=>{const t=JSON.stringify({schema:'tonerelay.p4.review/1',ratings},null,1);const box=document.getElementById('out');box.value=t;box.hidden=false;box.select();try{await navigator.clipboard.writeText(t);document.getElementById('export').textContent='已複製評分 JSON'}catch(e){document.getElementById('export').textContent='請手動複製下方文字'}};
 progress();
 </script></body></html>'''
 

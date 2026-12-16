@@ -203,6 +203,38 @@
       "next_action": "Owner review. Integration recommendation: keep Scene 2.2 consensus as the multi-reference path, show the reference count, prefer same-camera references; do not integrate P3 colour consensus, E1 or WCT2.",
       "rollback": "Research only; product untouched (v2.3.3).",
       "evidence": "research/color_match_p3/README.md"
+    },
+    {
+      "id": "color-match-v3-p4",
+      "agent": "Claude (color matching)",
+      "branch": "research/color-matching-v3-p4",
+      "base_sha": "090df67",
+      "status": "p4_holdout_recorded",
+      "freeze": {
+        "fivek_manifest": "b833c28",
+        "candidates_thresholds": "598269c"
+      },
+      "tests": [
+        "research/color_match_p4/test_p4.py: 7 passed.",
+        "FiveK dev 60 targets: none 10.28; Scene 2.2 11.44 (k1) -> 10.68 (k20); P3 ~11.2-11.3; P4 unpaired 9.75 (k5); P4 paired 12.10 (k1) -> 9.61 (k20).",
+        "Val tuning 123 targets (rule declared in tune4.py): p4u safe; no p4p config met rule (a) (9.951 vs 9.933), conservative fallback frozen.",
+        "Holdout 153 targets once (frozen 598269c): none 10.60; Scene 2.2 11.63 -> 10.94; P3 11.52-11.70; P4 unpaired 10.48 (k1) / 9.92 (k3); P4 paired 10.50 (k1) / 9.80 (k20); same-scene 2.56. Frozen Go rule: p4u GO, p4p GO.",
+        "RAW-aware (14 CC0 RAWs, synthetic scene-referred looks): paired display 0.50 vs RAW-aware 0.54 at k10; chart: metadata 7.96, chart WB 5.25, fitted 3x3 LOO 2.81.",
+        "Product port (PR #19): tests/test_style_learn_p4.py 12 passed, research parity <= 64/65535; test_color22 + test_studio 13 passed; 12 MP 5 s / 2.0 GiB."
+      ],
+      "failed_or_open": [
+        "Real-photo blind review (18 cases) not yet rated: required before PR #19 can leave draft.",
+        "Paired mode: about 15% of photos have object error > 2 dE00 worse than no edit.",
+        "61 MP needs tiling or preview-size statistics + LUT before UI wiring.",
+        "No in-camera JPEGs: RAW-aware stays research.",
+        "Worker restart during val tuning did not interrupt it; earlier OOM kills during FiveK extraction fixed by streaming."
+      ],
+      "product_candidates": [
+        "PR #19 product/color-match-style-learn-2.3.3 @ d631282 (draft)"
+      ],
+      "uncommitted": [],
+      "next": "Collect blind-review ratings, decode with research/color_match_p4/review_key.json; then the integration chat decides UI wiring with tiling.",
+      "evidence": "research/color_match_p4/README.md"
     }
   ],
   "delivery": {

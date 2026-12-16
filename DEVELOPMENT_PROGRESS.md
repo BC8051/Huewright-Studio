@@ -2,6 +2,12 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## AI Color Matching 3.0 · P4 (research, 2026-12-17)
+
+- Branch `research/color-matching-v3-p4` from P3 `090df67`. FiveK manifest frozen (`b833c28`), candidates and Go rule frozen (`598269c`) before a single holdout score. Report: [research/color_match_p4/README.md](research/color_match_p4/README.md).
+- Holdout (153 photos x 3 retouchers): Scene 2.2 is worse than no edit (11.63 -> 10.94 vs 10.60); P4 unpaired 9.92 (k3) and P4 paired 9.80 (k20) beat it with CIs below 0. Both pass the frozen objective gate; RAW-aware P4 only ties, stays research.
+- Product candidate: PR #19 (engine only, draft). Blind review pending; paired-mode tail risk and 61 MP memory open.
+
 ## AI Color Matching 3.0 · P3 (research, 2026-12-17)
 
 - Branch `research/color-matching-v3-p3` from P2 `5799bd2`. New manifests frozen first (`a6ecc98`), blind config frozen on p3dev evidence (`e2b2bd8`), p3blind and a real-photo set evaluated once. Report: [research/color_match_p3/README.md](research/color_match_p3/README.md).

@@ -1,3 +1,13 @@
+# AI Color Matching P4 handoff
+
+Branch `research/color-matching-v3-p4` (from P3 `090df67`). Owner Claude (color matching). Read [the P4 report](research/color_match_p4/README.md), [data and licences](research/color_match_p4/DATA_AND_LICENSES.md) and [the Studio API draft](research/color_match_p4/STUDIO_API_P4.md).
+
+- Resume: P1 setup plus `pip install pyarrow rawpy`; rebuild FiveK with `python -m research.color_match_p4.fivek` (Hugging Face mirror, AdobeMIT/Adobe licences), then `splits check DATA` must match the frozen image SHAs. `pytest research/color_match_p4/test_p4.py`.
+- Holdout is spent (`benchmarks/results/color-match-p4/fivek_holdout_frozen.json`); never retune on it. New tuning needs a new dataset.
+- Blind review: the page is built by `review4.py`; letters decode with `research/color_match_p4/review_key.json`.
+- Product: PR #19 (`product/color-match-style-learn-2.3.3` @ `d631282`, base v2.3.3 `548f3a0`), engine only, draft. PR #16 and #17 untouched.
+- Rollback: research only; PR #19 adds one module, one test and one fixture.
+
 # AI Color Matching P3 handoff
 
 Branch `research/color-matching-v3-p3` (from P2 `5799bd2`). Owner Claude (color matching). Read [the P3 report](research/color_match_p3/README.md) and [licences](research/color_match_p3/LICENSES_P3.md).
