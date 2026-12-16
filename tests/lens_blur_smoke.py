@@ -21,7 +21,7 @@ from tone_relay.lens_blur import Correction
 from tone_relay.model_store import DEPTH_FP32, MODNET
 
 
-def check(root, photos, models):
+def check(root, photos, models, lab=False):
     app = QApplication.instance() or QApplication([])
     app.setQuitOnLastWindowClosed(False)
     files = ('1508214751196-bcfd4ca60f91.jpg', '1441974231531-c6227db76b6e.jpg')
@@ -61,6 +61,10 @@ def check(root, photos, models):
         w._open_tool('lens')
         panel = w.lens_panel
         panel.apply.click()
+        if lab:
+            panel.lab.click()
+            panel.params["foreground"].box.setValue(64)
+            panel.params["background"].box.setValue(92)
         panel.matte.click()
         settle()
         maps = w.display_ai_mattes['_lens']
@@ -74,6 +78,8 @@ def check(root, photos, models):
         settle()
         assert maps is w.display_ai_mattes['_lens']
         lens = w.current.optics.lens
+        if lab:
+            assert (lens.renderer, lens.foreground, lens.background) == (2, .64, .92)
         assert lens.strokes and lens.amount == .73 and lens.shape == 'ring'
         first = w.preview_pixels.copy()
         w._save_catalog()
@@ -123,6 +129,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('photos', type=Path)
     parser.add_argument('models', type=Path)
+    parser.add_argument('--lab', action='store_true')
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        check(Path(folder), args.photos, args.models)
+        check(Path(folder), args.photos, args.models, lab=args.lab)

@@ -119,7 +119,9 @@ def transfer(source, target, *, style=True, interval=None):
     """Reuse a style, never the other photo's localized painting or device map."""
     if style:
         target = replace(target, enabled=source.enabled, amount=source.amount, shape=source.shape,
-                         cat_eye=source.cat_eye, boost=source.boost)
+                         cat_eye=source.cat_eye, boost=source.boost,
+                         renderer=source.renderer, foreground=source.foreground,
+                         background=source.background)
     if interval is not None:
         return replace(target, mode='manual', low=interval[0], high=interval[1])
     return replace(target, mode='subject')
@@ -162,6 +164,12 @@ class LensPanel(QWidget):
             return b
 
         knob('amount', '模糊量', 50)
+        self.lab = QCheckBox('進階景深（研究版）')
+        self.lab.setToolTip('僅供測試圖庫使用，舊版無法讀取進階景深')
+        self.lab.clicked.connect(lambda on: self.change(renderer=2 if on else 1, gradient=()))
+        v.addWidget(self.lab)
+        knob('foreground', '前景模糊比例', 100)
+        knob('background', '背景模糊比例', 100)
         v.addWidget(label('散景形狀', 'Section'))
         self.pupils = QButtonGroup(self)
         shapes = row()
@@ -199,10 +207,23 @@ class LensPanel(QWidget):
         self.subject = button(line, '主體對焦', self.auto_focus)
         self.area = button(line, '點選或框選', lambda: self.choose('area'))
         self.area.setCheckable(True)
+        line = row()
+        self.gradient = button(line, '畫出平面（遠 → 近）', lambda: self.choose('gradient'))
+        self.gradient.setCheckable(True)
+        self.gradient.setToolTip('沿單一平面從遠端拖到近端，取代整張深度圖')
+        self.clear_gradient = button(line, '恢復深度圖', lambda: self.change(gradient=()))
         self.viz = QCheckBox('深度視覺化')
         self.viz.setToolTip('暖色為近景，冷色為遠景，綠色為焦內')
         self.viz.clicked.connect(lambda: editor._queue_preview(1))
-        v.addWidget(self.viz)
+        line = row()
+        line.addWidget(self.viz)
+        self.views = QComboBox()
+        self.views.setAccessibleName('遮罩預覽')
+        for key, title in (('depth','深度與焦段'), ('focus','焦內遮罩'), ('foreground','近焦前景'),
+                           ('subject','主體遮罩'), ('alpha','人像透明度')):
+            self.views.addItem(title, key)
+        self.views.activated.connect(self.activate_view)
+        line.addWidget(self.views, 1)
         self.device = QCheckBox('使用裝置深度（GDepth）')
         self.device.clicked.connect(lambda on: self.change(depth_model=DEVICE if on else ''))
         v.addWidget(self.device)
@@ -216,7 +237,7 @@ class LensPanel(QWidget):
         v.addWidget(self.backend)
         v.addWidget(label('焦點與模糊修正', 'Section'))
         line = row()
-        self.tools = {'area': self.area}
+        self.tools = {'area': self.area, 'gradient': self.gradient}
         self.tool = None
         for key, title in (('focus', '清晰'), ('blur', '模糊'), ('erase', '擦除')):
             b = button(line, title, lambda k=key: self.choose(k))
@@ -250,6 +271,13 @@ class LensPanel(QWidget):
         editor.canvas.installEventFilter(self)
         editor.canvas.lens_panel = self
 
+    def preview_mode(self):
+        return self.views.currentData() if self.viz.isChecked() else False
+
+    def activate_view(self, _index):
+        self.viz.setChecked(True)
+        self.editor._queue_preview(1)
+
     def change(self, settings=None, *, knob=None, gesture=None, **fields):
         w = self.editor
         if w.syncing or w.current is None or w.current.photo is None:
@@ -270,9 +298,21 @@ class LensPanel(QWidget):
         self.settings = settings
         self.apply.setChecked(settings.enabled)
         self.viz.setEnabled(settings.enabled)
+        self.views.setEnabled(settings.enabled)
+        self.views.model().item(self.views.findData('alpha')).setEnabled(bool(settings.alpha_model))
+        if not settings.alpha_model and self.views.currentData() == 'alpha':
+            self.views.setCurrentIndex(0)
+        lab = settings.renderer == 2
+        self.lab.setChecked(lab)
+        if not lab and self.tool == 'gradient':
+            self.choose(None)
+        for control in (self.params['foreground'], self.params['background'],
+                        self.gradient, self.clear_gradient):
+            control.setVisible(lab)
+        self.clear_gradient.setEnabled(bool(settings.gradient))
         self.matte.setChecked(bool(settings.alpha_model))
         self.device.setChecked(settings.depth_model == DEVICE)
-        for name in ('amount', 'cat_eye', 'boost'):
+        for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.pupils.button(SHAPES.index(settings.shape)).setChecked(True)
         self.show_maps(self.maps)
@@ -356,7 +396,11 @@ class LensPanel(QWidget):
             if point is not None and points[-1] != point:
                 points += (point,)
             self.path = []
-            if self.tool == 'area':
+            if self.tool == 'gradient':
+                if math.dist(points[0], points[-1]) >= .025:
+                    self.change(gradient=points[0]+points[-1], mode='manual', low=.46, high=.54)
+                self.choose(None)
+            elif self.tool == 'area':
                 self.change(mode='area', region=points[0]+points[-1])
                 self.choose(None)
             else:
@@ -374,7 +418,13 @@ class LensPanel(QWidget):
         pen = QPen(QColor('#ffe2ad'), 1.5)
         painter.setPen(pen)
         points = [self.editor.canvas._view_point(p, box) for p in self.path]
-        if self.tool == 'area':
+        if self.tool == 'gradient':
+            if points:
+                painter.drawLine(points[0], points[-1])
+                for pt, color in ((points[0], '#5d97ff'), (points[-1], '#ff995b')):
+                    painter.setBrush(QColor(color))
+                    painter.drawEllipse(pt, 5., 5.)
+        elif self.tool == 'area':
             if points:
                 painter.drawRect(QRectF(points[0], points[-1]).normalized())
         else:

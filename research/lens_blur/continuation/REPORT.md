@@ -74,3 +74,18 @@ R2 研究函式顯式傳入 continuous=True 時，平滑區改在連續座標上
 ```bash
 python -m research.lens_blur.optical_checks ../lb6-depth ../lb6-optics
 ```
+
+## D1 · 原生 Studio 預覽與輸出
+
+研究分支沿用 Qt 面板和原有編輯歷史。啟用鏡頭模糊後，勾選「進階景深（研究版）」才寫入版本 2，舊紀錄預設版本 1。請使用獨立測試圖庫。舊程式會拒絕版本 2 設定。取消研究選項並存回所有相關照片，或復原測試前圖庫備份再降版。正式分支沒有任何變更。
+
+- 在既有主體、點選、框選、焦段、Amount、五種光圈、貓眼、亮點增強和筆刷上增加前後景獨立比例。0% 保留該側清晰，100% 保留完整強度。深度、焦內、近焦前景、主體、透明度只供預覽。透明度需 MODNet。只有 BiRefNet Lite 與 MODNet 同開且使用 AI 深度時才做額外物件支持檢查。使用模型庫選定 BiRefNet 後按「改用目前模型」。
+- 單一平面可從遠到近拖曳整張的方向，兩端分別為相對 0、1，起始焦段 0.46–0.54，可再調整或點選。這會取代全幅幾何，不適合多物件場景。「恢復深度圖」移除平面，Undo 亦可回復。跨圖只同步風格和前後景比例，局部筆刷、方向線及裝置深度不跟著複製。
+- 版本 2 使用既有分塊分層合成，加入校正幾何、物件支持、零點平順過渡和細分散景核。圓形無貓眼時使用與研究版共用的解析面積 PSF。其他光圈保留原演算法。這是互動近似，和 CPU 逐光線 R2 成績須分開。
+- 首版 [74 筆合成](first-studio/studio-charts.json) 與 [23 組實拍](first-studio/studio-photos.json) 使用同一手動焦段。舊 R1 的 27 份合成與所有實拍輸出逐位重現。真值斜面誤差 0.009667 → 0.003225，V2 FP32 新三平面 0.010618 → 0.003628，舊斜面卻 0.077336 → 0.081010。真值部分透明 0.029612 → 0.029491，與研究 R2 的 0.002846 尚有明顯差距。AI 點光源直徑仍超出容差。1200 手杖框 R1 為 0，BiRefNet 候選 14.93，角飾框 2559.81 → 1964.88。
+- Linux Qt offscreen、兩張實拍、FP32、U²-Net-P、MODNet。改參數重用分析，驗證復原、重開、貼上、上一張、批次 TIFF 與預覽逐位一致。TIFF 陣列 SHA-256 分別為 297249f9eb18eec7cce5ccd582be22b88cf478f30d2550571dd6c5b3434b2f48 和 58aecebdba75ca57b34ad9dc616e7816173e9a177686c43621f21c139241f217。兩張來源雜湊未變。見後續測試紀錄。
+
+```bash
+python tests/lens_blur_smoke.py ../lb-fixtures ../offline-models --lab
+python -m research.lens_blur.studio_checks ../lb6-depth ../photo-comparison ../photo-1200 ../lb6-extra ../lb6-studio1
+```

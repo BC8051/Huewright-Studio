@@ -2790,7 +2790,7 @@ class MainWindow(QMainWindow):
             return
         self.detail_target = shot, revision
         snapshot = self._render_snapshot(shot)[1:]
-        lens_view = self.lens_panel.viz.isChecked()
+        lens_view = self.lens_panel.preview_mode()
         frame_shape = shot.photo.size[::-1]
         options = shot.raw, shot.negative
         source = self.detail_source
@@ -3867,7 +3867,7 @@ class MainWindow(QMainWindow):
         snapshot = self._render_snapshot(shot)
         frame_shape = shot.photo.size[::-1]
         cached_ai = self.display_ai_mattes
-        lens_view = self.lens_panel.viz.isChecked()
+        lens_view = self.lens_panel.preview_mode()
         # Freeze all settings before dispatching the worker. The cached image
         # remains immutable until an exact source/frame is ready.
         wb = shot.photo.as_shot_wb
@@ -3919,7 +3919,7 @@ class MainWindow(QMainWindow):
         original = (shot.compare_photo if shot.decoded_options is not None
                     and _comparison_options(shot.decoded_options) == options else None)
         renderer = self.preview_renderer
-        lens_view = self.lens_panel.viz.isChecked()
+        lens_view = self.lens_panel.preview_mode()
 
         def work(report):
             def stage(event):

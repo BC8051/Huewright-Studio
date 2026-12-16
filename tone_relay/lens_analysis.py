@@ -100,8 +100,49 @@ class LensMaps:
         return edge_refiner(self.subject, self.alpha, strand_depth(self.depth, self.alpha))
 
     def render(self, image, settings, **kwargs):
+        view = kwargs.get('visualize')
+        if settings.enabled and view in ('subject', 'alpha'):
+            from .color import to_u16
+            source = self.subject if view == 'subject' else self.alpha
+            if source is None:
+                raise ValueError('Enable MODNet for the opacity view')
+            mask = cv2.resize(source, image.shape[1::-1])
+            return to_u16(np.repeat(mask[..., None], 3, axis=2))
+        if settings.renderer == 2 and settings.gradient:
+            # Do not let a portrait refiner pull an explicitly drawn plane
+            # back onto the old geometry.
+            return render_lens(image, self.depth, settings, subject=self.subject, **kwargs)
         return render_lens(image, self.depth, settings, subject=self.subject,
                            refine=self._refine, **kwargs)
+
+
+def prepare_lab(image, maps, settings):
+    """Prepare once per analysis key. Do not cache the photo on LensMaps."""
+    from .lens_surface import fit_surface, ramp
+    from .model_store import BIREFNET
+    if settings.renderer != 2:
+        return maps
+    z, a = maps.depth, maps.alpha
+    if settings.gradient:
+        # Keep the edited aspect ratio independent of the model patch lattice.
+        h, w = image.shape[:2]
+        f = min(1., 1560 / max(h, w))
+        z = ramp((max(2, round(h*f)), max(2, round(w*f))), settings.gradient)
+    elif settings.depth_model != DEVICE:
+        z, fitted = fit_surface(z)
+        if not fitted and a is not None and settings.subject_model == BIREFNET.version:
+            from .color import as_float, srgb_to_linear
+            from .lens_detail import portrait_detail
+            size = a.shape[::-1]
+            proxy = srgb_to_linear(as_float(cv2.resize(image, size, interpolation=cv2.INTER_AREA)))
+            high, new_alpha, seeds = portrait_detail(proxy, cv2.resize(z, size), a,
+                                                       cv2.resize(maps.subject, size))
+            if seeds.any():
+                z, a = high, new_alpha
+    z.setflags(write=False)
+    if a is not None:
+        a.setflags(write=False)
+    return replace(maps, depth=z, alpha=a)
 
 
 def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):
@@ -122,7 +163,7 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
     dep = (None, path) if device else _registered('depth', settings.depth_model)
     sub = _registered('subject', settings.subject_model)
     mat = _registered('portrait_alpha', settings.alpha_model) if settings.alpha_model else None
-    key = (dep, sub, mat, gpu)
+    key = (dep, sub, mat, gpu, settings.renderer, settings.gradient)
     if cache.get('key') == key:
         return cache['maps']
     from .imaging import resize_photo
@@ -150,5 +191,6 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
             plane.setflags(write=False)
     maps = LensMaps(depth, probability, alpha, (provider, subject_provider, alpha_provider),
                     (DEVICE if device else dep[0].version, used.version, settings.alpha_model))
+    maps = prepare_lab(sample, maps, settings)
     cache.update(key=key, maps=maps)
     return maps

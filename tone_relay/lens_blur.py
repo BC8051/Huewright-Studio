@@ -48,6 +48,10 @@ class LensBlur:
     subject_model: str = ''
     alpha_model: str = ''
     renderer: int = 1
+    foreground: float = 1.
+    background: float = 1.
+    gradient: tuple = ()   # optional whole-frame far-to-near override
+
 
     @property
     def active(self):
@@ -62,7 +66,7 @@ def decode_lens(data):
     """Bound catalog data. Never reinterpret an unknown renderer as v1."""
     if not data:
         return LensBlur()
-    if data.get('renderer', 1) != 1:
+    if type(data.get('renderer', 1)) is not int or data.get('renderer', 1) not in (1, 2):
         raise ValueError('Unknown Lens Blur renderer')
 
     def unit(value):
@@ -83,7 +87,12 @@ def decode_lens(data):
                                       unit(item['amount']), bool(item['auto_mask'])))
     region = tuple(map(unit, data.get('region', default.region)))
     low, high = sorted((unit(data.get('low', default.low)), unit(data.get('high', default.high))))
+    gradient = tuple(unit(v) for v in data.get('gradient', ()))
+    if gradient and (len(gradient) != 4 or math.dist(gradient[:2], gradient[2:]) < .025):
+        raise ValueError('Invalid focus gradient')
     return LensBlur(enabled=data.get('enabled') is True, amount=unit(data.get('amount', .5)),
+                    renderer=data.get('renderer', 1), gradient=gradient,
+                    foreground=unit(data.get('foreground', 1)), background=unit(data.get('background', 1)),
                     shape=data['shape'] if data.get('shape') in SHAPES else 'circle',
                     cat_eye=unit(data.get('cat_eye', 0)), boost=unit(data.get('boost', .2)),
                     mode=data['mode'] if data.get('mode') in ('subject', 'manual', 'area') else 'subject',
@@ -160,6 +169,16 @@ def signed_coc(depth, interval):
     return np.minimum(depth - low, 0.) + np.maximum(depth - high, 0.)
 
 
+def map_radius(coc, settings):
+    """C1 focus shoulder. Unmodified maximum and independently variable sides."""
+    if settings.renderer == 1:
+        return coc
+    if settings.renderer != 2 or not (0 <= settings.foreground <= 1 and 0 <= settings.background <= 1):
+        raise ValueError('Invalid Lens Blur version or falloff')
+    t = np.minimum(abs(coc) / .045, 1.)
+    return (np.maximum(coc, 0)*settings.foreground + np.minimum(coc, 0)*settings.background) * t*(2-t)
+
+
 def sample_plane(plane, frame, box):
     """Pixel-centred sampling with global coordinates across tile boundaries."""
     y, x, end, right = box
@@ -185,7 +204,7 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     """Render RGB16 or float sRGB without changing input. No Qt or model dependency."""
     if not settings.enabled or not (settings.amount or visualize):
         return image
-    from .bokeh_renderer import composite
+    from .bokeh_renderer import composite, nodes_for
     depth = np.asarray(depth, np.float32)
     if depth.ndim != 2 or not depth.size or not np.isfinite(depth).all() or depth.min() < 0 or depth.max() > 1:
         raise ValueError('Expected finite relative inverse depth in [0,1]')
@@ -196,9 +215,7 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     radius = max(h, w) * .023 * settings.amount
     # Align reduction grids to the frame origin. Cover the widest pupil,
     # resampling filter, local highlight detector and edge guidance support.
-    max_node = 2.
-    while max_node < radius:
-        max_node *= 1.85 if live else 1.42
+    max_node = nodes_for(radius, live, settings.renderer == 2)[-1]
     scale = 2 ** max(0, int(math.log2(max(1., max_node / (4 if live else 8)))))
     pad = math.ceil(max_node + 3 * scale + 34)
     out = np.empty_like(image, dtype=np.uint16 if visualize else image.dtype)
@@ -229,7 +246,14 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
                 from .depth_refinement import correct
                 coc = correct(image, rgb, coc, box, settings.strokes)
             core = np.s_[y-top:bottom-top, x-left:right-left]
-            if visualize:
+            if visualize in ('focus', 'foreground'):
+                def mask(values):
+                    return (abs(values) < 1e-6 if visualize == 'focus' else values > 0).astype('f')
+                visible = mask(coc[core])
+                if split is not None:
+                    visible = opacity[core]*mask(front[core]) + (1-opacity[core])*mask(rear[core])
+                output = to_u16(np.repeat(visible[..., None], 3, axis=2))
+            elif visualize:
                 output = depth_view(z[core], coc[core])
                 if split is not None:
                     a = opacity[core][..., None]
@@ -239,7 +263,9 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
                 output = image[y:bottom, x:right]
             else:
                 linear = srgb_to_linear(rgb)
+                coc = map_radius(coc, settings)
                 if split is not None:
+                    front, rear = map_radius(front, settings), map_radius(rear, settings)
                     from .depth_refinement import emitters
                     split = emitters(linear, opacity, front * radius, rear * radius)
                 linear = composite(linear, coc * radius, settings, (h, w),

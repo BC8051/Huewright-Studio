@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "C · continuous radius and highlight energy",
-      "checkpoint_sha": "766b1f18952f0f91205d81784fa49b379f83e851",
+      "status": "D1 · opt-in Studio integration",
+      "checkpoint_sha": "af1795d45c4d1d566bc7c8f682a3c42f8cf6cf59",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -109,10 +109,11 @@
         "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
         "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests.",
         "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200.",
-        "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json."
+        "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json.",
+        "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed."
       ],
       "uncommitted": [],
-      "next": "Integrate surface, matte, finite aperture and diagnostics into the existing Qt panel behind an opt-in version. Re-run benchmarks and compare observed limitations.",
+      "next": "Test mixed-pixel visibility, record stage timings and prepare private paired review. No merge or packaging.",
       "evidence": "research/lens_blur/"
     }
   ],

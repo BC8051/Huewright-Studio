@@ -131,7 +131,7 @@ class PreviewRenderer:
         if effective.lens.active or (lens_view and effective.lens.enabled):
             alignment = id(source), portrait, strokes, id(analysis)
             lens = effective.lens
-            key = alignment, lens.depth_model, lens.subject_model, lens.alpha_model
+            key = alignment, lens.depth_model, lens.subject_model, lens.alpha_model, lens.renderer, lens.gradient
             if self.live:
                 if lens_maps is None or mattes.get('_lens_key') != key:
                     lens_maps = None

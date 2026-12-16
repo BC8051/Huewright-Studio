@@ -38,7 +38,11 @@ def aperture(shape, radius, dx=0., dy=0.):
     return kernel
 
 
-def _integrate(data, shape, radius, eye, frame, origin, step):
+def _integrate(data, shape, radius, eye, frame, origin, step, precise=False):
+    if precise and shape == 'circle' and not eye:
+        from .lens_pupil import circle
+        return cv2.filter2D(data, -1, circle(radius), borderType=cv2.BORDER_REPLICATE)
+
     def convolve(patch, dx=0., dy=0.):
         return cv2.filter2D(patch, -1, aperture(shape, radius, dx, dy),
                             borderType=cv2.BORDER_REPLICATE)
@@ -89,7 +93,7 @@ def _filter_layer(data, radius, settings, frame, origin, live):
         size = (data.shape[1] // step, data.shape[0] // step)
         data = np.dstack((cv2.resize(data[..., :4], size, interpolation=cv2.INTER_AREA),
                           cv2.resize(data[..., 4], size, interpolation=cv2.INTER_AREA)))
-    blurred = _integrate(data, settings.shape, radius/step, settings.cat_eye, frame, origin, step)
+    blurred = _integrate(data, settings.shape, radius/step, settings.cat_eye, frame, origin, step, settings.renderer == 2)
     if step > 1:
         blurred = cv2.resize(blurred, None, fx=step, fy=step, interpolation=cv2.INTER_LINEAR)[:h, :w]
     return blurred
@@ -114,6 +118,20 @@ def _support(radii, left, right, node, split, live):
     return roi, y0, x0
 
 
+def nodes_for(radius, live, precise):
+    # The central disk stays entirely inside one pixel until r=.5.
+    # Use the same footprint grid for halo calculation and compositing.
+    if precise:
+        nodes = [0., .5, .8, 1.2, 2.] if live else [0., .5, .625, .8, 1., 1.25, 1.5, 1.75, 2.]
+        ratio = 1.65 if live else 1.24
+    else:
+        nodes = [0., 1., 2.]
+        ratio = 1.85 if live else 1.42
+    while nodes[-1] < radius:
+        nodes.append(nodes[-1] * ratio)
+    return nodes
+
+
 def composite(rgb, radii, settings, frame, origin, *, live=False, split=None):
     """Split each emitter between adjacent signed CoC samples.
 
@@ -126,9 +144,7 @@ def composite(rgb, radii, settings, frame, origin, *, live=False, split=None):
         idx, opacity, front, rear, fg, bg = split
         far = min(far, float(rear.min()))
         near = max(near, float(front.max()))
-    nodes = [0., 1., 2.]
-    while nodes[-1] < max(-far, near):
-        nodes.append(nodes[-1] * (1.85 if live else 1.42))
+    nodes = nodes_for(max(-far, near), live, settings.renderer == 2)
     nodes = [-r for r in nodes[:0:-1]] + nodes
     composite_rgb = np.zeros_like(rgb)
     light = _radiance(rgb, radii, settings.boost)

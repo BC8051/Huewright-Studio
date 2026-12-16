@@ -113,6 +113,13 @@
       "checks": "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json.",
       "result": "Truth slopes improve from 0.003221 to 0.002940. AI on the original two slopes stays unchanged. The two manual drags average 0.010993 using extra information.",
       "next": "Integrate surface, matte, finite aperture and diagnostics into the existing Qt panel behind an opt-in version. Re-run benchmarks and compare observed limitations."
+    },
+    {
+      "verified_parent": "af1795d45c4d1d566bc7c8f682a3c42f8cf6cf59",
+      "task": "D1 · opt-in Studio integration",
+      "checks": "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed.",
+      "result": "Same R1 checksums. Finer PSF improves known and perspective slopes. Alpha and ambiguous AI slopes remain weak. Review first-studio records in continuation/REPORT.md. Hosted a868195 passed all four jobs.",
+      "next": "Test mixed-pixel visibility, record stage timings and prepare private paired review. No merge or packaging."
     }
   ]
 }
