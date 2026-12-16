@@ -112,21 +112,24 @@
       "agent": "Claude (color matching)",
       "branch": "research/color-matching-v3-p1",
       "base_sha": "ab2af906536a38172a3a4c20dcf5f4a0490472e4",
-      "status": "p1_evidence_recorded",
-      "checkpoint_sha": "fc9d528d40ede88b85cc327bc19823bed0ba801d",
-      "checksum_note": "Last verified code/results checkpoint. Resolve the ledger tip via git ls-remote.",
+      "status": "p1_round2_evidence_recorded",
+      "checkpoint_sha": "7f5c07ab1997b1ef6e3bac3926cd4be8daa58ead",
+      "checksum_note": "Round 2 freeze checkpoint (thresholds chosen before validation). Resolve the ledger tip via git ls-remote.",
       "tests": [
         "P0 verify 16 receipts and 44 tests + 3 subtests passed; frozen X-T5 TIFF rebuilt with identical SHA.",
         "P0 B reproduced numerically on Intel (max ROI diff 0.0); 4/15 Scene 2.2 output hashes differ by SIMD rounding.",
         "13 P1 regression tests: replay purity, repeat matching, contamination guard, guard bounds, strokes, LUT interchange 33/64, tamper and false-pairing regressions.",
         "Synthetic spectral benchmark dev 224 / frozen holdout 280 cases, replay exact. Holdout same-scene bg dE00 P1 1.32 vs Scene 2.2 5.99; cross-scene unchanged; E1 rejected.",
         "Real photos with pinned portrait/sky models: NASA, COCO 872, demo_reference real pair (P1 1.51 vs Scene 2.2 3.05).",
-        "Offscreen Qt UI smoke and batch order independence passed. Linux CPU perf 2-40 MP."
+        "Offscreen Qt UI smoke and batch order independence passed. Linux CPU perf 2-40 MP.",
+        "Round 2: pairing v3 (sensor-noise fingerprint) pairdev hard-negative false pairs 8/48 (v1) -> 0/48; pairval 80/80, 16/16, 0/64; real 21/21, 2/2, 0/8; P1 holdout re-route 150/150 correct.",
+        "Round 2 guard: additive region union + protected core .002; holdout inner bleed 0, degraded edge 5.53 vs B 5.70; perfect-mask edge 5.41 vs B 5.33.",
+        "Round 2 anchors (skin/sky): anchorval graded->ungraded 123/240, real 12/20: NO-GO. 15 P1 tests; P1 verify 13 receipts; P0 verify 16 receipts."
       ],
       "failed_or_open": [
-        "Holdout: 3/50 cross-camera references falsely paired as same scene; 1/50 same-scene miss.",
-        "Cross-scene identity (ungraded reference) still changes the photo.",
-        "P1 soft edge bleeds 0.7-1.0 dE00 into the inner 1-6 px ring with accurate masks."
+        "Cross-scene identity (ungraded reference) detection: anchors NO-GO.",
+        "Perfect-mask edge: B still better than P1.",
+        "Burst/costume pairing on real licensed shoots untested."
       ],
       "not_run": [
         "Apple Silicon",
@@ -137,7 +140,7 @@
       ],
       "uncommitted": [],
       "evidence": "research/color_match_p1/README.md",
-      "next": "Resume with HANDOFF.md (AI Color Matching P1 section).",
+      "next": "P2 cross-scene research on research/color-matching-v3-p2; see HANDOFF.md.",
       "integration": "no production merge, no release; P1 must not replace current defaults"
     }
   ],

@@ -118,6 +118,9 @@ Base `ab2af906536a38172a3a4c20dcf5f4a0490472e4`. Research only; product code unt
 | M1 engine, guard, routing, spectral benchmark, frozen manifests | `a0e85f40281c4f76728534399749b5ef28a40865` | Holdout manifest committed before any holdout evaluation |
 | M2 UI, batch, tests, repeat probe, P0 numeric rerun | `beb9db8e9722919f72d7ec708b6833a0b0c94543` | 13 tests; offscreen UI smoke; P0 B ROI metrics identical |
 | M3 dev/holdout/real/perf results, 40 MP memory fix | `fc9d528d40ede88b85cc327bc19823bed0ba801d` | 224 + 280 synthetic cases replay-exact; real NASA/COCO; 40 MP 22.7 s / 2.7 GiB |
-| M4 report and ledgers | see `git ls-remote` | `python -m research.color_match_p1.verify` |
+| M4 report and ledgers | `d18ccc4918ffedde34b7625b23c04b0f0485aac8` | `python -m research.color_match_p1.verify` |
+| R2 independent pairing sets frozen | `5e78a78b71fbe8dec3ab1b608e212269eac35877` | pairval manifest committed before evaluation |
+| R2 freeze: pairing v3, refine core, additive union | `7f5c07ab1997b1ef6e3bac3926cd4be8daa58ead` | thresholds from dev data only |
+| R2 validation results and docs | see `git ls-remote` | pairval / real / holdout / anchorval evaluated once |
 
 Environment: Linux x86-64 (Intel Xeon, 2 vCPU, no GPU), Python 3.12, pinned requirements plus colour-science 0.4.7. Not run: Apple Silicon, Intel Mac, Windows, RTX 3080, native GUI. Verdict: P1 does not replace defaults; same-scene paired matching is recommended as a research toggle; cross-scene identity remains open.

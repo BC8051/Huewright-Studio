@@ -5,7 +5,8 @@ Branch `research/color-matching-v3-p1`. Base `ab2af906536a38172a3a4c20dcf5f4a049
 - Resume: clean checkout, Python 3.12, `pip install -r research/color_match_p1/requirements.txt`, stage pinned `portrait.onnx` and `skyseg.onnx` from the v2.3.0 source package (verify against SOURCE_ASSETS.json), then `python -m research.color_match_p1.verify` and `python -m pytest -q research/color_match_p1/test_p1.py` (13 tests).
 - Fixtures: `python scripts/fetch_raw_qa.py ../fixtures` needs raw.pixls.us, huggingface.co and its CDN (`us.aws.cdn.hf.co`). Rebuild `fixed.tif` with P0 `repeat --freeze` (expected SHA b763932a...).
 - Do not retune same-scene thresholds on the holdout set. Its routing failures (3 false pairings, 1 miss) are recorded; validate any fix on new independent data and then freeze a new holdout.
-- Next: (1) separate-region residual or non-person texture check for same-scene pairing; (2) cross-scene identity detection with semantic anchors (skin, sky) on licensed real portraits; (3) reduce P1 inner-edge bleed with accurate masks (narrower refine inside the subject); (4) licensed real set with varied skin tones, colour wigs, backlight, indoor/outdoor; (5) native Mac/Windows timing.
+- Round 2 done (freeze `7f5c07a`): pairing v3 noise fingerprint, additive region union + protected core, anchors NO-GO, same-scene toggle contract draft (`research/color_match_p1/SAME_SCENE_TOGGLE_CONTRACT.md`). Do not retune on pairval / anchorval / holdout: all evaluated once.
+- Next: P2 cross-scene work continues on `research/color-matching-v3-p2`; licensed real burst/costume sets; native Mac/Windows timing.
 - Rollback: nothing in the product changed. Use studio/2.3.2 (f05168e) or v2.3.2. No merge, packaging or release authority on this branch.
 
 # RAW/Color 3.0 research handoff

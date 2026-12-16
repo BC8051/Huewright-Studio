@@ -53,6 +53,38 @@
     "benchmarks/results/color-match-p1/perf.json": "32df3c2a57ac92ebfae4c3919153c86624ba72e7b70259245698222c461e9ffa"
    },
    "finding": "Linux x86-64 2 vCPU only. 40 MP guarded render 22.7 s warm, 2.7 GiB peak."
+  },
+  {
+   "id": "r2-pairing",
+   "commit": "7f5c07ab1997b1ef6e3bac3926cd4be8daa58ead (freeze)",
+   "entry": "research/color_match_p1/pairsets.py + r2_holdout.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/r2_pairdev.json": "c69670fcafc13b5d6afc5940948e5cf1117aee0f20788a0f52c6397b9ccf3685",
+    "benchmarks/results/color-match-p1/r2_pairval.json": "f87211746f4f665eeaddbd78b3dfdc06af257d1ac16a61934d2ba3edd3152e8e",
+    "benchmarks/results/color-match-p1/r2_pairreal.json": "ff5905d7ed797412341586839c1043bb021057b96967610d3e0f344bbf4105cf",
+    "benchmarks/results/color-match-p1/r2_holdout.json": "cb8a9dc9741f147dc439b19b8b317caab20cf69b3c0932da5d4b6a05c22d5d59"
+   },
+   "frozen_before_results": "5e78a78 (pairval manifest), 7f5c07a (v3 thresholds)",
+   "finding": "pairdev hard negatives false pairs v1 8/48, v2 5/48, v3 0/48; pairval v3 80/80 positives, 16/16 identity, 0/64 false (v1 also 0/64: pairval alone does not separate v1/v3); real 21/21, 2/2, 0/8; P1 holdout re-route 150/150 correct, all four M3 failures fixed."
+  },
+  {
+   "id": "r2-guard",
+   "commit": "7f5c07ab1997b1ef6e3bac3926cd4be8daa58ead (freeze)",
+   "entry": "research/color_match_p1/guardbench.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/r2_guard_dev.json": "07a5597a7375e5be47fdaaa8907c5865e750eb534c698e694d4b3b8241f372f9",
+    "benchmarks/results/color-match-p1/r2_guard_holdout.json": "06e477f3985242ed74795d403eba15856457d1d9485f8dc3b2516ff97c10f6ed"
+   },
+   "finding": "All person regions 100 %, same Scene 2.2 cube. Holdout: core .002 inner bleed median 0 (oracle and degraded); worst bleed P95 2.55 vs 5.25 (M3); degraded edge 5.53 vs B 5.70; oracle edge 5.41 vs B 5.33 (B better)."
+  },
+  {
+   "id": "r2-anchors",
+   "commit": "7f5c07ab1997b1ef6e3bac3926cd4be8daa58ead",
+   "entry": "research/color_match_p1/anchors.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/r2_anchors.json": "3e48e84a4b729799889bf81e921f9416a7db8ba691e9fbc1c4ae8a623551ba53"
+   },
+   "finding": "Skin/sky anchors, K=2.5 from dev. anchorval: ungraded 16/24 correct, graded called ungraded 123/240; real NASA/COCO: graded called ungraded 12/20. NO-GO for automatic gating."
   }
  ],
  "models_used": {
@@ -61,10 +93,9 @@
  },
  "model_note": "Both pinned in SOURCE_ASSETS.json and staged from the v2.3.0 source package (SHA b645620e...). No new weights.",
  "open": [
-  "cross-scene identity detection",
-  "same-scene false pairing on repeated costume texture",
-  "strong fades below texture threshold",
-  "P1 soft-edge inner bleed with accurate masks",
+  "cross-scene identity detection (anchors NO-GO)",
+  "P1 edge with perfect masks still behind B",
+  "burst/costume pairing on real licensed shoots",
   "native Mac/Windows/GPU evidence"
  ]
 }

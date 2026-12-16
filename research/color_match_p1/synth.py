@@ -189,6 +189,7 @@ class Scene:
     coverage: dict                     # class -> float32 HxW fraction, sums to 1
     layers: dict = field(default_factory=dict)   # 'person', 'backdrop' fully rendered layers (sRGB16)
     alpha: np.ndarray | None = None    # person coverage
+    region: np.ndarray | None = None   # backdrop material index: 0 wall, 1 foliage, 2 ground/floor, 3+ coloured props
 
     @property
     def digest(self):
@@ -449,7 +450,7 @@ def render(spec: SceneSpec) -> Scene:
 
     image = encode(lin_scene)
     layers = dict(person=encode(lin_person), backdrop=encode(lin_back))
-    return Scene(spec, image, cover, layers, alpha.astype(np.float32))
+    return Scene(spec, image, cover, layers, alpha.astype(np.float32), region.astype(np.int16))
 
 
 # ---------------------------------------------------------------- case catalogue
