@@ -120,6 +120,13 @@
       "checks": "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed.",
       "result": "Same R1 checksums. Finer PSF improves known and perspective slopes. Alpha and ambiguous AI slopes remain weak. Review first-studio records in continuation/REPORT.md. Hosted a868195 passed all four jobs.",
       "next": "Test mixed-pixel visibility, record stage timings and prepare private paired review. No merge or packaging."
+    },
+    {
+      "verified_parent": "a62e7efdad288868eb3a9d4b6fbdea3011aba52c",
+      "task": "D2 · layered output candidate",
+      "checks": "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs.",
+      "result": "True-depth partial MAE 0.029612 to 0.003645. FP32 partial 0.192977 to 0.116058. Two old slopes, transparent frame AI edge and real face preservation remain problematic.",
+      "next": "Inspect focus leakage, timing and review images. Keep R1 default."
     }
   ]
 }

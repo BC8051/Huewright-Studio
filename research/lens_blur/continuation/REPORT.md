@@ -89,3 +89,29 @@ python -m research.lens_blur.optical_checks ../lb6-depth ../lb6-optics
 python tests/lens_blur_smoke.py ../lb-fixtures ../offline-models --lab
 python -m research.lens_blur.studio_checks ../lb6-depth ../photo-comparison ../photo-1200 ../lb6-extra ../lb6-studio1
 ```
+
+## D2 · 兩層覆蓋與桌面版本比較
+
+桌面版本 2 的靜態輸出新增兩層估計。鄰近不透明與透明像素提供色彩及前後半徑，依樣本密度和局部變異分配混色殘差，保持合成回輸入的線性亮度。兩層分別模糊，按前景覆蓋重組。只在可支持的有序混合區過渡，避開筆刷與更近的遮擋。拖曳先使用輕量近似，放手重新計算。最早未限制來源的版本在白角和逆光絲的真值半透明區分別達 0.052445 及 0.043239，已停用。見 [74 筆合成](studio-charts.json) 與 [23 組實拍](studio-photos.json)。
+
+|線性 RGB 誤差|舊斜面 2|新增透視 3|遮擋邊界 6|背景側 6|部分透明 3|
+|---|---:|---:|---:|---:|---:|
+|R1 真值|0.009667|0.002887|0.008907|0.003857|0.029612|
+|桌面 2 真值|0.003225|0.000745|0.004772|0.002645|0.003645|
+|R1 V2 FP32|0.077336|0.010618|0.041612|0.034304|0.192977|
+|桌面 2 V2 FP32|0.081010|0.003628|0.036835|0.030764|0.116058|
+|R1 V2 Q4|0.079527|0.010612|0.042397|0.035338|0.193827|
+|桌面 2 V2 Q4|0.083678|0.004191|0.037854|0.032351|0.111664|
+
+合成時僅替換深度，三個部分透明圖兩版皆使用同一可見 alpha。這些數字無法推論真實照片的自動去背品質。舊斜面仍退步，手動指定方向平均 0.010776。FP32 透明框邊界 0.03907 → 0.03982，多層交疊 0.01880 → 0.01886。點光源真值直徑 15.68 px，FP32 為 17.45 px，能量紅通道為 1.00666。V2 改善不足以改變預設值。
+
+1200 白假髮的角飾相對原圖變動 R1 2559.81、桌面 2 2453.00、加 BiRefNet 2107.05。手杖依序 0、191.76、8.46。臉框從 4.93 增至 48.88。這組失敗要和背景區的細節變化一起看。桌面版本跟離線逐光線版本、不同尺寸及不同分割來源均須分列。
+
+Linux 224 項測試通過。兩個版本分開跑兩張 Qt 實圖重開、Undo、複製、批次、預覽輸出一致性。研究版像素雜湊為 f1262e9d2e9754b0d06036a1d327b1a47e5567c9ed6bb01963139f11afe8998c 與 6db0fbb57993837a2a61dcb3e0f47b77d90de048f8223e1f4762d2968765d757。R1 原有 27 個合成和 23 組實拍對照完全重現。D1 [四個 CI 工作通過](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49686140181)。
+
+```bash
+python -m research.lens_blur.studio_checks ../lb6-depth ../photo-comparison ../photo-1200 ../lb6-extra ../lb6-studio2
+python -m unittest discover -s tests -p 'test_*.py'
+python tests/lens_blur_smoke.py ../lb-fixtures ../offline-models
+python tests/lens_blur_smoke.py ../lb-fixtures ../offline-models --lab
+```

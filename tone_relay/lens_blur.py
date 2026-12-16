@@ -52,7 +52,6 @@ class LensBlur:
     background: float = 1.
     gradient: tuple = ()   # optional whole-frame far-to-near override
 
-
     @property
     def active(self):
         return self.enabled and self.amount > 0
@@ -218,6 +217,10 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     max_node = nodes_for(radius, live, settings.renderer == 2)[-1]
     scale = 2 ** max(0, int(math.log2(max(1., max_node / (4 if live else 8)))))
     pad = math.ceil(max_node + 3 * scale + 34)
+    if settings.renderer == 2 and not live and refine is not None:
+        # Two consecutive finite supports (32px reconstruction + visibility)
+        # and the output PSF must fit inside the tile halo.
+        pad += math.ceil(max_node + 3 * scale + 66)
     out = np.empty_like(image, dtype=np.uint16 if visualize else image.dtype)
     total = math.ceil(h / tile) * math.ceil(w / tile)
     count = 0
@@ -235,13 +238,17 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             if refine is not None:
                 z, split = refine(rgb, z, (h, w), box)
             coc = signed_coc(z, interval)
+            corrected = None
             if split is not None:
                 opacity, fg, bg = split
                 front, rear = signed_coc(fg, interval), signed_coc(bg, interval)
                 if settings.strokes:
                     from .depth_refinement import correct
+                    unpainted = front, rear
                     front = correct(image, rgb, front, box, settings.strokes)
                     rear = correct(image, rgb, rear, box, settings.strokes)
+                    if settings.renderer == 2:
+                        corrected = (front != unpainted[0]) | (rear != unpainted[1])
             if settings.strokes:
                 from .depth_refinement import correct
                 coc = correct(image, rgb, coc, box, settings.strokes)
@@ -268,9 +275,13 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
                     front, rear = map_radius(front, settings), map_radius(rear, settings)
                     from .depth_refinement import emitters
                     split = emitters(linear, opacity, front * radius, rear * radius)
-                linear = composite(linear, coc * radius, settings, (h, w),
-                                   (top, left), live=live, split=split)
-                output = linear_to_srgb(linear[core])
+                base = composite(linear, coc * radius, settings, (h, w),
+                                 (top, left), live=live, split=split)
+                if settings.renderer == 2 and not live and split is not None:
+                    from .lens_layers import refine_coverage
+                    base = refine_coverage(base, linear, opacity, front*radius, rear*radius,
+                                           settings, (h, w), (top, left), corrected)
+                output = linear_to_srgb(base[core])
                 if image.dtype == np.uint16:
                     output = to_u16(output)
             out[y:bottom, x:right] = output
