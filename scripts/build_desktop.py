@@ -12,6 +12,7 @@ import runpy
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
@@ -272,6 +273,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             verify_seed(rawpy_wheel, rawpy_build)
             print(f'Installing Intel RawPy wheel {name}, SHA-256 {rawpy_build["sha256"]}', flush=True)
             replace_seed_wheel(site_packages, rawpy_wheel, 'rawpy', '0.25.1', '0.28.0')
+        lens_native = build_lens_native()
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
         ensure_common_assets(resources, seeds)
@@ -281,7 +283,8 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         for name in ('ToneRelay.py', 'requirements.txt'):
             shutil.copy2(ROOT / name, resources)
         (resources / 'BUILD_INFO.json').write_text(json.dumps(
-            {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}, indent=2) + '\n', encoding='utf-8')
+            {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit,
+             'lens_native': lens_native}, indent=2) + '\n', encoding='utf-8')
         docs = stage if is_mac else platform
         if BUILD >= 20200:
             validations = resources / 'scripts'
@@ -401,6 +404,13 @@ def stage_unpacked(root, project, commit):
     return info['source_files']
 
 
+def build_lens_native():
+    """Compile the Lens Blur native core for this host and prove it loads (see lens_native.py)."""
+    subprocess.run([sys.executable, str(ROOT / 'scripts/build_lens_native.py'), '--check'], check=True, cwd=ROOT)
+    manifest = json.loads((ROOT / 'tone_relay/native/lens_core.json').read_text(encoding='utf-8'))
+    return {k: manifest[k] for k in ('source_sha256', 'abi', 'system', 'machine', 'libraries')}
+
+
 def source(out, *, assets_from=ROOT, commit=None):
     release = out / f'ToneRelay_{VERSION}_Source.zip'
     assert_assets(assets_from)
@@ -416,7 +426,9 @@ def source(out, *, assets_from=ROOT, commit=None):
             # Unversioned local builds can retain edits without including arbitrary root files.
             for name in ('tone_relay', 'native_f', 'tests', 'scripts', 'docs', 'release', 'harness', 'benchmarks', '.github', '.codex'):
                 shutil.copytree(ROOT / name, project / name,
-                                ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
+                                ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models',
+                                                              'lens_core*.so', 'lens_core*.dylib', 'lens_core*.dll',
+                                                              'lens_core.json'))
             for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
                          'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
                          'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
