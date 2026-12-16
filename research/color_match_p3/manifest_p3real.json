@@ -1,0 +1,29 @@
+{
+ "side": 1024,
+ "looks": [
+  "tobacco",
+  "nordic",
+  "magenta_dusk",
+  "punchy_warm_vig",
+  "faded_teal_vig"
+ ],
+ "cases": [
+  "k1",
+  "k3",
+  "k6",
+  "contaminated"
+ ],
+ "targets": {
+  "coco872": "f5bbc394e05690cf6fa9889749dddd5d6229753f0c78c4f8fc8b7fdbcb502876",
+  "nasa_demo": "b59430c923d00543e3253f2c639af2f865ecc0f5ab0cc52a13b90f246883705a",
+  "astronaut": "ae096bd3a33410522ddad0cc0b3daef3ebf04da46addd50fccabec9604d1cf3c"
+ },
+ "pool": {
+  "xt5": "f1927400ce7dcddff83f74714844bd7e089ecf24221294c6f8c1c55cad11a774",
+  "a7rv": "0a27b20b5259c0ca231042df5a1696d8344c50def13e94ef75fa0fa102535e3e",
+  "eos70d": "c008c3f82b872654faafc50e29c5a738be631087c7880b5fddf90a95edc823fa",
+  "coffee": "fd1e6014ef20908b5d9c0ed120e5c2a4a7920c2677ca2c64da1787f899388d1c",
+  "chelsea": "86fa5e076371d22d5982c360885942e7e8007ca4d0e1467fd6b9f05ef86cb807",
+  "rocket": "80019250027e6712b8bd430428584ecaacf18ce4beab73b3d4fe62629f8df0e1"
+ }
+}
