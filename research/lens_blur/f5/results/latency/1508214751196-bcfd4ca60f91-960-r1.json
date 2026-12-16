@@ -1,0 +1,24 @@
+{
+ "photo": "1508214751196-bcfd4ca60f91.jpg",
+ "shape": [
+  640,
+  960,
+  3
+ ],
+ "method": "r1",
+ "cold_ms": 2170.2,
+ "first_render_ms": 1510.8,
+ "drag_p50_ms": 804.0,
+ "drag_p95_ms": 883.2,
+ "still_p50_ms": 1032.3,
+ "still_p95_ms": 1639.6,
+ "cancel_worst_ms": 280.0,
+ "cancel_aborts": true,
+ "peak_rss_mib": 551.3,
+ "providers": [
+  "CPU",
+  "CPU",
+  null
+ ],
+ "threads": "OMP=1, cv2=1"
+}

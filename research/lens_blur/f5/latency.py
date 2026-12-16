@@ -3,8 +3,9 @@
 cold: first analyze() in a fresh process (model load + inference + prepare)
 drag: live preview after each Amount change on cached maps (p50/p95)
 still: full-quality render on cached maps after release (p50/p95)
-cancel: time from a cancel request (raised in the progress callback at the
-second tile) to control returning to the caller.
+cancel: worst-case response to a cancel request, i.e. the longest interval
+between two progress callbacks of a full render (a request is honoured at
+the next callback). Also checks that raising in the callback aborts.
 """
 import argparse
 from dataclasses import replace
@@ -48,25 +49,35 @@ def main(photo, side, models, method, output):
         t = perf_counter()
         maps.render(im, v)
         still.append(perf_counter() - t)
-    state = {}
+    from tone_relay.lens_multilayer import render_auto
+    stamps = []
 
-    def progress(i, total):
+    def record(i, total):
+        stamps.append(perf_counter())
+
+    def full(progress, tile):
+        if method == 'f5':
+            alpha = maps.alpha if maps.alpha is not None else np.zeros_like(maps.subject)
+            return render_auto(im, maps.depth, alpha, maps.subject, s, progress=progress, tile=tile)
+        return maps.render(im, s, progress=progress, tile=tile)
+    stamps.append(perf_counter())
+    full(record, 256)
+    cancel = max(np.diff(stamps)) if len(stamps) > 1 else None
+
+    def stop(i, total):
         if i == 1:
-            state['asked'] = perf_counter()
             raise Cancelled()
     try:
-        maps.render(im, s, progress=progress, tile=128) if method != 'f5' else \
-            __import__('tone_relay.lens_multilayer', fromlist=['x']).render_auto(
-                im, maps.depth, maps.alpha, maps.subject, s, progress=progress, tile=128)
-        cancel = None
+        full(stop, 256)
+        aborted = False
     except Cancelled:
-        cancel = perf_counter() - state['asked']
+        aborted = True
     ms = lambda v: round(1000 * v, 1)
     rec = dict(photo=Path(photo).name, shape=list(im.shape), method=method, cold_ms=ms(cold),
                first_render_ms=ms(first),
                drag_p50_ms=ms(np.percentile(drag, 50)), drag_p95_ms=ms(np.percentile(drag, 95)),
                still_p50_ms=ms(np.percentile(still, 50)), still_p95_ms=ms(np.percentile(still, 95)),
-               cancel_ms=None if cancel is None else ms(cancel),
+               cancel_worst_ms=None if cancel is None else ms(cancel), cancel_aborts=aborted,
                peak_rss_mib=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
                providers=list(maps.backends), threads='OMP=1, cv2=1')
     output.mkdir(parents=True, exist_ok=True)

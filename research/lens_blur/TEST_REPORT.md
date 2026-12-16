@@ -73,3 +73,7 @@
 - 首次光斑實驗因中心留黑不足而把旁邊紋理算進能量，已重建固定黑邊。初版白髮失敗、固定平面切換取樣的遠方變化、未限範圍的配件修正均保留失敗摘要。
 - 既有 tests/lens_blur_combined.py 依賴額外臉部與姿態資產，本輪未跑。未驗證形體、打光、物件移除之後的完整 R2 重新分析。缺測 LPIPS、40/61 MP 多層、整批真實相片、跨解析度正式輸出與原生 App 的取消流程。
 - 沒有明確權利與實測的模型不列為產品候選。沒使用 Lightroom、實體大光圈配對、付費原生核心或私人資料。未建置、簽署、公證或發布 App。
+
+## F5（2026-12-16，research/lens-blur-f5）
+
+Linux x86_64、CPython 3.12.3、v2.3.2 鎖定依賴、ONNX Runtime 1.23.2 CPU、單執行緒。實際執行並通過：`tests/test_f5_confidence.py`（4 項）、`tests/test_f5_multilayer.py`（7 項）、`test_l*.py`（125 項）、offscreen Qt F5 控制煙霧測試（含 Undo/Redo 逐位一致與圖庫儲存）。完整 `python -m unittest discover -s tests -p "test_*.py"` 共 248 項通過（F4 為 237 項，新增 11 項）。F4 圖表深度逐位重現；實拍深度有主機浮點差異（R1 最多差 1 code，track-512 例外）。未執行：F5 提交的 hosted CI、實體 M4／RTX 3080、Lightroom、盲評。詳見 [f5/REPORT.md](f5/REPORT.md)。

@@ -1,0 +1,20 @@
+{
+ "f3": {
+  "entries": 19,
+  "files_ok": 100,
+  "files_bad": 0,
+  "icc": [
+   "7f42abbe1c7b"
+  ],
+  "problems": []
+ },
+ "lr": {
+  "entries": 10,
+  "files_ok": 33,
+  "files_bad": 0,
+  "icc": [
+   "a2d8174b71a2"
+  ],
+  "problems": []
+ }
+}

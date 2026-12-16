@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 import tifffile
 
-LABELS = {'input': '原圖', 'reference': '光線真值', 'r1': 'R1 正式', 'f3': 'F3 進階',
+LABELS = {'f1': 'F1 細件', 'f2': 'F2 手動雙層', 'studio': 'F3 進階', 'input': '原圖', 'reference': '光線真值', 'r1': 'R1 正式', 'f3': 'F3 進階',
           'f3_fine': 'F3 BiRefNet', 'f3_studio': 'F3 進階', 'f5': 'F5 多層', 'f5_auto': 'F5 多層',
           'alpha': 'MODNet 透明度'}
 
@@ -30,8 +30,24 @@ def webp(pixels, limit=None):
     return 'data:image/webp;base64,' + base64.b64encode(buf).decode()
 
 
-def collect(photos, charts, xt5):
+def collect(photos, charts, xt5, kit=None, kit_f5=None):
     scenes = []
+    if kit and kit_f5:
+        rows = {r['scene']: r for r in json.loads((kit_f5 / 'kit.json').read_text())}
+        for e in json.loads((kit / 'manifest.json').read_text()):
+            if e['kind'] != 'photo' or e['id'] not in rows:
+                continue
+            items = {k: webp(tifffile.imread(kit / e['id'] / f'{k}.tif'))
+                     for k in ('input', 'r1', 'studio', 'f1', 'f2') if f"{e['id']}/{k}.tif" in e['files']}
+            items['f5'] = webp(tifffile.imread(kit_f5 / e['id'] / 'f5.tif'))
+            ch = rows[e['id']]['changes']
+            note = ('F3 對照包（SHA 已核對）。R1/F3/F1/F2 為 F4 主機原輸出，F5 為本輪。'
+                    '相對原圖 RGB16 平均變動：' + '，'.join(f"{LABELS[k]} {v['whole']:.0f}" for k, v in ch.items()))
+            if e['id'] == 'white-1200':
+                note += '。右角飾窗：' + '，'.join(f"{LABELS[k]} {v['antler']:.0f}" for k, v in ch.items()) + \
+                        '；左上角尖窗：' + '，'.join(f"{LABELS[k]} {v['left_tip']:.0f}" for k, v in ch.items()) + \
+                        '（越低越保留；背景需模糊，這不是畫質分數）'
+            scenes.append(dict(name=e['id'], group='實拍 · F3 對照包', images=items, note=note))
     if photos:
         meta = {f"{r['scene']}-{max(r['size'])}": r for r in json.loads((photos / 'photos.json').read_text())
                 if 'versions' in r}
@@ -122,8 +138,8 @@ addEventListener('resize',place);show(0);
 </script></body></html>'''
 
 
-def main(out, photos=None, charts=None, xt5=None, stamp=''):
-    scenes = collect(photos, charts, xt5)
+def main(out, photos=None, charts=None, xt5=None, kit=None, kit_f5=None, stamp=''):
+    scenes = collect(photos, charts, xt5, kit, kit_f5)
     # Insert the large base64 payload last so no placeholder can match inside it.
     page = (PAGE.replace('LABELS', json.dumps(LABELS, ensure_ascii=False))
             .replace('DATA_STAMP', html.escape(stamp)).replace('SCENES', json.dumps(scenes), 1))
@@ -137,5 +153,7 @@ if __name__ == '__main__':
     p.add_argument('--photos', type=Path)
     p.add_argument('--charts', type=Path)
     p.add_argument('--xt5', type=Path)
+    p.add_argument('--kit', type=Path)
+    p.add_argument('--kit-f5', type=Path)
     p.add_argument('--stamp', default='')
     main(**vars(p.parse_args()))

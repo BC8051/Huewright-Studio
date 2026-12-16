@@ -1,0 +1,24 @@
+{
+ "photo": "1508214751196-bcfd4ca60f91.jpg",
+ "shape": [
+  640,
+  960,
+  3
+ ],
+ "method": "f3",
+ "cold_ms": 2370.6,
+ "first_render_ms": 5731.2,
+ "drag_p50_ms": 361.7,
+ "drag_p95_ms": 532.9,
+ "still_p50_ms": 4720.6,
+ "still_p95_ms": 7201.6,
+ "cancel_worst_ms": 2548.6,
+ "cancel_aborts": true,
+ "peak_rss_mib": 670.2,
+ "providers": [
+  "CPU",
+  "CPU",
+  "MODNet FP32 \u00b7 CPU"
+ ],
+ "threads": "OMP=1, cv2=1"
+}

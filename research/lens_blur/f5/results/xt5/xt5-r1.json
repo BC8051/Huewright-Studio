@@ -1,0 +1,28 @@
+{
+ "method": "r1",
+ "input": "f66653cd336c69ea75cef23fbf839d405f3c5564b3e4f532b0f594bbc34a137e",
+ "output": "5e5e73156154025918452ae4ec7bca9fd8e4bb5ae7b2751bb05540516512b5fb",
+ "decode_s": 28.66,
+ "analysis_s": 1.78,
+ "render_s": 109.08,
+ "peak_rss_mib": 1585.2,
+ "info": {},
+ "crops": {
+  "crane": {
+   "sha": "734699f31e2bbdfdb31f9053dbcf9d6d4a6fc3ff8c66de35541525983ac25a2a",
+   "delta_rgb16": 2212.821484238513
+  },
+  "roof": {
+   "sha": "9efb057a979108b911eacabc6a48738ec7f3820c73c2659d7f1d49691477c198",
+   "delta_rgb16": 3839.8590938373513
+  },
+  "focus": {
+   "sha": "98def79bcb2920122a6b8c7b9a3499dd21fb96dce03c6775cee30fcd5621b905",
+   "delta_rgb16": 1578.4744606044724
+  },
+  "grid": {
+   "sha": "1e6304497ba3c20026713e31d4eb96237d22daeaef22de0b9f241585b5e35583",
+   "delta_rgb16": 4965.518762147319
+  }
+ }
+}

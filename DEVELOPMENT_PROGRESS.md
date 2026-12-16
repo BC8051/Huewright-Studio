@@ -2,6 +2,10 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## Lens Blur research F5 (not a release)
+
+Branch `research/lens-blur-f5` from F4 `2da67b2`. Opt-in depth evidence, local perspective plane and multi-layer compositing behind the research checkbox. R1 stays the default. Linux CPU evidence only. Lightroom parity, blind review, hosted CI and physical M4/RTX 3080 checks are pending. See `research/lens_blur/f5/REPORT.md`.
+
 ## 2.3.2 Build 20302
 
 - Base: public 2.3 `0993c18d616a12d338710dd32d84f76c2177f2c9`. Editor checkpoint `e235b1be7ec489e3462ba7ee324f37846005d18d`: 170 source unit tests and offscreen Qt passed on Linux; these are not final ZIP checks.

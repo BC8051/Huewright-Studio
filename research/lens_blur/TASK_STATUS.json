@@ -195,5 +195,57 @@
       "result": "See research/lens_blur/continuation/followup/REPORT.md. Manual planes help ordered scenes but can keep bystanders sharp. No Lightroom, hardware or package acceptance.",
       "next": "Keep R1 default. Check calibrated geometry, left tips, alignment and backlighting on development data. Preserve the 30 sealed scenes and isolated catalogs."
     }
-  ]
+  ],
+  "f5": {
+    "owner": "Claude agent (Anthropic), F5 session 2026-12-16",
+    "branch": "research/lens-blur-f5",
+    "base_sha": "2da67b2dcbb44d0e3496b59b3674f901e9c59f18",
+    "f3_program_baseline": "b6c008431863bc78fbe7d1b432c78c6587a08d5f",
+    "verified_remote_sha": "see git ls-remote origin refs/heads/research/lens-blur-f5 (a commit cannot record its own SHA)",
+    "status": "research",
+    "renderer_default": 1,
+    "product_ready": false,
+    "lightroom_parity": "pending",
+    "blind_review": "pending",
+    "platform_evidence": [
+      "Linux x86_64 CPU only; no GPU, no Apple Silicon, no Windows run in F5"
+    ],
+    "tests": {
+      "passed": [
+        "full unittest discover tests/test_*.py: 248 OK",
+        "tests/test_f5_confidence.py (4)",
+        "tests/test_f5_multilayer.py (7)",
+        "test_l*.py (125)",
+        "offscreen Qt gui_smoke (enable, research, MODNet, layers, undo/redo pixel-identical, depth view, catalog save)"
+      ],
+      "failed": [],
+      "skipped": [],
+      "not_run": [
+        "hosted CI on F5 commits",
+        "physical M4 / RTX 3080",
+        "Lightroom",
+        "sealed H01-H30 blind review"
+      ]
+    },
+    "evidence": "research/lens_blur/f5/REPORT.md; research/lens_blur/f5/results/",
+    "artifacts": [
+      "ToneRelay-Lens-Blur-F5.html",
+      "ToneRelay-Lens-Blur-F5-RGB16.zip (88 TIFF)",
+      "ToneRelay-Lens-Blur-F5-XT5-Full.zip (3 TIFF, 7752x5178)",
+      "hashes in f5/results/packages.json"
+    ],
+    "dirty_paths": [],
+    "known_failures": [
+      "incline/floor auto direction unidentifiable (flagged, not fixed)",
+      "white-1200 left tip worse than F1",
+      "ornament bystander sharp (focus range covers it)",
+      "F5 worse on white-antler/glasses/rails/overlap synthetic",
+      "guided alpha rejected",
+      "F5 still render slower than F3",
+      "16 Wikimedia dev sources unavailable (HTTP 429)"
+    ],
+    "next_action": "Three LR exports per f5/LR_EXPORT_CHECKLIST.md; fix left-tip occlusion against window frame; rerun Wikimedia dev sources when not rate limited; hosted CI; then sealed blind review",
+    "go_no_go": "NO-GO for product merge; research only",
+    "rollback": "Untick 多層景深合成 or 進階景深; or check out F4 2da67b2 / F3 b6c0084 / v2.3.2"
+  }
 }

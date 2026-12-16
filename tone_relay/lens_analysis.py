@@ -125,7 +125,9 @@ class LensMaps:
                 return np.where(a >= .5, front, rear), (a, front, rear)
 
             return render_lens(image, self.depth, settings, subject=self.subject, refine=separate, **kwargs)
-        if settings.layers and not settings.gradient and not view:
+        # Drag previews use the bounded R2 approximation; the layered render
+        # runs on release and for export, like other still-quality passes.
+        if settings.layers and not settings.gradient and not view and not kwargs.get('live'):
             from .lens_multilayer import render_auto
             alpha = self.alpha if self.alpha is not None else np.zeros_like(self.subject)
             return render_auto(image, self.depth, alpha, self.subject, settings,

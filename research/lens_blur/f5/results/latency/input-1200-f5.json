@@ -1,0 +1,24 @@
+{
+ "photo": "input.tif",
+ "shape": [
+  1200,
+  901,
+  3
+ ],
+ "method": "f5",
+ "cold_ms": 2516.8,
+ "first_render_ms": 8104.8,
+ "drag_p50_ms": 782.0,
+ "drag_p95_ms": 1087.8,
+ "still_p50_ms": 8035.9,
+ "still_p95_ms": 10411.3,
+ "cancel_worst_ms": 1377.3,
+ "cancel_aborts": true,
+ "peak_rss_mib": 803.9,
+ "providers": [
+  "CPU",
+  "CPU",
+  "MODNet FP32 \u00b7 CPU"
+ ],
+ "threads": "OMP=1, cv2=1"
+}
