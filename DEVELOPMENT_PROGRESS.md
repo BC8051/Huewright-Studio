@@ -124,3 +124,16 @@ Base `ab2af906536a38172a3a4c20dcf5f4a0490472e4`. Research only; product code unt
 | R2 validation results and docs | see `git ls-remote` | pairval / real / holdout / anchorval evaluated once |
 
 Environment: Linux x86-64 (Intel Xeon, 2 vCPU, no GPU), Python 3.12, pinned requirements plus colour-science 0.4.7. Not run: Apple Silicon, Intel Mac, Windows, RTX 3080, native GUI. Verdict: P1 does not replace defaults; same-scene paired matching is recommended as a research toggle; cross-scene identity remains open.
+
+## AI Color Matching P2 · research/color-matching-v3-p2
+
+Base `a6ce454f899614b2c488fe4a30a089564fdf1efb` (P1 round 2). Research only; product code untouched.
+
+| Checkpoint | Remote SHA | Evidence |
+| --- | --- | --- |
+| P2 start, p2dev/p2blind manifests frozen | `559e6c309db62a91e47fb58c844771504c6aa440` | blind manifest before any evaluation |
+| p1.2 engine, route-3 sub-pixel noise fingerprint | `041a59b9c2aaa24971d0eab5ae002e2001a62c70` | 15 P1 tests |
+| P2 candidate frozen (s22_content75) | `7562ff17e2d2d6eb3e4bc47794b86ee03d174231` | chosen on p2dev |
+| p2blind once + real photos, UI/batch P2 policy | `a0eaf809bddc5603d20071d2e6d198408aa03fb2` | p2blind.json, p2real.json |
+| repeat matrix, 61 MP perf, RGB16 kit, >12 MP fix | `e9ab0b786677eb8d2a691610e6c0a19b2ee16089` | 19 tests |
+| report and ledgers | see `git ls-remote` | `python -m research.color_match_p2.verify` |

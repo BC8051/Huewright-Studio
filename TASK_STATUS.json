@@ -142,6 +142,39 @@
       "evidence": "research/color_match_p1/README.md",
       "next": "P2 cross-scene research on research/color-matching-v3-p2; see HANDOFF.md.",
       "integration": "no production merge, no release; P1 must not replace current defaults"
+    },
+    {
+      "id": "color-match-v3-p2",
+      "agent": "Claude (color matching)",
+      "branch": "research/color-matching-v3-p2",
+      "base_sha": "a6ce454f899614b2c488fe4a30a089564fdf1efb",
+      "status": "p2_evidence_recorded",
+      "checkpoint_sha": "e9ab0b786677eb8d2a691610e6c0a19b2ee16089",
+      "checksum_note": "Last verified code/results checkpoint before the ledger commit. Resolve the tip via git ls-remote.",
+      "tests": [
+        "19 tests (15 P1 + 4 P2); P1 verify 13 receipts; P2 verify; P0 verify 16 receipts.",
+        "p2blind evaluated once after freeze 7562ff1: P2 candidate (Scene 2.2 75 % + content guard) material intrinsic 1.69 vs 3.85, skin .49 vs 4.96, identity drift 1.98/0.80 vs 3.83/1.69, cross 5.56 vs 5.85, consensus 4.91 vs 4.81.",
+        "Real NASA/COCO: P2 5.12/5.17 vs Scene 2.2 5.86/5.54; no edit 5.13. Distribution transfers 7.8-16.5 dE00 (rejected).",
+        "Repeat matrix all passed incl. RAW vs JPEG (3 cameras), save/reopen in new process, UI undo/redo, batch order.",
+        "Perf Linux 2 vCPU: 61 MP guarded 20.2 s, P2 23.4 s, peak 4.0 GiB."
+      ],
+      "failed_or_open": [
+        "Single cross-scene references give no net gain over no edit for any method.",
+        "Consensus: P2 slightly worse than Scene 2.2 (4.91 vs 4.81).",
+        "WCT2 not run: needs user approval to execute third-party code with pickle weights.",
+        "Vegetation plane is a heuristic."
+      ],
+      "not_run": [
+        "Apple Silicon",
+        "Intel Mac",
+        "Windows x64",
+        "RTX 3080",
+        "native desktop GUI"
+      ],
+      "uncommitted": [],
+      "evidence": "research/color_match_p2/README.md",
+      "next": "See HANDOFF.md (AI Color Matching P2).",
+      "integration": "no production merge, no release; recommendations only"
     }
   ],
   "delivery": {

@@ -1,0 +1,64 @@
+{
+ "schema": "tonerelay.colormatch.p2.experiments/1",
+ "base": "a6ce454f899614b2c488fe4a30a089564fdf1efb",
+ "freeze": {
+  "p2_manifests": "559e6c309db62a91e47fb58c844771504c6aa440",
+  "p2_candidate": "7562ff17e2d2d6eb3e4bc47794b86ee03d174231"
+ },
+ "experiments": [
+  {
+   "id": "p2dev",
+   "entry": "research/color_match_p2/bench2.py",
+   "receipts": {
+    "benchmarks/results/color-match-p2/p2dev_all_methods.json": "6f40a938db61774fe0ea5d092006f698c5c011b8fdcc3eb97443d2f2eeb60b26",
+    "benchmarks/results/color-match-p2/p2dev_s22_variants.json": "51b406f558963488dfcd4ec55cdb179d1c777df41fff830488076bcffa117c04"
+   }
+  },
+  {
+   "id": "p2blind",
+   "entry": "research/color_match_p2/bench2.py (evaluated once after 7562ff1)",
+   "receipts": {
+    "benchmarks/results/color-match-p2/p2blind.json": "9ced62c292919ba276717ba80a3ac027ea46fc0002129ce5fa2227baaac34b98"
+   }
+  },
+  {
+   "id": "p2real",
+   "entry": "research/color_match_p2/p2real.py",
+   "receipts": {
+    "benchmarks/results/color-match-p2/p2real.json": "1c901ba7f6f28af8b6d1222f17a80532aefde898b8d61963d2b1e94e31cc4e65"
+   }
+  },
+  {
+   "id": "route3-regression",
+   "entry": "/tmp-free: pairsets.collect(v3)",
+   "receipts": {
+    "benchmarks/results/color-match-p2/route3_regression.json": "bf77de27027ba0ea27e36b5e295e941537b9f6295e86dd9fddbd074c59d55c0e"
+   }
+  },
+  {
+   "id": "repeat-matrix",
+   "entry": "research/color_match_p2/repeat_matrix.py",
+   "receipts": {
+    "benchmarks/results/color-match-p2/repeat_matrix.json": "e8e370a33f2629327ab784d2be16f397c40289f7366d3a858949262c0ed7ca0a"
+   }
+  },
+  {
+   "id": "perf",
+   "entry": "research/color_match_p1/perf.py",
+   "receipts": {
+    "benchmarks/results/color-match-p2/perf.json": "dbe378041ec8be4ebc4b348c0021ab2d9cd08bab5588e13fefd343d2c65e0af7"
+   }
+  },
+  {
+   "id": "rgb16-kit",
+   "entry": "research/color_match_p2/kit.py (images outside Git)",
+   "receipts": {
+    "benchmarks/results/color-match-p2/kit_manifest.json": "25cea95bb75081cbea93d7d7af8de9ad73db7f0193cd9026cc6679a470536095"
+   }
+  }
+ ],
+ "not_run": [
+  "WCT2 (MIT): execution blocked pending user approval",
+  "Apple Silicon, Intel Mac, Windows, RTX 3080"
+ ]
+}

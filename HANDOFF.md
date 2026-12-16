@@ -1,3 +1,13 @@
+# AI Color Matching P2 handoff
+
+Branch `research/color-matching-v3-p2` (from P1 `a6ce454`). Read [the P2 report](research/color_match_p2/README.md), [licenses and models](research/color_match_p2/LICENSES_AND_MODELS.md) and the P1 [same-scene toggle contract](research/color_match_p1/SAME_SCENE_TOGGLE_CONTRACT.md).
+
+- Resume: P1 setup (requirements, pinned portrait/sky models), then `python -m research.color_match_p2.verify` and `python -m pytest -q research/color_match_p1/test_p1.py research/color_match_p2/test_p2.py`.
+- Frozen: p2blind was evaluated once after `7562ff1`; do not retune on it. pairval/anchorval/P1 holdout are also spent.
+- Decision pending from the user: whether to execute WCT2 (clovaai, MIT) in the isolated env `/home/claude/wct2env` (third-party code + pickle weights; blocked by auto mode).
+- Next: licensed real multi-person / skin-tone / wig / backlight sets and real burst/costume sets; integration PRs per the README recommendations (same-photo toggle first); native Mac/Windows/GPU timing.
+- Rollback: product untouched; studio/2.3.2 or v2.3.2.
+
 # AI Color Matching P1 handoff
 
 Branch `research/color-matching-v3-p1`. Base `ab2af906536a38172a3a4c20dcf5f4a0490472e4`. Owner Claude (color matching only). Last verified code and results checkpoint `fc9d528d40ede88b85cc327bc19823bed0ba801d`; resolve the current tip with `git ls-remote origin refs/heads/research/color-matching-v3-p1`. Read [the P1 report](research/color_match_p1/README.md) first.
