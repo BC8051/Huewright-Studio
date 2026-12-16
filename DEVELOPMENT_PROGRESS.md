@@ -1,3 +1,7 @@
+## Lens Blur native CPU core candidate (2026-12-17, not a release)
+
+Branch `product/lens-native-2.3.3` from v2.3.3. Dependency-free C core from F7 (`tone_relay/native/lens_core.c`) with ctypes binding, AVX2/NEON dispatch, self test, per-render cancellation and automatic fallback to the original code. RGB16 within 1 code of the original in unit tests, Studio preview and a full X-T5 40 MP export; hosted CI passes on five runners. Not yet built into packaged ZIPs or accepted on physical M4 / RTX 3080. See `docs/studio/LENS-NATIVE.md`.
+
 # ToneRelay Studio development progress
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.

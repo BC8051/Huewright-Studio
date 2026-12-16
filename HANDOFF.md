@@ -1,3 +1,9 @@
+# Lens Blur native core candidate (product/lens-native-2.3.3)
+
+1. Base v2.3.3 `548f3a0`. Read `docs/studio/LENS-NATIVE.md`. Build: `python scripts/build_lens_native.py --check` (MSVC is found through vswhere on Windows). Tests: `python -m unittest tests.test_lens_native`; Studio: `OMP_NUM_THREADS=1 QT_QPA_PLATFORM=offscreen python tests/lens_native_studio.py PHOTO MODELS out.json`.
+2. Open: package through the release workflow (the desktop builder now compiles the core and records `BUILD_INFO.lens_native`), re-download, and accept on physical M4 and RTX 3080. Keep the PR in draft until then.
+3. Rollback: `TONERELAY_LENS_NATIVE=0`, delete `tone_relay/native/lens_core*`, or return to v2.3.3.
+
 # Resume ToneRelay Studio 2.3.3 · Build 20303
 
 1. Work from the remote HEAD of `studio/2.3.3`. Scope is the Bayer FP32 preview fix only; research lines stay on their branches.

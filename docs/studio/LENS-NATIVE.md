@@ -63,7 +63,21 @@
 - X-T5 是原生 40 MP 照片。本分支只測 2.3.3 的 R2 渲染器；hybrid 管線只存在於研究分支，另行量測。
 - 本表沒有 61 MP 數字。F7 的 61 MP 結果是放大樣本，見研究報告。
 
-### Hosted CI（run 49899559093，`8341fc7`）
+### Hosted CI（run 49899559093 `8341fc7`、49907025079 `894471b`，全部通過）
+
+`benchmarks/lens_native_bench.py` 的合成場景，各 runner 取 p50（秒）。runner 是共用 VM（標示為 Virtual 或雲端 Xeon），**不是實機效能**：
+
+| Runner | CPU | 載入的版本 | 520 px | 1560 px | 2560 px | 最大差 |
+|---|---|---|---:|---:|---:|---:|
+| ubuntu-24.04 | Xeon 6973P-C，4 vCPU | avx2 | 0.027 → 0.025 | 0.483 → 0.347 | 1.992 → 1.191 | 1 |
+| ubuntu-24.04-arm | aarch64，4 vCPU | 基準版（NEON） | 0.042 → 0.040 | 0.614 → 0.415 | 2.173 → 1.289 | 0 |
+| macos-15 | Apple M1（Virtual），3 vCPU | 基準版（NEON） | 0.036 → 0.038 | 0.854 → 0.587 | 2.636 → 1.769 | 0 |
+| macos-15-intel | i7-8700B，4 vCPU | avx2 | 0.099 → 0.089 | 1.854 → 1.353 | 6.140 → 4.123 | 1 |
+| windows-2022 | Intel Family 6 Model 207，4 vCPU | avx2（MSVC） | 0.080 → 0.063 | 1.610 → 0.786 | 6.366 → 2.396 | 1 |
+
+這些 runner 有 3–4 個 vCPU，原版的 OpenCV 也能用到多執行緒，所以倍率比本機雙核的 X-T5 測試小。520 px 時兩者差不多（大多數核心小於 11×11，本來就走 OpenCV 路徑）。
+
+### Hosted CI 檢查項目
 
 ubuntu-24.04（x86-64）、ubuntu-24.04-arm（arm64）、macos-15（arm64）、macos-15-intel（x86-64）、windows-2022（x64，MSVC）全部通過：編譯、自我測試、`test_lens_native`、x86 上的非 AVX2 測試、完整 unittest、計時。各 runner 的計時摘要以 check annotation 發布。hosted runner 是共用 VM，不能當作實機效能。
 
