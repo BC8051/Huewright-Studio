@@ -84,5 +84,14 @@
     "Keep new weights and undecided native sources out of public history. Apple Silicon app first after image-quality checks."
   ],
   "resume": "HANDOFF.md",
-  "rollback": "Use unchanged studio/2.3.2 on a separate checkout. Leave this branch and every catalog intact."
+  "rollback": "Use unchanged studio/2.3.2 on a separate checkout. Leave this branch and every catalog intact.",
+  "continuation": [
+    {
+      "verified_parent": "d28229ae3365a5089cdac3d2362c37429395c9b5",
+      "task": "Lens continuation A0 · verified intake",
+      "checks": "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
+      "result": "Matched all 54 existing outputs, 11 photo sources, RGB16 triplets and depth hashes. No change to R1. Preserve the separate studio worktree's staged removals.",
+      "next": "Compare an independently pinned DA3 export against V2, test perspective depth, then review occlusion and UI. No Lightroom reference in intake."
+    }
+  ]
 }

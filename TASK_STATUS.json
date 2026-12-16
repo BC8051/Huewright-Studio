@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "LB0–LB5 / LB11 · reproducible research checkpoint, product hold",
-      "checkpoint_sha": "0f4a866d32b1f7c25e28492ba04b99c72c07a05c",
+      "status": "Lens continuation A0 · verified intake",
+      "checkpoint_sha": "d28229ae3365a5089cdac3d2362c37429395c9b5",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -105,10 +105,11 @@
         "195 local unit tests, 22 optical core tests included. 54 chart outputs and metrics repeat exactly excluding timings. Six deterministic portrait comparisons. Source audit passes.",
         "199 unit cases passed locally. 24 focus renders, 18 boundary records, two additional proxy sizes, six plus two attachment comparisons per mode. Source audit passed.",
         "201 unit tests passed including 30 synthetic blind pairs, metadata removal and mismatch rejection. 30 decoded photos in the sealed manifest, no acceptance votes. Offline proof sheets checked against pixel hashes.",
-        "201 local tests and source audit passed. Validated ten scoped records, all JSONL and input hashes. Prior four hosted CPU checks passed at 31da613. No Lightroom score or native-app signoff."
+        "201 local tests and source audit passed. Validated ten scoped records, all JSONL and input hashes. Prior four hosted CPU checks passed at 31da613. No Lightroom score or native-app signoff.",
+        "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed."
       ],
       "uncommitted": [],
-      "next": "Start with calibrated sloping targets, multi-instance visibility and antler boundaries. Resume from verified branch, keep 30 originals out of tuning. GPU and packaging remain gated.",
+      "next": "Compare an independently pinned DA3 export against V2, test perspective depth, then review occlusion and UI. No Lightroom reference in intake.",
       "evidence": "research/lens_blur/"
     }
   ],

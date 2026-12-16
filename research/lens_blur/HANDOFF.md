@@ -96,3 +96,5 @@ python -m research.lens_blur.bench --studio
 2. 保留 512、1200 兩個白假髮對照，先處理角飾局部鋸齒與手杖末端，再做高解析裁切融合和多實例透明度。保護前景細節，但不能抑制合法的模糊前景覆蓋。
 3. 取得授權和攝影參考後才試新模型。畫質與記憶體通過再做原生加速及獨立私人 Lab，優先 Apple Silicon。最後在解壓後的實機驗證，取得使用者畫質確認前不得發布。
 4. 每個階段保留前一個已核對 SHA、命令、失敗、證據與恢復方法。需要續寫時先核對遠端。研究輸出與模型目錄位於 Git 外，可從以上流程重建，不要推送。
+
+- d28229ae3365a5089cdac3d2362c37429395c9b5 · Lens continuation A0 · verified intake · Codex, research/lens-blur-engine-v2. Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed. Matched all 54 existing outputs, 11 photo sources, RGB16 triplets and depth hashes. No change to R1. Preserve the separate studio worktree's staged removals. Next step — Compare an independently pinned DA3 export against V2, test perspective depth, then review occlusion and UI. No Lightroom reference in intake.
