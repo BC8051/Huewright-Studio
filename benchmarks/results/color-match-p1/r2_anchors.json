@@ -1,0 +1,4304 @@
+{
+ "k": 2.5,
+ "min_pixels": 300,
+ "prior": {
+  "skin": {
+   "features": [
+    "hue",
+    "c_over_l"
+   ],
+   "median": [
+    40.036312103271484,
+    0.08896113793879348
+   ],
+   "sigma": [
+    8.610545740127563,
+    0.027242688811458377
+   ],
+   "n": 60
+  },
+  "sky": {
+   "features": [
+    "hue",
+    "chroma"
+   ],
+   "median": [
+    -130.21728515625,
+    0.0757005400955677
+   ],
+   "sigma": [
+    16.865457284545897,
+    0.11219042684282521
+   ],
+   "n": 44
+  }
+ },
+ "confusion": {
+  "anchorval": {
+   "ungraded": {
+    "ungraded": 16,
+    "graded": 8,
+    "unknown": 0,
+    "n": 24
+   },
+   "graded": {
+    "ungraded": 123,
+    "graded": 117,
+    "unknown": 0,
+    "n": 240
+   },
+   "per_look": {
+    "bleach_bypass": {
+     "ungraded": 19,
+     "graded": 5,
+     "unknown": 0
+    },
+    "cool_matte": {
+     "ungraded": 14,
+     "graded": 10,
+     "unknown": 0
+    },
+    "cross_process": {
+     "ungraded": 9,
+     "graded": 15,
+     "unknown": 0
+    },
+    "cyan_night": {
+     "ungraded": 15,
+     "graded": 9,
+     "unknown": 0
+    },
+    "green_film": {
+     "ungraded": 5,
+     "graded": 19,
+     "unknown": 0
+    },
+    "identity": {
+     "ungraded": 16,
+     "graded": 8,
+     "unknown": 0
+    },
+    "pastel": {
+     "ungraded": 12,
+     "graded": 12,
+     "unknown": 0
+    },
+    "sepia_soft": {
+     "ungraded": 15,
+     "graded": 9,
+     "unknown": 0
+    },
+    "teal_orange": {
+     "ungraded": 9,
+     "graded": 15,
+     "unknown": 0
+    },
+    "vivid": {
+     "ungraded": 10,
+     "graded": 14,
+     "unknown": 0
+    },
+    "warm_fade": {
+     "ungraded": 15,
+     "graded": 9,
+     "unknown": 0
+    }
+   }
+  },
+  "real": {
+   "ungraded": {
+    "ungraded": 1,
+    "graded": 1,
+    "unknown": 0,
+    "n": 2
+   },
+   "graded": {
+    "ungraded": 12,
+    "graded": 8,
+    "unknown": 0,
+    "n": 20
+   },
+   "per_look": {
+    "bleach_bypass": {
+     "ungraded": 1,
+     "graded": 1,
+     "unknown": 0
+    },
+    "cool_matte": {
+     "ungraded": 2,
+     "graded": 0,
+     "unknown": 0
+    },
+    "cross_process": {
+     "ungraded": 1,
+     "graded": 1,
+     "unknown": 0
+    },
+    "cyan_night": {
+     "ungraded": 1,
+     "graded": 1,
+     "unknown": 0
+    },
+    "green_film": {
+     "ungraded": 2,
+     "graded": 0,
+     "unknown": 0
+    },
+    "identity": {
+     "ungraded": 1,
+     "graded": 1,
+     "unknown": 0
+    },
+    "pastel": {
+     "ungraded": 2,
+     "graded": 0,
+     "unknown": 0
+    },
+    "sepia_soft": {
+     "ungraded": 1,
+     "graded": 1,
+     "unknown": 0
+    },
+    "teal_orange": {
+     "ungraded": 1,
+     "graded": 1,
+     "unknown": 0
+    },
+    "vivid": {
+     "ungraded": 0,
+     "graded": 2,
+     "unknown": 0
+    },
+    "warm_fade": {
+     "ungraded": 1,
+     "graded": 1,
+     "unknown": 0
+    }
+   }
+  },
+  "real-noperson": {
+   "ungraded": {
+    "ungraded": 2,
+    "graded": 0,
+    "unknown": 1,
+    "n": 3
+   },
+   "graded": {
+    "ungraded": 2,
+    "graded": 0,
+    "unknown": 1,
+    "n": 3
+   },
+   "per_look": {
+    "identity": {
+     "ungraded": 2,
+     "graded": 0,
+     "unknown": 1
+    },
+    "teal_orange": {
+     "ungraded": 2,
+     "graded": 0,
+     "unknown": 1
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 11.633007369837015,
+    "sky": 2.075994021997802
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 14.765311954493201,
+    "sky": 2.3815876595419416
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.423373185211471,
+    "sky": 2.8393425387056577
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 13.340142778768202,
+    "sky": 1.377081719350748
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 11.72101850954447,
+    "sky": 2.076062781945972
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 17.64615886143182,
+    "sky": 1.790222248986007
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 11.521438755548473,
+    "sky": 2.056900470074364
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.57861665030355,
+    "sky": 2.4650586176757727
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 18.723489568966652,
+    "sky": 3.1894853847747253
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 10.501175137488554,
+    "sky": 1.8846685614784062
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70000-backlit-sigma-t1.55-mint-red-A",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 14.056647262352172,
+    "sky": 1.3147037800542476
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.0979943782435395,
+    "sky": 0.6641145279217935
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.827394597726024,
+    "sky": 0.8995294035310109
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.5901551346027114,
+    "sky": 1.1946796715787402
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.913311552637436,
+    "sky": 0.7183253809753422
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.002178224648991,
+    "sky": 0.9956675726428582
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.8921299411185744,
+    "sky": 0.6115442706681365
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.2726169164138756,
+    "sky": 1.0764849396190206
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.2330953409985839,
+    "sky": 0.9711600795371871
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.968846300914236,
+    "sky": 1.6855795599689132
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.990542172803183,
+    "sky": 0.4492073693969461
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70001-outdoor-nikon-t1.20-black-white-K3200",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.012790689958809,
+    "sky": 0.7835631044873443
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.814212777665875,
+    "sky": 0.8236627528230939
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.103599761563748,
+    "sky": 7.301474138394708
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 0.8610628278797982,
+    "sky": 8.405485223317681
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.206195101904447,
+    "sky": 1.4764285352545057
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.732231556662195,
+    "sky": 0.9186772396240567
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.7140015152005152,
+    "sky": 5.6824555653586675
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.7328165727449485,
+    "sky": 0.8255364614107285
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.4729490590551888,
+    "sky": 7.309923469394186
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 8.981396833021307,
+    "sky": 7.821185349804303
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.609590513291262,
+    "sky": 5.918335889003992
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70002-backlit-nikon-t0.80-blue-white-D50",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 8.828140783413689,
+    "sky": 0.5535949377107999
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.6798636174493409,
+    "sky": 1.066728264868151
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.222027977389596,
+    "sky": 0.3323739904634321
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.575300561620645,
+    "sky": 0.9361793606418213
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.0538176631887815,
+    "sky": 1.3796968592216112
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.9650437804512744,
+    "sky": 0.5697797628794116
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.370941613876469,
+    "sky": 1.9585036271387457
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.967681849370083,
+    "sky": 0.4040624949550484
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.774131158330814,
+    "sky": 0.5017654237895997
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 11.107450274953738,
+    "sky": 3.7460166436932356
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.4608163919814028,
+    "sky": 1.8169363935862413
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70003-outdoor-nikon-t1.55-pink-white-D75",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1022018977243195,
+    "sky": 1.1723277123745848
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.5472782259103975,
+    "sky": 1.161252384670322
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.21021331128859208,
+    "sky": 0.33472022707743293
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.62978392236052,
+    "sky": 0.7230208071061065
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.39729809616012,
+    "sky": 1.437545689300488
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.8543247117702475,
+    "sky": 0.644741677427196
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.1825597034469526,
+    "sky": 2.0315986186200963
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.33314639067986934,
+    "sky": 0.4076382486771774
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7095472435048404,
+    "sky": 0.5004479796721185
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.1145454368385033,
+    "sky": 3.701804901756037
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.218081013875535,
+    "sky": 1.8960379284347124
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70004-outdoor-gauss-t0.80-red-red-D75",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7650497611571547,
+    "sky": 1.2275129991980314
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.330899274457129
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1265192515254765
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.4422858037572501
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.5364134516480403
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.082134664775262
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.8180736833426967
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.6073516616589159
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.508234814083135
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6392305697914547
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.7543548690789441
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70005-mixed-nikon-t1.55-mint-white-D50",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3149066026420282
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.3924553069714809,
+    "sky": 0.6745458268405894
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 0.7009768586809622,
+    "sky": 7.301474138394708
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.6044361789491364,
+    "sky": 8.405485223317681
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.1369609682220405,
+    "sky": 1.4766710045454212
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.951642026525682,
+    "sky": 0.6744838415630793
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 0.8277510665260758,
+    "sky": 5.6824555653586675
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.8588431024505305,
+    "sky": 0.6874257723580106
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.8381063551729153,
+    "sky": 7.309923469394186
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.5214808973071485,
+    "sky": 7.821185802172383
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.4643096534827358,
+    "sky": 5.918927586452718
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70006-backlit-nikon-t0.00-blue-grey-D75",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.9807213268080053,
+    "sky": 0.5537867417767481
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.6644311853129916,
+    "sky": 0.6745243480120201
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 6.238547932223386,
+    "sky": 7.301474138394708
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.0357411810035542,
+    "sky": 8.405485223317681
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.2686765739262116,
+    "sky": 1.4765561030530843
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7710384927988823,
+    "sky": 0.6744655579112451
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.7578346127436815,
+    "sky": 5.6824555653586675
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6351781113832482,
+    "sky": 0.6944474296967995
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.1334545942530747,
+    "sky": 7.309927540706906
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 17.517853160743933,
+    "sky": 7.821185802172383
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.044313159614148,
+    "sky": 5.918277420429644
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70007-backlit-nikon-t1.55-pink-red-D50",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.857139689505605,
+    "sky": 0.5537600520600242
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.7440738037734557,
+    "sky": 0.6744812024900982
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.361697964368093,
+    "sky": 7.301474138394708
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.3871867684256622,
+    "sky": 8.405485223317681
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.010737318990676,
+    "sky": 1.4763023245601672
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.09000995174289,
+    "sky": 0.6744344838082108
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.928912233666597,
+    "sky": 5.6824555653586675
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.7916181430637734,
+    "sky": 0.6746455233670265
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.5728648036327786,
+    "sky": 7.309923469394186
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 8.645493490366448,
+    "sky": 7.8211668027130195
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.5846927168303162,
+    "sky": 5.917699746391399
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70008-backlit-gauss-t1.20-red-grey-D75",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1504994390368648,
+    "sky": 0.5536759115971318
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.071401899510306
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.8288621167506336
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.1638737519465767
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.4511978503890837
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.709945808882339
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.361259633148997
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.020812879066389
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.9020833241197732
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3865093813824743
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.0432263495101923
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70009-mixed-sigma-t1.20-blue-red-D65",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.204044658320211
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 9.331303347462358,
+    "sky": 2.0760012598870827
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 14.057773434924954,
+    "sky": 2.3816365152945886
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.6563358973440807,
+    "sky": 2.8393425387056577
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 12.329273088022711,
+    "sky": 1.377088052503869
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 9.302496455566205,
+    "sky": 2.076062781945972
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 20.679582215803926,
+    "sky": 1.7902385342368892
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 9.32527110287109,
+    "sky": 2.056933945312289
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.019727962847593,
+    "sky": 2.4651065686922595
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 19.32940851337577,
+    "sky": 3.189490813191686
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 8.854971778506297,
+    "sky": 1.8847092746056122
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70010-backlit-sigma-t1.55-blonde-red-K3200",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 13.345778071894005,
+    "sky": 1.3147101132073686
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.41957612754814066,
+    "sky": 0.6744824048928072
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.6064582368664575,
+    "sky": 7.301474138394708
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.2064094889227621,
+    "sky": 8.405485223317681
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3460695078120033,
+    "sky": 1.477037422690275
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.713107237464675,
+    "sky": 0.6744209577708062
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.177680299389922,
+    "sky": 5.6824241257771035
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1450704239062615,
+    "sky": 0.6746377098733749
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.377153111294123,
+    "sky": 7.309923469394186
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 13.480800049609188,
+    "sky": 7.821120208800773
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.127865197532901,
+    "sky": 5.916924613686206
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70011-backlit-gauss-t1.55-blonde-black-D65",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3908549299842345,
+    "sky": 0.5542495143226559
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.4729847547616015
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.322401632594733
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.456436255865092
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6242971965574513
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 6.150525665956108
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.1598953696631624
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.345771739094543
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.8302984616155926
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7523623484810864
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3315544668250077
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70012-mixed-gauss-t1.20-silver-grey-D75",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.124015964488598
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7340244404545728
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.20149171436749
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.5459203299877559
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.161652664054201
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6587799864394337
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.237609338046649
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.816565757317867
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.053033112298336
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 17.967055134955906
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.8589981168075345
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70013-mixed-nikon-t1.55-blue-red-K3200",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.658220395629675
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 13.896307223980278,
+    "sky": 2.0207770694087506
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 14.968820464734451,
+    "sky": 2.589149515191076
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 11.758144990246397,
+    "sky": 3.469564557866966
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 14.723906726856605,
+    "sky": 0.9916478298833892
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 14.031660585284934,
+    "sky": 2.0337301770133687
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 15.657543662050116,
+    "sky": 1.5973026433524578
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 13.831837166884913,
+    "sky": 1.9837679320423676
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 11.927085939054166,
+    "sky": 2.879716389851574
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 19.52600049875224,
+    "sky": 4.006800508698329
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 12.59021994368537,
+    "sky": 1.5870845531599205
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70014-backlit-gauss-t0.40-blonde-navy-K3200",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 15.308892683829075,
+    "sky": 1.0564359863104829
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.33941113670737705
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.5821769164028514
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3080928598531254
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1541211014369588
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.0815764198421034
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.2129605171815077
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.1461556688743448
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.4663218784337888
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.9281979458645502
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.218284362896348
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70015-indoor-gauss-t0.40-pink-navy-K3200",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.4116930037808946
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.8840223053941902
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.622588443637979
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.999335440281062
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.0459096609469283
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.60983459010575
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.1107238929310213
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.8568250665506236
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.5846829702541552
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.0512107694757848
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.9308295429760872
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70016-mixed-nikon-t1.20-purple-grey-D65",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6540125816181472
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6662821459032737
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.179164274191493
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3208409384454973
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.29162509018171884
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.22742966495746
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.5551961195477864
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.8711399414022584
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.52410711336129
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.8977536291733526
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.7499370119208856
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70017-indoor-nikon-t1.20-purple-navy-D65",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1701801362538342
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.659973455797911
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.540519516459543
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6763313549744119
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1198447930633522
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7863485750061334
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.6066069640808466
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.6983824973173851
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.021447427232342
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7223241187995062
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.0111166216739857
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70018-indoor-gauss-t0.00-pink-white-D50",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.0743028634299474
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.16598343988470654,
+    "sky": 0.6745665876258641
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.062000493994137,
+    "sky": 7.301474138394708
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.2732280278467345,
+    "sky": 8.405485223317681
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.5767691934376291,
+    "sky": 1.476825714428804
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.1879592386720876,
+    "sky": 0.6744967819721097
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.418131391269554,
+    "sky": 5.6824555653586675
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.9236856809331523,
+    "sky": 0.6746823503608849
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.325668594828506,
+    "sky": 7.309923469394186
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.001775864941322,
+    "sky": 7.821198468478625
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 1.9697119364305797,
+    "sky": 5.919498474969762
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70019-backlit-gauss-t1.20-purple-black-D65",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6700910781205849,
+    "sky": 0.5538704298715603
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.4808495500328642,
+    "sky": 0.8887101161600655
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.4027524935809355,
+    "sky": 0.10624176045338361
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.0575469300327998,
+    "sky": 0.14363657296816942
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.7457892656152123,
+    "sky": 1.221847541363281
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.5072058592849493,
+    "sky": 0.33953535981168464
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.3842194222058866,
+    "sky": 1.350144557287041
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.49038790388494996,
+    "sky": 0.1785542048829641
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.038462690883413,
+    "sky": 0.37706462761805243
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.670000110900531,
+    "sky": 1.2461311122693195
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.2266797523755177,
+    "sky": 1.2204945084358028
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70020-outdoor-nikon-t0.80-red-white-D50",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.4842024586223483,
+    "sky": 1.1838332421229907
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.7004838100278771,
+    "sky": 1.0838788958877041
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.670235714443044,
+    "sky": 0.2109207577767861
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.48475309698039,
+    "sky": 0.39293637456043334
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.320604781120248,
+    "sky": 1.3819591519900227
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.47972026016424385,
+    "sky": 0.5354038601070944
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.4545932031026174,
+    "sky": 1.7976220860397312
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1658969923163645,
+    "sky": 0.32731274179514547
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.72884014798931,
+    "sky": 0.43167360140079447
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.423640778567535,
+    "sky": 2.173406964359276
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.018318776284668,
+    "sky": 1.6797765822378228
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70021-outdoor-nikon-t0.00-silver-black-D65",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.1619681784455795,
+    "sky": 1.2290709548657797
+   },
+   "anchors": [
+    "skin",
+    "sky"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.83847688234133
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 12.2093724801951
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.2960142918955886
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 9.520960643900288
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.669595295581763
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 7.113612596464399
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 4.917456850115848
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.6051517740692969
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 20.390724710225737
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 6.1954628600341355
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70022-mixed-sigma-t1.55-mint-red-A",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 10.935657123540315
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.14545794582151
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.5705078169105844
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.8531196266703367
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.6728536116184248
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.6600454104668967
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.2361777476493387
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.1571418755075786
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.1576177288297638
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.0144963463248073
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.5301426423781128
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "anchorval",
+   "scene": "s70023-indoor-sigma-t0.40-black-white-D65",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.2857448467683779
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.5072996289929237
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.3885881466520047
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.179083719966996
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.1738271710378507
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 2.9812911336179715
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.041114780072469
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.7440794492332974
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.46226162980047
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.6339697201855783
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7169674997862894
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "nasa",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 5.205122227597348
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.3547219091967577
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.359004138401257
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "warm_fade",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.2109756966717065
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "cool_matte",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.220366186154149
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "vivid",
+   "truth": "graded",
+   "decision": "graded",
+   "z": {
+    "skin": 3.31232102159629
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "green_film",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.273003413568843
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "bleach_bypass",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.9826907884724378
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "sepia_soft",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 0.47662086505756657
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "cross_process",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.3424079970708047
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "pastel",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.8280097883225188
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real",
+   "scene": "coco",
+   "look": "cyan_night",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.050518584250314
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real-noperson",
+   "scene": "coffee",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "unknown",
+   "z": {},
+   "anchors": []
+  },
+  {
+   "set": "real-noperson",
+   "scene": "coffee",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "unknown",
+   "z": {},
+   "anchors": []
+  },
+  {
+   "set": "real-noperson",
+   "scene": "chelsea",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 2.001400049147775
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real-noperson",
+   "scene": "chelsea",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "skin": 1.7856241437293652
+   },
+   "anchors": [
+    "skin"
+   ]
+  },
+  {
+   "set": "real-noperson",
+   "scene": "rocket",
+   "look": "identity",
+   "truth": "ungraded",
+   "decision": "ungraded",
+   "z": {
+    "sky": 2.003442776948691
+   },
+   "anchors": [
+    "sky"
+   ]
+  },
+  {
+   "set": "real-noperson",
+   "scene": "rocket",
+   "look": "teal_orange",
+   "truth": "graded",
+   "decision": "ungraded",
+   "z": {
+    "sky": 1.7631190678369153
+   },
+   "anchors": [
+    "sky"
+   ]
+  }
+ ]
+}

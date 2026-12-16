@@ -26,7 +26,7 @@ class MatchConfig:
     conservative: float = 0.            # >0 shrinks cross-scene displacement by k x between-reference spread
     conflict_ratio: float = .8          # per-ref displacement disagreement that triggers a 'conflict' flag
     cube_size: int = 33
-    pairing_rule: str = 'v2'            # 'v1' = P1 M3 global texture rule; 'v2' adds tile agreement
+    pairing_rule: str = 'v3'            # 'v1' P1 M3 texture; 'v2' + tile agreement; 'v3' + noise fingerprint (default)
 
 
 def _grid(n=33):
@@ -77,6 +77,7 @@ def fit(source, references, weights=None, cfg: MatchConfig = MatchConfig()):
                     kind = 'identity'
                     p = replace(p, identity=True, reason=f'paired shift {shift * 100:.2f} < {IDENTITY_SHIFT * 100:.1f} (x100)')
         refs.append(dict(index=i, weight=float(w), kind=kind, ecc=round(p.score, 4), texture=round(p.texture, 3),
+                         noise=None if p.noise is None else round(p.noise, 4), tiles_ok=p.tiles_ok,
                          paired_residual=None if residual is None else round(residual, 4), pairing_note=p.reason,
                          cube=cube_i if kind == 'same-scene' else None,
                          median_delta=None if not np.isfinite(p.median_delta) else round(p.median_delta, 5),

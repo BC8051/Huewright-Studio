@@ -178,3 +178,35 @@ def test_same_scene_ungraded_crop_is_identity_after_jpeg_like_interpolation():
     img = skdata.astronaut().astype(np.uint16) * 257
     rec = M.recipe(img, [img[10:-10, 12:-8]])
     assert rec.fit['status'] == 'identity' and rec.cube is None
+
+
+def test_round2_pairing_rejects_costume_and_burst_and_keeps_old_recipes():
+    """Round 2: same wig/clothes in another scene or a burst frame is not the same photo
+    (sensor-noise fingerprint); a pre-p1.1 recipe (no refine.core) replays unchanged."""
+    from .pairing import register
+    from .pairsets import base_specs, materialise, pairs_for
+    spec = base_specs('pairdev')[0]
+    kinds = {}
+    for kind, look, ref in pairs_for(spec, 'pairdev'):
+        if kind in ('costume', 'burst', 'positive') and kind not in kinds:
+            src, r = materialise(spec, kind, look, ref)
+            kinds[kind] = register(src, r).same_scene
+    assert kinds == {'positive': True, 'costume': False, 'burst': False}
+    import json as _json
+    old = _json.loads(G.Recipe(None).to_json())
+    del old['refine']['core']
+    assert G.Recipe.from_json(_json.dumps(old)).refine.core is None
+
+
+def test_protected_core_removes_inner_bleed(scene, refs):
+    from .masks import Refine as R
+    masks = oracle_masks(scene)
+    regions = tuple(G.Region(n, 1., 0.) for n in ('face', 'skin', 'hair', 'clothes'))
+    rec = G.Recipe(G.sha(scene.image), cube=G.scene22_cube(scene.image, refs), regions=regions)
+    import cv2
+    person = sum(masks[k] for k in ('face', 'skin', 'hair', 'clothes'))
+    inside = cv2.erode((person > .98).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    for core, limit in ((None, None), (.002, 1e-6)):
+        w, _ = G.guard_weight(replace(rec, refine=R(core=core)), masks, scene.image)
+        if limit is not None:
+            assert (1 - w[inside]).max() < .02

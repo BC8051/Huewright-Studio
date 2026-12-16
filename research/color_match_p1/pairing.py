@@ -33,6 +33,7 @@ class Pairing:
     tiles_ok: float | None = None   # fraction of informative tiles whose texture agrees (v2)
     tile_median: float | None = None
     tiles_n: int = 0
+    noise: float | None = None     # v3 sensor-noise fingerprint correlation
 
 
 def _grey(image, side=SIDE):
@@ -74,11 +75,44 @@ def _inits(shape_s, shape_r):
     return [cv2.invertAffineTransform(m) for m in out]
 
 
-RULE = 'v2'          # 'v1' = P1 M3 rule (global texture only); 'v2' adds tile-wise texture agreement
+RULE = 'v3'          # 'v1' = P1 M3 rule (global texture only); 'v2' adds tile-wise texture agreement;
+                     # 'v3' (round 2 default) requires the same sensor-noise fingerprint (same photograph)
 TILE_GRID = 4
 TILE_CORR = .3       # a tile 'agrees' above this band-pass correlation
 TILES_MIN = .70      # v2: fraction of informative tiles that must agree
-TEXTURE_MIN_V2 = .40 # v2: global texture floor (spatial agreement carries the main decision)
+TEXTURE_MIN_V2 = .40 # v2/v3: global texture floor (loose screen)
+NOISE_MIN = .15      # v3: flat-area pixel-noise correlation. pairdev: negatives <= .008, positives >= .359
+NOISE_FLAT_PCT = 40  # flat = lowest 40 % gradient after a 2 px blur
+NOISE_MAX_PX = 1_200_000
+
+
+def noise_fingerprint(source, reference, warp):
+    """Correlation of pixel-level noise in flat areas after registration.
+
+    A re-crop, re-size or re-grade of the same photograph keeps its sensor/compression noise;
+    a different exposure (burst shot, other camera, same costume elsewhere) has independent
+    noise. Compared at the coarser of the two samplings so resized references stay comparable.
+    Returns None when there is too little flat area to decide (callers fail closed)."""
+    s = float(np.sqrt(abs(np.linalg.det(warp[:, :2]))))
+    h, w = source.shape[:2]
+    k = min(1., s, float(np.sqrt(NOISE_MAX_PX / (h * w))))
+    hs, ws = max(8, round(h * k)), max(8, round(w * k))
+    g_s = rgb_to_lab(as_float(cv2.resize(source, (ws, hs), interpolation=cv2.INTER_AREA)))[..., 0].astype(np.float32)
+    W = warp.copy()
+    W[:, :2] = warp[:, :2] / k
+    ref_l = rgb_to_lab(as_float(reference))[..., 0].astype(np.float32)
+    g_r = cv2.warpAffine(ref_l, W, (ws, hs), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+    valid = cv2.warpAffine(np.ones_like(ref_l), W, (ws, hs), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP) > 0
+    valid = cv2.erode(valid.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    if valid.sum() < 2000:
+        return None
+    sm = cv2.GaussianBlur(g_s, (0, 0), 2.)
+    grad = np.hypot(cv2.Sobel(sm, cv2.CV_32F, 1, 0), cv2.Sobel(sm, cv2.CV_32F, 0, 1))
+    flat = valid & (grad < np.percentile(grad[valid], NOISE_FLAT_PCT))
+    if flat.sum() < 2000:
+        return None
+    hp = lambda g: g - cv2.GaussianBlur(g, (0, 0), 1.)
+    return _corr(hp(g_s)[flat], hp(g_r)[flat])
 
 
 def tile_stats(gs, gw, valid, grid=TILE_GRID):
@@ -135,20 +169,29 @@ def register(source, reference, *, threshold=.80, rule=None):
     texture = _corr(_band(gs)[vg], _band(warped_g)[vg])
     ok, tmed, tn = tile_stats(gs, warped_g, vg)
     stats = dict(texture=texture, coverage=coverage, tiles_ok=ok, tile_median=tmed, tiles_n=tn)
-    if rule == 'v1':
-        if texture < TEXTURE_MIN:
-            return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
-    else:
-        if texture < TEXTURE_MIN_V2:
-            return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
-        if ok < TILES_MIN:
-            # e.g. same costume in a different place: only the person's tiles agree
-            return Pairing(False, score, reason=f'texture agrees in {ok:.0%} of tiles (< {TILES_MIN:.0%})', **stats)
     # full-resolution warp: rescale the low-res affine
     full = warp.copy()
     # low-res: x_r*sr = A (x_s*ss) + t  =>  x_r = (A ss/sr) x_s + t/sr
     full[:, :2] = warp[:, :2] * ss / sr
     full[:, 2] = warp[:, 2] / sr
+    if rule == 'v1':
+        if texture < TEXTURE_MIN:
+            return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
+    elif rule == 'v2':
+        if texture < TEXTURE_MIN_V2:
+            return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
+        if ok < TILES_MIN:
+            # e.g. same costume in a different place: only the person's tiles agree
+            return Pairing(False, score, reason=f'texture agrees in {ok:.0%} of tiles (< {TILES_MIN:.0%})', **stats)
+    else:
+        if texture < TEXTURE_MIN_V2:
+            return Pairing(False, score, reason=f'fine texture correlation {texture:.2f}', **stats)
+        nz = noise_fingerprint(source, reference, full)
+        stats['noise'] = nz
+        if nz is None:
+            return Pairing(False, score, reason='too little flat area for a noise fingerprint: not treated as the same photo', **stats)
+        if nz < NOISE_MIN:
+            return Pairing(False, score, reason=f'noise fingerprint {nz:.3f} < {NOISE_MIN}: a different exposure, not the same photo', **stats)
     lab_s = rgb_to_lab(as_float(source)[::2, ::2])
     warped = _warp(reference, full, source.shape)
     lab_r = rgb_to_lab(as_float(warped)[::2, ::2])

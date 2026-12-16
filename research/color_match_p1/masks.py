@@ -117,6 +117,9 @@ class Refine:
     edge_eps: float = 1e-3
     feather: float = .004         # Gaussian softening after snapping
     grow: float = 0.              # >0 dilates, <0 erodes the protected area
+    core: float | None = .002     # None: P1 M3 behaviour (recipes without this key replay as None). 0: refinement may only add protection
+                                  # (max with the input). >0: the input eroded by this length is kept
+                                  # as a protected core, so the look can enter at most this far inside.
 
     def px(self, shape, value):
         return value * min(shape[:2])
@@ -127,6 +130,7 @@ def refine(mask, image, cfg: Refine):
     if not m.any():
         return m
     shape = m.shape
+    mask = m
     grow = cfg.px(shape, cfg.grow)
     if abs(grow) >= .5:
         r = int(round(abs(grow)))
@@ -139,6 +143,17 @@ def refine(mask, image, cfg: Refine):
     sigma = cfg.px(shape, cfg.feather)
     if sigma >= .3:
         m = cv2.GaussianBlur(m, (0, 0), sigma)
+    if cfg.core is not None:
+        base = np.asarray(mask, np.float32)
+        if abs(grow) >= .5:   # the core follows an explicit grow/shrink
+            r = int(round(abs(grow)))
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+            base = (cv2.dilate if grow > 0 else cv2.erode)(base, kernel)
+        rc = cfg.px(shape, cfg.core)
+        if rc >= .5:
+            k = int(round(rc))
+            base = cv2.erode(base, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))
+        m = np.maximum(m, base)
     return np.clip(m, 0, 1).astype(np.float32)
 
 

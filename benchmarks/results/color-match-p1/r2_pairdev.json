@@ -1,0 +1,4837 @@
+{
+ "split": "pairdev",
+ "rules": {
+  "v1": "P1 M3 (global texture >= .5)",
+  "v2": "global texture + tile-wise agreement (see pairing.py)",
+  "v3": "texture >= .40 + sensor-noise fingerprint >= .15 (round 2 frozen)"
+ },
+ "summary": {
+  "v1": {
+   "positive": {
+    "n": 60,
+    "paired": 59,
+    "missed": 1
+   },
+   "identity": {
+    "n": 12,
+    "identity": 12,
+    "not_identity": 0
+   },
+   "costume": {
+    "n": 24,
+    "false_pair": 5
+   },
+   "burst": {
+    "n": 24,
+    "false_pair": 3
+   },
+   "unrelated": {
+    "n": 12,
+    "false_pair": 0
+   }
+  },
+  "v2": {
+   "positive": {
+    "n": 60,
+    "paired": 59,
+    "missed": 1
+   },
+   "identity": {
+    "n": 12,
+    "identity": 12,
+    "not_identity": 0
+   },
+   "costume": {
+    "n": 24,
+    "false_pair": 3
+   },
+   "burst": {
+    "n": 24,
+    "false_pair": 2
+   },
+   "unrelated": {
+    "n": 12,
+    "false_pair": 0
+   }
+  },
+  "v3": {
+   "positive": {
+    "n": 60,
+    "paired": 59,
+    "missed": 1
+   },
+   "identity": {
+    "n": 12,
+    "identity": 12,
+    "not_identity": 0
+   },
+   "costume": {
+    "n": 24,
+    "false_pair": 0
+   },
+   "burst": {
+    "n": 24,
+    "false_pair": 0
+   },
+   "unrelated": {
+    "n": 12,
+    "false_pair": 0
+   }
+  }
+ },
+ "seconds": 377.0,
+ "pairs": [
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9942,
+    "texture": 0.832,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8512269258499146,
+    "tiles_n": 14,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9942,
+    "texture": 0.832,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8512269258499146,
+    "tiles_n": 14,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9942,
+    "texture": 0.832,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8512269258499146,
+    "tiles_n": 14,
+    "noise": 0.8262544870376587,
+    "residual": 0.0068,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9898,
+    "texture": 0.747,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7656005620956421,
+    "tiles_n": 14,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9898,
+    "texture": 0.747,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7656005620956421,
+    "tiles_n": 14,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9898,
+    "texture": 0.747,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7656005620956421,
+    "tiles_n": 14,
+    "noise": 0.6498730778694153,
+    "residual": 0.0068,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.992,
+    "texture": 0.7689,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7966824173927307,
+    "tiles_n": 14,
+    "residual": 0.0055,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.992,
+    "texture": 0.7689,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7966824173927307,
+    "tiles_n": 14,
+    "residual": 0.0055,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.992,
+    "texture": 0.7689,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7966824173927307,
+    "tiles_n": 14,
+    "noise": 0.6974502205848694,
+    "residual": 0.0055,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9768,
+    "texture": 0.7752,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7705866992473602,
+    "tiles_n": 14,
+    "residual": 0.0142,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9768,
+    "texture": 0.7752,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7705866992473602,
+    "tiles_n": 14,
+    "residual": 0.0142,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9768,
+    "texture": 0.7752,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7705866992473602,
+    "tiles_n": 14,
+    "noise": 0.8155599236488342,
+    "residual": 0.0142,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9889,
+    "texture": 0.7804,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.8052152395248413,
+    "tiles_n": 14,
+    "residual": 0.0048,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9889,
+    "texture": 0.7804,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.8052152395248413,
+    "tiles_n": 14,
+    "residual": 0.0048,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9889,
+    "texture": 0.7804,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.8052152395248413,
+    "tiles_n": 14,
+    "noise": 0.7249965667724609,
+    "residual": 0.0048,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9952,
+    "texture": 0.7822,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.8393799662590027,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9952,
+    "texture": 0.7822,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.8393799662590027,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9952,
+    "texture": 0.7822,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.8393799662590027,
+    "tiles_n": 14,
+    "noise": 0.8393688797950745,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "costume",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7707,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7707,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7707,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "burst",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4748,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4748,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4748,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7553,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7553,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7553,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "burst",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7789,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7789,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7789,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30000-outdoor-sigma-t0.80-red-red-A",
+   "kind": "unrelated",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3722,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3722,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3722,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9762,
+    "texture": 0.73,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6862923502922058,
+    "tiles_n": 13,
+    "residual": 0.0112,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9762,
+    "texture": 0.73,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6862923502922058,
+    "tiles_n": 13,
+    "residual": 0.0112,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9762,
+    "texture": 0.73,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6862923502922058,
+    "tiles_n": 13,
+    "noise": 0.46925970911979675,
+    "residual": 0.0112,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9945,
+    "texture": 0.7337,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7801162004470825,
+    "tiles_n": 13,
+    "residual": 0.0072,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9945,
+    "texture": 0.7337,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7801162004470825,
+    "tiles_n": 13,
+    "residual": 0.0072,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9945,
+    "texture": 0.7337,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7801162004470825,
+    "tiles_n": 13,
+    "noise": 0.7897823452949524,
+    "residual": 0.0072,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9958,
+    "texture": 0.7569,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7993775606155396,
+    "tiles_n": 13,
+    "residual": 0.0069,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9958,
+    "texture": 0.7569,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7993775606155396,
+    "tiles_n": 13,
+    "residual": 0.0069,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9958,
+    "texture": 0.7569,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7993775606155396,
+    "tiles_n": 13,
+    "noise": 0.7911227941513062,
+    "residual": 0.0069,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9761,
+    "texture": 0.7318,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6758272647857666,
+    "tiles_n": 13,
+    "residual": 0.0047,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9761,
+    "texture": 0.7318,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6758272647857666,
+    "tiles_n": 13,
+    "residual": 0.0047,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9761,
+    "texture": 0.7318,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6758272647857666,
+    "tiles_n": 13,
+    "noise": 0.5125943422317505,
+    "residual": 0.0047,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9948,
+    "texture": 0.7584,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8002163767814636,
+    "tiles_n": 13,
+    "residual": 0.0038,
+    "note": "paired shift 0.97 < 1.0 (x100)"
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9948,
+    "texture": 0.7584,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8002163767814636,
+    "tiles_n": 13,
+    "residual": 0.0038,
+    "note": "paired shift 0.97 < 1.0 (x100)"
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9948,
+    "texture": 0.7584,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8002163767814636,
+    "tiles_n": 13,
+    "noise": 0.7998777031898499,
+    "residual": 0.0038,
+    "note": "paired shift 0.97 < 1.0 (x100)"
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9963,
+    "texture": 0.7719,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8138194680213928,
+    "tiles_n": 13,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9963,
+    "texture": 0.7719,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8138194680213928,
+    "tiles_n": 13,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9963,
+    "texture": 0.7719,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8138194680213928,
+    "tiles_n": 13,
+    "noise": 0.7967543601989746,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.806,
+    "texture": 0.2664,
+    "tiles_ok": 0.6923076923076923,
+    "tile_median": 0.35303810238838196,
+    "tiles_n": 13,
+    "residual": null,
+    "note": "fine texture correlation 0.27"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.806,
+    "texture": 0.2664,
+    "tiles_ok": 0.6923076923076923,
+    "tile_median": 0.35303810238838196,
+    "tiles_n": 13,
+    "residual": null,
+    "note": "fine texture correlation 0.27"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.806,
+    "texture": 0.2664,
+    "tiles_ok": 0.6923076923076923,
+    "tile_median": 0.35303810238838196,
+    "tiles_n": 13,
+    "noise": null,
+    "residual": null,
+    "note": "fine texture correlation 0.27"
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7998,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7998,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7998,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "costume",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8076,
+    "texture": 0.2046,
+    "tiles_ok": 0.5384615384615384,
+    "tile_median": 0.302548348903656,
+    "tiles_n": 13,
+    "residual": null,
+    "note": "fine texture correlation 0.20"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8076,
+    "texture": 0.2046,
+    "tiles_ok": 0.5384615384615384,
+    "tile_median": 0.302548348903656,
+    "tiles_n": 13,
+    "residual": null,
+    "note": "fine texture correlation 0.20"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8076,
+    "texture": 0.2046,
+    "tiles_ok": 0.5384615384615384,
+    "tile_median": 0.302548348903656,
+    "tiles_n": 13,
+    "noise": null,
+    "residual": null,
+    "note": "fine texture correlation 0.20"
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7713,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7713,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7713,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30001-backlit-nikon-t0.80-mint-grey-D50",
+   "kind": "unrelated",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4529,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4529,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4529,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9873,
+    "texture": 0.706,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6942212283611298,
+    "tiles_n": 14,
+    "residual": 0.0034,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9873,
+    "texture": 0.706,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6942212283611298,
+    "tiles_n": 14,
+    "residual": 0.0034,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9873,
+    "texture": 0.706,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6942212283611298,
+    "tiles_n": 14,
+    "noise": 0.8068146705627441,
+    "residual": 0.0034,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9831,
+    "texture": 0.5769,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5536659955978394,
+    "tiles_n": 14,
+    "residual": 0.0039,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9831,
+    "texture": 0.5769,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5536659955978394,
+    "tiles_n": 14,
+    "residual": 0.0039,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9831,
+    "texture": 0.5769,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5536659955978394,
+    "tiles_n": 14,
+    "noise": 0.8011373281478882,
+    "residual": 0.0039,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9879,
+    "texture": 0.5672,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5415684878826141,
+    "tiles_n": 14,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9879,
+    "texture": 0.5672,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5415684878826141,
+    "tiles_n": 14,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9879,
+    "texture": 0.5672,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5415684878826141,
+    "tiles_n": 14,
+    "noise": 0.7997835874557495,
+    "residual": 0.0045,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9629,
+    "texture": 0.6951,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7534904778003693,
+    "tiles_n": 14,
+    "residual": 0.0076,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9629,
+    "texture": 0.6951,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7534904778003693,
+    "tiles_n": 14,
+    "residual": 0.0076,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9629,
+    "texture": 0.6951,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7534904778003693,
+    "tiles_n": 14,
+    "noise": 0.7818002700805664,
+    "residual": 0.0076,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9864,
+    "texture": 0.5988,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5682705938816071,
+    "tiles_n": 14,
+    "residual": 0.0032,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9864,
+    "texture": 0.5988,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5682705938816071,
+    "tiles_n": 14,
+    "residual": 0.0032,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9864,
+    "texture": 0.5988,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.5682705938816071,
+    "tiles_n": 14,
+    "noise": 0.8020221590995789,
+    "residual": 0.0032,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9938,
+    "texture": 0.6498,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6304353177547455,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9938,
+    "texture": 0.6498,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6304353177547455,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9938,
+    "texture": 0.6498,
+    "tiles_ok": 1.0,
+    "tile_median": 0.6304353177547455,
+    "tiles_n": 14,
+    "noise": 0.8145879507064819,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "costume",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.554,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.554,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.554,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5446,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5446,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5446,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "costume",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5786,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5786,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5786,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "burst",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5781,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5781,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5781,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30002-mixed-sigma-t1.20-blue-magenta-D65",
+   "kind": "unrelated",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3295,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3295,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3295,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9906,
+    "texture": 0.8236,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8010230660438538,
+    "tiles_n": 14,
+    "residual": 0.0053,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9906,
+    "texture": 0.8236,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8010230660438538,
+    "tiles_n": 14,
+    "residual": 0.0053,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9906,
+    "texture": 0.8236,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8010230660438538,
+    "tiles_n": 14,
+    "noise": 0.7411631941795349,
+    "residual": 0.0053,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9912,
+    "texture": 0.71,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6850649416446686,
+    "tiles_n": 14,
+    "residual": 0.0065,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9912,
+    "texture": 0.71,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6850649416446686,
+    "tiles_n": 14,
+    "residual": 0.0065,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9912,
+    "texture": 0.71,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6850649416446686,
+    "tiles_n": 14,
+    "noise": 0.7798654437065125,
+    "residual": 0.0065,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9886,
+    "texture": 0.739,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6947393417358398,
+    "tiles_n": 14,
+    "residual": 0.0053,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9886,
+    "texture": 0.739,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6947393417358398,
+    "tiles_n": 14,
+    "residual": 0.0053,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9886,
+    "texture": 0.739,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6947393417358398,
+    "tiles_n": 14,
+    "noise": 0.7962207198143005,
+    "residual": 0.0053,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9861,
+    "texture": 0.8117,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7960343062877655,
+    "tiles_n": 14,
+    "residual": 0.0096,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9861,
+    "texture": 0.8117,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7960343062877655,
+    "tiles_n": 14,
+    "residual": 0.0096,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9861,
+    "texture": 0.8117,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7960343062877655,
+    "tiles_n": 14,
+    "noise": 0.7545347809791565,
+    "residual": 0.0096,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9904,
+    "texture": 0.7425,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.711069792509079,
+    "tiles_n": 14,
+    "residual": 0.0039,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9904,
+    "texture": 0.7425,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.711069792509079,
+    "tiles_n": 14,
+    "residual": 0.0039,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9904,
+    "texture": 0.7425,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.711069792509079,
+    "tiles_n": 14,
+    "noise": 0.7948474884033203,
+    "residual": 0.0039,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9917,
+    "texture": 0.7669,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7450005114078522,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9917,
+    "texture": 0.7669,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7450005114078522,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9917,
+    "texture": 0.7669,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7450005114078522,
+    "tiles_n": 14,
+    "noise": 0.7942718863487244,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4061,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4061,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4061,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3525,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3525,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3525,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5007,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5007,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5007,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "burst",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4189,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4189,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4189,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   }
+  },
+  {
+   "base": "s30003-outdoor-gauss-t0.80-blonde-magenta-D50",
+   "kind": "unrelated",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.286,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.286,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.286,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9955,
+    "texture": 0.7736,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7846652269363403,
+    "tiles_n": 14,
+    "residual": 0.01,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9955,
+    "texture": 0.7736,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7846652269363403,
+    "tiles_n": 14,
+    "residual": 0.01,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9955,
+    "texture": 0.7736,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7846652269363403,
+    "tiles_n": 14,
+    "noise": 0.49483931064605713,
+    "residual": 0.01,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9906,
+    "texture": 0.7078,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7022061347961426,
+    "tiles_n": 14,
+    "residual": 0.0058,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9906,
+    "texture": 0.7078,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7022061347961426,
+    "tiles_n": 14,
+    "residual": 0.0058,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9906,
+    "texture": 0.7078,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7022061347961426,
+    "tiles_n": 14,
+    "noise": 0.5464890003204346,
+    "residual": 0.0058,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9941,
+    "texture": 0.7276,
+    "tiles_ok": 0.7142857142857143,
+    "tile_median": 0.7217904925346375,
+    "tiles_n": 14,
+    "residual": 0.0063,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9941,
+    "texture": 0.7276,
+    "tiles_ok": 0.7142857142857143,
+    "tile_median": 0.7217904925346375,
+    "tiles_n": 14,
+    "residual": 0.0063,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9941,
+    "texture": 0.7276,
+    "tiles_ok": 0.7142857142857143,
+    "tile_median": 0.7217904925346375,
+    "tiles_n": 14,
+    "noise": 0.5243988037109375,
+    "residual": 0.0063,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9774,
+    "texture": 0.6886,
+    "tiles_ok": 0.7142857142857143,
+    "tile_median": 0.7330273687839508,
+    "tiles_n": 14,
+    "residual": 0.0114,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9774,
+    "texture": 0.6886,
+    "tiles_ok": 0.7142857142857143,
+    "tile_median": 0.7330273687839508,
+    "tiles_n": 14,
+    "residual": 0.0114,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9774,
+    "texture": 0.6886,
+    "tiles_ok": 0.7142857142857143,
+    "tile_median": 0.7330273687839508,
+    "tiles_n": 14,
+    "noise": 0.3944258987903595,
+    "residual": 0.0114,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.988,
+    "texture": 0.7313,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7276336252689362,
+    "tiles_n": 14,
+    "residual": 0.0032,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.988,
+    "texture": 0.7313,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7276336252689362,
+    "tiles_n": 14,
+    "residual": 0.0032,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.988,
+    "texture": 0.7313,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7276336252689362,
+    "tiles_n": 14,
+    "noise": 0.5156712532043457,
+    "residual": 0.0032,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.997,
+    "texture": 0.7482,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7414140701293945,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.997,
+    "texture": 0.7482,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7414140701293945,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.997,
+    "texture": 0.7482,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7414140701293945,
+    "tiles_n": 14,
+    "noise": 0.5101924538612366,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "costume",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5072,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5072,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5072,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "burst",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3799,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3799,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3799,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "costume",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4146,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4146,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4146,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "burst",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.305,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.305,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.305,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30004-outdoor-sigma-t0.40-purple-navy-D65",
+   "kind": "unrelated",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4394,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4394,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4394,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9834,
+    "texture": 0.8643,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8920547068119049,
+    "tiles_n": 14,
+    "residual": 0.0035,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9834,
+    "texture": 0.8643,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8920547068119049,
+    "tiles_n": 14,
+    "residual": 0.0035,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9834,
+    "texture": 0.8643,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8920547068119049,
+    "tiles_n": 14,
+    "noise": 0.5711135268211365,
+    "residual": 0.0035,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9905,
+    "texture": 0.8464,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8782247602939606,
+    "tiles_n": 14,
+    "residual": 0.0069,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9905,
+    "texture": 0.8464,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8782247602939606,
+    "tiles_n": 14,
+    "residual": 0.0069,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9905,
+    "texture": 0.8464,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8782247602939606,
+    "tiles_n": 14,
+    "noise": 0.7901432514190674,
+    "residual": 0.0069,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9947,
+    "texture": 0.8442,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8693430721759796,
+    "tiles_n": 14,
+    "residual": 0.006,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9947,
+    "texture": 0.8442,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8693430721759796,
+    "tiles_n": 14,
+    "residual": 0.006,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9947,
+    "texture": 0.8442,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8693430721759796,
+    "tiles_n": 14,
+    "noise": 0.8038121461868286,
+    "residual": 0.006,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9671,
+    "texture": 0.842,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.86042121052742,
+    "tiles_n": 14,
+    "residual": 0.0043,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9671,
+    "texture": 0.842,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.86042121052742,
+    "tiles_n": 14,
+    "residual": 0.0043,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9671,
+    "texture": 0.842,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.86042121052742,
+    "tiles_n": 14,
+    "noise": 0.35918131470680237,
+    "residual": 0.0043,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9914,
+    "texture": 0.8607,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8889794647693634,
+    "tiles_n": 14,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9914,
+    "texture": 0.8607,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8889794647693634,
+    "tiles_n": 14,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9914,
+    "texture": 0.8607,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8889794647693634,
+    "tiles_n": 14,
+    "noise": 0.7934929728507996,
+    "residual": 0.0045,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9953,
+    "texture": 0.8623,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8830677568912506,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9953,
+    "texture": 0.8623,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8830677568912506,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9953,
+    "texture": 0.8623,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.8830677568912506,
+    "tiles_n": 14,
+    "noise": 0.7920131683349609,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.8176,
+    "texture": 0.6102,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.5890184044837952,
+    "tiles_n": 14,
+    "residual": 0.0271,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.8176,
+    "texture": 0.6102,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.5890184044837952,
+    "tiles_n": 14,
+    "residual": 0.0271,
+    "note": ""
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8176,
+    "texture": 0.6102,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.5890184044837952,
+    "tiles_n": 14,
+    "noise": 0.00038873744779266417,
+    "residual": null,
+    "note": "noise fingerprint 0.000 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8497,
+    "texture": 0.4997,
+    "tiles_ok": 0.6428571428571429,
+    "tile_median": 0.4273354262113571,
+    "tiles_n": 14,
+    "residual": null,
+    "note": "fine texture correlation 0.50"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8497,
+    "texture": 0.4997,
+    "tiles_ok": 0.6428571428571429,
+    "tile_median": 0.4273354262113571,
+    "tiles_n": 14,
+    "residual": null,
+    "note": "texture agrees in 64% of tiles (< 70%)"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8497,
+    "texture": 0.4997,
+    "tiles_ok": 0.6428571428571429,
+    "tile_median": 0.4273354262113571,
+    "tiles_n": 14,
+    "noise": 0.00683415774255991,
+    "residual": null,
+    "note": "noise fingerprint 0.007 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.8603,
+    "texture": 0.6782,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.6436934769153595,
+    "tiles_n": 14,
+    "residual": 0.019,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.8603,
+    "texture": 0.6782,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.6436934769153595,
+    "tiles_n": 14,
+    "residual": 0.019,
+    "note": ""
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8603,
+    "texture": 0.6782,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.6436934769153595,
+    "tiles_n": 14,
+    "noise": -0.0024809918832033873,
+    "residual": null,
+    "note": "noise fingerprint -0.002 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7993,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7993,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7993,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30005-backlit-gauss-t0.40-purple-black-K3200",
+   "kind": "unrelated",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6501,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6501,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6501,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9645,
+    "texture": 0.7968,
+    "tiles_ok": 1.0,
+    "tile_median": 0.74419105052948,
+    "tiles_n": 12,
+    "residual": 0.0103,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9645,
+    "texture": 0.7968,
+    "tiles_ok": 1.0,
+    "tile_median": 0.74419105052948,
+    "tiles_n": 12,
+    "residual": 0.0103,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9645,
+    "texture": 0.7968,
+    "tiles_ok": 1.0,
+    "tile_median": 0.74419105052948,
+    "tiles_n": 12,
+    "noise": 0.7390218377113342,
+    "residual": 0.0103,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.998,
+    "texture": 0.8023,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8280100524425507,
+    "tiles_n": 12,
+    "residual": 0.006,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.998,
+    "texture": 0.8023,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8280100524425507,
+    "tiles_n": 12,
+    "residual": 0.006,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.998,
+    "texture": 0.8023,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8280100524425507,
+    "tiles_n": 12,
+    "noise": 0.8441393971443176,
+    "residual": 0.006,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9976,
+    "texture": 0.8128,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8429957628250122,
+    "tiles_n": 12,
+    "residual": 0.0062,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9976,
+    "texture": 0.8128,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8429957628250122,
+    "tiles_n": 12,
+    "residual": 0.0062,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9976,
+    "texture": 0.8128,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8429957628250122,
+    "tiles_n": 12,
+    "noise": 0.8524926900863647,
+    "residual": 0.0062,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9736,
+    "texture": 0.7976,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7555415630340576,
+    "tiles_n": 12,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9736,
+    "texture": 0.7976,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7555415630340576,
+    "tiles_n": 12,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9736,
+    "texture": 0.7976,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7555415630340576,
+    "tiles_n": 12,
+    "noise": 0.8190245628356934,
+    "residual": 0.0045,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9979,
+    "texture": 0.8257,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8499971032142639,
+    "tiles_n": 12,
+    "residual": 0.003,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9979,
+    "texture": 0.8257,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8499971032142639,
+    "tiles_n": 12,
+    "residual": 0.003,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9979,
+    "texture": 0.8257,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8499971032142639,
+    "tiles_n": 12,
+    "noise": 0.8400619626045227,
+    "residual": 0.003,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9979,
+    "texture": 0.8304,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8559682071208954,
+    "tiles_n": 12,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9979,
+    "texture": 0.8304,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8559682071208954,
+    "tiles_n": 12,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9979,
+    "texture": 0.8304,
+    "tiles_ok": 1.0,
+    "tile_median": 0.8559682071208954,
+    "tiles_n": 12,
+    "noise": 0.8556551933288574,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "costume",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7353,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7353,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7353,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "burst",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.8148,
+    "texture": 0.5013,
+    "tiles_ok": 0.5833333333333334,
+    "tile_median": 0.48446811735630035,
+    "tiles_n": 12,
+    "residual": 0.0116,
+    "note": ""
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8148,
+    "texture": 0.5013,
+    "tiles_ok": 0.5833333333333334,
+    "tile_median": 0.48446811735630035,
+    "tiles_n": 12,
+    "residual": null,
+    "note": "texture agrees in 58% of tiles (< 70%)"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8148,
+    "texture": 0.5013,
+    "tiles_ok": 0.5833333333333334,
+    "tile_median": 0.48446811735630035,
+    "tiles_n": 12,
+    "noise": -0.022012315690517426,
+    "residual": null,
+    "note": "noise fingerprint -0.022 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6746,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6746,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6746,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "burst",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7151,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7151,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7151,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30006-backlit-nikon-t1.55-silver-white-D75",
+   "kind": "unrelated",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7691,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7691,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7691,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9768,
+    "texture": 0.7365,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7402101457118988,
+    "tiles_n": 14,
+    "residual": 0.0095,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9768,
+    "texture": 0.7365,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7402101457118988,
+    "tiles_n": 14,
+    "residual": 0.0095,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9768,
+    "texture": 0.7365,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7402101457118988,
+    "tiles_n": 14,
+    "noise": 0.5973352789878845,
+    "residual": 0.0095,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9944,
+    "texture": 0.6917,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.710232138633728,
+    "tiles_n": 14,
+    "residual": 0.0075,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9944,
+    "texture": 0.6917,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.710232138633728,
+    "tiles_n": 14,
+    "residual": 0.0075,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9944,
+    "texture": 0.6917,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.710232138633728,
+    "tiles_n": 14,
+    "noise": 0.743134617805481,
+    "residual": 0.0075,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.995,
+    "texture": 0.7125,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7199106216430664,
+    "tiles_n": 14,
+    "residual": 0.0051,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.995,
+    "texture": 0.7125,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7199106216430664,
+    "tiles_n": 14,
+    "residual": 0.0051,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.995,
+    "texture": 0.7125,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7199106216430664,
+    "tiles_n": 14,
+    "noise": 0.7301492094993591,
+    "residual": 0.0051,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9739,
+    "texture": 0.71,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6974902749061584,
+    "tiles_n": 14,
+    "residual": 0.0124,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9739,
+    "texture": 0.71,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6974902749061584,
+    "tiles_n": 14,
+    "residual": 0.0124,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9739,
+    "texture": 0.71,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.6974902749061584,
+    "tiles_n": 14,
+    "noise": 0.5761858820915222,
+    "residual": 0.0124,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.995,
+    "texture": 0.7167,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7345026433467865,
+    "tiles_n": 14,
+    "residual": 0.0048,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.995,
+    "texture": 0.7167,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7345026433467865,
+    "tiles_n": 14,
+    "residual": 0.0048,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.995,
+    "texture": 0.7167,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7345026433467865,
+    "tiles_n": 14,
+    "noise": 0.7382938861846924,
+    "residual": 0.0048,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9961,
+    "texture": 0.7318,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7409161329269409,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9961,
+    "texture": 0.7318,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7409161329269409,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9961,
+    "texture": 0.7318,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7409161329269409,
+    "tiles_n": 14,
+    "noise": 0.7351589202880859,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "costume",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7803,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7803,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7803,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "burst",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8353,
+    "texture": 0.3642,
+    "tiles_ok": 0.5714285714285714,
+    "tile_median": 0.43324653804302216,
+    "tiles_n": 14,
+    "residual": null,
+    "note": "fine texture correlation 0.36"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8353,
+    "texture": 0.3642,
+    "tiles_ok": 0.5714285714285714,
+    "tile_median": 0.43324653804302216,
+    "tiles_n": 14,
+    "residual": null,
+    "note": "fine texture correlation 0.36"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8353,
+    "texture": 0.3642,
+    "tiles_ok": 0.5714285714285714,
+    "tile_median": 0.43324653804302216,
+    "tiles_n": 14,
+    "noise": null,
+    "residual": null,
+    "note": "fine texture correlation 0.36"
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "costume",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6936,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6936,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6936,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "burst",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7543,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7543,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7543,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30007-backlit-sigma-t1.20-blue-magenta-D65",
+   "kind": "unrelated",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4304,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4304,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4304,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9892,
+    "texture": 0.8284,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.8003669381141663,
+    "tiles_n": 13,
+    "residual": 0.0075,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9892,
+    "texture": 0.8284,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.8003669381141663,
+    "tiles_n": 13,
+    "residual": 0.0075,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9892,
+    "texture": 0.8284,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.8003669381141663,
+    "tiles_n": 13,
+    "noise": 0.7934874296188354,
+    "residual": 0.0075,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9911,
+    "texture": 0.7704,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.770875096321106,
+    "tiles_n": 13,
+    "residual": 0.0072,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9911,
+    "texture": 0.7704,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.770875096321106,
+    "tiles_n": 13,
+    "residual": 0.0072,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9911,
+    "texture": 0.7704,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.770875096321106,
+    "tiles_n": 13,
+    "noise": 0.5531012415885925,
+    "residual": 0.0072,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9948,
+    "texture": 0.7897,
+    "tiles_ok": 1.0,
+    "tile_median": 0.753842294216156,
+    "tiles_n": 13,
+    "residual": 0.0069,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9948,
+    "texture": 0.7897,
+    "tiles_ok": 1.0,
+    "tile_median": 0.753842294216156,
+    "tiles_n": 13,
+    "residual": 0.0069,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9948,
+    "texture": 0.7897,
+    "tiles_ok": 1.0,
+    "tile_median": 0.753842294216156,
+    "tiles_n": 13,
+    "noise": 0.8688188195228577,
+    "residual": 0.0069,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9807,
+    "texture": 0.8239,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7863029837608337,
+    "tiles_n": 13,
+    "residual": 0.0106,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9807,
+    "texture": 0.8239,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7863029837608337,
+    "tiles_n": 13,
+    "residual": 0.0106,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9807,
+    "texture": 0.8239,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7863029837608337,
+    "tiles_n": 13,
+    "noise": 0.7709819078445435,
+    "residual": 0.0106,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9951,
+    "texture": 0.7898,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7719026803970337,
+    "tiles_n": 13,
+    "residual": 0.0049,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9951,
+    "texture": 0.7898,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7719026803970337,
+    "tiles_n": 13,
+    "residual": 0.0049,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9951,
+    "texture": 0.7898,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7719026803970337,
+    "tiles_n": 13,
+    "noise": 0.5804479718208313,
+    "residual": 0.0049,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9955,
+    "texture": 0.8089,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7789384126663208,
+    "tiles_n": 13,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9955,
+    "texture": 0.8089,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7789384126663208,
+    "tiles_n": 13,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9955,
+    "texture": 0.8089,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7789384126663208,
+    "tiles_n": 13,
+    "noise": 0.8775514960289001,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.8544,
+    "texture": 0.5486,
+    "tiles_ok": 0.6153846153846154,
+    "tile_median": 0.419452965259552,
+    "tiles_n": 13,
+    "residual": 0.0276,
+    "note": ""
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8544,
+    "texture": 0.5486,
+    "tiles_ok": 0.6153846153846154,
+    "tile_median": 0.419452965259552,
+    "tiles_n": 13,
+    "residual": null,
+    "note": "texture agrees in 62% of tiles (< 70%)"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8544,
+    "texture": 0.5486,
+    "tiles_ok": 0.6153846153846154,
+    "tile_median": 0.419452965259552,
+    "tiles_n": 13,
+    "noise": 0.008003593422472477,
+    "residual": null,
+    "note": "noise fingerprint 0.008 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "burst",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7905,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7905,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7905,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.8202,
+    "texture": 0.6226,
+    "tiles_ok": 0.8461538461538461,
+    "tile_median": 0.5821236968040466,
+    "tiles_n": 13,
+    "residual": 0.0173,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.8202,
+    "texture": 0.6226,
+    "tiles_ok": 0.8461538461538461,
+    "tile_median": 0.5821236968040466,
+    "tiles_n": 13,
+    "residual": 0.0173,
+    "note": ""
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8202,
+    "texture": 0.6226,
+    "tiles_ok": 0.8461538461538461,
+    "tile_median": 0.5821236968040466,
+    "tiles_n": 13,
+    "noise": -0.0005531006027013063,
+    "residual": null,
+    "note": "noise fingerprint -0.001 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.818,
+    "texture": 0.6009,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.6132479310035706,
+    "tiles_n": 13,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.818,
+    "texture": 0.6009,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.6132479310035706,
+    "tiles_n": 13,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.818,
+    "texture": 0.6009,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.6132479310035706,
+    "tiles_n": 13,
+    "noise": 0.0038741258904337883,
+    "residual": null,
+    "note": "noise fingerprint 0.004 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30008-backlit-gauss-t1.20-black-navy-K3200",
+   "kind": "unrelated",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5066,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5066,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.5066,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9959,
+    "texture": 0.9284,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.9214723110198975,
+    "tiles_n": 15,
+    "residual": 0.0062,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9959,
+    "texture": 0.9284,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.9214723110198975,
+    "tiles_n": 15,
+    "residual": 0.0062,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9959,
+    "texture": 0.9284,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.9214723110198975,
+    "tiles_n": 15,
+    "noise": 0.755715548992157,
+    "residual": 0.0062,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9954,
+    "texture": 0.885,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.850311815738678,
+    "tiles_n": 15,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9954,
+    "texture": 0.885,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.850311815738678,
+    "tiles_n": 15,
+    "residual": 0.0045,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9954,
+    "texture": 0.885,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.850311815738678,
+    "tiles_n": 15,
+    "noise": 0.7322445511817932,
+    "residual": 0.0045,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9974,
+    "texture": 0.8908,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8602166771888733,
+    "tiles_n": 15,
+    "residual": 0.0056,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9974,
+    "texture": 0.8908,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8602166771888733,
+    "tiles_n": 15,
+    "residual": 0.0056,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9974,
+    "texture": 0.8908,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8602166771888733,
+    "tiles_n": 15,
+    "noise": 0.746937096118927,
+    "residual": 0.0056,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9951,
+    "texture": 0.9229,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.9094387888908386,
+    "tiles_n": 15,
+    "residual": 0.0065,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9951,
+    "texture": 0.9229,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.9094387888908386,
+    "tiles_n": 15,
+    "residual": 0.0065,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9951,
+    "texture": 0.9229,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.9094387888908386,
+    "tiles_n": 15,
+    "noise": 0.7523279190063477,
+    "residual": 0.0065,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9972,
+    "texture": 0.904,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8774447441101074,
+    "tiles_n": 15,
+    "residual": 0.0032,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9972,
+    "texture": 0.904,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8774447441101074,
+    "tiles_n": 15,
+    "residual": 0.0032,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9972,
+    "texture": 0.904,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8774447441101074,
+    "tiles_n": 15,
+    "noise": 0.7324073910713196,
+    "residual": 0.0032,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9976,
+    "texture": 0.9098,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8879644274711609,
+    "tiles_n": 15,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9976,
+    "texture": 0.9098,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8879644274711609,
+    "tiles_n": 15,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9976,
+    "texture": 0.9098,
+    "tiles_ok": 0.9333333333333333,
+    "tile_median": 0.8879644274711609,
+    "tiles_n": 15,
+    "noise": 0.7433006167411804,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "costume",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.8084,
+    "texture": 0.6102,
+    "tiles_ok": 0.6666666666666666,
+    "tile_median": 0.3631563186645508,
+    "tiles_n": 15,
+    "residual": 0.0182,
+    "note": ""
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8084,
+    "texture": 0.6102,
+    "tiles_ok": 0.6666666666666666,
+    "tile_median": 0.3631563186645508,
+    "tiles_n": 15,
+    "residual": null,
+    "note": "texture agrees in 67% of tiles (< 70%)"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8084,
+    "texture": 0.6102,
+    "tiles_ok": 0.6666666666666666,
+    "tile_median": 0.3631563186645508,
+    "tiles_n": 15,
+    "noise": 0.00028670020401477814,
+    "residual": null,
+    "note": "noise fingerprint 0.000 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "burst",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6508,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6508,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6508,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "costume",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6594,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6594,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6594,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "burst",
+   "look": "green_film",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7954,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7954,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7954,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30009-indoor-nikon-t1.20-blue-white-D65",
+   "kind": "unrelated",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6015,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6015,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6015,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9853,
+    "texture": 0.7828,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7575085461139679,
+    "tiles_n": 14,
+    "residual": 0.0079,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9853,
+    "texture": 0.7828,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7575085461139679,
+    "tiles_n": 14,
+    "residual": 0.0079,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9853,
+    "texture": 0.7828,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7575085461139679,
+    "tiles_n": 14,
+    "noise": 0.40235891938209534,
+    "residual": 0.0079,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9913,
+    "texture": 0.7419,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7521651983261108,
+    "tiles_n": 14,
+    "residual": 0.0077,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9913,
+    "texture": 0.7419,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7521651983261108,
+    "tiles_n": 14,
+    "residual": 0.0077,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9913,
+    "texture": 0.7419,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7521651983261108,
+    "tiles_n": 14,
+    "noise": 0.8514605760574341,
+    "residual": 0.0077,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9935,
+    "texture": 0.755,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7329836785793304,
+    "tiles_n": 14,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9935,
+    "texture": 0.755,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7329836785793304,
+    "tiles_n": 14,
+    "residual": 0.0068,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9935,
+    "texture": 0.755,
+    "tiles_ok": 0.7857142857142857,
+    "tile_median": 0.7329836785793304,
+    "tiles_n": 14,
+    "noise": 0.8620543479919434,
+    "residual": 0.0068,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9807,
+    "texture": 0.7741,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7729156315326691,
+    "tiles_n": 14,
+    "residual": 0.0112,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9807,
+    "texture": 0.7741,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7729156315326691,
+    "tiles_n": 14,
+    "residual": 0.0112,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9807,
+    "texture": 0.7741,
+    "tiles_ok": 0.9285714285714286,
+    "tile_median": 0.7729156315326691,
+    "tiles_n": 14,
+    "noise": 0.4360833466053009,
+    "residual": 0.0112,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9927,
+    "texture": 0.768,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7671859562397003,
+    "tiles_n": 14,
+    "residual": 0.0051,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9927,
+    "texture": 0.768,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7671859562397003,
+    "tiles_n": 14,
+    "residual": 0.0051,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9927,
+    "texture": 0.768,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7671859562397003,
+    "tiles_n": 14,
+    "noise": 0.8555331230163574,
+    "residual": 0.0051,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9931,
+    "texture": 0.7832,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7669702172279358,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9931,
+    "texture": 0.7832,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7669702172279358,
+    "tiles_n": 14,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9931,
+    "texture": 0.7832,
+    "tiles_ok": 0.8571428571428571,
+    "tile_median": 0.7669702172279358,
+    "tiles_n": 14,
+    "noise": 0.8676837682723999,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "costume",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8161,
+    "texture": 0.4963,
+    "tiles_ok": 0.3333333333333333,
+    "tile_median": 0.21410797536373138,
+    "tiles_n": 15,
+    "residual": null,
+    "note": "fine texture correlation 0.50"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8161,
+    "texture": 0.4963,
+    "tiles_ok": 0.3333333333333333,
+    "tile_median": 0.21410797536373138,
+    "tiles_n": 15,
+    "residual": null,
+    "note": "texture agrees in 33% of tiles (< 70%)"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8161,
+    "texture": 0.4963,
+    "tiles_ok": 0.3333333333333333,
+    "tile_median": 0.21410797536373138,
+    "tiles_n": 15,
+    "noise": 0.020598510280251503,
+    "residual": null,
+    "note": "noise fingerprint 0.021 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "burst",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7808,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7808,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7808,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "costume",
+   "look": "vivid",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7011,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7011,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7011,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "burst",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.8895,
+    "texture": 0.6292,
+    "tiles_ok": 0.7333333333333333,
+    "tile_median": 0.6317098736763,
+    "tiles_n": 15,
+    "residual": 0.0099,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.8895,
+    "texture": 0.6292,
+    "tiles_ok": 0.7333333333333333,
+    "tile_median": 0.6317098736763,
+    "tiles_n": 15,
+    "residual": 0.0099,
+    "note": ""
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.8895,
+    "texture": 0.6292,
+    "tiles_ok": 0.7333333333333333,
+    "tile_median": 0.6317098736763,
+    "tiles_n": 15,
+    "noise": 0.008025071583688259,
+    "residual": null,
+    "note": "noise fingerprint 0.008 < 0.15: a different exposure, not the same photo"
+   }
+  },
+  {
+   "base": "s30010-backlit-gauss-t1.55-black-magenta-A",
+   "kind": "unrelated",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4342,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4342,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.4342,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "positive",
+   "look": "teal_orange",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9945,
+    "texture": 0.7405,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7413185834884644,
+    "tiles_n": 13,
+    "residual": 0.0061,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9945,
+    "texture": 0.7405,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7413185834884644,
+    "tiles_n": 13,
+    "residual": 0.0061,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9945,
+    "texture": 0.7405,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7413185834884644,
+    "tiles_n": 13,
+    "noise": 0.8912080526351929,
+    "residual": 0.0061,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "positive",
+   "look": "warm_fade",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9926,
+    "texture": 0.6954,
+    "tiles_ok": 0.8461538461538461,
+    "tile_median": 0.7275444269180298,
+    "tiles_n": 13,
+    "residual": 0.0073,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9926,
+    "texture": 0.6954,
+    "tiles_ok": 0.8461538461538461,
+    "tile_median": 0.7275444269180298,
+    "tiles_n": 13,
+    "residual": 0.0073,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9926,
+    "texture": 0.6954,
+    "tiles_ok": 0.8461538461538461,
+    "tile_median": 0.7275444269180298,
+    "tiles_n": 13,
+    "noise": 0.9245151281356812,
+    "residual": 0.0073,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "positive",
+   "look": "cool_matte",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9944,
+    "texture": 0.6895,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7065606713294983,
+    "tiles_n": 13,
+    "residual": 0.0041,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9944,
+    "texture": 0.6895,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7065606713294983,
+    "tiles_n": 13,
+    "residual": 0.0041,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9944,
+    "texture": 0.6895,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7065606713294983,
+    "tiles_n": 13,
+    "noise": 0.9252018928527832,
+    "residual": 0.0041,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "positive",
+   "look": "vivid",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.979,
+    "texture": 0.705,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7122970819473267,
+    "tiles_n": 13,
+    "residual": 0.0085,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.979,
+    "texture": 0.705,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7122970819473267,
+    "tiles_n": 13,
+    "residual": 0.0085,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.979,
+    "texture": 0.705,
+    "tiles_ok": 1.0,
+    "tile_median": 0.7122970819473267,
+    "tiles_n": 13,
+    "noise": 0.7963353991508484,
+    "residual": 0.0085,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "positive",
+   "look": "green_film",
+   "v1": {
+    "route": "same-scene-paired",
+    "ecc": 0.9871,
+    "texture": 0.7139,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7558494806289673,
+    "tiles_n": 13,
+    "residual": 0.0055,
+    "note": ""
+   },
+   "v2": {
+    "route": "same-scene-paired",
+    "ecc": 0.9871,
+    "texture": 0.7139,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7558494806289673,
+    "tiles_n": 13,
+    "residual": 0.0055,
+    "note": ""
+   },
+   "v3": {
+    "route": "same-scene-paired",
+    "ecc": 0.9871,
+    "texture": 0.7139,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.7558494806289673,
+    "tiles_n": 13,
+    "noise": 0.8441120982170105,
+    "residual": 0.0055,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "identity",
+   "look": "identity",
+   "v1": {
+    "route": "identity",
+    "ecc": 0.9979,
+    "texture": 0.7111,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.703396201133728,
+    "tiles_n": 13,
+    "residual": null,
+    "note": ""
+   },
+   "v2": {
+    "route": "identity",
+    "ecc": 0.9979,
+    "texture": 0.7111,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.703396201133728,
+    "tiles_n": 13,
+    "residual": null,
+    "note": ""
+   },
+   "v3": {
+    "route": "identity",
+    "ecc": 0.9979,
+    "texture": 0.7111,
+    "tiles_ok": 0.9230769230769231,
+    "tile_median": 0.703396201133728,
+    "tiles_n": 13,
+    "noise": 0.8781194686889648,
+    "residual": null,
+    "note": ""
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7469,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7469,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7469,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "burst",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7351,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7351,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.7351,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "costume",
+   "look": "teal_orange",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6412,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6412,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6412,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "burst",
+   "look": "warm_fade",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6691,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6691,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.6691,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "ECC or overlap below threshold"
+   }
+  },
+  {
+   "base": "s30011-indoor-nikon-t0.80-purple-navy-D65",
+   "kind": "unrelated",
+   "look": "cool_matte",
+   "v1": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3175,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v2": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3175,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   },
+   "v3": {
+    "route": "cross-scene-scene22",
+    "ecc": 0.3175,
+    "texture": 0.0,
+    "tiles_ok": null,
+    "tile_median": null,
+    "tiles_n": 0,
+    "noise": null,
+    "residual": null,
+    "note": "coarse ECC below .45"
+   }
+  }
+ ]
+}

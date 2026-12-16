@@ -35,7 +35,7 @@ from tone_relay.color import (apply_cube, as_float, lab_to_rgb, linear_to_srgb, 
 from .masks import REGIONS, Refine, Stroke, apply_strokes, refine, masks_digest, stroke_dict
 
 SCHEMA = 'tonerelay.colormatch.p1/1'
-ENGINE_VERSION = 'p1.0'
+ENGINE_VERSION = 'p1.1'   # p1.1: protected refine core (Refine.core=.002), pairing v3
 QUANT = (.005, .05, .25, .5, .75, .95, .995)
 BANDS = (.30, .55, .80)                     # OKLab L centres for shadow / mid / highlight neutrals
 DIMS = [f'q{q}' for q in QUANT] + [f'cast_{b}_{c}' for b in ('s', 'm', 'h') for c in 'ab'] + ['chroma']
@@ -187,7 +187,7 @@ class Recipe:
         d['look'] = Look(tuple(lk['tone_x']), tuple(lk['tone_y']), tuple(map(tuple, lk['cast'])), lk['chroma'])
         d['wb'] = WhiteBalance(tuple(d['wb']['gains']), d['wb']['guarded'])
         d['regions'] = tuple(Region(**r) for r in d['regions'])
-        d['refine'] = Refine(**d['refine'])
+        d['refine'] = Refine(**{'core': None, **d['refine']})   # pre-p1.1 recipes had no core
         d['strokes'] = tuple(Stroke(**{**s, 'points': tuple(map(tuple, s['points']))}) for s in d['strokes'])
         if d.get('cube') is not None:
             c = d['cube']
@@ -213,6 +213,10 @@ def _jsonable(x):
 
 
 # =============================================================== rendering
+# p1.1: region masks are fractions of one partition (softmax classes / coverage), so strengths add.
+# p1.0 used a probabilistic union, which protected a pixel split 50/50 between hair and face at
+# only 75 % even with both regions at 100 %. Kept selectable for reproducing p1.0 results.
+UNION = 'additive'
 GUARD_MAX_PIXELS = 12_000_000   # masks / guard weights are computed at most at this size
 
 
@@ -241,8 +245,14 @@ def guard_weight(recipe, masks, image, max_pixels=GUARD_MAX_PIXELS):
         if r.strength <= 0 or r.name not in planes:
             continue
         m = refine(planes[r.name], work, recipe.refine) * r.strength
-        tone_lock = np.maximum(tone_lock, m * (1 - r.tone_pass))
-        weight = 1 - (1 - weight) * (1 - m)
+        if UNION == 'probabilistic':           # p1.0 behaviour (under-protects class borders)
+            tone_lock = np.maximum(tone_lock, m * (1 - r.tone_pass))
+            weight = 1 - (1 - weight) * (1 - m)
+        else:                                  # region planes are coverage fractions of one partition
+            tone_lock += m * (1 - r.tone_pass)
+            weight += m
+    weight = np.clip(weight, 0, 1)
+    tone_lock = np.clip(tone_lock, 0, 1)
     if scale < 1:
         weight = cv2.resize(weight, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float16)
         tone_lock = cv2.resize(tone_lock, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float16)

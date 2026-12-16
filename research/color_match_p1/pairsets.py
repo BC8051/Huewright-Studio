@@ -109,7 +109,7 @@ def manifest(split):
     return dict(split=split, pairs=rows)
 
 
-def collect(split, rules=('v1', 'v2')):
+def collect(split, rules=('v1', 'v2', 'v3')):
     rows = []
     items = []
     if split == 'real':
@@ -135,13 +135,13 @@ def collect(split, rules=('v1', 'v2')):
             cube, ev = fit(src, [r], cfg=MatchConfig(pairing_rule=rule))
             ref = ev['references'][0]
             row[rule] = dict(route=ev['status'], ecc=round(p.score, 4), texture=round(p.texture, 4),
-                             tiles_ok=p.tiles_ok, tile_median=p.tile_median, tiles_n=p.tiles_n,
+                             tiles_ok=p.tiles_ok, tile_median=p.tile_median, tiles_n=p.tiles_n, noise=p.noise,
                              residual=ref.get('paired_residual'), note=ref.get('pairing_note'))
         rows.append(row)
     return rows
 
 
-def summarise(rows, rules=('v1', 'v2')):
+def summarise(rows, rules=('v1', 'v2', 'v3')):
     out = {}
     for rule in rules:
         s = {}
@@ -178,7 +178,8 @@ def main():
     t = time.perf_counter()
     rows = collect(a.split)
     report = dict(split=a.split, rules={'v1': 'P1 M3 (global texture >= .5)',
-                                        'v2': 'global texture + tile-wise agreement (see pairing.py)'},
+                                        'v2': 'global texture + tile-wise agreement (see pairing.py)',
+                                        'v3': 'texture >= .40 + sensor-noise fingerprint >= .15 (round 2 frozen)'},
                   summary=summarise(rows), seconds=round(time.perf_counter() - t, 1), pairs=rows)
     print(json.dumps(report['summary'], indent=1))
     if a.out:
