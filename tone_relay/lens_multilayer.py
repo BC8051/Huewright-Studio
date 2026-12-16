@@ -1,0 +1,249 @@
+"""F5 multi-layer Lens Blur compositor. Opt-in research path, CPU reference.
+
+Layers are ordered far -> near. Each has coverage (alpha) and a per-pixel
+relative inverse depth, so a subject keeps relief, a forward prop keeps its
+own nearer depth, and a bystander keeps the far depth it was seen at.
+
+Pipeline, all in linear light with premultiplied alpha:
+1. Peel the observation near -> far. I = a F + (1 - a) R. The premultiplied
+   aF is solved against a local estimate of R from clear neighbours; R is
+   what the farther layers show. Hidden parts are filled by push-pull from visible
+   samples of the same layer, never with black and never with the occluder.
+2. Render each layer by depth-sliced scatter (each emitter spreads with its
+   own circle of confusion; adjacent slices share a partition of unity), on
+   premultiplied colour and coverage together.
+3. Composite far -> near with the 'over' operator using the blurred coverage.
+
+This removes the two halo sources of single-sheet gather: sharp foreground
+colour leaking into a blurred background, and blurred background showing
+through an opaque, focused foreground.
+"""
+import math
+
+import cv2
+import numpy as np
+
+
+def push_pull(values, weight, levels=10):
+    """Fill pixels with weight 0 from weighted neighbours at coarser scales."""
+    v = np.asarray(values, np.float32)
+    w = np.asarray(weight, np.float32)
+    vw = v * (w[..., None] if v.ndim == 3 else w)
+    pyramid = [(vw, w)]
+    for _ in range(levels):
+        a, b = pyramid[-1]
+        if min(b.shape) < 4:
+            break
+        pyramid.append((cv2.pyrDown(a), cv2.pyrDown(b)))
+    acc, wacc = pyramid[-1]
+    for a, b in reversed(pyramid[:-1]):
+        up = cv2.pyrUp(acc, dstsize=b.shape[::-1])
+        wup = cv2.pyrUp(wacc, dstsize=b.shape[::-1])
+        # Keep observed evidence, top up only what is missing at this scale.
+        lack = np.clip(1 - b, 0, 1)
+        acc = a + (up * (lack[..., None] if a.ndim == 3 else lack))
+        wacc = b + wup * lack
+    out = acc / np.maximum(wacc[..., None] if acc.ndim == 3 else wacc, 1e-8)
+    return np.where((w > 0)[..., None] if v.ndim == 3 else w > 0, v, out).astype(np.float32)
+
+
+def _local_mean(rgb, mask, radius):
+    side = (2 * radius + 1,) * 2
+    m = mask.astype(np.float32)
+    s = cv2.blur(m, side)
+    return cv2.blur(rgb * m[..., None], side) / np.maximum(s, 1e-6)[..., None], s
+
+
+def peel(rgb, alpha, radius=12):
+    """Split I into the premultiplied foreground P = aF and the remainder behind.
+
+    P = I - (1 - a) B is well conditioned for thin strands (error (1-a)|dB|),
+    whereas straight F = P / a amplifies noise by 1/a. Only P is rendered.
+    """
+    a = np.clip(np.asarray(alpha, np.float32), 0, 1)
+    solid, clear = a >= .98, a <= .02
+    b_est, b_sup = _local_mean(rgb, clear, radius)
+    b_est = np.where((b_sup > 1e-4)[..., None], b_est, push_pull(rgb, clear.astype('f')))
+    x = a[..., None]
+    premul = np.clip(rgb - (1 - x) * b_est, 0, rgb)
+    premul = np.where(solid[..., None], rgb, np.where(clear[..., None], 0, premul))
+    remainder = np.where(clear[..., None], rgb, b_est)
+    # Behind an opaque occluder nothing was observed: fill from what was seen.
+    seen = np.clip((.98 - a) / .96, 0, 1)
+    remainder = push_pull(remainder, seen)
+    return premul.astype(np.float32), remainder.astype(np.float32)
+
+
+def decompose(rgb, alphas):
+    """Premultiplied colours for layers far -> near. Index 0 is the opaque backing."""
+    colors = [None] * len(alphas)
+    rest = np.asarray(rgb, np.float32)
+    for i in range(len(alphas) - 1, 0, -1):
+        colors[i], rest = peel(rest, alphas[i])
+    colors[0] = rest
+    return colors
+
+
+def _slices(radius, limit):
+    from .bokeh_renderer import nodes_for
+    nodes = nodes_for(limit, False, True)
+    for i, node in enumerate(nodes):
+        left = nodes[i - 1] if i else -1.
+        right = nodes[i + 1] if i + 1 < len(nodes) else node + 1.
+        mass = np.clip(np.minimum((radius - left) / max(node - left, 1e-6),
+                                  (right - radius) / max(right - node, 1e-6)), 0, 1)
+        if mass.any():
+            yield node, mass.astype(np.float32)
+
+
+def scatter(premul, alpha, radius, settings, frame, origin):
+    """Depth-sliced scatter of a premultiplied layer. Returns (rgb, coverage)."""
+    from .bokeh_renderer import _filter_layer
+    r = np.abs(radius).astype(np.float32)
+    limit = float(r.max(initial=0))
+    if limit <= .5:
+        return premul, alpha
+    acc = np.zeros((*alpha.shape, 5), np.float32)
+    data = np.dstack([premul, alpha, np.ones_like(alpha)])
+    for node, mass in _slices(r, limit):
+        values = data * mass[..., None]
+        if node:
+            values = _filter_layer(values, node, settings, frame, origin, False)
+        acc += values
+    # Slice kernels of different size do not sum exactly to one where the
+    # radius changes. Normalize by the blurred partition of unity.
+    density = np.maximum(acc[..., 4], 1e-6)
+    return acc[..., :3] / density[..., None], np.clip(acc[..., 3] / density, 0, 1)
+
+
+def gather(rgb, radius, settings, frame, origin):
+    """Baseline: each OUTPUT pixel averages with its own radius (no occlusion)."""
+    from .bokeh_renderer import _filter_layer
+    r = np.abs(radius).astype(np.float32)
+    limit = float(r.max(initial=0))
+    out = np.zeros_like(rgb)
+    data = np.dstack([rgb, np.ones(rgb.shape[:2], np.float32), np.ones(rgb.shape[:2], np.float32)])
+    for node, mass in _slices(r, limit):
+        layer = data if not node else _filter_layer(data, node, settings, frame, origin, False)
+        out += layer[..., :3] * mass[..., None]
+    return out
+
+
+def render_layers(rgb, alphas, radii, settings, *, frame=None, origin=(0, 0), colors=None, boost=None):
+    """Composite layers far -> near. radii are signed CoC in pixels per layer."""
+    from .bokeh_renderer import _radiance
+    rgb = np.asarray(rgb, np.float32)
+    frame = frame or rgb.shape[:2]
+    if len(alphas) != len(radii) or not alphas:
+        raise ValueError('One radius field per layer')
+    colors = colors or decompose(rgb, alphas)
+    # Fraction of each layer actually observed: nearer layers hide the rest.
+    seen = [None] * len(alphas)
+    hidden = np.ones(rgb.shape[:2], np.float32)
+    for i in range(len(alphas) - 1, -1, -1):
+        seen[i] = hidden.copy()
+        if i:
+            hidden *= 1 - np.clip(alphas[i], 0, 1)
+    out = None
+    for i, (a, color, r) in enumerate(zip(alphas, colors, radii)):
+        a = np.ones(rgb.shape[:2], np.float32) if i == 0 else np.clip(a, 0, 1).astype(np.float32)
+        straight = color / np.maximum(a, .05)[..., None]
+        gain = _radiance(straight, r, settings.boost if boost is None else boost) / np.maximum(straight, 1e-6)
+        light = color * np.where(straight > 1e-6, gain, 1)
+        prgb, cov = scatter(light, a, r, settings, frame, origin)
+        # Normalized convolution over observed samples: invented fill behind
+        # an occluder only contributes where no observed sample is in reach.
+        w = np.clip(seen[i], 0, 1)
+        if w.min() < .999:
+            wrgb, wcov = scatter(light * w[..., None], a * w, r, settings, frame, origin)
+            trust = np.clip(wcov / np.maximum(cov, 1e-6) * 4, 0, 1)[..., None]
+            ratio = wrgb / np.maximum(wcov, 1e-6)[..., None] * cov[..., None]
+            prgb = trust * ratio + (1 - trust) * prgb
+        if out is None:
+            # The backing sheet covers everything; renormalize slice coverage.
+            out = prgb / np.maximum(cov, 1e-6)[..., None]
+        else:
+            out = prgb + (1 - cov)[..., None] * out
+    return np.maximum(out, 0)
+
+
+def split_instances(alpha, depth, focus_depth, *, tolerance=.12, min_area=.002):
+    """Separate matte components whose own depth differs from the subject.
+
+    A portrait matte can include a bystander. Assign each connected component
+    of the matte its median model depth instead of the subject's depth.
+    Returns (subject_alpha, other_alpha, other_depth).
+    """
+    a = np.asarray(alpha, np.float32)
+    z = np.asarray(depth, np.float32)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((a > .3).astype(np.uint8), connectivity=8)
+    subject = np.zeros_like(a)
+    other = np.zeros_like(a)
+    other_depth = np.zeros_like(a)
+    grow = cv2.dilate
+    for i in range(1, count):
+        if stats[i, 4] < min_area * a.size:
+            mask = labels == i
+            subject[mask] = 1   # tiny strands follow the subject
+            continue
+        mask = labels == i
+        med = float(np.median(z[mask]))
+        target = other if abs(med - focus_depth) > tolerance else subject
+        target[mask] = 1
+        if target is other:
+            other_depth[mask] = med
+    # Soft edges follow the nearest hard label.
+    near = grow(subject, np.ones((5, 5), np.uint8))
+    s_alpha = np.where((labels == 0) & (near > 0), a, a * subject)
+    o_alpha = a * other
+    return s_alpha.astype(np.float32), o_alpha.astype(np.float32), other_depth
+
+
+def build_layers(image, depth, alpha, subject, settings, *, frame=None):
+    """Automatic F5 layers from model outputs. Returns (alphas, depths, interval).
+
+    The backing keeps model depth, with the surface behind the subject filled
+    from visible background (not the subject's depth). The subject keeps its
+    own per-pixel relief, so a forward prop is nearer than the face. A matte
+    component whose depth differs from the focused subject becomes its own
+    layer at its own depth (a bystander is not pulled into focus).
+    """
+    from .lens_blur import focus_range
+    from .lens_confidence import automatic_depth
+    h, w = frame or image.shape[:2]
+
+    def grid(p, interp=cv2.INTER_LINEAR):
+        return cv2.resize(np.asarray(p, np.float32), (w, h), interpolation=interp)
+
+    sub = None if subject is None else grid(subject)
+    d, evidence = automatic_depth(image, np.asarray(depth, np.float32), subject)
+    d = np.clip(grid(d), 0, 1)
+    a = np.clip(grid(alpha), 0, 1)
+    interval = focus_range(d, settings, sub)
+    focus = .5 * (interval[0] + interval[1])
+    core = cv2.erode((a >= .9).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    clear = cv2.erode((a <= .05).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    # Mixed pixels carry blended depth; take each side from its pure samples.
+    backing = push_pull(d, clear.astype(np.float32))
+    front = push_pull(d, core.astype(np.float32)) if core.any() else d
+    s_alpha, o_alpha, o_depth = split_instances(a, front, focus)
+    o_depth = push_pull(o_depth, (o_alpha > .5).astype(np.float32)) if (o_alpha > .5).any() else backing
+    alphas = [np.ones_like(a), o_alpha, s_alpha]
+    depths = [backing, o_depth, front]
+    if not o_alpha.any():
+        alphas, depths = [alphas[0], alphas[2]], [depths[0], depths[2]]
+    return alphas, depths, interval, evidence
+
+
+def render_auto(image, depth, alpha, subject, settings):
+    """F5 opt-in entry: RGB16 or float sRGB in, same type out. CPU reference."""
+    from .color import as_float, linear_to_srgb, srgb_to_linear, to_u16
+    from .lens_blur import map_radius, signed_coc
+    alphas, depths, interval, evidence = build_layers(image, depth, alpha, subject, settings)
+    h, w = image.shape[:2]
+    radius = max(h, w) * .023 * settings.amount
+    radii = [map_radius(signed_coc(z, interval), settings) * radius for z in depths]
+    lin = srgb_to_linear(as_float(image))
+    out = linear_to_srgb(render_layers(lin, alphas, radii, settings))
+    return (to_u16(out) if image.dtype == np.uint16 else out), dict(interval=interval, layers=len(alphas),
+                                                                      evidence=evidence.mode)
