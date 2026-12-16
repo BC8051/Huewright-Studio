@@ -1,0 +1,30 @@
+{
+ "70D-full.CR2": {
+  "reduced_full_n0_vs_n05": 53.442051817279214,
+  "reduced_full_n0_vs_n1": 46.011870752297085,
+  "preview_vs_reduced_full_n05": 41.89828825164278,
+  "preview_vs_reduced_full_n1": 40.212439201879356,
+  "preview_vs_reduced_full_n0": 42.77533575270694
+ },
+ "R5.CR3": {
+  "reduced_full_n0_vs_n05": 54.84751807171932,
+  "reduced_full_n0_vs_n1": 48.37689080228779,
+  "preview_vs_reduced_full_n05": 47.88226514555113,
+  "preview_vs_reduced_full_n1": 45.01473616907074,
+  "preview_vs_reduced_full_n0": 50.26480184025345
+ },
+ "OM-1-16bit.ORF": {
+  "reduced_full_n0_vs_n05": 48.96573195230401,
+  "reduced_full_n0_vs_n1": 41.600544461011246,
+  "preview_vs_reduced_full_n05": 38.64135668071446,
+  "preview_vs_reduced_full_n1": 36.870990028115294,
+  "preview_vs_reduced_full_n0": 39.441055982483775
+ },
+ "GH6-1x1.RW2": {
+  "reduced_full_n0_vs_n05": 47.19112264667186,
+  "reduced_full_n0_vs_n1": 39.56126839788047,
+  "preview_vs_reduced_full_n05": 38.0308613543113,
+  "preview_vs_reduced_full_n1": 35.67382352733606,
+  "preview_vs_reduced_full_n0": 39.1883020950998
+ }
+}

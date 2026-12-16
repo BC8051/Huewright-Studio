@@ -1,3 +1,7 @@
+# Resume the 2.3.3 Bayer preview candidate
+
+Branch `product/raw-bayer-preview-parity-2.3.2` (base `studio/2.3.2` `f05168e`). Read [the candidate record](docs/studio/RAW-BAYER-PREVIEW-2.3.3-CANDIDATE.md): reproduce with `benchmarks/raw_preview_parity_product.py` (base vs candidate, pinned CC0 RAWs listed in its receipts) and `benchmarks/raw_preview_parity_qt.py`. Open decisions: noise slider on the fit proxy, color-match statistics, rotated/non-RGGB RAWs, native packaging. Do not merge or release without review; `studio/2.3.2` and v2.3.2 are unchanged.
+
 # Resume ToneRelay Studio 2.3.2 · Build 20302
 
 1. Read AGENTS.md and the 2.3.2 release notes. Work from the exact remote HEAD on `studio/2.3.2` after checking a clean worktree. The published rollback target is `v2.3.0` at `0993c18d616a12d338710dd32d84f76c2177f2c9`.

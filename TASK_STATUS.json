@@ -84,6 +84,30 @@
       "source_ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49057247969",
       "review": "Draft only. See docs/studio/LENS-BLUR.md for setup, known limits, open gates and rollback.",
       "checksum_note": "checkpoint_sha is the verified parent of this ledger entry. PR commit list identifies the current remote tip."
+    },
+    {
+      "id": "raw-bayer-preview-parity-2.3.3-candidate",
+      "agent": "Claude",
+      "branch": "product/raw-bayer-preview-parity-2.3.2",
+      "base_sha": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+      "research_source": "research/raw-bayer-preview-parity 9373692 (checkpoint 29d49bf)",
+      "status": "candidate_for_review",
+      "checkpoint_sha": "see git log of this branch (pushed and remote-verified)",
+      "tests": [
+        "unittest discover: 177 run, +4 new pass; same pre-existing test_engine2 error and 1 skip as 2.3.2 (173 run)",
+        "qt_smoke.py --raw 70D and color22_smoke.py passed (Linux offscreen)",
+        "Product load_photo/export_photo parity on 8 pinned CC0 RAWs: full render, TIFF/JPEG/Linear DNG, Legacy and X-Trans pixel-identical to 2.3.2; Bayer preview PSNR 26.7-39.7 -> 39.2-53.2 dB"
+      ],
+      "uncommitted": [],
+      "evidence": "docs/studio/RAW-BAYER-PREVIEW-2.3.3-CANDIDATE.md",
+      "open": [
+        "RAW noise slider no longer changes the fit-to-screen proxy (reviewer decision)",
+        "Reference color-match statistics from Bayer FP32 proxies not measured",
+        "Rotated and non-RGGB real Bayer RAWs",
+        "Native Mac Apple Silicon / Intel / Windows package acceptance; physical M4 and RTX 3080"
+      ],
+      "next": "Review the draft PR; decide the noise-preview behavior; then package a 2.3.3 candidate on native platforms.",
+      "rollback": "Revert tone_relay/raw_engine.py to f05168e; Legacy engine or v2.3.2 package for users"
     }
   ],
   "delivery": {

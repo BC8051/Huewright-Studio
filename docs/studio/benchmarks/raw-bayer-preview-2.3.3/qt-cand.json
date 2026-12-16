@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "files": [
+  "70D-full.CR2",
+  "X-T5.RAF",
+  "Z6-14bit-lossless.NEF"
+ ],
+ "steps": {
+  "import": 1.958,
+  "70D-full.CR2 legacy preview": 0.064,
+  "70D-full.CR2 fp32 preview": 1.606,
+  "X-T5.RAF legacy preview": 4.293,
+  "X-T5.RAF fp32 preview": 10.761,
+  "Z6-14bit-lossless.NEF legacy preview": 1.838,
+  "Z6-14bit-lossless.NEF fp32 preview": 1.921,
+  "rapid switching settle": 0.057,
+  "reselect last": 0.068,
+  "noise edit": 1.787,
+  "noise undo": 1.557,
+  "noise redo": 1.425,
+  "noise undo 2": 1.484,
+  "engine undo to Legacy": 1.755,
+  "engine redo": 1.336,
+  "close": 0.001
+ },
+ "previews": {
+  "70D-full.CR2 legacy": "a0d3d3f9896707875ecd8e0e31ac44b47749191d67997351f2d5c966418caaf7",
+  "70D-full.CR2 fp32": "38c4a8828e79cc12f1a0f0482718c78d927f302e69d6dd53eebc6f911cb28ddf",
+  "70D-full.CR2 fp32 method": "FP32 edge-directed Bayer",
+  "X-T5.RAF legacy": "fcdd1943a9ed7e25c3be890b6f2debaeef28b02ac99947e5e528fc7192e439a4",
+  "X-T5.RAF fp32": "963d1d047b0f2f86a0e5a8f2b7b801ad99efcbfa8f86f8a7c34edec6b14afb45",
+  "X-T5.RAF fp32 method": "FP32 edge-directed X-Trans",
+  "Z6-14bit-lossless.NEF legacy": "91a8abe4ad012f8c554023969f7d6f7206489f3d5c24054d9363d0acf8e76889",
+  "Z6-14bit-lossless.NEF fp32": "94bc1685ed53e05acd7efe3ce4751b5ec3219c2f792925de969640aacb7184a2",
+  "Z6-14bit-lossless.NEF fp32 method": "FP32 edge-directed Bayer"
+ },
+ "errors": [],
+ "rapid_switch_final_matches_cached": true,
+ "noise_undo_restores": true,
+ "noise_redo_restores": true,
+ "noise_changes_preview": false,
+ "engine_undo_restores_legacy": true,
+ "engine_redo_restores_fp32": true,
+ "raw_unchanged": true
+}

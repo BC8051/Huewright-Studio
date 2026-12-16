@@ -1,0 +1,4 @@
+test_failed_and_skipped_cases_are_separate_and_paths_are_redacted (test_validation22.ValidationTests.test_failed_and_skipped_cases_are_separate_and_paths_are_redacted) ... skipped   missing
+ERROR: test_corrupt_import_is_rejected_and_pause_is_explicit (test_engine2.ModelTests.test_corrupt_import_is_rejected_and_pause_is_explicit)
+Ran 177 tests in 12.154s
+FAILED (errors=1)

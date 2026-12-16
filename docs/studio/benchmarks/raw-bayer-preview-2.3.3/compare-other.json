@@ -1,0 +1,313 @@
+{
+  "schema": 1,
+  "base_head": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+  "cand_head": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+  "files": [
+    {
+      "file": "7271.RAF",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 41.146090785866924,
+          "psnr_cand": 41.146090785866924,
+          "cand_repeatable": true,
+          "method": [
+            "Legacy",
+            "Legacy"
+          ],
+          "fallback": [
+            "LibRaw \u56de\u50b3\u7684 CFA \u6392\u5217\u7121\u6548\uff0c\u5df2\u8f49\u5230 Legacy \u986f\u5f71",
+            "LibRaw \u56de\u50b3\u7684 CFA \u6392\u5217\u7121\u6548\uff0c\u5df2\u8f49\u5230 Legacy \u986f\u5f71"
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 41.146090785866924,
+          "psnr_cand": 41.146090785866924,
+          "cand_repeatable": true,
+          "method": [
+            "Legacy",
+            "Legacy"
+          ],
+          "fallback": [
+            "LibRaw \u56de\u50b3\u7684 CFA \u6392\u5217\u7121\u6548\uff0c\u5df2\u8f49\u5230 Legacy \u986f\u5f71",
+            "LibRaw \u56de\u50b3\u7684 CFA \u6392\u5217\u7121\u6548\uff0c\u5df2\u8f49\u5230 Legacy \u986f\u5f71"
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 41.146090785866924,
+          "psnr_cand": 41.146090785866924,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 3.6095532980002645,
+          "cand_median_s": 3.5212966459998825,
+          "base_peak_rss_mib": 937.2265625,
+          "cand_peak_rss_mib": 937.24609375
+        },
+        "legacy": {
+          "base_median_s": 2.1858756080000603,
+          "cand_median_s": 2.1607539010001346,
+          "base_peak_rss_mib": 937.2265625,
+          "cand_peak_rss_mib": 937.24609375
+        }
+      }
+    },
+    {
+      "file": "OM-1-16bit.ORF",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 28.910793655801292,
+          "psnr_cand": 39.441055982483775,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.12116363018191,
+          "psnr_cand": 38.64135668071446,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 34.67442784655641,
+          "psnr_cand": 34.67442784655641,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 1.453739379000126,
+          "cand_median_s": 1.5693197900000087,
+          "base_peak_rss_mib": 937.2265625,
+          "cand_peak_rss_mib": 937.24609375
+        },
+        "legacy": {
+          "base_median_s": 1.4452168390002953,
+          "cand_median_s": 1.4476279150003393,
+          "base_peak_rss_mib": 937.2265625,
+          "cand_peak_rss_mib": 937.24609375
+        }
+      }
+    },
+    {
+      "file": "R5.CR3",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 37.53909738084484,
+          "psnr_cand": 50.26480184025345,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            9
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 37.890362070478865,
+          "psnr_cand": 47.88226514555113,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            9
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 42.066514153256875,
+          "psnr_cand": 42.066514153256875,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 0.8499226039998575,
+          "cand_median_s": 0.7771709310000006,
+          "base_peak_rss_mib": 937.2265625,
+          "cand_peak_rss_mib": 937.24609375
+        },
+        "legacy": {
+          "base_median_s": 0.8585991979998653,
+          "cand_median_s": 0.9176518099998248,
+          "base_peak_rss_mib": 937.2265625,
+          "cand_peak_rss_mib": 937.24609375
+        }
+      }
+    },
+    {
+      "file": "GH6-1x1.RW2",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 26.730601305298563,
+          "psnr_cand": 39.1883020950998,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            11
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 26.953914568178057,
+          "psnr_cand": 38.0308613543113,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            11
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 35.76227625150196,
+          "psnr_cand": 35.76227625150196,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 0.9818361659999937,
+          "cand_median_s": 1.119642696000028,
+          "base_peak_rss_mib": 1037.8125,
+          "cand_peak_rss_mib": 944.578125
+        },
+        "legacy": {
+          "base_median_s": 1.612297082999703,
+          "cand_median_s": 1.6196747399999367,
+          "base_peak_rss_mib": 1037.8125,
+          "cand_peak_rss_mib": 944.578125
+        }
+      }
+    }
+  ],
+  "problems": [],
+  "status": "pass"
+}

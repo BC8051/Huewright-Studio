@@ -1,0 +1,773 @@
+{
+  "schema": 1,
+  "base_head": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+  "cand_head": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+  "files": [
+    {
+      "file": "70D-full.CR2",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 31.08921861595292,
+          "psnr_cand": 42.77533575270694,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-linear": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.615665397767252,
+          "psnr_cand": 42.097871515686116,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 Bayer linear",
+            "FP32 Bayer linear"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-recovery0": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 31.089214321128928,
+          "psnr_cand": 42.775340010076434,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-recovery1": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 31.089218522946325,
+          "psnr_cand": 42.775335758081496,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 31.24354870289372,
+          "psnr_cand": 41.89828825164278,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-shadows30": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 31.272611226341965,
+          "psnr_cand": 42.802122857234096,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-wb3200K": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.16032731175229,
+          "psnr_cand": 40.011244326246526,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-wb7500K": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 31.21870880951934,
+          "psnr_cand": 43.02864786959987,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 38.711858974969545,
+          "psnr_cand": 38.711858974969545,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "exports_identical": true,
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 0.9915113079998719,
+          "cand_median_s": 1.165937772000234,
+          "base_peak_rss_mib": 791.25390625,
+          "cand_peak_rss_mib": 790.8984375
+        },
+        "legacy": {
+          "base_median_s": 1.277003571000023,
+          "cand_median_s": 1.2287340490001952,
+          "base_peak_rss_mib": 791.25390625,
+          "cand_peak_rss_mib": 790.8984375
+        }
+      }
+    },
+    {
+      "file": "a7RV-lossless-large.ARW",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.312447048364998,
+          "psnr_cand": 43.58587336179604,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "fp32-linear": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 28.482088319617244,
+          "psnr_cand": 43.60799072982597,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 Bayer linear",
+            "FP32 Bayer linear"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "fp32-recovery0": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.31245572484299,
+          "psnr_cand": 43.58651655335863,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "fp32-recovery1": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.31244448184318,
+          "psnr_cand": 43.585419465497935,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.329056161768733,
+          "psnr_cand": 43.06023116474118,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "fp32-shadows30": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.373988920519235,
+          "psnr_cand": 43.63403382775651,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "fp32-wb3200K": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 29.29824874618709,
+          "psnr_cand": 43.20101811533283,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "fp32-wb7500K": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 28.038449066007807,
+          "psnr_cand": 41.767328808320165,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            15
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 40.47213500876764,
+          "psnr_cand": 40.47213500876764,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "exports_identical": true,
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 2.267975252000042,
+          "cand_median_s": 2.5000860270001795,
+          "base_peak_rss_mib": 1969.39453125,
+          "cand_peak_rss_mib": 1890.41015625
+        },
+        "legacy": {
+          "base_median_s": 3.9891177090000838,
+          "cand_median_s": 3.666071305999594,
+          "base_peak_rss_mib": 1969.39453125,
+          "cand_peak_rss_mib": 1890.41015625
+        }
+      }
+    },
+    {
+      "file": "X-T5.RAF",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 49.986157726239696,
+          "psnr_cand": 49.986157726239696,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed X-Trans",
+            "FP32 edge-directed X-Trans"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "fp32-linear": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 50.76671689610606,
+          "psnr_cand": 50.76671689610606,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 X-Trans linear",
+            "FP32 X-Trans linear"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "fp32-recovery0": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 49.986157726239696,
+          "psnr_cand": 49.986157726239696,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed X-Trans",
+            "FP32 edge-directed X-Trans"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "fp32-recovery1": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 49.986157726239696,
+          "psnr_cand": 49.986157726239696,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed X-Trans",
+            "FP32 edge-directed X-Trans"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 50.23268535844888,
+          "psnr_cand": 50.23268535844888,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed X-Trans",
+            "FP32 edge-directed X-Trans"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "fp32-shadows30": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 50.20995058826771,
+          "psnr_cand": 50.20995058826771,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed X-Trans",
+            "FP32 edge-directed X-Trans"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "fp32-wb3200K": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 44.3862025381425,
+          "psnr_cand": 44.3862025381425,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed X-Trans",
+            "FP32 edge-directed X-Trans"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "fp32-wb7500K": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 50.33077430299172,
+          "psnr_cand": 50.33077430299172,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed X-Trans",
+            "FP32 edge-directed X-Trans"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            22,
+            22
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 44.929555552530104,
+          "psnr_cand": 44.929555552530104,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "exports_identical": true,
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 7.9704357650000475,
+          "cand_median_s": 7.758279415000288,
+          "base_peak_rss_mib": 1969.39453125,
+          "cand_peak_rss_mib": 1890.41015625
+        },
+        "legacy": {
+          "base_median_s": 3.750912542999913,
+          "cand_median_s": 3.66493635300003,
+          "base_peak_rss_mib": 1969.39453125,
+          "cand_peak_rss_mib": 1890.41015625
+        }
+      }
+    },
+    {
+      "file": "Z6-14bit-lossless.NEF",
+      "variants": {
+        "fp32-default": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 39.713174684448646,
+          "psnr_cand": 53.20116197892623,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-linear": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 38.771099856960035,
+          "psnr_cand": 53.092011706848645,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 Bayer linear",
+            "FP32 Bayer linear"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-recovery0": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 39.713174783047805,
+          "psnr_cand": 53.20110283015129,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-recovery1": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 39.71317456347049,
+          "psnr_cand": 53.20116349560328,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-noise50": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 39.61787752832449,
+          "psnr_cand": 51.86654437605451,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-shadows30": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 39.72286689247502,
+          "psnr_cand": 53.08853017473826,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-wb3200K": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 39.67052888478985,
+          "psnr_cand": 53.01723600355685,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "fp32-wb7500K": {
+          "full_identical": true,
+          "proxy_identical": false,
+          "psnr_base": 37.828940541826434,
+          "psnr_cand": 50.56899256985944,
+          "cand_repeatable": true,
+          "method": [
+            "FP32 edge-directed Bayer",
+            "FP32 edge-directed Bayer"
+          ],
+          "fallback": [
+            "",
+            ""
+          ],
+          "progress_events": [
+            6,
+            10
+          ]
+        },
+        "legacy": {
+          "full_identical": true,
+          "proxy_identical": true,
+          "psnr_base": 47.327218028293515,
+          "psnr_cand": 47.327218028293515,
+          "cand_repeatable": true,
+          "method": [
+            null,
+            null
+          ],
+          "fallback": [
+            null,
+            null
+          ],
+          "progress_events": [
+            1,
+            1
+          ]
+        }
+      },
+      "exports_identical": true,
+      "proxy_timing": {
+        "fp32-default": {
+          "base_median_s": 1.1097852390003027,
+          "cand_median_s": 1.2109907839999323,
+          "base_peak_rss_mib": 1969.39453125,
+          "cand_peak_rss_mib": 1890.41015625
+        },
+        "legacy": {
+          "base_median_s": 1.4642560170000252,
+          "cand_median_s": 1.4321459190000496,
+          "base_peak_rss_mib": 1969.39453125,
+          "cand_peak_rss_mib": 1890.41015625
+        }
+      }
+    }
+  ],
+  "problems": [],
+  "status": "pass"
+}

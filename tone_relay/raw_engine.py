@@ -238,6 +238,123 @@ def _reduced_counts(raw, sensor, size):
     return output, clipped, total / raw.size
 
 
+def _area_weights(source, target):
+    """Row weights of an exact INTER_AREA reduction from source to target samples."""
+    ratio = source / target
+    edges = np.arange(target + 1, dtype=np.float64) * ratio
+    first = np.floor(edges[:-1]).astype(np.intp)
+    last = np.minimum(np.ceil(edges[1:]).astype(np.intp), source)
+    return edges, first, last, ratio
+
+
+_GREEN_CROSS = np.array([[0, .25, 0], [.25, 0, .25], [0, .25, 0]], np.float32)
+
+
+def _bayer_area_preview(raw, sensor, size, block=512, progress=None):
+    """Reduce a 2x2 Bayer mosaic straight to preview RGB without a second demosaic.
+
+    Each output pixel averages the captured samples of every colour inside its
+    own INTER_AREA footprint, so all three channels share the centre of the
+    reduced full-size development.  Red and blue are averaged as differences
+    from a bilinear green, the way the full demosaic interpolates them.  The
+    per-phase reduction used before moved the two diagonal phases about half a
+    preview pixel apart.
+    """
+    height, width = raw.shape
+    out_w, out_h = size
+    pattern = sensor.pattern
+    channels = np.unique(pattern)
+    spans = tuple(sensor.white[index] - sensor.black[index] for index in channels)
+    scale = max(spans)
+    if scale < 16 or any(not np.isfinite(span) or span < 8 for span in spans):
+        raise UnsupportedSensor('感光元件黑白電平無效')
+    gains = _wb_gains(sensor)
+    color = _phase_layout(pattern, sensor.letters)
+    if sorted(color.ravel().tolist()) != [0, 1, 1, 2]:
+        raise UnsupportedSensor('Bayer 排列無效')
+    edges, _, _, ratio = _area_weights(height, out_h)
+    even = np.zeros((1, width), np.float32)
+    even[:, 0::2] = 1
+    # Reduced counts of each column phase are fixed; only data rows vary.
+    column_weight = [cv2.resize(even, (out_w, 1), interpolation=cv2.INTER_AREA)[0].astype(np.float64)]
+    column_weight.append(1 - column_weight[0])
+    values = np.zeros((out_h, out_w, 3), np.float64)
+    weights = np.zeros_like(values)
+    clipped = None  # allocated on the first saturated block only
+    total = 0
+    columns = np.arange(width) % 2
+    # Per row parity: black level, scale, white threshold and non-green flag of every column.
+    black = np.asarray(sensor.black, np.float32)[pattern][:, columns]
+    factor = (gains[pattern] / scale).astype(np.float32)[:, columns]
+    white = np.asarray(sensor.white, np.float32)[pattern][:, columns] - 1
+    chroma = (color != 1).astype(np.float32)[:, columns]
+    lowest_white = float(white.min())
+    jobs = (height + block - 1) // block
+    for index, y0 in enumerate(range(0, height, block), 1):
+        y1 = min(y0 + block, height)
+        h0, h1 = max(0, y0 - 1), min(height, y1 + 1)
+        source = raw[h0:h1]
+        plane = source.astype(np.float32)
+        for py in range(2):
+            rows = plane[py::2]
+            parity = (h0 + py) % 2
+            rows -= black[parity]
+            np.maximum(rows, 0., out=rows)
+            rows *= factor[parity]
+        green = cv2.filter2D(plane, -1, _GREEN_CROSS, borderType=cv2.BORDER_REFLECT_101)
+        active = slice(y0 - h0, y1 - h0)
+        measured, green = plane[active], green[active]
+        for py in range(2):
+            measured[py::2] -= green[py::2] * chroma[(y0 + py) % 2]
+        sources = [(values, measured)]
+        window = source[active]
+        if float(window.max()) >= lowest_white:
+            saturated = np.empty(window.shape, np.float32)
+            for py in range(2):
+                saturated[py::2] = window[py::2] >= white[(y0 + py) % 2]
+            total += int(np.count_nonzero(saturated))
+            if clipped is None:
+                clipped = np.zeros_like(values)
+            sources.append((clipped, saturated))
+        rows = np.arange(y0, y1)
+        o0 = int(np.searchsorted(edges, y0, side='right')) - 1
+        o1 = min(out_h, int(np.searchsorted(edges, y1, side='left')))
+        lower = np.maximum(edges[o0:o1, None], rows[None, :])
+        upper = np.minimum(edges[o0 + 1:o1 + 1, None], rows[None, :] + 1)
+        vertical = (np.clip(upper - lower, 0, None) / ratio).astype(np.float32)
+        for target, data in sources:
+            whole = cv2.resize(data, (out_w, y1 - y0), interpolation=cv2.INTER_AREA)
+            np.multiply(data, even, out=data)
+            first = cv2.resize(data, (out_w, y1 - y0), interpolation=cv2.INTER_AREA)
+            whole -= first
+            both = np.concatenate((first, whole), axis=1)
+            for py in range(2):
+                reduced = vertical[:, py::2] @ both[py::2]
+                for px in range(2):
+                    channel = color[(y0 + py) % 2, px]
+                    target[o0:o1, :, channel] += reduced[:, px * out_w:(px + 1) * out_w]
+        for py in range(2):
+            share = vertical[:, py::2].sum(axis=1, dtype=np.float64)
+            for px in range(2):
+                channel = color[(y0 + py) % 2, px]
+                weights[o0:o1, :, channel] += share[:, None] * column_weight[px][None, :]
+        if progress:
+            # Same stage name and per-strip cadence as the native route, so the
+            # editor can cancel a stale preview between strips.
+            progress('FP32 線性顯影', index, jobs + 1)
+    # In-place versions of the same element-wise operations (identical values,
+    # two fewer full-size float64 temporaries).
+    divisor = np.maximum(weights, 1e-12, out=weights)
+    rgb = np.divide(values, divisor, out=values)
+    rgb[..., 0] += rgb[..., 1]
+    rgb[..., 2] += rgb[..., 1]
+    if clipped is None:
+        saturation = np.zeros(rgb.shape, bool)
+    else:
+        saturation = np.divide(clipped, divisor, out=clipped) >= .4
+    return rgb.astype(np.float32), saturation, total / raw.size
+
+
 def _classes(layout, shape):
     y = np.arange(shape[0]) % layout.shape[0]
     x = np.arange(shape[1]) % layout.shape[1]
@@ -349,8 +466,15 @@ def _saturation_channels(clipped, classes, pattern_side):
     return np.stack(masks, axis=-1)
 
 
-def recover_highlights(rgb, saturated, amount):
-    """Estimate a partially clipped channel where nearby measured ratios agree."""
+def recover_highlights(rgb, saturated, amount, reduction=1.):
+    """Estimate a partially clipped channel where nearby measured ratios agree.
+
+    reduction is the source-to-frame size ratio of a preview.  It keeps the
+    neighbourhoods at the same physical extent as the full-size frame; the
+    default 1 leaves full-size development unchanged.
+    """
+    sigma = 8. / reduction
+    side = max(3, int(round(97 / reduction)) | 1)
     partial = saturated.any(axis=-1) & ~saturated.all(axis=-1)
     fully_clipped = saturated.all(axis=-1)
     recovered = np.zeros(partial.shape, bool)
@@ -371,10 +495,10 @@ def recover_highlights(rgb, saturated, amount):
                     continue
                 ratios = np.clip(source[..., channel] / np.maximum(luminance, .02), .24, 4.)
                 known = ratios * valid
-                weight = cv2.GaussianBlur(valid.astype(np.float32), (0, 0), 8.)
+                weight = cv2.GaussianBlur(valid.astype(np.float32), (0, 0), sigma)
                 divisor = np.maximum(weight, 1e-5)
-                local = cv2.GaussianBlur(known, (0, 0), 8.) / divisor
-                spread = cv2.GaussianBlur(known * ratios, (0, 0), 8.) / divisor - local**2
+                local = cv2.GaussianBlur(known, (0, 0), sigma) / divisor
+                spread = cv2.GaussianBlur(known * ratios, (0, 0), sigma) / divisor - local**2
                 brush = needed & (weight >= .055) & (spread <= (.22 * local)**2)
                 estimate = local[brush] * luminance[brush]
                 delta = np.clip(estimate - source[..., channel][brush], 0., .85)
@@ -383,7 +507,7 @@ def recover_highlights(rgb, saturated, amount):
                 wanted &= ~brush
                 distant = needed & ~brush
                 if distant.any():
-                    box = (97, 97)
+                    box = (side, side)
                     weight = cv2.boxFilter(valid.astype(np.float32), -1, box)
                     mean = cv2.boxFilter(known, -1, box) / np.maximum(weight, 1e-5)
                     spread = cv2.boxFilter(known * ratios, -1, box) / np.maximum(weight, 1e-5) - mean**2
@@ -425,7 +549,12 @@ def _fp32_scene(raw, sensor, settings, preview_side, progress):
     matrix = camera_matrix(raw, sensor) if sensor.family != 'Monochrome' else None
     preview_size = _size_for(width, height, preview_side, side)
     xtrans = sensor.family == 'X-Trans'
-    native_preview = xtrans and preview_size != (width, height)
+    reduced = preview_size != (width, height)
+    bayer = sensor.family == 'Bayer' and sensor.pattern.shape == (2, 2) and matrix is not None
+    reduction = width / preview_size[0]
+    if bayer and reduced and reduction >= 2:
+        return _bayer_preview_scene(sensor_data, sensor, settings, preview_size, matrix, progress)
+    native_preview = (xtrans or bayer) and reduced
     # Process the original CFA before removing spatial samples. The native row
     # strips are reduced horizontally into a smaller buffer, then vertically.
     working_size = (width, height) if native_preview else preview_size
@@ -476,6 +605,31 @@ def _fp32_scene(raw, sensor, settings, preview_side, progress):
         rgb = cv2.resize(rgb, preview_size, interpolation=cv2.INTER_AREA)
     method = ('FP32 monochrome' if matrix is None else f'FP32 edge-directed {sensor.family}'
               if settings.method == 'edge' and (side == 2 or xtrans) else f'FP32 {sensor.family} {settings.method}')
+    return Scene(orient(rgb, sensor.orientation),
+                 RawDiagnostics(sensor, method, orient(diag, sensor.orientation), fraction))
+
+
+def _bayer_preview_scene(sensor_data, sensor, settings, preview_size, matrix, progress):
+    """Preview a 2x2 Bayer frame reduced by at least two from area-registered samples."""
+    height, width = sensor_data.shape
+    jobs = (height + 511) // 512 + 1
+    if progress:
+        progress('FP32 線性顯影', 0, jobs)
+    rgb, saturation, fraction = _bayer_area_preview(sensor_data, sensor, preview_size, progress=progress)
+    if saturation.any():
+        bits = recover_highlights(rgb, saturation, settings.recovery, width / preview_size[0])
+    else:
+        bits = np.zeros(rgb.shape[:2], np.uint8)
+    rgb = cv2.transform(rgb, matrix)
+    out_h, out_w = rgb.shape[:2]
+    diag_w, diag_h = _size_for(out_w, out_h, 1024)
+    src_y = np.arange(diag_h, dtype=np.intp) * out_h // diag_h
+    src_x = np.arange(diag_w, dtype=np.intp) * out_w // diag_w
+    diag = bits[src_y[:, None], src_x[None, :]]
+    if progress:
+        progress('FP32 線性顯影', jobs, jobs)
+    method = (f'FP32 edge-directed {sensor.family}' if settings.method == 'edge'
+              else f'FP32 {sensor.family} {settings.method}')
     return Scene(orient(rgb, sensor.orientation),
                  RawDiagnostics(sensor, method, orient(diag, sensor.orientation), fraction))
 

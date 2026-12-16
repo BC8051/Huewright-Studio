@@ -2,6 +2,12 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## 2.3.3 candidate · Bayer FP32 preview parity (not released)
+
+- Branch `product/raw-bayer-preview-parity-2.3.2` from `studio/2.3.2` `f05168e`; ports only the `raw_engine.py` fix and tests from research `9373692`, plus strip-level progress/cancel and in-place temporaries (pixel-identical).
+- Linux product-path evidence on 8 pinned CC0 RAWs: Bayer fit-to-screen proxy vs reduced full render 26.7–39.7 → 39.2–53.2 dB; full render, exports, Legacy and X-Trans pixel-identical to 2.3.2. 177 unit tests (+4) with the same pre-existing error; Qt smoke passed. Details and open items: [docs/studio/RAW-BAYER-PREVIEW-2.3.3-CANDIDATE.md](docs/studio/RAW-BAYER-PREVIEW-2.3.3-CANDIDATE.md).
+- Not native-platform evidence; 2.3.2 stays the release.
+
 ## 2.3.2 Build 20302
 
 - Base: public 2.3 `0993c18d616a12d338710dd32d84f76c2177f2c9`. Editor checkpoint `e235b1be7ec489e3462ba7ee324f37846005d18d`: 170 source unit tests and offscreen Qt passed on Linux; these are not final ZIP checks.

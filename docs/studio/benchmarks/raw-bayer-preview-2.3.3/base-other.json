@@ -1,0 +1,587 @@
+{
+  "schema": 1,
+  "studio": "/home/claude/work/studio-base",
+  "studio_head": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+  "tone_relay_dirty": false,
+  "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "preview_side": 1560,
+  "files": [
+    {
+      "file": "7271.RAF",
+      "sha256": "b77b0352a02c5a9272f5e4ee0bfb9ba270cf7482a727f5ffb91cf1d41a280e2c",
+      "variants": {
+        "fp32-default": {
+          "proxy_shape": [
+            1039,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3997,
+            6000,
+            3
+          ],
+          "proxy_sha256": "c380c86f3d11b19db5717750ac72cfa82ce98f2d32198f722f16918951541352",
+          "full_sha256": "86179c67dd3bf48b7d10c8c3f556f449edde863c120b31e8c7faa5795f0f8816",
+          "psnr_proxy_vs_reduced_full_db": 41.146090785866924,
+          "proxy_repeat_sha256": "c380c86f3d11b19db5717750ac72cfa82ce98f2d32198f722f16918951541352",
+          "progress_events": 1,
+          "method": "Legacy",
+          "fallback": "LibRaw \u56de\u50b3\u7684 CFA \u6392\u5217\u7121\u6548\uff0c\u5df2\u8f49\u5230 Legacy \u986f\u5f71",
+          "source_size": [
+            6000,
+            3997
+          ]
+        },
+        "fp32-noise50": {
+          "proxy_shape": [
+            1039,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3997,
+            6000,
+            3
+          ],
+          "proxy_sha256": "c380c86f3d11b19db5717750ac72cfa82ce98f2d32198f722f16918951541352",
+          "full_sha256": "86179c67dd3bf48b7d10c8c3f556f449edde863c120b31e8c7faa5795f0f8816",
+          "psnr_proxy_vs_reduced_full_db": 41.146090785866924,
+          "proxy_repeat_sha256": "c380c86f3d11b19db5717750ac72cfa82ce98f2d32198f722f16918951541352",
+          "progress_events": 1,
+          "method": "Legacy",
+          "fallback": "LibRaw \u56de\u50b3\u7684 CFA \u6392\u5217\u7121\u6548\uff0c\u5df2\u8f49\u5230 Legacy \u986f\u5f71",
+          "source_size": [
+            6000,
+            3997
+          ]
+        },
+        "legacy": {
+          "proxy_shape": [
+            1039,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3997,
+            6000,
+            3
+          ],
+          "proxy_sha256": "c380c86f3d11b19db5717750ac72cfa82ce98f2d32198f722f16918951541352",
+          "full_sha256": "86179c67dd3bf48b7d10c8c3f556f449edde863c120b31e8c7faa5795f0f8816",
+          "psnr_proxy_vs_reduced_full_db": 41.146090785866924,
+          "proxy_repeat_sha256": "c380c86f3d11b19db5717750ac72cfa82ce98f2d32198f722f16918951541352",
+          "progress_events": 1,
+          "method": null,
+          "fallback": null,
+          "source_size": [
+            6000,
+            3997
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "runs": [
+            {
+              "wall_s": 3.526037666999855,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1039,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 3.706504670999948,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1039,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 3.6095532980002645,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1039,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 3.6095532980002645,
+          "max_peak_rss_bytes": 982753280
+        },
+        "legacy": {
+          "runs": [
+            {
+              "wall_s": 2.1858756080000603,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1039,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 2.112497711999822,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1039,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 2.3500645710000754,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1039,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 2.1858756080000603,
+          "max_peak_rss_bytes": 982753280
+        }
+      },
+      "sha256_after": "b77b0352a02c5a9272f5e4ee0bfb9ba270cf7482a727f5ffb91cf1d41a280e2c"
+    },
+    {
+      "file": "OM-1-16bit.ORF",
+      "sha256": "bf2eef6becc0851e48231617c3e2eac27a2cdb44c75b93035c561d837952c18b",
+      "variants": {
+        "fp32-default": {
+          "proxy_shape": [
+            1169,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3912,
+            5220,
+            3
+          ],
+          "proxy_sha256": "cc5a08d19515f1372b29435d4172cde1732572888ce3042bdc89cb86e1bf438f",
+          "full_sha256": "9012e85519dfbe90db98380bfd3aedab68aa6147d299935590228bbb9c6c9d38",
+          "psnr_proxy_vs_reduced_full_db": 28.910793655801292,
+          "proxy_repeat_sha256": "cc5a08d19515f1372b29435d4172cde1732572888ce3042bdc89cb86e1bf438f",
+          "progress_events": 6,
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "source_size": [
+            5220,
+            3912
+          ]
+        },
+        "fp32-noise50": {
+          "proxy_shape": [
+            1169,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3912,
+            5220,
+            3
+          ],
+          "proxy_sha256": "29a71900898d5497b5bafccd5eafdbdede5daa4cd5d2e6a7b08d37b6743896d0",
+          "full_sha256": "d72a962254b979842c74793fde52b8912aa6aacfdce1424816063ef2b52b3c35",
+          "psnr_proxy_vs_reduced_full_db": 29.12116363018191,
+          "proxy_repeat_sha256": "29a71900898d5497b5bafccd5eafdbdede5daa4cd5d2e6a7b08d37b6743896d0",
+          "progress_events": 6,
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "source_size": [
+            5220,
+            3912
+          ]
+        },
+        "legacy": {
+          "proxy_shape": [
+            1169,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3912,
+            5220,
+            3
+          ],
+          "proxy_sha256": "46247a730264f928d624ff86a8ad556d0dd53f444af27ba7f3885b638aabbebb",
+          "full_sha256": "b552df57404b00da41c0af02a2d1ec78b8ca32df79f6571d4177dce260af0510",
+          "psnr_proxy_vs_reduced_full_db": 34.67442784655641,
+          "proxy_repeat_sha256": "46247a730264f928d624ff86a8ad556d0dd53f444af27ba7f3885b638aabbebb",
+          "progress_events": 1,
+          "method": null,
+          "fallback": null,
+          "source_size": [
+            5220,
+            3912
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "runs": [
+            {
+              "wall_s": 1.453739379000126,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1169,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 1.44151656799977,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1169,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 1.4910897079998904,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1169,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 1.453739379000126,
+          "max_peak_rss_bytes": 982753280
+        },
+        "legacy": {
+          "runs": [
+            {
+              "wall_s": 1.3818749649999518,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1169,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 1.5087261210001088,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1169,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 1.4452168390002953,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1169,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 1.4452168390002953,
+          "max_peak_rss_bytes": 982753280
+        }
+      },
+      "sha256_after": "bf2eef6becc0851e48231617c3e2eac27a2cdb44c75b93035c561d837952c18b"
+    },
+    {
+      "file": "R5.CR3",
+      "sha256": "dc3ef975ef029fe527ba6cafa0f899720cfdcbcfb4f590edcff81f26d499c2f0",
+      "variants": {
+        "fp32-default": {
+          "proxy_shape": [
+            1040,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3391,
+            5087,
+            3
+          ],
+          "proxy_sha256": "b70d9acd529234a17fcd901ca62178453b1c1a23909befc4ab043baa1183dff1",
+          "full_sha256": "cbd8e2045587539b2c2eda50970f51cd32a3baa830830b258fe0f8bfa10e416e",
+          "psnr_proxy_vs_reduced_full_db": 37.53909738084484,
+          "proxy_repeat_sha256": "b70d9acd529234a17fcd901ca62178453b1c1a23909befc4ab043baa1183dff1",
+          "progress_events": 6,
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "source_size": [
+            5087,
+            3391
+          ]
+        },
+        "fp32-noise50": {
+          "proxy_shape": [
+            1040,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3391,
+            5087,
+            3
+          ],
+          "proxy_sha256": "9bdcaf3ee269bc325362eb8c68c89cd2e9462846da3c955033a8d67e60459854",
+          "full_sha256": "6bbd5122e0f59511d4e5645bda32c4494057e6620e0c9fe1a8fbc7662a7022f7",
+          "psnr_proxy_vs_reduced_full_db": 37.890362070478865,
+          "proxy_repeat_sha256": "9bdcaf3ee269bc325362eb8c68c89cd2e9462846da3c955033a8d67e60459854",
+          "progress_events": 6,
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "source_size": [
+            5087,
+            3391
+          ]
+        },
+        "legacy": {
+          "proxy_shape": [
+            1040,
+            1560,
+            3
+          ],
+          "full_shape": [
+            3391,
+            5087,
+            3
+          ],
+          "proxy_sha256": "30f743f35dc89ecf80da43fce2e1dd024b5886eac890ca3728f5a10b910b054a",
+          "full_sha256": "259f312b3e69a7bff86d6c620d94bb482636d45ed801ddbe872dc185b76c7250",
+          "psnr_proxy_vs_reduced_full_db": 42.066514153256875,
+          "proxy_repeat_sha256": "30f743f35dc89ecf80da43fce2e1dd024b5886eac890ca3728f5a10b910b054a",
+          "progress_events": 1,
+          "method": null,
+          "fallback": null,
+          "source_size": [
+            5087,
+            3391
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "runs": [
+            {
+              "wall_s": 0.7876187090000712,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1040,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 0.8499226039998575,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1040,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 0.8578879560000132,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1040,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 0.8499226039998575,
+          "max_peak_rss_bytes": 982753280
+        },
+        "legacy": {
+          "runs": [
+            {
+              "wall_s": 0.9078584620001493,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1040,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 0.8585991979998653,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1040,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 0.8298055990003377,
+              "peak_rss_bytes": 982753280,
+              "shape": [
+                1040,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 0.8585991979998653,
+          "max_peak_rss_bytes": 982753280
+        }
+      },
+      "sha256_after": "dc3ef975ef029fe527ba6cafa0f899720cfdcbcfb4f590edcff81f26d499c2f0"
+    },
+    {
+      "file": "GH6-1x1.RW2",
+      "sha256": "69da3d4ad6ea3baee84801c59402b12e92378192f272b03eb6cc3c3bcbf38413",
+      "variants": {
+        "fp32-default": {
+          "proxy_shape": [
+            1172,
+            1560,
+            3
+          ],
+          "full_shape": [
+            4352,
+            5792,
+            3
+          ],
+          "proxy_sha256": "b1193c35dcb5790c0349cb45b6304ab5aabba81a21a6a6e0d22dd4fa0bad8567",
+          "full_sha256": "9885451dfaa1fbea8fbf6868b263a4e88c8f3a1640846dee2dae0e4ae8ea4ad8",
+          "psnr_proxy_vs_reduced_full_db": 26.730601305298563,
+          "proxy_repeat_sha256": "b1193c35dcb5790c0349cb45b6304ab5aabba81a21a6a6e0d22dd4fa0bad8567",
+          "progress_events": 6,
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "source_size": [
+            5792,
+            4352
+          ]
+        },
+        "fp32-noise50": {
+          "proxy_shape": [
+            1172,
+            1560,
+            3
+          ],
+          "full_shape": [
+            4352,
+            5792,
+            3
+          ],
+          "proxy_sha256": "e8be0b0652b153b4dbf1ff15cc3232ca1fd065de52a5d91d5fd42bac8a968fb7",
+          "full_sha256": "22aaf90b12a0da03db9bc9e4b4c6fdb372bb5bedd2614f28671f436290b7f4fc",
+          "psnr_proxy_vs_reduced_full_db": 26.953914568178057,
+          "proxy_repeat_sha256": "e8be0b0652b153b4dbf1ff15cc3232ca1fd065de52a5d91d5fd42bac8a968fb7",
+          "progress_events": 6,
+          "method": "FP32 edge-directed Bayer",
+          "fallback": "",
+          "source_size": [
+            5792,
+            4352
+          ]
+        },
+        "legacy": {
+          "proxy_shape": [
+            1172,
+            1560,
+            3
+          ],
+          "full_shape": [
+            4352,
+            5792,
+            3
+          ],
+          "proxy_sha256": "bea72c1560a281d815110db4dcc0bdc17cc7603d3741087bbb5c4f9d7c11d50a",
+          "full_sha256": "d9dcab709a895fdb14de7ab0668e541d655e9c0ea94b3d13219d600fbbe8b451",
+          "psnr_proxy_vs_reduced_full_db": 35.76227625150196,
+          "proxy_repeat_sha256": "bea72c1560a281d815110db4dcc0bdc17cc7603d3741087bbb5c4f9d7c11d50a",
+          "progress_events": 1,
+          "method": null,
+          "fallback": null,
+          "source_size": [
+            5792,
+            4352
+          ]
+        }
+      },
+      "proxy_timing": {
+        "fp32-default": {
+          "runs": [
+            {
+              "wall_s": 0.9818361659999937,
+              "peak_rss_bytes": 1088225280,
+              "shape": [
+                1172,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 0.9307678479999595,
+              "peak_rss_bytes": 1088225280,
+              "shape": [
+                1172,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 1.0325066549999065,
+              "peak_rss_bytes": 1088225280,
+              "shape": [
+                1172,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 0.9818361659999937,
+          "max_peak_rss_bytes": 1088225280
+        },
+        "legacy": {
+          "runs": [
+            {
+              "wall_s": 1.6153394389998539,
+              "peak_rss_bytes": 1088225280,
+              "shape": [
+                1172,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 1.612297082999703,
+              "peak_rss_bytes": 1088225280,
+              "shape": [
+                1172,
+                1560,
+                3
+              ]
+            },
+            {
+              "wall_s": 1.5308142519998,
+              "peak_rss_bytes": 1088225280,
+              "shape": [
+                1172,
+                1560,
+                3
+              ]
+            }
+          ],
+          "median_wall_s": 1.612297082999703,
+          "max_peak_rss_bytes": 1088225280
+        }
+      },
+      "sha256_after": "69da3d4ad6ea3baee84801c59402b12e92378192f272b03eb6cc3c3bcbf38413"
+    }
+  ]
+}
