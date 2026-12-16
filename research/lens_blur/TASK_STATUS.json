@@ -134,6 +134,13 @@
       "checks": "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs.",
       "result": "A weak matte could change a focused staff. Its 1200px U2-Net-P crop returned from 191.76 to zero. Restored foreground overlap after a transparent-frame regression. Fine mode initial preview 10 s. See continuation/PERFORMANCE.md.",
       "next": "Confirm hosted coverage and ship a private offline review page with tagged TIFF inputs. Keep test catalogs separate."
+    },
+    {
+      "verified_parent": "6cfb63016f22dfabaeb57028a3657003b4c22c8f",
+      "task": "E1 · isolated native test launcher",
+      "checks": "Hosted 49709021653 on 6cfb630 passed Ubuntu, macOS 26, macOS Intel and Windows. Intel optics only. 29 optical and 50 lens tests repeated locally. Started the lab twice and verified rejection of a foreign catalog.",
+      "result": "Use python -m benchmarks.lens_blur_studio with a dedicated directory. See continuation/INTEGRATION.md. Tools for full X-T5 and offline review still under validation. No application files changed after 6cfb630.",
+      "next": "Complete full-frame TIFF readback, review assets and restore instructions. Hardware and Lightroom signoff remain open."
     }
   ]
 }

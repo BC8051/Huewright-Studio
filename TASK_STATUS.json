@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "D3 · focused object protection and latency",
-      "checkpoint_sha": "c636107bb1515569685bc2e70de8bcfc5ffb06b5",
+      "status": "E1 · isolated native test launcher",
+      "checkpoint_sha": "6cfb63016f22dfabaeb57028a3657003b4c22c8f",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -112,10 +112,11 @@
         "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json.",
         "Linux 29 optical tests, 44 lens tests, 74 chart rows, 23 photo runs and real Qt history, reopening, batch TIFF parity and source hashes passed.",
         "224 tests, both real Qt paths, 74 chart renders and 23 matched photo inputs. D1 CI 49686140181 passed four jobs.",
-        "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs."
+        "226 Linux tests, true Qt input, 74 chart and 23 matched photo replays. D2 CI 49687005697 passed all four jobs.",
+        "Hosted 49709021653 on 6cfb630 passed Ubuntu, macOS 26, macOS Intel and Windows. Intel optics only. 29 optical and 50 lens tests repeated locally. Started the lab twice and verified rejection of a foreign catalog."
       ],
       "uncommitted": [],
-      "next": "Confirm hosted coverage and ship a private offline review page with tagged TIFF inputs. Keep test catalogs separate.",
+      "next": "Complete full-frame TIFF readback, review assets and restore instructions. Hardware and Lightroom signoff remain open.",
       "evidence": "research/lens_blur/"
     }
   ],
