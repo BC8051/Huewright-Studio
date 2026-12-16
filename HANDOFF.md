@@ -1,3 +1,7 @@
+# Content guard candidate (product/color-match-content-guard-2.3.3)
+
+Base `548f3a0` (v2.3.3). Owner Claude (AI color matching). Read [the candidate record](docs/studio/COLOR-CONTENT-GUARD-2.3.3-CANDIDATE.md). Stage pinned `portrait.onnx` and `skyseg.onnx` from the v2.3.3 Source.zip (verify against SOURCE_ASSETS.json) and the RAW fixtures, then run the unit suite and `benchmarks/content_guard_perf.py`. Independent of the same-scene candidate (PR #16); if both are accepted, the match panel hunks need a small manual merge. Review by draft PR only. Rollback: untick the mode, or v2.3.3.
+
 # Resume ToneRelay Studio 2.3.3 · Build 20303
 
 1. Work from the remote HEAD of `studio/2.3.3`. Scope is the Bayer FP32 preview fix only; research lines stay on their branches.

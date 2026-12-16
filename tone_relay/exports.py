@@ -400,7 +400,15 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 from .lens_analysis import analyze
                 lens_maps = analyze(image, effective.lens, gpu=accelerator.enabled, progress=progress,
                                     path=source, geometry_changed=bool(strokes) or retouch.shape != Retouch().shape)
-            image = render_color(image, cube, effective, workers=render_workers, depth=depth,
+            guard = None
+            if state is not None and state.match_guard is not None and state.match is not None:
+                from .color import build_cube
+                from .content_guard import plan
+                progress('正在分析內容保護區域…')
+                base = build_cube(None, state.tone / 100, state.chroma / 100, state.skin / 100, state.grade,
+                                  size=len(cube), film=state.film)
+                guard = plan(image, state.match_guard, base)
+            image = render_color(image, cube, effective, workers=render_workers, depth=depth, guard=guard,
                                  lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'))
             packet = rendered_packet()
             if formats.linear_dng:

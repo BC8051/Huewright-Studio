@@ -937,7 +937,9 @@ def _local_grade(result, masks, shape, y, stop):
 
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
-                 lens_view=False, lens_progress=None):
+                 lens_view=False, lens_progress=None, guard=None):
+    # `guard`: optional content_guard.GuardPlan. It withdraws only the reference match layer
+    # inside protected regions; without it this function is unchanged.
     # Match the settled preview. Derive independent masks and illumination
     # from the edited scene before denoising and spatially varying defocus.
     if optics.lens.active and not lens_view:
@@ -1009,6 +1011,10 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         crop = slice(y - start, stop - start)
         pixels = image[start:min(h, stop + padding)]
         result = as_float(pixels) if identity else mapper(pixels, cube)
+        if guard is not None:
+            rows = (scale_map(guard.weight, (h, w), start, min(h, stop + padding))
+                    if guard.weight is not None else None)
+            result = guard.mix(as_float(pixels), result, mapper(pixels, guard.base_cube), rows)
         if padding:
             lightness = result @ LUMA
             softened = cv2.GaussianBlur(lightness, (0, 0), texture_sigma)

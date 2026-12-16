@@ -1062,7 +1062,23 @@
     "請選取要同步的設定": "Select settings to sync",
     "缺少可對位的裝置深度圖": "No registered device depth found",
     "修飾後請使用 AI 深度": "Use AI depth after retouching",
-    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library"
+    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library",
+    "柔和風格建議（保留內容）": "Soft style suggestion (keep content)",
+    "單張不同場景的參考只能做柔和的風格建議，會保留人物、衣物、天空等原有顏色。要精準追色，請用同一張照片的參考或多張參考。": "A single reference of a different scene can only give a soft style suggestion; people, clothes, sky and other original colors are kept. For a precise match, use a reference of the same photo or several references.",
+    "缺少分割模型（{names}），只套用整體強度與色彩類保護。": "Segmentation models are missing ({names}). Only the overall strength and color-class protection apply.",
+    "全局追色強度": "Overall match strength",
+    "區域保護強度": "Region protection strength",
+    "人物及膚色": "People and skin",
+    "衣物": "Clothes",
+    "天空": "Sky",
+    "植被": "Vegetation",
+    "中性灰": "Neutral gray",
+    "深色": "Dark tones",
+    "高飽和材質": "Highly saturated materials",
+    "柔和風格建議": "Soft style suggestion",
+    "關閉柔和風格建議": "Turn off soft style suggestion",
+    "分析內容保護區域…": "Analyzing protected content…",
+    "正在分析內容保護區域…": "Analyzing protected content…"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2127,6 +2143,22 @@
     "請選取要同步的設定": "请选择要同步的设置",
     "缺少可對位的裝置深度圖": "缺少可对齐的设备深度图",
     "修飾後請使用 AI 深度": "修饰后请使用 AI 深度",
-    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · 请在模型库安装或修复模型"
+    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · 请在模型库安装或修复模型",
+    "柔和風格建議（保留內容）": "柔和风格建议（保留内容）",
+    "單張不同場景的參考只能做柔和的風格建議，會保留人物、衣物、天空等原有顏色。要精準追色，請用同一張照片的參考或多張參考。": "单张不同场景的参考只能做柔和的风格建议，会保留人物、衣物、天空等原有颜色。要精准追色，请用同一张照片的参考或多张参考。",
+    "缺少分割模型（{names}），只套用整體強度與色彩類保護。": "缺少分割模型（{names}），只套用整体强度与色彩类保护。",
+    "全局追色強度": "全局追色强度",
+    "區域保護強度": "区域保护强度",
+    "人物及膚色": "人物及肤色",
+    "衣物": "衣物",
+    "天空": "天空",
+    "植被": "植被",
+    "中性灰": "中性灰",
+    "深色": "深色",
+    "高飽和材質": "高饱和材质",
+    "柔和風格建議": "柔和风格建议",
+    "關閉柔和風格建議": "关闭柔和风格建议",
+    "分析內容保護區域…": "分析内容保护区域…",
+    "正在分析內容保護區域…": "正在分析内容保护区域…"
   }
 }

@@ -24,6 +24,7 @@ from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
 from .removal import decode_selection
+from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -45,6 +46,8 @@ class EditSettings:
     film: Film = Film()
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
+    # Optional content-preserving soft style mode (P2). None = off.
+    match_guard: ContentGuard | None = None
 
     @classmethod
     def from_edit(cls, photo):
@@ -216,7 +219,8 @@ def encode_state(state):
     settings = state.changes()
     settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
-                    film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative))
+                    film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
+                    match_guard=encode_guard(state.match_guard))
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
@@ -282,7 +286,16 @@ def decode_state(encoded):
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
+        _load_guard(data.get('match_guard')),
     )
+
+
+def _load_guard(data):
+    # An unreadable record turns the optional mode off; the global match still replays.
+    try:
+        return decode_guard(data)
+    except (ValueError, TypeError):
+        return None
 
 
 def file_signature(path):

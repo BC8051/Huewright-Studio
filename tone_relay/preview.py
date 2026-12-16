@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from weakref import ref
 
 from .buffers import owned_rgb16
+from . import content_guard
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_rgb
@@ -28,6 +29,8 @@ class PreviewRenderer:
         self.color_settings = None
         self.film = None
         self.cube = None
+        self.base_cube = None
+        self.guard_plan = None
         self.portrait_settings = None
         self.adjusted = None
         self.warp = None
@@ -66,9 +69,14 @@ class PreviewRenderer:
             self.hair_plan = None
         if (self.color_settings is None or self.color_settings[0] is not color[0]
                 or self.color_settings[1:] != color[1:] or film != self.film):
-            self.cube = build_cube(*color, size=17 if self.live else None, film=film)
+            self.cube = build_cube(*color[:5], size=17 if self.live else None, film=film)
+            guard = color[5] if len(color) > 5 else None
+            # Content guard: the same edit without the reference match is what protected pixels get.
+            self.base_cube = (build_cube(None, *color[1:5], size=17 if self.live else None, film=film)
+                              if guard is not None and color[0] is not None else None)
             self.color_settings = color
             self.film = film
+            self.guard_plan = None
         settings = (portrait, strokes, analysis)
         if (self.portrait_settings is None or self.portrait_settings[:2] != settings[:2]
                 or self.portrait_settings[2] is not analysis):
@@ -143,8 +151,17 @@ class PreviewRenderer:
                                     cache=self._lens_cache(alignment), progress=report,
                                     path=lens_path, geometry_changed=self.warp is not None or bool(strokes))
                 mattes['_lens'], mattes['_lens_key'] = lens_maps, key
+        guard_plan = None
+        if self.base_cube is not None:
+            guard = self.color_settings[5]
+            key = id(adjusted), guard.spatial_key()
+            if self.guard_plan is None or self.guard_plan[0] != key:
+                if guard.spatial:
+                    report('分析內容保護區域…')
+                self.guard_plan = key, content_guard.plan(adjusted, guard, self.base_cube)
+            guard_plan = self.guard_plan[1]
         report('渲染照片…')
-        pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes,
+        pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes, guard=guard_plan,
                               depth=depth, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
