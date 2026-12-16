@@ -108,3 +108,16 @@ See [evidence and commands](RESEARCH_PROGRESS.md). Each SHA is the verified remo
 - From `2d8bfdc709e9c4f183e2fec148574f1f99dbb4d1` — B preserved small subject interiors on two photos and left controlled background error close to baseline. Full-strength protection regressed an intended global grade. 44 tests plus three subtests passed. Next — Index experiments, model licenses and integration gates. Keep A out of automatic use.
 
 - From `3ae76aacd697be22927edc3208890bf30ce447d9` — 16 result digests verified, seven research comparisons indexed. 44 tests and three subtests passed. Linux only. No application changes. Next — Resume with HANDOFF.md. Extend RAF serial equivalence to other fixtures, validate adjustable person protection on hair edges, and reject the current automatic estimator.
+
+## AI Color Matching P1 · research/color-matching-v3-p1
+
+Base `ab2af906536a38172a3a4c20dcf5f4a0490472e4`. Research only; product code untouched.
+
+| Checkpoint | Remote SHA | Evidence |
+| --- | --- | --- |
+| M1 engine, guard, routing, spectral benchmark, frozen manifests | `a0e85f40281c4f76728534399749b5ef28a40865` | Holdout manifest committed before any holdout evaluation |
+| M2 UI, batch, tests, repeat probe, P0 numeric rerun | `beb9db8e9722919f72d7ec708b6833a0b0c94543` | 13 tests; offscreen UI smoke; P0 B ROI metrics identical |
+| M3 dev/holdout/real/perf results, 40 MP memory fix | `fc9d528d40ede88b85cc327bc19823bed0ba801d` | 224 + 280 synthetic cases replay-exact; real NASA/COCO; 40 MP 22.7 s / 2.7 GiB |
+| M4 report and ledgers | see `git ls-remote` | `python -m research.color_match_p1.verify` |
+
+Environment: Linux x86-64 (Intel Xeon, 2 vCPU, no GPU), Python 3.12, pinned requirements plus colour-science 0.4.7. Not run: Apple Silicon, Intel Mac, Windows, RTX 3080, native GUI. Verdict: P1 does not replace defaults; same-scene paired matching is recommended as a research toggle; cross-scene identity remains open.

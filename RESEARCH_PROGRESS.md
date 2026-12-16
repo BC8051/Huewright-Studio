@@ -101,3 +101,7 @@ The optional last image comparison needs the original private screenshot and Not
 [Second subject](benchmarks/results/raw-color-v3/holdout.json) uses NASA Eileen Collins via scikit-image 0.26.0 and two different channel curves. See [fixture provenance](https://scikit-image.org/docs/0.26.x/api/skimage.data.html#skimage.data.astronaut). The cool edit shifts face/hair/suit interior medians by 7.1202 on average before protection vs 0 after. If the photographer intended to recolor that person too, the same intervention worsens the error from 3.9361 to 4.9389. Provide a user control. The ONNX card specifies [0,1], the current repository uses [-1,1]. Both were tested on the small public sample. Neither justifies a global normalization change.
 
 44 scoped tests plus three subtests passed on Linux. A pytest plugin deprecation warning remains. The 33³ and 64³ global components reloaded within 1e-7 per cell and produced internal look payloads. Existing .cube and look readers reject 65³. No Lightroom import or spatial-mask parity claim.
+
+## AI Color Matching P1 continuation
+
+Branch `research/color-matching-v3-p1` from `ab2af906536a38172a3a4c20dcf5f4a0490472e4`. Color matching only; no `tone_relay/`, RAW decoder, Metal or Lens Blur changes. See [P1 report](research/color_match_p1/README.md) and `python -m research.color_match_p1.verify`. P0 receipts above remain unchanged and verified (16/16); P0 B was reproduced numerically on a different CPU (`benchmarks/results/color-match-p1/p0_rerun.json`).

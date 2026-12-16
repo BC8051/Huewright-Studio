@@ -106,6 +106,39 @@
       "checkpoint_sha": "3ae76aacd697be22927edc3208890bf30ce447d9",
       "next": "Resume with HANDOFF.md. Extend RAF serial equivalence to other fixtures, validate adjustable person protection on hair edges, and reject the current automatic estimator.",
       "integration": "no production merge, no release"
+    },
+    {
+      "id": "color-match-v3-p1",
+      "agent": "Claude (color matching)",
+      "branch": "research/color-matching-v3-p1",
+      "base_sha": "ab2af906536a38172a3a4c20dcf5f4a0490472e4",
+      "status": "p1_evidence_recorded",
+      "checkpoint_sha": "fc9d528d40ede88b85cc327bc19823bed0ba801d",
+      "checksum_note": "Last verified code/results checkpoint. Resolve the ledger tip via git ls-remote.",
+      "tests": [
+        "P0 verify 16 receipts and 44 tests + 3 subtests passed; frozen X-T5 TIFF rebuilt with identical SHA.",
+        "P0 B reproduced numerically on Intel (max ROI diff 0.0); 4/15 Scene 2.2 output hashes differ by SIMD rounding.",
+        "13 P1 regression tests: replay purity, repeat matching, contamination guard, guard bounds, strokes, LUT interchange 33/64, tamper and false-pairing regressions.",
+        "Synthetic spectral benchmark dev 224 / frozen holdout 280 cases, replay exact. Holdout same-scene bg dE00 P1 1.32 vs Scene 2.2 5.99; cross-scene unchanged; E1 rejected.",
+        "Real photos with pinned portrait/sky models: NASA, COCO 872, demo_reference real pair (P1 1.51 vs Scene 2.2 3.05).",
+        "Offscreen Qt UI smoke and batch order independence passed. Linux CPU perf 2-40 MP."
+      ],
+      "failed_or_open": [
+        "Holdout: 3/50 cross-camera references falsely paired as same scene; 1/50 same-scene miss.",
+        "Cross-scene identity (ungraded reference) still changes the photo.",
+        "P1 soft edge bleeds 0.7-1.0 dE00 into the inner 1-6 px ring with accurate masks."
+      ],
+      "not_run": [
+        "Apple Silicon",
+        "Intel Mac",
+        "Windows x64",
+        "RTX 3080",
+        "native desktop GUI"
+      ],
+      "uncommitted": [],
+      "evidence": "research/color_match_p1/README.md",
+      "next": "Resume with HANDOFF.md (AI Color Matching P1 section).",
+      "integration": "no production merge, no release; P1 must not replace current defaults"
     }
   ],
   "delivery": {

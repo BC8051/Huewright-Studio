@@ -1,0 +1,70 @@
+{
+ "schema": "tonerelay.colormatch.p1.experiments/1",
+ "base": "ab2af906536a38172a3a4c20dcf5f4a0490472e4",
+ "environment": {
+  "os": "Linux x86-64 (Intel Xeon, AVX-512)",
+  "python": "3.12",
+  "pins": "research/color_match_p1/requirements.txt"
+ },
+ "experiments": [
+  {
+   "id": "p1-synthetic",
+   "commit": "fc9d528d40ede88b85cc327bc19823bed0ba801d",
+   "entry": "research/color_match_p1/bench.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/dev.json": "6ac7c3f7ce428dc418cfdd5d612451312ef220c7bf492e90ef6cd4385e5dcfe1",
+    "benchmarks/results/color-match-p1/holdout.json": "42cc20037c9b4164a2a121ea9d0cb7bee5a6029e9872a64d35fb1ebdc2330576"
+   },
+   "frozen_before_results": "a0e85f40281c4f76728534399749b5ef28a40865 (manifest_holdout.json)",
+   "finding": "Same-scene paired route: holdout background dE00 1.32 vs Scene 2.2 5.99, identity drift 0. Cross-scene unchanged vs Scene 2.2; cross-scene identity unsolved. Holdout routing failures: 3/50 xcam false pairings, 1/50 same-scene miss. E1 rejected."
+  },
+  {
+   "id": "p1-real",
+   "commit": "fc9d528d40ede88b85cc327bc19823bed0ba801d",
+   "entry": "research/color_match_p1/realeval.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/real.json": "92843e39f56019d1bb32a0f3b116ccb1184a092c588dee969962cf4563543424"
+   },
+   "finding": "NASA + COCO 872 + demo_reference real pair with pinned portrait/sky models; same-scene and identity routes confirmed on real photos."
+  },
+  {
+   "id": "p1-repeat",
+   "commit": "beb9db8e9722919f72d7ec708b6833a0b0c94543",
+   "entry": "research/color_match_p1/repeat_probe.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/repeat_probe.json": "f626dd2626028ed7656bc8101e46b66f99b0d50f7524e3c6b1fdf346b7473f11"
+   },
+   "finding": "Re-fitting on previous output drifts; product distribution mode inverted the neutral axis once; P1 replay identical."
+  },
+  {
+   "id": "p0-b-numeric-rerun",
+   "commit": "beb9db8e9722919f72d7ec708b6833a0b0c94543",
+   "entry": "research/color_match_p1/p0_rerun.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/p0_rerun.json": "95359dac1476ed806bec8241171cc6d4f8d39426c6cbd49ee63c46e77313f71f"
+   },
+   "finding": "P0 B ROI metrics reproduce exactly on Intel; 4/15 Scene 2.2 output hashes differ (SIMD rounding)."
+  },
+  {
+   "id": "p1-perf",
+   "commit": "fc9d528d40ede88b85cc327bc19823bed0ba801d",
+   "entry": "research/color_match_p1/perf.py",
+   "receipts": {
+    "benchmarks/results/color-match-p1/perf.json": "32df3c2a57ac92ebfae4c3919153c86624ba72e7b70259245698222c461e9ffa"
+   },
+   "finding": "Linux x86-64 2 vCPU only. 40 MP guarded render 22.7 s warm, 2.7 GiB peak."
+  }
+ ],
+ "models_used": {
+  "tone_relay/assets/portrait.onnx": "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+  "tone_relay/assets/skyseg.onnx": "a682db3cf218f6c46e3010f09a3aa3c1d2b2d68c28a2a5825592a2b4997b69d5"
+ },
+ "model_note": "Both pinned in SOURCE_ASSETS.json and staged from the v2.3.0 source package (SHA b645620e...). No new weights.",
+ "open": [
+  "cross-scene identity detection",
+  "same-scene false pairing on repeated costume texture",
+  "strong fades below texture threshold",
+  "P1 soft-edge inner bleed with accurate masks",
+  "native Mac/Windows/GPU evidence"
+ ]
+}

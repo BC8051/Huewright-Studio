@@ -151,7 +151,9 @@ def perf_table(perf):
 
 CSS = '''
 :root{--bg:#fff;--fg:#191919;--mut:#666;--line:#e3e3e3;--acc:#9a6a2f;--s1:#257de0;--s2:#f47230;--card:#f7f6f4}
-@media (prefers-color-scheme:dark){:root{--bg:#191919;--fg:#efefef;--mut:#9c9c9c;--line:#333;--acc:#e7b678;--s1:#338ced;--s2:#e76624;--card:#222}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191919;--fg:#efefef;--mut:#9c9c9c;--line:#333;--acc:#e7b678;--s1:#338ced;--s2:#e76624;--card:#222}}
+:root[data-theme=dark]{--bg:#191919;--fg:#efefef;--mut:#9c9c9c;--line:#333;--acc:#e7b678;--s1:#338ced;--s2:#e76624;--card:#222}
+main{overflow-x:clip}table{display:block;overflow-x:auto}
 body{background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Noto Sans TC","PingFang TC",sans-serif;margin:0}
 main{max-width:1180px;margin:auto;padding:28px 22px 80px}h1{font-size:26px;margin:0 0 4px}h2{margin-top:38px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .muted,.cap,.n{color:var(--mut)}.cap{font-size:12px}.verdict{background:var(--card);border-left:3px solid var(--acc);padding:12px 16px;margin:14px 0}
@@ -212,6 +214,7 @@ def build(out, shots_dir=None):
         parts.append('<h2>研究介面（Linux offscreen 截圖）</h2>' + imgs)
     parts.append(LIMITS + '</main>')
     Path(out).write_text('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>ToneRelay AI 追色 P1 研究報告</title>'
+                         '<meta name="claude:search" content="ToneRelay AI 追色 P1 研究報告：比較不編輯、Scene 2.2、B 固定保護與 P1 在開發組與封存組的風格誤差、人物保護、無風格漂移與邊界光暈。含保護力度曲線、真實照片與合成場景 100% 裁切、重複追色與效能表。">'
                          '<meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + ''.join(parts) + '</body></html>')
 
 

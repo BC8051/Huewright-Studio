@@ -1,3 +1,13 @@
+# AI Color Matching P1 handoff
+
+Branch `research/color-matching-v3-p1`. Base `ab2af906536a38172a3a4c20dcf5f4a0490472e4`. Owner Claude (color matching only). Last verified code and results checkpoint `fc9d528d40ede88b85cc327bc19823bed0ba801d`; resolve the current tip with `git ls-remote origin refs/heads/research/color-matching-v3-p1`. Read [the P1 report](research/color_match_p1/README.md) first.
+
+- Resume: clean checkout, Python 3.12, `pip install -r research/color_match_p1/requirements.txt`, stage pinned `portrait.onnx` and `skyseg.onnx` from the v2.3.0 source package (verify against SOURCE_ASSETS.json), then `python -m research.color_match_p1.verify` and `python -m pytest -q research/color_match_p1/test_p1.py` (13 tests).
+- Fixtures: `python scripts/fetch_raw_qa.py ../fixtures` needs raw.pixls.us, huggingface.co and its CDN (`us.aws.cdn.hf.co`). Rebuild `fixed.tif` with P0 `repeat --freeze` (expected SHA b763932a...).
+- Do not retune same-scene thresholds on the holdout set. Its routing failures (3 false pairings, 1 miss) are recorded; validate any fix on new independent data and then freeze a new holdout.
+- Next: (1) separate-region residual or non-person texture check for same-scene pairing; (2) cross-scene identity detection with semantic anchors (skin, sky) on licensed real portraits; (3) reduce P1 inner-edge bleed with accurate masks (narrower refine inside the subject); (4) licensed real set with varied skin tones, colour wigs, backlight, indoor/outdoor; (5) native Mac/Windows timing.
+- Rollback: nothing in the product changed. Use studio/2.3.2 (f05168e) or v2.3.2. No merge, packaging or release authority on this branch.
+
 # RAW/Color 3.0 research handoff
 
 On `research/raw-color-engine-v3` use [the research log](RESEARCH_PROGRESS.md) and the raw-color-v3 entry in TASK_STATUS.json. Owner Codex RAW/Color. Verify remote tip, check git status, and fetch that branch in a separate clean checkout. Recreate licensed inputs outside Git. Do not run release steps below for this research. Roll back by selecting the unchanged application on studio/2.3.1 at ba517cada2fa0a5017079428c0c4e1a8280d1192 or the shipped v2.3.0. Keep a catalog copy. No integration without separate review.

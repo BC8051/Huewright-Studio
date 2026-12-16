@@ -1,0 +1,2 @@
+-r ../raw_color_v3/requirements.txt
+colour-science==0.4.7
