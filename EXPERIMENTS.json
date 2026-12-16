@@ -76,6 +76,16 @@
         "benchmarks/results/raw-color-v3/holdout.json": "7f786fe21c57c95326d0e5303e0320ae5caba54ff1e6a21b15fce1e7c477f657"
       },
       "finding": "Retain controllable person protection for expanded testing. Background transfer remains limited."
+    },
+    {
+      "id": "bayer-preview",
+      "commit": "9373692f6f4cec1af08e4464faf1344023fea821",
+      "entry": "research/raw_color_v3/bayer_preview.py",
+      "receipts": {
+        "benchmarks/results/raw-color-v3/bayer-preview-synthetic-base.json": "faa515172e60a83643b1788b68cbdae9d06b9d749f1570536e730d1f6ab4d9c9",
+        "benchmarks/results/raw-color-v3/bayer-preview-synthetic-new.json": "1acf7526f2094a7ba5de548cc47411b54df166f1a2540d165346e8800ce09c22"
+      },
+      "finding": "Synthetic 2400x1600 scene, four Bayer phases, 330 px preview vs INTER_AREA-reduced full FP32 frame on the 16-bit display mapping: 22.56-22.75 dB at ab2af90 (raw_engine blob 5d3dc0b), 39.01-39.88 dB after the fix (blob edbda24). Red and blue were displaced about 0.23 preview px in opposite diagonal directions before; 0.001 px after. Full-size output hashes unchanged in 16 synthetic cases. Real RAW confirmation pending."
     }
   ],
   "private_evidence": "Local screenshot comparison only, no target accuracy or uploaded pixels.",

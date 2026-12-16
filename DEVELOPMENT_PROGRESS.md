@@ -2,6 +2,24 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## RAW Bayer preview parity (research)
+
+Branch `research/raw-bayer-preview-parity` from `research/raw-color-engine-v3` at `ab2af906536a38172a3a4c20dcf5f4a0490472e4`. Owner: Claude (RAW preview parity). Code checkpoint [9373692](https://github.com/BC8051/ToneRelay-Studio/commit/9373692f6f4cec1af08e4464faf1344023fea821). Research only; no merge or release.
+
+Cause: the FP32 Bayer preview reduced each CFA phase on its own and demosaicked the small mosaic again. Red and blue landed about 0.23 preview px from their true centres, in opposite diagonal directions that follow the CFA phase. This matches the measured 28.5 / 31.2 dB Sony / Canon preview gap while X-Trans, which develops natively before reducing, measured 48.7 dB.
+
+Change: 2x2 Bayer previews reduced by two or more average each colour's captured samples inside the same INTER_AREA footprint as the reduced full frame; red and blue are averaged as differences from a bilinear green. Reductions below two develop natively, as X-Trans does. Highlight recovery keeps its full-size neighbourhood at preview scale. Full-size, X-Trans, Quad/Nona Bayer, monochrome and LibRaw routes are untouched.
+
+| Check (Linux x86-64, Python 3.12.3, synthetic) | ab2af90 | 9373692 |
+| --- | --- | --- |
+| 330 px preview vs reduced full, four phases, display PSNR | 22.56–22.75 dB | 39.01–39.88 dB |
+| Red/blue centroid offset | ±0.23 px | ±0.001 px |
+| Clipping, noise, noise reduction cases | 22.01–22.85 dB | 38.23–39.80 dB |
+| Full-size scene + mask hashes, 16 cases | — | identical |
+| 61 MP 1320 px preview time (2-core host) | ≈0.47 s | ≈0.7 s |
+
+Receipts: `benchmarks/results/raw-color-v3/bayer-preview-synthetic-{base,new}.json`. Not run: the three pinned real RAW fixtures (download host blocked here), native macOS/Windows, physical devices. The synthetic scene measures preview geometry only, not colour accuracy.
+
 ## 2.3.1 Build 20301
 
 The remote head at handoff was `922d801d3fced511f54c07efe3ae839bff557bb7`. Development resumed from a clean checkout on `studio/2.3.1`. The earlier worktree still contains the modified engineering note, hardware validator, package smoke test and local model link. Its lighting feature worktree contains the original untracked benchmark and note. The new checkout carries reviewed versions of the benchmark, validation and package test changes. The model path is recreated with digest-verified assets.

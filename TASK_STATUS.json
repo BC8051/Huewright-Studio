@@ -106,6 +106,31 @@
       "checkpoint_sha": "3ae76aacd697be22927edc3208890bf30ce447d9",
       "next": "Resume with HANDOFF.md. Extend RAF serial equivalence to other fixtures, validate adjustable person protection on hair edges, and reject the current automatic estimator.",
       "integration": "no production merge, no release"
+    },
+    {
+      "id": "raw-bayer-preview-parity",
+      "agent": "Claude (RAW preview parity)",
+      "branch": "research/raw-bayer-preview-parity",
+      "base_sha": "ab2af906536a38172a3a4c20dcf5f4a0490472e4",
+      "status": "research_synthetic_verified",
+      "checkpoint_sha": "9373692f6f4cec1af08e4464faf1344023fea821",
+      "tests": [
+        "Linux x86-64, Python 3.12.3 venv from requirements.txt, rawpy 0.28.0 / LibRaw 0.22.2, OpenCV 4.13.0, NumPy 2.3.5, OMP_NUM_THREADS=1.",
+        "Reproduced on a synthetic Bayer scene: 330 px preview vs reduced full frame 22.56-22.75 dB; red and blue displaced about 0.23 preview px in opposite diagonal directions for all four phases.",
+        "After the fix: 39.01-39.88 dB, displacement 0.001 px; with clipping, noise and noise reduction 38.23-39.80 dB. Full-size scene and diagnostic mask hashes identical to ab2af90 in 16 synthetic cases.",
+        "tests/test_raw22.py 8 passed (3 new; 2 of them fail on ab2af90). research/raw_color_v3 + test_color22/raw22/export22 passed. test_engine2 ModelTests::test_corrupt_import_is_rejected_and_pause_is_explicit fails identically at ab2af90 (subject model asset not staged).",
+        "61 MP synthetic 1320 px preview: about 0.7 s vs 0.47 s before on this 2-core host, about 10 MiB extra peak RSS."
+      ],
+      "not_run": [
+        "Real X-T5 / a7R V / 70D fixtures: raw.pixls.us is blocked from this workspace.",
+        "Native macOS / Windows, physical M4 and RTX 3080."
+      ],
+      "uncommitted": [],
+      "evidence": "benchmarks/results/raw-color-v3/bayer-preview-synthetic-new.json",
+      "next": "Stage the three pinned RAW fixtures and run benchmarks/raw22.py --legacy --side 1320 at this branch and at ab2af90. Gate: FP32 preview PSNR not below Legacy on Sony/Canon, X-T5 unchanged, full-size pixel hashes unchanged, input SHA unchanged.",
+      "go_no_go": "No integration until the real RAW gate passes and a separate review approves.",
+      "rollback": "Use research/raw-color-engine-v3 at ab2af90 or the shipped v2.3.2; this branch changes only the FP32 Bayer preview path.",
+      "integration": "no production merge, no release"
     }
   ],
   "delivery": {

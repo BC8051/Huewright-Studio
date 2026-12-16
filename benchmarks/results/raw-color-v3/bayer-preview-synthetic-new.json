@@ -1,0 +1,67 @@
+{
+  "head": "ab2af906536a38172a3a4c20dcf5f4a0490472e4",
+  "raw_engine_blob": "edbda248c25ffdbdad709933928907601d3eb5f1",
+  "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+  "opencv": "4.13.0",
+  "numpy": "2.3.5",
+  "size": [
+    2400,
+    1600
+  ],
+  "side": 330,
+  "method": "edge",
+  "records": [
+    {
+      "phase": "RGGB",
+      "preview_shape": [
+        220,
+        330,
+        3
+      ],
+      "preview_s": 0.045,
+      "full_s": 0.421,
+      "PSNR_display_dB": 39.876,
+      "P95_abs_u16": 1199.0,
+      "RMSE_linear": 0.004749
+    },
+    {
+      "phase": "BGGR",
+      "preview_shape": [
+        220,
+        330,
+        3
+      ],
+      "preview_s": 0.039,
+      "full_s": 0.421,
+      "PSNR_display_dB": 39.17,
+      "P95_abs_u16": 1197.0,
+      "RMSE_linear": 0.004781
+    },
+    {
+      "phase": "GRBG",
+      "preview_shape": [
+        220,
+        330,
+        3
+      ],
+      "preview_s": 0.037,
+      "full_s": 0.386,
+      "PSNR_display_dB": 39.009,
+      "P95_abs_u16": 1206.0,
+      "RMSE_linear": 0.004862
+    },
+    {
+      "phase": "GBRG",
+      "preview_shape": [
+        220,
+        330,
+        3
+      ],
+      "preview_s": 0.039,
+      "full_s": 0.387,
+      "PSNR_display_dB": 39.31,
+      "P95_abs_u16": 1193.0,
+      "RMSE_linear": 0.004805
+    }
+  ]
+}
