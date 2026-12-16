@@ -64,3 +64,13 @@ python -m unittest discover -s tests -p 'test_lens*.py'
 ```bash
 python -m research.lens_blur.portraits ../offline-models ../extra-source ../photo-comparison ../photo-1200 ../lb6-extra ../lb6-portrait --prepare
 ```
+
+## C · 光圈積分與能量
+
+R2 研究函式顯式傳入 continuous=True 時，平滑區改在連續座標上按局部半徑斜率求解光線交點，最後才做像素取整。半徑任一軸的梯度超過每像素 0.25 或光線可能折返時保留舊迭代。常半徑及多層共用光圈樣本保留。Boost 限於有可見支持的離焦局部亮點，預設 0。相同半徑下，單點 Boost 0.5 的線性 RGB 總和為 5、2.5、1.25，平坦白塊不變。非零 Boost 是創意增亮，沒有能量守恆主張。
+
+[38 筆固定量測](optics.json) 包括 12 個場景各自的真值、V2 FP32 和 Q4，以及 2 個明確指定方向的人工測試。真值舊斜面 0.003221 → 0.002940。六張遮擋圖和點光源，在三種深度下都與前版逐位相同。最差光線可見率總和偏差 0.00000752 以內。這一步單獨對新透視圖 AI 誤差有幾個小幅退步，對舊斜面的自動推論仍無改善。舊斜面讓操作者明確選左到右、上到下兩種全圖方向時平均 0.010993。人工先驗含額外資訊，絕不混入自動成績。方向工具僅適用於近似單一平面的照片。
+
+```bash
+python -m research.lens_blur.optical_checks ../lb6-depth ../lb6-optics
+```

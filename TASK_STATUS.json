@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "B · portrait support and crop ablation",
-      "checkpoint_sha": "a8681953952883d1d2e616f660b8e2d20095fecb",
+      "status": "C · continuous radius and highlight energy",
+      "checkpoint_sha": "766b1f18952f0f91205d81784fa49b379f83e851",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -108,10 +108,11 @@
         "201 local tests and source audit passed. Validated ten scoped records, all JSONL and input hashes. Prior four hosted CPU checks passed at 31da613. No Lightroom score or native-app signoff.",
         "Linux pip check, 22 NumPy tests and python -m benchmarks.lens_blur_intake ../lb-fixtures ../lb-cross ../photo-comparison passed.",
         "Linux 26 optical and 34 lens tests passed. 92 model trials, 86 paired renders and 27 unchanged R2 pixel digests.",
-        "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200."
+        "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200.",
+        "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json."
       ],
       "uncommitted": [],
-      "next": "Replay research/lens_blur/continuation/REPORT.md. Validate fixed-sample radius correction and add optional Studio controls.",
+      "next": "Integrate surface, matte, finite aperture and diagnostics into the existing Qt panel behind an opt-in version. Re-run benchmarks and compare observed limitations.",
       "evidence": "research/lens_blur/"
     }
   ],

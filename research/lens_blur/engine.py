@@ -88,7 +88,7 @@ def _rays(radii, points, weights):
     return False,points,weights
 
 
-def integrate(layers, radii, points, weights, *, tile=512, progress=None, diagnostic=False, source=None):
+def integrate(layers, radii, points, weights, *, tile=512, progress=None, diagnostic=False, source=None, continuous=False):
     """Share a pupil sample across all layers. Filter transmittance before summation.
 
     Square-pixel lookup. Two source radius updates for smooth non-constant sheets.
@@ -98,6 +98,13 @@ def integrate(layers, radii, points, weights, *, tile=512, progress=None, diagno
         raise ValueError('Invalid layer request')
     h,w=layers[0].alpha.shape
     fixed,rays,masses=_rays(radii,points,weights)
+    # Solve for the source on smooth disparity sheets before rounding the
+    # address. Discontinuities retain the original visibility iteration.
+    gradients = None
+    if continuous and not fixed and min(h,w)>1:
+        candidate = [np.gradient(r) for r in radii]
+        if all(max(float(abs(g).max()) for g in pair) < .25 for pair in candidate):
+            gradients = candidate
     out=np.empty((h,w,3),'f')
     vis=np.zeros((len(layers),h,w),'f') if diagnostic else None
     reliability=np.zeros((h,w),'f') if diagnostic else None
@@ -130,10 +137,18 @@ def integrate(layers, radii, points, weights, *, tile=512, progress=None, diagno
                     else:
                         dx,dy=map(float,ray)
                         r=radii[i][region]
-                        for step in range(3):
+                        steps=3
+                        if gradients is not None:
+                            gy,gx=gradients[i]
+                            factor=1+dx*gx[region]+dy*gy[region]
+                            # Avoid folds for unusual squeezed pupils.
+                            if factor.min()>.3:
+                                r=r/factor
+                                steps=1
+                        for step in range(steps):
                             xi=np.clip(x-np.rint(dx*r).astype(np.int32),0,w-1)
                             yi=np.clip(y-np.rint(dy*r).astype(np.int32),0,h-1)
-                            if step<2:
+                            if step+1<steps:
                                 r=radii[i][yi,xi]
                         rgb=s.rgb[yi,xi]
                         a=s.alpha[yi,xi]
@@ -160,7 +175,7 @@ def integrate(layers, radii, points, weights, *, tile=512, progress=None, diagno
 def render(linear, depth, interval, *, amount=.32, alpha=None, samples=512, shape='circle',
            near=1., far=1., shoulder=0., measured=None, debug=None, progress=None,
            tile=512, blades=0, rotation=0., spherical=0., squeeze=1., lens=None, metric_m=None,
-           visible_surface=None):
+           visible_surface=None, continuous=False, boost=0.):
     """Opt-in CPU reference. Identity before any analysis. No gamma, tone map or clipping."""
     if amount==0:
         return linear
@@ -213,6 +228,19 @@ def render(linear, depth, interval, *, amount=.32, alpha=None, samples=512, shap
         radii=[additional(radii[0],*measured)]
     if not any(np.any(r) for r in radii):
         return linear
+    if not np.isfinite(boost) or not 0<=boost<=1:
+        raise ValueError('Invalid highlight boost')
+    if boost:
+        for layer, r in zip(layers, radii):
+            # Detect isolated sources only in visible radiance. Keep the
+            # chromaticity and leave diffuse whites and in-focus light alone.
+            peak=layer.rgb.max(axis=2)
+            support=layer.evidence*layer.alpha
+            surround=box(peak*support,6)/np.maximum(box(support,6),1.e-6)
+            bright=np.clip((peak-.68)*4,0,1)
+            isolated=np.clip((peak-surround-.48)*3.2,0,1)
+            gain=boost*8*bright*isolated*np.minimum(1,abs(r)/3)*support
+            layer.rgb=layer.rgb*(1+gain[...,None])
     planar=all(np.ptp(r)<1.e-5 for r in radii)
     if planar:
         # Repeated offsets are cheap after grouping. Keep enough pupil samples
@@ -223,14 +251,14 @@ def render(linear, depth, interval, *, amount=.32, alpha=None, samples=512, shap
     if max_radius>max(z.shape):
         raise ValueError('Physical footprint exceeds reference frame limit')
     out,vis,confidence=integrate(layers,radii,points,weights,tile=tile,progress=progress,
-                                 diagnostic=debug is not None,source=linear)
+                                 diagnostic=debug is not None,source=linear,continuous=continuous)
     if planar_baseline is not None and not planar:
         # A local intervention must not change global quadrature density or
         # reduction order elsewhere. Replay the cheap grouped pass when needed.
         count=min(16384,max(samples,int(np.ceil(32*np.pi*max_radius**2))))
         xy,w=pupil(count,shape,blades,rotation,spherical,squeeze)
         original,coverage,conf=integrate(layers,planar_baseline,xy,w,tile=tile,
-                                        diagnostic=debug is not None,source=linear)
+                                        diagnostic=debug is not None,source=linear,continuous=continuous)
         outside=box(visible_surface.astype('f'),int(np.ceil(max_radius))+1)<1.e-9
         out[outside]=original[outside]
         if debug is not None:

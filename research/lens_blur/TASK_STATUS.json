@@ -106,6 +106,13 @@
       "checks": "Three new detail tests passed. Ten more registered inputs and twelve portrait runs, including two size repeats. Full-frame and local ablations at 512 and 1200.",
       "result": "The depth-supported matte recovers the staff and reduces antler loss. The crop variant damages the staff. Keep it offline only. Detail does not fix every edge. Part C optical work in engine.py, optical_checks.py and test_lb2_continuous.py is in progress outside this checkpoint.",
       "next": "Replay research/lens_blur/continuation/REPORT.md. Validate fixed-sample radius correction and add optional Studio controls."
+    },
+    {
+      "verified_parent": "766b1f18952f0f91205d81784fa49b379f83e851",
+      "task": "C · continuous radius and highlight energy",
+      "checks": "29 NumPy tests passed. 38 paired trials, visibility error below 7.52e-6. See continuation/optics.json.",
+      "result": "Truth slopes improve from 0.003221 to 0.002940. AI on the original two slopes stays unchanged. The two manual drags average 0.010993 using extra information.",
+      "next": "Integrate surface, matte, finite aperture and diagnostics into the existing Qt panel behind an opt-in version. Re-run benchmarks and compare observed limitations."
     }
   ]
 }
