@@ -117,7 +117,7 @@
     "version": "2.3.2",
     "build": 20302,
     "branch": "studio/2.3.2",
-    "status": "integration_pending",
+    "status": "published",
     "base": "0993c18d616a12d338710dd32d84f76c2177f2c9",
     "editor_checkpoint": "e235b1be7ec489e3462ba7ee324f37846005d18d",
     "editor_source_verification_run": 49319270692,
@@ -142,10 +142,46 @@
     "checks": {
       "linux_editor_tests": 170,
       "linux_qt_editor": "passed",
-      "native_candidate_builds": "pending",
-      "downloads": "pending",
-      "physical_M4": "pending",
-      "physical_RTX3080": "pending"
-    }
+      "native_candidate_builds": "hosted_pass",
+      "downloads": "hosted_candidate_hashes_match_published_assets",
+      "physical_M4": "not_tested",
+      "physical_RTX3080": "not_tested",
+      "post_publication_clean_redownload": "not_recorded",
+      "apple_notarization": "not_done_ad_hoc_signed"
+    },
+    "published": {
+      "tag": "v2.3.2",
+      "tag_commit": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+      "published_at": "2026-12-15T01:50:36Z",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.2",
+      "draft": false,
+      "prerelease": false,
+      "github_latest": true,
+      "assets": {
+        "ToneRelay_2.3.2_Mac_AppleSilicon.zip": {
+          "bytes": 967589681,
+          "sha256": "1b3feb682d46a8c5d3df41fd21d76d9e837fc4629fd0c34d3c97c04e22978cda"
+        },
+        "ToneRelay_2.3.2_Mac_Intel.zip": {
+          "bytes": 958120149,
+          "sha256": "a74cbd70e28feaf46cef2624c5f5eb5a7b002aadbe3803f0e2db5e83155c8b91"
+        },
+        "ToneRelay_2.3.2_Windows_x64.zip": {
+          "bytes": 964569107,
+          "sha256": "d16c4ce85b74e6300e22015cf445f0babb52de6806bf4ca8a45d910f733362b3"
+        },
+        "ToneRelay_2.3.2_Source.zip": {
+          "bytes": 243021903,
+          "sha256": "772a36704105fb70bf3ed7621d9bfb7d880e272bf2409fea23e5ca7f22b41002"
+        }
+      }
+    },
+    "acceptance_note": "Published by the owner while physical Apple M4 and RTX 3080 acceptance remained open. Hosted native acceptance is recorded in the private integration record. This is a recorded exception for 2.3.2 only and does not waive the AGENTS.md physical-device requirement for later releases.",
+    "ledger_sync": {
+      "date": "2026-12-16",
+      "by": "Claude (ledger sync only, no code change)",
+      "method": "GitHub release API read: tag, publish time and asset digests; private acceptance hashes compared"
+    },
+    "next": "Run physical M4 and RTX 3080 acceptance on the published ZIPs and record results here. Research lines stay on their own branches."
   }
 }

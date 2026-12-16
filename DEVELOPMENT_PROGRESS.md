@@ -7,6 +7,7 @@ The project uses isolated, remote feature branches and an integration branch. Ea
 - Base: public 2.3 `0993c18d616a12d338710dd32d84f76c2177f2c9`. Editor checkpoint `e235b1be7ec489e3462ba7ee324f37846005d18d`: 170 source unit tests and offscreen Qt passed on Linux; these are not final ZIP checks.
 - Source branch `studio/2.3.2` removes lighting authoring, keeps legacy replay, and adds closed-loop object selection. Only completed RAW Lab CPU functionality is in release scope; the private RAW Lab repository remains private.
 - Keep final build receipts linked from the release. Do not reuse the editor-only checkpoint as evidence for the integrated native runtime.
+- **Published 2026-12-15 09:50 (UTC+8)** as [v2.3.2](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.2) from `f05168e`, marked latest, not a prerelease. The four asset SHA-256 values on the release match the hosted-verified candidate hashes. Hosted native acceptance passed. Physical Apple M4 and RTX 3080 acceptance was not run, and no clean re-download after publication is recorded. Mac builds are ad hoc signed, not notarized. The owner approved publishing with these checks open; this does not waive the requirement for later releases. Ledger synced 2026-12-16.
 
 ## 2.3.1 Build 20301
 

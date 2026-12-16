@@ -1,5 +1,7 @@
 # Resume ToneRelay Studio 2.3.2 · Build 20302
 
+**Status 2026-12-16:** v2.3.2 is published (2026-12-15) from `f05168e`; see `current_release.published` in TASK_STATUS.json for asset hashes. Open items: physical M4 and RTX 3080 acceptance on the published ZIPs, and a clean re-download check. Do not change this branch for research work.
+
 1. Read AGENTS.md and the 2.3.2 release notes. Work from the exact remote HEAD on `studio/2.3.2` after checking a clean worktree. The published rollback target is `v2.3.0` at `0993c18d616a12d338710dd32d84f76c2177f2c9`.
 2. Do not restore lighting or volumetric-ray authoring. Keep nondestructive playback for earlier photographs. Never merge or publish either private research repository or share its history, assets or tests containing private photographs. Scope public RAW Lab integration to the approved completed CPU runtime only; do not promote Metal or experimental quality modes.
 3. Deploy only the three complete native platform ZIPs and the rebuildable source ZIP from the same tested SHA. Re-download each file and verify SHA-256, clean launch, RAW preview, editing/export and catalog replay. Record hosted results separately from physical Apple M4 and RTX 3080 acceptance. Leave the stable release untouched while required checks are open.
