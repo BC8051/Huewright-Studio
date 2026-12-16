@@ -73,6 +73,8 @@ def check(root, photos, models, lab=False, planes=False):
             panel.separate.click()
             panel.change(gradient=(.5, .1, .5, .9))
             panel.sheets[1][1].setValue(55.)
+            panel.full.click()
+            assert w.current.optics.lens.full_plane
             settle()
             both = w.display_ai_mattes['_lens']
             assert both.alpha is maps.alpha and both.subject is maps.subject

@@ -89,8 +89,8 @@
       "id": "lens-blur-v2",
       "agent": "Codex",
       "branch": "research/lens-blur-engine-v2",
-      "status": "F2 · separate portrait and backing plane in the native editor",
-      "checkpoint_sha": "baa741af389f3c1ff7864679fc452687d8db7723",
+      "status": "F3 · full-frame projection and direction uncertainty",
+      "checkpoint_sha": "605753649fd22521ad0f07ac8c35adde2021cfc9",
       "tests": [
         "Hosted Linux 14 tests OK, run 49578988295",
         "9 local oracle fields with normalized visibility, 1020 rays",
@@ -117,10 +117,11 @@
         "227 Linux tests, five live diagnostic views on one photo, two Qt batch parity checks, 11 opaque proxy pairs and full X-T5 ICC readback passed.",
         "Tested app 1e35ab0 passed all four hosted jobs in 49710489136. Intel optics only. Linux 227 total, 29 optical and 51 Lens subsets. Browser checked 39 items, 288 embedded choices and one mock import. ZIP, 33 RGB16 TIFFs, ICC, source audit, compile and pip check passed.",
         "Linux 230 tests OK. E3 replay 74 charts and 58 photo outputs exact. F1 preserves all charts and 46 R1/U2 photo outputs.",
-        "Linux 235 tests OK, 21 guided probes, 12 F1 portraits reverified, two-photo Qt TIFF replay exact. F1 CI 49734416564 passed."
+        "Linux 235 tests OK, 21 guided probes, 12 F1 portraits reverified, two-photo Qt TIFF replay exact. F1 CI 49734416564 passed.",
+        "Linux 237 tests and two-image editor and export passed. 24 model-chart checks and 23 FP32 photo checks. F2 run 49745241768 passed."
       ],
       "uncommitted": [],
-      "next": "Evaluate ambiguous depth, inspect real failures, verify hosted F2 and deliver offline comparisons.",
+      "next": "Recheck hosted source and assemble the visual and failure review.",
       "evidence": "research/lens_blur/"
     }
   ],

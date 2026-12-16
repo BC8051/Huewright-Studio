@@ -96,6 +96,7 @@ class LensMaps:
     versions: tuple
     protect_interior: bool = False
     backing: np.ndarray | None = None
+    ambiguous: bool = False
 
     @cached_property
     def _refine(self):
@@ -133,19 +134,21 @@ class LensMaps:
 
 def prepare_lab(image, maps, settings):
     """Prepare once per analysis key. Do not cache the photo on LensMaps."""
-    from .lens_surface import fit_surface, ramp
+    from .lens_surface import ambiguous_texture, fit_surface, ramp
     from .model_store import BIREFNET
     if settings.renderer != 2:
         return maps
     z, a = maps.depth, maps.alpha
-    detail = False
+    detail = ambiguous = False
     if settings.gradient and not settings.planes:
         # Keep the edited aspect ratio independent of the model patch lattice.
         h, w = image.shape[:2]
         f = min(1., 1560 / max(h, w))
-        z = ramp((max(2, round(h*f)), max(2, round(w*f))), settings.gradient)
+        z = ramp((max(2, round(h*f)), max(2, round(w*f))), settings.gradient, full=settings.full_plane)
     elif settings.depth_model != DEVICE:
         z, fitted = fit_surface(z)
+        if not fitted and not settings.planes:
+            ambiguous = ambiguous_texture(image, z)
         if not fitted and a is not None and settings.subject_model == BIREFNET.version:
             from .color import as_float, srgb_to_linear
             from .lens_detail import portrait_detail
@@ -163,7 +166,7 @@ def prepare_lab(image, maps, settings):
             raise ValueError('Expected ordered depths and portrait alpha')
         backing = np.full_like(a, far)
         if settings.gradient:
-            backing += (near-far) * ramp(a.shape, settings.gradient)
+            backing += (near-far) * ramp(a.shape, settings.gradient, full=settings.full_plane)
             np.minimum(backing, front, out=backing)
         backing.setflags(write=False)
         # Only for picking and the histogram. Render both layers separately.
@@ -171,7 +174,7 @@ def prepare_lab(image, maps, settings):
     z.setflags(write=False)
     if a is not None:
         a.setflags(write=False)
-    return replace(maps, depth=z, alpha=a, protect_interior=detail, backing=backing)
+    return replace(maps, depth=z, alpha=a, protect_interior=detail, backing=backing, ambiguous=ambiguous)
 
 
 def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):
@@ -192,7 +195,7 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
     dep = (None, path) if device else _registered('depth', settings.depth_model)
     sub = _registered('subject', settings.subject_model)
     mat = _registered('portrait_alpha', settings.alpha_model) if settings.alpha_model else None
-    key = (dep, sub, mat, gpu, settings.renderer, settings.gradient, settings.planes)
+    key = (dep, sub, mat, gpu, settings.renderer, settings.gradient, settings.planes, settings.full_plane)
     if cache.get('key') == key:
         return cache['maps']
     from .imaging import resize_photo

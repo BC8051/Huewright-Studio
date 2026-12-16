@@ -1,0 +1,280 @@
+{
+  "mode": "planes",
+  "input": "f03beeda0e999fb7316934f4bf576295bd81652221d6f6466c43d3b749705c7e",
+  "shape": [
+    512,
+    384,
+    3
+  ],
+  "python": "3.12.16",
+  "machine": "x86_64",
+  "system": "Linux",
+  "rows": [
+    {
+      "stage": "initial",
+      "amount": 0.65,
+      "total": 10470.616074999953,
+      "output": "ee2741e1a8be3dd2b08e4e28e8f9cf464a525f8168443624e85792f1b2f7ac11",
+      "depth": 704.3771429999879,
+      "subject": 8434.290669000005,
+      "matting": 489.8728470000151,
+      "prepare": 46.5205610000794,
+      "refine": 0.0,
+      "pair": 77.8986679999889,
+      "renderer": 33.03374799997982,
+      "VmHWM": 2188716,
+      "VmRSS": 735788
+    },
+    {
+      "stage": "cached_drag",
+      "amount": 0.61,
+      "total": 29.93867499992575,
+      "output": "9da6851a8a08d7298e0f366ae22c1019dd84a2e658912479dbe445535c4c973f",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 0.0,
+      "renderer": 28.964569000095253,
+      "VmHWM": 2188716,
+      "VmRSS": 735820
+    },
+    {
+      "stage": "cached_settled",
+      "amount": 0.61,
+      "total": 101.73648900001808,
+      "output": "61407d7be50f8715f0fc3b42c112ca57e0b3608befa589d801ba53ba042a700d",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 76.79242699998667,
+      "renderer": 23.870720000104484,
+      "VmHWM": 2188716,
+      "VmRSS": 735828
+    },
+    {
+      "stage": "cached_drag",
+      "amount": 0.68,
+      "total": 27.322088999994776,
+      "output": "90b1c11581094cd1b1a826a017a314a913f7e578e0f8a651f66558af6938f417",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 0.0,
+      "renderer": 27.02290800004903,
+      "VmHWM": 2188716,
+      "VmRSS": 735828
+    },
+    {
+      "stage": "cached_settled",
+      "amount": 0.68,
+      "total": 98.4985750000078,
+      "output": "55176ff015ee94db882403f237501b36ac8461bd33eca242795d4bd7a4dcd87c",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 70.5611810000164,
+      "renderer": 27.375456999948256,
+      "VmHWM": 2188716,
+      "VmRSS": 735832
+    },
+    {
+      "stage": "cached_drag",
+      "amount": 0.62,
+      "total": 27.026552999927844,
+      "output": "ba44bb83633ac3898c712c2a7a2cadec715895a7d8e273fec2f5a840f0dd644d",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 0.0,
+      "renderer": 26.76293500007887,
+      "VmHWM": 2188716,
+      "VmRSS": 735840
+    },
+    {
+      "stage": "cached_settled",
+      "amount": 0.62,
+      "total": 95.28183299994453,
+      "output": "216904ab9ef7d67900052b0c799526442ff1d2c092f5b28308a03e9b95ea6799",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 70.10677100004159,
+      "renderer": 24.64886600000682,
+      "VmHWM": 2188716,
+      "VmRSS": 735844
+    },
+    {
+      "stage": "cached_drag",
+      "amount": 0.66,
+      "total": 27.661688999955913,
+      "output": "968ff16a0eee4bb6f390f1c0ee955ecf43571b3ab7767302ca732e39f4677154",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 0.0,
+      "renderer": 27.356840000038574,
+      "VmHWM": 2188716,
+      "VmRSS": 735844
+    },
+    {
+      "stage": "cached_settled",
+      "amount": 0.66,
+      "total": 96.04686099999071,
+      "output": "41b6962c91bb6505a37eb4e68f5dec346b61267f6a1e37910a6b3cd46499fa81",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 71.2490540000772,
+      "renderer": 24.24633399994036,
+      "VmHWM": 2188716,
+      "VmRSS": 735844
+    },
+    {
+      "stage": "cached_drag",
+      "amount": 0.63,
+      "total": 27.97482099992976,
+      "output": "b4145f063b0ae7018c7ccfbf2005f93f404b58c5174715c19819c9c857aa787e",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 0.0,
+      "renderer": 27.686886999958915,
+      "VmHWM": 2188716,
+      "VmRSS": 735844
+    },
+    {
+      "stage": "cached_settled",
+      "amount": 0.63,
+      "total": 95.49379600002794,
+      "output": "ef47e073830389024723f22eeece9729174bd01efd71a52b3bbad01b2a5d95b1",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 69.38523700000587,
+      "renderer": 25.42671399999108,
+      "VmHWM": 2188716,
+      "VmRSS": 735844
+    },
+    {
+      "stage": "cached_drag",
+      "amount": 0.67,
+      "total": 27.277131999994708,
+      "output": "f98ec14d9f220d1e8107eda6c83324119f4bc399b3360264887efe5d5e315e01",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 0.0,
+      "renderer": 27.01510600002166,
+      "VmHWM": 2188716,
+      "VmRSS": 735844
+    },
+    {
+      "stage": "cached_settled",
+      "amount": 0.67,
+      "total": 95.06852900005924,
+      "output": "3215b5352dc18f089d0e99af394a246dd5a0128640f8b060635a04b5d0c351f8",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 69.84770899998693,
+      "renderer": 24.63825100005579,
+      "VmHWM": 2188716,
+      "VmRSS": 735844
+    },
+    {
+      "stage": "cached_drag",
+      "amount": 0.65,
+      "total": 27.28911999997763,
+      "output": "7913572c0abff207c6a9369456a97485375014d68145798e4830f285f358963d",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 0.0,
+      "renderer": 27.030007999996997,
+      "VmHWM": 2188716,
+      "VmRSS": 735848
+    },
+    {
+      "stage": "cached_settled",
+      "amount": 0.65,
+      "total": 97.04134699995848,
+      "output": "ee2741e1a8be3dd2b08e4e28e8f9cf464a525f8168443624e85792f1b2f7ac11",
+      "depth": 0.0,
+      "subject": 0.0,
+      "matting": 0.0,
+      "prepare": 0.0,
+      "refine": 0.0,
+      "pair": 71.26324500006831,
+      "renderer": 25.21583299994745,
+      "VmHWM": 2188716,
+      "VmRSS": 735852
+    }
+  ],
+  "providers": [
+    "CPU",
+    "CPU",
+    "MODNet FP32 \u00b7 CPU"
+  ],
+  "cached_drag": {
+    "total": [
+      27.322088999994776,
+      29.349518799926955
+    ],
+    "renderer": [
+      27.030007999996997,
+      28.58126440005435
+    ],
+    "refine": [
+      0.0,
+      0.0
+    ],
+    "pair": [
+      0.0,
+      0.0
+    ]
+  },
+  "cached_settled": {
+    "total": [
+      96.04686099999071,
+      100.765114800015
+    ],
+    "renderer": [
+      24.64886600000682,
+      26.790834099961103
+    ],
+    "refine": [
+      0.0,
+      0.0
+    ],
+    "pair": [
+      70.5611810000164,
+      75.13367240001116
+    ]
+  }
+}

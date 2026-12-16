@@ -41,7 +41,27 @@ def fit_surface(depth):
     return np.clip((fitted - far) / span, 0, 1), True
 
 
-def ramp(shape, endpoints):
+def ambiguous_texture(image, depth):
+    """Advice only. A bowl in a nearly stationary texture has no reliable slope sign."""
+    import cv2
+    from .color import as_float
+    if min(depth.shape) < 32 or min(image.shape[:2]) < 48:
+        return False
+    z = cv2.resize(depth, (9, 9), interpolation=cv2.INTER_AREA)
+    center = z[3:6, 3:6].mean()
+    # Opposite margins on one axis are both nearer than the center.
+    if max(min(axis[:2].mean(), axis[-2:].mean()) for axis in (z, z.T)) < center+.20:
+        return False
+    gray = cv2.cvtColor(as_float(image), cv2.COLOR_RGB2GRAY)
+    size = (7, 7)
+    mean = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
+    square = cv2.resize(gray**2, size, interpolation=cv2.INTER_AREA)
+    sd = np.sqrt(np.maximum(0, square-mean**2))
+    contrast = sd.mean()
+    return bool(contrast > .035 and np.ptp(mean) < .65*contrast and np.ptp(sd) < .35*contrast)
+
+
+def ramp(shape, endpoints, *, full=False):
     """User-specified receding plane, far → near in displayed pixel coordinates."""
     h, w = shape
     points = np.asarray(endpoints, dtype='d')
@@ -54,4 +74,13 @@ def ramp(shape, endpoints):
     if dist2 < (.02 * min(h, w))**2:
         raise ValueError('Drag from far to near')
     y, x = np.ogrid[:h, :w]
-    return np.clip(((x-x0)*dx + (y-y0)*dy) / dist2, 0, 1).astype('f')
+    if full:
+        # The gesture encodes a direction in display pixels. Normalize
+        # the projections of the two extreme corners, independent of origin
+        # and drag length. Do not clip plateaus into an oblique surface.
+        sx, sy = dx*(w-1), dy*(h-1)
+        offset = min(sx, 0.) + min(sy, 0.)
+        projection = (x*dx+y*dy-offset)/(abs(sx)+abs(sy))
+    else:
+        projection = ((x-x0)*dx+(y-y0)*dy) / dist2
+    return np.clip(projection, 0, 1).astype('f')

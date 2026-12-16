@@ -51,6 +51,7 @@ class LensBlur:
     foreground: float = 1.
     background: float = 1.
     gradient: tuple = ()   # far-to-near direction in edited coordinates
+    full_plane: bool = False
     planes: tuple = ()     # optional rear start, rear end and matte depth
 
     @property
@@ -90,6 +91,9 @@ def decode_lens(data):
     gradient = tuple(unit(v) for v in data.get('gradient', ()))
     if gradient and (len(gradient) != 4 or math.dist(gradient[:2], gradient[2:]) < .025):
         raise ValueError('Invalid focus gradient')
+    full = data.get('full_plane', False)
+    if type(full) is not bool or (full and (not gradient or data.get('renderer') != 2)):
+        raise ValueError('Invalid Lens Blur full-plane mode')
     planes = data.get('planes', ())
     if not isinstance(planes, (list, tuple)):
         raise ValueError('Invalid Lens Blur surfaces')
@@ -98,7 +102,7 @@ def decode_lens(data):
                    or not 0 <= planes[0] <= planes[1] <= planes[2] <= 1):
         raise ValueError('Invalid Lens Blur surface depths')
     return LensBlur(enabled=data.get('enabled') is True, amount=unit(data.get('amount', .5)),
-                    renderer=data.get('renderer', 1), gradient=gradient, planes=tuple(planes),
+                    renderer=data.get('renderer', 1), gradient=gradient, full_plane=full, planes=tuple(planes),
                     foreground=unit(data.get('foreground', 1)), background=unit(data.get('background', 1)),
                     shape=data['shape'] if data.get('shape') in SHAPES else 'circle',
                     cat_eye=unit(data.get('cat_eye', 0)), boost=unit(data.get('boost', .2)),

@@ -119,7 +119,7 @@ def transfer(source, target, *, style=True, interval=None):
     """Reuse a style, never the other photo's localized painting or device map."""
     if style:
         if source.renderer == 1:
-            target = replace(target, gradient=(), planes=())
+            target = replace(target, gradient=(), planes=(), full_plane=False)
         target = replace(target, enabled=source.enabled, amount=source.amount, shape=source.shape,
                          cat_eye=source.cat_eye, boost=source.boost,
                          renderer=source.renderer, foreground=source.foreground,
@@ -214,6 +214,12 @@ class LensPanel(QWidget):
         self.gradient.setCheckable(True)
         self.gradient.setToolTip('從遠端拖到近端。分離主體時只改背景，否則取代整張深度圖。')
         self.clear_gradient = button(line, '恢復深度圖', lambda: self.change(gradient=(), planes=()))
+        self.advice = label('深度方向不確定。若是單一平面，請從遠往近畫線。', wrap=True)
+        self.advice.hide()
+        v.addWidget(self.advice)
+        self.full = QCheckBox('沿畫線方向延伸至全圖')
+        self.full.clicked.connect(lambda on: self.change(full_plane=on))
+        v.addWidget(self.full)
         self.separate = QCheckBox('分離主體與背景平面')
         self.separate.setToolTip('需開啟人像透明度。主體使用固定深度，畫線只調整背景。')
         self.separate.clicked.connect(lambda on: self.change(planes=(.1, .6, .8) if on else ()))
@@ -313,6 +319,8 @@ class LensPanel(QWidget):
         w = self.editor
         if w.syncing or w.current is None or w.current.photo is None:
             return
+        if 'gradient' in fields and not fields['gradient']:
+            fields['full_plane'] = False
         value = settings or replace(self.settings, **fields)
         if value.enabled:
             value = pin_models(value, w.models)
@@ -341,6 +349,8 @@ class LensPanel(QWidget):
                         self.gradient, self.clear_gradient):
             control.setVisible(lab)
         self.clear_gradient.setEnabled(bool(settings.gradient or settings.planes))
+        self.full.setVisible(lab and bool(settings.gradient))
+        self.full.setChecked(settings.full_plane)
         self.separate.setVisible(lab)
         self.separate.setEnabled(bool(settings.alpha_model))
         self.separate.setChecked(bool(settings.planes))
@@ -364,6 +374,9 @@ class LensPanel(QWidget):
         self.show_maps(self.maps)
 
     def show_maps(self, maps):
+        self.advice.setVisible(bool(self.settings.renderer == 2 and self.settings.enabled
+                                    and not self.settings.gradient and not self.settings.planes
+                                    and maps is not None and maps.ambiguous))
         key = None if maps is None else (id(maps), self.settings.mode, self.settings.region,
                                         self.settings.low, self.settings.high)
         if maps is not None and self.maps is maps and getattr(self, '_band_key', None) == key:

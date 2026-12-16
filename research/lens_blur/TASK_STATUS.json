@@ -178,6 +178,13 @@
       "checks": "Linux 235 tests OK, 21 guided probes, 12 F1 portraits reverified, two-photo Qt TIFF replay exact. F1 CI 49734416564 passed.",
       "result": "See continuation/followup/REPORT.md. Reduced transparent-frame edge error with manual depths and registered alpha. One-pixel shift and backlight regressions retained.",
       "next": "Evaluate ambiguous depth, inspect real failures, verify hosted F2 and deliver offline comparisons."
+    },
+    {
+      "verified_parent": "605753649fd22521ad0f07ac8c35adde2021cfc9",
+      "task": "F3 · full-frame projection and direction uncertainty",
+      "checks": "Linux 237 tests and two-image editor and export passed. 24 model-chart checks and 23 FP32 photo checks. F2 run 49745241768 passed.",
+      "result": "No automatic direction override. Short-line manual extension lowers slope errors, reverse fails. See continuation/followup/REPORT.md.",
+      "next": "Recheck hosted source and assemble the visual and failure review."
     }
   ]
 }

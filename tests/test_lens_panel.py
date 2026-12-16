@@ -215,6 +215,8 @@ class LensPanelTests(unittest.TestCase):
         panel.sheets[2][1].setValue(90.)
         panel.change(gradient=(0., 0., 0., 1.))
         self.assertTrue(panel.sheets[1][1].isEnabled())
+        panel.full.click()
+        self.assertTrue(w.current.optics.lens.full_plane)
         panel.sheets[1][1].setValue(78.)
         saved = w.current.optics.lens
         self.assertEqual(saved.planes, (.13,.78,.9))
@@ -222,6 +224,7 @@ class LensPanelTests(unittest.TestCase):
         self.assertFalse(transfer(LensBlur(), saved).planes)
         panel.clear_gradient.click()
         self.assertFalse(w.current.optics.lens.planes)
+        self.assertFalse(w.current.optics.lens.full_plane)
         w._undo()
         self.assertEqual(w.current.optics.lens, saved)
         panel.matte.click()

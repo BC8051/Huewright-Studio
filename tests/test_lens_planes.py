@@ -61,3 +61,34 @@ class PlaneTests(unittest.TestCase):
         after = m.render(self.rgb, replace(self.s, strokes=(edit,)))
         self.assertFalse(np.array_equal(after, out))
         np.testing.assert_array_equal(after[:, 140:],out[:, 140:])
+
+    def test_extended_plane_uses_pixel_direction(self):
+        from tone_relay.lens_surface import ramp
+        line = (.2, .1, .5, .7)
+        a = ramp((101,201), line, full=True)
+        b = ramp((101,201), (.4,.4,.6,.8), full=True)
+        np.testing.assert_allclose(a, b, atol=1.e-6)
+        np.testing.assert_allclose(a + ramp(a.shape, (.5,.7,.2,.1), full=True), 1., atol=1.e-6)
+        self.assertAlmostEqual(float(a[0,200]), 2/3, places=6)
+        self.assertTrue(np.all(np.diff(a, axis=1)>0))
+        self.assertEqual(float(ramp(a.shape,line)[0,200]), 1.)
+        s = replace(self.s, full_plane=True, gradient=line)
+        self.assertEqual(decode_lens(asdict(s)),s)
+        self.assertRaises(ValueError,decode_lens,dict(asdict(s),gradient=[]))
+        m = prepare_lab(self.rgb,self.raw,s)
+        np.testing.assert_allclose(m.backing,.05+.65*ramp(m.depth.shape,line,full=True),atol=1.e-6)
+
+    def test_ambiguity_advice_never_changes_geometry(self):
+        from tone_relay.lens_analysis import DEVICE
+        y,x = np.mgrid[:128,:256].astype('f')
+        bowl = ((x-128)/128)**2
+        img = np.repeat((((x+y)%2)*65535).astype('H')[...,None],3,axis=2)
+        raw = LensMaps(bowl, bowl*0, None, (), ())
+        s = replace(self.s, planes=(), gradient=(), alpha_model='')
+        m = prepare_lab(img,raw,s)
+        self.assertTrue(m.ambiguous)
+        np.testing.assert_array_equal(m.depth,bowl)
+        self.assertFalse(prepare_lab(img,raw,replace(s,depth_model=DEVICE)).ambiguous)
+        self.assertFalse(prepare_lab(img,raw,replace(s,gradient=(0,0,1,1))).ambiguous)
+        self.assertFalse(prepare_lab(img,replace(raw,depth=x/256),s).ambiguous)
+        self.assertFalse(prepare_lab(img*0,raw,s).ambiguous)

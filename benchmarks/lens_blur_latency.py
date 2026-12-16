@@ -29,11 +29,14 @@ def measure(models, folder, mode, runs=7):
     image = tifffile.imread(folder/'input.tif')
     if rec['input'] != digest(image):
         raise ValueError('Invalid input')
-    fine = mode == 'fine'
+    fine = mode in ('fine', 'planes')
     s = LensBlur(enabled=True, renderer=1 if mode == 'r1' else 2, mode='manual',
                  amount=.65, low=rec['focus'][0], high=rec['focus'][1], boost=0,
                  depth_model=DEPTH_FP32.version, subject_model=(BIREFNET if fine else SUBJECT).version,
                  alpha_model=MODNET.version)
+    if mode == 'planes':
+        front = round((s.low+s.high)*500)/1000
+        s = replace(s, planes=(min(.1, front), min(.55, front), front), gradient=(.5,0.,.5,1.))
     report = dict(mode=mode, input=rec['input'], shape=image.shape, python=platform.python_version(),
                   machine=platform.machine(), system=platform.system(), rows=[])
     stages = ('depth', 'subject', 'matting', 'prepare', 'refine', 'pair', 'lens')
@@ -94,5 +97,5 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('models',type=Path)
     p.add_argument('folder',type=Path)
-    p.add_argument('mode',choices=['r1','studio','fine'])
+    p.add_argument('mode',choices=['r1','studio','fine','planes'])
     print(json.dumps(measure(**vars(p.parse_args())),allow_nan=False,indent=2))
