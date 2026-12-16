@@ -234,7 +234,8 @@
     "actions_history": [
       "run 49771992120 attempt 1 (8624786): audit pass; Mac_Intel built, re-downloaded and verified (all release markers); Windows artifact re-download failed on GitHub artifact storage; Mac_AppleSilicon got no macos-15 runner and was cancelled.",
       "attempt 2: audit failed. audit_sources --history scans rev-list --all and flagged blob f602127 (research/lens_blur/f6/arena.py on research/lens-blur-f6, hard-coded sandbox home-directory path). Not part of 2.3.3.",
-      "Owner chose option B (2026-12-16 21:13): the release audit now screens the full history of the release commit only. Research branches keep their own screening."
+      "Owner chose option B (2026-12-16 21:13): the release audit now screens the full history of the release commit only. Research branches keep their own screening.",
+      "run 49805175926 (d7a264a): audit pass; Mac_AppleSilicon built, re-downloaded and verified; Windows_x64 and Mac_Intel failed at 'Download a fresh copy from GitHub' right after a successful upload (artifact reported missing). verify run 49805176130: macos-15 test got no runner. Readback now retries twice after 90 s and 240 s; the exact-download verification is unchanged."
     ]
   }
 }
