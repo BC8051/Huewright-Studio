@@ -94,10 +94,12 @@ class LensMaps:
     alpha: np.ndarray | None
     backends: tuple
     versions: tuple
+    protect_interior: bool = False
 
     @cached_property
     def _refine(self):
-        return edge_refiner(self.subject, self.alpha, strand_depth(self.depth, self.alpha))
+        return edge_refiner(self.subject, self.alpha, strand_depth(self.depth, self.alpha),
+                            protect_interior=self.protect_interior)
 
     def render(self, image, settings, **kwargs):
         view = kwargs.get('visualize')
@@ -123,6 +125,7 @@ def prepare_lab(image, maps, settings):
     if settings.renderer != 2:
         return maps
     z, a = maps.depth, maps.alpha
+    detail = False
     if settings.gradient:
         # Keep the edited aspect ratio independent of the model patch lattice.
         h, w = image.shape[:2]
@@ -133,6 +136,7 @@ def prepare_lab(image, maps, settings):
         if not fitted and a is not None and settings.subject_model == BIREFNET.version:
             from .color import as_float, srgb_to_linear
             from .lens_detail import portrait_detail
+            detail = True
             size = a.shape[::-1]
             proxy = srgb_to_linear(as_float(cv2.resize(image, size, interpolation=cv2.INTER_AREA)))
             high, new_alpha, seeds = portrait_detail(proxy, cv2.resize(z, size), a,
@@ -142,7 +146,7 @@ def prepare_lab(image, maps, settings):
     z.setflags(write=False)
     if a is not None:
         a.setflags(write=False)
-    return replace(maps, depth=z, alpha=a)
+    return replace(maps, depth=z, alpha=a, protect_interior=detail)
 
 
 def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):

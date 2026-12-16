@@ -163,5 +163,14 @@
     "continuation/INTEGRATION.md",
     "continuation/final-studio/",
     "TEST_REPORT.md"
+  ],
+  "continuation_checkpoints": [
+    {
+      "verified_parent": "266be7957ff66861542981a7b299ef388a0e1633",
+      "task": "F1 · opt-in portrait detail",
+      "checks": "Linux 230 tests OK. E3 replay 74 charts and 58 photo outputs exact. F1 preserves all charts and 46 R1/U2 photo outputs.",
+      "result": "See research/lens_blur/continuation/followup/REPORT.md. Right antler 2107 to 775, face 46 to zero. Left tip and backlight defects remain.",
+      "next": "Separate plane direction from front coverage, validate paired geometry and cross-platform behavior."
+    }
   ]
 }

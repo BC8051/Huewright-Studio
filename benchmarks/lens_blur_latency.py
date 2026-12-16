@@ -72,7 +72,7 @@ def measure(models, folder, mode, runs=7):
                 (la,'render_lens','lens'), (lens_layers,'pair','pair')):
             stack.enter_context(patch.object(module,func,timed(key,getattr(module,func))))
         factory = la.edge_refiner
-        stack.enter_context(patch.object(la,'edge_refiner',lambda *args: timed('refine',factory(*args))))
+        stack.enter_context(patch.object(la,'edge_refiner',lambda *args, **kw: timed('refine', factory(*args, **kw))))
         settled = PreviewRenderer(scopes=False)
         live = PreviewRenderer(scopes=False,live=True)
         cache = frame('initial',settled,.65)

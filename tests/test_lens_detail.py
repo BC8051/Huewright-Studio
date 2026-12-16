@@ -42,3 +42,46 @@ class DetailTests(unittest.TestCase):
         for invalid in (self.s+np.nan, self.s*2, self.s[:-1]):
             with self.assertRaises(ValueError):
                 portrait_detail(self.rgb, self.z, self.p, invalid)
+
+    def test_supported_tip_and_separate_component(self):
+        # A projecting tip extends beyond a model's depth edge. The
+        # foreground is measured three pixels away on this analysis grid.
+        self.z[28:31, 77:] = .08
+        self.s[28:31, 80:] = 0
+        self.s[33:35, 77:81] = 1
+        self.rgb[33:35, 77:81] = 1
+        z, a, seeds = portrait_detail(self.rgb, self.z, self.p, self.s)
+        self.assertFalse(seeds[29, 79])
+        self.assertAlmostEqual(float(z[29, 79]), .73, places=5)
+        self.assertAlmostEqual(float(a[29, 79]), 1., places=5)
+        self.assertFalse(a[33:35, 77:81].any())
+        # Reject a background-colored tip even if a component continues.
+        self.rgb[29, 79] = 0
+        self.assertEqual(portrait_detail(self.rgb, self.z, self.p, self.s)[1][29, 79], 0)
+
+    def test_color_line_shadow_and_texture(self):
+        self.rgb *= .55
+        self.s[27, 60:70] = .85
+        self.rgb[27, 60:70] = .77
+        self.rgb[27, 62] = [.77, .1, .9]
+        _, a, _ = portrait_detail(self.rgb, self.z, self.p, self.s)
+        self.assertEqual(a[27, 66], 1.)
+        self.assertEqual(a[27, 62], 0.)
+
+    def test_solid_detail_does_not_replace_depth_edges_or_clear_panes(self):
+        from tone_relay.depth_refinement import edge_refiner
+        p = self.p.copy()
+        p[31:34, 41:44] = .36
+        z = .08+.65*self.p
+        box = (0, 0, *p.shape)
+        def split(z, mask):
+            return edge_refiner(self.p, mask, protect_interior=True)(
+                self.rgb, z, p.shape, box)[1]
+        a, f, b = split(z, p)
+        self.assertAlmostEqual(float(f[32, 42]), float(b[32, 42]), places=5)
+        self.assertEqual(a[32, 42], 1.)
+        z[32:, 42:] = .15
+        self.assertLess(split(z, p)[0][32, 42], .6)
+        # Mixed region without a nearby opaque witness must stay mixed.
+        p[23:39, 32:47] = .36
+        self.assertLess(split(.08+.65*self.p, p)[0][32, 42], .6)

@@ -41,7 +41,7 @@ def strand_depth(depth, alpha):
     return anchor
 
 
-def edge_refiner(subject=None, alpha=None, anchor=None):
+def edge_refiner(subject=None, alpha=None, anchor=None, *, protect_interior=False):
     """Use local support for both opacity and depth, preserving subject relief."""
     def refine(rgb, z, frame, box):
         guide = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -84,6 +84,21 @@ def edge_refiner(subject=None, alpha=None, anchor=None):
                       & (front < core-.035) & (z < core))
             front = np.where(strand, core, front)
             supported |= strand
+        if protect_interior:
+            # A broad support kernel can see past a solid face through a
+            # small dip in the matte. Require a local depth transition or a
+            # nearby semantic boundary before borrowing the distant plane.
+            kernel = np.ones((4*radius+3,)*2, 'B')
+            inside = cv2.erode(sample_plane(subject, frame, box), kernel) > .98
+            flat = cv2.dilate(z, kernel)-cv2.erode(z, kernel) < .055
+            # Keep the registered matte unchanged for diagnostics. At
+            # these coplanar samples there is only one visible emitter.
+            # Prevent the second compositor from reintroducing a distant
+            # layer through its wider color search.
+            single = inside & flat & (abs(front-z) < .04) & (f > .15)
+            single &= cv2.dilate(opacity, kernel) > .97
+            supported &= ~single
+            opacity = np.where(single, 1., opacity)
         front = np.where(supported, front, refined)
         back = np.where(supported, back, refined)
         z = np.where(opacity > .5, front, back)
