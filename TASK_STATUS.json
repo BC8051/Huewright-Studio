@@ -84,6 +84,31 @@
       "source_ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49057247969",
       "review": "Draft only. See docs/studio/LENS-BLUR.md for setup, known limits, open gates and rollback.",
       "checksum_note": "checkpoint_sha is the verified parent of this ledger entry. PR commit list identifies the current remote tip."
+    },
+    {
+      "id": "color-same-scene-233",
+      "agent": "Claude AI Color Matching",
+      "branch": "product/color-match-same-scene-2.3.3",
+      "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
+      "status": "ready-for-review",
+      "scope": "Same-photo precise match (P1 route-3) and non-destructive replay behind a research toggle, default off. Candidate only: no merge, version change, packaging or release.",
+      "tests": [
+        "Baseline v2.3.3 with SOURCE_ASSETS-verified models: 179 unit tests passed; color22 and qt smokes passed.",
+        "Branch: 198 unit tests passed, 0 skipped (19 new in tests/test_same_scene233.py); color22 and qt smokes passed; harness verify.py unit PASS and qt_offscreen PASS with X-T5.RAF.",
+        "Parity with research match.fit on all 132 P1 pairdev cases: 132/132 statuses equal, paired cube max difference 0.0.",
+        "Product repeat matrix (benchmarks/results/color-match-same-scene-2.3.3/repeat_matrix.json): repeat x3, A-B-A, output re-analysis, new-process replay, batch twice and reversed, RAW/JPEG on X-T5, a7R V, 70D all as expected."
+      ],
+      "platform_evidence": [
+        "Linux x86-64, 2 vCPU, CPython 3.12.13, offscreen Qt only. Native Mac/Windows and physical M4/RTX 3080 not run."
+      ],
+      "known_failures": [
+        "Real same-costume bursts untested (needs licensed set).",
+        "Strongly faded looks may miss same-scene detection and fall back safely.",
+        "Export does not refit at full resolution (the paired cube is resolution independent)."
+      ],
+      "next_action": "Owner review of the draft PR into studio/2.3.3; native packaging only after approval.",
+      "rollback": "Turn the toggle off or clear the match; code rollback to 548f3a0 / v2.3.3. Older readers ignore match_p1 and replay match.lut.",
+      "evidence": "docs/studio/COLOR-SAME-SCENE-2.3.3-CANDIDATE.md"
     }
   ],
   "delivery": {

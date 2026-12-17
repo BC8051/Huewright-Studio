@@ -1062,7 +1062,22 @@
     "請選取要同步的設定": "Select settings to sync",
     "缺少可對位的裝置深度圖": "No registered device depth found",
     "修飾後請使用 AI 深度": "Use AI depth after retouching",
-    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library"
+    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library",
+    "同場景精準追色（研究）": "Same-scene precise match (research)",
+    "參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。": "When the reference is the same photo (re-cropped, resized, an earlier edit or a regrade), it is registered pixel by pixel and a color table is fitted. An identical reference leaves the photo unchanged; other photos use the regular match.",
+    "參考與原圖是同一張照片且沒有調色，沒有可追的風格，照片未改色。": "The reference is the same photo without a grade. There is no style to match, so the photo is unchanged.",
+    "不是同一張照片，已改用一般追色。": "Not the same photo. The regular match was used.",
+    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。": "Same photo · color table fitted from paired pixels (ECC {ecc} · noise {noise} · residual {residual}).",
+    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。已忽略不同場景的參考。": "Same photo · color table fitted from paired pixels (ECC {ecc} · noise {noise} · residual {residual}). References of other scenes were ignored.",
+    "同場景追色": "Same-scene match",
+    "同場景記錄的版本不受支援，已停用這組追色。請重新分析。": "This same-scene record has an unsupported version. The match is disabled. Analyze again.",
+    "同場景記錄無法驗證，已停用這組追色。請重新分析。": "This same-scene record cannot be verified. The match is disabled. Analyze again.",
+    "RAW 或負片設定已改變，同場景追色已停用。請重新分析。": "RAW or negative settings changed. The same-scene match is disabled. Analyze again.",
+    "原始檔案已改變，同場景追色已停用。請重新分析。": "The original file changed. The same-scene match is disabled. Analyze again.",
+    "同場景追色需要 RGB 影像。": "The same-scene match needs an RGB image.",
+    "色表大小只能是 33 或 64。": "The color table size must be 33 or 64.",
+    "同場景追色可用一至八張參考照片。": "The same-scene match accepts one to eight reference photos.",
+    "參考照片權重無效。": "Invalid reference weights."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2127,6 +2142,21 @@
     "請選取要同步的設定": "请选择要同步的设置",
     "缺少可對位的裝置深度圖": "缺少可对齐的设备深度图",
     "修飾後請使用 AI 深度": "修饰后请使用 AI 深度",
-    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · 请在模型库安装或修复模型"
+    "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · 请在模型库安装或修复模型",
+    "同場景精準追色（研究）": "同场景精准追色（研究）",
+    "參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。": "参考照是同一张照片（重新裁切、缩放、先前的编辑或重新调色）时，逐像素对位后拟合色表。完全相同的参考不改色；不是同一张照片时改用一般追色。",
+    "參考與原圖是同一張照片且沒有調色，沒有可追的風格，照片未改色。": "参考与原图是同一张照片且没有调色，没有可追的风格，照片未改色。",
+    "不是同一張照片，已改用一般追色。": "不是同一张照片，已改用一般追色。",
+    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。": "同一张照片 · 已用逐像素配对拟合色表（ECC {ecc} · 噪点 {noise} · 残差 {residual}）。",
+    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。已忽略不同場景的參考。": "同一张照片 · 已用逐像素配对拟合色表（ECC {ecc} · 噪点 {noise} · 残差 {residual}）。已忽略不同场景的参考。",
+    "同場景追色": "同场景追色",
+    "同場景記錄的版本不受支援，已停用這組追色。請重新分析。": "同场景记录的版本不受支持，已停用这组追色。请重新分析。",
+    "同場景記錄無法驗證，已停用這組追色。請重新分析。": "同场景记录无法验证，已停用这组追色。请重新分析。",
+    "RAW 或負片設定已改變，同場景追色已停用。請重新分析。": "RAW 或负片设置已改变，同场景追色已停用。请重新分析。",
+    "原始檔案已改變，同場景追色已停用。請重新分析。": "原始文件已改变，同场景追色已停用。请重新分析。",
+    "同場景追色需要 RGB 影像。": "同场景追色需要 RGB 图像。",
+    "色表大小只能是 33 或 64。": "色表大小只能是 33 或 64。",
+    "同場景追色可用一至八張參考照片。": "同场景追色可用一至八张参考照片。",
+    "參考照片權重無效。": "参考照片权重无效。"
   }
 }

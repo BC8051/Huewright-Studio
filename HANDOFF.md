@@ -4,6 +4,10 @@
 2. Open: package through the release workflow (the desktop builder now compiles the core and records `BUILD_INFO.lens_native`), re-download, and accept on physical M4 and RTX 3080. Keep the PR in draft until then.
 3. Rollback: `TONERELAY_LENS_NATIVE=0`, delete `tone_relay/native/lens_core*`, or return to v2.3.3.
 
+# Same-scene color match candidate (product/color-match-same-scene-2.3.3)
+
+Base `548f3a0` (v2.3.3). Owner Claude (AI color matching). Read [the candidate record](docs/studio/COLOR-SAME-SCENE-2.3.3-CANDIDATE.md). Stage the pinned assets from the v2.3.3 Source.zip (verify against SOURCE_ASSETS.json) and the RAW fixtures, then run the unit suite, `tests/color22_smoke.py`, `tests/qt_smoke.py` and `benchmarks/same_scene_repeat_matrix.py`. Review by draft PR into `studio/2.3.3` only; no merge, version bump, packaging or release without the owner. Rollback: toggle off, or v2.3.3.
+
 # Resume ToneRelay Studio 2.3.3 · Build 20303
 
 1. Work from the remote HEAD of `studio/2.3.3`. Scope is the Bayer FP32 preview fix only; research lines stay on their branches.
