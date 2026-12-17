@@ -1,4 +1,4 @@
-# Portrait Engine V2 交接（Checkpoint P0–P7b）
+# Portrait Engine V2 交接（Checkpoint P0–P9a）
 
 | 項目 | 值 |
 |---|---|
@@ -26,6 +26,8 @@
 - 深度估計可行性探測：未採用（同上文件末節）。
 - **P7b** 胸部定位文獻調查與實測（[P7B_CHEST_RESEARCH.md](P7B_CHEST_RESEARCH.md)）：RTMW3D、深度、較大偵測模型都測過，未採用；修正側身胸部高度把邊界值誤標為量測的問題；以 ANSUR II 核對先驗。
 
+- **P9a** V2 磨皮與均勻膚色：`skin.py`，Lab 0.4.0「膚質」工具；2.3.3 去雜毛在淺色假髮上無效已重現（[P9_RETOUCH.md](P9_RETOUCH.md)）。
+
 ## 未完成
 
 P6 其餘控制（頭部大小、額頭、髮際線等）與耳環保護；P7 的肩寬、腿長、身高、頭部大小、頸部，以及多人隔離；P8 一般物件與衣物紋理保護；P9 既有人像精修接入；P10 效能最佳化與競品比較。
@@ -35,10 +37,10 @@ P6 其餘控制（頭部大小、額頭、髮際線等）與耳環保護；P7 �
 
 ```
 tone_relay/portrait_v2/   __init__ models detect wholebody parsing facemesh face_topology surface schema engine coords store overlay
-                          warp face_reshape body_reshape
+                          warp face_reshape body_reshape skin
 portrait_lab/             __init__ __main__ app session selftest model_fetch README.md
 portrait_lab_main.py      scripts/portrait_lab.spec  scripts/portrait_lab_assets.py  scripts/portrait_lab_summary.py
-benchmarks/portrait_v2/   common eval_ochuman eval_300w eval_reshape eval_body probe_depth perf compare build_cases
+benchmarks/portrait_v2/   common eval_ochuman eval_300w eval_reshape eval_body eval_skin probe_depth probe_pose3d perf compare build_cases
 tests/test_portrait_v2.py tests/portrait_lab_smoke.py
 .github/workflows/portrait-lab.yml
 research/portrait_v2/     REPORT BENCHMARKS MODEL_REGISTRY KNOWN_ISSUES HANDOFF cases.json results/

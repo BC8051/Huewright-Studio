@@ -32,7 +32,7 @@ def export(photo):
         item = {'id': p.id, 'source': p.source, 'background': p.background,
                 'box': [round(float(x), 2) for x in photo.to_oriented(p.box.reshape(2, 2)).ravel()], 'score': round(p.score, 4),
                 'confidence': round(p.confidence, 4), 'notes': list(p.notes),
-                'corrections': _fixes(p.corrections, photo), 'detected': _fixes(p.detected, photo), 'summary': p.summary(), 'reshape': p.reshape, 'body': p.body, 'protect': p.protect,
+                'corrections': _fixes(p.corrections, photo), 'detected': _fixes(p.detected, photo), 'summary': p.summary(), 'reshape': p.reshape, 'body': p.body, 'protect': p.protect, 'retouch': p.retouch,
                 'legs': {k: x for k, x in p.legs.items()},
                 'orientation': {k: (float(x) if isinstance(x, (float, np.floating)) else x) for k, x in p.orientation.items()
                                 if k in ('view', 'frontness', 'facing', 'facing_source', 'back', 'hips')},
@@ -85,7 +85,7 @@ def apply_saved(photo, photo_path):
     applied = 0
     free = list(photo.people)
     for old in saved['people']:
-        if not (old.get('corrections') or old.get('reshape') or old.get('body') or old.get('protect')) or not free:
+        if not (old.get('corrections') or old.get('reshape') or old.get('body') or old.get('protect') or old.get('retouch')) or not free:
             continue
         saved_box = photo.to_analysis(np.asarray(old['box'], np.float64).reshape(2, 2)).ravel()
         match = max(free, key=lambda p: _iou(p.box, saved_box))
@@ -101,5 +101,6 @@ def apply_saved(photo, photo_path):
         match.reshape = {k: x for k, x in old.get('reshape', {}).items()}
         match.body = {k: x for k, x in old.get('body', {}).items()}
         match.protect = dict(old.get('protect', {}))
+        match.retouch = dict(old.get('retouch', {}))
         engine.recompute(match)
     return applied

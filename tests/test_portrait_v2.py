@@ -9,7 +9,7 @@ import unittest
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_reshape, coords, engine, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
+from tone_relay.portrait_v2 import body_reshape, coords, engine, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
 from tone_relay.portrait_v2.parsing import INDEX
 
 ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
@@ -264,6 +264,70 @@ class BodyReshape(unittest.TestCase):
         moved = field.forward(np.array((front, back), np.float32)) - np.array((front, back))
         self.assertGreater(abs(moved[0, 0]), 3.)
         self.assertLess(np.linalg.norm(moved[1]), .75)
+
+
+class Skin(unittest.TestCase):
+    """Synthetic patches test the filter's properties only; quality evidence is benchmarks/portrait_v2/eval_skin.py."""
+
+    def _patch(self, with_blotch=True):
+        rng = np.random.default_rng(7)
+        h = w = 360
+        unit = 120.                                              # inter-ocular in px
+        yy, xx = np.mgrid[:h, :w].astype(np.float32)
+        base = .55 + .10 * (xx / w)                              # ordinary shading across a cheek
+        blotch = with_blotch * .03 * np.exp(-((xx - 120) ** 2 + (yy - 200) ** 2) / (2 * (.09 * unit) ** 2))
+        fold = np.where(xx > 250, -.22, 0.).astype(np.float32)   # a hard dark edge (nostril rim, fold)
+        pores = rng.normal(0, .012, (h, w)).astype(np.float32)
+        mottle = np.zeros((h, w), np.float32)                    # the uneven tone real skin has (0.03-0.10 locally, measured)
+        for sigma, amount in ((.03 * unit, .03), (.08 * unit, .02)):
+            layer = cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), sigma)
+            mottle += layer * (amount / layer.std())
+        y = base + blotch + fold + pores + mottle
+        rgb = np.stack((y + .08, y, y - .05), -1).astype(np.float32)
+        rgb[..., 0] += 2. * blotch                               # the blotch is also redder
+        weight = np.ones((h, w), np.float32)
+        weight[:40] = 0                                          # hair above
+        return rgb, weight, unit, (blotch, pores)
+
+    def test_blotch_is_reduced_pores_and_edges_stay_and_nothing_leaves_the_skin(self):
+        rgb, weight, unit, (blotch, pores) = self._patch()
+        delta = skin.correction(rgb, weight, unit, 1.)
+        out = rgb + delta
+        # The uneven-tone band (between pore scale and blotch scale) loses most of its energy on open skin.
+        band = lambda im: (cv2.GaussianBlur(im[..., 1], (0, 0), skin.FINE * unit)
+                           - cv2.GaussianBlur(im[..., 1], (0, 0), skin.MID * unit))[60:340, 20:220]
+        self.assertLess(float(np.mean(band(out) ** 2) / np.mean(band(rgb) ** 2)), .6)
+        # A reddish blotch about as strong as that unevenness is reduced; the same patch without it is the reference.
+        # (It is not erased: a distinct spot is a feature to this filter. Spots are the healing tool's job.)
+        clean, _, _, _ = self._patch(with_blotch=False)
+        left = (out - (clean + skin.correction(clean, weight, unit, 1.)))[195:206, 115:126, 0]
+        self.assertLess(float(left.mean()), .75 * float((rgb - clean)[195:206, 115:126, 0].mean()))
+        # Pore-scale detail: correlation with the injected noise and most of its energy survive.
+        fine = lambda im: im[60:340, 20:220, 1] - cv2.GaussianBlur(im[..., 1], (0, 0), 2.)[60:340, 20:220]
+        self.assertGreater(float(np.mean(fine(out) ** 2) / np.mean(fine(rgb) ** 2)), .75)
+        # The hard edge is not softened and gets no bright or dark line beside it.
+        step = lambda im: float(im[100:300, 262:268, 1].mean() - im[100:300, 236:242, 1].mean())
+        self.assertAlmostEqual(step(out), step(rgb), delta=.012)
+        self.assertLess(float(np.abs(delta[100:300, 240:262, 1].mean(0)).max()), .008)     # no line running along the edge
+        # Weight zero means exactly unchanged.
+        self.assertEqual(float(np.abs(delta[:40]).max()), 0.)
+        np.testing.assert_array_equal(skin.correction(rgb, weight, unit, 0.), 0)
+
+    def test_eight_bit_output_of_a_smooth_gradient_has_no_steps_and_keeps_its_level(self):
+        ramp = np.broadcast_to((.4 + np.linspace(0, 5 / 255, 600, dtype=np.float32))[None, :, None], (64, 600, 3)).copy()
+        touched = np.ones((64, 600), bool)
+        plain = skin.to_dtype(ramp, np.uint8)
+        dithered = skin.to_dtype(ramp, np.uint8, touched, (10, 20))
+        flat = lambda im: float((cv2.dilate(im[..., 1], np.ones((5, 5), np.uint8)) == cv2.erode(im[..., 1], np.ones((5, 5), np.uint8))).mean())
+        self.assertGreater(flat(plain), .8)                       # the banding this guards against
+        self.assertLess(flat(dithered), .02)
+        self.assertLess(abs(float(dithered.mean()) - float(ramp.mean() * 255)), .05)
+        self.assertLessEqual(int(np.abs(dithered.astype(int) - plain.astype(int)).max()), 1)
+        # Keyed to absolute position: a tile cut anywhere gives the same pixels as the whole.
+        tile = skin.to_dtype(ramp[10:40, 100:300], np.uint8, touched[10:40, 100:300], (110, 30))
+        np.testing.assert_array_equal(tile, dithered[10:40, 100:300])
+        np.testing.assert_array_equal(skin.to_dtype(ramp, np.uint8, np.zeros_like(touched)), plain)   # untouched pixels: no dither
+        self.assertEqual(skin.to_dtype(ramp, np.uint16).dtype, np.uint16)
 
 
 def fake_face():
@@ -644,6 +708,46 @@ class RealInference(unittest.TestCase):
             self.assertEqual(again.person.reshape, lab.person.reshape)
             np.testing.assert_array_equal(again.render(), full)                   # reopen: identical pixels
 
+    def test_skin_smoothing_changes_skin_only_and_agrees_across_resolutions(self):
+        person = self.photo.people[0]
+        work, _ = engine.working_image(self.rgb, engine.QUALITY['balanced']['work'])
+        self.assertIsNone(skin.smooth(self.rgb, self.photo, person, work, 0.))
+        x0, y0, patch = skin.smooth(self.rgb, self.photo, person, work, 1.)
+        h, w = patch.shape[:2]
+        change = np.abs(patch.astype(np.float32) - self.rgb[y0:y0 + h, x0:x0 + w]).mean(-1)
+        weight, _ = skin.weight(person, work)
+        wx0, wy0 = person.window[:2]
+        wf = np.zeros(self.rgb.shape[:2], np.float32)
+        wf[wy0:wy0 + weight.shape[0], wx0:wx0 + weight.shape[1]] = weight
+        wf = wf[y0:y0 + h, x0:x0 + w]
+        self.assertGreater(float(change[wf > .9].mean()), 1.)                       # skin did change
+        self.assertLessEqual(float(change[wf < .02].max()), 0.)                     # hair, eyes, lips, clothes, background: untouched
+        masks, (fx, fy), _ = facemesh.semantic_masks(person.face, work, (person.parsing, (wx0, wy0)))
+        eyes = (masks['left_eye'] > 127) | (masks['right_eye'] > 127) | (masks['lips'] > 127)
+        ys, xs = np.nonzero(eyes)
+        self.assertLess(float(change[ys + fy - y0, xs + fx - x0].mean()), .25)
+        # Same face at twice the size: the result, reduced again, matches.
+        big = cv2.resize(self.rgb, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+        photo2 = engine.analyze(big, quality='balanced')
+        work2, _ = engine.working_image(big, engine.QUALITY['balanced']['work'])
+        bx, by, patch2 = skin.smooth(big, photo2, photo2.people[0], work2, 1.)
+        full2 = big.copy()
+        full2[by:by + patch2.shape[0], bx:bx + patch2.shape[1]] = patch2
+        full1 = self.rgb.copy()
+        full1[y0:y0 + h, x0:x0 + w] = patch
+        delta1 = full1.astype(np.float32) - self.rgb
+        delta2 = cv2.resize(full2.astype(np.float32) - big, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+        solid = cv2.erode((wf > .95).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+        sub1, sub2 = delta1[y0:y0 + h, x0:x0 + w][solid], delta2[y0:y0 + h, x0:x0 + w][solid]
+        blur = lambda d: cv2.GaussianBlur(d, (0, 0), 3)
+        a = blur(delta1[..., 1])[y0:y0 + h, x0:x0 + w][solid]
+        b = blur(delta2[..., 1])[y0:y0 + h, x0:x0 + w][solid]
+        self.assertGreater(float(np.corrcoef(a, b)[0, 1]), .8)
+        self.assertLess(abs(float(np.abs(sub1).mean()) / float(np.abs(sub2).mean()) - 1), .45)
+        # Sixteen-bit in, sixteen-bit out.
+        deep = self.rgb.astype(np.uint16) * 257
+        self.assertEqual(skin.smooth(deep, self.photo, person, work, 1.)[2].dtype, np.uint16)
+
     def test_cancel_stops_analysis(self):
         with self.assertRaises(engine.Cancelled):
             engine.analyze(self.rgb, cancelled=lambda: True)
@@ -680,6 +784,13 @@ class RealInference(unittest.TestCase):
             written = reopened.export(Path(folder) / 'out')
             self.assertIn('analysis.json', written)
             self.assertIn('overview.jpg', written)
+            # Skin smoothing through the Lab: shown, exported at the photo's bit depth, saved and undone.
+            self.assertTrue(reopened.set_retouch('smooth', .8))
+            self.assertTrue(reopened.patches())
+            self.assertFalse(np.array_equal(reopened.render(), reopened.image))
+            self.assertTrue(reopened.undo())
+            self.assertEqual(reopened.person.retouch, {})
+            self.assertFalse(reopened.patches())
             # Body controls: refused where nothing was measured, applied and persisted where it was.
             self.assertFalse(reopened.set_body('calves', -.5))                # the demo portrait has no legs in frame
             self.assertTrue(reopened.set_body('torso', -.6))

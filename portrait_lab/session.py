@@ -5,12 +5,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_reshape, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
+from tone_relay.portrait_v2 import body_reshape, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
 
 RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
 BODY_HANDLES = tuple(range(0, 23))
 REGION_HANDLES = ('chest', 'waist', 'hips')
 TOOLS = {            # tool -> (face group or None, body joints shown, region handles shown)
+    'skin': (None, (), ()),
     'all': (None, BODY_HANDLES, REGION_HANDLES),
     'face_shape': ('face_shape', (), ()), 'brows': ('brows', (), ()), 'eyes': ('eyes', (), ()),
     'nose': ('nose', (), ()), 'mouth': ('mouth', (), ()),
@@ -264,10 +265,55 @@ class Session:
             self.person.protect[key] = bool(value)
 
     def reset_reshape(self):
-        if self.person is not None and (self.person.reshape or self.person.body):
+        if self.person is not None and (self.person.reshape or self.person.body or self.person.retouch):
             self._remember()
             self.person.reshape = {}
             self.person.body = {}
+            self.person.retouch = {}
+
+    # ---- skin ---------------------------------------------------------------------------------------
+    def set_retouch(self, name, value, *, remember=True):
+        """Skin control of the selected person: 'smooth' or 'even', 0..1. Refused when the person has no parsed skin."""
+        person = self.person
+        if person is None or name not in ('smooth', 'even') or person.parsing is None:
+            return False
+        if remember:
+            self._remember()
+        values = dict(person.retouch)
+        values[name] = float(np.clip(value, 0, 1))
+        person.retouch = {k: v for k, v in values.items() if v > 0}
+        return True
+
+    def skin_patches(self, image):
+        """[(x0, y0, patch)] of smoothed skin for everyone with skin controls, in `image`'s dtype."""
+        out = []
+        for person in self.photo.people if self.photo is not None else ():
+            if person.retouch:
+                patch = skin.smooth(image, self.photo, person, self.work, person.retouch.get('smooth', 0.), person.retouch.get('even', 0.))
+                if patch is not None:
+                    out.append(patch)
+        return out
+
+    def _edited(self, image):
+        """`image` with skin work and then every reshape field applied; (result, [x0, y0, x1, y1] of what changed or None)."""
+        k = self.photo.scale
+        box = None
+
+        def grow(x0, y0, x1, y1):
+            nonlocal box
+            box = [x0, y0, x1, y1] if box is None else [min(box[0], x0), min(box[1], y0), max(box[2], x1), max(box[3], y1)]
+        result = image
+        for x0, y0, patch in self.skin_patches(image):
+            if result is image:
+                result = image.copy()
+            result[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
+            grow(x0, y0, x0 + patch.shape[1], y0 + patch.shape[0])
+        h, w = image.shape[:2]
+        for _, field in self.fields():
+            result = warp.apply(result, field, k)
+            grow(max(0, int(field.roi[0] * k) - 2), max(0, int(field.roi[1] * k) - 2),
+                 min(w, int(field.roi[2] * k) + 3), min(h, int(field.roi[3] * k) + 3))
+        return result, box
 
     # ---- body reshape -------------------------------------------------------------------------------
     def set_body(self, name, value, side=None, *, remember=True):
@@ -333,35 +379,22 @@ class Session:
         return out
 
     def patches(self):
-        """Warped full-resolution regions for display: [(x0, y0, uint8 patch)]. The photo itself is never copied."""
+        """Edited full-resolution regions for display: [(x0, y0, uint8 patch)]. Skin first, then reshape fields in order."""
+        if self.photo is None:
+            return []
         fields = self.fields()
-        if len(fields) <= 1:
-            done = []
-            for _, field in fields:
-                patch = warp.apply_roi(self.rgb, field, self.photo.scale)
-                if patch is not None:
-                    done.append(patch)
-            return done
-        # Several fields may overlap (a face inside a body edit), so they are applied in order and the union is shown.
-        image = self.rgb
-        boxes = []
-        for _, field in fields:
-            image = warp.apply(image, field, self.photo.scale)
-            boxes.append(field.roi)
-        k = self.photo.scale
-        h, w = image.shape[:2]
-        x0 = max(0, int(min(b[0] for b in boxes) * k) - 2)
-        y0 = max(0, int(min(b[1] for b in boxes) * k) - 2)
-        x1 = min(w, int(max(b[2] for b in boxes) * k) + 3)
-        y1 = min(h, int(max(b[3] for b in boxes) * k) + 3)
-        return [(x0, y0, np.ascontiguousarray(image[y0:y1, x0:x1]))] if image is not self.rgb else []
+        if len(fields) == 1 and not any(p.retouch for p in self.photo.people):
+            patch = warp.apply_roi(self.rgb, fields[0][1], self.photo.scale)       # the common case: no full copy
+            return [patch] if patch is not None else []
+        image, box = self._edited(self.rgb)
+        if box is None or image is self.rgb:
+            return []
+        x0, y0, x1, y1 = box
+        return [(x0, y0, np.ascontiguousarray(image[y0:y1, x0:x1]))]
 
     def render(self):
-        """The edited photo at full resolution and original bit depth (one resampling of the original per face)."""
-        image = self.image
-        for _, field in self.fields():
-            image = warp.apply(image, field, self.photo.scale)
-        return image
+        """The edited photo at full resolution and original bit depth."""
+        return self._edited(self.image)[0]
 
     def export_image(self, path):
         path = Path(path)
@@ -404,6 +437,8 @@ class Session:
                 lines.append(f'{name}：可信度 {region.confidence:.2f}　{region.evidence.get("level", "")}')
         if person.reshape:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
+        if person.retouch:
+            lines.append('膚質：' + '、'.join(f'{dict(smooth="磨皮", even="均勻膚色")[k]} {v:.0%}' for k, v in person.retouch.items()))
         if person.body:
             names = {'an arm': '手臂', 'another person': '其他人物', 'the frame edge': '畫面邊界', 'a straight object or line': '直線物體或背景直線'}
             for control, entry in getattr(self, 'body_report', {}).get(person.id, {}).items():

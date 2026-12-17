@@ -412,7 +412,7 @@ def snapshot(person):
             'detected': {k: dict(v) for k, v in person.detected.items()},
             'reshape': {k: (list(v) if isinstance(v, list) else v) for k, v in person.reshape.items()},
             'body': {k: (list(v) if isinstance(v, list) else v) for k, v in person.body.items()},
-            'protect': dict(person.protect)}
+            'protect': dict(person.protect), 'retouch': dict(person.retouch)}
 
 
 def restore(person, state):
@@ -425,6 +425,7 @@ def restore(person, state):
     person.reshape = {k: (list(v) if isinstance(v, list) else v) for k, v in state.get('reshape', {}).items()}
     person.body = {k: (list(v) if isinstance(v, list) else v) for k, v in state.get('body', {}).items()}
     person.protect = dict(state.get('protect', {}))
+    person.retouch = dict(state.get('retouch', {}))
     recompute(person)
 
 

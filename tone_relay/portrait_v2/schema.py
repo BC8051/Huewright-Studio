@@ -30,6 +30,7 @@ class Person:
     reshape: dict = field(default_factory=dict)        # face_reshape parameters (control -> value or [left, right])
     protect: dict = field(default_factory=dict)        # user overrides: {'glasses': bool, 'hand': bool}; absent = automatic
     body: dict = field(default_factory=dict)           # body_reshape parameters
+    retouch: dict = field(default_factory=dict)        # skin parameters: {'smooth': 0..1, 'even': 0..1}
     source: str = 'body'                 # 'body' or 'face_only'
     background: bool = False             # small bystander analysed lazily (pose + mask only)
     frame: tuple | None = None           # (width, height) of the photo

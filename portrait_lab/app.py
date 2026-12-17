@@ -14,7 +14,7 @@ from tone_relay.portrait_v2 import body_reshape, face_reshape, face_topology as 
 from . import VERSION, model_fetch
 from .session import REGIONS_FOR_TOOL, Session, TOOLS
 
-TOOL_LABELS = (('all', '全部'), ('face_shape', '臉型'), ('brows', '眉毛'), ('eyes', '眼睛'), ('nose', '鼻子'), ('mouth', '嘴巴'),
+TOOL_LABELS = (('all', '全部'), ('face_shape', '臉型'), ('brows', '眉毛'), ('eyes', '眼睛'), ('nose', '鼻子'), ('mouth', '嘴巴'), ('skin', '膚質'),
                ('shoulders', '肩膀'), ('arms', '手臂'), ('chest', '胸圍'), ('waist', '腰部'), ('hips', '臀部'),
                ('thighs', '大腿'), ('calves', '小腿'), ('legs', '腿長'))
 BODY_TOOLS = {'shoulders': ('shoulders', 'neck'), 'arms': ('upper_arms', 'forearms'), 'chest': ('chest', 'torso'),
@@ -648,6 +648,8 @@ class Window(QMainWindow):
         tool = s.tool
         if tool in BODY_TOOLS:
             return self._build_body_sliders(person, BODY_TOOLS[tool])
+        if tool == 'skin':
+            return self._build_skin_sliders(person)
         names = [n for n, g in face_reshape.GROUP_OF.items() if g == tool]
         usable = person is not None and person.face is not None and person.face.source == 'mesh' and self.canvas.engine == 'v2'
         if not names:
@@ -733,6 +735,40 @@ class Window(QMainWindow):
         reset.clicked.connect(lambda: (self.session.reset_reshape(), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))
         self.slider_layout.addWidget(reset)
         self.slider_layout.addStretch(1)
+
+    def _build_skin_sliders(self, person):
+        if person is None or self.canvas.engine != 'v2':
+            self.reshape_title.setText('膚質：請先選取人物（Portrait V2）')
+            return
+        usable = person.parsing is not None
+        self.reshape_title.setText('膚質（雙擊滑桿歸零；Ctrl+B 切換原圖）' if usable else '膚質：此人物尚未完整辨識（背景人物請先選取）')
+        for name, label in (('smooth', '磨皮（保留毛孔與輪廓）'), ('even', '均勻膚色（較大範圍）')):
+            title = QLabel()
+            slider = QSlider(Qt.Horizontal)
+            slider.setRange(0, 100)
+            slider.setValue(round(person.retouch.get(name, 0.) * 100))
+            slider.setEnabled(usable)
+
+            def show(v, title=title, label=label):
+                title.setText(f'{label}　{v:d}')
+            show(slider.value())
+            slider.valueChanged.connect(lambda v, n=name, show=show: (show(v), self._slide_skin(n, v)))
+            slider.mouseDoubleClickEvent = lambda _e, sl=slider: sl.setValue(0)
+            self.slider_layout.addWidget(title)
+            self.slider_layout.addWidget(slider)
+            self.sliders[(name, None)] = slider
+        reset = QPushButton('重設此人物的全部調整')
+        reset.clicked.connect(lambda: (self.session.reset_reshape(), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))
+        self.slider_layout.addWidget(reset)
+        self.slider_layout.addStretch(1)
+
+    def _slide_skin(self, name, value):
+        now = monotonic()
+        fresh = getattr(self, '_gesture', None) != (name, None) or now - getattr(self, '_gesture_time', 0.) > .8
+        self._gesture, self._gesture_time = (name, None), now
+        self.session.set_retouch(name, value / 100, remember=fresh)
+        self.canvas.refresh_edit()
+        self._sync()
 
     def _slide_body(self, name, value, side):
         now = monotonic()
