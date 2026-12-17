@@ -244,7 +244,7 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
-    "checkpoint_sha": "e9e51082189d2f04efda00b06ca9cebf9f7823a5",
+    "checkpoint_sha": "33690f922eb23b3f07d30ad8109ac3944a116d11",
     "checkpoints": {
       "c3733c5": "engine, surface, coords, corrections, store",
       "e82e8ca": "Portrait Lab, benchmarks, tests, build workflow",
@@ -259,7 +259,9 @@
       "38f0c83": "P9b stray-hair prototype (superseded)",
       "248abe7": "P9b stray-hair detection and removal at detail scale, HEIF input, Lab 0.5.0",
       "329ffca": "P9c stray-hair v2, skin tone uniformity, Lab 0.6.0",
-      "e9e5108": "P7c leg length and height by row stretch, Lab 0.7.0"
+      "e9e5108": "P7c leg length and height by row stretch, Lab 0.7.0",
+      "29d7beb": "0.8.0 (never packaged): display fix, CA store, head/shoulders/neck, objects, single resampling",
+      "33690f9": "P8b person layer with LaMa repair, Lab 0.9.0"
     },
     "status": "research",
     "development_status": "PARTIAL",
@@ -276,14 +278,14 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 55 passed on Linux x86-64 (local); 54 (before the layer test) passed on hosted Ubuntu and Windows in run 50082121706; hosted results for 0.9.0: see actions_run once it finishes",
-        "tests/portrait_lab_smoke.py (offscreen Qt): local pass; checks painted pixels with default layers on, and that the background does not move in person-layer mode; does not move the stray-hair slider",
+        "tests/test_portrait_v2.py: 55 passed on Linux x86-64 (local), hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 50086005138",
+        "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted (run 50086005138); checks painted pixels with default layers on and that the background does not move in person-layer mode; does not move the stray-hair slider",
         "Packaged app 0.5.0 --self-test and --launch-test on macOS arm64 and Windows x64 - run 50056357003",
         "Stray-hair detection and removal through the Lab session on one private 40 MP HEIF (local only)",
         "Clean clone of 09bcecf (P7a) with assets and models: 37 passed, GUI smoke passed, source audit passed"
       ],
       "failed": [
-        "run 50082121706 (0.8.0): Windows GUI smoke step exited 1 after 5 s with no traceback (suspected: numpy view into a destroyed QImage temporary in the new painted-pixels check; fixed and faulthandler added, unconfirmed until the 0.9.0 run); macOS job was never picked up by a hosted runner. No 0.8.0 packages exist."
+        "run 50082121706 (0.8.0): Windows GUI smoke step exited 1 with no traceback, macOS runner never started; no 0.8.0 packages. The same step passes on Windows in the 0.9.0 run after the QImage lifetime fix."
       ],
       "skipped": [
         "5 real-inference tests in a model-free clean clone (by design)"
@@ -629,31 +631,28 @@
     "models": "research/portrait_v2/MODEL_REGISTRY.md (weights outside Git; RTMW and SegFormer-B2 clothes licence unconfirmed for commercial release)",
     "artifacts": [
       {
-        "name": "ToneRelay-Portrait-Lab-0.7.0-macOS-AppleSilicon.zip",
-        "bytes": 148720036,
-        "sha256": "5bbed5bdf1daab41854b8f4fac1a0c18dad69a9f568ad76feec107a491b50d6e",
-        "artifact_id": 17124105320,
+        "name": "ToneRelay-Portrait-Lab-0.9.0-macOS-AppleSilicon.zip",
+        "bytes": 244193046,
+        "sha256": "7541918a92b6001aa9b13fe773b0cc529265ea4ce782d90b25adf3b6b4f2b1a4",
         "expires": "2027-01-16",
         "hash_source": "build runner annotation, not re-downloaded",
-        "note": "superseded: edits hidden by the outline layer; model download fails on the owner's Mac"
+        "note": "now bundles lama.onnx (about 100 MB larger)"
       },
       {
-        "name": "ToneRelay-Portrait-Lab-0.7.0-Windows-x64.zip",
-        "bytes": 179662617,
-        "sha256": "45c4709691d7c014f223285bc554349a381474fe84104a55c75af378a8d808ca",
-        "artifact_id": 17122990691,
+        "name": "ToneRelay-Portrait-Lab-0.9.0-Windows-x64.zip",
+        "bytes": 275034649,
+        "sha256": "de09f1bb43c3d8c7459b97d1d80e3eff44696825ba691b05f383ef30dea06931",
         "expires": "2027-01-16",
-        "hash_source": "build runner annotation, not re-downloaded",
-        "note": "superseded: edits hidden by the outline layer; model download fails on the owner's Mac"
+        "hash_source": "build runner annotation, not re-downloaded"
       }
     ],
-    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50065310984",
+    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50086005138",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
     "next_action": "Owner tests Portrait Lab 0.9.0 (person layer, AI background fill, visible edits, model download on the Mac). Then: a real matting model for the layer edge (BiRefNet Lite is in the model library), speed of the layer path, garment texture; see research/portrait_v2/HANDOFF.md",
     "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued. Owner 2026-12-17: chest control stays the simple version, no further chest work; multi-person isolation dropped; for the release the person must be reshaped as a layer over an unmoved background, using the existing LaMa background repair for revealed areas.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
-    "ledger_sha_note": "checkpoint_sha is the last code commit (e9e5108, the packaged build); later commits change ledgers, reports and probes only",
+    "ledger_sha_note": "checkpoint_sha is the last code commit (33690f9, the packaged build); later commits change ledgers only",
     "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. 0.6.0 has no leg length. Use 0.7.0. 0.2.0-0.7.0 hide every edit while the outline layer is on (untick it to see edits). 0.8.0 was never packaged. Use 0.9.0."
   }
 }
