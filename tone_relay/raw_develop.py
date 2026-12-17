@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image, ImageCms
 import rawpy
 
+from .libraw_threads import deterministic
 from .color import linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
 
@@ -99,10 +100,11 @@ def _tone_curve(prophoto, preview, baseline_ev):
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None):
     preview = _embedded_preview(raw)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
-    image = raw.postprocess(no_auto_bright=True, **wb,
-                            highlight_mode=rawpy.HighlightMode.Blend,
-                            output_bps=16, half_size=half_size,
-                            gamma=(1., 1.), output_color=rawpy.ColorSpace.ProPhoto)
+    with deterministic(raw):   # RAW Lab K1: X-Trans OpenMP race
+        image = raw.postprocess(no_auto_bright=True, **wb,
+                                highlight_mode=rawpy.HighlightMode.Blend,
+                                output_bps=16, half_size=half_size,
+                                gamma=(1., 1.), output_color=rawpy.ColorSpace.ProPhoto)
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
     x, y = _tone_curve(image, preview, baseline_ev)

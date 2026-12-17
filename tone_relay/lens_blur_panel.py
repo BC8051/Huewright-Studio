@@ -175,6 +175,10 @@ class LensPanel(QWidget):
             self.pupils.addButton(b, SHAPES.index(key))
         knob('cat_eye', '貓眼強度', 0)
         knob('boost', '亮點增強', 20)
+        v.addWidget(label('前景／背景', 'Section'))
+        knob('foreground', '前景模糊', 100)
+        knob('background', '背景模糊', 100)
+        knob('transition', '焦內焦外過渡', 0)
         v.addWidget(label('焦點範圍', 'Section'))
         self.band = FocusBand()
         self.band.changed.connect(lambda a, b, drag: self.change(
@@ -203,6 +207,10 @@ class LensPanel(QWidget):
         self.viz.setToolTip('暖色為近景，冷色為遠景，綠色為焦內')
         self.viz.clicked.connect(lambda: editor._queue_preview(1))
         v.addWidget(self.viz)
+        self.conf = QCheckBox('標示低可信度深度')
+        self.conf.setToolTip('以左右翻轉推論比對深度，斜線處為最不一致的 10%（約兩倍誤差），建議用清晰／模糊筆刷修正。')
+        self.conf.clicked.connect(lambda on: (self.viz.setChecked(True) if on else None, editor._queue_preview(1)))
+        v.addWidget(self.conf)
         self.device = QCheckBox('使用裝置深度（GDepth）')
         self.device.clicked.connect(lambda on: self.change(depth_model=DEVICE if on else ''))
         v.addWidget(self.device)
@@ -272,10 +280,17 @@ class LensPanel(QWidget):
         self.viz.setEnabled(settings.enabled)
         self.matte.setChecked(bool(settings.alpha_model))
         self.device.setChecked(settings.depth_model == DEVICE)
-        for name in ('amount', 'cat_eye', 'boost'):
+        for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
+        self.conf.setEnabled(settings.enabled)
         self.pupils.button(SHAPES.index(settings.shape)).setChecked(True)
         self.show_maps(self.maps)
+
+    def view_mode(self):
+        """False, True (depth view) or 'confidence' (depth view with the low-confidence hatch)."""
+        if not self.viz.isChecked():
+            return False
+        return 'confidence' if self.conf.isChecked() else True
 
     def show_maps(self, maps):
         key = None if maps is None else (id(maps), self.settings.mode, self.settings.region,

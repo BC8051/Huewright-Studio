@@ -94,12 +94,33 @@ class LensMaps:
     alpha: np.ndarray | None
     backends: tuple
     versions: tuple
+    sample: np.ndarray | None = None      # analysis frame, kept for the on-demand confidence view
+    depth_model: object = None
 
     @cached_property
     def _refine(self):
         return edge_refiner(self.subject, self.alpha, strand_depth(self.depth, self.alpha))
 
+    @cached_property
+    def confidence(self):
+        """Studio 2.4 hint (F7 study): 1 where the depth agrees with a horizontally flipped inference,
+        0 for the least consistent 10 % of the frame. F7 measured ~2× depth error there (Spearman .21–.26);
+        a hint for brush corrections, never used to change the depth."""
+        if self.sample is None:
+            return None
+        flipped, _ = depth_map(np.ascontiguousarray(self.sample[:, ::-1]), gpu=False, cache=None, model=self.depth_model)
+        flipped = cv2.resize(np.asarray(flipped, np.float32)[:, ::-1], self.depth.shape[::-1],
+                             interpolation=cv2.INTER_LINEAR)
+        gap = cv2.GaussianBlur(np.abs(self.depth - flipped), (0, 0), max(1., max(self.depth.shape) / 300))
+        cut = float(np.percentile(gap, 90))
+        return (gap < cut).astype(np.float32)
+
     def render(self, image, settings, **kwargs):
+        if kwargs.get('visualize') == 'confidence':
+            try:
+                kwargs['confidence'] = self.confidence
+            except Exception:       # noqa: BLE001 - a hint only: show the plain depth view
+                kwargs['confidence'] = None
         return render_lens(image, self.depth, settings, subject=self.subject,
                            refine=self._refine, **kwargs)
 
@@ -149,6 +170,7 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
         if plane is not None:
             plane.setflags(write=False)
     maps = LensMaps(depth, probability, alpha, (provider, subject_provider, alpha_provider),
-                    (DEVICE if device else dep[0].version, used.version, settings.alpha_model))
+                    (DEVICE if device else dep[0].version, used.version, settings.alpha_model),
+                    None if device else sample, None if device else dep[0])
     cache.update(key=key, maps=maps)
     return maps

@@ -48,6 +48,11 @@ class LensBlur:
     subject_model: str = ''
     alpha_model: str = ''
     renderer: int = 1
+    # Studio 2.4 (from the F8 product review): independent near / far blur and an optional
+    # focus-transition shoulder. Defaults leave the R1 output unchanged bit for bit.
+    foreground: float = 1.
+    background: float = 1.
+    transition: float = 0.
 
     @property
     def active(self):
@@ -88,6 +93,8 @@ def decode_lens(data):
                     cat_eye=unit(data.get('cat_eye', 0)), boost=unit(data.get('boost', .2)),
                     mode=data['mode'] if data.get('mode') in ('subject', 'manual', 'area') else 'subject',
                     low=low, high=high, region=region if len(region) == 4 else default.region,
+                    foreground=unit(data.get('foreground', 1.)), background=unit(data.get('background', 1.)),
+                    transition=unit(data.get('transition', 0.)),
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
 
@@ -171,6 +178,21 @@ def sample_plane(plane, frame, box):
     return cv2.remap(plane, *np.meshgrid(xx, yy), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
+def shape_coc(coc, settings):
+    """Studio 2.4. Positive signed CoC is nearer than the focus range (foreground), negative is farther.
+    Each side is scaled by its own control; `transition` > 0 eases the radius in over a band of
+    .09·transition in inverse depth (the F8 C1 focus shoulder t(2−t), whose F8 width was .045).
+    Only ever shrinks |CoC|, so the tile halo computed from `amount` stays sufficient."""
+    fg, bg, tr = (float(getattr(settings, k, d)) for k, d in (('foreground', 1.), ('background', 1.), ('transition', 0.)))
+    if fg == 1. and bg == 1. and tr == 0.:
+        return coc
+    out = np.maximum(coc, 0.) * fg + np.minimum(coc, 0.) * bg
+    if tr > 0.:
+        t = np.minimum(np.abs(coc) / (.09 * tr), 1.)
+        out = out * t * (2. - t)
+    return out.astype(coc.dtype, copy=False)
+
+
 def depth_view(depth, coc):
     """Diagnostic display only, never an export input."""
     near = np.array([1., .38, .08], np.float32)
@@ -181,7 +203,7 @@ def depth_view(depth, coc):
 
 
 def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
-                progress=None, visualize=False, refine=None):
+                progress=None, visualize=False, refine=None, confidence=None):
     """Render RGB16 or float sRGB without changing input. No Qt or model dependency."""
     if not settings.enabled or not (settings.amount or visualize):
         return image
@@ -228,6 +250,9 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             if settings.strokes:
                 from .depth_refinement import correct
                 coc = correct(image, rgb, coc, box, settings.strokes)
+            coc = shape_coc(coc, settings)
+            if split is not None:
+                front, rear = shape_coc(front, settings), shape_coc(rear, settings)
             core = np.s_[y-top:bottom-top, x-left:right-left]
             if visualize:
                 output = depth_view(z[core], coc[core])
@@ -235,6 +260,10 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
                     a = opacity[core][..., None]
                     output = np.rint(a * depth_view(fg[core], front[core]) +
                                      (1.-a) * depth_view(bg[core], rear[core])).astype(np.uint16)
+                if visualize == 'confidence' and confidence is not None:
+                    low = sample_plane(confidence, (h, w), box)[core] < .5
+                    stripes = ((np.add.outer(np.arange(y, bottom), np.arange(x, right)) // 6) % 2 == 0)
+                    output = np.where((low & stripes)[..., None], np.array([65535, 9000, 52000], np.uint16), output)
             elif not np.any(coc) and split is None:
                 output = image[y:bottom, x:right]
             else:

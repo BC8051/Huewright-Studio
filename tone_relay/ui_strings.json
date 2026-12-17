@@ -1159,7 +1159,13 @@
     "霧氣": "Haze",
     "頂部光柱": "Top light column",
     "點擊或拖曳選色；中心為中性白，外圈為高飽和度。雙擊恢復此光源的原始顏色。": "Click or drag to pick a color: neutral white in the center, full saturation at the rim. Double-click restores this light's original color.",
-    "（色溫快捷設定，不是完整光譜模擬）": " (temperature shortcut, not a full spectral simulation)"
+    "（色溫快捷設定，不是完整光譜模擬）": " (temperature shortcut, not a full spectral simulation)",
+    "前景／背景": "Foreground / background",
+    "前景模糊": "Foreground blur",
+    "背景模糊": "Background blur",
+    "焦內焦外過渡": "Focus transition",
+    "標示低可信度深度": "Mark low-confidence depth",
+    "以左右翻轉推論比對深度，斜線處為最不一致的 10%（約兩倍誤差），建議用清晰／模糊筆刷修正。": "Depth is compared with a horizontally flipped inference. Hatched areas are the least consistent 10 % (about twice the error); correct them with the Focus / Blur brushes."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2321,6 +2327,12 @@
     "霧氣": "雾气",
     "頂部光柱": "顶部光柱",
     "點擊或拖曳選色；中心為中性白，外圈為高飽和度。雙擊恢復此光源的原始顏色。": "点击或拖动选色；中心为中性白，外圈为高饱和度。双击恢复此光源的原始颜色。",
-    "（色溫快捷設定，不是完整光譜模擬）": "（色温快捷设置，不是完整光谱模拟）"
+    "（色溫快捷設定，不是完整光譜模擬）": "（色温快捷设置，不是完整光谱模拟）",
+    "前景／背景": "前景／背景",
+    "前景模糊": "前景模糊",
+    "背景模糊": "背景模糊",
+    "焦內焦外過渡": "焦内焦外过渡",
+    "標示低可信度深度": "标示低可信度深度",
+    "以左右翻轉推論比對深度，斜線處為最不一致的 10%（約兩倍誤差），建議用清晰／模糊筆刷修正。": "以左右翻转推理比对深度，斜线处为最不一致的 10%（约两倍误差），建议用清晰／模糊笔刷修正。"
   }
 }

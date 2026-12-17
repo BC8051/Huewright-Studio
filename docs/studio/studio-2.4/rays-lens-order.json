@@ -1,0 +1,53 @@
+[
+ {
+  "photo": "000000000872.jpg",
+  "mode": "forest",
+  "size": [
+   640,
+   621
+  ],
+  "lens_s": 0.28,
+  "lens_rays_s": 1.02,
+  "added_mean_A": 0.03357987850904465,
+  "added_mean_B": 0.03388058394193649,
+  "beam_detail_A": 0.260442852973938,
+  "beam_detail_B": 0.24371951818466187,
+  "subject_added_A": 0.001713297562673688,
+  "subject_added_B": 0.0019228162709623575,
+  "A_vs_B_mean_abs_8bit": 0.3973240509690032
+ },
+ {
+  "photo": "X-T5.RAF",
+  "mode": "window",
+  "size": [
+   1069,
+   1600
+  ],
+  "lens_s": 1.01,
+  "lens_rays_s": 3.96,
+  "added_mean_A": 0.044208940118551254,
+  "added_mean_B": 0.043541908264160156,
+  "beam_detail_A": 0.160829097032547,
+  "beam_detail_B": 0.14411982893943787,
+  "subject_added_A": 0.02952149324119091,
+  "subject_added_B": 0.029310019686818123,
+  "A_vs_B_mean_abs_8bit": 0.3517395442423492
+ },
+ {
+  "photo": "X-T5.RAF",
+  "mode": "backlight",
+  "size": [
+   1069,
+   1600
+  ],
+  "lens_s": 0.83,
+  "lens_rays_s": 4.77,
+  "added_mean_A": 0.10237177461385727,
+  "added_mean_B": 0.10187937319278717,
+  "beam_detail_A": 0.10632123053073883,
+  "beam_detail_B": 0.09949441254138947,
+  "subject_added_A": 0.014501182362437248,
+  "subject_added_B": 0.01485154964029789,
+  "A_vs_B_mean_abs_8bit": 0.34106345903719854
+ }
+]

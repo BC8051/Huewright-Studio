@@ -16,6 +16,7 @@ import png
 import rawpy
 import tifffile
 
+from .libraw_threads import deterministic
 from .bloom import diffuse
 from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
@@ -701,10 +702,11 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None):
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains)
     else:
         # A rendered linear DNG already contains its intended tone.
-        image = raw.postprocess(use_camera_wb=True, no_auto_bright=True,
-                                highlight_mode=rawpy.HighlightMode.Blend,
-                                output_bps=16, half_size=bool(preview_side),
-                                gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB)
+        with deterministic(raw):   # RAW Lab K1: X-Trans OpenMP race
+            image = raw.postprocess(use_camera_wb=True, no_auto_bright=True,
+                                    highlight_mode=rawpy.HighlightMode.Blend,
+                                    output_bps=16, half_size=bool(preview_side),
+                                    gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB)
         image = owned_rgb16(image, force=True)
     return image, (w, h) if preview_side else (image.shape[1], image.shape[0])
 
@@ -948,11 +950,14 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     # Match the settled preview. Derive independent masks and illumination
     # from the edited scene before denoising and spatially varying defocus.
     # Creative Rays (2.4): the light field is solved from this unprocessed frame (the one the depth and
-    # subject maps belong to) and composited on the graded result before grain. `rays_inputs` is
-    # (depth, subject) from creative_rays.analysis_inputs; None means "resolve here".
+    # subject maps belong to) and added to the scene after denoise, before Lens Blur and the colour grade:
+    # the beams are defocused with the air they cross and graded with the scene (order study:
+    # docs/studio/STUDIO-2.4-PIPELINE.md). Lens maps are analysed from the unlit frame.
+    # `rays_inputs` is (depth, subject) from creative_rays.analysis_inputs; None means "resolve here".
     rays_source = image
     rays_on = optics.rays.active and not lens_view
-    if optics.lens.active and not lens_view:
+    if (optics.lens.active or rays_on) and not lens_view:
+        # Masks and depth for the later stages come from the unprocessed frame, never the lit/blurred one.
         if ai_mattes is None:
             ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
         if depth is _AUTO_DEPTH:
@@ -965,10 +970,14 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     axis = np.linspace(0., 1., len(cube), dtype=np.float32)
     identity = all(np.all(cube[..., c] == axis.reshape(tuple(len(cube) if j == c else 1 for j in range(3))))
                    for c in range(3))
+    if (optics.lens.active or (lens_view and optics.lens.enabled)) and lens_maps is None:
+        from .lens_analysis import analyze
+        lens_maps = analyze(image, optics.lens, gpu=use_gpu and accelerator.enabled)
+    if rays_on:
+        image = _apply_rays(image, rays_source, optics.rays, rays_inputs, rays_quality, rays_live, use_gpu,
+                            rays_progress)
+        optics = replace(optics, rays=RaysEdit())
     if optics.lens.active or (lens_view and optics.lens.enabled):
-        if lens_maps is None:
-            from .lens_analysis import analyze
-            lens_maps = analyze(image, optics.lens, gpu=use_gpu and accelerator.enabled)
         # Apply optical defocus before film grain and local color processing.
         image = lens_maps.render(image, optics.lens, live=lens_live, progress=lens_progress,
                                  visualize=lens_view)
@@ -1062,7 +1071,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 falloff = smoothstep(inner, outer, xx[None, :] + yy[y:stop, None])
                 result *= 1 - falloff[..., None] * optics.vignette * .72
             result = linear_to_srgb(result)
-        if grain is not None and not rays_on:
+        if grain is not None:
             result = _apply_grain(result, grain, optics.grain, (h, w), y, stop)
         out[y:stop] = to_u16(result)
     tiles = range(0, h, tile_height)
@@ -1078,12 +1087,6 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             render_tile(y)
             if progress:
                 progress(done, len(tiles))
-    if rays_on:
-        out = _apply_rays(out, rays_source, optics.rays, rays_inputs, rays_quality, rays_live, use_gpu, rays_progress)
-        if grain is not None:
-            for y in tiles:
-                stop = min(h, y + tile_height)
-                out[y:stop] = to_u16(_apply_grain(as_float(out[y:stop]), grain, optics.grain, (h, w), y, stop))
     return out
 
 

@@ -630,11 +630,13 @@ def _libraw_scene(raw, sensor, method, preview_side, progress, wb_gains=None):
     if progress:
         progress('LibRaw 線性顯影', 0, 0)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
-    native = raw.postprocess(demosaic_algorithm=algorithm, output_bps=16,
-                            output_color=rawpy.ColorSpace.sRGB, gamma=(1., 1.),
-                            no_auto_bright=True, **wb,
-                            highlight_mode=rawpy.HighlightMode.Clip,
-                            half_size=False)
+    from .libraw_threads import deterministic
+    with deterministic(raw):   # RAW Lab K1: X-Trans OpenMP race
+        native = raw.postprocess(demosaic_algorithm=algorithm, output_bps=16,
+                                output_color=rawpy.ColorSpace.sRGB, gamma=(1., 1.),
+                                no_auto_bright=True, **wb,
+                                highlight_mode=rawpy.HighlightMode.Clip,
+                                half_size=False)
     size = _size_for(native.shape[1], native.shape[0], preview_side)
     if size != native.shape[:2][::-1]:
         native = cv2.resize(native, size, interpolation=cv2.INTER_AREA)
