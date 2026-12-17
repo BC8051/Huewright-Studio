@@ -313,5 +313,61 @@
       "evidence": "docs/studio/LENS-NATIVE.md; docs/studio/lens-native/",
       "rollback": "TONERELAY_LENS_NATIVE=0, remove tone_relay/native/lens_core*, or v2.3.3 548f3a0"
     }
+  },
+  "studio_24": {
+    "task": "Studio 2.4 Beta integration of every product-ready line (owner request 2026-12-18 01:25 UTC+8: integrate all, do not publish, deliver a trial build)",
+    "owner": "Claude (Studio 2.4 integration)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "integration/studio-2.4",
+    "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
+    "release": "2.4.0-beta.1",
+    "build": 20400,
+    "status": "beta-in-ci",
+    "integrated": {
+      "lens_native_f7": "product/lens-native-2.3.3 @ 300512d (PR #18)",
+      "color_same_scene": "product/color-match-same-scene-2.3.3 @ d384d6a (PR #16), default off",
+      "color_content_guard": "product/color-match-content-guard-2.3.3 @ 39cff95 (PR #17), default off",
+      "color_style_learn_p4": "product/color-match-style-learn-2.3.3 @ d631282 (PR #19), engine only, not wired",
+      "creative_rays_p8": "Lighting Lab research/creative-rays-p8 @ 79f63a4 crays8 product modules (vendored, VENDOR.md); bit-identical to P8 presets",
+      "rays_colour": "per-light CIE Kelvin 2000-12000 K, colour wheel / RGB / HEX, P8 Kelvin+gel mode",
+      "lens_f8_review": "foreground/background blur, focus transition, low-confidence depth hatch; defaults = 2.3.3 R1",
+      "raw_k1": "X-Trans LibRaw postprocess on one OpenMP thread (RAW Lab feature/native-raw-checkpoint-k @ 9355423 finding)",
+      "portrait_v2": "research/portrait-engine-v2 @ 0e2954c engine; Studio sliders-only tab"
+    },
+    "not_integrated": {
+      "lens_f8_hybrid": "217 s / 4 GiB at 40 MP; not product-ready (F8 report)",
+      "lens_f8_alpha_refine": "no measured gain (F8 report)",
+      "lens_f8_double_blur_guard": "estimator accepts 9/25, misjudges 2/25 sharp photos; optional research only",
+      "lens_r2_and_f2_f3_manual_geometry": "research renderer, not reviewed for product in this round",
+      "lens_f9_hair_body": "separate research line; not started here",
+      "lighting_v5c3_mode_a": "needs A5 device timing and owner decision; LT weights exist only in the research environment",
+      "lighting_mode_b_c": "NO-GO",
+      "raw_k_native_sdk": "physical M4 / RTX 3080 acceptance outstanding; Studio keeps Legacy/FP32/Native F",
+      "color_p4_ui": "blind review before PR #19 merge is still the condition"
+    },
+    "tests_local": {
+      "unit": "318 run, 0 failed, 17 skipped (Linux x86-64, CPython 3.12, 2 vCPU)",
+      "qt_smoke": "pass",
+      "color22_smoke": "pass",
+      "studio24_package_smoke_from_source": "pass",
+      "p8_parity": "7 modes x 2 looks x preview/final: max diff 0",
+      "portrait_v2_vs_lab_session": "COCO 872, 5 controls: max diff 0"
+    },
+    "measurements_linux_2vcpu": {
+      "rays_kelvin_change_preview_s": 0.53,
+      "rays_first_preview_xt5_s": 2.92,
+      "export_xt5_40mp_rays_s": 41.4,
+      "export_xt5_40mp_rays_lens_s": 63.4,
+      "export_peak_rss_gib": 2.8,
+      "xtrans_decode_full_k1": "0.117% values differed (max 4913) -> 0; +47% decode time"
+    },
+    "ci": {
+      "workflow": ".github/workflows/beta-24.yml",
+      "runs": []
+    },
+    "artifacts": [],
+    "physical_devices": "M4 and RTX 3080 not tested",
+    "next_action": "Owner trial of the Beta artifacts; then fix findings, physical device acceptance and an owner decision before any 2.4 release.",
+    "rollback": "v2.3.3 (548f3a0) with the pre-upgrade catalog backup; tests/upgrade24_smoke.py covers seed/upgrade/rollback."
   }
 }

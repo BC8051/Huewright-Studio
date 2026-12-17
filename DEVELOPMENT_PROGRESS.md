@@ -1,3 +1,15 @@
+## Studio 2.4.0-beta.1 · Build 20400 (2026-12-18, Beta in Actions artifacts — not a release)
+
+Branch `integration/studio-2.4` from v2.3.3 `548f3a0`. Owner request: integrate every line's latest product-ready work into 2.4 and deliver a trial build without publishing.
+
+- Merged product candidates: Lens Blur F7 native core (PR #18), same-scene colour match (PR #16), content guard (PR #17), P4 style-learning engine (PR #19, not wired). Colour features stay off by default.
+- Creative Rays P8 as a Studio tool (`tone_relay/creative_rays`, panel `creative_rays_panel.py`): bit-identical to the P8 engine with P8 presets; per-light CIE Kelvin slider and quick values, colour wheel / RGB / HEX, explicit P8 Kelvin+gel mode, up to four lights with canvas handles. Native C core built per host (`scripts/build_rays_native.py`).
+- Lens Blur from the F8 review: foreground/background blur, focus transition, low-confidence depth hatch. Defaults unchanged.
+- RAW Lab K1: X-Trans LibRaw decode on one OpenMP thread (determinism).
+- Portrait V2 (Lab 1.1.0 engine) as a sliders-only tab in 人像修飾; research weights downloaded with consent.
+- Order and colour contract: [STUDIO-2.4-PIPELINE.md](docs/studio/STUDIO-2.4-PIPELINE.md). Trial notes: [BETA-2.4.md](docs/studio/BETA-2.4.md). Ledger: `TASK_STATUS.json` → `studio_24`.
+- Linux 2 vCPU: 318 unit tests (0 failed, 17 skipped), Qt and colour smokes, 40 MP X-T5 Rays+Lens export 63 s / 2.8 GiB. Hosted native packaging and verification: `beta-24.yml`. No physical M4 / RTX 3080.
+
 ## Lens Blur native CPU core candidate (2026-12-17, not a release)
 
 Branch `product/lens-native-2.3.3` from v2.3.3. Dependency-free C core from F7 (`tone_relay/native/lens_core.c`) with ctypes binding, AVX2/NEON dispatch, self test, per-render cancellation and automatic fallback to the original code. RGB16 within 1 code of the original in unit tests, Studio preview and a full X-T5 40 MP export; hosted CI passes on five runners. Not yet built into packaged ZIPs or accepted on physical M4 / RTX 3080. See `docs/studio/LENS-NATIVE.md`.

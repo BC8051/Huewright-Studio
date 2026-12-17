@@ -1,3 +1,14 @@
+# Resume ToneRelay Studio 2.4.0-beta.1 · Build 20400 (integration/studio-2.4)
+
+Not released. Beta ZIPs live only as GitHub Actions artifacts of `.github/workflows/beta-24.yml` (30 days). Do not tag, publish or merge into a `studio/*` or `main` branch without the owner.
+
+1. `git fetch origin integration/studio-2.4` and check `TASK_STATUS.json` → `studio_24` (runs, artifacts, open items). Base is v2.3.3 `548f3a0`.
+2. Environment: Python 3.12 + `requirements.txt`; `python scripts/fetch_ci_subject.py`; native cores `python scripts/build_lens_native.py --check` and `python scripts/build_rays_native.py --check` (Windows: MinGW gcc, MSVC fallback). Full local assets: extract `tone_relay/assets/*` from `ToneRelay_2.3.3_Source.zip` (SHA-256 checked against `SOURCE_ASSETS.json`) and `python scripts/stage_models.py <dir>`.
+3. Tests: `PYTHONPATH=. QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -p 'test_*.py'`; `python tests/qt_smoke.py`; `python tests/color22_smoke.py`; packaged-style check from source with embedded models: `python tests/studio24_package_smoke.py fixtures/X-T5.RAF out.json`. Portrait V2 render tests need `TONERELAY_PORTRAIT_V2_MODELS` and `TR_RAW_QA`.
+4. Rebuild the Beta: push a commit whose message contains `[beta-24]` (or run the workflow manually). `[test-24]` runs the four-runner tests only. Failing tests are printed as job annotations (readable without signing in).
+5. Sources: Creative Rays engine provenance `tone_relay/creative_rays/core/VENDOR.md`; Portrait V2 from `research/portrait-engine-v2` @ `0e2954c` (Lab GUI not shipped); Lens/colour PRs #16–#19 merged as listed in `studio_24.integrated`.
+6. Rollback: v2.3.3 ZIPs and the pre-upgrade catalog backup (`tests/upgrade24_smoke.py`). Feature switches: `TONERELAY_LENS_NATIVE=0`; Creative Rays and Portrait V2 off per photo; colour features off by default.
+
 # Lens Blur native core candidate (product/lens-native-2.3.3)
 
 1. Base v2.3.3 `548f3a0`. Read `docs/studio/LENS-NATIVE.md`. Build: `python scripts/build_lens_native.py --check` (MSVC is found through vswhere on Windows). Tests: `python -m unittest tests.test_lens_native`; Studio: `OMP_NUM_THREADS=1 QT_QPA_PLATFORM=offscreen python tests/lens_native_studio.py PHOTO MODELS out.json`.
