@@ -1,6 +1,6 @@
 # Resume ToneRelay Studio 2.4.0-beta.1 · Build 20400 (integration/studio-2.4)
 
-Not released. Beta ZIPs live only as GitHub Actions artifacts of `.github/workflows/beta-24.yml` (30 days). Do not tag, publish or merge into a `studio/*` or `main` branch without the owner.
+Not released. Beta ZIPs live only as GitHub Actions artifacts of `.github/workflows/beta-24.yml` (30 days). Current Beta: [run 50135173826](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50135173826) from `2b6beae`, all three native targets built and verified on hosted runners (artifacts expire 2027-01-16). Do not tag, publish or merge into a `studio/*` or `main` branch without the owner.
 
 1. `git fetch origin integration/studio-2.4` and check `TASK_STATUS.json` → `studio_24` (runs, artifacts, open items). Base is v2.3.3 `548f3a0`.
 2. Environment: Python 3.12 + `requirements.txt`; `python scripts/fetch_ci_subject.py`; native cores `python scripts/build_lens_native.py --check` and `python scripts/build_rays_native.py --check` (Windows: MinGW gcc, MSVC fallback). Full local assets: extract `tone_relay/assets/*` from `ToneRelay_2.3.3_Source.zip` (SHA-256 checked against `SOURCE_ASSETS.json`) and `python scripts/stage_models.py <dir>`.

@@ -322,7 +322,7 @@
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
     "release": "2.4.0-beta.1",
     "build": 20400,
-    "status": "beta-in-ci",
+    "status": "beta-built-and-hosted-verified",
     "integrated": {
       "lens_native_f7": "product/lens-native-2.3.3 @ 300512d (PR #18)",
       "color_same_scene": "product/color-match-same-scene-2.3.3 @ d384d6a (PR #16), default off",
@@ -363,14 +363,56 @@
     },
     "ci": {
       "workflow": ".github/workflows/beta-24.yml",
-      "runs": []
+      "runs": [
+        {
+          "run": 50135173826,
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50135173826",
+          "head": "2b6beae",
+          "result": "success",
+          "tests": "ubuntu-24.04, macos-15, macos-15-intel, windows-2022: harness unit PASS (322 tests, 0 skipped), qt and colour smokes",
+          "native": "Mac_AppleSilicon, Mac_Intel, Windows_x64: build, upload, fresh download, hash check, launch/close, packaged smoke, Native RAW, Lens Blur, Creative Rays + Lens Blur 40 MP X-T5 export, 2.3.3 seed/upgrade/rollback"
+        }
+      ]
     },
-    "artifacts": [],
+    "artifacts": [
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Mac_AppleSilicon",
+        "id": 17155224028,
+        "bytes": 967846307,
+        "container_sha256": "b33ed340984634b93e4150148b540b04c2047855f6aa9fc3a357431263193e37",
+        "expires": "2027-01-16"
+      },
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Mac_Intel",
+        "id": 17157206974,
+        "bytes": 958391694,
+        "container_sha256": "2dc69330b48c6669e004aafc03119c0c2f7f77167099a48e87dadf783badf191",
+        "expires": "2027-01-16"
+      },
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Windows_x64",
+        "id": 17157381032,
+        "bytes": 964960609,
+        "container_sha256": "5ec89db4c3f5e67027978f562b944c327f96ec90597bd40c1a3fc88473ec84b4",
+        "expires": "2027-01-16"
+      },
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Source",
+        "id": 17156781115,
+        "bytes": 248205299,
+        "container_sha256": "d8861613de570378b206a2dd7e722a6b21b77d7ede1224a5d0281493e2070f24",
+        "expires": "2027-01-16"
+      },
+      {
+        "note": "container_sha256 is GitHub's digest of the Actions artifact wrapper; the inner ZIP SHA-256 values are in the beta24-receipt-* artifacts (<target>-build.json), which need a signed-in download."
+      }
+    ],
     "physical_devices": "M4 and RTX 3080 not tested",
-    "next_action": "Owner trial of the Beta artifacts; then fix findings, physical device acceptance and an owner decision before any 2.4 release.",
+    "next_action": "Owner trial of the Beta artifacts (run 50135173826). Then: findings, physical M4 / RTX 3080 acceptance, owner decision before any 2.4 release.",
     "rollback": "v2.3.3 (548f3a0) with the pre-upgrade catalog backup; tests/upgrade24_smoke.py covers seed/upgrade/rollback.",
     "known_issues": [
       "PR #19 P4 style learning: unpaired k=3 parity 940 codes on hosted ubuntu/macOS runners (<=64 locally and on windows-2022); CPU/BLAS-dependent solve; engine not wired into the UI."
-    ]
+    ],
+    "beta_source_commit": "2b6beaebda2d1b8eee9a8b3ae1f44d9bfa0f6de3"
   }
 }

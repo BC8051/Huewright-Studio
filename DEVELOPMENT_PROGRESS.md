@@ -8,7 +8,7 @@ Branch `integration/studio-2.4` from v2.3.3 `548f3a0`. Owner request: integrate 
 - RAW Lab K1: X-Trans LibRaw decode on one OpenMP thread (determinism).
 - Portrait V2 (Lab 1.1.0 engine) as a sliders-only tab in 人像修飾; research weights downloaded with consent.
 - Order and colour contract: [STUDIO-2.4-PIPELINE.md](docs/studio/STUDIO-2.4-PIPELINE.md). Trial notes: [BETA-2.4.md](docs/studio/BETA-2.4.md). Ledger: `TASK_STATUS.json` → `studio_24`.
-- Linux 2 vCPU: 318 unit tests (0 failed, 17 skipped), Qt and colour smokes, 40 MP X-T5 Rays+Lens export 63 s / 2.8 GiB. Hosted native packaging and verification: `beta-24.yml`. No physical M4 / RTX 3080.
+- Linux 2 vCPU: 318 unit tests (0 failed, 17 skipped), Qt and colour smokes, 40 MP X-T5 Rays+Lens export 63 s / 2.8 GiB. Hosted CI [run 50135173826](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50135173826) from `2b6beae`: four-runner tests pass (322, 0 skipped); Apple Silicon, Intel Mac and Windows x64 Beta ZIPs built, downloaded back and verified (launch, RAW, Lens Blur, Creative Rays + Lens Blur 40 MP export, 2.3.3 upgrade/rollback). No physical M4 / RTX 3080.
 
 ## Lens Blur native CPU core candidate (2026-12-17, not a release)
 
