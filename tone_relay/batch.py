@@ -37,6 +37,7 @@ class BatchPhoto:
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
     match_p1: dict | None = None
+    match_guard: object = None
 
 @dataclass(frozen=True)
 class SameSceneBatch:
@@ -187,12 +188,15 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_ToneRela
             if refitted or folder is not None:
                 cube = build_cube(applied, tone, chroma, protect, photo.grade, film=photo.film)
             result.fit = fit
+            # The content guard is a template setting: refitted photos take the anchor's.
+            guard = (reference.anchor.match_guard if fit is not None and reference is not None
+                     else photo.match_guard)
             if folder is not None:
                 mode = reference.mode if refitted else photo.match_mode
                 state = EditSettings(photo.grade, photo.optics, photo.portrait, photo.strokes,
                                      applied, round(tone*100), round(chroma*100), round(protect*100),
                                      mode, mode if refitted else photo.fitted_mode, photo.film,
-                                     photo.raw, photo.negative, record)
+                                     photo.raw, photo.negative, record, guard)
                 export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
         except Exception as error:
             result.problems.append(str(error) or type(error).__name__)

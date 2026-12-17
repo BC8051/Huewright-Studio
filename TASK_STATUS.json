@@ -109,6 +109,30 @@
       "next_action": "Owner review of the draft PR into studio/2.3.3; native packaging only after approval.",
       "rollback": "Turn the toggle off or clear the match; code rollback to 548f3a0 / v2.3.3. Older readers ignore match_p1 and replay match.lut.",
       "evidence": "docs/studio/COLOR-SAME-SCENE-2.3.3-CANDIDATE.md"
+    },
+    {
+      "id": "color-content-guard-233",
+      "agent": "Claude AI Color Matching",
+      "branch": "product/color-match-content-guard-2.3.3",
+      "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
+      "status": "ready-for-review",
+      "scope": "Optional 'soft style suggestion (keep content)' mode: P2 frozen candidate (75 % strength + content guard) with ten user controls, off by default. Not a precise cross-scene match. Candidate only.",
+      "tests": [
+        "193 unit tests passed, 0 skipped (14 new in tests/test_content_guard233.py, incl. real-portrait masks, batch TIFF export, Qt toggle/knob/undo/redo/reopen); color22 and qt smokes passed.",
+        "Parity with research P2 route + engine.render on 9 real-photo pairs: mean 0.006/65535, p99 0, max 36/65535.",
+        "Full-size render (benchmarks/results/color-match-content-guard-2.3.3/perf.json): 61 MP a7R V guard 31.4 s total, 2.07 GiB peak vs 5.0 s / 1.35 GiB without; RGB16 output."
+      ],
+      "platform_evidence": [
+        "Linux x86-64, 2 vCPU, CPython 3.12.13, offscreen Qt only. Native Mac/Windows, GPU and physical M4/RTX 3080 not run."
+      ],
+      "known_failures": [
+        "Vegetation is a hue/chroma heuristic (no pinned model).",
+        "No mask overlay or manual brush in the product mode.",
+        "Single cross-scene references remain at no-edit level overall (P2); the mode does not claim precision."
+      ],
+      "next_action": "Owner review of the draft PR into studio/2.3.3; decide default slider set and naming.",
+      "rollback": "Untick the mode (one history entry); code rollback to 548f3a0 / v2.3.3. Older readers ignore match_guard.",
+      "evidence": "docs/studio/COLOR-CONTENT-GUARD-2.3.3-CANDIDATE.md"
     }
   ],
   "delivery": {

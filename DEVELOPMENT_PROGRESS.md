@@ -12,6 +12,12 @@ The project uses isolated, remote feature branches and an integration branch. Ea
 - Linux (CPython 3.12, 2 vCPU): 198 unit tests (19 new), color and Qt smokes, harness verify pass. 132/132 parity with the research route. Repeat matrix and RAW/JPEG same-photo checks pass. Native platforms not run.
 - Evidence: [candidate record](docs/studio/COLOR-SAME-SCENE-2.3.3-CANDIDATE.md).
 
+## Candidate: soft style suggestion with content guard (on 2.3.3, not released)
+
+- Branch `product/color-match-content-guard-2.3.3` from published `548f3a0`. Optional mode in the reference match panel, off by default, labelled as a soft suggestion (not a precise match). Ports the frozen P2 candidate (`tone_relay/content_guard.py`, `render_color(guard=...)`).
+- Linux (CPython 3.12, 2 vCPU): 193 unit tests (14 new), color and Qt smokes pass; parity with the research render (max 36/65535); 61 MP guarded render 31.4 s, 2.07 GiB. Native platforms not run.
+- Evidence: [candidate record](docs/studio/COLOR-CONTENT-GUARD-2.3.3-CANDIDATE.md).
+
 ## 2.3.3 Build 20303
 
 - Branch `studio/2.3.3` from published `f05168e`. Only change: FP32 2×2 Bayer preview registration (`tone_relay/raw_engine.py`, +3 regression tests), ported from `research/raw-bayer-preview-parity` `29d49bf`.

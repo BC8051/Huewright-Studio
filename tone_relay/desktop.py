@@ -64,6 +64,7 @@ from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, le
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
+from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from .lens_blur_panel import LensPanel, transfer
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
@@ -73,6 +74,9 @@ from .workspace_style import WORKSPACE_STYLE
 
 ASSETS = Path(__file__).with_name('assets')
 PREVIEW = 1560
+GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保護強度'), ('person', '人物及膚色'),
+                  ('hair', '頭髮'), ('clothes', '衣物'), ('sky', '天空'), ('vegetation', '植被'),
+                  ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
 LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', **AI_MASK_LABELS}
 RESET_PHOTO_TITLE = '還原原始設定'
 IMAGE_GLOBS = ' '.join(f'*{x}' for x in sorted(PHOTO_EXTS)) + ' *.HIF'
@@ -155,6 +159,7 @@ class Edit:
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
     match_p1: dict | None = None
+    match_guard: ContentGuard | None = None
     # Settings that produced the cached Photo (not necessarily the current
     # target while a Kelvin edit is being rendered).
     decoded_options: tuple[RawOptions, Negative] | None = None
@@ -934,6 +939,24 @@ class MainWindow(QMainWindow):
         self.same_scene_toggle.setChecked(self.settings.value('color_same_scene', False, type=bool))
         self.same_scene_toggle.toggled.connect(self._same_scene_toggled)
         controls.addWidget(self.same_scene_toggle)
+        self.guard_toggle = QCheckBox(GUARD_TEXT['mode'])
+        set_tooltip(self.guard_toggle, GUARD_TEXT['explain'])
+        self.guard_toggle.toggled.connect(self._guard_toggled)
+        controls.addWidget(self.guard_toggle)
+        self.guard_box = QWidget()
+        guard_layout = QVBoxLayout(self.guard_box)
+        guard_layout.setContentsMargins(0, 0, 0, 0)
+        self.guard_note = label(GUARD_TEXT['explain'], 'Meta', True)
+        guard_layout.addWidget(self.guard_note)
+        defaults = ContentGuard()
+        self.guard_knobs = {}
+        for name, title in GUARD_CONTROLS:
+            knob = Knob(title, 0, 100, round(getattr(defaults, name) * 100), suffix='%')
+            self._bind_edit_knob(knob, self._guard_changed)
+            self.guard_knobs[name] = knob
+            guard_layout.addWidget(knob)
+        self.guard_box.setVisible(False)
+        controls.addWidget(self.guard_box)
         actions = QHBoxLayout()
         self.match_button = button('分析並追色', self._match, 'Primary')
         self.match_batch_button = button('批次追色', self._match_batch)
@@ -2602,6 +2625,15 @@ class MainWindow(QMainWindow):
             self.tone.set_value(shot.tone)
             self.chroma.set_value(shot.chroma)
             self.protect.set_value(shot.skin)
+            guard = shot.match_guard
+            with QSignalBlocker(self.guard_toggle):
+                self.guard_toggle.setChecked(guard is not None)
+            self.guard_box.setVisible(guard is not None)
+            for name, knob in self.guard_knobs.items():
+                knob.set_value(round(getattr(guard or ContentGuard(), name) * 100))
+            missing = missing_models() if guard is not None and guard.spatial else ()
+            set_text(self.guard_note, GUARD_TEXT['missing'].format(names='、'.join(missing)) if missing
+                     else GUARD_TEXT['explain'])
             for field_name, knob in self.grade_knobs.items():
                 knob.set_value(getattr(shot.grade, field_name) * 100)
             for field_name, knob in self.optical_knobs.items():
@@ -2995,6 +3027,24 @@ class MainWindow(QMainWindow):
             build_cube(result, *settings)
             return result, record
         self._job(work, completed)
+
+    def _guard_settings(self):
+        return ContentGuard(**{name: knob.value / 100 for name, knob in self.guard_knobs.items()})
+
+    def _guard_toggled(self, checked):
+        self.guard_box.setVisible(checked)
+        if self.syncing or not self.current:
+            return
+        guard = self._guard_settings() if checked else None
+        if self._change_photo('柔和風格建議' if checked else '關閉柔和風格建議', match_guard=guard):
+            self._queue_preview()
+        self._sync()
+
+    def _guard_changed(self, knob):
+        if not self.guard_toggle.isChecked():
+            return
+        if self._change_photo(knob.name, knob=knob, match_guard=self._guard_settings()):
+            self._queue_preview()
 
     def _tone_changed(self, knob):
         if self._change_photo(knob.name, knob=knob, tone=self.tone.value,
@@ -3945,7 +3995,7 @@ class MainWindow(QMainWindow):
             self.preview_timer.start(delay)
 
     def _render_snapshot(self, shot):
-        color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade)
+        color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade, shot.match_guard)
         portrait = shot.portrait if shot.analysis is not None else Retouch()
         film = self._trial_film(shot) or shot.film
         return shot.photo.image, color, shot.optics, portrait, tuple(shot.strokes), shot.analysis, film
@@ -4098,7 +4148,7 @@ class MainWindow(QMainWindow):
                           tuple(shot.strokes), shot.analysis, self._effective_match(shot),
                           shot.tone/100, shot.chroma/100, shot.skin/100, shot.match_mode, shot.fitted_mode, shot.film,
                           shot.raw, shot.negative,
-                          None if self._same_scene_problem(shot) else shot.match_p1)
+                          None if self._same_scene_problem(shot) else shot.match_p1, shot.match_guard)
 
     def _batch_reference(self, shot):
         if self.reference is None or self.reference_loading:
@@ -4212,7 +4262,8 @@ class MainWindow(QMainWindow):
                     values.update(match=result.fit, reference_epoch=epoch, match_mode=reference.mode,
                                   fitted_mode=reference.mode, tone=round(reference.tone * 100),
                                   chroma=round(reference.chroma * 100), skin=round(reference.protect * 100),
-                                  match_p1=result.match_p1)
+                                  match_p1=result.match_p1,
+                                  match_guard=reference.anchor.match_guard)
                 if portrait is not None and result.outputs:
                     values['portrait'] = portrait
                 change = PhotoChange.apply(shot, **values)

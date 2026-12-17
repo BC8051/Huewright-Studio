@@ -1077,7 +1077,23 @@
     "同場景追色需要 RGB 影像。": "The same-scene match needs an RGB image.",
     "色表大小只能是 33 或 64。": "The color table size must be 33 or 64.",
     "同場景追色可用一至八張參考照片。": "The same-scene match accepts one to eight reference photos.",
-    "參考照片權重無效。": "Invalid reference weights."
+    "參考照片權重無效。": "Invalid reference weights.",
+    "柔和風格建議（保留內容）": "Soft style suggestion (keep content)",
+    "單張不同場景的參考只能做柔和的風格建議，會保留人物、衣物、天空等原有顏色。要精準追色，請用同一張照片的參考或多張參考。": "A single reference of a different scene can only give a soft style suggestion; people, clothes, sky and other original colors are kept. For a precise match, use a reference of the same photo or several references.",
+    "缺少分割模型（{names}），只套用整體強度與色彩類保護。": "Segmentation models are missing ({names}). Only the overall strength and color-class protection apply.",
+    "全局追色強度": "Overall match strength",
+    "區域保護強度": "Region protection strength",
+    "人物及膚色": "People and skin",
+    "衣物": "Clothes",
+    "天空": "Sky",
+    "植被": "Vegetation",
+    "中性灰": "Neutral gray",
+    "深色": "Dark tones",
+    "高飽和材質": "Highly saturated materials",
+    "柔和風格建議": "Soft style suggestion",
+    "關閉柔和風格建議": "Turn off soft style suggestion",
+    "分析內容保護區域…": "Analyzing protected content…",
+    "正在分析內容保護區域…": "Analyzing protected content…"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2157,6 +2173,22 @@
     "同場景追色需要 RGB 影像。": "同场景追色需要 RGB 图像。",
     "色表大小只能是 33 或 64。": "色表大小只能是 33 或 64。",
     "同場景追色可用一至八張參考照片。": "同场景追色可用一至八张参考照片。",
-    "參考照片權重無效。": "参考照片权重无效。"
+    "參考照片權重無效。": "参考照片权重无效。",
+    "柔和風格建議（保留內容）": "柔和风格建议（保留内容）",
+    "單張不同場景的參考只能做柔和的風格建議，會保留人物、衣物、天空等原有顏色。要精準追色，請用同一張照片的參考或多張參考。": "单张不同场景的参考只能做柔和的风格建议，会保留人物、衣物、天空等原有颜色。要精准追色，请用同一张照片的参考或多张参考。",
+    "缺少分割模型（{names}），只套用整體強度與色彩類保護。": "缺少分割模型（{names}），只套用整体强度与色彩类保护。",
+    "全局追色強度": "全局追色强度",
+    "區域保護強度": "区域保护强度",
+    "人物及膚色": "人物及肤色",
+    "衣物": "衣物",
+    "天空": "天空",
+    "植被": "植被",
+    "中性灰": "中性灰",
+    "深色": "深色",
+    "高飽和材質": "高饱和材质",
+    "柔和風格建議": "柔和风格建议",
+    "關閉柔和風格建議": "关闭柔和风格建议",
+    "分析內容保護區域…": "分析内容保护区域…",
+    "正在分析內容保護區域…": "正在分析内容保护区域…"
   }
 }

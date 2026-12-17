@@ -25,6 +25,7 @@ from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
 from .removal import decode_selection
 from .same_scene import load_record
+from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -48,6 +49,8 @@ class EditSettings:
     negative: Negative = Negative()
     # Same-scene precise match evidence (tonerelay.colormatch.p1/1). The cube lives in match.lut.
     match_p1: dict | None = None
+    # Optional content-preserving soft style mode (P2). None = off.
+    match_guard: ContentGuard | None = None
 
     @classmethod
     def from_edit(cls, photo):
@@ -219,7 +222,8 @@ def encode_state(state):
     settings = state.changes()
     settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
-                    film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative))
+                    film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
+                    match_guard=encode_guard(state.match_guard))
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
@@ -286,6 +290,7 @@ def decode_state(encoded):
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
         _load_match_p1(data.get('match_p1')),
+        _load_guard(data.get('match_guard')),
     )
 
 
@@ -294,6 +299,14 @@ def _load_match_p1(data):
     try:
         return load_record(data)
     except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def _load_guard(data):
+    # An unreadable record turns the optional mode off; the global match still replays.
+    try:
+        return decode_guard(data)
+    except (ValueError, TypeError):
         return None
 
 
