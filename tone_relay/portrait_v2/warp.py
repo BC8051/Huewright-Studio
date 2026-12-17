@@ -241,6 +241,20 @@ def apply(image, field, scale=1., *, interpolation=cv2.INTER_CUBIC):
     return out
 
 
+def chain_source(fields, xs, ys, scale=1.):
+    """Where each output pixel (columns `xs`, rows `ys`, image px) comes from in the photo, in analysis px, after
+    `fields` have been applied in order: (ax, ay), each len(ys) x len(xs)."""
+    ax = np.broadcast_to(((np.asarray(xs, np.float32) + .5) / scale - .5)[None], (len(ys), len(xs))).copy()
+    ay = np.broadcast_to(((np.asarray(ys, np.float32) + .5) / scale - .5)[:, None], (len(ys), len(xs))).copy()
+    for f in reversed(fields):
+        gh, gw = f.offsets.shape[:2]
+        rx0, ry0, rx1, ry1 = f.roi
+        off = cv2.remap(f.offsets, (ax - rx0) / (rx1 - rx0) * (gw - 1), (ay - ry0) / (ry1 - ry0) * (gh - 1), cv2.INTER_CUBIC,
+                        borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        ax += off[..., 0]
+        ay += off[..., 1]
+    return ax, ay
+
 def apply_chain(image, fields, scale=1., *, interpolation=cv2.INTER_CUBIC):
     """Several fields applied in order (the first acts on the photo first) with ONE resampling of the pixels.
 
@@ -269,15 +283,7 @@ def apply_chain(image, fields, scale=1., *, interpolation=cv2.INTER_CUBIC):
             bx, by = min(x1, tx + step), min(y1, ty + step)
             xs = np.arange(tx, bx, dtype=np.float32)
             ys = np.arange(ty, by, dtype=np.float32)
-            ax = np.broadcast_to(((xs + .5) / scale - .5)[None], (len(ys), len(xs))).copy()      # analysis px, updated field by field
-            ay = np.broadcast_to(((ys + .5) / scale - .5)[:, None], (len(ys), len(xs))).copy()
-            for f in reversed(fields):
-                gh, gw = f.offsets.shape[:2]
-                rx0, ry0, rx1, ry1 = f.roi
-                off = cv2.remap(f.offsets, (ax - rx0) / (rx1 - rx0) * (gw - 1), (ay - ry0) / (ry1 - ry0) * (gh - 1), cv2.INTER_CUBIC,
-                                borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-                ax += off[..., 0]
-                ay += off[..., 1]
+            ax, ay = chain_source(fields, xs, ys, scale)
             mx, my = (ax + .5) * scale - .5, (ay + .5) * scale - .5
             lx, ly = max(0, int(mx.min()) - 3), max(0, int(my.min()) - 3)
             hx, hy = min(w, int(mx.max()) + 4), min(h, int(my.max()) + 4)

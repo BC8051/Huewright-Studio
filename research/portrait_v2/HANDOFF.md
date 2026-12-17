@@ -31,6 +31,7 @@
 - **P9c** 去雜毛第二版（殘段四個原因修正、只取背景的填補、選取放寬）與「膚色統一度」（`skin.unify`）：Lab 0.6.0（[P9_RETOUCH.md](P9_RETOUCH.md) §6）。
 - **P7c** 腿長、身高：`body_reshape.stature_field`（整列拉伸，量得到且直立才提供）；Lab 0.7.0（[P7_BODY_RESHAPE.md](P7_BODY_RESHAPE.md) 末節）。
 - **P7d** 頭部大小、肩寬、頸部：`body_dense.py`。**P8a** 偵測物件保護（`detect.py` 保留非人物實例、`engine._attach_objects`）與單次重取樣（`warp.apply_chain`）：[P8_PROTECTION.md](P8_PROTECTION.md)。Lab 0.8.0 另修正「圖層蓋住調整結果」與「封裝版無法下載模型」。
+- **P8b** 人物圖層與 LaMa 補背景：`layer.py`，Lab 0.9.0 預設開啟（[P8_PROTECTION.md](P8_PROTECTION.md) 後半）。擁有者決定：胸圍維持簡單版、不做多人隔離、正式版要用人物圖層。
 
 ## 未完成
 
@@ -41,7 +42,7 @@ P6 其餘控制（頭部大小、額頭、髮際線等）與耳環保護；多�
 
 ```
 tone_relay/portrait_v2/   __init__ models detect wholebody parsing facemesh face_topology surface schema engine coords store overlay
-                          warp face_reshape body_reshape body_dense skin flyaway
+                          warp layer face_reshape body_reshape body_dense skin flyaway
 portrait_lab/             __init__ __main__ app session selftest model_fetch README.md
 portrait_lab_main.py      scripts/portrait_lab.spec  scripts/portrait_lab_assets.py  scripts/portrait_lab_summary.py
 benchmarks/portrait_v2/   common eval_ochuman eval_300w eval_reshape eval_body eval_skin eval_unify eval_stature probe_depth probe_pose3d

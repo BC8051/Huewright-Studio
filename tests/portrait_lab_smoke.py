@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
+import cv2
 import numpy as np
 from PySide6.QtGui import QImage
 from PySide6.QtCore import QPoint, QPointF, Qt
@@ -31,6 +32,9 @@ def wait_for(app, predicate, message, seconds=180):
 
 
 def main():
+    import faulthandler
+    faulthandler.enable()               # a native crash still leaves a Python stack in the log
+
     source = Path(sys.argv[1])
     app = QApplication([])
     with TemporaryDirectory() as folder:
@@ -93,7 +97,11 @@ def main():
         assert person.reshape['eye_size'] == [.8, .8] and canvas.patches, person.reshape
         # What is PAINTED must change, with the default layers on (the outline layer used to cover every edit).
         assert 'silhouette' in canvas.layers and canvas.raster is not None, 'the default outline layer should be on for this check'
-        painted = lambda: np.frombuffer(canvas.grab().toImage().convertToFormat(QImage.Format_RGB888).constBits(), np.uint8).copy()
+        def painted():
+            # Keep the QImage alive while its bytes are copied: a view into a destroyed temporary is a hard crash on
+            # Windows (exit code 1, no traceback), which is how the first 0.8.0 build failed.
+            picture = canvas.grab().toImage().convertToFormat(QImage.Format_RGB888)
+            return np.frombuffer(picture.constBits(), np.uint8, picture.sizeInBytes()).copy()
         with_edit = painted()
         canvas.show_edit = False
         canvas.repaint()
@@ -103,7 +111,8 @@ def main():
         assert with_edit.shape == without.shape and int((with_edit != without).sum()) > 200, 'the edit is not visible on screen'
         x0, y0, patch = canvas.patches[0]
         original = window.session.rgb[y0:y0 + patch.height(), x0:x0 + patch.width()]
-        shown = np.frombuffer(patch.toImage().convertToFormat(patch.toImage().Format.Format_RGB888).constBits(), np.uint8)
+        shown_image = patch.toImage().convertToFormat(QImage.Format_RGB888)
+        shown = np.frombuffer(shown_image.constBits(), np.uint8, shown_image.sizeInBytes())
         assert shown.size >= original.size and not np.array_equal(window.session.patches()[0][2], original)
         window.checks['warp_grid'].setChecked(True)
         window.grab()
@@ -139,6 +148,25 @@ def main():
             assert usable in person.body, person.body
             entry = s.body_report[person.id][usable]
             assert entry['applied'] == bool(canvas.patches), entry
+            if entry['applied']:
+                # Person layer (the default): the body changes, the background around it does not.
+                assert s.layer_mode and window.layered.isChecked()
+                k = s.photo.scale
+                x0, y0, x1, y1 = person.window
+                near = cv2.dilate((person.mask >= .25).astype(np.uint8), np.ones((11, 11), np.uint8))
+                size = (min(s.rgb.shape[1], int(round(x1 * k))) - int(round(x0 * k)), min(s.rgb.shape[0], int(round(y1 * k))) - int(round(y0 * k)))
+                body_px = np.zeros(s.rgb.shape[:2], bool)
+                body_px[int(round(y0 * k)):int(round(y0 * k)) + size[1], int(round(x0 * k)):int(round(x0 * k)) + size[0]] = cv2.resize(near, size, interpolation=cv2.INTER_NEAREST) > 0
+                for other in s.photo.people:
+                    assert other is person or other.mask is None or not (other.reshape or other.body)
+                edited, _ = s._edited(s.rgb)
+                changed = np.abs(edited.astype(int) - s.rgb).max(-1)
+                assert int((changed[body_px] > 8).sum()) > 50, 'the body did not change'
+                assert int(changed[~body_px].max()) == 0, 'the background moved in person-layer mode'
+                s.layer_mode = False
+                loose, _ = s._edited(s.rgb)
+                s.layer_mode = True
+                assert int((np.abs(loose.astype(int) - s.rgb).max(-1)[~body_px] > 8).sum()) > 0, 'expected the whole-picture warp to move some background'
             assert s.undo() and usable not in person.body
             assert s.redo() and usable in person.body
             s.reset_reshape()

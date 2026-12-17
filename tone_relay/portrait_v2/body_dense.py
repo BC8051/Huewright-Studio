@@ -82,7 +82,7 @@ def _along_bone(xx, yy, a, b):
     return np.clip(((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / max(float(d @ d), 1e-6), 0, 1)
 
 
-def field(person, params):
+def field(person, params, hold_objects=True):
     """(Field or None, report) for head size, shoulder width and neck width of one person."""
     values = {name: float(np.clip((params or {}).get(name, 0.) or 0., -1, 1)) for name in CONTROLS}
     if not any(values.values()):
@@ -112,7 +112,7 @@ def field(person, params):
     parts = lift(person.parts, nearest=True)
     parts[~own] = 0
     others = lift(person.others.astype(np.uint8), nearest=True) > 0 if person.others is not None else np.zeros(own.shape, bool)
-    if getattr(person, 'objects', None) is not None:
+    if hold_objects and getattr(person, 'objects', None) is not None:
         others |= lift(person.objects.astype(np.uint8), nearest=True) > 0     # detected objects are left alone like neighbours
     hair = lift((person.parsing == INDEX['hair']).astype(np.uint8), nearest=True) > 0 if person.parsing is not None else np.zeros(own.shape, bool)
     hair &= own

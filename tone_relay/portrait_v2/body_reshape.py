@@ -342,7 +342,7 @@ def stature_field(person, params):
     return field, report
 
 
-def plan(person, params, lines=None):
+def plan(person, params, lines=None, hold_objects=True):
     """Turn slider values into moved silhouette points. Nothing is invented for regions that were not measured."""
     params = dict(default_params(), **(params or {}))
     points, disp, names, fixed, report = [], [], [], [], {}
@@ -410,7 +410,7 @@ def plan(person, params, lines=None):
                         rows.append(('pin', edge, None))
                         note(control, held=['another person'])
                         continue
-                    if _object_near(person, far, _unit(far - mid), max(10., 3.5 * size)):
+                    if hold_objects and _object_near(person, far, _unit(far - mid), max(10., 3.5 * size)):
                         rows.append(('pin', edge, None))
                         note(control, held=['an object'])
                         continue
@@ -436,7 +436,7 @@ def plan(person, params, lines=None):
                 note(control, held=['another person'])
                 continue
             # A thing the person holds or leans on would be bent with the outline; the outline stays there instead.
-            if _object_near(person, edge, _unit(edge - mid), max(10., 3.5 * size)):
+            if hold_objects and _object_near(person, edge, _unit(edge - mid), max(10., 3.5 * size)):
                 rows.append(('pin', edge, None))
                 note(control, held=['an object'])
                 continue
@@ -511,7 +511,7 @@ def plan(person, params, lines=None):
     return Plan(as_array(points), as_array(disp), names, as_array(fixed), report)
 
 
-def _anchors(person, moved, targets, reach, roi, active_regions, face_points=None, lines=None):
+def _anchors(person, moved, targets, reach, roi, active_regions, face_points=None, lines=None, hold_objects=True):
     """Zero-displacement points for everything that must not move."""
     x0, y0, x1, y1 = roi
     rows = []
@@ -543,7 +543,7 @@ def _anchors(person, moved, targets, reach, roi, active_regions, face_points=Non
             keep |= np.isin(person.parsing[ly, lx], [INDEX[n] for n in RIGID]) & (person.mask[ly, lx] >= .5)
         if person.others is not None:
             keep |= person.others[ly, lx]
-        if getattr(person, 'objects', None) is not None:
+        if hold_objects and getattr(person, 'objects', None) is not None:
             keep |= person.objects[ly, lx]
         rows += list(np.stack((xs[keep], ys[keep]), -1).astype(np.float32))
     if lines is not None:
@@ -567,12 +567,12 @@ def _anchors(person, moved, targets, reach, roi, active_regions, face_points=Non
     return pts
 
 
-def build_field(person, params, *, method='piecewise', face_points=None, lines=None):
+def build_field(person, params, *, method='piecewise', face_points=None, lines=None, hold_objects=True):
     """(Field or None, report). The report lists, per control, whether it was applied and what held edges back."""
     params = {k: v for k, v in (params or {}).items() if k in CONTROLS}
     if is_identity(params) or not person.regions:
         return None, {}
-    p = plan(person, params, lines)
+    p = plan(person, params, lines, hold_objects)
     if not len(p.points) or not np.any(p.displacement):
         return None, p.report
     size = np.linalg.norm(p.displacement, axis=1)
@@ -589,7 +589,7 @@ def build_field(person, params, *, method='piecewise', face_points=None, lines=N
         for group in (p.points, targets):
             keep &= (np.linalg.norm(fixed[:, None] - group[None], axis=2) >= own_reach[None]).all(1)
         fixed = fixed[keep]
-    other = _anchors(person, p.points, targets, reach, roi, set(p.regions), face_points, lines)
+    other = _anchors(person, p.points, targets, reach, roi, set(p.regions), face_points, lines, hold_objects)
     points = np.concatenate((p.points, fixed, other)).astype(np.float32)
     displacement = np.concatenate((p.displacement, np.zeros_like(fixed), np.zeros_like(other))).astype(np.float32)
     points, keep = np.unique(np.round(points, 2), axis=0, return_index=True)

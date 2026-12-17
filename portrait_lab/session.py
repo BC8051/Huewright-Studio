@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_dense, body_reshape, flyaway, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
+from tone_relay.portrait_v2 import body_dense, layer, body_reshape, flyaway, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
 
 RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
 BODY_HANDLES = tuple(range(0, 23))
@@ -55,6 +55,10 @@ class Session:
         self.path = None
         self.image = None           # as loaded (uint8/uint16)
         self.rgb = None             # uint8, full resolution: display and face fitting
+        self.layer_mode = True      # reshape the person as a layer over an unmoved background (portrait_v2/layer.py)
+        self.ai_fill = True         # rebuild the background that comes into view with LaMa (slower the first time)
+        self._plates = {}           # repaired background windows; valid for one analysis
+        self.live = False           # True while a slider is being dragged: AI repair waits until it settles
         self.work = None            # uint8 analysis frame (long side bounded); Person geometry is in its pixels
         self.photo = None
         self.legacy = None
@@ -71,6 +75,7 @@ class Session:
         self.rgb = engine.to_rgb8(self.image)
         self.photo = self.legacy = self.selected = self.work = None
         self._lines = {}
+        self._plates = {}
         self.undo_stack, self.redo_stack = [], []
         return self.rgb.shape
 
@@ -79,6 +84,7 @@ class Session:
                                image_sha256=engine.image_digest(self.image), lazy_background=True)
         self.photo = photo
         self._lines = {}
+        self._plates = {}
         self._strands = {}
         self.work, _ = engine.working_image(self.rgb, engine.QUALITY[quality]['work'])
         self.restored = store.apply_saved(photo, self.path) if self.path else 0
@@ -339,9 +345,27 @@ class Session:
                 result[y0:y0 + pixels.shape[0], x0:x0 + pixels.shape[1]] = pixels
                 grow(x0, y0, x0 + pixels.shape[1], y0 + pixels.shape[0])
         h, w = image.shape[:2]
-        # Every reshape field of every person - face, body outline, head/shoulders/neck, length - in one resampling.
-        done = warp.apply_chain(result, [field for _, field in self.fields()], k)
-        if done is not None:
+        # Every reshape field of every person - face, body outline, head/shoulders/neck - in one resampling. In layer
+        # mode only the people move and the background stays (see portrait_v2/layer.py). Leg length and height stretch
+        # whole rows, background included, by their nature; they are applied afterwards to the whole picture.
+        pairs = self.fields()
+        rows = [field for _, field in pairs if field.method == 'rows']
+        local = [(person, field) for person, field in pairs if field.method != 'rows']
+        steps = []
+        if local and getattr(self, 'layer_mode', True):
+            moving = {id(person): person for person, _ in local}
+            self.layer_info = {}
+            repair = layer.lama_repair if self.ai_fill and (not self.live or image is self.image) else None
+            steps.append(lambda picture: layer.composite(picture, [f for _, f in local], list(moving.values()), self.work, k,
+                                                         repair=repair, cache=self._plates, info=self.layer_info))
+            if rows:
+                steps.append(lambda picture: warp.apply_chain(picture, rows, k))
+        else:
+            steps.append(lambda picture: warp.apply_chain(picture, [f for _, f in local] + rows, k))
+        for step in steps:
+            done = step(result)
+            if done is None:
+                continue
             x0, y0, pixels = done
             if result is image:
                 result = image.copy()
@@ -387,7 +411,11 @@ class Session:
         if face is not None:
             hull = cv2.convexHull(face.astype(np.float32)).reshape(-1, 2)
             face = np.concatenate((hull, face[::9]))
-        return body_reshape.build_field(person, person.body, face_points=face, lines=self.body_lines(person))
+        # With the person on a layer of their own the background cannot be bent, so background lines need not hold
+        # the outline back; without the layer they do.
+        # The same goes for detected objects: they are not part of the person's layer, so they stay put by themselves.
+        lines = None if self.layer_mode else self.body_lines(person)
+        return body_reshape.build_field(person, person.body, face_points=face, lines=lines, hold_objects=not self.layer_mode)
 
     def fields(self):
         """[(person, Field)] for everyone with active controls: face fields first, then body fields.
@@ -413,7 +441,7 @@ class Session:
         # Head size, shoulder width and neck: one dense field per person, after the outline-driven widths.
         for person in self.photo.people:
             if any(person.body.get(name) for name in body_dense.CONTROLS):
-                field, report = body_dense.field(person, person.body)
+                field, report = body_dense.field(person, person.body, hold_objects=not self.layer_mode)
                 self.body_report.setdefault(person.id, {}).update(report)
                 if field is not None:
                     out.append((person, field))
@@ -431,7 +459,7 @@ class Session:
         if self.photo is None:
             return []
         fields = self.fields()
-        if len(fields) == 1 and not any(p.retouch for p in self.photo.people):
+        if len(fields) == 1 and not any(p.retouch for p in self.photo.people) and (not getattr(self, 'layer_mode', True) or fields[0][1].method == 'rows'):
             patch = warp.apply_roi(self.rgb, fields[0][1], self.photo.scale)       # the common case: no full copy
             return [patch] if patch is not None else []
         image, box = self._edited(self.rgb)
@@ -485,8 +513,12 @@ class Session:
                 lines.append(f'{name}：可信度 {region.confidence:.2f}　{region.evidence.get("level", "")}')
         if person.reshape:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
+        info = getattr(self, 'layer_info', None)
+        if self.layer_mode and info:
+            lines.append(f'人物圖層：露出的背景 {info.get("revealed_px", 0)} px（分析解析度），AI 補背景視窗 本次 {info.get("windows_repaired", 0)} 個'
+                         + (f'、失敗 {info["windows_failed"]} 個（改用平滑補法）' if info.get('windows_failed') else ''))
         if getattr(person, 'object_names', None):
-            lines.append('偵測到的物件（身形調整時保持不動）：' + '、'.join(person.object_names))
+            lines.append('偵測到的物件' + ('（人物圖層模式下本來就不動）' if self.layer_mode else '（身形調整時保持不動）') + '：' + '、'.join(person.object_names))
         if person.retouch:
             lines.append('膚質：' + '、'.join(f'{dict(smooth="磨皮", even="均勻膚色", unify="膚色統一度", flyaway="去雜毛")[k]} {v:.0%}' for k, v in person.retouch.items()))
         if person.retouch.get('flyaway'):

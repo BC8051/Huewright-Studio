@@ -9,7 +9,7 @@ import unittest
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_dense, body_reshape, coords, engine, flyaway, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
+from tone_relay.portrait_v2 import body_dense, body_reshape, layer, coords, engine, flyaway, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
 from tone_relay.portrait_v2.parsing import INDEX
 
 ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
@@ -450,6 +450,52 @@ class ModelDownload(unittest.TestCase):
         for key in model_fetch.REQUIRED:
             self.assertIn(models.REGISTRY[key].file, text)
             self.assertIn(models.REGISTRY[key].url, text)
+
+
+class PersonLayer(unittest.TestCase):
+    """The person is reshaped as a layer; the background behind and beside them does not move."""
+
+    def _scene(self):
+        h, w = 400, 400
+        image = np.full((h, w, 3), 90, np.uint8)
+        image[:, ::20] = 230                                                   # railings: thin vertical lines
+        image[::25] = 200                                                      # steps: horizontal lines
+        rng = np.random.default_rng(2)
+        image = np.clip(image.astype(int) + rng.integers(-4, 5, image.shape), 0, 255).astype(np.uint8)
+        body = np.zeros((h, w), np.float32)
+        body[80:330, 150:250] = 1
+        image[body > 0] = (200, 60, 60)
+        person = schema.Person(id=1, box=np.array((150, 80, 250, 330), np.float32), score=.9, window=(0, 0, w, h),
+                               mask=cv2.GaussianBlur(body, (0, 0), 1.2), keypoints=None, keypoint_scores=None, frame=(w, h))
+        # Narrow the body by 12 px on each side between rows 150 and 260, the way a waist control would.
+        gy, gx = np.mgrid[:101, :101].astype(np.float32) * 4
+        gain = np.exp(-.5 * ((gy - 205) / 30) ** 2)
+        offsets = np.zeros((101, 101, 2), np.float32)
+        offsets[..., 0] = np.clip((gx - 200) / 50, -1.6, 1.6) * 12 * gain * np.exp(-.5 * (np.maximum(np.abs(gx - 200) - 50, 0) / 25) ** 2)
+        return image, person, warp.Field((0., 0., 400., 400.), offsets, 1., 1., 'test'), body > 0
+
+    def test_the_body_narrows_and_the_railings_and_steps_stay_exactly_where_they_were(self):
+        image, person, field, body = self._scene()
+        whole = warp.apply(image, field)                                       # the old way: everything is warped
+        x0, y0, patch = layer.composite(image, [field], [person], image)
+        out = image.copy()
+        out[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
+        red = lambda im: (im[..., 0].astype(int) - im[..., 2] > 80)
+        self.assertLess(int(red(out)[205].sum()), int(red(image)[205].sum()) - 14)          # narrower at the waist
+        self.assertAlmostEqual(int(red(out)[205].sum()), int(red(whole)[205].sum()), delta=3)   # as much as the plain warp
+        # Background that was background: unchanged to the bit, also right beside the body where the old way bent it.
+        around = ~cv2.dilate(body.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+        np.testing.assert_array_equal(out[around], image[around])
+        self.assertGreater(int((np.abs(whole.astype(int) - image)[around].max(-1) > 40).sum()), 100)   # the plain warp did bend lines there
+        # The strip that came into view is background-coloured, not left-over body.
+        strip = body & ~red(out)
+        self.assertGreater(int(strip.sum()), 600)
+        self.assertLess(float(np.abs(out[strip].astype(int) - 90).mean()), 45)
+        self.assertFalse(red(out)[strip].any())
+        # Far from the edit the body itself is untouched, and bit depth is kept.
+        np.testing.assert_array_equal(out[80:92], image[80:92])
+        self.assertEqual(layer.composite(image.astype(np.uint16) << 8, [field], [person], image)[2].dtype, np.uint16)
+        self.assertIsNone(layer.composite(image, [], [person], image))
 
 
 class Chain(unittest.TestCase):

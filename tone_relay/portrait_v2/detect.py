@@ -20,6 +20,8 @@ COCO = ('person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 't
         'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake', 'chair', 'couch', 'potted plant', 'bed', 'dining table', 'toilet', 'tv',
         'laptop', 'mouse', 'remote', 'keyboard', 'cell phone', 'microwave', 'oven', 'toaster', 'sink', 'refrigerator', 'book', 'clock', 'vase',
         'scissors', 'teddy bear', 'hair drier', 'toothbrush')
+# Not things to hold still: animals and toys are easily confused with costumes and fur, a tie is worn and bends with the body.
+NOT_OBJECTS = ('bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'teddy bear', 'tie')
 OBJECT_SCORE = .40       # an object must be this certain before it holds anything still
 
 

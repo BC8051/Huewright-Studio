@@ -155,6 +155,11 @@ def _attach_objects(people, things):
             theirs = thing.mask[iy0 - b0:iy1 - b0, ix0 - a0:ix1 - a0]
             mine = person.mask[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0]
             won = (theirs >= .5) & ~(mine > theirs)
+            # A "thing" that lies mostly on the person is far more often part of them (a costume, a fur collar, a
+            # printed bag strap) than something separate; holding it still would freeze the body under it.
+            on_person = float(((theirs >= .5) & (mine >= .5)).sum()) / max(1., float((thing.mask >= .5).sum()))
+            if detect.COCO[thing.label] in detect.NOT_OBJECTS or on_person > .40:
+                continue
             if won.sum() >= 24:
                 covered[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] |= won
                 names.add(detect.COCO[thing.label])
@@ -294,7 +299,8 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
     step('done', 1.)
     return Photo((w, h), people, quality, used, timings, models.backend('person_ins_s'), image_sha256,
                  scale=float(scale), work_size=(ww, wh),
-                 objects=[{'name': detect.COCO[t.label], 'score': round(t.score, 3), 'box': [round(float(v), 1) for v in t.box]} for t in things])
+                 objects=[{'name': detect.COCO[t.label], 'score': round(t.score, 3), 'box': [round(float(v), 1) for v in t.box]} for t in things
+                          if detect.COCO[t.label] not in detect.NOT_OBJECTS])
 
 
 def redetect_person(photo, image, person, box=None):

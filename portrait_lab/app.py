@@ -4,7 +4,7 @@ from time import monotonic
 import traceback
 
 import numpy as np
-from PySide6.QtCore import QPointF, QRectF, Qt, QThread, Signal
+from PySide6.QtCore import QPointF, QRectF, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QImage, QKeySequence, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QListWidget,
                                QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
@@ -423,6 +423,11 @@ class Window(QMainWindow):
         self.engine.addItem('Legacy 2.3.3', 'legacy')
         self.advanced = QCheckBox('進階模式（完整分析圖層）')
         self.linked = QCheckBox('左右連動')
+        self.layered = QCheckBox('人物圖層（背景不動）')
+        self.layered.setChecked(True)
+        self.ai_fill = QCheckBox('AI 補背景（LaMa；每個區域第一次較慢）')
+        self.ai_fill.setChecked(True)
+        self.layered.setToolTip('只變形人物，背景保持原樣；人物變瘦後露出的背景用周圍畫面補上。腿長與身高是整列拉伸，不受此選項影響。')
         self.checks = {}
         self.info = QPlainTextEdit()
         self.info.setReadOnly(True)
@@ -432,7 +437,7 @@ class Window(QMainWindow):
         self.cancel.setVisible(False)
         side = QVBoxLayout()
         for widget in (QLabel('定位引擎'), self.engine, QLabel('分析品質'), self.quality, QLabel('人物'), self.people,
-                       QLabel('目前功能'), self.tool, self.linked, self.advanced):
+                       QLabel('目前功能'), self.tool, self.linked, self.layered, self.ai_fill, self.advanced):
             side.addWidget(widget)
         layer_box = QVBoxLayout()
         for key, label in LAYER_LABELS:
@@ -476,6 +481,14 @@ class Window(QMainWindow):
         self.engine.currentIndexChanged.connect(self._engine_changed)
         self.advanced.toggled.connect(self._advanced_changed)
         self.linked.toggled.connect(lambda on: (setattr(self.session, 'linked', on), self._build_sliders()))
+        # AI background repair takes seconds per region the first time, so while a slider moves the quick fill is shown
+        # and the repair runs once the slider has been still for a moment.
+        self._settle = QTimer(self)
+        self._settle.setSingleShot(True)
+        self._settle.setInterval(700)
+        self._settle.timeout.connect(self._settled)
+        self.ai_fill.toggled.connect(lambda on: (setattr(self.session, 'ai_fill', on), self.canvas.refresh_edit(), self._sync()))
+        self.layered.toggled.connect(lambda on: (setattr(self.session, 'layer_mode', on), self.canvas.refresh_edit(), self._sync()))
         self.canvas.changed.connect(self._sync)
         self.canvas.hovered.connect(self.statusBar().showMessage)
         self.cancel.clicked.connect(self._cancel)
@@ -796,11 +809,28 @@ class Window(QMainWindow):
         self.canvas.refresh_edit()
         self._sync()
 
+    def _settled(self):
+        s = self.session
+        if not s.live:
+            return
+        s.live = False
+        if s.layer_mode and s.ai_fill and s.photo is not None and any(p.reshape or p.body for p in s.photo.people):
+            self.statusBar().showMessage('AI 補背景中（每個區域只算一次）…')
+            QApplication.processEvents()
+            self.canvas.refresh_edit()
+            self.statusBar().showMessage('')
+            self._sync()
+
+    def _moving(self):
+        self.session.live = True
+        self._settle.start()
+
     def _slide_body(self, name, value, side):
         now = monotonic()
         fresh = getattr(self, '_gesture', None) != (name, side) or now - getattr(self, '_gesture_time', 0.) > .8
         self._gesture, self._gesture_time = (name, side), now
         self.session.set_body(name, value / 100, side, remember=fresh)
+        self._moving()
         self.canvas.refresh_edit()
         report = getattr(self.session, 'body_report', {}).get(self.session.selected, {}).get(name, {})
         if value and not report.get('applied'):
@@ -816,6 +846,7 @@ class Window(QMainWindow):
         fresh = getattr(self, '_gesture', None) != (name, side) or now - getattr(self, '_gesture_time', 0.) > .8
         self._gesture, self._gesture_time = (name, side), now
         self.session.set_reshape(name, value / 100, side, remember=fresh)
+        self._moving()
         self.canvas.refresh_edit()
         limited = [f for _, f in self.canvas.fields if f.limited < 1]
         if limited:

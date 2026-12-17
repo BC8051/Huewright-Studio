@@ -239,7 +239,7 @@
     ]
   },
   "portrait_v2": {
-    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal and second stray-hair version with skin tone uniformity and leg length / height by row stretch head size / shoulder width / neck, detected-object protection, single resampling (checkpoints P0-P9c, P7c, P7d, P8a)",
+    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal and second stray-hair version with skin tone uniformity and leg length / height by row stretch head size / shoulder width / neck, detected-object protection, single resampling, person layer over an unmoved background with LaMa repair (checkpoints P0-P9c, P7c, P7d, P8a, P8b)",
     "owner": "Claude (Portrait chat)",
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
@@ -276,13 +276,15 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 54 passed on Linux x86-64 (local); hosted: see actions_run once the 0.8.0 run finishes",
-        "tests/portrait_lab_smoke.py (offscreen Qt): local pass; now checks that painted pixels change with the default layers on (this check fails on the 0.7.0 code); does not move the stray-hair slider; leg length only when the photo allows",
+        "tests/test_portrait_v2.py: 55 passed on Linux x86-64 (local); 54 (before the layer test) passed on hosted Ubuntu and Windows in run 50082121706; hosted results for 0.9.0: see actions_run once it finishes",
+        "tests/portrait_lab_smoke.py (offscreen Qt): local pass; checks painted pixels with default layers on, and that the background does not move in person-layer mode; does not move the stray-hair slider",
         "Packaged app 0.5.0 --self-test and --launch-test on macOS arm64 and Windows x64 - run 50056357003",
         "Stray-hair detection and removal through the Lab session on one private 40 MP HEIF (local only)",
         "Clean clone of 09bcecf (P7a) with assets and models: 37 passed, GUI smoke passed, source audit passed"
       ],
-      "failed": [],
+      "failed": [
+        "run 50082121706 (0.8.0): Windows GUI smoke step exited 1 after 5 s with no traceback (suspected: numpy view into a destroyed QImage temporary in the new painted-pixels check; fixed and faulthandler added, unconfirmed until the 0.9.0 run); macOS job was never picked up by a hosted runner. No 0.8.0 packages exist."
+      ],
       "skipped": [
         "5 real-inference tests in a model-free clean clone (by design)"
       ],
@@ -596,6 +598,19 @@
           283
         ],
         "note": "no object ground truth; misdetections also block edits"
+      },
+      "person_layer_one_private_40mp_photo": {
+        "background_px_changed_over_8_levels": {
+          "whole_warp": 1574536,
+          "person_layer": 8213
+        },
+        "seconds_2vcpu": {
+          "whole_warp": 1.1,
+          "person_layer_first": 4.8,
+          "person_layer_cached_plate": 3.2,
+          "lama_first_time_20_windows": 148
+        },
+        "note": "one photo, manual inspection; matte from the analysis-resolution instance mask is the limiting factor; hair and fur outside the matte stay behind"
       }
     },
     "acceptance": {
@@ -619,7 +634,8 @@
         "sha256": "5bbed5bdf1daab41854b8f4fac1a0c18dad69a9f568ad76feec107a491b50d6e",
         "artifact_id": 17124105320,
         "expires": "2027-01-16",
-        "hash_source": "build runner annotation, not re-downloaded"
+        "hash_source": "build runner annotation, not re-downloaded",
+        "note": "superseded: edits hidden by the outline layer; model download fails on the owner's Mac"
       },
       {
         "name": "ToneRelay-Portrait-Lab-0.7.0-Windows-x64.zip",
@@ -627,16 +643,17 @@
         "sha256": "45c4709691d7c014f223285bc554349a381474fe84104a55c75af378a8d808ca",
         "artifact_id": 17122990691,
         "expires": "2027-01-16",
-        "hash_source": "build runner annotation, not re-downloaded"
+        "hash_source": "build runner annotation, not re-downloaded",
+        "note": "superseded: edits hidden by the outline layer; model download fails on the owner's Mac"
       }
     ],
     "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50065310984",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "Owner confirms 0.8.0 on the Mac (download, visible edits) and reviews sliders; then garment-texture protection, verify Sapiens input contract and re-test, amplitude calibration; see research/portrait_v2/HANDOFF.md",
-    "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued.",
+    "next_action": "Owner tests Portrait Lab 0.9.0 (person layer, AI background fill, visible edits, model download on the Mac). Then: a real matting model for the layer edge (BiRefNet Lite is in the model library), speed of the layer path, garment texture; see research/portrait_v2/HANDOFF.md",
+    "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued. Owner 2026-12-17: chest control stays the simple version, no further chest work; multi-person isolation dropped; for the release the person must be reshaped as a layer over an unmoved background, using the existing LaMa background repair for revealed areas.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
     "ledger_sha_note": "checkpoint_sha is the last code commit (e9e5108, the packaged build); later commits change ledgers, reports and probes only",
-    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. 0.6.0 has no leg length. Use 0.7.0."
+    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. 0.6.0 has no leg length. Use 0.7.0. 0.2.0-0.7.0 hide every edit while the outline layer is on (untick it to see edits). 0.8.0 was never packaged. Use 0.9.0."
   }
 }

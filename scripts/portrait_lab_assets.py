@@ -11,7 +11,8 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 FILES = runpy.run_path(str(ROOT / 'tone_relay' / 'builtin_models.py'))['FILES']
 NEEDED = ('face.onnx', 'face_mesh_v2.onnx', 'person.onnx', 'person_detection_mediapipe_2023mar.onnx', 'portrait.onnx',
-          'pose_estimation_mediapipe_2023mar.onnx')
+          'pose_estimation_mediapipe_2023mar.onnx',
+          'lama.onnx')                   # background repair for the person layer (Apache-2.0); hash from SOURCE_ASSETS.json
 SAMPLE = ('demo_source.jpg',)          # NASA portrait (public domain); hash comes from SOURCE_ASSETS.json
 
 
