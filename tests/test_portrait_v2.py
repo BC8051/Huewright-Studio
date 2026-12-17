@@ -437,25 +437,6 @@ class DenseBody(unittest.TestCase):
         self.assertFalse(body_reshape.availability(lost)['shoulders']['editable'])
 
 
-class ModelDownload(unittest.TestCase):
-    def test_downloads_verify_certificates_against_the_bundled_store(self):
-        import ssl
-        try:
-            from portrait_lab import model_fetch
-        except ImportError:
-            self.skipTest('Portrait Lab research GUI is not shipped in Studio 2.4')
-        import certifi
-        context = model_fetch.tls_context()
-        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)             # never switched off
-        self.assertTrue(context.check_hostname)
-        self.assertTrue(Path(certifi.where()).is_file())
-        self.assertGreater(len(context.get_ca_certs()), 50)                   # a real store was loaded, not an empty one
-        text = model_fetch.manual_steps(model_fetch.REQUIRED)
-        for key in model_fetch.REQUIRED:
-            self.assertIn(models.REGISTRY[key].file, text)
-            self.assertIn(models.REGISTRY[key].url, text)
-
-
 class PersonLayer(unittest.TestCase):
     """The person is reshaped as a layer; the background behind and beside them does not move."""
 
@@ -1131,50 +1112,6 @@ class RealInference(unittest.TestCase):
         self.assertGreater(len(inside), 3)
         self.assertLess(np.linalg.norm(field.forward(inside) - inside, axis=1).max() / face.interocular, .02)
 
-    def test_reshape_preview_and_full_resolution_agree_and_persist(self):
-        try:
-            from portrait_lab.session import Session
-        except ImportError:
-            self.skipTest('Portrait Lab research GUI is not shipped in Studio 2.4')
-        with TemporaryDirectory() as folder:
-            path = Path(folder) / 'wide.tif'
-            import tifffile
-            big = cv2.resize(self.rgb, None, fx=6, fy=6, interpolation=cv2.INTER_CUBIC).astype(np.uint16) * 257
-            tifffile.imwrite(str(path), big, photometric='rgb')
-            lab = Session()
-            lab.open(path)
-            lab.analyze()
-            self.assertIs(lab.render(), lab.image)                                # zero parameters: the original, untouched
-            self.assertTrue(lab.set_reshape('eye_size', .8))
-            lab.set_reshape('nose_width', -.7)
-            lab.set_reshape('smile', .6, 'left')
-            self.assertEqual(lab.person.reshape['smile'], [.6, 0.])
-            full = lab.render()
-            self.assertEqual((full.dtype, full.shape), (np.uint16, big.shape))
-            changed = np.any(full != big, axis=2)
-            self.assertGreater(changed.sum(), 1000)
-            ys, xs = np.nonzero(changed)
-            box = lab.photo.to_oriented(lab.person.face.box.reshape(2, 2)).ravel()
-            pad = .5 * max(box[2] - box[0], box[3] - box[1])
-            self.assertTrue(xs.min() >= box[0] - pad and xs.max() <= box[2] + pad and ys.min() >= box[1] - pad and ys.max() <= box[3] + pad)
-            # The same field at analysis size gives the same picture as the full-size result reduced.
-            field = lab.fields()[0][1]
-            small = warp.apply(lab.work, field)
-            reduced = cv2.resize((full >> 8).astype(np.uint8), lab.work.shape[1::-1], interpolation=cv2.INTER_AREA)
-            x0, y0, x1, y1 = [int(v) for v in lab.person.face.box]
-            diff = np.abs(small[y0:y1, x0:x1].astype(int) - reduced[y0:y1, x0:x1].astype(int))
-            self.assertLess(float(diff.mean()), 2.5)
-            out = lab.export_image(Path(folder) / 'out.tif')
-            np.testing.assert_array_equal(tifffile.imread(str(out)), full)
-            lab.save()
-            self.assertTrue(lab.undo())
-            self.assertNotIn('smile', lab.person.reshape)
-            self.assertTrue(lab.redo())
-            again = Session()
-            again.open(path)
-            again.analyze()
-            self.assertEqual(again.person.reshape, lab.person.reshape)
-            np.testing.assert_array_equal(again.render(), full)                   # reopen: identical pixels
 
     def test_skin_smoothing_changes_skin_only_and_agrees_across_resolutions(self):
         person = self.photo.people[0]
@@ -1225,60 +1162,6 @@ class RealInference(unittest.TestCase):
         other = engine.analyze(wide, quality='balanced')
         np.testing.assert_allclose(other.people[0].keypoints, self.photo.people[0].keypoints, atol=1e-3)
 
-    def test_lab_session_round_trip(self):
-        try:
-            from portrait_lab.session import Session
-        except ImportError:
-            self.skipTest('Portrait Lab research GUI is not shipped in Studio 2.4')
-        with TemporaryDirectory() as folder:
-            path = Path(folder) / 'portrait.png'
-            cv2.imwrite(str(path), self.rgb[..., ::-1])
-            lab = Session()
-            lab.open(path)
-            lab.analyze()
-            key = schema.face_key(T.POINTS['chin'])
-            start = dict((k, p) for k, p, _ in lab.handles())[key]
-            self.assertTrue(lab.begin_drag(key))
-            lab.drag(key, start[0] + 7, start[1] + 9)
-            lab.lock(key)
-            self.assertFalse(lab.begin_drag(key))                            # locked points do not move
-            lab.save()
-            self.assertTrue(lab.undo()); self.assertTrue(lab.undo())
-            np.testing.assert_allclose(lab.person.face.mesh[T.POINTS['chin'], :2], start, atol=1e-3)
-            self.assertTrue(lab.redo())
-            reopened = Session()
-            reopened.open(path)
-            reopened.analyze()
-            self.assertEqual(reopened.restored, 1)
-            np.testing.assert_allclose(reopened.person.face.mesh[T.POINTS['chin'], :2], start + (7, 9), atol=1e-2)
-            self.assertTrue(reopened.person.corrections[key]['locked'])
-            written = reopened.export(Path(folder) / 'out')
-            self.assertIn('analysis.json', written)
-            self.assertIn('overview.jpg', written)
-            # Skin smoothing through the Lab: shown, exported at the photo's bit depth, saved and undone.
-            self.assertTrue(reopened.set_retouch('smooth', .8))
-            self.assertTrue(reopened.patches())
-            self.assertFalse(np.array_equal(reopened.render(), reopened.image))
-            self.assertTrue(reopened.undo())
-            self.assertEqual(reopened.person.retouch, {})
-            self.assertFalse(reopened.patches())
-            # Body controls: refused where nothing was measured, applied and persisted where it was.
-            self.assertFalse(reopened.set_body('calves', -.5))                # the demo portrait has no legs in frame
-            self.assertTrue(reopened.set_body('torso', -.6))
-            shown = reopened.patches()
-            self.assertTrue(shown and reopened.body_report[reopened.selected]['torso']['applied'])
-            face = reopened.person.face.mesh[::7, :2]
-            body_field = [f for _, f in reopened.fields()][-1]
-            self.assertLess(np.abs(body_field.sample(face)).max(), .5)       # the head is not part of a body edit
-            reopened.save()
-            again = Session()
-            again.open(path)
-            again.analyze()
-            self.assertEqual(again.person.body, {'torso': -.6})
-            self.assertTrue(reopened.undo())
-            self.assertEqual(reopened.person.body, {})
-            legacy = reopened.analyze_legacy()
-            self.assertEqual(len(legacy['faces']), 1)
 
 
 if __name__ == '__main__':

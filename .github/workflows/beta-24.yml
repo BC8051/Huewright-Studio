@@ -64,8 +64,26 @@ jobs:
             sleep "$((attempt * 3))"
           done
           exit 1
+      - name: Stage pinned assets, QA photos and Portrait V2 research weights (so no test skips)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir source-zip --clobber \
+                --pattern ToneRelay_2.3.3_Source.zip &&
+               python scripts/stage_test_assets.py --source-zip source-zip/ToneRelay_2.3.3_Source.zip \
+                --portrait-models models/portrait_v2 &&
+               python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1
       - run: python harness/tools/selftest.py
       - run: python harness/tools/verify.py --project . --output qa-results
+        env:
+          TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
+          TR_RAW_QA: ${{ github.workspace }}/fixtures
       - run: python tests/qt_smoke.py
       - run: python tests/color22_smoke.py
       - name: Publish failing test names as annotations (readable without signing in)
