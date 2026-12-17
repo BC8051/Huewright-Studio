@@ -46,7 +46,8 @@ class Session:
     def __init__(self):
         self.path = None
         self.image = None           # as loaded (uint8/uint16)
-        self.rgb = None             # uint8 view used for display and inference
+        self.rgb = None             # uint8, full resolution: display and face fitting
+        self.work = None            # uint8 analysis frame (long side bounded); Person geometry is in its pixels
         self.photo = None
         self.legacy = None
         self.selected = None        # person id
@@ -60,7 +61,7 @@ class Session:
         self.path = Path(path)
         self.image = load_image(path)
         self.rgb = engine.to_rgb8(self.image)
-        self.photo = self.legacy = self.selected = None
+        self.photo = self.legacy = self.selected = self.work = None
         self.undo_stack, self.redo_stack = [], []
         return self.rgb.shape
 
@@ -68,6 +69,7 @@ class Session:
         photo = engine.analyze(self.image, quality=quality, progress=progress, cancelled=cancelled,
                                image_sha256=engine.image_digest(self.image), lazy_background=True)
         self.photo = photo
+        self.work, _ = engine.working_image(self.rgb, engine.QUALITY[quality]['work'])
         self.restored = store.apply_saved(photo, self.path) if self.path else 0
         main = [p for p in photo.people if not p.background] or photo.people
         self.selected = main[0].id if main else None
@@ -83,12 +85,23 @@ class Session:
         h, w = self.rgb.shape[:2]
         lines, markers = pose_guides(result.pose, (h, w))
         size = np.array((w - 1, h - 1), np.float32)
+        k = self.photo.scale if self.photo is not None else 1.
+
+        def local(points):            # full-resolution px -> analysis px, so both engines share one canvas transform
+            return (np.asarray(points, np.float32) + .5) / k - .5
+
+        faces = result.faces[:, :14] * np.tile((w, h), 7) if len(result.faces) else np.zeros((0, 14), np.float32)
+        faces = faces.copy()
+        if len(faces):
+            faces[:, 2:4] /= k
+            faces[:, :2] = local(faces[:, :2])
+            faces[:, 4:14] = local(faces[:, 4:14].reshape(-1, 2)).reshape(-1, 10)
         self.legacy = {
-            'faces': result.faces[:, :14] * np.tile((w, h), 7) if len(result.faces) else np.zeros((0, 14), np.float32),
-            'lines': [(np.asarray(a) * size, np.asarray(b) * size) for a, b in lines],
-            'markers': [(name, np.asarray(p) * size) for name, p in markers],
-            'lips': [None if l is None else l * (w, h) for l in result.lips],
-            'eyes': [[None if e is None else e * (w, h) for e in pair] for pair in result.eyes],
+            'faces': faces,
+            'lines': [(local(np.asarray(a) * size), local(np.asarray(b) * size)) for a, b in lines],
+            'markers': [(name, local(np.asarray(p) * size)) for name, p in markers],
+            'lips': [None if l is None else local(l * (w, h)) for l in result.lips],
+            'eyes': [[None if e is None else local(e * (w, h)) for e in pair] for pair in result.eyes],
             'has_pose': result.pose is not None,
         }
         return self.legacy
@@ -210,7 +223,7 @@ class Session:
     def redetect(self, box=None, face_only=False):
         self._remember()
         if face_only:
-            return engine.redetect_face(self.image, self.person, box)
+            return engine.redetect_face(self.photo, self.image, self.person, box)
         return engine.redetect_person(self.photo, self.image, self.person, box)
 
     # ---- persistence and export ---------------------------------------------------------------------
@@ -257,9 +270,9 @@ class Session:
         written = []
         for name, layers in sets.items():
             target = folder / f'{name}.jpg'
-            cv2.imwrite(str(target), overlay.draw(self.rgb, self.photo, layers)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
+            cv2.imwrite(str(target), overlay.draw(self.work, self.photo, layers)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
             written.append(target.name)
-        h, w = self.rgb.shape[:2]
+        h, w = self.work.shape[:2]
         for person in self.photo.people:
             if person.mask is not None:
                 cv2.imwrite(str(folder / f'person{person.id}_mask.png'), (person.full_mask((h, w)) * 255).astype(np.uint8))
@@ -268,6 +281,7 @@ class Session:
         data = store.export(self.photo)
         data['source_file'] = self.path.name if self.path else None
         data['part_labels'] = list(surface.PARTS)
+        data['raster_note'] = 'overlay JPEGs and mask PNGs are in the analysis frame; JSON coordinates are full-resolution pixels'
         (folder / 'analysis.json').write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
         written.append('analysis.json')
         return written

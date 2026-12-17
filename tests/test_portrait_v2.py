@@ -300,6 +300,28 @@ class RealInference(unittest.TestCase):
         drift = np.linalg.norm(export.face.mesh[:, :2] / 3 - self.photo.people[0].face.mesh[:, :2], axis=1)
         self.assertLess(float(np.median(drift)) / inter, .03)
 
+    def test_large_photo_is_analysed_in_a_bounded_frame_and_saved_in_full_resolution_pixels(self):
+        big = cv2.resize(self.rgb, None, fx=6, fy=6, interpolation=cv2.INTER_CUBIC)       # 3072 px > the 2560 px analysis frame
+        photo = engine.analyze(big, quality='balanced')
+        self.assertAlmostEqual(photo.scale, 3072 / 2560, places=6)
+        self.assertEqual(photo.size, (3072, 3072))
+        person = photo.people[0]
+        self.assertLessEqual(max(person.mask.shape), 2560)
+        saved = store.export(photo)
+        base = self.photo.people[0]
+        mesh = np.array(saved['people'][0]['face']['mesh'])[:, :2]
+        drift = np.linalg.norm((mesh + .5) / 6 - .5 - base.face.mesh[:, :2], axis=1)
+        self.assertLess(float(np.median(drift)) / base.face.interocular, .03)
+        np.testing.assert_allclose(photo.to_analysis(photo.to_oriented(person.keypoints)), person.keypoints, atol=1e-4)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'big.png'
+            engine.set_point(person, schema.body_key(5), person.keypoints[5] + (9, -4))
+            target = person.keypoints[5].copy()
+            store.save(photo, path)
+            fresh = engine.analyze(big, quality='balanced')
+            self.assertEqual(store.apply_saved(fresh, path), 1)
+            np.testing.assert_allclose(fresh.people[0].keypoints[5], target, atol=.01)
+
     def test_cancel_stops_analysis(self):
         with self.assertRaises(engine.Cancelled):
             engine.analyze(self.rgb, cancelled=lambda: True)

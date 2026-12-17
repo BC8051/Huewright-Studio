@@ -60,9 +60,10 @@ def main(root, out, limit=None):
         photo = engine.analyze(rgb, quality='balanced')
         candidates = [p for p in photo.people if p.face is not None]
         if candidates:
-            person = min(candidates, key=lambda p: np.linalg.norm((p.face.box[:2] + p.face.box[2:]) / 2 - center))
-            if np.linalg.norm((person.face.box[:2] + person.face.box[2:]) / 2 - center) < inter:
-                mesh = person.face.mesh[:, :2]
+            middle = lambda p: photo.to_oriented((p.face.box[:2] + p.face.box[2:]) / 2)
+            person = min(candidates, key=lambda p: np.linalg.norm(middle(p) - center))
+            if np.linalg.norm(middle(person) - center) < inter:
+                mesh = photo.to_oriented(person.face.mesh[:, :2])
                 record['v2_mesh'] = float(np.linalg.norm(mesh[M] - truth[G], axis=1).mean() / inter)
                 record['v2_five'] = float(np.linalg.norm(mesh[[468, 473, 4, 61, 291]] - five_truth(truth), axis=1).mean() / inter)
                 record['v2_confidence'] = person.face.confidence

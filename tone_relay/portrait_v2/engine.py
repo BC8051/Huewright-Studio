@@ -32,6 +32,27 @@ def to_rgb8(image):
     return np.clip(np.asarray(image, np.float32) * 255 + .5, 0, 255).astype(np.uint8)
 
 
+def working_image(rgb, limit):
+    """Analysis frame: the photo reduced so its long side is at most `limit`. Returns (image, oriented px per analysis px)."""
+    h, w = rgb.shape[:2]
+    if max(h, w) <= limit:
+        return rgb, 1.
+    k = limit / max(h, w)
+    work = cv2.resize(rgb, (max(1, round(w * k)), max(1, round(h * k))), interpolation=cv2.INTER_AREA)
+    return work, w / work.shape[1]
+
+
+def _face_to_analysis(face, scale):
+    """Meshes are fitted on full-resolution pixels (small faces need them) and stored in analysis pixels."""
+    if face is None or scale == 1.:
+        return face
+    face.mesh /= scale
+    face.box = face.box / scale
+    if face.sparse is not None:
+        face.sparse = face.sparse / scale
+    return face
+
+
 def _window(box, shape, pad=.08):
     h, w = shape
     x0, y0, x1, y1 = box
@@ -39,11 +60,11 @@ def _window(box, shape, pad=.08):
     return (max(0, int(x0 - px)), max(0, int(y0 - py)), min(w, int(np.ceil(x1 + px))), min(h, int(np.ceil(y1 + py))))
 
 
-def _paste(inst, window, scale=1.):
-    """Instance mask (working px) -> float mask on `window` (oriented px)."""
+def _paste(inst, window):
+    """Instance mask -> float mask on `window`."""
     x0, y0, x1, y1 = window
     ox, oy = inst.origin
-    m = np.array(((scale, 0, ox * scale - x0), (0, scale, oy * scale - y0)), np.float32)
+    m = np.array(((1, 0, ox - x0), (0, 1, oy - y0)), np.float32)
     return cv2.warpAffine(inst.mask, m, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR)
 
 
@@ -70,20 +91,19 @@ def _yunet(bgr):
     return kept
 
 
-def _build_person(rgb, work_rgb, scale, inst, cfg, detail=True):
-    h, w = rgb.shape[:2]
-    box = inst.box * scale
-    pts, scores = wholebody.keypoints(work_rgb, inst.box, key=cfg['pose'])
-    pts = pts * scale
+def _build_person(work, inst, cfg, detail=True):
+    h, w = work.shape[:2]
+    box = inst.box
+    pts, scores = wholebody.keypoints(work, box, key=cfg['pose'])
     # The pose model extrapolates joints of a cropped body onto or past the frame edge; those are not observations.
     outside = (pts[:, 0] < 2) | (pts[:, 1] < 2) | (pts[:, 0] > w - 3) | (pts[:, 1] > h - 3)
     scores = np.where(outside, np.minimum(scores, .1), scores).astype(np.float32)
     window = _window(box, (h, w))
-    prob = _paste(inst, window, scale)
+    prob = _paste(inst, window)
     if not detail:
         return Person(0, box.astype(np.float32), inst.score, window, prob, pts, scores, background=True,
                       notes=['background person: pose only; select and re-detect for clothing and face detail'])
-    labels, conf, origin = parsing.parse(rgb, box, side=cfg['parse_side'])
+    labels, conf, origin = parsing.parse(work, box, side=cfg['parse_side'])
     assert origin == window[:2] and labels.shape == prob.shape, (origin, window, labels.shape, prob.shape)
     return Person(0, box.astype(np.float32), inst.score, window, prob, pts, scores, parsing=labels, parsing_confidence=conf)
 
@@ -154,13 +174,13 @@ def recompute(person, *, keep_face_pose=False):
     return person
 
 
-def _attach_face(rgb, person, cfg):
+def _attach_face(rgb, person, cfg, scale=1.):
     block = wholebody.FACE
-    face = facemesh.from_sparse(rgb, person.keypoints[block], person.keypoint_scores[block], refine=cfg['refine'])
+    face = facemesh.from_sparse(rgb, person.keypoints[block] * scale, person.keypoint_scores[block], refine=cfg['refine'])
     if face is not None and face.score < .35:
         person.notes.append('face mesh rejected: model not confident; using 68 whole-body face points only')
         face = None
-    person.face = face
+    person.face = _face_to_analysis(face, scale)
 
 
 def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False, image_sha256='', lazy_background=False):
@@ -181,13 +201,12 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
             progress(name, fraction)
 
     t0 = time.perf_counter()
-    scale = max(1., max(h, w) / cfg['work'])
-    work = cv2.resize(rgb, (round(w / scale), round(h / scale)), interpolation=cv2.INTER_AREA) if scale > 1 else rgb
-    scale_xy = np.array((w / work.shape[1], h / work.shape[0]), np.float32)
+    work, scale = working_image(rgb, cfg['work'])
+    wh, ww = work.shape[:2]
     step('people', .05)
     instances = detect.detect_people(np.ascontiguousarray(work[..., ::-1]), tiles=cfg['tiles'], cancelled=cancelled)
     # Distant low-confidence detections (spectators, posters) are noise for retouching; keep confident ones.
-    floor = .07 * work.shape[0]
+    floor = .07 * wh
     instances = [i for i in instances if i.score >= .45 or (i.box[3] - i.box[1]) >= floor]
     timings['detect'] = time.perf_counter() - t0
     people = []
@@ -196,20 +215,18 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
     for i, inst in enumerate(instances):
         step('pose', .15 + .5 * i / max(1, len(instances)))
         height = inst.box[3] - inst.box[1]
-        minor = lazy_background and inst.area < .04 * largest and height < .25 * work.shape[0]
-        people.append(_build_person(rgb, work, float(scale_xy.mean()), inst, cfg, detail=not minor))
+        minor = lazy_background and inst.area < .04 * largest and height < .25 * wh
+        people.append(_build_person(work, inst, cfg, detail=not minor))
     timings['pose_parsing'] = time.perf_counter() - t1
     _refine_masks(people)
     t2 = time.perf_counter()
     for i, person in enumerate(people):
         step('face', .7 + .2 * i / max(1, len(people)))
         if not person.background:
-            _attach_face(rgb, person, cfg)
+            _attach_face(rgb, person, cfg, scale)
     # Faces the body detector missed (tight head shots, faces behind others) still become editable people.
     step('faces', .9)
     for row in _yunet(np.ascontiguousarray(work[..., ::-1])):
-        row = row.copy()
-        row[:14] *= np.tile(scale_xy, 7)
         center = row[:2] + row[2:4] / 2
         size = max(row[2], row[3])
         owner = None
@@ -223,22 +240,25 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
             continue
         # A person with no accepted face whose own head keypoints sit on this detection gets it.
         for person in people:
-            if person.face is None and person.keypoint_scores[0] >= .3 and np.linalg.norm(person.keypoints[0] - center) < .6 * size:
+            if person.face is None and not person.background and person.keypoint_scores[0] >= .3 \
+                    and np.linalg.norm(person.keypoints[0] - center) < .6 * size:
                 owner = person
                 break
-        face = facemesh.from_detector(rgb, row)
+        full = row.copy()
+        full[:14] *= scale
+        face = facemesh.from_detector(rgb, full)
         if face is None or face.score < .5:
             continue
+        face = _face_to_analysis(face, scale)
         if owner is not None:
             owner.face = face
         else:
-            x0, y0, x1, y1 = face.box
-            people.append(Person(0, face.box.copy(), float(row[14]), _window(face.box, (h, w), .2), None, None, None,
+            people.append(Person(0, face.box.copy(), float(row[14]), _window(face.box, (wh, ww), .2), None, None, None,
                                  face=face, source='face_only', notes=['no body found for this face']))
     timings['face'] = time.perf_counter() - t2
     t3 = time.perf_counter()
     for person in people:
-        person.frame = (w, h)
+        person.frame = (ww, wh)
         recompute(person)
     timings['surface'] = time.perf_counter() - t3
     people.sort(key=lambda p: -(p.box[2] - p.box[0]) * (p.box[3] - p.box[1]))
@@ -247,20 +267,22 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
     timings['total'] = time.perf_counter() - t0
     used = {key: models.REGISTRY[key].sha256 for key in ('person_ins_s', cfg['pose'], 'parsing_b2')}
     step('done', 1.)
-    return Photo((w, h), people, quality, used, timings, models.backend('person_ins_s'), image_sha256)
+    return Photo((w, h), people, quality, used, timings, models.backend('person_ins_s'), image_sha256,
+                 scale=float(scale), work_size=(ww, wh))
 
 
 def redetect_person(photo, image, person, box=None):
-    """Re-run pose, parsing and face for one person inside `box` (oriented px); other people are untouched."""
+    """Re-run pose, parsing and face for one person inside `box` (analysis px); other people are untouched."""
     cfg = QUALITY[photo.quality]
     rgb = to_rgb8(image)
-    h, w = rgb.shape[:2]
+    work, scale = working_image(rgb, cfg['work'])
+    h, w = work.shape[:2]
     box = np.asarray(person.box if box is None else box, np.float32)
-    pts, scores = wholebody.keypoints(rgb, box, key=cfg['pose'])
+    pts, scores = wholebody.keypoints(work, box, key=cfg['pose'])
     outside = (pts[:, 0] < 2) | (pts[:, 1] < 2) | (pts[:, 0] > w - 3) | (pts[:, 1] > h - 3)
     scores = np.where(outside, np.minimum(scores, .1), scores).astype(np.float32)
     window = _window(box, (h, w))
-    labels, conf, _ = parsing.parse(rgb, box, side=cfg['parse_side'])
+    labels, conf, _ = parsing.parse(work, box, side=cfg['parse_side'])
     old = person.full_mask((h, w)) if person.mask is not None else np.zeros((h, w), np.float32)
     x0, y0, x1, y1 = window
     prior = old[y0:y1, x0:x1]
@@ -273,8 +295,9 @@ def redetect_person(photo, image, person, box=None):
     person.corrections, person.detected = {}, {}
     person.source = 'body'
     person.background = False
+    person.frame = (w, h)
     person.notes = [n for n in person.notes if not n.startswith('background person')]
-    _attach_face(rgb, person, cfg)
+    _attach_face(rgb, person, cfg, scale)
     _refine_masks(photo.people)
     for key, fix in locked.items():
         set_point(person, key, fix['xy'], locked=True, update=False)
@@ -282,17 +305,18 @@ def redetect_person(photo, image, person, box=None):
     return person
 
 
-def redetect_face(image, person, roi=None):
-    """Re-fit the face mesh, optionally inside a user box (x0, y0, x1, y1)."""
+def redetect_face(photo, image, person, roi=None):
+    """Re-fit the face mesh, optionally inside a user box (x0, y0, x1, y1) in analysis px."""
     rgb = to_rgb8(image)
+    scale = photo.scale
     if roi is None and person.keypoints is not None:
-        face = facemesh.from_sparse(rgb, person.keypoints[wholebody.FACE], person.keypoint_scores[wholebody.FACE])
+        face = facemesh.from_sparse(rgb, person.keypoints[wholebody.FACE] * scale, person.keypoint_scores[wholebody.FACE])
     else:
-        x0, y0, x1, y1 = roi if roi is not None else person.face.box
+        x0, y0, x1, y1 = [v * scale for v in (roi if roi is not None else person.face.box)]
         angle = person.face.roll if person.face is not None else 0.
         face = facemesh.fit(rgb, np.array(((x0 + x1) / 2, (y0 + y1) / 2), np.float32), angle, 1.5 * max(x1 - x0, y1 - y0))
     if face is not None:
-        person.face = face
+        person.face = _face_to_analysis(face, scale)
         for key in [k for k in person.corrections if k.startswith('face/') and not person.corrections[k].get('locked')]:
             person.corrections.pop(key)
             person.detected.pop(key, None)

@@ -28,8 +28,15 @@ def parse(rgb, box, *, side=512, pad=.08):
     resized = cv2.resize(crop, (nw, nh), interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR)
     tensor = ((resized.astype(np.float32) / 255 - MEAN) / STD).transpose(2, 0, 1)[None]
     logits = models.session('parsing_b2').run(None, {'pixel_values': np.ascontiguousarray(tensor)})[0][0]
-    logits = cv2.resize(logits.transpose(1, 2, 0), (cw, ch), interpolation=cv2.INTER_LINEAR)
+    # Decide labels on a grid of at most 1024 px, then enlarge the label map: 18 float planes at crop size are not needed.
+    k = min(1., 1024 / max(ch, cw))
+    gw, gh = max(1, round(cw * k)), max(1, round(ch * k))
+    logits = cv2.resize(logits.transpose(1, 2, 0), (gw, gh), interpolation=cv2.INTER_LINEAR)
     logits -= logits.max(axis=2, keepdims=True)
     prob = np.exp(logits)
     prob /= prob.sum(axis=2, keepdims=True)
-    return prob.argmax(2).astype(np.uint8), prob.max(2).astype(np.float32), (x0, y0)
+    labels, conf = prob.argmax(2).astype(np.uint8), prob.max(2).astype(np.float32)
+    if k < 1:
+        labels = cv2.resize(labels, (cw, ch), interpolation=cv2.INTER_NEAREST)
+        conf = cv2.resize(conf, (cw, ch), interpolation=cv2.INTER_LINEAR)
+    return labels, conf, (x0, y0)

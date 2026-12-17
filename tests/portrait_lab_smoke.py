@@ -60,8 +60,8 @@ def main():
         QTest.mouseRelease(canvas, Qt.LeftButton, Qt.NoModifier, origin + QPoint(30, 20))
         app.processEvents()
         moved = person.face.mesh[T.POINTS['chin'], :2] - start
-        expected = np.array((30, 20)) / canvas.zoom
-        assert np.allclose(moved, expected, atol=1.5 / canvas.zoom), (moved, expected)
+        expected = np.array((30, 20)) / (canvas.zoom * canvas.scale)      # screen px -> analysis px
+        assert np.allclose(moved, expected, atol=1.5 / (canvas.zoom * canvas.scale)), (moved, expected)
         assert key in person.corrections and canvas.selected_key == key
         # Fine nudge with the keyboard: Shift+Right = 0.1 px.
         before = person.face.mesh[T.POINTS['chin'], 0]

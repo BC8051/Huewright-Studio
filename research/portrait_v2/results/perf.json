@@ -1,0 +1,374 @@
+{
+ "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+ "machine": "x86_64",
+ "processor": "x86_64",
+ "cpu_count": 2,
+ "python": "3.12.3",
+ "backend": "CPUExecutionProvider (ONNX Runtime)",
+ "note": "peak RSS is cumulative for the process",
+ "rows": [
+  {
+   "photo": "demo_source.jpg",
+   "megapixels": 0.3,
+   "quality": "fast",
+   "people": 1,
+   "detailed_people": 1,
+   "first_s": 1.437,
+   "repeat_s": [
+    0.68,
+    0.665
+   ],
+   "stages_s": {
+    "detect": 0.246,
+    "pose_parsing": 0.349,
+    "face": 0.032,
+    "surface": 0.037,
+    "total": 0.665
+   },
+   "peak_rss_mib": 1277
+  },
+  {
+   "photo": "demo_source.jpg",
+   "megapixels": 0.3,
+   "quality": "balanced",
+   "people": 1,
+   "detailed_people": 1,
+   "first_s": 0.934,
+   "repeat_s": [
+    0.996,
+    0.945
+   ],
+   "stages_s": {
+    "detect": 0.237,
+    "pose_parsing": 0.632,
+    "face": 0.042,
+    "surface": 0.033,
+    "total": 0.944
+   },
+   "peak_rss_mib": 1670,
+   "edit": {
+    "face_point_drag": {
+     "p50_ms": 0.08841099952405784,
+     "p95_ms": 0.10223134977422882,
+     "n": 40
+    },
+    "body_joint_drag_with_surface_rebuild": {
+     "p50_ms": 32.33142699991731,
+     "p95_ms": 33.31967065032586,
+     "n": 40
+    },
+    "mask_layers_redraw": {
+     "p50_ms": 9.092786999644886,
+     "p95_ms": 10.311696999360718,
+     "n": 10
+    },
+    "window_px": [
+     402,
+     512
+    ]
+   }
+  },
+  {
+   "photo": "demo_source.jpg",
+   "megapixels": 24.0,
+   "quality": "balanced",
+   "people": 1,
+   "detailed_people": 1,
+   "first_s": 4.484,
+   "repeat_s": [
+    4.107,
+    4.155
+   ],
+   "stages_s": {
+    "detect": 2.467,
+    "pose_parsing": 0.724,
+    "face": 0.135,
+    "surface": 0.801,
+    "total": 4.154
+   },
+   "peak_rss_mib": 2220
+  },
+  {
+   "photo": "demo_source.jpg",
+   "megapixels": 40.0,
+   "quality": "balanced",
+   "people": 1,
+   "detailed_people": 1,
+   "first_s": 4.065,
+   "repeat_s": [
+    3.993,
+    4.128
+   ],
+   "stages_s": {
+    "detect": 2.503,
+    "pose_parsing": 0.691,
+    "face": 0.134,
+    "surface": 0.772,
+    "total": 4.128
+   },
+   "peak_rss_mib": 2319
+  },
+  {
+   "photo": "demo_source.jpg",
+   "megapixels": 61.0,
+   "quality": "balanced",
+   "people": 1,
+   "detailed_people": 1,
+   "first_s": 4.075,
+   "repeat_s": [
+    4.548,
+    4.428
+   ],
+   "stages_s": {
+    "detect": 2.581,
+    "pose_parsing": 0.754,
+    "face": 0.144,
+    "surface": 0.915,
+    "total": 4.427
+   },
+   "peak_rss_mib": 2376
+  },
+  {
+   "photo": "cosplay-white-wig.tif",
+   "megapixels": 1.1,
+   "quality": "fast",
+   "people": 8,
+   "detailed_people": 5,
+   "first_s": 1.831,
+   "repeat_s": [
+    1.893,
+    1.763
+   ],
+   "stages_s": {
+    "detect": 0.254,
+    "pose_parsing": 1.286,
+    "face": 0.095,
+    "surface": 0.125,
+    "total": 1.763
+   },
+   "peak_rss_mib": 2378
+  },
+  {
+   "photo": "cosplay-white-wig.tif",
+   "megapixels": 1.1,
+   "quality": "balanced",
+   "people": 8,
+   "detailed_people": 5,
+   "first_s": 3.766,
+   "repeat_s": [
+    3.753,
+    3.799
+   ],
+   "stages_s": {
+    "detect": 1.609,
+    "pose_parsing": 1.945,
+    "face": 0.113,
+    "surface": 0.13,
+    "total": 3.798
+   },
+   "peak_rss_mib": 2378,
+   "edit": {
+    "face_point_drag": {
+     "p50_ms": 0.10726050004450371,
+     "p95_ms": 0.14145685026960564,
+     "n": 40
+    },
+    "body_joint_drag_with_surface_rebuild": {
+     "p50_ms": 99.80201199959993,
+     "p95_ms": 102.20034084950385,
+     "n": 40
+    },
+    "mask_layers_redraw": {
+     "p50_ms": 16.54849149963411,
+     "p95_ms": 17.378195100354787,
+     "n": 10
+    },
+    "window_px": [
+     378,
+     729
+    ]
+   }
+  },
+  {
+   "photo": "cosplay-white-wig.tif",
+   "megapixels": 24.0,
+   "quality": "balanced",
+   "people": 8,
+   "detailed_people": 5,
+   "first_s": 4.71,
+   "repeat_s": [
+    4.467,
+    5.378
+   ],
+   "stages_s": {
+    "detect": 1.894,
+    "pose_parsing": 2.605,
+    "face": 0.223,
+    "surface": 0.644,
+    "total": 5.377
+   },
+   "peak_rss_mib": 2378
+  },
+  {
+   "photo": "cosplay-white-wig.tif",
+   "megapixels": 40.0,
+   "quality": "balanced",
+   "people": 8,
+   "detailed_people": 5,
+   "first_s": 5.259,
+   "repeat_s": [
+    5.078,
+    4.743
+   ],
+   "stages_s": {
+    "detect": 1.964,
+    "pose_parsing": 2.122,
+    "face": 0.163,
+    "surface": 0.484,
+    "total": 4.742
+   },
+   "peak_rss_mib": 2378
+  },
+  {
+   "photo": "cosplay-white-wig.tif",
+   "megapixels": 61.0,
+   "quality": "balanced",
+   "people": 8,
+   "detailed_people": 5,
+   "first_s": 4.846,
+   "repeat_s": [
+    4.991,
+    5.196
+   ],
+   "stages_s": {
+    "detect": 1.972,
+    "pose_parsing": 2.42,
+    "face": 0.192,
+    "surface": 0.6,
+    "total": 5.196
+   },
+   "peak_rss_mib": 2378
+  },
+  {
+   "photo": "003202.jpg",
+   "megapixels": 0.4,
+   "quality": "fast",
+   "people": 3,
+   "detailed_people": 3,
+   "first_s": 1.325,
+   "repeat_s": [
+    1.341,
+    1.323
+   ],
+   "stages_s": {
+    "detect": 0.263,
+    "pose_parsing": 0.771,
+    "face": 0.059,
+    "surface": 0.224,
+    "total": 1.322
+   },
+   "peak_rss_mib": 2378
+  },
+  {
+   "photo": "003202.jpg",
+   "megapixels": 0.4,
+   "quality": "balanced",
+   "people": 3,
+   "detailed_people": 3,
+   "first_s": 1.75,
+   "repeat_s": [
+    1.655,
+    1.748
+   ],
+   "stages_s": {
+    "detect": 0.251,
+    "pose_parsing": 1.188,
+    "face": 0.081,
+    "surface": 0.221,
+    "total": 1.747
+   },
+   "peak_rss_mib": 2378,
+   "edit": {
+    "face_point_drag": {
+     "p50_ms": 0.11241850006626919,
+     "p95_ms": 0.14624149989685975,
+     "n": 40
+    },
+    "body_joint_drag_with_surface_rebuild": {
+     "p50_ms": 132.95516899961513,
+     "p95_ms": 153.0286819489447,
+     "n": 40
+    },
+    "mask_layers_redraw": {
+     "p50_ms": 17.499858000519453,
+     "p95_ms": 18.342092199600298,
+     "n": 10
+    },
+    "window_px": [
+     497,
+     696
+    ]
+   }
+  },
+  {
+   "photo": "003202.jpg",
+   "megapixels": 24.0,
+   "quality": "balanced",
+   "people": 3,
+   "detailed_people": 3,
+   "first_s": 5.679,
+   "repeat_s": [
+    6.611,
+    6.323
+   ],
+   "stages_s": {
+    "detect": 2.165,
+    "pose_parsing": 1.393,
+    "face": 0.143,
+    "surface": 2.543,
+    "total": 6.322
+   },
+   "peak_rss_mib": 2596
+  },
+  {
+   "photo": "003202.jpg",
+   "megapixels": 40.0,
+   "quality": "balanced",
+   "people": 3,
+   "detailed_people": 3,
+   "first_s": 6.706,
+   "repeat_s": [
+    6.412,
+    5.375
+   ],
+   "stages_s": {
+    "detect": 1.903,
+    "pose_parsing": 1.085,
+    "face": 0.111,
+    "surface": 2.222,
+    "total": 5.375
+   },
+   "peak_rss_mib": 2726
+  },
+  {
+   "photo": "003202.jpg",
+   "megapixels": 61.0,
+   "quality": "balanced",
+   "people": 3,
+   "detailed_people": 3,
+   "first_s": 5.362,
+   "repeat_s": [
+    5.576,
+    5.461
+   ],
+   "stages_s": {
+    "detect": 1.905,
+    "pose_parsing": 1.189,
+    "face": 0.121,
+    "surface": 2.191,
+    "total": 5.461
+   },
+   "peak_rss_mib": 2807
+  }
+ ]
+}

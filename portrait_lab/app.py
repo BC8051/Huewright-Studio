@@ -89,11 +89,20 @@ class Canvas(QWidget):
         self.offset = QPointF(anchor.x() - image[0] * self.zoom, anchor.y() - image[1] * self.zoom)
         self.update()
 
+    @property
+    def scale(self):
+        """Displayed (full-resolution) pixels per analysis pixel."""
+        photo = self.session.photo
+        return photo.scale if photo is not None else 1.
+
     def to_image(self, point):
-        return ((point.x() - self.offset.x()) / self.zoom, (point.y() - self.offset.y()) / self.zoom)
+        """Widget position -> analysis pixels (the frame all Person geometry uses)."""
+        k = self.scale
+        return (((point.x() - self.offset.x()) / self.zoom + .5) / k - .5, ((point.y() - self.offset.y()) / self.zoom + .5) / k - .5)
 
     def to_view(self, xy):
-        return QPointF(xy[0] * self.zoom + self.offset.x(), xy[1] * self.zoom + self.offset.y())
+        k = self.scale
+        return QPointF(((xy[0] + .5) * k - .5) * self.zoom + self.offset.x(), ((xy[1] + .5) * k - .5) * self.zoom + self.offset.y())
 
     def refresh_raster(self):
         """Mask-type layers are rendered once per change, not per mouse move."""
@@ -103,7 +112,7 @@ class Canvas(QWidget):
             self.raster = None
         else:
             tool = s.tool if s.tool in ('chest', 'waist', 'hips') else None
-            image = overlay.draw(s.rgb, s.photo, wanted, tool=tool)
+            image = overlay.draw(s.work, s.photo, wanted, tool=tool)
             h, w = image.shape[:2]
             self.raster = QPixmap.fromImage(QImage(image.data, w, h, 3 * w, QImage.Format_RGB888).copy())
         self.update()
@@ -119,7 +128,8 @@ class Canvas(QWidget):
         painter.setRenderHint(QPainter.SmoothPixmapTransform, self.zoom < 1)
         painter.setRenderHint(QPainter.Antialiasing, True)
         target = QRectF(self.offset.x(), self.offset.y(), self.pixmap.width() * self.zoom, self.pixmap.height() * self.zoom)
-        painter.drawPixmap(target, self.raster or self.pixmap, QRectF(self.pixmap.rect()))
+        shown = self.raster or self.pixmap
+        painter.drawPixmap(target, shown, QRectF(shown.rect()))
         if self.engine == 'legacy':
             self._paint_legacy(painter)
         elif self.session.photo is not None:
@@ -235,7 +245,7 @@ class Canvas(QWidget):
         for face, lip, eyes in zip(legacy['faces'], legacy['lips'], legacy['eyes']):
             painter.setBrush(Qt.NoBrush)
             painter.setPen(QPen(QColor(255, 160, 40), 1.5))
-            painter.drawRect(QRectF(face[0] * self.zoom + self.offset.x(), face[1] * self.zoom + self.offset.y(), face[2] * self.zoom, face[3] * self.zoom))
+            painter.drawRect(QRectF(self.to_view(face[:2]), self.to_view(face[:2] + face[2:4])))
             painter.setBrush(QColor(255, 160, 40))
             for x, y in face[4:14].reshape(5, 2):      # the five points the 2.3.3 warp uses
                 painter.drawEllipse(self.to_view((x, y)), 4, 4)
@@ -260,7 +270,7 @@ class Canvas(QWidget):
             self.box_from = self.box_to = (x, y)
             return
         if event.button() == Qt.LeftButton:
-            key = s.pick(x, y, 9 / self.zoom)
+            key = s.pick(x, y, 9 / (self.zoom * self.scale))
             if key is None:
                 if s.select_at(x, y) is not None:
                     self.selected_key = None
@@ -290,7 +300,8 @@ class Canvas(QWidget):
             self.session.drag(self.active, x, y, final=False)
             self.update()
         else:
-            self.hovered.emit(f'{x:.1f}, {y:.1f}   {self.zoom * 100:.0f}%')
+            k = self.scale
+            self.hovered.emit(f'{(x + .5) * k - .5:.1f}, {(y + .5) * k - .5:.1f}   {self.zoom * 100:.0f}%')
 
     def mouseReleaseEvent(self, event):
         x, y = self.to_image(event.position())
@@ -313,7 +324,7 @@ class Canvas(QWidget):
 
     def _context(self, event, x, y):
         s = self.session
-        key = s.pick(x, y, 9 / self.zoom)
+        key = s.pick(x, y, 9 / (self.zoom * self.scale))
         menu = QMenu(self)
         if key is not None:
             self.selected_key = key
@@ -542,7 +553,8 @@ class Window(QMainWindow):
             self.people.setCurrentRow(0)
         t = photo.timings
         restored = f'；已還原 {self.session.restored} 個手動修正' if self.session.restored else ''
-        self.statusBar().showMessage(f'{len(photo.people)} 人 · 分析 {t["total"]:.1f}s（{photo.backend}）{restored}')
+        frame = f' · 分析框 {photo.work_size[0]}×{photo.work_size[1]}' if photo.scale != 1 else ''
+        self.statusBar().showMessage(f'{len(photo.people)} 人 · 分析 {t["total"]:.1f}s（{photo.backend}）{frame}{restored}')
         self.canvas.refresh_raster()
         self._sync()
 
@@ -604,9 +616,11 @@ class Window(QMainWindow):
             found = {k: (p, m) for k, p, m in s.handles()}.get(key)
             if found:
                 original = s.person.detected.get(key)
-                text += f'\n\n選取點 {found[1]["name"]}：{found[0][0]:.1f}, {found[0][1]:.1f}'
+                full = s.photo.to_oriented(found[0])
+                text += f'\n\n選取點 {found[1]["name"]}：{full[0]:.1f}, {full[1]:.1f}（原圖像素）'
                 if original:
-                    text += f'\n　AI 原判定 {original["xy"][0]:.1f}, {original["xy"][1]:.1f}'
+                    was = s.photo.to_oriented(original['xy'])
+                    text += f'\n　AI 原判定 {was[0]:.1f}, {was[1]:.1f}'
         self.info.setPlainText(text)
 
 

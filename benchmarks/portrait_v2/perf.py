@@ -61,13 +61,13 @@ def main(out, photos):
                         start = time.perf_counter()
                         engine.set_point(person, 'body/5', person.keypoints[5] + (1, 0))
                         body.append(time.perf_counter() - start)
-                    small = cv2.resize(rgb, None, fx=min(1., 1920 / max(rgb.shape[:2])), fy=min(1., 1920 / max(rgb.shape[:2])))
+                    work, _ = engine.working_image(rgb, engine.QUALITY[quality]['work'])
                     for _ in range(10):
                         start = time.perf_counter()
-                        overlay.draw(rgb, analysis, ('silhouette', 'parts', 'clothing'))
+                        overlay.draw(work, analysis, ('silhouette', 'parts', 'clothing'))
                         redraw.append(time.perf_counter() - start)
                     row['edit'] = {'face_point_drag': percentiles(face), 'body_joint_drag_with_surface_rebuild': percentiles(body),
-                                   'mask_layers_redraw_full_res': percentiles(redraw), 'window_px': list(person.mask.shape[::-1])}
+                                   'mask_layers_redraw': percentiles(redraw), 'window_px': list(person.mask.shape[::-1])}
                 rows.append(row)
                 print(row['photo'], row['megapixels'], quality, row['first_s'], row['repeat_s'], row['peak_rss_mib'], row.get('edit', ''), flush=True)
     result = {'platform': platform.platform(), 'machine': platform.machine(), 'processor': platform.processor(),

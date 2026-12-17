@@ -13,37 +13,44 @@ def sidecar(photo_path):
     return Path(str(photo_path) + SUFFIX)
 
 
-def _region(region):
-    return {'center': None if region.center is None else [round(float(v), 2) for v in region.center],
-            'half_width': round(region.half_width, 2), 'half_length': round(region.half_length, 2),
+def _region(region, photo):
+    return {'center': None if region.center is None else [round(float(x), 2) for x in photo.to_oriented(region.center)],
+            'half_width': round(region.half_width * photo.scale, 2), 'half_length': round(region.half_length * photo.scale, 2),
             'visibility': round(region.visibility, 3), 'confidence': round(region.confidence, 3),
             'editable': region.editable, 'reasons': list(region.reasons),
-            'evidence': {k: (round(v, 4) if isinstance(v, float) else v) for k, v in region.evidence.items()}}
+            'evidence': {k: (round(x, 4) if isinstance(x, float) else x) for k, x in region.evidence.items()}}
+
+
+def _fixes(table, photo):
+    return {key: dict(fix, xy=[round(float(x), 3) for x in photo.to_oriented(fix['xy'])]) for key, fix in table.items()}
 
 
 def export(photo):
-    """Plain-data description of an analysis: what the Lab saves and what other features consume."""
+    """Plain-data description of an analysis in ORIENTED full-resolution pixels: what the Lab saves and other features read."""
     people = []
     for p in photo.people:
-        item = {'id': p.id, 'source': p.source, 'box': [round(float(v), 2) for v in p.box], 'score': round(p.score, 4),
+        item = {'id': p.id, 'source': p.source, 'background': p.background,
+                'box': [round(float(x), 2) for x in photo.to_oriented(p.box.reshape(2, 2)).ravel()], 'score': round(p.score, 4),
                 'confidence': round(p.confidence, 4), 'notes': list(p.notes),
-                'corrections': p.corrections, 'detected': p.detected, 'summary': p.summary(),
-                'legs': {k: v for k, v in p.legs.items()},
-                'orientation': {k: (float(v) if isinstance(v, (float, np.floating)) else v) for k, v in p.orientation.items()
+                'corrections': _fixes(p.corrections, photo), 'detected': _fixes(p.detected, photo), 'summary': p.summary(),
+                'legs': {k: x for k, x in p.legs.items()},
+                'orientation': {k: (float(x) if isinstance(x, (float, np.floating)) else x) for k, x in p.orientation.items()
                                 if k in ('view', 'frontness', 'facing', 'facing_source', 'back', 'hips')},
-                'regions': {name: _region(r) for name, r in p.regions.items()}}
+                'regions': {name: _region(r, photo) for name, r in p.regions.items()}}
         if p.keypoints is not None:
-            item['keypoints'] = np.round(p.keypoints, 2).tolist()
+            item['keypoints'] = np.round(photo.to_oriented(p.keypoints), 2).tolist()
             item['keypoint_scores'] = np.round(p.keypoint_scores, 3).tolist()
         if p.face is not None:
             f = p.face
-            item['face'] = {'mesh': np.round(f.mesh, 2).tolist(), 'score': round(f.score, 4), 'confidence': round(f.confidence, 4),
+            mesh = np.column_stack((photo.to_oriented(f.mesh[:, :2]), f.mesh[:, 2] * photo.scale))
+            item['face'] = {'mesh': np.round(mesh, 2).tolist(), 'score': round(f.score, 4), 'confidence': round(f.confidence, 4),
                             'roll': round(f.roll, 2), 'yaw': round(f.yaw, 2), 'pitch': round(f.pitch, 2),
                             'visibility': f.visibility, 'agreement': f.agreement, 'reasons': list(f.reasons), 'source': f.source}
         people.append(item)
     return {'schema': SCHEMA_VERSION, 'engine': ENGINE_VERSION, 'quality': photo.quality, 'size': list(photo.size),
+            'coordinates': 'oriented full-resolution pixels', 'analysis_scale': photo.scale,
             'image_sha256': photo.image_sha256, 'models': photo.models, 'backend': photo.backend,
-            'timings': {k: round(v, 4) for k, v in photo.timings.items()}, 'people': people}
+            'timings': {k: round(x, 4) for k, x in photo.timings.items()}, 'people': people}
 
 
 def save(photo, photo_path):
@@ -80,15 +87,16 @@ def apply_saved(photo, photo_path):
     for old in saved['people']:
         if not old.get('corrections') or not free:
             continue
-        match = max(free, key=lambda p: _iou(p.box, old['box']))
-        if _iou(match.box, old['box']) < .5:
+        saved_box = photo.to_analysis(np.asarray(old['box'], np.float64).reshape(2, 2)).ravel()
+        match = max(free, key=lambda p: _iou(p.box, saved_box))
+        if _iou(match.box, saved_box) < .5:
             continue
         free.remove(match)
         for key, fix in old['corrections'].items():
             kind = key.split('/')[0]
             if (kind == 'body' and match.keypoints is None) or (kind == 'face' and match.face is None):
                 continue
-            engine.set_point(match, key, fix['xy'], locked=fix.get('locked', False), update=False)
+            engine.set_point(match, key, photo.to_analysis(fix['xy']), locked=fix.get('locked', False), update=False)
             applied += 1
         engine.recompute(match)
     return applied

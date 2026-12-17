@@ -56,7 +56,7 @@ def main(out, photos):
         folder.mkdir(exist_ok=True)
         images = {}
         for key, _, layers in LAYERS:
-            image = lab.rgb if key == 'original' else draw_legacy(lab.rgb, legacy) if key == 'legacy' else overlay.draw(lab.rgb, analysis, layers)
+            image = lab.work if key == 'original' else draw_legacy(lab.work, legacy) if key == 'legacy' else overlay.draw(lab.work, analysis, layers)
             scale = min(1., 1600 / max(image.shape[:2]))
             if scale < 1:
                 image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)

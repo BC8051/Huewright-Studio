@@ -10,11 +10,12 @@ from .parsing import INDEX, RIGID, SKIN, SOFT_CLOTH
 @dataclass(eq=False)
 class Person:
     id: int
-    box: np.ndarray                      # x0, y0, x1, y1, oriented px
+    box: np.ndarray                      # x0, y0, x1, y1. All Person geometry and rasters are in ANALYSIS px:
+                                         # the photo reduced to the quality's long-side limit (Photo.scale maps to oriented px)
     score: float
     window: tuple                        # (x0, y0, x1, y1): the crop every raster below lives in
     mask: np.ndarray | None              # float32 0..1 instance probability on `window`
-    keypoints: np.ndarray | None         # 133x2 oriented px (COCO-WholeBody order)
+    keypoints: np.ndarray | None         # 133x2 (COCO-WholeBody order)
     keypoint_scores: np.ndarray | None
     face: object | None = None           # facemesh.Face
     parsing: np.ndarray | None = None    # uint8 labels on `window` (parsing.LABELS)
@@ -92,7 +93,7 @@ class Person:
 
 @dataclass(eq=False)
 class Photo:
-    size: tuple                           # (width, height) oriented px
+    size: tuple                           # (width, height) of the photo in oriented px
     people: list
     quality: str
     models: dict                          # key -> sha256 of every model used
@@ -102,12 +103,21 @@ class Photo:
     schema: int = SCHEMA_VERSION
     engine: str = ENGINE_VERSION
     notes: list = field(default_factory=list)
+    scale: float = 1.                     # oriented px per analysis px
+    work_size: tuple | None = None        # (width, height) of the analysis frame
+
+    def to_oriented(self, points):
+        """Analysis px -> full-resolution oriented px (pixel-centre preserving)."""
+        return (np.asarray(points, np.float64) + .5) * self.scale - .5
+
+    def to_analysis(self, points):
+        return (np.asarray(points, np.float64) + .5) / self.scale - .5
 
     def person(self, pid):
         return next((p for p in self.people if p.id == pid), None)
 
     def at(self, x, y):
-        """The person under an oriented-pixel point: by instance mask, not by nearest box."""
+        """The person under an analysis-pixel point: by instance mask, not by nearest box."""
         best, depth = None, 0.
         for p in self.people:
             x0, y0, x1, y1 = p.window

@@ -1,0 +1,1331 @@
+{
+ "summary": {
+  "cases": 61,
+  "per_category": {
+   "complex_background": 3,
+   "cosplay": 3,
+   "crossed_legs": 5,
+   "eyes_closed": 6,
+   "face_paint_and_mask": 1,
+   "far": 4,
+   "far_bystanders": 2,
+   "frontal_face": 13,
+   "full_body": 19,
+   "glasses": 2,
+   "half_body": 9,
+   "hand_on_hip": 4,
+   "looking_down": 4,
+   "looking_up": 11,
+   "mouth_open": 5,
+   "multi_person": 4,
+   "occlusion": 26,
+   "profile_face": 9,
+   "seated": 8,
+   "side_body": 5,
+   "small_face": 4,
+   "smile": 16,
+   "special_costume": 4,
+   "turned_face": 8,
+   "wig": 3
+  },
+  "required_but_missing": [
+   "high_resolution"
+  ],
+  "note": "Categories are derived from ground-truth annotations or from the known content of the six licensed photos. looking_up/looking_down/smile are annotation heuristics. No real high-resolution portrait is included yet."
+ },
+ "cases": [
+  {
+   "id": "cosplay-white-wig",
+   "dataset": "open-licence photo",
+   "source": "https://commons.wikimedia.org/wiki/File:Cosplayer_with_white_hair_at_NJ_ComicDawn.jpg",
+   "credit": "Leiem, CC BY-SA 4.0",
+   "categories": [
+    "cosplay",
+    "wig",
+    "special_costume",
+    "full_body",
+    "complex_background",
+    "far_bystanders"
+   ]
+  },
+  {
+   "id": "cosplay-blue-elf",
+   "dataset": "open-licence photo",
+   "source": "https://commons.wikimedia.org/wiki/File:Blue_Elf_-_Flickr_-_SoulStealer.co.uk.jpg",
+   "credit": "Martin SoulStealer, CC BY 2.0",
+   "categories": [
+    "cosplay",
+    "wig",
+    "special_costume",
+    "half_body",
+    "face_paint_and_mask",
+    "far_bystanders"
+   ]
+  },
+  {
+   "id": "cosplay-pink-ornament",
+   "dataset": "open-licence photo",
+   "source": "https://commons.wikimedia.org/wiki/File:Cosplay_with_pink_hair_at_15th_CD_(1).jpg",
+   "credit": "Leiem, CC BY-SA 4.0",
+   "categories": [
+    "cosplay",
+    "wig",
+    "special_costume",
+    "complex_background"
+   ]
+  },
+  {
+   "id": "glasses",
+   "dataset": "open-licence photo",
+   "source": "https://commons.wikimedia.org/wiki/File:Glasses_Woman.jpg",
+   "credit": "alexisnyal, CC BY 2.0",
+   "categories": [
+    "glasses",
+    "half_body"
+   ]
+  },
+  {
+   "id": "glasses-smile",
+   "dataset": "open-licence photo",
+   "source": "https://commons.wikimedia.org/wiki/File:Smiling_young_woman_wearing_glasses.jpg",
+   "credit": "Alex Neman, CC BY-SA 4.0",
+   "categories": [
+    "glasses",
+    "smile",
+    "half_body",
+    "complex_background"
+   ]
+  },
+  {
+   "id": "demo_source",
+   "dataset": "open-licence photo",
+   "source": "tone_relay/assets/demo_source.jpg (bundled)",
+   "credit": "NASA, public domain",
+   "categories": [
+    "frontal_face",
+    "half_body",
+    "special_costume"
+   ]
+  },
+  {
+   "id": "ochuman-000975-1",
+   "dataset": "OCHuman test",
+   "file": "000975.jpg",
+   "person": 1,
+   "box": [
+    340.0,
+    151.0,
+    142.0,
+    251.0
+   ],
+   "categories": [
+    "half_body",
+    "occlusion",
+    "side_body"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.92,
+     "mask_iou": 0.615,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-000975-2",
+   "dataset": "OCHuman test",
+   "file": "000975.jpg",
+   "person": 2,
+   "box": [
+    338.0,
+    154.0,
+    181.0,
+    248.0
+   ],
+   "categories": [
+    "far",
+    "half_body",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.736,
+     "mask_iou": 0.501,
+     "chest": "on an arm"
+    },
+    "v2": {
+     "oks": 0.923,
+     "mask_iou": 0.659,
+     "chest": "declined: arms cover the chest: only the visible outline is adjustable"
+    }
+   }
+  },
+  {
+   "id": "ochuman-003934-3",
+   "dataset": "OCHuman test",
+   "file": "003934.jpg",
+   "person": 3,
+   "box": [
+    669.0,
+    228.0,
+    204.0,
+    404.0
+   ],
+   "categories": [
+    "occlusion",
+    "side_body"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.0,
+     "mask_iou": 0.0,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.749,
+     "mask_iou": 0.316,
+     "chest": "no chest region"
+    }
+   }
+  },
+  {
+   "id": "ochuman-003662-4",
+   "dataset": "OCHuman test",
+   "file": "003662.jpg",
+   "person": 4,
+   "box": [
+    125.0,
+    3.0,
+    446.0,
+    936.0
+   ],
+   "categories": [
+    "half_body",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.835,
+     "mask_iou": 0.534,
+     "chest": "ok"
+    },
+    "v2": {
+     "oks": 0.928,
+     "mask_iou": 0.743,
+     "chest": "outside the person"
+    }
+   }
+  },
+  {
+   "id": "ochuman-000450-6",
+   "dataset": "OCHuman test",
+   "file": "000450.jpg",
+   "person": 6,
+   "box": [
+    155.0,
+    99.0,
+    246.0,
+    617.0
+   ],
+   "categories": [
+    "full_body",
+    "occlusion",
+    "seated"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.678,
+     "mask_iou": 0.468,
+     "chest": "ok"
+    },
+    "v2": {
+     "oks": 0.88,
+     "mask_iou": 0.698,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-001732-7",
+   "dataset": "OCHuman test",
+   "file": "001732.jpg",
+   "person": 7,
+   "box": [
+    207.0,
+    124.0,
+    519.0,
+    842.0
+   ],
+   "categories": [
+    "full_body",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.242,
+     "mask_iou": 0.112,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.92,
+     "mask_iou": 0.893,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-003405-8",
+   "dataset": "OCHuman test",
+   "file": "003405.jpg",
+   "person": 8,
+   "box": [
+    87.0,
+    129.0,
+    540.0,
+    469.0
+   ],
+   "categories": [
+    "full_body",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.003,
+     "mask_iou": 0.0,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.82,
+     "mask_iou": 0.564,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-002680-9",
+   "dataset": "OCHuman test",
+   "file": "002680.jpg",
+   "person": 9,
+   "box": [
+    136.0,
+    251.0,
+    417.0,
+    737.0
+   ],
+   "categories": [
+    "full_body",
+    "occlusion",
+    "seated"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.98,
+     "mask_iou": 0.865,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-002680-10",
+   "dataset": "OCHuman test",
+   "file": "002680.jpg",
+   "person": 10,
+   "box": [
+    168.0,
+    240.0,
+    650.0,
+    752.0
+   ],
+   "categories": [
+    "crossed_legs",
+    "full_body",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.777,
+     "mask_iou": 0.162,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.926,
+     "mask_iou": 0.722,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-001261-11",
+   "dataset": "OCHuman test",
+   "file": "001261.jpg",
+   "person": 11,
+   "box": [
+    43.0,
+    188.0,
+    419.0,
+    523.0
+   ],
+   "categories": [
+    "full_body",
+    "occlusion",
+    "seated"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.969,
+     "mask_iou": 0.756,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-000405-13",
+   "dataset": "OCHuman test",
+   "file": "000405.jpg",
+   "person": 13,
+   "box": [
+    87.0,
+    250.0,
+    185.0,
+    484.0
+   ],
+   "categories": [
+    "full_body",
+    "occlusion",
+    "seated"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.095,
+     "mask_iou": 0.017,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.796,
+     "mask_iou": 0.624,
+     "chest": "declined: torso silhouette not measurable at chest level"
+    }
+   }
+  },
+  {
+   "id": "ochuman-000405-14",
+   "dataset": "OCHuman test",
+   "file": "000405.jpg",
+   "person": 14,
+   "box": [
+    3.0,
+    238.0,
+    240.0,
+    453.0
+   ],
+   "categories": [
+    "crossed_legs",
+    "full_body",
+    "occlusion",
+    "seated",
+    "side_body"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.796,
+     "mask_iou": 0.807,
+     "chest": "declined: an arm lies in front of the chest: anterior surface hidden"
+    }
+   }
+  },
+  {
+   "id": "ochuman-004905-15",
+   "dataset": "OCHuman test",
+   "file": "004905.jpg",
+   "person": 15,
+   "box": [
+    168.0,
+    58.0,
+    452.0,
+    624.0
+   ],
+   "categories": [
+    "crossed_legs",
+    "full_body",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.938,
+     "mask_iou": 0.782,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-004905-16",
+   "dataset": "OCHuman test",
+   "file": "004905.jpg",
+   "person": 16,
+   "box": [
+    152.0,
+    76.0,
+    568.0,
+    607.0
+   ],
+   "categories": [
+    "crossed_legs",
+    "full_body",
+    "occlusion",
+    "seated"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.485,
+     "mask_iou": 0.519,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.941,
+     "mask_iou": 0.846,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-001748-25",
+   "dataset": "OCHuman test",
+   "file": "001748.jpg",
+   "person": 25,
+   "box": [
+    565.0,
+    119.0,
+    326.0,
+    517.0
+   ],
+   "categories": [
+    "full_body",
+    "hand_on_hip",
+    "occlusion",
+    "seated"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.634,
+     "mask_iou": 0.199,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.726,
+     "mask_iou": 0.077,
+     "chest": "outside the person"
+    }
+   }
+  },
+  {
+   "id": "ochuman-001790-26",
+   "dataset": "OCHuman test",
+   "file": "001790.jpg",
+   "person": 26,
+   "box": [
+    108.0,
+    206.0,
+    277.0,
+    607.0
+   ],
+   "categories": [
+    "full_body",
+    "occlusion",
+    "side_body"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.64,
+     "mask_iou": 0.834,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.821,
+     "mask_iou": 0.814,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-001287-46",
+   "dataset": "OCHuman test",
+   "file": "001287.jpg",
+   "person": 46,
+   "box": [
+    397.0,
+    369.0,
+    113.0,
+    163.0
+   ],
+   "categories": [
+    "far",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.547,
+     "mask_iou": 0.726,
+     "chest": "declined: shoulders not detected"
+    }
+   }
+  },
+  {
+   "id": "ochuman-002837-63",
+   "dataset": "OCHuman test",
+   "file": "002837.jpg",
+   "person": 63,
+   "box": [
+    181.0,
+    22.0,
+    318.0,
+    727.0
+   ],
+   "categories": [
+    "half_body",
+    "hand_on_hip",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.485,
+     "mask_iou": 0.577,
+     "chest": "ok"
+    },
+    "v2": {
+     "oks": 0.921,
+     "mask_iou": 0.963,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-001037-95",
+   "dataset": "OCHuman test",
+   "file": "001037.jpg",
+   "person": 95,
+   "box": [
+    152.0,
+    175.0,
+    143.0,
+    223.0
+   ],
+   "categories": [
+    "far",
+    "full_body",
+    "occlusion",
+    "seated"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.862,
+     "mask_iou": 0.681,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-004874-111",
+   "dataset": "OCHuman test",
+   "file": "004874.jpg",
+   "person": 111,
+   "box": [
+    162.0,
+    139.0,
+    101.0,
+    225.0
+   ],
+   "categories": [
+    "far",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.0,
+     "mask_iou": 0.0,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.879,
+     "mask_iou": 0.761,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-001787-119",
+   "dataset": "OCHuman test",
+   "file": "001787.jpg",
+   "person": 119,
+   "box": [
+    73.0,
+    272.0,
+    261.0,
+    513.0
+   ],
+   "categories": [
+    "full_body",
+    "hand_on_hip",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.993,
+     "mask_iou": 0.915,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "ochuman-002033-132",
+   "dataset": "OCHuman test",
+   "file": "002033.jpg",
+   "person": 132,
+   "box": [
+    128.0,
+    86.0,
+    245.0,
+    856.0
+   ],
+   "categories": [
+    "full_body",
+    "hand_on_hip",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.951,
+     "mask_iou": 0.742,
+     "chest": "declined: torso silhouette not measurable at chest level"
+    }
+   }
+  },
+  {
+   "id": "ochuman-005054-147",
+   "dataset": "OCHuman test",
+   "file": "005054.jpg",
+   "person": 147,
+   "box": [
+    443.0,
+    108.0,
+    302.0,
+    773.0
+   ],
+   "categories": [
+    "crossed_legs",
+    "full_body",
+    "multi_person",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.737,
+     "mask_iou": 0.555,
+     "chest": "declined: shoulders not detected"
+    }
+   }
+  },
+  {
+   "id": "ochuman-005054-148",
+   "dataset": "OCHuman test",
+   "file": "005054.jpg",
+   "person": 148,
+   "box": [
+    424.0,
+    150.0,
+    309.0,
+    738.0
+   ],
+   "categories": [
+    "full_body",
+    "multi_person",
+    "occlusion",
+    "side_body"
+   ],
+   "baseline": {
+    "legacy": "person not found",
+    "v2": {
+     "oks": 0.831,
+     "mask_iou": 0.728,
+     "chest": "declined: back view: chest not visible"
+    }
+   }
+  },
+  {
+   "id": "ochuman-005054-149",
+   "dataset": "OCHuman test",
+   "file": "005054.jpg",
+   "person": 149,
+   "box": [
+    447.0,
+    128.0,
+    300.0,
+    757.0
+   ],
+   "categories": [
+    "full_body",
+    "multi_person",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.753,
+     "mask_iou": 0.149,
+     "chest": "outside the person"
+    },
+    "v2": {
+     "oks": 0.637,
+     "mask_iou": 0.452,
+     "chest": "declined: shoulders not detected"
+    }
+   }
+  },
+  {
+   "id": "ochuman-000945-260",
+   "dataset": "OCHuman test",
+   "file": "000945.jpg",
+   "person": 260,
+   "box": [
+    184.0,
+    0.0,
+    398.0,
+    377.0
+   ],
+   "categories": [
+    "half_body",
+    "multi_person",
+    "occlusion"
+   ],
+   "baseline": {
+    "legacy": {
+     "oks": 0.53,
+     "mask_iou": 0.834,
+     "chest": "ok"
+    },
+    "v2": {
+     "oks": 0.855,
+     "mask_iou": 0.944,
+     "chest": "ok"
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_001",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_001.png",
+   "categories": [
+    "frontal_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0383
+    },
+    "v2": {
+     "nme": 0.0262
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_002",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_002.png",
+   "categories": [
+    "frontal_face",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0359
+    },
+    "v2": {
+     "nme": 0.0324
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_003",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_003.png",
+   "categories": [
+    "frontal_face",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0326
+    },
+    "v2": {
+     "nme": 0.028
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_004",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_004.png",
+   "categories": [
+    "frontal_face",
+    "mouth_open"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0319
+    },
+    "v2": {
+     "nme": 0.0291
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_005",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_005.png",
+   "categories": [
+    "looking_up",
+    "profile_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0371
+    },
+    "v2": {
+     "nme": 0.0325
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_006",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_006.png",
+   "categories": [
+    "frontal_face",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.029
+    },
+    "v2": {
+     "nme": 0.0262
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_007",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_007.png",
+   "categories": [
+    "smile",
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0553
+    },
+    "v2": {
+     "nme": 0.0468
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_010",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_010.png",
+   "categories": [
+    "profile_face",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.054
+    },
+    "v2": {
+     "nme": 0.0312
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_011",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_011.png",
+   "categories": [
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0374
+    },
+    "v2": {
+     "nme": 0.0415
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_012",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_012.png",
+   "categories": [
+    "mouth_open",
+    "profile_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0414
+    },
+    "v2": {
+     "nme": 0.0493
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_013",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_013.png",
+   "categories": [
+    "looking_up",
+    "smile",
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0352
+    },
+    "v2": {
+     "nme": 0.031
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_014",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_014.png",
+   "categories": [
+    "smile",
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0352
+    },
+    "v2": {
+     "nme": 0.0367
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_016",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_016.png",
+   "categories": [
+    "looking_up",
+    "smile",
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0361
+    },
+    "v2": {
+     "nme": 0.0357
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_021",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_021.png",
+   "categories": [
+    "looking_up",
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0414
+    },
+    "v2": {
+     "nme": 0.0366
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_032",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_032.png",
+   "categories": [
+    "looking_up",
+    "profile_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0344
+    },
+    "v2": {
+     "nme": 0.0264
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_037",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_037.png",
+   "categories": [
+    "looking_up",
+    "mouth_open",
+    "smile",
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0266
+    },
+    "v2": {
+     "nme": 0.0265
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_043",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_043.png",
+   "categories": [
+    "frontal_face",
+    "mouth_open"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0365
+    },
+    "v2": {
+     "nme": 0.0348
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_048",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_048.png",
+   "categories": [
+    "eyes_closed",
+    "frontal_face",
+    "mouth_open",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0464
+    },
+    "v2": {
+     "nme": 0.0503
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_052",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_052.png",
+   "categories": [
+    "eyes_closed",
+    "frontal_face",
+    "looking_up",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0573
+    },
+    "v2": {
+     "nme": 0.0513
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_053",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_053.png",
+   "categories": [
+    "eyes_closed",
+    "looking_up",
+    "profile_face",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0371
+    },
+    "v2": {
+     "nme": 0.0341
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_054",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_054.png",
+   "categories": [
+    "eyes_closed",
+    "frontal_face",
+    "looking_up",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0429
+    },
+    "v2": {
+     "nme": 0.0386
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_064",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_064.png",
+   "categories": [
+    "looking_up",
+    "profile_face",
+    "small_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0757
+    },
+    "v2": {
+     "nme": 0.0725
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_093",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_093.png",
+   "categories": [
+    "frontal_face",
+    "looking_down",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0479
+    },
+    "v2": {
+     "nme": 0.0547
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_102",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_102.png",
+   "categories": [
+    "profile_face",
+    "small_face",
+    "smile"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0757
+    },
+    "v2": {
+     "nme": 0.0678
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_108",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_108.png",
+   "categories": [
+    "looking_down",
+    "turned_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0455
+    },
+    "v2": {
+     "nme": 0.0465
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_112",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_112.png",
+   "categories": [
+    "eyes_closed",
+    "frontal_face",
+    "looking_down"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0372
+    },
+    "v2": {
+     "nme": 0.0419
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_143",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_143.png",
+   "categories": [
+    "profile_face",
+    "small_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0517
+    },
+    "v2": {
+     "nme": 0.0467
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_158",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_158.png",
+   "categories": [
+    "looking_up",
+    "profile_face",
+    "small_face"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.0531
+    },
+    "v2": {
+     "nme": 0.0489
+    }
+   }
+  },
+  {
+   "id": "300w-01_Indoor-indoor_211",
+   "dataset": "300W test",
+   "file": "01_Indoor/indoor_211.png",
+   "categories": [
+    "eyes_closed",
+    "frontal_face",
+    "looking_down"
+   ],
+   "baseline": {
+    "legacy": {
+     "nme": 0.033
+    },
+    "v2": {
+     "nme": 0.0291
+    }
+   }
+  }
+ ]
+}

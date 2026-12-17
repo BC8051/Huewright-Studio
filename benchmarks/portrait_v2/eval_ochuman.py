@@ -150,7 +150,8 @@ def main(root, split, out, count=300):
             scores = [oks(old['coco'], t['kp'], t['area']) for t in truths]
             legacy_target = int(np.argmax(scores))
         # Greedy one-to-one matching of V2 people to ground truth by OKS.
-        table = np.array([[oks(p.keypoints[:17], t['kp'], t['area']) for p in bodies] for t in truths]).reshape(len(truths), len(bodies))
+        joints = [photo.to_oriented(p.keypoints[:17]) for p in bodies]
+        table = np.array([[oks(j, t['kp'], t['area']) for j in joints] for t in truths]).reshape(len(truths), len(bodies))
         assignment = {}
         work = table.copy()
         while work.size and work.max() > 0:
@@ -167,8 +168,11 @@ def main(root, split, out, count=300):
             if ti in assignment:
                 p = bodies[assignment[ti]]
                 chest = p.regions.get('chest')
-                center = chest.center if chest is not None and chest.editable else None
-                record['v2'] = score(p.keypoints[:17], p.full_mask((h, w)) >= .5, center, truth, others, masks[ti], (w, h))
+                center = photo.to_oriented(chest.center) if chest is not None and chest.editable else None
+                found = p.full_mask(photo.work_size[::-1]) >= .5
+                if found.shape != (h, w):
+                    found = cv2.resize(found.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST) > 0
+                record['v2'] = score(joints[assignment[ti]], found, center, truth, others, masks[ti], (w, h))
                 if chest is not None and not chest.editable:
                     record['v2']['chest_declined'] = list(chest.reasons)
             records.append(record)
