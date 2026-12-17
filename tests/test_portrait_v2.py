@@ -9,7 +9,7 @@ import unittest
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import coords, engine, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
+from tone_relay.portrait_v2 import body_reshape, coords, engine, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
 from tone_relay.portrait_v2.parsing import INDEX
 
 ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
@@ -141,6 +141,113 @@ class Surface(unittest.TestCase):
         pts, score, _ = synthetic_person('front')
         pts[15], pts[16] = pts[16].copy(), pts[15].copy()                    # calves cross
         self.assertTrue(surface.leg_state(pts, score)['crossed'])
+
+
+def synthetic_body(view='front', **kw):
+    """A schema.Person around the drawn silhouette, with the same surface analysis the engine runs."""
+    pts, score, mask = synthetic_person(view, **kw)
+    label, info, regions = surface.analyze(pts, score, mask, None, (0, 0))
+    h, w = mask.shape
+    return schema.Person(id=1, box=np.array((0, 0, w, h), np.float32), score=.9, window=(0, 0, w, h), mask=mask.astype(np.float32),
+                         keypoints=pts, keypoint_scores=score, parts=label, others=np.zeros(mask.shape, bool),
+                         orientation=info, regions=regions, frame=(w, h))
+
+
+class BodyReshape(unittest.TestCase):
+    def _width(self, field, section):
+        left, right = field.forward(np.array((section.left, section.right), np.float32))
+        return float(np.linalg.norm(right - left))
+
+    def test_zero_is_identity_and_every_control_reports_its_state(self):
+        person = synthetic_body()
+        field, report = body_reshape.build_field(person, body_reshape.default_params())
+        self.assertIsNone(field)
+        state = body_reshape.availability(person)
+        self.assertTrue(set(body_reshape.CONTROLS) <= set(state))
+        for name in body_reshape.NOT_IMPLEMENTED:                              # listed as unavailable, with a reason
+            self.assertFalse(state[name]['editable'])
+            self.assertTrue(state[name]['reasons'])
+
+    def test_calf_width_changes_by_the_requested_fraction_and_only_there(self):
+        person = synthetic_body()
+        field, report = body_reshape.build_field(person, {'calves': [-.8, 0.]})
+        self.assertTrue(report['calves']['applied'], report)
+        self.assertGreaterEqual(field.min_jacobian, .3)
+        calf = [s for s in person.regions['left_calf'].sections if s.visible]
+        middle = calf[len(calf) // 2]
+        change = self._width(field, middle) / middle.width - 1
+        self.assertAlmostEqual(change, -body_reshape.AMPLITUDE * .8, delta=.05)
+        # The other calf, the thighs, the trunk and every joint stay where they were.
+        still = [np.array((s.left, s.right)) for name in ('right_calf', 'left_thigh', 'right_thigh', 'left_forearm')
+                 for s in person.regions[name].sections if s.visible]
+        still += [np.array((s.left, s.right)) for s in person.orientation['torso_sections'] if s.visible]
+        moved = np.linalg.norm(field.sample(np.concatenate(still)), axis=1)
+        self.assertLess(moved.max(), .75)
+        self.assertLess(np.linalg.norm(field.sample(person.keypoints[5:17]), axis=1).max(), .75)
+
+    def test_waist_narrows_and_arms_at_the_sides_follow_instead_of_being_squeezed(self):
+        person = synthetic_body()
+        field, report = body_reshape.build_field(person, {'waist': -.8})
+        self.assertTrue(report['waist']['applied'], report)
+        level = person.regions['waist'].evidence['level_t']
+        section = min((s for s in person.orientation['torso_sections'] if s.visible), key=lambda s: abs(s.t - level))
+        self.assertLess(self._width(field, section), section.width - 6)
+        self.assertGreaterEqual(field.min_jacobian, .3)
+        top = [s for s in person.orientation['torso_sections'] if s.visible and s.t < .12]
+        self.assertLess(np.linalg.norm(field.sample(np.array([(s.left, s.right) for s in top]).reshape(-1, 2)), axis=1).max(), 1.5)
+        # Legs and head are not part of a waist edit.
+        legs = np.array([(s.left, s.right) for name in ('left_calf', 'right_calf') for s in person.regions[name].sections if s.visible])
+        self.assertLess(np.linalg.norm(field.sample(legs.reshape(-1, 2)), axis=1).max(), .5)
+        self.assertLess(np.linalg.norm(field.sample(person.keypoints[:5]), axis=1).max(), .5)
+
+    def test_an_unmeasured_region_gives_a_reason_and_no_movement(self):
+        pts, score, mask = synthetic_person('front')
+        score[[13, 15]] = 0                                                   # left knee and ankle not detected
+        label, info, regions = surface.analyze(pts, score, mask, None, (0, 0))
+        person = synthetic_body()
+        person.regions, person.orientation, person.parts, person.keypoint_scores = regions, info, label, score
+        state = body_reshape.availability(person)['calves']
+        self.assertFalse(state['left']['editable'])
+        self.assertTrue(state['left']['reasons'])
+        field, report = body_reshape.build_field(person, {'calves': [-.8, 0.]})
+        self.assertIsNone(field)
+        self.assertFalse(report['calves']['applied'])
+        self.assertTrue(report['calves']['reasons'])
+
+    def test_another_person_and_a_straight_prop_next_to_the_outline_are_not_dragged(self):
+        person = synthetic_body()
+        calf = [s for s in person.regions['right_calf'].sections if s.visible]
+        # Someone stands right against the outer side of the right calf.
+        outer = 'left' if calf[0].left[0] < calf[0].right[0] else 'right'
+        x = int(min(s.left[0] for s in calf)) if outer == 'left' else int(max(s.right[0] for s in calf))
+        person.others[400:520, (x - 40 if outer == 'left' else x + 2):(x - 1 if outer == 'left' else x + 40)] = True
+        for s in calf:
+            setattr(s, outer + '_blocked', 'person')
+        field, report = body_reshape.build_field(person, {'calves': [0., -.8]})
+        self.assertIn('another person', report['calves']['held'])
+        ys, xs = np.nonzero(person.others)
+        self.assertLess(np.linalg.norm(field.sample(np.stack((xs, ys), -1).astype(np.float32)[::7]), axis=1).max(), .6)
+        # A pole leaning across the picture beside the left calf: it must stay straight, so that side is held.
+        calf = [s for s in person.regions['left_calf'].sections if s.visible]
+        right = max(float(s.right[0]) for s in calf)
+        pole = np.array([[(right + 6, 400), (right + 16, 515)]], np.float32)
+        field, report = body_reshape.build_field(person, {'calves': [-.8, 0.]}, lines=pole)
+        self.assertIn('a straight object or line', report['calves']['held'])
+        along = pole[0, 0] + np.linspace(0, 1, 30)[:, None] * (pole[0, 1] - pole[0, 0])
+        self.assertLess(np.linalg.norm(field.sample(along), axis=1).max(), .6)
+
+    def test_profile_chest_edits_the_front_outline_only(self):
+        person = synthetic_body('profile')
+        if not person.regions['chest'].editable:
+            self.skipTest('synthetic profile chest not editable')
+        field, report = body_reshape.build_field(person, {'chest': .8})
+        self.assertTrue(report['chest']['applied'], report)
+        level = person.regions['chest'].evidence['level_t']
+        section = min((s for s in person.orientation['torso_sections'] if s.visible), key=lambda s: abs(s.t - level))
+        front, back = (section.right, section.left) if person.orientation['facing'] > 0 else (section.left, section.right)
+        moved = field.forward(np.array((front, back), np.float32)) - np.array((front, back))
+        self.assertGreater(abs(moved[0, 0]), 3.)
+        self.assertLess(np.linalg.norm(moved[1]), .75)
 
 
 def fake_face():
@@ -557,6 +664,21 @@ class RealInference(unittest.TestCase):
             written = reopened.export(Path(folder) / 'out')
             self.assertIn('analysis.json', written)
             self.assertIn('overview.jpg', written)
+            # Body controls: refused where nothing was measured, applied and persisted where it was.
+            self.assertFalse(reopened.set_body('calves', -.5))                # the demo portrait has no legs in frame
+            self.assertTrue(reopened.set_body('torso', -.6))
+            shown = reopened.patches()
+            self.assertTrue(shown and reopened.body_report[reopened.selected]['torso']['applied'])
+            face = reopened.person.face.mesh[::7, :2]
+            body_field = [f for _, f in reopened.fields()][-1]
+            self.assertLess(np.abs(body_field.sample(face)).max(), .5)       # the head is not part of a body edit
+            reopened.save()
+            again = Session()
+            again.open(path)
+            again.analyze()
+            self.assertEqual(again.person.body, {'torso': -.6})
+            self.assertTrue(reopened.undo())
+            self.assertEqual(reopened.person.body, {})
             legacy = reopened.analyze_legacy()
             self.assertEqual(len(legacy['faces']), 1)
 

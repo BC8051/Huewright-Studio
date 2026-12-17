@@ -10,13 +10,17 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, 
                                QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
                                QSlider, QVBoxLayout, QWidget)
 
-from tone_relay.portrait_v2 import face_reshape, face_topology as T, facemesh, models, overlay, surface, wholebody
+from tone_relay.portrait_v2 import body_reshape, face_reshape, face_topology as T, facemesh, models, overlay, surface, wholebody
 from . import VERSION, model_fetch
 from .session import REGIONS_FOR_TOOL, Session, TOOLS
 
 TOOL_LABELS = (('all', '全部'), ('face_shape', '臉型'), ('brows', '眉毛'), ('eyes', '眼睛'), ('nose', '鼻子'), ('mouth', '嘴巴'),
                ('shoulders', '肩膀'), ('arms', '手臂'), ('chest', '胸圍'), ('waist', '腰部'), ('hips', '臀部'),
                ('thighs', '大腿'), ('calves', '小腿'), ('legs', '腿長'))
+BODY_TOOLS = {'shoulders': ('shoulders', 'neck'), 'arms': ('upper_arms', 'forearms'), 'chest': ('chest', 'torso'),
+              'waist': ('waist', 'torso'), 'hips': ('hips',), 'thighs': ('thighs',), 'calves': ('calves',), 'legs': ('leg_length', 'height')}
+BODY_LABELS = {'neck': '頸部粗細', 'shoulders': '肩寬', 'upper_arms': '上臂粗細', 'forearms': '前臂粗細', 'chest': '胸圍', 'torso': '軀幹寬度',
+               'waist': '腰圍', 'hips': '臀圍', 'thighs': '大腿粗細', 'calves': '小腿粗細', 'leg_length': '腿長', 'height': '身高'}
 LAYER_LABELS = (('boxes', '人物框'), ('ids', '人物編號'), ('face_contour', '臉部輪廓'), ('face_points', '五官控制點'),
                 ('face_mesh', '密集臉部網格'), ('skeleton', '人體骨架'), ('silhouette', '身體外輪廓'),
                 ('body_regions', '身體部位定位'), ('skin', '皮膚遮罩'), ('face_parts', '五官遮罩'), ('hair', '頭髮遮罩'),
@@ -642,6 +646,8 @@ class Window(QMainWindow):
         s = self.session
         person = s.person
         tool = s.tool
+        if tool in BODY_TOOLS:
+            return self._build_body_sliders(person, BODY_TOOLS[tool])
         names = [n for n, g in face_reshape.GROUP_OF.items() if g == tool]
         usable = person is not None and person.face is not None and person.face.source == 'mesh' and self.canvas.engine == 'v2'
         if not names:
@@ -684,6 +690,63 @@ class Window(QMainWindow):
         reset.clicked.connect(lambda: (self.session.reset_reshape(), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))
         self.slider_layout.addWidget(reset)
         self.slider_layout.addStretch(1)
+
+    def _build_body_sliders(self, person, names):
+        """Body sliders. A control whose region was not measured is shown disabled with the reason, never silently dead."""
+        if person is None or self.canvas.engine != 'v2':
+            self.reshape_title.setText('身形調整：請先選取人物（Portrait V2）')
+            return
+        self.reshape_title.setText('身形調整（雙擊滑桿歸零；實際套用情形見右側說明）')
+        state = body_reshape.availability(person)
+        values = dict(body_reshape.default_params(), **person.body)
+        for name in names:
+            sided = name in body_reshape.CONTROLS and body_reshape.CONTROLS[name][0]
+            sides = [None] if not sided or self.linked.isChecked() else ['left', 'right']
+            for side in sides:
+                info = state[name] if side is None else state[name][side]
+                why = info.get('reasons') or [r for k in ('left', 'right') if k in info for r in info[k]['reasons']]
+                enabled = bool(info['editable'])
+                value = 0. if name not in values else values[name] if not sided else values[name][0 if side in (None, 'left') else 1]
+                if sided and side is None and not state[name]['left']['editable']:
+                    value = values[name][1]
+                title = QLabel()
+                title.setWordWrap(True)
+                slider = QSlider(Qt.Horizontal)
+                slider.setRange(-100, 100)
+                slider.setValue(round(value * 100))
+                slider.setEnabled(enabled)
+                suffix = '' if side is None else '（左）' if side == 'left' else '（右）'
+                note = '' if enabled else '　不可調整：' + '；'.join(why or ['無法量測'])
+                if enabled and sided and side is None:
+                    off = [('左' if k == 'left' else '右') for k in ('left', 'right') if not state[name][k]['editable']]
+                    note = f'　（{"、".join(off)}側無法量測，僅調整另一側）' if off else ''
+
+                def show(v, title=title, label=BODY_LABELS[name], suffix=suffix, note=note):
+                    title.setText(f'{label}{suffix}　{v:+d}{note}')
+                show(slider.value())
+                slider.valueChanged.connect(lambda v, n=name, sd=side, show=show: (show(v), self._slide_body(n, v, sd)))
+                slider.mouseDoubleClickEvent = lambda _e, sl=slider: sl.setValue(0)
+                self.slider_layout.addWidget(title)
+                self.slider_layout.addWidget(slider)
+                self.sliders[(name, side)] = slider
+        reset = QPushButton('重設此人物的全部重塑')
+        reset.clicked.connect(lambda: (self.session.reset_reshape(), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))
+        self.slider_layout.addWidget(reset)
+        self.slider_layout.addStretch(1)
+
+    def _slide_body(self, name, value, side):
+        now = monotonic()
+        fresh = getattr(self, '_gesture', None) != (name, side) or now - getattr(self, '_gesture_time', 0.) > .8
+        self._gesture, self._gesture_time = (name, side), now
+        self.session.set_body(name, value / 100, side, remember=fresh)
+        self.canvas.refresh_edit()
+        report = getattr(self.session, 'body_report', {}).get(self.session.selected, {}).get(name, {})
+        if value and not report.get('applied'):
+            self.statusBar().showMessage('此項未套用：' + '；'.join(report.get('reasons', ['輪廓被其他部位擋住'])))
+        else:
+            limited = [f for _, f in self.canvas.fields if f.limited < 1]
+            self.statusBar().showMessage(f'幅度已自動限制為 {limited[0].limited:.0%}，避免影像翻摺' if limited else '')
+        self._sync()
 
     def _slide(self, name, value, side):
         # One undo step per gesture: a new control, or a pause, starts a new step.

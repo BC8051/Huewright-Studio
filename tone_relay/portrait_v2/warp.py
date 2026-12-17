@@ -41,10 +41,10 @@ class Field:
         return y.reshape(np.shape(points))
 
 
-def _grid(roi):
+def _grid(roi, n=GRID):
     x0, y0, x1, y1 = roi
     w, h = x1 - x0, y1 - y0
-    gw, gh = (GRID, max(8, round(GRID * h / w))) if w >= h else (max(8, round(GRID * w / h)), GRID)
+    gw, gh = (n, max(8, round(n * h / w))) if w >= h else (max(8, round(n * w / h)), n)
     xs = np.linspace(x0, x1, gw, dtype=np.float32)
     ys = np.linspace(y0, y1, gh, dtype=np.float32)
     return np.stack(np.meshgrid(xs, ys), -1)
@@ -158,7 +158,7 @@ def jacobian(offsets, roi):
     return (1 + dxx) * (1 + dyy) - dxy * dyx
 
 
-def build(points, displacement, roi, *, method='piecewise', triangles=None, min_det=.30):
+def build(points, displacement, roi, *, method='piecewise', triangles=None, min_det=.30, grid=GRID):
     """Backward field moving `points` by `displacement` (both N x 2, analysis px). Zero displacement = anchor.
 
     If the requested edit would compress any area below `min_det` of its size (heading for a fold), the whole
@@ -166,7 +166,8 @@ def build(points, displacement, roi, *, method='piecewise', triangles=None, min_
     """
     points = np.asarray(points, np.float32)
     displacement = np.asarray(displacement, np.float32)
-    grid = _grid(roi)
+    samples = int(grid)
+    grid = _grid(roi, samples)
 
     def solve(k):
         targets, values = points + k * displacement, -k * displacement
@@ -181,7 +182,7 @@ def build(points, displacement, roi, *, method='piecewise', triangles=None, min_
         # Fade to exactly zero at the ROI edge so nothing outside moves and tiles join without seams.
         gh, gw = field.shape[:2]
         edge = np.minimum.outer(np.minimum(np.arange(gh), np.arange(gh)[::-1]), np.minimum(np.arange(gw), np.arange(gw)[::-1]))
-        field *= np.clip(edge / max(2., .06 * GRID), 0, 1)[..., None].astype(np.float32)
+        field *= np.clip(edge / max(2., .06 * samples), 0, 1)[..., None].astype(np.float32)
         return field, float(jacobian(field, roi).min())
 
     k = 1.

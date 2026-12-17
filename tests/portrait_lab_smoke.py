@@ -15,8 +15,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from portrait_lab.app import Window                       # noqa: E402
-from tone_relay.portrait_v2 import face_topology as T    # noqa: E402
+from portrait_lab.app import BODY_TOOLS, Window           # noqa: E402
+from tone_relay.portrait_v2 import body_reshape, face_topology as T    # noqa: E402
 
 
 def wait_for(app, predicate, message, seconds=180):
@@ -99,6 +99,33 @@ def main():
         assert s.undo() and 'eye_size' not in person.reshape
         assert s.redo() and person.reshape['eye_size'] == [.8, .8]
         s.reset_reshape()
+        # Body sliders: every control of the tool is listed; unmeasured or unimplemented ones are disabled, not hidden;
+        # a measured one changes the picture and reports what it did.
+        window.tool.setCurrentIndex(window.tool.findData('legs'))
+        app.processEvents()
+        assert window.sliders and not any(sl.isEnabled() for sl in window.sliders.values()), 'leg length must be shown disabled'
+        state = body_reshape.availability(person)
+        for tool, names in BODY_TOOLS.items():
+            window.tool.setCurrentIndex(window.tool.findData(tool))
+            app.processEvents()
+            for name in names:
+                slider = window.sliders[(name, None)]
+                assert slider.isEnabled() == bool(state[name]['editable']), (name, state[name])
+        usable = next((n for n in ('torso', 'waist', 'hips', 'thighs', 'calves', 'upper_arms') if state[n]['editable']), None)
+        if usable:
+            tool = next(t for t, names in BODY_TOOLS.items() if usable in names)
+            window.tool.setCurrentIndex(window.tool.findData(tool))
+            app.processEvents()
+            window.sliders[(usable, None)].setValue(-70)
+            app.processEvents()
+            assert usable in person.body, person.body
+            entry = s.body_report[person.id][usable]
+            assert entry['applied'] == bool(canvas.patches), entry
+            assert s.undo() and usable not in person.body
+            assert s.redo() and usable in person.body
+            s.reset_reshape()
+            canvas.refresh_edit()
+            assert not canvas.patches
         window.linked.setChecked(False)
         window.tool.setCurrentIndex(window.tool.findData('all'))
         count = len(person.corrections)

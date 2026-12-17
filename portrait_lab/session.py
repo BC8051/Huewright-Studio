@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
+from tone_relay.portrait_v2 import body_reshape, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
 
 RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
 BODY_HANDLES = tuple(range(0, 23))
@@ -62,6 +62,7 @@ class Session:
         self.image = load_image(path)
         self.rgb = engine.to_rgb8(self.image)
         self.photo = self.legacy = self.selected = self.work = None
+        self._lines = {}
         self.undo_stack, self.redo_stack = [], []
         return self.rgb.shape
 
@@ -69,6 +70,7 @@ class Session:
         photo = engine.analyze(self.image, quality=quality, progress=progress, cancelled=cancelled,
                                image_sha256=engine.image_digest(self.image), lazy_background=True)
         self.photo = photo
+        self._lines = {}
         self.work, _ = engine.working_image(self.rgb, engine.QUALITY[quality]['work'])
         self.restored = store.apply_saved(photo, self.path) if self.path else 0
         main = [p for p in photo.people if not p.background] or photo.people
@@ -262,12 +264,55 @@ class Session:
             self.person.protect[key] = bool(value)
 
     def reset_reshape(self):
-        if self.person is not None and self.person.reshape:
+        if self.person is not None and (self.person.reshape or self.person.body):
             self._remember()
             self.person.reshape = {}
+            self.person.body = {}
+
+    # ---- body reshape -------------------------------------------------------------------------------
+    def set_body(self, name, value, side=None, *, remember=True):
+        """Set one body control of the selected person (-1..1). Refused (False) when its region was not measured."""
+        person = self.person
+        if person is None or name not in body_reshape.CONTROLS:
+            return False
+        state = body_reshape.availability(person)[name]
+        pair = body_reshape.CONTROLS[name][0]
+        if not state['editable']:
+            return False
+        if remember:
+            self._remember()
+        params = dict(body_reshape.default_params(), **person.body)
+        if pair:
+            values = list(params[name])
+            for i, s in enumerate(('left', 'right')):
+                if side in (None, s) and state[s]['editable']:
+                    values[i] = float(np.clip(value, -1, 1))
+            params[name] = values
+        else:
+            params[name] = float(np.clip(value, -1, 1))
+        person.body = {k: v for k, v in params.items() if np.any(v)}
+        return True
+
+    def body_lines(self, person):
+        """Straight props and background lines around a person (found once per analysis)."""
+        if person.id not in self._lines:
+            self._lines[person.id] = body_reshape.straight_lines(self.rgb, person, self.photo.scale)
+        return self._lines[person.id]
+
+    def body_field(self, person):
+        """(Field or None, report) of one person's body controls, from the current (possibly corrected) skeleton."""
+        if not person.body or not person.regions:
+            return None, {}
+        face = person.face.mesh[:, :2] if person.face is not None and person.face.source == 'mesh' else None
+        if face is not None:
+            hull = cv2.convexHull(face.astype(np.float32)).reshape(-1, 2)
+            face = np.concatenate((hull, face[::9]))
+        return body_reshape.build_field(person, person.body, face_points=face, lines=self.body_lines(person))
 
     def fields(self):
-        """[(person, Field)] for everyone with active controls. Built from the CURRENT (possibly corrected) mesh."""
+        """[(person, Field)] for everyone with active controls: face fields first, then body fields.
+
+        Built from the CURRENT (possibly corrected) mesh and skeleton."""
         out = []
         if self.photo is None:
             return out
@@ -278,16 +323,38 @@ class Session:
                                                  protect=self.protection(person))
                 if field is not None:
                     out.append((person, field))
+        self.body_report = {}
+        for person in self.photo.people:
+            if person.body:
+                field, report = self.body_field(person)
+                self.body_report[person.id] = report
+                if field is not None:
+                    out.append((person, field))
         return out
 
     def patches(self):
         """Warped full-resolution regions for display: [(x0, y0, uint8 patch)]. The photo itself is never copied."""
-        done = []
-        for _, field in self.fields():
-            patch = warp.apply_roi(self.rgb, field, self.photo.scale)
-            if patch is not None:
-                done.append(patch)
-        return done
+        fields = self.fields()
+        if len(fields) <= 1:
+            done = []
+            for _, field in fields:
+                patch = warp.apply_roi(self.rgb, field, self.photo.scale)
+                if patch is not None:
+                    done.append(patch)
+            return done
+        # Several fields may overlap (a face inside a body edit), so they are applied in order and the union is shown.
+        image = self.rgb
+        boxes = []
+        for _, field in fields:
+            image = warp.apply(image, field, self.photo.scale)
+            boxes.append(field.roi)
+        k = self.photo.scale
+        h, w = image.shape[:2]
+        x0 = max(0, int(min(b[0] for b in boxes) * k) - 2)
+        y0 = max(0, int(min(b[1] for b in boxes) * k) - 2)
+        x1 = min(w, int(max(b[2] for b in boxes) * k) + 3)
+        y1 = min(h, int(max(b[3] for b in boxes) * k) + 3)
+        return [(x0, y0, np.ascontiguousarray(image[y0:y1, x0:x1]))] if image is not self.rgb else []
 
     def render(self):
         """The edited photo at full resolution and original bit depth (one resampling of the original per face)."""
@@ -337,6 +404,14 @@ class Session:
                 lines.append(f'{name}：可信度 {region.confidence:.2f}　{region.evidence.get("level", "")}')
         if person.reshape:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
+        if person.body:
+            names = {'an arm': '手臂', 'another person': '其他人物', 'the frame edge': '畫面邊界', 'a straight object or line': '直線物體或背景直線'}
+            for control, entry in getattr(self, 'body_report', {}).get(person.id, {}).items():
+                held = '、'.join(f'{names.get(k, k)}×{n}' for k, n in entry.get('held', {}).items())
+                state = f'已套用 {entry["sections"]} 個輪廓點' if entry.get('applied') else '未套用'
+                lines.append(f'身形 {control}：{state}' + (f'　保持不動：{held}' if held else '')
+                             + (f'　手臂跟隨 {entry["carried"]} 處' if entry.get('carried') else '')
+                             + ''.join(f'　⚠ {r}' for r in entry.get('reasons', ())))
         guard = self.protection(person)
         if guard is not None:
             if guard.glasses:

@@ -1,4 +1,4 @@
-# Portrait Engine V2 交接（Checkpoint P0–P6a）
+# Portrait Engine V2 交接（Checkpoint P0–P7a）
 
 | 項目 | 值 |
 |---|---|
@@ -6,7 +6,7 @@
 | Branch | `research/portrait-engine-v2` |
 | Base commit | `548f3a01f5847440db6e342fce4bae31ca76a16e`（`studio/2.3.3` = tag `v2.3.3`） |
 | 最新實作 commit | 見根目錄 `TASK_STATUS.json` 的 `portrait_v2.checkpoint_sha`（本檔之後若再有提交，以該欄與 `git ls-remote` 為準） |
-| 目前 Checkpoint | P0–P5 完成（P3、P4 有未達成的驗收目標）；P6 第一版完成（P6a）；P7–P10 未開始 |
+| 目前 Checkpoint | P0–P5 完成（P3、P4 有未達成的驗收目標）；P6 第一版＋遮擋保護（P6b）；P7 身形變形第一版（P7a）；P8 只有長直線保護；P9–P10 未開始 |
 | 判定 | Development **PARTIAL** |
 
 ## 已完成
@@ -21,18 +21,23 @@
 - **P4b** 胸部控制區補強（小幅改善，見 BENCHMARKS §4b）。
 - **P6a** 五官重塑第一版：`warp.py`、`face_reshape.py`，Lab 滑桿／預覽／全解析度匯出（[P6_FACE_RESHAPE.md](P6_FACE_RESHAPE.md)）。
 
+- **P6b** 側臉臉外殘留位移修正、眼鏡與手貼臉保護（細框眼鏡偵測不到，需手動）。
+- **P7a** 身形變形第一版：`body_reshape.py`，8 個寬度控制、手臂跟隨、他人與長直線保護、停用原因；Lab 0.3.0 身形滑桿（[P7_BODY_RESHAPE.md](P7_BODY_RESHAPE.md)）。
+- 深度估計可行性探測：未採用（同上文件末節）。
+
 ## 未完成
 
-P6 其餘控制與遮擋物保護、P7 身形變形、P8 背景／衣物／配件／他人保護、P9 既有人像精修接入、P10 效能最佳化與競品比較。
+P6 其餘控制（頭部大小、額頭、髮際線等）與耳環保護；P7 的肩寬、腿長、身高、頭部大小、頸部，以及多人隔離；P8 一般物件與衣物紋理保護；P9 既有人像精修接入；P10 效能最佳化與競品比較。
 未達成的目標與已知失敗見 [BENCHMARKS.md](BENCHMARKS.md) §5 與 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 修改檔案（相對 2.3.3，全部是新增；既有檔只改 `.gitignore` 與三個根帳本）
 
 ```
 tone_relay/portrait_v2/   __init__ models detect wholebody parsing facemesh face_topology surface schema engine coords store overlay
+                          warp face_reshape body_reshape
 portrait_lab/             __init__ __main__ app session selftest model_fetch README.md
 portrait_lab_main.py      scripts/portrait_lab.spec  scripts/portrait_lab_assets.py  scripts/portrait_lab_summary.py
-benchmarks/portrait_v2/   common eval_ochuman eval_300w perf compare build_cases
+benchmarks/portrait_v2/   common eval_ochuman eval_300w eval_reshape eval_body probe_depth perf compare build_cases
 tests/test_portrait_v2.py tests/portrait_lab_smoke.py
 .github/workflows/portrait-lab.yml
 research/portrait_v2/     REPORT BENCHMARKS MODEL_REGISTRY KNOWN_ISSUES HANDOFF cases.json results/
@@ -44,7 +49,7 @@ research/portrait_v2/     REPORT BENCHMARKS MODEL_REGISTRY KNOWN_ISSUES HANDOFF 
 
 | 測試 | 環境 | 結果 |
 |---|---|---|
-| `tests/test_portrait_v2.py`（幾何、修正、sidecar 15 項＋真實推論 6 項） | Linux 本機；GitHub 託管 Ubuntu 24.04、macOS 15（M1 虛擬機）、Windows Server 2022 | Linux 本機最終程式 21 通過。CI 記錄見 `TASK_STATUS.json` |
+| `tests/test_portrait_v2.py`（座標、表面、修正、變形場、身形 6 項、真實推論） | Linux 本機；GitHub 託管 Ubuntu 24.04、macOS 15（M1 虛擬機）、Windows Server 2022 | Linux 本機 P7a 程式 37 通過。CI 記錄見 `TASK_STATUS.json` |
 | `tests/portrait_lab_smoke.py`（真實 Qt 視窗、滑鼠拖曳、鍵盤微調、鎖定、Undo/Redo、儲存、重開還原、匯出、新舊切換） | 同上，Qt offscreen | 通過；另以 3072 px 照片（分析框縮放 1.2）在 Linux 通過 |
 | 封裝後 `--self-test`、`--launch-test`（原生視窗） | macOS arm64、Windows x64 託管機 | 通過 |
 | 乾淨 clone 驗證 | Linux，無模型 | 編譯通過；15 通過、5 因無模型而略過（`74297a6`） |
@@ -87,12 +92,10 @@ python -m portrait_lab                                                      # �
 
 ## 下一步（依序）
 
-1. **P6 後續**：眼鏡／手／耳環等遮擋物設為錨點；查明頭部外圍殘留位移；補頭部大小、額頭、髮際線等需要頭髮遮罩的控制；與競品對照幅度。
-2. **P4**：胸部放置後不合理的 75 例逐一分類；腰、臀、大腿建立有真值的指標；較大的偵測模型；RTMW-l 比較。
-3. **P7／P8**：以 `surface.Region` 的橫截面驅動身形；布料／剛性配件／他人遮罩作為約束；先重現並修正「大腿寬、腿長無效」。
-4. 以使用者授權的真實高解析度人像與 Evoto／像素蛋糕同圖輸出補齊案例與盲測。
-5. 法務確認 RTMW 與 SegFormer-B2 clothes；若不可商用，尋找或自行訓練替代模型。
-
-## 回退
-
-刪除上列新增檔案即回到 2.3.3；沒有任何既有功能依賴 V2。
+1. **多人隔離**：把「其他人」遮罩擴大到未配對的偵測與合併偵測；軀幹類控制在鄰人貼近時改為單側或拒絕；重跑 `eval_body` 看 > 5 px 比例。
+2. **P8**：可提示的物件分割（先核對授權）保護彎曲道具、背包、椅子；衣物紋理；把臉與身體合成單一變形場。
+3. **P7 其餘控制**：肩寬（手臂需隨肩平移）、腿長與身高（需改畫面高度或局部拉伸）、頭部大小、頸部。
+4. **P6 後續**：細框眼鏡偵測、耳環；頭部大小、額頭、髮際線；與競品對照幅度。
+5. **P4**：胸部放置後不合理的 75 例逐一分類；腰、臀、大腿建立有真值的指標；較大的偵測模型；RTMW-l 比較。
+6. 以使用者授權的真實高解析度人像與 Evoto／像素蛋糕同圖輸出補齊案例與盲測；幅度校正。
+7. 法務確認 RTMW 與 SegFormer-B2 clothes；若不可商用，尋找或自行訓練替代模型。

@@ -48,6 +48,15 @@ def run(photo=None, report=None):
         again.analyze()
         assert again.restored == 1, again.restored
         assert np.allclose(again.person.face.mesh[T.POINTS['chin'], :2], start_xy + (5, 4), atol=.05)
+        # Body reshape end to end: a measured region moves pixels, the head does not, an unmeasured one is refused.
+        t = time.perf_counter()
+        assert again.set_body('torso', -.5), 'torso control refused on the self-test photo'
+        shown = again.patches()
+        body_ms = (time.perf_counter() - t) * 1000
+        body = again.body_report[again.selected]['torso']
+        assert shown and body['applied'], body
+        again.reset_reshape()
+        assert not again.patches()
         legacy = again.analyze_legacy()
         written = again.export(Path(folder) / 'export')
         result = {'status': 'PASS', 'lab_version': VERSION, 'platform': platform.platform(), 'machine': platform.machine(),
@@ -57,6 +66,7 @@ def run(photo=None, report=None):
                   'cold_analysis_s': round(cold, 3), 'warm_analysis_s': [round(v, 3) for v in warm],
                   'stage_s': {k: round(v, 3) for k, v in again.photo.timings.items()},
                   'correction_recompute_ms': round(drag_ms, 2), 'corrections_restored': again.restored,
+                  'body_edit_ms': round(body_ms, 1), 'body_edit_outline_points': body['sections'],
                   'legacy_faces': int(len(legacy['faces'])), 'exported_files': len(written)}
     text = json.dumps(result, indent=1)
     print(text)
