@@ -1,0 +1,368 @@
+"""Portrait V2 unified analysis: every person in the photo, with face, body, surface and clothing matched per person.
+
+The networks run once per photo (or once per person on local re-detection). Manual corrections and slider
+changes only call `recompute`, which is pure geometry.
+"""
+from dataclasses import replace
+from hashlib import sha256
+import time
+
+import cv2
+import numpy as np
+
+from . import detect, facemesh, face_topology as T, models, parsing, surface, wholebody
+from .schema import Person, Photo, body_key, face_key
+
+QUALITY = {
+    'fast': dict(tiles=False, pose='wholebody_m', parse_side=384, refine=False, work=1600),
+    'balanced': dict(tiles=True, pose='wholebody_m', parse_side=512, refine=True, work=2560),
+    'high': dict(tiles=True, pose='wholebody_l', parse_side=640, refine=True, work=3840),
+}
+
+
+class Cancelled(Exception):
+    pass
+
+
+def to_rgb8(image):
+    if image.dtype == np.uint16:
+        return (image >> 8).astype(np.uint8)
+    if image.dtype == np.uint8:
+        return image
+    return np.clip(np.asarray(image, np.float32) * 255 + .5, 0, 255).astype(np.uint8)
+
+
+def _window(box, shape, pad=.08):
+    h, w = shape
+    x0, y0, x1, y1 = box
+    px, py = pad * (x1 - x0), pad * (y1 - y0)
+    return (max(0, int(x0 - px)), max(0, int(y0 - py)), min(w, int(np.ceil(x1 + px))), min(h, int(np.ceil(y1 + py))))
+
+
+def _paste(inst, window, scale=1.):
+    """Instance mask (working px) -> float mask on `window` (oriented px)."""
+    x0, y0, x1, y1 = window
+    ox, oy = inst.origin
+    m = np.array(((scale, 0, ox * scale - x0), (0, scale, oy * scale - y0)), np.float32)
+    return cv2.warpAffine(inst.mask, m, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR)
+
+
+def _yunet(bgr):
+    detector = cv2.FaceDetectorYN.create(str(models.verify('yunet')), '', (640, 640), .75, .3, 200)
+    faces = []
+    h, w = bgr.shape[:2]
+    for side in (1280, 640):
+        s = min(1., side / max(h, w))
+        small = cv2.resize(bgr, (max(1, round(w * s)), max(1, round(h * s))), interpolation=cv2.INTER_AREA) if s < 1 else bgr
+        detector.setInputSize(small.shape[1::-1])
+        _, found = detector.detect(small)
+        if found is not None:
+            found = found.copy()
+            found[:, :14] /= s
+            faces.extend(found)
+        if s == 1.:
+            break
+    kept = []
+    for row in sorted(faces, key=lambda r: -r[14]):
+        c = row[:2] + row[2:4] / 2
+        if all(np.linalg.norm(c - (k[:2] + k[2:4] / 2)) > .5 * max(k[2], k[3]) for k in kept):
+            kept.append(row)
+    return kept
+
+
+def _build_person(rgb, work_rgb, scale, inst, cfg, others_union=None):
+    h, w = rgb.shape[:2]
+    box = inst.box * scale
+    pts, scores = wholebody.keypoints(work_rgb, inst.box, key=cfg['pose'])
+    pts = pts * scale
+    window = _window(box, (h, w))
+    prob = _paste(inst, window, scale)
+    labels, conf, origin = parsing.parse(rgb, box, side=cfg['parse_side'])
+    assert origin == window[:2] and labels.shape == prob.shape, (origin, window, labels.shape, prob.shape)
+    return Person(0, box.astype(np.float32), inst.score, window, prob, pts, scores, parsing=labels, parsing_confidence=conf)
+
+
+def _refine_masks(people):
+    """Sharpen each instance mask with parsing and settle pixels claimed by two people."""
+    for person in people:
+        coarse = person.mask
+        fine = person.parsing != 0
+        k = max(3, int(.02 * max(coarse.shape)) | 1)
+        near = cv2.dilate((coarse >= .5).astype(np.uint8), np.ones((k, k), np.uint8)) > 0
+        keep = (fine & near) | (coarse >= .85)
+        refined = np.where(keep, np.maximum(coarse, .75), np.minimum(coarse, .25)).astype(np.float32)
+        person.mask = refined
+    for person in people:
+        x0, y0, x1, y1 = person.window
+        others = np.zeros(person.mask.shape, bool)
+        for other in people:
+            if other is person:
+                continue
+            a0, b0, a1, b1 = other.window
+            ix0, iy0, ix1, iy1 = max(x0, a0), max(y0, b0), min(x1, a1), min(y1, b1)
+            if ix0 >= ix1 or iy0 >= iy1:
+                continue
+            theirs = other.mask[iy0 - b0:iy1 - b0, ix0 - a0:ix1 - a0]
+            mine = person.mask[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0]
+            # The earlier (coarse, unrefined) instance probability decides contested pixels.
+            lost = (theirs >= .5) & (theirs > mine + .02)
+            others[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] |= (theirs >= .5) & ~(mine > theirs)
+            mine[lost] = np.minimum(mine[lost], .2)
+        person.others = others
+
+
+def recompute(person, *, keep_face_pose=False):
+    """Rebuild all derived geometry of one person from its current (possibly corrected) points. No inference."""
+    if person.face is not None and person.face.source == 'mesh':
+        roll, yaw, pitch = facemesh.head_pose(person.face.mesh)
+        person.face = replace(person.face, roll=roll, yaw=yaw, pitch=pitch, visibility=facemesh._visibility(yaw),
+                              box=np.concatenate((person.face.mesh[:, :2].min(0), person.face.mesh[:, :2].max(0))).astype(np.float32))
+    if person.keypoints is None or person.mask is None:
+        return person
+    parts, info, regions = surface.analyze(person.keypoints, person.keypoint_scores, person.mask >= .5, person.parsing,
+                                           person.window[:2], person.others)
+    person.parts, person.orientation, person.regions = parts, info, regions
+    person.legs = surface.leg_state(person.keypoints, person.keypoint_scores)
+    for name, region in list(person.regions.items()):
+        fix = person.corrections.get(f'region/{name}')
+        if fix is not None:
+            region.center = np.asarray(fix['xy'], np.float32)
+            region.editable = True
+            region.confidence = 1.
+            region.reasons = ()
+            region.evidence = dict(region.evidence, center='manual')
+            if not region.half_width:
+                region.half_width = float(fix.get('half_width', .1 * (person.box[3] - person.box[1])))
+    return person
+
+
+def _attach_face(rgb, person, cfg):
+    block = wholebody.FACE
+    face = facemesh.from_sparse(rgb, person.keypoints[block], person.keypoint_scores[block], refine=cfg['refine'])
+    if face is not None and face.score < .35:
+        person.notes.append('face mesh rejected: model not confident; using 68 whole-body face points only')
+        face = None
+    person.face = face
+
+
+def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False, image_sha256=''):
+    """Analyse an oriented RGB photo (uint8/uint16). Returns schema.Photo."""
+    cfg = QUALITY[quality]
+    rgb = to_rgb8(image)
+    h, w = rgb.shape[:2]
+    timings = {}
+
+    def step(name, fraction):
+        if cancelled():
+            raise Cancelled()
+        if progress:
+            progress(name, fraction)
+
+    t0 = time.perf_counter()
+    scale = max(1., max(h, w) / cfg['work'])
+    work = cv2.resize(rgb, (round(w / scale), round(h / scale)), interpolation=cv2.INTER_AREA) if scale > 1 else rgb
+    scale_xy = np.array((w / work.shape[1], h / work.shape[0]), np.float32)
+    step('people', .05)
+    instances = detect.detect_people(np.ascontiguousarray(work[..., ::-1]), tiles=cfg['tiles'], cancelled=cancelled)
+    timings['detect'] = time.perf_counter() - t0
+    people = []
+    t1 = time.perf_counter()
+    for i, inst in enumerate(instances):
+        step('pose', .15 + .5 * i / max(1, len(instances)))
+        people.append(_build_person(rgb, work, float(scale_xy.mean()), inst, cfg))
+    timings['pose_parsing'] = time.perf_counter() - t1
+    _refine_masks(people)
+    t2 = time.perf_counter()
+    for i, person in enumerate(people):
+        step('face', .7 + .2 * i / max(1, len(people)))
+        _attach_face(rgb, person, cfg)
+    # Faces the body detector missed (tight head shots, faces behind others) still become editable people.
+    step('faces', .9)
+    for row in _yunet(np.ascontiguousarray(work[..., ::-1])):
+        row = row.copy()
+        row[:14] *= np.tile(scale_xy, 7)
+        center = row[:2] + row[2:4] / 2
+        size = max(row[2], row[3])
+        owner = None
+        for person in people:
+            if person.face is not None:
+                fc = (person.face.box[:2] + person.face.box[2:]) / 2
+                if np.linalg.norm(fc - center) < .5 * max(size, person.face.size):
+                    owner = person
+                    break
+        if owner is not None:
+            continue
+        # A person with no accepted face whose own head keypoints sit on this detection gets it.
+        for person in people:
+            if person.face is None and person.keypoint_scores[0] >= .3 and np.linalg.norm(person.keypoints[0] - center) < .6 * size:
+                owner = person
+                break
+        face = facemesh.from_detector(rgb, row)
+        if face is None or face.score < .5:
+            continue
+        if owner is not None:
+            owner.face = face
+        else:
+            x0, y0, x1, y1 = face.box
+            people.append(Person(0, face.box.copy(), float(row[14]), _window(face.box, (h, w), .2), None, None, None,
+                                 face=face, source='face_only', notes=['no body found for this face']))
+    timings['face'] = time.perf_counter() - t2
+    t3 = time.perf_counter()
+    for person in people:
+        recompute(person)
+    timings['surface'] = time.perf_counter() - t3
+    people.sort(key=lambda p: -(p.box[2] - p.box[0]) * (p.box[3] - p.box[1]))
+    for i, person in enumerate(people, 1):
+        person.id = i
+    timings['total'] = time.perf_counter() - t0
+    used = {key: models.REGISTRY[key].sha256 for key in ('person_ins_s', cfg['pose'], 'parsing_b2')}
+    step('done', 1.)
+    return Photo((w, h), people, quality, used, timings, models.backend('person_ins_s'), image_sha256)
+
+
+def redetect_person(photo, image, person, box=None):
+    """Re-run pose, parsing and face for one person inside `box` (oriented px); other people are untouched."""
+    cfg = QUALITY[photo.quality]
+    rgb = to_rgb8(image)
+    h, w = rgb.shape[:2]
+    box = np.asarray(person.box if box is None else box, np.float32)
+    pts, scores = wholebody.keypoints(rgb, box, key=cfg['pose'])
+    window = _window(box, (h, w))
+    labels, conf, _ = parsing.parse(rgb, box, side=cfg['parse_side'])
+    old = person.full_mask((h, w)) if person.mask is not None else np.zeros((h, w), np.float32)
+    x0, y0, x1, y1 = window
+    prior = old[y0:y1, x0:x1]
+    fine = (labels != 0)
+    mask = np.where(fine, np.maximum(prior, .75), np.minimum(prior, .25)).astype(np.float32) if prior.any() else fine.astype(np.float32) * .75
+    locked = {k: v for k, v in person.corrections.items() if v.get('locked')}
+    person.box, person.window, person.mask = box, window, mask
+    person.keypoints, person.keypoint_scores = pts, scores
+    person.parsing, person.parsing_confidence = labels, conf
+    person.corrections, person.detected = {}, {}
+    person.source = 'body'
+    _attach_face(rgb, person, cfg)
+    _refine_masks(photo.people)
+    for key, fix in locked.items():
+        set_point(person, key, fix['xy'], locked=True, update=False)
+    recompute(person)
+    return person
+
+
+def redetect_face(image, person, roi=None):
+    """Re-fit the face mesh, optionally inside a user box (x0, y0, x1, y1)."""
+    rgb = to_rgb8(image)
+    if roi is None and person.keypoints is not None:
+        face = facemesh.from_sparse(rgb, person.keypoints[wholebody.FACE], person.keypoint_scores[wholebody.FACE])
+    else:
+        x0, y0, x1, y1 = roi if roi is not None else person.face.box
+        angle = person.face.roll if person.face is not None else 0.
+        face = facemesh.fit(rgb, np.array(((x0 + x1) / 2, (y0 + y1) / 2), np.float32), angle, 1.5 * max(x1 - x0, y1 - y0))
+    if face is not None:
+        person.face = face
+        for key in [k for k in person.corrections if k.startswith('face/') and not person.corrections[k].get('locked')]:
+            person.corrections.pop(key)
+            person.detected.pop(key, None)
+    return face
+
+
+# ---- manual corrections ---------------------------------------------------------------------------------
+def _mirror_delta(face, delta):
+    """Reflect a displacement across the face midline (for linked left/right edits)."""
+    mid = face.mesh[152, :2] - face.mesh[10, :2]
+    mid = mid / max(1e-5, np.linalg.norm(mid))
+    return 2 * (delta @ mid) * mid - delta
+
+
+def set_point(person, key, xy, *, locked=None, linked=False, update=True):
+    """Move one control point. The real geometry changes, not only the marker; derived regions are rebuilt."""
+    xy = np.asarray(xy, np.float32)
+    kind, _, name = key.partition('/')
+    previous = person.corrections.get(key, {})
+    entry = {'xy': [float(xy[0]), float(xy[1])], 'locked': previous.get('locked', False) if locked is None else bool(locked)}
+    if kind == 'body':
+        index = int(name)
+        person.detected.setdefault(key, {'xy': person.keypoints[index].tolist(), 'score': float(person.keypoint_scores[index])})
+        person.keypoints[index] = xy
+        person.keypoint_scores[index] = 1.
+    elif kind == 'face':
+        index = int(name)
+        face = person.face
+        person.detected.setdefault(key, {'xy': face.mesh[index, :2].tolist()})
+        delta = xy - face.mesh[index, :2]
+        _drag_mesh(person, index, delta)
+        if linked:
+            label = next((n for n, i in T.POINTS.items() if i == index), None)
+            twin = T.POINTS.get(T.mirror(label)) if label else None
+            if twin is not None:
+                tkey = face_key(twin)
+                person.detected.setdefault(tkey, {'xy': face.mesh[twin, :2].tolist()})
+                _drag_mesh(person, twin, _mirror_delta(face, delta))
+                person.corrections[tkey] = {'xy': face.mesh[twin, :2].tolist(), 'locked': False}
+    elif kind == 'region':
+        pass
+    else:
+        raise KeyError(key)
+    person.corrections[key] = entry
+    if update:
+        recompute(person)
+    return person
+
+
+def _drag_mesh(person, index, delta):
+    """Move a mesh vertex and carry its unlocked neighbourhood smoothly, so contours stay contours."""
+    mesh = person.face.mesh
+    radius = .16 * person.face.size
+    d = np.linalg.norm(mesh[:, :2] - mesh[index, :2], axis=1)
+    weight = np.exp(-.5 * (d / max(1., radius * .5)) ** 2)
+    weight[d > radius] = 0
+    for key, fix in person.corrections.items():
+        if key.startswith('face/'):
+            weight[int(key[5:])] = 0          # points the user already placed stay where they were put
+    weight[index] = 1
+    mesh[:, :2] += weight[:, None] * delta
+
+
+def set_lock(person, key, locked):
+    if key not in person.corrections:
+        kind, _, name = key.partition('/')
+        xy = person.keypoints[int(name)] if kind == 'body' else person.face.mesh[int(name), :2] if kind == 'face' else person.regions[name].center
+        set_point(person, key, xy, locked=locked, update=False)
+    person.corrections[key]['locked'] = bool(locked)
+
+
+def reset_point(person, key):
+    fix = person.corrections.pop(key, None)
+    original = person.detected.pop(key, None)
+    if fix is None:
+        return
+    kind, _, name = key.partition('/')
+    if kind == 'body' and original:
+        person.keypoints[int(name)] = original['xy']
+        person.keypoint_scores[int(name)] = original['score']
+    elif kind == 'face' and original:
+        delta = np.asarray(original['xy'], np.float32) - person.face.mesh[int(name), :2]
+        _drag_mesh(person, int(name), delta)
+    recompute(person)
+
+
+def snapshot(person):
+    """State needed for undo/redo of corrections."""
+    return {'keypoints': None if person.keypoints is None else person.keypoints.copy(),
+            'scores': None if person.keypoint_scores is None else person.keypoint_scores.copy(),
+            'mesh': None if person.face is None else person.face.mesh.copy(),
+            'corrections': {k: dict(v) for k, v in person.corrections.items()},
+            'detected': {k: dict(v) for k, v in person.detected.items()}}
+
+
+def restore(person, state):
+    if state['keypoints'] is not None:
+        person.keypoints, person.keypoint_scores = state['keypoints'].copy(), state['scores'].copy()
+    if state['mesh'] is not None and person.face is not None:
+        person.face.mesh[:] = state['mesh']
+    person.corrections = {k: dict(v) for k, v in state['corrections'].items()}
+    person.detected = {k: dict(v) for k, v in state['detected'].items()}
+    recompute(person)
+
+
+def image_digest(image):
+    return sha256(np.ascontiguousarray(image).tobytes()).hexdigest()

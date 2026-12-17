@@ -331,3 +331,4 @@ seeds/
 
 # Pinned release weights are assembled outside the source tree.
 /tone_relay/assets/models/
+/models/portrait_v2/
