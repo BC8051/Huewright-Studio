@@ -331,3 +331,9 @@ seeds/
 
 # Pinned release weights are assembled outside the source tree.
 /tone_relay/assets/models/
+
+# Lens Blur native core build products (scripts/build_lens_native.py)
+/tone_relay/native/lens_core*.so
+/tone_relay/native/lens_core*.dylib
+/tone_relay/native/lens_core*.dll
+/tone_relay/native/lens_core.json

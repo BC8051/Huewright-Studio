@@ -5,6 +5,8 @@ import math
 import cv2
 import numpy as np
 
+from . import lens_native
+
 
 @lru_cache(maxsize=384)
 def aperture(shape, radius, dx=0., dy=0.):
@@ -40,8 +42,7 @@ def aperture(shape, radius, dx=0., dy=0.):
 
 def _integrate(data, shape, radius, eye, frame, origin, step):
     def convolve(patch, dx=0., dy=0.):
-        return cv2.filter2D(patch, -1, aperture(shape, radius, dx, dy),
-                            borderType=cv2.BORDER_REPLICATE)
+        return lens_native.correlate(patch, aperture(shape, radius, dx, dy))
 
     if not eye:
         return convolve(data)
@@ -133,6 +134,7 @@ def composite(rgb, radii, settings, frame, origin, *, live=False, split=None):
     composite_rgb = np.zeros_like(rgb)
     light = _radiance(rgb, radii, settings.boost)
     coverage = np.zeros_like(radii, dtype=bool)
+    native = split is None and lens_native.nodes_available(light, radii)
     for i, node in enumerate(nodes):
         left = nodes[i-1] if i else node - 1
         right = nodes[i+1] if i+1 < len(nodes) else node + 1
@@ -148,6 +150,21 @@ def composite(rgb, radii, settings, frame, origin, *, live=False, split=None):
             total = np.clip((right - values) / (right - node), 0., 1.)
             return np.minimum(total, np.maximum((values - left) / (node - left), 0.)), total
 
+        if native and node:
+            # The same float32 operations as the NumPy path below, in three native passes.
+            data = lens_native.node_prepare(light[roi], radii[roi], left, node, right)
+            layer = _filter_layer(data, abs(node), settings, frame, (origin[0]+y0, origin[1]+x0), live)
+            color, alpha, missing = lens_native.node_resolve(layer, valid)
+            if node > 0 and missing and valid.any():
+                missing = ~valid & (alpha > 0) & (alpha < .9999)
+                side = 2 * math.ceil(node) + 1
+                known = cv2.boxFilter(valid.astype(np.float32), -1, (side, side))
+                extend = cv2.boxFilter(result, -1, (side, side))
+                fill = missing & (known > 1e-5)
+                result[fill] = extend[fill] / known[fill, None]
+                valid |= fill
+            lens_native.node_blend(result, valid, color, alpha)
+            continue
         mass, tail = basis(radii[roi])
         if split is not None:
             keep = ((idx[0] >= y0) & (idx[0] < y0 + mass.shape[0]) &

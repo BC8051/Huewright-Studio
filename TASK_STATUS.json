@@ -237,5 +237,32 @@
       "Owner chose option B (2026-12-16 21:13): the release audit now screens the full history of the release commit only. Research branches keep their own screening.",
       "run 49805175926 (d7a264a): audit pass; Mac_AppleSilicon built, re-downloaded and verified; Windows_x64 and Mac_Intel failed at 'Download a fresh copy from GitHub' right after a successful upload (artifact reported missing). verify run 49805176130: macos-15 test got no runner. Readback now retries twice after 90 s and 240 s; the exact-download verification is unchanged."
     ]
+  },
+  "candidates": {
+    "lens_native": {
+      "owner": "Claude agent (Anthropic), 2026-12-17",
+      "branch": "product/lens-native-2.3.3",
+      "base": "v2.3.3 548f3a01f5847440db6e342fce4bae31ca76a16e",
+      "research_source": "research/lens-blur-f7 ac734a5",
+      "status": "candidate (draft PR), not merged, not released",
+      "tests": {
+        "passed": [
+          "unittest discover (189 incl. 10 new in test_lens_native)",
+          "hosted CI runs 49899559093, 49907025079: ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2022",
+          "tests/lens_native_studio.py on X-T5 RAW (OMP_NUM_THREADS=1): preview and full 40 MP TIFF export native vs original max 1 code; original vs original 0",
+          "tests/lens_native_studio.py preview on white-1200 TIFF: max 1 code"
+        ],
+        "not_run": [
+          "physical Apple M4 / RTX 3080",
+          "packaged ZIP build + re-download",
+          "Intel Mac / Windows physical"
+        ]
+      },
+      "known_issues": [
+        "pre-existing: 2.3.3 RAW decode is not repeatable with OMP_NUM_THREADS>1 (X-T5: 4.5 % values differ, max 4913 codes)"
+      ],
+      "evidence": "docs/studio/LENS-NATIVE.md; docs/studio/lens-native/",
+      "rollback": "TONERELAY_LENS_NATIVE=0, remove tone_relay/native/lens_core*, or v2.3.3 548f3a0"
+    }
   }
 }

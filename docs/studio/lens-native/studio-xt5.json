@@ -1,0 +1,126 @@
+{
+ "photo": "xt5.RAF",
+ "steps": [
+  {
+   "amount": 30,
+   "original_s": 2.2381,
+   "native_s": 0.9013,
+   "native_vs_original": {
+    "max_code": 1,
+    "mean_code": 7e-05,
+    "within_1": 1.0
+   },
+   "original_vs_original": {
+    "max_code": 0,
+    "mean_code": 0.0,
+    "within_1": 1.0
+   }
+  },
+  {
+   "amount": 45,
+   "original_s": 3.2835,
+   "native_s": 0.9673,
+   "native_vs_original": {
+    "max_code": 1,
+    "mean_code": 4e-05,
+    "within_1": 1.0
+   },
+   "original_vs_original": {
+    "max_code": 0,
+    "mean_code": 0.0,
+    "within_1": 1.0
+   }
+  },
+  {
+   "amount": 60,
+   "original_s": 3.3103,
+   "native_s": 0.974,
+   "native_vs_original": {
+    "max_code": 1,
+    "mean_code": 3e-05,
+    "within_1": 1.0
+   },
+   "original_vs_original": {
+    "max_code": 0,
+    "mean_code": 0.0,
+    "within_1": 1.0
+   }
+  },
+  {
+   "amount": 75,
+   "original_s": 3.3507,
+   "native_s": 1.3654,
+   "native_vs_original": {
+    "max_code": 1,
+    "mean_code": 3e-05,
+    "within_1": 1.0
+   },
+   "original_vs_original": {
+    "max_code": 0,
+    "mean_code": 0.0,
+    "within_1": 1.0
+   }
+  },
+  {
+   "amount": 90,
+   "original_s": 3.4715,
+   "native_s": 1.0007,
+   "native_vs_original": {
+    "max_code": 1,
+    "mean_code": 4e-05,
+    "within_1": 1.0
+   },
+   "original_vs_original": {
+    "max_code": 0,
+    "mean_code": 0.0,
+    "within_1": 1.0
+   }
+  }
+ ],
+ "preview_shape": [
+  1042,
+  1560,
+  3
+ ],
+ "status": {
+  "enabled": true,
+  "active": true,
+  "variant": "lens_core_avx2.so",
+  "features": [
+   "AVX2",
+   "FMA",
+   "built-AVX2"
+  ],
+  "threads": 2,
+  "self_test": true,
+  "error": null,
+  "machine": "x86_64",
+  "system": "Linux"
+ },
+ "export_unpinned_a_s": 103.97,
+ "export_unpinned_b_s": 102.63,
+ "export_original_s": 99.69,
+ "export_native_s": 54.01,
+ "export_original_again_s": 101.42,
+ "export_shape": [
+  5178,
+  7752,
+  3
+ ],
+ "export_unpinned_repeat": {
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0
+ },
+ "export_native_vs_original": {
+  "max_code": 1,
+  "mean_code": 1e-05,
+  "within_1": 1.0
+ },
+ "export_original_vs_original": {
+  "max_code": 0,
+  "mean_code": 0.0,
+  "within_1": 1.0
+ },
+ "source_unchanged": true
+}
