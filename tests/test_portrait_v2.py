@@ -313,6 +313,39 @@ class Skin(unittest.TestCase):
         self.assertEqual(float(np.abs(delta[:40]).max()), 0.)
         np.testing.assert_array_equal(skin.correction(rgb, weight, unit, 0.), 0)
 
+    def test_unify_pulls_off_colour_skin_to_the_face_colour_and_keeps_light_texture_and_non_skin(self):
+        rng = np.random.default_rng(11)
+        h, w, unit = 420, 300, 100.
+        yy, xx = np.mgrid[:h, :w].astype(np.float32)
+        y = .50 + .16 * (xx / w) + rng.normal(0, .012, (h, w)).astype(np.float32)        # shading and pores
+        rgb = np.stack((y + .09, y, y - .06), -1)
+        neck = yy > 240                                           # a redder neck under the face
+        rgb[neck] += (.05, -.012, -.02)
+        weight = np.ones((h, w), np.float32)
+        weight[:, :30] = 0                                        # not skin: a strip of something else
+        rgb[:, :30] = (.2, .3, .6)
+        face = (~neck).astype(np.float32) * weight
+        gain = skin.unify(rgb, weight, unit, 1., face)
+        out = np.where((weight > .02)[..., None], rgb * gain, rgb)
+        lab = lambda im: cv2.cvtColor(np.clip(im, 0, 1).astype(np.float32), cv2.COLOR_RGB2Lab)
+        # The reference is the face colour at the same lightness, so compare along rows of equal shading.
+        gap = lambda im: float(np.linalg.norm((lab(im)[300:400, 60:280, 1:].mean(0) - lab(im)[80:180, 60:280, 1:].mean(0)), axis=1).mean())
+        self.assertGreater(gap(rgb), 6.)
+        self.assertLess(gap(out), .3 * gap(rgb))
+        # Lightness and pore texture stay.
+        self.assertLess(float(np.abs(lab(out)[..., 0] - lab(rgb)[..., 0])[:, 40:].mean()), .6)
+        fine = lambda im: im[..., 1] - cv2.GaussianBlur(im[..., 1], (0, 0), 2.)
+        self.assertAlmostEqual(float(fine(out)[260:400, 60:280].std() / fine(rgb)[260:400, 60:280].std()), 1., delta=.08)
+        # The face itself barely moves, non-skin not at all, and zero means nothing.
+        self.assertLess(float(np.abs(out - rgb)[60:180, 80:280].max()), .012)
+        np.testing.assert_array_equal(out[:, :20], rgb[:, :20])
+        self.assertIsNone(skin.unify(rgb, weight, unit, 0., face))
+        # Colour far from skin (paint, a tattoo) is not dragged to skin colour.
+        painted = rgb.copy()
+        painted[300:400, 100:260] = (.15, .45, .35)
+        gain = skin.unify(painted, weight, unit, 1., face)
+        self.assertLess(float(np.abs(painted * gain - painted)[330:370, 140:220].max()), .01)
+
     def test_eight_bit_output_of_a_smooth_gradient_has_no_steps_and_keeps_its_level(self):
         ramp = np.broadcast_to((.4 + np.linspace(0, 5 / 255, 600, dtype=np.float32))[None, :, None], (64, 600, 3)).copy()
         touched = np.ones((64, 600), bool)

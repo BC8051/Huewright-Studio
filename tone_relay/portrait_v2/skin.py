@@ -27,6 +27,9 @@ TONE_RATIO = 3.0                           # pixels this many typical skin contr
 EDGE_RATIO, EDGE_FLOOR = 2.5, .012         # edge = local contrast this many times the person's typical skin contrast
 STRENGTH, CHROMA = 1., 1.                   # at amount 1 the whole band goes on even skin; the slider is the dose
 SUPPORT = (.08, .30)                       # share of even skin inside the averaging window needed for a full correction
+UNIFY = .14                                # x inter-ocular: scale of the colour differences "unify" evens out
+UNIFY_WORK = 56.                           # px inter-ocular at which unify is computed (the change is smooth by construction)
+UNIFY_LIMIT = (16., 30.)                   # Lab units from the person's skin colour: full effect up to the first, none past the second
 
 
 def unit_px(person):
@@ -182,6 +185,67 @@ def correction(rgb, w, unit, amount, even=0.):
     return out
 
 
+def skin_line(lab, votes):
+    """This person's skin colour as a function of lightness: (L0, a0, b0, da/dL, db/dL), or None with too little skin.
+
+    Skin in shade is not just darker, it is also more saturated, so one fixed colour would grey the shadows. The
+    reference is therefore a line through Lab: the typical a and b at each lightness, from the pixels that vote.
+    """
+    pick = votes > .6
+    if int(pick.sum()) < 400:
+        return None
+    l, a, b = (lab[..., i][pick] for i in range(3))
+    edges = np.quantile(l, np.linspace(.1, .9, 9))
+    which = np.digitize(l, edges)
+    rows = [(np.median(l[which == i]), np.median(a[which == i]), np.median(b[which == i]), int((which == i).sum()))
+            for i in range(10) if (which == i).sum() >= 30]
+    if len(rows) < 3:
+        return float(np.median(l)), float(np.median(a)), float(np.median(b)), 0., 0.
+    ls, as_, bs, n = (np.asarray(v, np.float64) for v in zip(*rows))
+    l0 = float(np.average(ls, weights=n))
+    spread = float(np.average((ls - l0) ** 2, weights=n))
+    slope = lambda v: float(np.clip(np.average((ls - l0) * (v - np.average(v, weights=n)), weights=n) / max(spread, 4.), -.6, .6))
+    return l0, float(np.average(as_, weights=n)), float(np.average(bs, weights=n)), slope(as_), slope(bs)
+
+
+def unify(rgb, w, unit, amount, reference=None):
+    """Per-channel gain (H x W x 3) that pulls the colour of skin toward this person's own skin colour, or None.
+
+    Only colour (Lab a, b) at a scale of about UNIFY x inter-ocular and larger is moved: a red neck under a pale face,
+    yellowish hands, a flushed patch. Lightness is left alone, so the shape of the face and the light on it stay, and
+    so does texture (the gain is smooth). `reference` is the weight of the skin that defines the colour (the face);
+    without it, or with too little of it, all of the person's skin does.
+    """
+    if amount <= 0:
+        return None
+    h, w_ = w.shape
+    k = min(1., UNIFY_WORK / unit)
+    size = (max(8, round(w_ * k)), max(8, round(h * k)))
+    shrink = lambda plane: cv2.resize(plane, size, interpolation=cv2.INTER_AREA) if k < 1 else plane
+    small, ws = np.clip(shrink(rgb), 0, 1), shrink(w)
+    lab = cv2.cvtColor(small, cv2.COLOR_RGB2Lab)
+    line = skin_line(lab, shrink(reference)) if reference is not None else None
+    if line is None:
+        line = skin_line(lab, ws)
+    if line is None:
+        return None
+    l0, a0, b0, sa, sb = line
+    off_a = lab[..., 1] - (a0 + sa * (lab[..., 0] - l0))
+    off_b = lab[..., 2] - (b0 + sb * (lab[..., 0] - l0))
+    sigma = max(1., UNIFY * unit * k)
+    norm = np.maximum(_blur(ws, sigma), 1e-3)
+    off_a, off_b = _blur(off_a * ws, sigma) / norm, _blur(off_b * ws, sigma) / norm
+    # Far from the skin colour it is probably not skin colour at all (a tattoo, body paint, a coloured light): leave it.
+    trust = np.clip((UNIFY_LIMIT[1] - np.hypot(off_a, off_b)) / (UNIFY_LIMIT[1] - UNIFY_LIMIT[0]), 0, 1)
+    move = float(min(1., amount)) * trust * np.clip(ws, 0, 1)
+    lab[..., 1] -= move * off_a
+    lab[..., 2] -= move * off_b
+    gain = (np.clip(cv2.cvtColor(lab, cv2.COLOR_Lab2RGB), 0, 1) + .02) / (small + .02)
+    if k < 1:
+        gain = cv2.resize(gain, (w_, h), interpolation=cv2.INTER_LINEAR)
+    return gain
+
+
 def dither(shape, origin=(0, 0)):
     """Fixed triangular noise in (-1, 1) LSB keyed to absolute pixel position: preview tiles and exports agree."""
     y0, x0 = origin[1], origin[0]
@@ -211,12 +275,12 @@ def to_dtype(values, dtype, touched=None, origin=(0, 0)):
     return values.astype(dtype)
 
 
-def smooth(image, photo, person, work_rgb, amount, even=0.):
+def smooth(image, photo, person, work_rgb, amount, even=0., unify_amount=0.):
     """Smoothed full-resolution region of one person: (x0, y0, patch in the image's dtype) or None.
 
     `image` is the oriented photo (uint8, uint16 or float), `work_rgb` the uint8 analysis frame the person was found in.
     """
-    if (amount <= 0 and even <= 0) or person.parsing is None:
+    if (amount <= 0 and even <= 0 and unify_amount <= 0) or person.parsing is None:
         return None
     w_small, _ = weight(person, work_rgb)
     if not np.any(w_small > .05):
@@ -238,6 +302,12 @@ def smooth(image, photo, person, work_rgb, amount, even=0.):
     rgb = crop.astype(np.float32) / scale
     wf = cv2.resize(w_small[ay0 - wy0:ay1 - wy0, ax0 - wx0:ax1 - wx0], (x1 - x0, y1 - y0),
                     interpolation=cv2.INTER_LINEAR if k >= 1 else cv2.INTER_AREA)
+    if unify_amount > 0:
+        face = (person.parsing == INDEX['face']).astype(np.float32) * w_small
+        ff = cv2.resize(face[ay0 - wy0:ay1 - wy0, ax0 - wx0:ax1 - wx0], (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR)
+        gain = unify(rgb, wf, unit * k, float(unify_amount), ff)
+        if gain is not None:
+            rgb = np.where((wf > .02)[..., None], rgb * gain, rgb)      # not skin: exactly unchanged
     delta = correction(rgb, wf, unit * k, float(amount), float(even))
     patch = to_dtype(rgb + delta, crop.dtype, wf > .02, (x0, y0))
     return x0, y0, patch

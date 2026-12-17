@@ -239,7 +239,7 @@
     ]
   },
   "portrait_v2": {
-    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal (checkpoints P0-P9b)",
+    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal and second stray-hair version with skin tone uniformity (checkpoints P0-P9c)",
     "owner": "Claude (Portrait chat)",
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
@@ -274,8 +274,8 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 43 passed on Linux x86-64 (local), hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 50056357003",
-        "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted - run 50056357003; it does not move the skin or stray-hair sliders",
+        "tests/test_portrait_v2.py: 44 passed on Linux x86-64 (local); hosted results: see actions_run once the P9c run finishes",
+        "tests/portrait_lab_smoke.py (offscreen Qt): local pass; now moves the skin smoothing and tone-uniformity sliders; does not move the stray-hair slider",
         "Packaged app 0.5.0 --self-test and --launch-test on macOS arm64 and Windows x64 - run 50056357003",
         "Stray-hair detection and removal through the Lab session on one private 40 MP HEIF (local only)",
         "Clean clone of 09bcecf (P7a) with assets and models: 37 passed, GUI smoke passed, source audit passed"
@@ -485,6 +485,45 @@
         },
         "face_count_cue_m": "4 of 14 merged instances have two faces inside; so do 14 of 342 single ones",
         "decision": "not changed"
+      },
+      "unify_ochuman_60_people": {
+        "face_to_limb_colour_gap_lab_median": {
+          "before": 3.65,
+          "after": 0.48
+        },
+        "people_with_gap_ge_4": 25,
+        "their_gap": {
+          "before": 6.16,
+          "after": 0.59
+        },
+        "gap_got_larger": 1,
+        "lightness_change_L_median": 0.16,
+        "fine_detail_energy_kept": 0.999,
+        "outside_skin_max_change": 0,
+        "note": "shows the control does what it says; there is no ground truth for the right skin colour"
+      },
+      "stray_hair_two_private_photos": {
+        "selected_px": {
+          "DSCF0127": {
+            "p9b": 59409,
+            "p9c": 116008
+          },
+          "DSCF0017": {
+            "p9b": 19661,
+            "p9c": 107691
+          }
+        },
+        "seconds_detect_remove_2vcpu": {
+          "DSCF0127": [
+            13.2,
+            5.7
+          ],
+          "DSCF0017": [
+            6.3,
+            10.3
+          ]
+        },
+        "evidence": "manual inspection only, no ground truth; photos are private and not in the repository"
       }
     },
     "acceptance": {
@@ -521,10 +560,10 @@
     "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50056357003",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "Owner review of stray-hair results on the two photos; stubs at cuts and recall; then non-commercial models for chest and body parts, merged-person detection, P8 object protection, remaining P7 controls; see research/portrait_v2/HANDOFF.md",
+    "next_action": "Owner review of stray-hair v2 and tone uniformity in Portrait Lab 0.6.0; then non-commercial models for chest and body parts, P8 object protection, remaining P7 controls; see research/portrait_v2/HANDOFF.md",
     "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
     "ledger_sha_note": "checkpoint_sha is the last code commit (248abe7, the packaged build); later commits change ledgers and reports only",
-    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. Use 0.5.0."
+    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. Use 0.6.0 once its run is green."
   }
 }

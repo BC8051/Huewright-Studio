@@ -281,9 +281,9 @@ class Session:
 
     # ---- skin ---------------------------------------------------------------------------------------
     def set_retouch(self, name, value, *, remember=True):
-        """Skin control of the selected person: 'smooth' or 'even', 0..1. Refused when the person has no parsed skin."""
+        """Skin control of the selected person: 'smooth', 'even', 'unify' or 'flyaway', 0..1. Refused when the person has no parsed skin."""
         person = self.person
-        if person is None or name not in ('smooth', 'even', 'flyaway') or person.parsing is None:
+        if person is None or name not in ('smooth', 'even', 'unify', 'flyaway') or person.parsing is None:
             return False
         if remember:
             self._remember()
@@ -297,7 +297,8 @@ class Session:
         out = []
         for person in self.photo.people if self.photo is not None else ():
             if person.retouch:
-                patch = skin.smooth(image, self.photo, person, self.work, person.retouch.get('smooth', 0.), person.retouch.get('even', 0.))
+                patch = skin.smooth(image, self.photo, person, self.work, person.retouch.get('smooth', 0.), person.retouch.get('even', 0.),
+                                    person.retouch.get('unify', 0.))
                 if patch is not None:
                     out.append(patch)
         return out
@@ -467,7 +468,7 @@ class Session:
         if person.reshape:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
         if person.retouch:
-            lines.append('膚質：' + '、'.join(f'{dict(smooth="磨皮", even="均勻膚色", flyaway="去雜毛")[k]} {v:.0%}' for k, v in person.retouch.items()))
+            lines.append('膚質：' + '、'.join(f'{dict(smooth="磨皮", even="均勻膚色", unify="膚色統一度", flyaway="去雜毛")[k]} {v:.0%}' for k, v in person.retouch.items()))
         if person.retouch.get('flyaway'):
             found = self.__dict__.get('_strands', {}).get((person.id, round(person.retouch['flyaway'], 3)))
             if found is not None:

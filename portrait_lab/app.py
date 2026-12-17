@@ -742,7 +742,8 @@ class Window(QMainWindow):
             return
         usable = person.parsing is not None
         self.reshape_title.setText('膚質（雙擊滑桿歸零；Ctrl+B 切換原圖）' if usable else '膚質：此人物尚未完整辨識（背景人物請先選取）')
-        for name, label in (('smooth', '磨皮（保留毛孔與輪廓）'), ('even', '均勻膚色（較大範圍）')):
+        for name, label in (('smooth', '磨皮（保留毛孔與輪廓）'), ('even', '均勻膚色（較大範圍）'),
+                            ('unify', '膚色統一度（臉、頸、手腳拉回同一膚色，不改明暗）')):
             title = QLabel()
             slider = QSlider(Qt.Horizontal)
             slider.setRange(0, 100)

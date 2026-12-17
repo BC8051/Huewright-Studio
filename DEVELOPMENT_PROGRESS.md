@@ -21,6 +21,7 @@ The project uses isolated, remote feature branches and an integration branch. Ea
 - Merged people: the duplicate-removal rule is not the cause; RTMDet-Ins-m merges 14 instead of 21 on 100 photos; counting faces inside a mask does not identify merged detections. Detector unchanged.
 - Owner decision 2026-12-17: personal, non-commercial use only; non-commercial model licences are acceptable on this branch.
 - Not started: general object and garment-texture protection, shoulder width / leg length / height / head size, retouch integration, optimisation and competitor comparison (P8-P10). Details: [research/portrait_v2/HANDOFF.md](research/portrait_v2/HANDOFF.md).
+- P9c: stray-hair v2 (residue traced with overlays to four causes and fixed: over-wide keep-out, fill drawing from hair, out-of-focus background edges taken for objects, enclosed background pockets; selection loosened; fill is now background-only multi-scale) and a new skin tone uniformity control (`skin.unify`: Lab a,b pulled to the person's own skin-colour line, lightness and texture untouched). Two private 40 MP photos, manual inspection only: loops fully removed, accessories intact, thin tuft tips are thinned, low-contrast strands still missed. OCHuman 60 people: face-to-limb colour gap 3.65 -> 0.48 Lab, lightness change 0.16 L, nothing outside skin. 44 tests. Portrait Lab 0.6.0.
 
 ## 2.3.3 Build 20303
 

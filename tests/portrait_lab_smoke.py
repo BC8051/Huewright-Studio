@@ -126,6 +126,23 @@ def main():
             s.reset_reshape()
             canvas.refresh_edit()
             assert not canvas.patches
+        # Skin sliders: smoothing, evenness, tone uniformity and stray hair are all listed; a skin slider changes pixels
+        # (inside the person's window only), is stored on the person, and can be undone.
+        window.tool.setCurrentIndex(window.tool.findData('skin'))
+        app.processEvents()
+        assert all((n, None) in window.sliders for n in ('smooth', 'even', 'unify', 'flyaway')), sorted(window.sliders)
+        if person.parsing is not None:
+            window.sliders[('unify', None)].setValue(100)
+            app.processEvents()
+            assert person.retouch.get('unify') == 1., person.retouch
+            window._gesture = None
+            window.sliders[('smooth', None)].setValue(60)
+            app.processEvents()
+            assert person.retouch.get('smooth') == .6 and canvas.patches, person.retouch
+            assert s.undo() and 'smooth' not in person.retouch and person.retouch.get('unify') == 1.
+            assert s.undo() and not person.retouch
+            canvas.refresh_edit()
+            assert not canvas.patches
         window.linked.setChecked(False)
         window.tool.setCurrentIndex(window.tool.findData('all'))
         count = len(person.corrections)

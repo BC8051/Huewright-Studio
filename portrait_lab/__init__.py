@@ -1,2 +1,2 @@
 """ToneRelay Portrait Lab: a standalone research viewer for Portrait Engine V2. Not part of the Studio release."""
-VERSION = '0.5.0'
+VERSION = '0.6.0'

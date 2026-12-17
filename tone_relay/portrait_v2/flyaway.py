@@ -25,14 +25,16 @@ CORE = .07            # x unit: structures thinner than this are not hair mass
 REACH = 1.3           # x unit: how far from the parsed hair strands are looked for
 BACKGROUND = .30      # x unit: scale of the local background estimate
 COVER = .16           # x unit: neighbourhood in which hair cover is measured
-SPARSE = .30          # hair cover below which a strand is "stray" rather than part of the fringe
-FRINGE = .36          # a stray strand is followed back into the fringe up to this cover
+SPARSE = .34          # hair cover below which a strand is "stray" rather than part of the fringe
+FRINGE = .56          # a stray strand is followed back into the fringe up to this cover
 MIN_SEPARATION = 10.  # Lab distance hair <-> local background below which a strand is not visible
 SCALES = (1.0, 1.6, 2.6)  # strand half-widths, detail px
 WIDEST = 5            # detail px: anything that survives an opening of this radius is too wide to be a strand
-CONTRAST = (.14, .34) # how far a strand must stand out from both flanks (share of the hair-background distance): amount 1 .. 0
-MIN_LENGTH = .14      # x unit
+CONTRAST = (.09, .34) # how far a strand must stand out from both flanks (share of the hair-background distance): amount 1 .. 0
+SPECK = .07           # x unit: hair-like pieces smaller than this left beside a removed strand are debris
+MIN_LENGTH = .09      # x unit
 FOREIGN = 28.         # Lab distance from the local background above which a non-hair pixel belongs to some object
+SHARP = 2.5           # Lab L per px (after a 2 px blur): slope that counts as a sharp edge
 FLANKS = 26.          # Lab distance between the two sides of a line above which it is the edge of an object
 
 
@@ -45,6 +47,7 @@ class Strands:
     mass: np.ndarray                    # bool: hair mass and dense fringe (kept)
     zone: np.ndarray                    # bool: where strands were looked for
     opacity: np.ndarray                 # float32 0..1: the hair-opacity stand-in (for review)
+    solid: np.ndarray | None = None     # bool: hair mass and solid objects that removal must never paint over
     notes: list = field(default_factory=list)
 
     @property
@@ -189,7 +192,21 @@ def detect(person, photo, rgb, amount=1., lines=None):
     # detector does not include them, so they are found here: clearly off the background, not hair-like, and still
     # there after an opening. Lines hugging them are their rims and highlights, not strands.
     foreign = (np.linalg.norm(lab - bg, axis=2) > FOREIGN) & (opacity < .30) & ~hair
-    foreign = cv2.morphologyEx(foreign.astype(np.uint8), cv2.MORPH_OPEN, _disc(.03 * u))
+    foreign = cv2.morphologyEx(foreign.astype(np.uint8), cv2.MORPH_OPEN, _disc(.012 * u))
+    # ... and has a sharp outline. An out-of-focus change of background colour also leaves the (wide) background
+    # estimate, but nowhere along it is there an edge; a thing in the plane of focus has one.
+    soft_l = cv2.GaussianBlur(lab[..., 0], (0, 0), 2.)
+    slope = np.hypot(cv2.Sobel(soft_l, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(soft_l, cv2.CV_32F, 0, 1, ksize=3)) / 8.
+    hairy = cv2.dilate((opacity > .30).astype(np.uint8), _disc(max(4., .03 * u))).astype(bool)
+    crisp = (slope > SHARP) & ~hairy
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(foreign, 8)
+    if count > 1:
+        rim = (foreign > 0) & (cv2.erode(foreign, _disc(3)) == 0)
+        outline = np.bincount(labels[rim], minlength=count)
+        edged = np.bincount(labels[rim & cv2.dilate(crisp.astype(np.uint8), _disc(3)).astype(bool)], minlength=count)
+        real = edged >= .35 * np.maximum(outline, 1)
+        real[0] = False
+        foreign = (real[labels] & (foreign > 0)).astype(np.uint8)
     objects = cv2.dilate(foreign, _disc(.05 * u)).astype(bool)
     # Hair cover: parsed hair counts fully, elsewhere the opacity stand-in.
     solid = np.maximum(opacity, hair.astype(np.float32))
@@ -219,6 +236,10 @@ def detect(person, photo, rgb, amount=1., lines=None):
     reach = 2.2 * SCALES[-1] + 3.
     side_a = cv2.remap(soft_lab, gx + nx * reach, gy + ny * reach, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     side_b = cv2.remap(soft_lab, gx - nx * reach, gy - ny * reach, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    raw_contrast = contrast
+    # Opacity of the brighter flank: inside the fringe a line may only go when both its sides are (nearly) background,
+    # otherwise taking it out bites a notch into the hair.
+    clear_sides = (cv2.GaussianBlur(opacity, (0, 0), .8) - contrast) < .35
     same_sides = np.linalg.norm(side_a - side_b, axis=2) < FLANKS
     # Judged along a stretch of the line, not per pixel: where two strands cross, each briefly has the other on one side.
     on_line = (contrast > .5 * CONTRAST[0]).astype(np.float32)
@@ -235,21 +256,31 @@ def detect(person, photo, rgb, amount=1., lines=None):
             cv2.line(rail, (int(round(pa[0])), int(round(pa[1]))), (int(round(pb[0])), int(round(pb[1]))), 255, max(3, int(.03 * u)))
         strong &= rail == 0
         weak &= rail == 0
-    empty = Strands((A0, B0), d, np.zeros(hair.shape, np.uint8), np.zeros(hair.shape + (2,), np.float32), mass, zone, opacity, notes)
+    # What removal may never touch: hair that is locally solid (a tight measure - the wide `cover` reaches past the
+    # visible edge of the hair, and cutting strands there leaves a row of stubs), and solid objects.
+    dense = _blur_wide([solid], max(1.5, .022 * u))[0] >= .62
+    untouchable = dense | (foreign > 0)
+    empty = Strands((A0, B0), d, np.zeros(hair.shape, np.uint8), np.zeros(hair.shape + (2,), np.float32), mass, zone, opacity, solid=untouchable, notes=notes)
     if not strong.any():
         return empty
     # A strand must lead back to the hair: follow weak line pixels (bridging small gaps) to the mass.
     linked = cv2.dilate(weak.astype(np.uint8), _disc(1.5))
     count, labels, stats, _ = cv2.connectedComponentsWithStats(linked, 8)
-    near_mass = cv2.dilate(mass.astype(np.uint8), _disc(max(3., .04 * u))).astype(bool)
+    # ... or to any locally solid hair-like body the parsing missed (a dyed tuft, a clip-in piece, fur).
+    # It has to be joined to the hair itself, though: a separate hair-coloured thing (a dark horn beside dark hair)
+    # is not hair, and its thin tip is not a strand.
+    bodies, body = cv2.connectedComponents(dense.astype(np.uint8), connectivity=8)
+    joined = np.bincount(body[cv2.dilate(mass.astype(np.uint8), _disc(max(2., .02 * u))).astype(bool)], minlength=bodies) > 0
+    joined[0] = False
+    near_mass = cv2.dilate((mass | joined[body]).astype(np.uint8), _disc(max(3., .04 * u))).astype(bool)
     touching = np.bincount(labels[near_mass & (linked > 0)], minlength=count) > 0
     span = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT])
     votes = np.bincount(labels[strong], minlength=count)
-    keep = touching & (span >= MIN_LENGTH * u) & (votes >= 6)
+    keep = touching & (span >= MIN_LENGTH * u) & (votes >= 4)
     keep[0] = False
     # Only where hair is sparse: the fringe itself stays. A selected strand is followed a little way into denser
     # hair (cover < FRINGE) so no stub is left standing between the cut and the fringe.
-    candidate = keep[labels] & weak & (cover < FRINGE)
+    candidate = keep[labels] & weak & ((cover < SPARSE) | ((cover < FRINGE) & clear_sides))
     count, labels, _, _ = cv2.connectedComponentsWithStats(cv2.dilate(candidate.astype(np.uint8), _disc(1.5)), 8)
     total = np.bincount(labels[candidate], minlength=count)
     sparse = np.bincount(labels[candidate & (cover < SPARSE)], minlength=count)
@@ -263,24 +294,56 @@ def detect(person, photo, rgb, amount=1., lines=None):
     chosen &= long_enough[labels]
     # Removing a strand leaves the short pieces that were attached to it (a crossing hair, the last bit before the
     # fringe) standing alone, which looks worse than the strand did. Take the short leftovers next to a chosen strand.
-    rest = weak & ~chosen & (cover < FRINGE)
+    rest = weak & ~chosen & ((cover < SPARSE) | ((cover < FRINGE) & clear_sides))
     count, labels, stats, _ = cv2.connectedComponentsWithStats(rest.astype(np.uint8), 8)
     short = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]) < MIN_LENGTH * u
     beside = np.bincount(labels[rest & cv2.dilate(chosen.astype(np.uint8), _disc(.03 * u)).astype(bool)], minlength=count) > 0
     take = short & beside
     take[0] = False
     chosen |= take[labels] & rest
-    mask = cv2.dilate(chosen.astype(np.uint8) * 255, _disc(SCALES[1]))
+    # Nothing may be left floating. After the chosen strands are gone, any remaining line piece in sparse hair that no
+    # longer reaches the hair mass through other remaining pieces would hang in mid-air: take it as well. This uses a
+    # fainter threshold than selection does, because the tail of a strand fades before it ends.
+    faint = (raw_contrast > .45 * cutoff) & zone & ((cover < SPARSE) | ((cover < FRINGE) & clear_sides))
+    for _ in range(3):
+        # Only pieces beside a strand that is being removed: elsewhere a faint unattached line is more likely part of
+        # the background (a carved edge, a blurred light) than a hair.
+        beside = cv2.dilate(chosen.astype(np.uint8), _disc(.07 * u)).astype(bool)
+        left = faint & ~chosen & beside
+        if not left.any():
+            break
+        bridged = cv2.dilate(left.astype(np.uint8), _disc(2))
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(bridged, 8)
+        stays = cv2.dilate((faint & ~chosen & ~beside).astype(np.uint8), _disc(2)).astype(bool)      # lines that remain
+        anchored = np.bincount(labels[(near_mass | stays) & (bridged > 0)], minlength=count) > 0
+        anchored[0] = True
+        floating = ~anchored[labels] & left
+        if not floating.any():
+            break
+        chosen |= floating
+    # Specks: with the strands gone, look at what hair-like material is left in the now-sparse area. Anything smaller
+    # than a short stub (the end of a cut strand, a crossing fragment) is debris and goes too.
+    gone = cv2.dilate(chosen.astype(np.uint8), _disc(SCALES[1] + .6)).astype(bool)
+    left_solid = np.where(gone, 0., solid)
+    left_cover = _blur_wide([left_solid.astype(np.float32)], max(2., COVER * u))[0]
+    debris = (opacity > .22) & (raw_contrast > .3 * cutoff) & ~gone & zone & (left_cover < SPARSE) & cv2.dilate(gone.astype(np.uint8), _disc(.10 * u)).astype(bool)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(debris.astype(np.uint8), 8)
+    small = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]) < SPECK * u
+    small[0] = False
+    chosen |= small[labels] & debris
+    mask = cv2.dilate(chosen.astype(np.uint8) * 255, _disc(SCALES[1] + .6))
     mask[~zone] = 0
-    return Strands((A0, B0), d, mask, direction * (mask > 0)[..., None], mass, zone, opacity, notes)
+    return Strands((A0, B0), d, mask, direction * (mask > 0)[..., None], mass, zone, opacity, solid=untouchable, notes=notes)
 
 
-def remove(image, photo, strands, *, grow=.012):
+def remove(image, photo, strands, *, grow=.022):
     """Paint the selected strands out of `image` (oriented photo, uint8 or uint16): (x0, y0, patch) or None.
 
-    Each strand is a few pixels wide, so its pixels are rebuilt from what lies just beside it (fast-marching inpainting
-    per channel), the photo's own grain is put back, and the result is blended in with a soft edge. This suits smooth
-    or softly textured backgrounds; on fine regular texture a faint trace can remain.
+    Each strand is a few pixels wide. Its pixels, the glow around it and plain pockets of background shut in between
+    removed strands are rebuilt from background only (a weighted average at growing scales that leaves out everything
+    hair-coloured and every solid object), the photo's own grain is put back, and the result is blended in with a
+    soft edge. This suits smooth or softly textured backgrounds; on fine texture the rebuilt line is blurrier than
+    its surroundings.
     """
     if strands is None or strands.pixels == 0:
         return None
@@ -300,20 +363,66 @@ def remove(image, photo, strands, *, grow=.012):
     sub = mask[max(0, b0 - y0):b1 - y0, max(0, a0 - x0):a1 - x0]
     local[max(0, y0 - b0):max(0, y0 - b0) + sub.shape[0], max(0, x0 - a0):max(0, x0 - a0) + sub.shape[1]] = sub
     hole = cv2.dilate(local, _disc(r))                                    # the strand and its soft edge
-    filled = np.stack([cv2.inpaint(np.ascontiguousarray(crop[..., c]), hole, max(3, 2 * r), cv2.INPAINT_TELEA)
-                       for c in range(3)], -1).astype(np.float32)
+    k = photo.scale / strands.scale
+
+    def place(raster, interpolation):
+        """A detail-scale raster of the strands on this crop."""
+        size = (max(1, round(raster.shape[1] * k)), max(1, round(raster.shape[0] * k)))
+        full = cv2.resize(raster.astype(np.float32), size, interpolation=interpolation)[:max(0, h - y0), :max(0, w - x0)]
+        part = full[max(0, b0 - y0):b1 - y0, max(0, a0 - x0):a1 - x0]
+        out = np.zeros(hole.shape, np.float32)
+        out[max(0, y0 - b0):max(0, y0 - b0) + part.shape[0], max(0, x0 - a0):max(0, x0 - a0) + part.shape[1]] = part
+        return out
+    # Growing the hole must not reach into solid hair or into a solid object next to the strand.
+    guard = (place(strands.solid, cv2.INTER_NEAREST) > 0).astype(np.uint8) if strands.solid is not None else np.zeros(hole.shape, np.uint8)
+    hole[guard > 0] = 0
     source = crop.astype(np.float32)
+    # Rebuild from background only. Whatever is hair-like around the hole (the next strand, the edge of the mass) is
+    # left out of the source, otherwise its brightness bleeds into the hole and leaves pale smears where a strand was.
+    # "Hair-like" is judged by thinness, not by the opacity stand-in alone: across a soft change of background colour
+    # the stand-in drifts, and leaving a whole band out would make the fill come from far away.
+    seen = cv2.GaussianBlur(place(strands.opacity, cv2.INTER_LINEAR), (0, 0), .8)
+    thin = seen - cv2.morphologyEx(seen, cv2.MORPH_OPEN, _disc(int(np.ceil(WIDEST * k)) + 1))
+    hairlike = cv2.dilate((thin > .04).astype(np.uint8), _disc(r + 1))        # the strand and the glow around it
+    body = cv2.dilate(((seen > .5) | (guard > 0)).astype(np.uint8), _disc(r + 2))    # hair of any width, solid things
+    # Small pockets of background shut in between removed strands carry the dark outline cameras draw around bright
+    # lines; left as they are they show as spots. Where such a pocket is plain (no texture of its own) it is rebuilt
+    # with the strands. Textured pockets (a carving seen between two hairs) are kept.
+    pockets = (cv2.morphologyEx(hole, cv2.MORPH_CLOSE, _disc(4 * r)) > 0) & (hole == 0) & (hairlike == 0) & (body == 0)
+    if pockets.any():
+        grey = source.mean(2)
+        rough = np.abs(grey - cv2.GaussianBlur(grey, (0, 0), 1.2))
+        plain = (cv2.dilate(hole, _disc(6 * r)) > 0) & (hole == 0) & (hairlike == 0) & (body == 0)
+        floor = float(np.median(rough[plain])) if plain.sum() > 200 else float(np.median(rough))
+        count, labels = cv2.connectedComponents(pockets.astype(np.uint8), connectivity=8)
+        size = np.bincount(labels.ravel(), minlength=count)
+        level = np.bincount(labels.ravel(), weights=rough.ravel(), minlength=count) / np.maximum(size, 1)
+        flat = level < 1.6 * floor + 1e-6
+        flat[0] = False
+        hole = np.where(flat[labels], 255, hole).astype(np.uint8)
+    weight = ((hole == 0) & (hairlike == 0) & (body == 0)).astype(np.float32)
+    filled = np.zeros_like(source)
+    have = np.zeros(hole.shape, np.float32)
+    for sigma in (1.2 * r, 3. * r, 8. * r, 24. * r):
+        norm = _blur_wide([weight], sigma)[0]
+        planes = _blur_wide([source[..., c] * weight for c in range(3)], sigma)
+        value = np.stack(planes, -1) / np.maximum(norm, 1e-4)[..., None]
+        share = np.clip((norm - .08) / .25, 0, 1) * (1 - have)
+        filled += value * share[..., None]
+        have += share
+    filled += source * (1 - have)[..., None]                               # nothing known anywhere near: leave as is
     # Grain: the inpainted pixels are smoother than their surroundings; add back noise of the local strength.
     fine = source - cv2.GaussianBlur(source, (0, 0), 1.2)
-    clean = (cv2.dilate(hole, _disc(3 * r)) > 0) & (hole == 0)
+    clean = (cv2.dilate(hole, _disc(4 * r)) > 0) & (weight > 0)          # plain background beside the strands
     if clean.sum() > 200:
         from .skin import dither
-        sigma = fine[clean].std(0)
+        sample = fine[clean]
+        sigma = 1.4826 * np.median(np.abs(sample - np.median(sample, 0)), 0)      # robust: a missed strand edge must not count as grain
         shape = hole.shape
         noise = np.stack([dither(shape, (a0 + 7919 * c, b0 + 104729 * c)) for c in range(3)], -1) / .408     # unit variance
-        filled += noise * sigma[None, None] * .9
+        filled += noise * sigma[None, None] * .85
     soft = cv2.GaussianBlur((hole > 0).astype(np.float32), (0, 0), max(.8, .5 * r))
-    soft = np.clip(soft * 1.6, 0, 1)[..., None]
+    soft = np.clip((soft - .02) * 1.65, 0, 1)[..., None]                      # exactly zero a little way off: untouched pixels stay bit-identical
     out = source * (1 - soft) + filled * soft
     top = 255 if image.dtype == np.uint8 else 65535
     return a0, b0, np.clip(np.rint(out), 0, top).astype(image.dtype)
