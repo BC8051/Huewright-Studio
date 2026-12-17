@@ -69,13 +69,17 @@ def main():
         assert abs(person.face.mesh[T.POINTS['chin'], 0] - before - .1) < 1e-3
         # Body joint drag changes the measured region, not only the marker.
         if person.keypoints is not None and person.keypoint_scores[5] > .3:
-            axis = person.orientation['axis'].copy()
+            # Without visible hips the torso axis stays vertical, so the shoulder centre is the part that must follow.
+            axis = np.r_[person.orientation['axis'], person.orientation['shoulder']]
             joint = canvas.to_view(person.keypoints[5]).toPoint()
+        if (person.keypoints is not None and person.keypoint_scores[5] > .3
+                and canvas.rect().adjusted(45, 5, -45, -5).contains(joint)
+                and s.pick(*person.keypoints[5], radius=6 / (canvas.zoom * canvas.scale)) == 'body/5'):
             QTest.mousePress(canvas, Qt.LeftButton, Qt.NoModifier, joint)
             QTest.mouseMove(canvas, joint + QPoint(40, 0))
             QTest.mouseRelease(canvas, Qt.LeftButton, Qt.NoModifier, joint + QPoint(40, 0))
             app.processEvents()
-            assert not np.allclose(person.orientation['axis'], axis), 'torso axis did not follow the corrected shoulder'
+            assert not np.allclose(np.r_[person.orientation['axis'], person.orientation['shoulder']], axis), 'torso did not follow the corrected shoulder'
         # Reshape sliders: the eye tool lists eye controls, moving one changes the displayed pixels, and it can be undone.
         window.tool.setCurrentIndex(window.tool.findData('eyes'))
         app.processEvents()

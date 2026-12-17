@@ -246,6 +246,21 @@ class Session:
         person.reshape = {k: v for k, v in params.items() if np.any(v)}
         return True
 
+    def protection(self, person=None):
+        """Glasses / hand-on-face protection for one person: detected from parsing unless the user overrode it."""
+        person = person or self.person
+        if person is None or person.face is None or person.face.source != 'mesh':
+            return None
+        return face_reshape.protection(person, glasses=person.protect.get('glasses'), hand=person.protect.get('hand', True))
+
+    def set_protect(self, key, value):
+        """value: True / False to force, None to return to automatic detection."""
+        self._remember()
+        if value is None:
+            self.person.protect.pop(key, None)
+        else:
+            self.person.protect[key] = bool(value)
+
     def reset_reshape(self):
         if self.person is not None and self.person.reshape:
             self._remember()
@@ -259,7 +274,8 @@ class Session:
         faces = [p for p in self.photo.people if p.face is not None and p.face.source == 'mesh']
         for person in faces:
             if person.reshape:
-                field = face_reshape.build_field(person.face, person.reshape, others=[q.face for q in faces if q is not person])
+                field = face_reshape.build_field(person.face, person.reshape, others=[q.face for q in faces if q is not person],
+                                                 protect=self.protection(person))
                 if field is not None:
                     out.append((person, field))
         return out
@@ -321,6 +337,12 @@ class Session:
                 lines.append(f'{name}：可信度 {region.confidence:.2f}　{region.evidence.get("level", "")}')
         if person.reshape:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
+        guard = self.protection(person)
+        if guard is not None:
+            if guard.glasses:
+                lines.append('保護：眼鏡（眼部一帶維持不動，避免鏡框變形）' + ('' if 'glasses' in person.protect else '　自動偵測'))
+            if guard.hand:
+                lines.append('保護：手遮住臉的區域維持不動')
         if person.corrections:
             lines.append(f'手動修正 {len(person.corrections)} 點（{sum(v.get("locked", False) for v in person.corrections.values())} 鎖定）')
         lines += [f'備註：{n}' for n in person.notes]

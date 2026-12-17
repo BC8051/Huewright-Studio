@@ -6,6 +6,7 @@ brow and a nose edit cannot drag the mouth. A side turned away from the camera i
 """
 from dataclasses import dataclass, fields
 
+import cv2
 import numpy as np
 
 from . import face_topology as T, warp
@@ -101,8 +102,11 @@ def _side(params, name, side):
     return float(value)
 
 
-def vertex_displacement(face, params):
-    """478 x 2 displacement (analysis px) requested by `params`. Pure geometry."""
+def vertex_displacement(face, params, blocked=()):
+    """478 x 2 displacement (analysis px) requested by `params`. Pure geometry.
+
+    `blocked` lists mesh vertices that must not move (glasses, a hand on the face); edits fade out before them.
+    """
     f = Frame(face)
     m, unit = f.m, f.unit
     uv = f.local(m)
@@ -192,6 +196,11 @@ def vertex_displacement(face, params):
     lw = _falloff(m, lower, .035 * unit, NOSE | set(T.LIPS_INNER) | set(upper), .02 * unit)
     add(uw, np.broadcast_to(np.array((0., -.035 * unit * float(params.get('upper_lip', 0.)))), (478, 2)))
     add(lw, np.broadcast_to(np.array((0., .035 * unit * float(params.get('lower_lip', 0.)))), (478, 2)))
+    if len(blocked):
+        stop = np.fromiter(blocked, int)
+        t = np.clip(np.linalg.norm(m[:, None] - m[stop][None], axis=2).min(1) / (GUARD * unit), 0, 1)
+        d *= (t * t * (3 - 2 * t))[:, None]
+        d[stop] = 0.
     return d.astype(np.float32)
 
 
@@ -202,10 +211,14 @@ def region_of_interest(face, frame_size=None):
     return (float(x0), float(y0), float(x1), float(y1))
 
 
-def anchors(face, roi, others=()):
-    """Fixed points: a ring outside the head-and-hair zone, and other people's faces inside the ROI."""
+def anchors(face, roi, others=(), extra=None):
+    """Fixed points: a ring outside the head-and-hair zone, other people's faces inside the ROI, and occluders."""
+    # The ring follows the hull of the whole mesh: on a profile the nose reaches beyond the face oval.
+    hull = cv2.convexHull(face.mesh[:, :2].astype(np.float32))[:, 0]
     c = face.mesh[list(T.OVAL), :2].mean(0)
-    ring = c + (face.mesh[list(T.OVAL), :2] - c) * 1.5
+    steps = np.linspace(0, 1, 6, endpoint=False)
+    dense = np.concatenate([hull[i] + steps[:, None] * (hull[(i + 1) % len(hull)] - hull[i]) for i in range(len(hull))])
+    ring = c + (dense - c) * 1.5
     pts = [ring]
     x0, y0, x1, y1 = roi
     for other in others:
@@ -213,19 +226,82 @@ def anchors(face, roi, others=()):
         keep = (m[:, 0] > x0) & (m[:, 0] < x1) & (m[:, 1] > y0) & (m[:, 1] < y1)
         if keep.any():
             pts.append(m[keep])
+    if extra is not None and len(extra):
+        pts.append(np.asarray(extra, np.float32))
     return np.concatenate(pts).astype(np.float32)
 
 
-def build_field(face, params, *, method='piecewise', others=()):
+@dataclass(eq=False)
+class Protection:
+    """What must stay rigid on one face, and why. Built from parsing; the user can switch each item off."""
+    blocked: tuple = ()             # mesh vertex indices
+    anchor_points: np.ndarray | None = None
+    glasses: bool = False
+    hand: bool = False
+    notes: tuple = ()
+
+
+def glasses_zone(face):
+    """Mesh vertices in the band a pair of glasses covers: brow line to under the eyes, across the face."""
+    f = Frame(face)
+    uv = f.local(f.m)
+    brow = [i for s in ('left', 'right') for i in T.BROW[s]]
+    under = [i for s in ('left', 'right') for i in T.EYE_BAG[s]]
+    top, bottom = uv[brow, 1].min() - .04 * f.unit, uv[under, 1].max() + .02 * f.unit
+    return tuple(int(i) for i in np.flatnonzero((uv[:, 1] >= top) & (uv[:, 1] <= bottom)))
+
+
+def protection(person, *, glasses=None, hand=True):
+    """Find glasses and hands on the face from the person's parsing. `glasses`: None = detect, True/False = forced."""
+    from .parsing import INDEX
+    face = person.face
+    notes, blocked, points = [], set(), []
+    labels = person.parsing
+    x0, y0 = person.window[:2]
+    mesh = face.mesh[:, :2]
+    inside = None
+    if labels is not None:
+        xi = np.clip(np.rint(mesh[:, 0]).astype(int) - x0, 0, labels.shape[1] - 1)
+        yi = np.clip(np.rint(mesh[:, 1]).astype(int) - y0, 0, labels.shape[0] - 1)
+        inside = labels[yi, xi]
+    found = False
+    if glasses is None and labels is not None:
+        zone = np.array(glasses_zone(face))
+        bx0, by0 = np.floor(mesh[zone].min(0)).astype(int) - (x0, y0)
+        bx1, by1 = np.ceil(mesh[zone].max(0)).astype(int) - (x0, y0)
+        patch = labels[max(0, by0):max(0, by1), max(0, bx0):max(0, bx1)]
+        found = bool(patch.size and (patch == INDEX['sunglasses']).mean() > .012)
+    wearing = found if glasses is None else bool(glasses)
+    if wearing:
+        blocked.update(glasses_zone(face))
+        notes.append('glasses: the eye band is kept rigid so the frame is not bent')
+    covered = False
+    if hand and inside is not None:
+        on_hand = np.isin(inside, (INDEX['left_arm'], INDEX['right_arm']))
+        if on_hand.sum() >= 4:
+            covered = True
+            blocked.update(int(i) for i in np.flatnonzero(on_hand))
+            ys, xs = np.nonzero(np.isin(labels, (INDEX['left_arm'], INDEX['right_arm'])))
+            roi = region_of_interest(face)
+            keep = (xs + x0 > roi[0]) & (xs + x0 < roi[2]) & (ys + y0 > roi[1]) & (ys + y0 < roi[3])
+            xs, ys = xs[keep], ys[keep]
+            if len(xs):
+                pick = np.linspace(0, len(xs) - 1, min(len(xs), 160)).astype(int)
+                points.append(np.column_stack((xs[pick] + x0, ys[pick] + y0)).astype(np.float32))
+            notes.append('a hand covers part of the face: that area is kept rigid')
+    return Protection(tuple(sorted(blocked)), np.concatenate(points) if points else None, wearing, covered, tuple(notes))
+
+
+def build_field(face, params, *, method='piecewise', others=(), protect=None):
     """One backward field for all active face controls of one person, or None when nothing is set."""
     if is_identity(params):
         return None
-    disp = vertex_displacement(face, params)
+    blocked = protect.blocked if protect is not None else ()
+    disp = vertex_displacement(face, params, blocked)
     if not np.any(disp):
         return None
     roi = region_of_interest(face)
-    fixed = anchors(face, roi, others)
-    # Anchors that a moved contour would run into are dropped rather than fought.
+    fixed = anchors(face, roi, others, protect.anchor_points if protect is not None else None)
     points = np.concatenate((face.mesh[:, :2], fixed)).astype(np.float32)
     displacement = np.concatenate((disp, np.zeros_like(fixed)))
     points, keep = np.unique(np.round(points, 2), axis=0, return_index=True)

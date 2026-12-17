@@ -651,6 +651,11 @@ class Window(QMainWindow):
             self.reshape_title.setText('五官重塑：此人物沒有可用的臉部網格')
             return
         self.reshape_title.setText('五官重塑（雙擊滑桿歸零；Ctrl+B 切換原圖）')
+        guard = s.protection(person)
+        glasses = QCheckBox('保護眼鏡鏡框（眼部一帶不調整）' + ('' if 'glasses' in person.protect else '　自動：' + ('有眼鏡' if guard.glasses else '未偵測到')))
+        glasses.setChecked(guard.glasses)
+        glasses.clicked.connect(lambda on: (self.session.set_protect('glasses', on), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))
+        self.slider_layout.addWidget(glasses)
         values = dict(face_reshape.default_params(), **person.reshape)
         for name in names:
             label, sided = face_reshape.CONTROLS[name]

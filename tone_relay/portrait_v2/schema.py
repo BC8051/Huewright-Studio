@@ -28,6 +28,8 @@ class Person:
     corrections: dict = field(default_factory=dict)    # key -> {'xy': [x, y], 'locked': bool}; see keys()
     detected: dict = field(default_factory=dict)       # original model output for every corrected key
     reshape: dict = field(default_factory=dict)        # face_reshape parameters (control -> value or [left, right])
+    protect: dict = field(default_factory=dict)        # user overrides: {'glasses': bool, 'hand': bool}; absent = automatic
+    body: dict = field(default_factory=dict)           # body_reshape parameters
     source: str = 'body'                 # 'body' or 'face_only'
     background: bool = False             # small bystander analysed lazily (pose + mask only)
     frame: tuple | None = None           # (width, height) of the photo

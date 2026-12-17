@@ -4,7 +4,7 @@ features, fold-over, and cost, for three interpolators and against the 2.3.3 ova
 For every face and every control at +1 and -1 (both sides):
   residual    max |achieved - requested| vertex move / inter-ocular (achieved = forward map of the field)
   leak        mean move of the vertices of OTHER features / mean move of the edited feature's own vertices
-  outside     largest move at points 1.7x the face radius from its centre / inter-ocular (must be 0)
+  outside     largest move at points 1.7x the mesh hull from the face centre / inter-ocular (must be 0)
   min_det     smallest Jacobian determinant of the backward map (<= 0 is a fold)
   limited     share of edits the engine had to scale back to keep min_det >= 0.30
 Legacy comparison uses the three controls both engines have (eye size, nose width, mouth size).
@@ -16,6 +16,7 @@ from pathlib import Path
 import sys
 import time
 
+import cv2
 import numpy as np
 
 from tone_relay.portrait_v2 import engine, face_reshape as FR, face_topology as T, warp
@@ -66,7 +67,8 @@ def main(root, out, faces=100):
             continue
         mesh = face.mesh[:, :2]
         c = mesh[list(T.OVAL)].mean(0)
-        far = c + (mesh[list(T.OVAL)] - c) * 1.7
+        hull = cv2.convexHull(mesh.astype(np.float32))[:, 0]          # the profile nose lies outside the face oval
+        far = c + (hull - c) * 1.7
         methods = ('piecewise', 'tps', 'mls') if n % 5 == 0 else ('piecewise',)
         for name, (_, sided) in FR.CONTROLS.items():
             for value in (1., -1.):

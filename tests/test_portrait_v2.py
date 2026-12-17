@@ -427,6 +427,43 @@ class RealInference(unittest.TestCase):
         after = face_reshape.vertex_displacement(person.face, params)
         self.assertGreater(np.abs(after[T.POINTS['left_eye_outer']] - before[T.POINTS['left_eye_outer']]).max(), .15)
 
+    def test_glasses_and_a_hand_on_the_face_stay_rigid(self):
+        from tone_relay.portrait_v2.parsing import INDEX
+        person = engine.analyze(self.rgb).people[0]
+        face, mesh = person.face, person.face.mesh[:, :2]
+        x0, y0 = person.window[:2]
+        self.assertFalse(face_reshape.protection(person).glasses)                 # the fixture wears none
+        zone = np.array(face_reshape.glasses_zone(face))
+        low, high = mesh[zone].min(0).astype(int), mesh[zone].max(0).astype(int)
+        person.parsing[low[1] - y0:high[1] - y0, low[0] - x0:high[0] - x0][::2] = INDEX['sunglasses']   # a frame-like stripe pattern
+        guard = face_reshape.protection(person)
+        self.assertTrue(guard.glasses)
+        params = face_reshape.default_params()
+        params['eye_size'] = [1., 1.]
+        params['mouth_size'] = 1.
+        params['cheekbones'] = [1., 1.]
+        moved = face_reshape.vertex_displacement(face, params, guard.blocked)
+        self.assertEqual(float(np.abs(moved[zone]).max()), 0.)                     # nothing under the glasses moves
+        self.assertGreater(np.abs(moved[sorted(face_reshape.LIPS)]).max(), .3)     # the mouth is still editable
+        field = face_reshape.build_field(face, params, protect=guard)
+        self.assertLess(np.linalg.norm(field.forward(mesh[zone]) - mesh[zone], axis=1).max() / face.interocular, .02)
+        forced_off = face_reshape.protection(person, glasses=False)
+        self.assertGreater(np.abs(face_reshape.vertex_displacement(face, params, forced_off.blocked)[zone]).max(), .3)
+        # A hand over the left cheek.
+        person.parsing[person.parsing == INDEX['sunglasses']] = INDEX['face']
+        cheek = mesh[T.POINTS['left_cheek']].astype(int)
+        person.parsing[cheek[1] - 18 - y0:cheek[1] + 18 - y0, cheek[0] - 18 - x0:cheek[0] + 18 - x0] = INDEX['left_arm']
+        guard = face_reshape.protection(person)
+        self.assertTrue(guard.hand and not guard.glasses)
+        self.assertGreater(len(guard.anchor_points), 20)
+        params = face_reshape.default_params()
+        params['v_shape'] = [1., 1.]
+        params['face_width'] = 1.
+        field = face_reshape.build_field(face, params, protect=guard)
+        self.assertLess(np.linalg.norm(field.forward(guard.anchor_points) - guard.anchor_points, axis=1).max() / face.interocular, .03)
+        free = face_reshape.build_field(face, params)
+        self.assertGreater(np.linalg.norm(free.forward(guard.anchor_points) - guard.anchor_points, axis=1).max() / face.interocular, .03)
+
     def test_another_face_inside_the_region_is_pinned(self):
         from dataclasses import replace
         face = self._face()
