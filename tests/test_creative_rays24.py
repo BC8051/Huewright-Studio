@@ -59,15 +59,22 @@ def p8(scene, quality='final', img=IMG):
 
 class P8ParityTest(unittest.TestCase):
     def test_presets_match_p8_research_engine(self):
-        cases = list(P8_HASHES.items()) if EXACT_PLATFORM else list(P8_HASHES.items())[:4]
-        for (mode, look, quality), expected in cases:
+        """All 28 P8 cases against the original engine's 9×12 block means (tests/fixtures/creative_rays_p8_grids.json,
+        made with Lighting Lab 79f63a4). libm / NumPy SIMD paths differ per CPU, so a hosted runner can differ by a
+        code or two per pixel; the block means must agree within 4 codes of 65535. On the integration machine the
+        full rgb16 SHA-256 matched P8 exactly as well (P8_HASHES, checked when this host reproduces them)."""
+        import json
+        from pathlib import Path
+        grids = json.loads((Path(__file__).with_name('fixtures') / 'creative_rays_p8_grids.json').read_text())
+        exact = 0
+        for (mode, look, quality), expected in P8_HASHES.items():
             out = p8(modes.scene_for(mode, look), quality)
-            digest = hashlib.sha256(out.tobytes()).hexdigest()[:12]
-            if EXACT_PLATFORM:
-                self.assertEqual(digest, expected, (mode, look, quality))
-            else:   # other platforms: deterministic and plausible; bit parity is recorded on Linux x86-64
-                again = p8(modes.scene_for(mode, look), quality)
-                self.assertTrue((out == again).all())
+            grid = out.reshape(9, 80, 12, 90, 3).astype(np.float64).mean((1, 3))
+            self.assertLess(np.abs(grid - np.array(grids[f'{mode}/{look}/{quality}'])).max(), 4.,
+                            (mode, look, quality))
+            exact += hashlib.sha256(out.tobytes()).hexdigest()[:12] == expected
+        if EXACT_PLATFORM and exact:
+            self.assertEqual(exact, len(P8_HASHES))     # a host that matches one case must match all of them
 
     def test_studio_pipeline_equals_engine_with_identity_grade(self):
         cube = build_cube(None, .65, .85, .4, Color())
