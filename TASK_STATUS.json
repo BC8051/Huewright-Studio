@@ -270,7 +270,8 @@
         "tests/test_portrait_v2.py: 21 passed on Linux x86-64 (local, final code) and on hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 49984772336",
         "tests/portrait_lab_smoke.py: real Qt window, mouse drag, keyboard nudge, lock, undo/redo, save, reopen, export, legacy switch (offscreen) on the same four environments; also a 3072 px photo on Linux",
         "Packaged app --self-test and --launch-test (native window) on macOS arm64 and Windows x64 - run 49984772336",
-        "Clean clone of 74297a6 without models: compile ok, 15 passed, 5 skipped (models absent)"
+        "Clean clone of 74297a6 without models: compile ok, 15 passed, 5 skipped (models absent)",
+        "Clean clone of de68a39 with assets staged from ToneRelay_2.3.3_Source.zip and verified models: 21 passed, GUI smoke test passed, source audit passed (Linux)"
       ],
       "failed": [],
       "skipped": [
@@ -354,6 +355,7 @@
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
     "next_action": "P4 follow-up (chest decline rate, merged-people detection, waist/hip/leg metrics), then P6 feature reshape on the 478-point mesh; see research/portrait_v2/HANDOFF.md",
     "go_no_go": "Not for integration. No Studio release, no merge. P6-P10 not started.",
-    "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml"
+    "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
+    "ledger_sha_note": "checkpoint_sha is the last code commit (2b122e3, the packaged build); later commits change ledgers and reports only"
   }
 }

@@ -45,6 +45,7 @@ research/portrait_v2/     REPORT BENCHMARKS MODEL_REGISTRY KNOWN_ISSUES HANDOFF 
 | `tests/portrait_lab_smoke.py`（真實 Qt 視窗、滑鼠拖曳、鍵盤微調、鎖定、Undo/Redo、儲存、重開還原、匯出、新舊切換） | 同上，Qt offscreen | 通過；另以 3072 px 照片（分析框縮放 1.2）在 Linux 通過 |
 | 封裝後 `--self-test`、`--launch-test`（原生視窗） | macOS arm64、Windows x64 託管機 | 通過 |
 | 乾淨 clone 驗證 | Linux，無模型 | 編譯通過；15 通過、5 因無模型而略過（`74297a6`） |
+| 乾淨 clone＋依本檔指令還原資產與模型 | Linux | `de68a39`：21 通過、GUI 測試通過、來源稽核通過 |
 | 2.3.3 既有測試全套 | — | **未執行**（既有程式未改動） |
 
 略過與阻礙：實體 M4、RTX 3080、任何 GPU 未測；無法從本環境下載 Actions artifact（網路白名單擋下 blob 主機），封裝檔的 SHA-256 取自建置機輸出的 check annotation，**沒有重新下載核對**。
