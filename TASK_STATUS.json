@@ -237,5 +237,123 @@
       "Owner chose option B (2026-12-16 21:13): the release audit now screens the full history of the release commit only. Research branches keep their own screening.",
       "run 49805175926 (d7a264a): audit pass; Mac_AppleSilicon built, re-downloaded and verified; Windows_x64 and Mac_Intel failed at 'Download a fresh copy from GitHub' right after a successful upload (artifact reported missing). verify run 49805176130: macos-15 test got no runner. Readback now retries twice after 90 s and 240 s; the exact-download verification is unchanged."
     ]
+  },
+  "portrait_v2": {
+    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build (checkpoints P0-P5)",
+    "owner": "Claude (Portrait chat)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "research/portrait-engine-v2",
+    "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
+    "checkpoint_sha": "2b122e3f89ed885792066dde5e5c2d7c0ae4fa6e",
+    "checkpoints": {
+      "c3733c5": "engine, surface, coords, corrections, store",
+      "e82e8ca": "Portrait Lab, benchmarks, tests, build workflow",
+      "773907b": "lazy background people, frame-cut hip flag, report",
+      "74297a6": "workflow summary",
+      "2b122e3": "P5b bounded analysis frame, results, reports"
+    },
+    "status": "research",
+    "development_status": "PARTIAL",
+    "legacy_untouched": [
+      "tone_relay/portrait_landmarks.py",
+      "tone_relay/portrait_pose.py",
+      "tone_relay/portrait_segments.py",
+      "tone_relay/portrait_matte.py",
+      "tone_relay/reshape.py",
+      "tone_relay/retouch.py",
+      "tone_relay/ai_masks.py",
+      "tone_relay/people.py",
+      "tone_relay/desktop.py"
+    ],
+    "tests": {
+      "passed": [
+        "tests/test_portrait_v2.py: 21 passed on Linux x86-64 (local, final code) and on hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 49984772336",
+        "tests/portrait_lab_smoke.py: real Qt window, mouse drag, keyboard nudge, lock, undo/redo, save, reopen, export, legacy switch (offscreen) on the same four environments; also a 3072 px photo on Linux",
+        "Packaged app --self-test and --launch-test (native window) on macOS arm64 and Windows x64 - run 49984772336",
+        "Clean clone of 74297a6 without models: compile ok, 15 passed, 5 skipped (models absent)"
+      ],
+      "failed": [],
+      "skipped": [
+        "5 real-inference tests in a model-free clean clone (by design)"
+      ],
+      "not_run": [
+        "existing 2.3.3 unit suite (legacy code unchanged)",
+        "any GPU / Core ML / DirectML path",
+        "physical Apple M4 and RTX 3080",
+        "full 600+600 benchmark rerun on the final P5b code (slices of 25 and 40 reproduced the recorded values)",
+        "re-download and hash check of the packaged artifacts (artifact host blocked from the agent environment)"
+      ]
+    },
+    "benchmarks": {
+      "report": "research/portrait_v2/BENCHMARKS.md",
+      "raw": "research/portrait_v2/results/",
+      "ochuman_test_300_images_506_people": {
+        "found_oks50": {
+          "legacy": 0.366,
+          "v2": 0.877
+        },
+        "mask_iou": {
+          "legacy": 0.403,
+          "v2": 0.651
+        },
+        "joint_mixing": {
+          "legacy": 0.077,
+          "v2": 0.078
+        },
+        "chest_proxy_wrong_when_placed": {
+          "legacy": "149/280",
+          "v2": "63/317"
+        },
+        "chest_declined_v2": "143/460"
+      },
+      "300w_600_faces_nme13": {
+        "legacy_mesh": 0.046,
+        "v2_mesh": 0.0429,
+        "frontal_v2": 0.039,
+        "profile_v2": 0.0515,
+        "failure_rate": {
+          "legacy_mesh": 0.057,
+          "v2_mesh": 0.017
+        }
+      },
+      "analysis_seconds_cpu_2vcpu": {
+        "0.3MP": 0.93,
+        "61MP": "4.1-5.4",
+        "peak_rss_gib": "1.7-2.8"
+      }
+    },
+    "acceptance": {
+      "frontal_nme_le_3pct": "not met (3.90%)",
+      "hard_nme_le_5pct": "not met (profile 5.15%; occlusion not measured)",
+      "body_region_error_minus_50pct": "partial: chest proxy only (-63% when placed; -16% counting declines)",
+      "manual_correction_minus_50pct": "not measured",
+      "undo_redo_reopen": "met",
+      "others": "not applicable until the warp engines exist"
+    },
+    "models": "research/portrait_v2/MODEL_REGISTRY.md (weights outside Git; RTMW and SegFormer-B2 clothes licence unconfirmed for commercial release)",
+    "artifacts": [
+      {
+        "name": "ToneRelay-Portrait-Lab-0.1.0-macOS-AppleSilicon.zip",
+        "bytes": 148570576,
+        "sha256": "864941e6cad3d9e847cee1925dd27dea0702971a6f9c159de75a23b2b1be8327",
+        "artifact_id": 17085251057,
+        "expires": "2027-01-16",
+        "hash_source": "build runner annotation, not re-downloaded"
+      },
+      {
+        "name": "ToneRelay-Portrait-Lab-0.1.0-Windows-x64.zip",
+        "bytes": 179521747,
+        "sha256": "c74604185993419d2dd7b315966f34206daac4b152b38a4a5db464050d8a7e09",
+        "artifact_id": 17084332581,
+        "expires": "2027-01-16",
+        "hash_source": "build runner annotation, not re-downloaded"
+      }
+    ],
+    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49984772336",
+    "dirty_paths": [],
+    "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
+    "next_action": "P4 follow-up (chest decline rate, merged-people detection, waist/hip/leg metrics), then P6 feature reshape on the 478-point mesh; see research/portrait_v2/HANDOFF.md",
+    "go_no_go": "Not for integration. No Studio release, no merge. P6-P10 not started.",
+    "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml"
   }
 }

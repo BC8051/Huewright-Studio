@@ -1,3 +1,7 @@
+# Resume Portrait Engine V2 (research)
+
+Branch `research/portrait-engine-v2`, base `v2.3.3` `548f3a0`. Read [research/portrait_v2/HANDOFF.md](research/portrait_v2/HANDOFF.md) first: it has the checkpoint, tests, model sources, dataset commands and next steps. `TASK_STATUS.json` key `portrait_v2` holds the verified SHA and artifact hashes. Do not merge into a Studio branch or publish; the 2.3.3 portrait modules must stay unchanged as the Legacy baseline.
+
 # Resume ToneRelay Studio 2.3.3 · Build 20303
 
 1. Work from the remote HEAD of `studio/2.3.3`. Scope is the Bayer FP32 preview fix only; research lines stay on their branches.

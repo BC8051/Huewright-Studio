@@ -121,8 +121,8 @@ python -m benchmarks.portrait_v2.eval_300w DIR/300W OUT.json
 
 | 平台 | 首次分析 | 之後 | 備註 |
 |---|---:|---|---|
-| macOS 15.8.3，Apple M1（虛擬機），arm64 | 4.70 s | 2.75–3.25 s | run 49971162631，非實體 M4 |
-| Windows Server 2022，AMD EPYC，x64 | 2.46 s | 1.26–1.43 s | 同上，非 RTX 3080 |
+| macOS 15.8.3，Apple M1（虛擬機），arm64 | 4.29 s | 3.23–3.91 s | run 49984772336（`2b122e3`），非實體 M4；前一次建置 49971162631 為 4.70／2.75–3.25 s |
+| Windows Server 2022，AMD EPYC，x64 | 2.44 s | 1.24–1.31 s | 同上，非 RTX 3080 |
 
 沒有量測：任何 GPU、實體 M4、RTX 3080、真實 40／61 MP 人像、長時間切換照片的記憶體成長。
 

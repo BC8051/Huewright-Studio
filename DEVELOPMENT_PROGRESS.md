@@ -2,6 +2,14 @@
 
 The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
 
+## Portrait Engine V2 research (branch `research/portrait-engine-v2`, 2026-12-17)
+
+- Base `studio/2.3.3` `548f3a0`. Checkpoint `2b122e3` (P0-P5). The 2.3.3 portrait modules are unchanged and serve as the Legacy baseline. Status **PARTIAL**; not for integration.
+- New: `tone_relay/portrait_v2/` (multi-person detection and instance masks, 133 whole-body keypoints, 478-point face mesh with pose and visible side, human parsing, body-surface cross-sections and chest/waist/hip regions, coordinate frames, manual corrections, sidecar) and `portrait_lab/` (standalone viewer with draggable control points, undo/redo, legacy A/B, export).
+- Held-out OCHuman (300 photos, 506 people): people found 36.6% -> 87.7%, mask IoU 0.40 -> 0.65, chest-control proxy wrong when placed 53.2% -> 19.9% with 31% declined. 300W (600 faces): 13-point NME 4.60% -> 4.29%, face failure 5.7% -> 1.7%. Frontal <= 3% and hard <= 5% NME targets are **not met**.
+- Portrait Lab 0.1.0 packaged and self-tested on hosted macOS arm64 and Windows x64 ([run 49984772336](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49984772336)); CPU only. No GPU, physical M4 or RTX 3080 evidence. Research weights are fetched on first use, not bundled; RTMW and SegFormer-B2 clothes licences are unconfirmed for commercial release.
+- Not started: feature reshape, body reshape, background/garment protection, retouch integration (P6-P10). Details: [research/portrait_v2/HANDOFF.md](research/portrait_v2/HANDOFF.md).
+
 ## 2.3.3 Build 20303
 
 - Branch `studio/2.3.3` from published `f05168e`. Only change: FP32 2×2 Bayer preview registration (`tone_relay/raw_engine.py`, +3 regression tests), ported from `research/raw-bayer-preview-parity` `29d49bf`.
