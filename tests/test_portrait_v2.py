@@ -9,7 +9,7 @@ import unittest
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_reshape, coords, engine, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
+from tone_relay.portrait_v2 import body_reshape, coords, engine, flyaway, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
 from tone_relay.portrait_v2.parsing import INDEX
 
 ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
@@ -328,6 +328,71 @@ class Skin(unittest.TestCase):
         np.testing.assert_array_equal(tile, dithered[10:40, 100:300])
         np.testing.assert_array_equal(skin.to_dtype(ramp, np.uint8, np.zeros_like(touched)), plain)   # untouched pixels: no dither
         self.assertEqual(skin.to_dtype(ramp, np.uint16).dtype, np.uint16)
+
+
+class StrayHair(unittest.TestCase):
+    """A drawn scene tests the rules (thin, sparse, connected, not an object's rim, any hair colour). How well real
+    strands are found is judged on real photos; see research/portrait_v2/P9_RETOUCH.md."""
+
+    def _scene(self, hair_colour, background):
+        h, w = 700, 700
+        rng = np.random.default_rng(3)
+        rgb = np.empty((h, w, 3), np.float32)
+        rgb[:] = background
+        rgb += np.linspace(-12, 12, w, dtype=np.float32)[None, :, None]              # a soft gradient, as out-of-focus backgrounds have
+        hair = np.zeros((h, w), np.uint8)
+        cv2.ellipse(hair, (300, 300), (130, 170), 0, 0, 360, 1, -1)                    # the hair mass
+        strands = np.zeros((h, w), np.uint8)
+        cv2.ellipse(strands, (425, 300), (90, 110), 0, -125, 125, 1, 2, cv2.LINE_AA)   # a loop leaving the mass and returning
+        cv2.line(strands, (300, 135), (330, 40), 1, 2, cv2.LINE_AA)                    # one sticking up
+        horn = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(horn, [np.array(((150, 150), (120, 20), (190, 140)))], 1)        # a dark solid thing with a bright rim
+        rim = np.zeros((h, w), np.uint8)
+        cv2.polylines(rim, [np.array(((150, 150), (120, 20), (190, 140)))], False, 1, 2, cv2.LINE_AA)
+        for m, colour in ((horn, (20, 25, 45)), (hair, hair_colour), (rim, hair_colour)):
+            rgb[m > 0] = colour
+        alpha = cv2.GaussianBlur(strands.astype(np.float32), (0, 0), .8)[..., None] * (hair == 0)[..., None]
+        rgb = rgb * (1 - alpha) + np.asarray(hair_colour, np.float32) * alpha
+        rgb += rng.normal(0, 1.5, rgb.shape)
+        rgb = np.clip(rgb, 0, 255).astype(np.uint8)
+        parsing = np.where(hair > 0, INDEX['hair'], INDEX['background']).astype(np.uint8)
+        person = schema.Person(id=1, box=np.array((150, 100, 450, 500), np.float32), score=.9, window=(0, 0, w, h),
+                               mask=hair.astype(np.float32), keypoints=None, keypoint_scores=None, parsing=parsing,
+                               others=np.zeros((h, w), bool), frame=(w, h))
+        person.orientation = {'length': 300 / .13}                                     # reference length 300 px: detail scale 1
+        photo = schema.Photo(size=(w, h), people=[person], quality='balanced', models={})
+        photo.scale, photo.work_size = 1., (w, h)
+        return rgb, photo, person, strands > 0, rim > 0, hair > 0
+
+    def test_strands_of_pale_and_dark_hair_are_found_and_an_objects_rim_is_not(self):
+        for hair_colour, background in (((235, 225, 232), (120, 95, 70)), ((35, 28, 30), (170, 160, 150))):
+            rgb, photo, person, strands, rim, hair = self._scene(hair_colour, background)
+            found = flyaway.detect(person, photo, rgb, 1.)
+            mask = found.mask > 0
+            outside = strands & ~cv2.dilate(hair.astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool)
+            self.assertGreater(float(mask[outside].mean()), .6, hair_colour)                 # most of each strand
+            self.assertLess(float(mask[rim].mean()), .1, hair_colour)                        # the horn keeps its rim
+            self.assertFalse(mask[hair].any())                                               # the mass is never touched
+            stray_area = cv2.dilate(strands.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+            self.assertLess(float(mask[~stray_area & ~hair].mean()), .002, hair_colour)      # nothing in empty background
+            # Removal: the strands are gone, everything away from them is bit-identical.
+            x0, y0, patch = flyaway.remove(rgb, photo, found)
+            out = rgb.copy()
+            out[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
+            away = ~cv2.dilate(mask.astype(np.uint8), np.ones((31, 31), np.uint8)).astype(bool)
+            np.testing.assert_array_equal(out[away], rgb[away])
+            lab = lambda im: cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32)
+            clean = cv2.GaussianBlur(rgb, (0, 0), 12)                                        # what the background looks like there
+            core = outside & mask
+            before = float(np.linalg.norm(lab(rgb)[core] - lab(clean)[core], axis=1).mean())
+            after = float(np.linalg.norm(lab(out)[core] - lab(clean)[core], axis=1).mean())
+            self.assertLess(after, .35 * before, hair_colour)
+
+    def test_no_hair_or_zero_amount_gives_nothing(self):
+        rgb, photo, person, *_ = self._scene((235, 225, 232), (120, 95, 70))
+        self.assertIsNone(flyaway.remove(rgb, photo, None))
+        person.parsing[:] = INDEX['background']
+        self.assertIsNone(flyaway.detect(person, photo, rgb, 1.))
 
 
 def fake_face():

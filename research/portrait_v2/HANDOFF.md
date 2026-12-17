@@ -1,4 +1,4 @@
-# Portrait Engine V2 交接（Checkpoint P0–P9a）
+# Portrait Engine V2 交接（Checkpoint P0–P9b）
 
 | 項目 | 值 |
 |---|---|
@@ -27,6 +27,7 @@
 - **P7b** 胸部定位文獻調查與實測（[P7B_CHEST_RESEARCH.md](P7B_CHEST_RESEARCH.md)）：RTMW3D、深度、較大偵測模型都測過，未採用；修正側身胸部高度把邊界值誤標為量測的問題；以 ANSUR II 核對先驗。
 
 - **P9a** V2 磨皮與均勻膚色：`skin.py`，Lab 0.4.0「膚質」工具；2.3.3 去雜毛在淺色假髮上無效已重現（[P9_RETOUCH.md](P9_RETOUCH.md)）。
+- **P9b** 去雜毛第一版：`flyaway.py`（偵測＋移除），Lab 0.5.0 膚質工具內的「去雜毛」滑桿；只在使用者兩張私人照片上人工檢視過（照片不在倉內）。
 
 ## 未完成
 
@@ -37,7 +38,7 @@ P6 其餘控制（頭部大小、額頭、髮際線等）與耳環保護；P7 �
 
 ```
 tone_relay/portrait_v2/   __init__ models detect wholebody parsing facemesh face_topology surface schema engine coords store overlay
-                          warp face_reshape body_reshape skin
+                          warp face_reshape body_reshape skin flyaway
 portrait_lab/             __init__ __main__ app session selftest model_fetch README.md
 portrait_lab_main.py      scripts/portrait_lab.spec  scripts/portrait_lab_assets.py  scripts/portrait_lab_summary.py
 benchmarks/portrait_v2/   common eval_ochuman eval_300w eval_reshape eval_body eval_skin probe_depth probe_pose3d perf compare build_cases

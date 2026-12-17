@@ -15,7 +15,7 @@ datas = [(str(ASSETS / name), 'tone_relay/assets') for name in BUNDLED]
 datas += [(str(ROOT / 'tone_relay' / name), 'tone_relay') for name in ('ui_strings.json',) if (ROOT / 'tone_relay' / name).is_file()]
 datas += [(str(ROOT / 'research' / 'portrait_v2' / 'MODEL_REGISTRY.md'), '.'), (str(ROOT / 'portrait_lab' / 'README.md'), '.')]
 binaries, hidden = [], []
-for package in ('onnxruntime', 'rawpy'):
+for package in ('onnxruntime', 'rawpy', 'pillow_heif'):
     d, b, h = collect_all(package)
     datas += d
     binaries += b
@@ -29,5 +29,5 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='ToneRelay Portrait La
 coll = COLLECT(exe, a.binaries, a.datas, name='ToneRelay Portrait Lab')
 if sys.platform == 'darwin':
     app = BUNDLE(coll, name='ToneRelay Portrait Lab.app', bundle_identifier='studio.tonerelay.research.portraitlab',
-                 info_plist={'CFBundleShortVersionString': '0.4.0', 'NSHighResolutionCapable': True,
+                 info_plist={'CFBundleShortVersionString': '0.5.0', 'NSHighResolutionCapable': True,
                              'LSMinimumSystemVersion': '13.0'})

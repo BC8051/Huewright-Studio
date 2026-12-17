@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_reshape, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
+from tone_relay.portrait_v2 import body_reshape, flyaway, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
 
 RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
 BODY_HANDLES = tuple(range(0, 23))
@@ -35,6 +35,13 @@ def load_image(path):
     if path.suffix.lower() in ('.tif', '.tiff'):
         import tifffile
         image = tifffile.imread(str(path))
+        if image.ndim == 2:
+            image = np.stack((image,) * 3, -1)
+        return np.ascontiguousarray(image[..., :3])
+    if path.suffix.lower() in ('.hif', '.heif', '.heic'):
+        import pillow_heif
+        heif = pillow_heif.open_heif(str(path), convert_hdr_to_8bit=False)      # 10-bit files come back as 16-bit; orientation applied
+        image = np.asarray(heif)
         if image.ndim == 2:
             image = np.stack((image,) * 3, -1)
         return np.ascontiguousarray(image[..., :3])
@@ -72,6 +79,7 @@ class Session:
                                image_sha256=engine.image_digest(self.image), lazy_background=True)
         self.photo = photo
         self._lines = {}
+        self._strands = {}
         self.work, _ = engine.working_image(self.rgb, engine.QUALITY[quality]['work'])
         self.restored = store.apply_saved(photo, self.path) if self.path else 0
         main = [p for p in photo.people if not p.background] or photo.people
@@ -275,7 +283,7 @@ class Session:
     def set_retouch(self, name, value, *, remember=True):
         """Skin control of the selected person: 'smooth' or 'even', 0..1. Refused when the person has no parsed skin."""
         person = self.person
-        if person is None or name not in ('smooth', 'even') or person.parsing is None:
+        if person is None or name not in ('smooth', 'even', 'flyaway') or person.parsing is None:
             return False
         if remember:
             self._remember()
@@ -294,6 +302,18 @@ class Session:
                     out.append(patch)
         return out
 
+    def strands(self, person):
+        """Stray hair of one person at its current amount (found once per amount: it takes seconds on a large photo)."""
+        amount = person.retouch.get('flyaway', 0.)
+        if amount <= 0:
+            return None
+        key = (person.id, round(amount, 3))
+        cache = self.__dict__.setdefault('_strands', {})
+        if key not in cache:
+            cache.clear()
+            cache[key] = flyaway.detect(person, self.photo, self.rgb, amount, lines=self.body_lines(person))
+        return cache[key]
+
     def _edited(self, image):
         """`image` with skin work and then every reshape field applied; (result, [x0, y0, x1, y1] of what changed or None)."""
         k = self.photo.scale
@@ -308,6 +328,15 @@ class Session:
                 result = image.copy()
             result[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
             grow(x0, y0, x0 + patch.shape[1], y0 + patch.shape[0])
+        for person in self.photo.people:
+            found = self.strands(person) if person.retouch.get('flyaway') else None
+            patch = flyaway.remove(result, self.photo, found) if found is not None else None
+            if patch is not None:
+                x0, y0, pixels = patch
+                if result is image:
+                    result = image.copy()
+                result[y0:y0 + pixels.shape[0], x0:x0 + pixels.shape[1]] = pixels
+                grow(x0, y0, x0 + pixels.shape[1], y0 + pixels.shape[0])
         h, w = image.shape[:2]
         for _, field in self.fields():
             result = warp.apply(result, field, k)
@@ -438,7 +467,11 @@ class Session:
         if person.reshape:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
         if person.retouch:
-            lines.append('膚質：' + '、'.join(f'{dict(smooth="磨皮", even="均勻膚色")[k]} {v:.0%}' for k, v in person.retouch.items()))
+            lines.append('膚質：' + '、'.join(f'{dict(smooth="磨皮", even="均勻膚色", flyaway="去雜毛")[k]} {v:.0%}' for k, v in person.retouch.items()))
+        if person.retouch.get('flyaway'):
+            found = self.__dict__.get('_strands', {}).get((person.id, round(person.retouch['flyaway'], 3)))
+            if found is not None:
+                lines.append(f'去雜毛：選到 {found.pixels} 個像素（細節尺度 {found.scale:.2f}）' + ''.join(f'　⚠ {n}' for n in found.notes))
         if person.body:
             names = {'an arm': '手臂', 'another person': '其他人物', 'the frame edge': '畫面邊界', 'a straight object or line': '直線物體或背景直線'}
             for control, entry in getattr(self, 'body_report', {}).get(person.id, {}).items():

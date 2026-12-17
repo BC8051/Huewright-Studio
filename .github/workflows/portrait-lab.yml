@@ -91,9 +91,9 @@ jobs:
           file "$BIN"
           "$BIN" --self-test --report "$PWD/selftest-packaged-${{ matrix.label }}.json"
           "$BIN" --launch-test "$PWD/lab-native-${{ matrix.label }}.png"
-          ditto -c -k --keepParent "dist/ToneRelay Portrait Lab.app" "ToneRelay-Portrait-Lab-0.4.0-${{ matrix.label }}.zip"
-          shasum -a 256 ToneRelay-Portrait-Lab-0.4.0-${{ matrix.label }}.zip | tee SHA256-${{ matrix.label }}.txt
-          echo "::notice title=package ${{ matrix.label }}::$(cat SHA256-${{ matrix.label }}.txt) bytes=$(stat -f %z ToneRelay-Portrait-Lab-0.4.0-${{ matrix.label }}.zip) arch=$(file -b "$BIN" | cut -c1-40) macos=$(sw_vers -productVersion) cpu=$(sysctl -n machdep.cpu.brand_string)"
+          ditto -c -k --keepParent "dist/ToneRelay Portrait Lab.app" "ToneRelay-Portrait-Lab-0.5.0-${{ matrix.label }}.zip"
+          shasum -a 256 ToneRelay-Portrait-Lab-0.5.0-${{ matrix.label }}.zip | tee SHA256-${{ matrix.label }}.txt
+          echo "::notice title=package ${{ matrix.label }}::$(cat SHA256-${{ matrix.label }}.txt) bytes=$(stat -f %z ToneRelay-Portrait-Lab-0.5.0-${{ matrix.label }}.zip) arch=$(file -b "$BIN" | cut -c1-40) macos=$(sw_vers -productVersion) cpu=$(sysctl -n machdep.cpu.brand_string)"
           echo "::notice title=selftest ${{ matrix.label }}::$(python scripts/portrait_lab_summary.py selftest-packaged-${{ matrix.label }}.json)"
       - name: Packaged self-test and native window launch (Windows)
         if: runner.os == 'Windows'
@@ -107,9 +107,9 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList '--launch-test',"$PWD\lab-native-${{ matrix.label }}.png" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "packaged launch test exit $($p.ExitCode)" }
           Get-Content "selftest-packaged-${{ matrix.label }}.json"
-          Compress-Archive -Path 'dist\ToneRelay Portrait Lab' -DestinationPath "ToneRelay-Portrait-Lab-0.4.0-${{ matrix.label }}.zip"
-          (Get-FileHash "ToneRelay-Portrait-Lab-0.4.0-${{ matrix.label }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ToneRelay-Portrait-Lab-0.4.0-${{ matrix.label }}.zip" | Tee-Object "SHA256-${{ matrix.label }}.txt"
-          $size = (Get-Item "ToneRelay-Portrait-Lab-0.4.0-${{ matrix.label }}.zip").Length
+          Compress-Archive -Path 'dist\ToneRelay Portrait Lab' -DestinationPath "ToneRelay-Portrait-Lab-0.5.0-${{ matrix.label }}.zip"
+          (Get-FileHash "ToneRelay-Portrait-Lab-0.5.0-${{ matrix.label }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ToneRelay-Portrait-Lab-0.5.0-${{ matrix.label }}.zip" | Tee-Object "SHA256-${{ matrix.label }}.txt"
+          $size = (Get-Item "ToneRelay-Portrait-Lab-0.5.0-${{ matrix.label }}.zip").Length
           $cpu = (Get-CimInstance Win32_Processor).Name
           Write-Output "::notice title=package ${{ matrix.label }}::$(Get-Content SHA256-${{ matrix.label }}.txt) bytes=$size cpu=$cpu"
           $summary = python scripts/portrait_lab_summary.py "selftest-packaged-${{ matrix.label }}.json"

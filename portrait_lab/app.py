@@ -512,7 +512,7 @@ class Window(QMainWindow):
         self.open(event.mimeData().urls()[0].toLocalFile())
 
     def open_dialog(self):
-        path, _ = QFileDialog.getOpenFileName(self, '開啟照片', '', '照片 (*.jpg *.jpeg *.png *.tif *.tiff *.webp *.raf *.arw *.cr2 *.cr3 *.nef *.dng)')
+        path, _ = QFileDialog.getOpenFileName(self, '開啟照片', '', '照片 (*.jpg *.jpeg *.png *.tif *.tiff *.webp *.hif *.heif *.heic *.raf *.arw *.cr2 *.cr3 *.nef *.dng)')
         if path:
             self.open(path)
 
@@ -757,6 +757,20 @@ class Window(QMainWindow):
             self.slider_layout.addWidget(title)
             self.slider_layout.addWidget(slider)
             self.sliders[(name, None)] = slider
+        title = QLabel()
+        title.setWordWrap(True)
+        stray = QSlider(Qt.Horizontal)
+        stray.setRange(0, 100)
+        stray.setValue(round(person.retouch.get('flyaway', 0.) * 100))
+        stray.setEnabled(usable)
+        show_stray = lambda v: title.setText(f'去雜毛（放開滑桿後計算，大圖需數秒）　{v:d}')
+        show_stray(stray.value())
+        stray.valueChanged.connect(show_stray)
+        stray.sliderReleased.connect(lambda: self._slide_skin('flyaway', stray.value()))
+        stray.mouseDoubleClickEvent = lambda _e: (stray.setValue(0), self._slide_skin('flyaway', 0))
+        self.slider_layout.addWidget(title)
+        self.slider_layout.addWidget(stray)
+        self.sliders[('flyaway', None)] = stray
         reset = QPushButton('重設此人物的全部調整')
         reset.clicked.connect(lambda: (self.session.reset_reshape(), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))
         self.slider_layout.addWidget(reset)
