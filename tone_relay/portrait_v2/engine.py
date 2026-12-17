@@ -139,6 +139,29 @@ def _refine_masks(people):
         person.others = others
 
 
+def _attach_objects(people, things):
+    """Mark, on each person's window, the pixels a detected object covers. Where the object and the person both claim
+    a pixel the more certain one wins, as between two people."""
+    for person in people:
+        x0, y0, x1, y1 = person.window
+        covered = np.zeros(person.mask.shape, bool)
+        names = set()
+        for thing in things:
+            a0, b0 = thing.origin
+            a1, b1 = a0 + thing.mask.shape[1], b0 + thing.mask.shape[0]
+            ix0, iy0, ix1, iy1 = max(x0, a0), max(y0, b0), min(x1, a1), min(y1, b1)
+            if ix0 >= ix1 or iy0 >= iy1:
+                continue
+            theirs = thing.mask[iy0 - b0:iy1 - b0, ix0 - a0:ix1 - a0]
+            mine = person.mask[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0]
+            won = (theirs >= .5) & ~(mine > theirs)
+            if won.sum() >= 24:
+                covered[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] |= won
+                names.add(detect.COCO[thing.label])
+        person.objects = covered if covered.any() else None
+        person.object_names = sorted(names)
+
+
 def recompute(person, *, keep_face_pose=False):
     """Rebuild all derived geometry of one person from its current (possibly corrected) points. No inference."""
     if person.face is not None and person.face.source == 'mesh':
@@ -204,7 +227,8 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
     work, scale = working_image(rgb, cfg['work'])
     wh, ww = work.shape[:2]
     step('people', .05)
-    instances = detect.detect_people(np.ascontiguousarray(work[..., ::-1]), tiles=cfg['tiles'], cancelled=cancelled)
+    things = []
+    instances = detect.detect_people(np.ascontiguousarray(work[..., ::-1]), tiles=cfg['tiles'], cancelled=cancelled, objects=things)
     # Distant low-confidence detections (spectators, posters) are noise for retouching; keep confident ones.
     floor = .07 * wh
     instances = [i for i in instances if i.score >= .45 or (i.box[3] - i.box[1]) >= floor]
@@ -219,6 +243,7 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
         people.append(_build_person(work, inst, cfg, detail=not minor))
     timings['pose_parsing'] = time.perf_counter() - t1
     _refine_masks(people)
+    _attach_objects(people, things)
     t2 = time.perf_counter()
     for i, person in enumerate(people):
         step('face', .7 + .2 * i / max(1, len(people)))
@@ -268,7 +293,8 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
     used = {key: models.REGISTRY[key].sha256 for key in ('person_ins_s', cfg['pose'], 'parsing_b2')}
     step('done', 1.)
     return Photo((w, h), people, quality, used, timings, models.backend('person_ins_s'), image_sha256,
-                 scale=float(scale), work_size=(ww, wh))
+                 scale=float(scale), work_size=(ww, wh),
+                 objects=[{'name': detect.COCO[t.label], 'score': round(t.score, 3), 'box': [round(float(v), 1) for v in t.box]} for t in things])
 
 
 def redetect_person(photo, image, person, box=None):

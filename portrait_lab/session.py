@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_reshape, flyaway, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
+from tone_relay.portrait_v2 import body_dense, body_reshape, flyaway, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
 
 RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
 BODY_HANDLES = tuple(range(0, 23))
@@ -339,17 +339,21 @@ class Session:
                 result[y0:y0 + pixels.shape[0], x0:x0 + pixels.shape[1]] = pixels
                 grow(x0, y0, x0 + pixels.shape[1], y0 + pixels.shape[0])
         h, w = image.shape[:2]
-        for _, field in self.fields():
-            result = warp.apply(result, field, k)
-            grow(max(0, int(field.roi[0] * k) - 2), max(0, int(field.roi[1] * k) - 2),
-                 min(w, int(field.roi[2] * k) + 3), min(h, int(field.roi[3] * k) + 3))
+        # Every reshape field of every person - face, body outline, head/shoulders/neck, length - in one resampling.
+        done = warp.apply_chain(result, [field for _, field in self.fields()], k)
+        if done is not None:
+            x0, y0, pixels = done
+            if result is image:
+                result = image.copy()
+            result[y0:y0 + pixels.shape[0], x0:x0 + pixels.shape[1]] = pixels
+            grow(x0, y0, min(w, x0 + pixels.shape[1]), min(h, y0 + pixels.shape[0]))
         return result, box
 
     # ---- body reshape -------------------------------------------------------------------------------
     def set_body(self, name, value, side=None, *, remember=True):
         """Set one body control of the selected person (-1..1). Refused (False) when its region was not measured."""
         person = self.person
-        if person is None or (name not in body_reshape.CONTROLS and name not in body_reshape.STATURE):
+        if person is None or (name not in body_reshape.CONTROLS and name not in body_reshape.STATURE and name not in body_dense.CONTROLS):
             return False
         state = body_reshape.availability(person)[name]
         pair = name in body_reshape.CONTROLS and body_reshape.CONTROLS[name][0]
@@ -404,6 +408,13 @@ class Session:
             if person.body:
                 field, report = self.body_field(person)
                 self.body_report[person.id] = report
+                if field is not None:
+                    out.append((person, field))
+        # Head size, shoulder width and neck: one dense field per person, after the outline-driven widths.
+        for person in self.photo.people:
+            if any(person.body.get(name) for name in body_dense.CONTROLS):
+                field, report = body_dense.field(person, person.body)
+                self.body_report.setdefault(person.id, {}).update(report)
                 if field is not None:
                     out.append((person, field))
         # Length controls stretch whole rows of the picture; they come last so widths are set on the unstretched body.
@@ -474,6 +485,8 @@ class Session:
                 lines.append(f'{name}：可信度 {region.confidence:.2f}　{region.evidence.get("level", "")}')
         if person.reshape:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
+        if getattr(person, 'object_names', None):
+            lines.append('偵測到的物件（身形調整時保持不動）：' + '、'.join(person.object_names))
         if person.retouch:
             lines.append('膚質：' + '、'.join(f'{dict(smooth="磨皮", even="均勻膚色", unify="膚色統一度", flyaway="去雜毛")[k]} {v:.0%}' for k, v in person.retouch.items()))
         if person.retouch.get('flyaway'):
@@ -481,7 +494,8 @@ class Session:
             if found is not None:
                 lines.append(f'去雜毛：選到 {found.pixels} 個像素（細節尺度 {found.scale:.2f}）' + ''.join(f'　⚠ {n}' for n in found.notes))
         if person.body:
-            names = {'an arm': '手臂', 'another person': '其他人物', 'the frame edge': '畫面邊界', 'a straight object or line': '直線物體或背景直線'}
+            names = {'an arm': '手臂', 'another person': '其他人物', 'the frame edge': '畫面邊界', 'a straight object or line': '直線物體或背景直線', 'an object': '偵測到的物件',
+                     'a hand at the head': '手在頭旁', 'hair over the neck': '頭髮蓋住頸部'}
             for control, entry in getattr(self, 'body_report', {}).get(person.id, {}).items():
                 held = '、'.join(f'{names.get(k, k)}×{n}' for k, n in entry.get('held', {}).items())
                 state = f'已套用 {entry["sections"]} 個輪廓點' if entry.get('applied') else '未套用'
@@ -491,6 +505,10 @@ class Session:
                         state += f'　頭頂上方空間不足，只套用 {entry["limited"]:.0%}'
                     if entry.get('feet_out_of_frame'):
                         state += '　腳在畫面外：拉伸到畫面底'
+                if entry.get('dense'):
+                    state = '已套用' if entry.get('applied') else '未套用'
+                    if entry.get('limited', 1.) < 1:
+                        state += f'　為避免摺疊只套用 {entry["limited"]:.0%}'
                 if entry.get('reason'):
                     state += f'（{entry["reason"]}）'
                 lines.append(f'身形 {control}：{state}' + (f'　保持不動：{held}' if held else '')

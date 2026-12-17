@@ -1,4 +1,4 @@
-# Portrait Engine V2 交接（Checkpoint P0–P9c、P7c）
+# Portrait Engine V2 交接（Checkpoint P0–P9c、P7d、P8a）
 
 | 項目 | 值 |
 |---|---|
@@ -30,21 +30,22 @@
 - **P9b** 去雜毛第一版：`flyaway.py`（偵測＋移除），Lab 0.5.0 膚質工具內的「去雜毛」滑桿；只在使用者兩張私人照片上人工檢視過（照片不在倉內）。
 - **P9c** 去雜毛第二版（殘段四個原因修正、只取背景的填補、選取放寬）與「膚色統一度」（`skin.unify`）：Lab 0.6.0（[P9_RETOUCH.md](P9_RETOUCH.md) §6）。
 - **P7c** 腿長、身高：`body_reshape.stature_field`（整列拉伸，量得到且直立才提供）；Lab 0.7.0（[P7_BODY_RESHAPE.md](P7_BODY_RESHAPE.md) 末節）。
+- **P7d** 頭部大小、肩寬、頸部：`body_dense.py`。**P8a** 偵測物件保護（`detect.py` 保留非人物實例、`engine._attach_objects`）與單次重取樣（`warp.apply_chain`）：[P8_PROTECTION.md](P8_PROTECTION.md)。Lab 0.8.0 另修正「圖層蓋住調整結果」與「封裝版無法下載模型」。
 
 ## 未完成
 
-P6 其餘控制（頭部大小、額頭、髮際線等）與耳環保護；P7 的肩寬、頭部大小、頸部，以及多人隔離（腿長、身高是整列拉伸，旁人會一起被拉長）；P8 一般物件與衣物紋理保護；P9 既有人像精修接入；P10 效能最佳化與競品比較。
+P6 其餘控制（頭部大小、額頭、髮際線等）與耳環保護；多人隔離（擁有者決定不做）（腿長、身高是整列拉伸，旁人會一起被拉長）；P8 一般物件與衣物紋理保護；P9 既有人像精修接入；P10 效能最佳化與競品比較。
 未達成的目標與已知失敗見 [BENCHMARKS.md](BENCHMARKS.md) §5 與 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 修改檔案（相對 2.3.3，全部是新增；既有檔只改 `.gitignore` 與三個根帳本）
 
 ```
 tone_relay/portrait_v2/   __init__ models detect wholebody parsing facemesh face_topology surface schema engine coords store overlay
-                          warp face_reshape body_reshape skin flyaway
+                          warp face_reshape body_reshape body_dense skin flyaway
 portrait_lab/             __init__ __main__ app session selftest model_fetch README.md
 portrait_lab_main.py      scripts/portrait_lab.spec  scripts/portrait_lab_assets.py  scripts/portrait_lab_summary.py
 benchmarks/portrait_v2/   common eval_ochuman eval_300w eval_reshape eval_body eval_skin eval_unify eval_stature probe_depth probe_pose3d
-                          probe_normals perf compare build_cases
+                          probe_normals probe_parts eval_dense perf compare build_cases
 tests/test_portrait_v2.py tests/portrait_lab_smoke.py
 .github/workflows/portrait-lab.yml
 research/portrait_v2/     REPORT BENCHMARKS MODEL_REGISTRY KNOWN_ISSUES HANDOFF cases.json results/

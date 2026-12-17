@@ -239,3 +239,51 @@ def apply(image, field, scale=1., *, interpolation=cv2.INTER_CUBIC):
     out = image.copy()
     out[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
     return out
+
+
+def apply_chain(image, fields, scale=1., *, interpolation=cv2.INTER_CUBIC):
+    """Several fields applied in order (the first acts on the photo first) with ONE resampling of the pixels.
+
+    Applying fields one after another resamples the picture each time and softens it a little each time. Here the
+    backward maps are composed instead: for an output pixel, the last field says where it comes from in the picture
+    before it, the one before that where that point comes from, and so on down to the photo, which is then read once.
+    Returns (x0, y0, patch) in image px, or None when nothing moves.
+    """
+    fields = [f for f in fields if f is not None and np.any(f.offsets)]
+    if not fields:
+        return None
+    if len(fields) == 1:
+        return apply_roi(image, fields[0], scale, interpolation=interpolation)
+    h, w = image.shape[:2]
+    to_px = lambda v: (v + .5) * scale - .5
+    x0 = max(0, int(np.floor(to_px(min(f.roi[0] for f in fields)))))
+    y0 = max(0, int(np.floor(to_px(min(f.roi[1] for f in fields)))))
+    x1 = min(w, int(np.ceil(to_px(max(f.roi[2] for f in fields)))) + 1)
+    y1 = min(h, int(np.ceil(to_px(max(f.roi[3] for f in fields)))) + 1)
+    if x1 <= x0 or y1 <= y0:
+        return None
+    patch = np.empty((y1 - y0, x1 - x0) + image.shape[2:], image.dtype)
+    step = 1024
+    for ty in range(y0, y1, step):
+        for tx in range(x0, x1, step):
+            bx, by = min(x1, tx + step), min(y1, ty + step)
+            xs = np.arange(tx, bx, dtype=np.float32)
+            ys = np.arange(ty, by, dtype=np.float32)
+            ax = np.broadcast_to(((xs + .5) / scale - .5)[None], (len(ys), len(xs))).copy()      # analysis px, updated field by field
+            ay = np.broadcast_to(((ys + .5) / scale - .5)[:, None], (len(ys), len(xs))).copy()
+            for f in reversed(fields):
+                gh, gw = f.offsets.shape[:2]
+                rx0, ry0, rx1, ry1 = f.roi
+                off = cv2.remap(f.offsets, (ax - rx0) / (rx1 - rx0) * (gw - 1), (ay - ry0) / (ry1 - ry0) * (gh - 1), cv2.INTER_CUBIC,
+                                borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+                ax += off[..., 0]
+                ay += off[..., 1]
+            mx, my = (ax + .5) * scale - .5, (ay + .5) * scale - .5
+            lx, ly = max(0, int(mx.min()) - 3), max(0, int(my.min()) - 3)
+            hx, hy = min(w, int(mx.max()) + 4), min(h, int(my.max()) + 4)
+            if hx <= lx or hy <= ly:
+                patch[ty - y0:by - y0, tx - x0:bx - x0] = image[ty:by, tx:bx]
+                continue
+            patch[ty - y0:by - y0, tx - x0:bx - x0] = cv2.remap(image[ly:hy, lx:hx], mx - lx, my - ly, interpolation,
+                                                                borderMode=cv2.BORDER_REPLICATE)
+    return x0, y0, patch

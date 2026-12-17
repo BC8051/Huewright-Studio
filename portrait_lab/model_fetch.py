@@ -5,6 +5,7 @@ The Lab build does not redistribute these weights; it fetches each from its publ
 from hashlib import sha256
 import os
 from pathlib import Path
+import ssl
 import sys
 from urllib.request import Request, urlopen
 
@@ -42,17 +43,39 @@ def total_bytes(keys):
     return sum(models.REGISTRY[k].size for k in keys)
 
 
+def tls_context():
+    """Certificate checking with a certificate store that is always there.
+
+    A packaged build carries its own OpenSSL, which on a user's Mac or PC often has no certificate store to look in;
+    every download then fails with CERTIFICATE_VERIFY_FAILED. The bundled certifi store is used when present, and the
+    system's default otherwise. Verification is never switched off: these are model files that the app will load.
+    """
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:                                       # certifi missing or unreadable: the platform's own store
+        return ssl.create_default_context()
+
+
+def manual_steps(keys):
+    """What to tell the user when the download cannot be made from inside the app."""
+    lines = [f'把下列檔案放進這個資料夾後重新分析：{models.model_dir()}']
+    lines += [f'  {models.REGISTRY[k].file}　←　{models.REGISTRY[k].url}' for k in keys]
+    return '\n'.join(lines)
+
+
 def fetch(keys, progress=None, cancelled=lambda: False):
     """Download and verify. A partial or wrong file is never left under the final name."""
     folder = models.model_dir()
     folder.mkdir(parents=True, exist_ok=True)
     done, total = 0, total_bytes(keys)
+    context = tls_context()
     for key in keys:
         model = models.REGISTRY[key]
         target = folder / model.file
         temp = target.with_suffix(target.suffix + '.part')
         digest = sha256()
-        with urlopen(Request(model.url, headers={'User-Agent': 'ToneRelay-Portrait-Lab'}), timeout=60) as response, temp.open('wb') as out:
+        with urlopen(Request(model.url, headers={'User-Agent': 'ToneRelay-Portrait-Lab'}), timeout=60, context=context) as response, temp.open('wb') as out:
             while True:
                 if cancelled():
                     out.close()

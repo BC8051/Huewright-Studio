@@ -1,4 +1,7 @@
-"""Person instances (boxes + masks) from RTMDet-Ins, with source-pixel tiles for small, distant people."""
+"""Person instances (boxes + masks) from RTMDet-Ins, with source-pixel tiles for small, distant people.
+
+The same network also outlines the other 79 COCO classes. Those instances (bags, umbrellas, bottles, chairs, phones,
+animals ...) are returned on request so reshaping can leave them alone; nothing else uses them."""
 from dataclasses import dataclass
 import math
 
@@ -10,6 +13,14 @@ from . import models
 MEAN = np.array((103.53, 116.28, 123.675), np.float32)   # BGR
 STD = np.array((57.375, 57.12, 58.395), np.float32)
 SIDE = 640
+COCO = ('person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 'truck', 'boat', 'traffic light', 'fire hydrant', 'stop sign',
+        'parking meter', 'bench', 'bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'backpack', 'umbrella',
+        'handbag', 'tie', 'suitcase', 'frisbee', 'skis', 'snowboard', 'sports ball', 'kite', 'baseball bat', 'baseball glove', 'skateboard',
+        'surfboard', 'tennis racket', 'bottle', 'wine glass', 'cup', 'fork', 'knife', 'spoon', 'bowl', 'banana', 'apple', 'sandwich', 'orange',
+        'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake', 'chair', 'couch', 'potted plant', 'bed', 'dining table', 'toilet', 'tv',
+        'laptop', 'mouse', 'remote', 'keyboard', 'cell phone', 'microwave', 'oven', 'toaster', 'sink', 'refrigerator', 'book', 'clock', 'vase',
+        'scissors', 'teddy bear', 'hair drier', 'toothbrush')
+OBJECT_SCORE = .40       # an object must be this certain before it holds anything still
 
 
 @dataclass(eq=False)
@@ -19,6 +30,7 @@ class Instance:
     mask: np.ndarray         # float32 probability, cropped to `origin`
     origin: tuple            # (x, y) of the mask crop in the image
     tile: bool = False
+    label: int = 0           # COCO class index (0 = person)
 
     @property
     def area(self):
@@ -29,7 +41,7 @@ class Instance:
         return np.s_[y:y + self.mask.shape[0], x:x + self.mask.shape[1]]
 
 
-def _run(bgr, score_thr):
+def _run(bgr, score_thr, objects=None):
     h, w = bgr.shape[:2]
     scale = min(SIDE / h, SIDE / w)
     nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
@@ -41,7 +53,7 @@ def _run(bgr, score_thr):
     masks = masks.reshape(-1, SIDE, SIDE)
     found = []
     for det, label, mask in zip(dets, labels, masks):
-        if label != 0 or det[4] < score_thr:
+        if det[4] < (score_thr if label == 0 else OBJECT_SCORE) or (label != 0 and objects is None):
             continue
         box = np.clip(det[:4] / scale, 0, (w, h, w, h))
         x0, y0 = np.floor(box[:2]).astype(int)
@@ -55,7 +67,8 @@ def _run(bgr, score_thr):
         crop = cv2.warpAffine(mask, m, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
         if (crop >= .5).sum() < 24:
             continue
-        found.append(Instance(box.astype(np.float32), float(det[4]), crop.astype(np.float32), (int(x0), int(y0))))
+        inst = Instance(box.astype(np.float32), float(det[4]), crop.astype(np.float32), (int(x0), int(y0)), label=int(label))
+        (found if label == 0 else objects).append(inst)
     return found
 
 
@@ -90,10 +103,12 @@ def _touches_cut(inst, tile, shape):
             or (bx1 >= x1 - 2 and x1 < w) or (by1 >= y1 - 2 and y1 < h))
 
 
-def detect_people(bgr, *, tiles=True, score_thr=.30, max_people=24, cancelled=lambda: False):
-    """Return distinct person instances, largest first. `bgr` is uint8."""
+def detect_people(bgr, *, tiles=True, score_thr=.30, max_people=24, cancelled=lambda: False, objects=None):
+    """Return distinct person instances, largest first. `bgr` is uint8.
+
+    Pass a list as `objects` to also receive the non-person instances of the whole-image pass (no extra inference)."""
     h, w = bgr.shape[:2]
-    found = _run(bgr, score_thr)
+    found = _run(bgr, score_thr, objects)
     if tiles and max(h, w) > 1.5 * SIDE:
         side = max(SIDE, round(.56 * max(h, w)))
         for tile in _tiles(h, w, side):

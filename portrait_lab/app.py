@@ -17,9 +17,9 @@ from .session import REGIONS_FOR_TOOL, Session, TOOLS
 TOOL_LABELS = (('all', '全部'), ('face_shape', '臉型'), ('brows', '眉毛'), ('eyes', '眼睛'), ('nose', '鼻子'), ('mouth', '嘴巴'), ('skin', '膚質'),
                ('shoulders', '肩膀'), ('arms', '手臂'), ('chest', '胸圍'), ('waist', '腰部'), ('hips', '臀部'),
                ('thighs', '大腿'), ('calves', '小腿'), ('legs', '腿長'))
-BODY_TOOLS = {'shoulders': ('shoulders', 'neck'), 'arms': ('upper_arms', 'forearms'), 'chest': ('chest', 'torso'),
+BODY_TOOLS = {'shoulders': ('shoulders', 'neck', 'head_size'), 'arms': ('upper_arms', 'forearms'), 'chest': ('chest', 'torso'),
               'waist': ('waist', 'torso'), 'hips': ('hips',), 'thighs': ('thighs',), 'calves': ('calves',), 'legs': ('leg_length', 'height')}
-BODY_LABELS = {'neck': '頸部粗細', 'shoulders': '肩寬', 'upper_arms': '上臂粗細', 'forearms': '前臂粗細', 'chest': '胸圍', 'torso': '軀幹寬度',
+BODY_LABELS = {'head_size': '頭部大小', 'neck': '頸部粗細', 'shoulders': '肩寬', 'upper_arms': '上臂粗細', 'forearms': '前臂粗細', 'chest': '胸圍', 'torso': '軀幹寬度',
                'waist': '腰圍', 'hips': '臀圍', 'thighs': '大腿粗細', 'calves': '小腿粗細', 'leg_length': '腿長', 'height': '身高'}
 LAYER_LABELS = (('boxes', '人物框'), ('ids', '人物編號'), ('face_contour', '臉部輪廓'), ('face_points', '五官控制點'),
                 ('face_mesh', '密集臉部網格'), ('skeleton', '人體骨架'), ('silhouette', '身體外輪廓'),
@@ -132,9 +132,18 @@ class Canvas(QWidget):
             self.raster = None
         else:
             tool = s.tool if s.tool in ('chest', 'waist', 'hips') else None
-            image = overlay.draw(s.work, s.photo, wanted, tool=tool)
-            h, w = image.shape[:2]
-            self.raster = QPixmap.fromImage(QImage(image.data, w, h, 3 * w, QImage.Format_RGB888).copy())
+            # The layers are kept as a transparent sheet laid OVER the picture, not as a picture of their own: drawn as
+            # a picture they replaced the photo on screen, and with it every reshaped or retouched region, so with the
+            # outline layer on (the default) no slider appeared to do anything. Drawing the layers once on black and
+            # once on white gives their colour and opacity exactly.
+            black = overlay.draw(np.zeros_like(s.work), s.photo, wanted, tool=tool).astype(np.float32)
+            white = overlay.draw(np.full_like(s.work, 255), s.photo, wanted, tool=tool).astype(np.float32)
+            alpha = np.clip(1 - (white - black).mean(2) / 255, 0, 1)
+            sheet = np.empty(black.shape[:2] + (4,), np.uint8)
+            sheet[..., :3] = np.clip(black / np.maximum(alpha, 1e-3)[..., None], 0, 255)
+            sheet[..., 3] = np.rint(alpha * 255)
+            h, w = sheet.shape[:2]
+            self.raster = QPixmap.fromImage(QImage(sheet.data, w, h, 4 * w, QImage.Format_RGBA8888).copy())
         self.update()
 
     # ---- painting -----------------------------------------------------------------------------------
@@ -148,12 +157,13 @@ class Canvas(QWidget):
         painter.setRenderHint(QPainter.SmoothPixmapTransform, self.zoom < 1)
         painter.setRenderHint(QPainter.Antialiasing, True)
         target = QRectF(self.offset.x(), self.offset.y(), self.pixmap.width() * self.zoom, self.pixmap.height() * self.zoom)
-        shown = self.raster or self.pixmap
-        painter.drawPixmap(target, shown, QRectF(shown.rect()))
-        if self.raster is None and self.show_edit and self.engine == 'v2':
+        painter.drawPixmap(target, self.pixmap, QRectF(self.pixmap.rect()))
+        if self.show_edit and self.engine == 'v2':
             for x0, y0, patch in self.patches:
                 painter.drawPixmap(QRectF(self.offset.x() + x0 * self.zoom, self.offset.y() + y0 * self.zoom,
                                           patch.width() * self.zoom, patch.height() * self.zoom), patch, QRectF(patch.rect()))
+        if self.raster is not None:
+            painter.drawPixmap(target, self.raster, QRectF(self.raster.rect()))
         if 'warp_grid' in self.layers and self.engine == 'v2':
             painter.setPen(QPen(QColor(120, 255, 200, 170), 1))
             for _, field in self.fields:
@@ -561,7 +571,8 @@ class Window(QMainWindow):
         self.worker = Worker(lambda progress, cancelled: model_fetch.fetch(missing, progress, cancelled))
         self.worker.progress.connect(lambda name, fraction: (self.progress.setValue(int(fraction * 100)), self.progress.setFormat(f'下載 {name} %p%')))
         self.worker.finished_ok.connect(lambda _folder: (self._done(), self.analyze()))
-        self.worker.failed.connect(self._failed)
+        # A failed download also says how to put the files in place by hand.
+        self.worker.failed.connect(lambda message: self._failed(message + '\n\n' + model_fetch.manual_steps(missing)))
         self.progress.setVisible(True)
         self.cancel.setVisible(True)
         self.worker.start()

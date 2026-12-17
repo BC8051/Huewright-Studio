@@ -30,9 +30,7 @@ CONTROLS = {
     'calves': (True, ('left_calf', 'right_calf')),
 }
 TRUNK = ('chest', 'waist', 'hips', 'torso')
-NOT_IMPLEMENTED = {'neck': 'the neck outline borders the head and shoulders, not the background; it needs its own model (not implemented)',
-                   'shoulders': 'shoulder width needs the arms to move with the shoulders (not implemented)',
-                   'head_size': 'head size is not implemented'}
+NOT_IMPLEMENTED = {}                               # every listed control now has an engine; kept so callers need not change
 # Controls that change lengths, not widths. They work on whole rows of the picture (see `stature_field`).
 STATURE = {'leg_length': .12, 'height': .06}       # value 1.0 lengthens the legs / the body below the shoulders by this fraction
 HEADROOM = (.45, 2.2)                              # the strip above the head may be squeezed to / stretched to this x its height
@@ -43,7 +41,9 @@ STILL = tuple(PART[n] for n in ('head', 'left_hand', 'right_hand', 'left_foot', 
 
 
 def default_params():
-    return dict({name: [0., 0.] if pair else 0. for name, (pair, _) in CONTROLS.items()}, **{name: 0. for name in STATURE})
+    from . import body_dense
+    return dict({name: [0., 0.] if pair else 0. for name, (pair, _) in CONTROLS.items()}, **{name: 0. for name in STATURE},
+                **{name: 0. for name in body_dense.CONTROLS})
 
 
 def is_identity(params):
@@ -159,6 +159,19 @@ def _person_near(person, edge, out, radius):
     return any(_raster(person, person.others, edge + d * out, False) for d in np.arange(2., radius + 1., 2.))
 
 
+def _object_near(person, edge, out, radius):
+    """True when a detected object (a bag, an umbrella, a chair ...) lies within `radius` of this outline point, in any
+    direction: the sections above and below a held outline must not drag the object either."""
+    objects = getattr(person, 'objects', None)
+    if objects is None:
+        return False
+    cache = person.__dict__.get('_object_distance')
+    if cache is None or cache[0] is not objects:
+        cache = (objects, cv2.distanceTransform((~objects).astype(np.uint8), cv2.DIST_L2, 3))
+        person.__dict__['_object_distance'] = cache
+    return float(_raster(person, cache[1], edge, 1e6)) < radius + 1
+
+
 MIN_MOVE = .6        # analysis px: a smaller change cannot be seen, so the control reports that instead of "applied"
 
 
@@ -230,6 +243,8 @@ def availability(person):
     for name, why in NOT_IMPLEMENTED.items():
         out[name] = {'editable': False, 'reasons': [why]}
     out.update(stature_state(person))
+    from . import body_dense
+    out.update(body_dense.state(person))
     return out
 
 
@@ -395,6 +410,10 @@ def plan(person, params, lines=None):
                         rows.append(('pin', edge, None))
                         note(control, held=['another person'])
                         continue
+                    if _object_near(person, far, _unit(far - mid), max(10., 3.5 * size)):
+                        rows.append(('pin', edge, None))
+                        note(control, held=['an object'])
+                        continue
                     rows.append(('edge', boundary, d))
                     for f in (.5, 1.):
                         rows.append(('carry', boundary + f * (far - boundary), d))
@@ -415,6 +434,11 @@ def plan(person, params, lines=None):
             if _person_near(person, edge, _unit(edge - mid), max(10., 3.5 * size)):
                 rows.append(('pin', edge, None))
                 note(control, held=['another person'])
+                continue
+            # A thing the person holds or leans on would be bent with the outline; the outline stays there instead.
+            if _object_near(person, edge, _unit(edge - mid), max(10., 3.5 * size)):
+                rows.append(('pin', edge, None))
+                note(control, held=['an object'])
                 continue
             rows.append(('edge', edge, d))
             rows += outside(edge, _unit(edge - mid), d, float(np.linalg.norm(edge - mid)))
@@ -519,6 +543,8 @@ def _anchors(person, moved, targets, reach, roi, active_regions, face_points=Non
             keep |= np.isin(person.parsing[ly, lx], [INDEX[n] for n in RIGID]) & (person.mask[ly, lx] >= .5)
         if person.others is not None:
             keep |= person.others[ly, lx]
+        if getattr(person, 'objects', None) is not None:
+            keep |= person.objects[ly, lx]
         rows += list(np.stack((xs[keep], ys[keep]), -1).astype(np.float32))
     if lines is not None:
         for a, b in lines:

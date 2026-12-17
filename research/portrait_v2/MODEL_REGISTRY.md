@@ -43,8 +43,8 @@ Portrait Lab 測試版不內含下表的研究權重，首次使用時由使用�
 
 | 模型 | 來源 | 授權 | 檔案 SHA-256 | 狀態 |
 |---|---|---|---|---|
-| Sapiens-normal-0.3B（ONNX） | `onnx-community/sapiens-normal-0.3b`（原始：`facebook/sapiens-normal-0.3b`） | CC BY-NC 4.0（僅限非商用；擁有者 2026-12-17 決定本分支只供個人使用） | `c1335fd43f27fa9b8177bbf4753dc2fea73498a4c78cd58fd5c488e8685ecee4`（1,358,209,464 bytes） | 探測過，未採用（P7B_CHEST_RESEARCH.md §7）；引擎與 Lab 都不會下載或載入 |
-| Sapiens-seg-0.3B（ONNX） | `onnx-community/sapiens-seg-0.3b` | CC BY-NC 4.0 | `877cd4e0a4a29c532f210cae23d4e68dc8524750fcb009ae39ae54646197ebf5`（1,358,286,337 bytes） | 已下載，尚未執行 |
+| Sapiens-normal-0.3B（ONNX） | `onnx-community/sapiens-normal-0.3b`（原始：`facebook/sapiens-normal-0.3b`） | CC BY-NC 4.0（僅限非商用；擁有者 2026-12-17 決定本分支只供個人使用） | `c1335fd43f27fa9b8177bbf4753dc2fea73498a4c78cd58fd5c488e8685ecee4`（1,358,209,464 bytes） | 探測結果作廢：輸入格式或轉檔未核對（P7B_CHEST_RESEARCH.md §7 更正）；引擎與 Lab 都不會下載或載入 |
+| Sapiens-seg-0.3B（ONNX） | `onnx-community/sapiens-seg-0.3b` | CC BY-NC 4.0 | `877cd4e0a4a29c532f210cae23d4e68dc8524750fcb009ae39ae54646197ebf5`（1,358,286,337 bytes） | 執行過 36 人，輸出幾乎全是背景，判定為輸入格式或轉檔問題，結果無效 |
 
 ## 未做的事
 

@@ -239,7 +239,7 @@
     ]
   },
   "portrait_v2": {
-    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal and second stray-hair version with skin tone uniformity and leg length / height by row stretch (checkpoints P0-P9c, P7c)",
+    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal and second stray-hair version with skin tone uniformity and leg length / height by row stretch head size / shoulder width / neck, detected-object protection, single resampling (checkpoints P0-P9c, P7c, P7d, P8a)",
     "owner": "Claude (Portrait chat)",
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
@@ -276,8 +276,8 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 46 passed on Linux x86-64 (local), hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 50065310984",
-        "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted (run 50065310984); moves the skin smoothing and tone-uniformity sliders; leg length is exercised only when the photo allows it (the demo photo does not: checked instead through the session API on a public standing photo, locally); does not move the stray-hair slider",
+        "tests/test_portrait_v2.py: 54 passed on Linux x86-64 (local); hosted: see actions_run once the 0.8.0 run finishes",
+        "tests/portrait_lab_smoke.py (offscreen Qt): local pass; now checks that painted pixels change with the default layers on (this check fails on the 0.7.0 code); does not move the stray-hair slider; leg length only when the photo allows",
         "Packaged app 0.5.0 --self-test and --launch-test on macOS arm64 and Windows x64 - run 50056357003",
         "Stray-hair detection and removal through the Lab session on one private 40 MP HEIF (local only)",
         "Clean clone of 09bcecf (P7a) with assets and models: 37 passed, GUI smoke passed, source audit passed"
@@ -300,6 +300,10 @@
         "clean-clone verification of 248abe7 (hosted CI checked it out cleanly)",
         "opening a HEIF file in the packaged app (the reader is bundled; only the source run was tried)",
         "any ground-truth evaluation of stray-hair detection (visual review of two private photos and a drawn scene)"
+      ],
+      "defects_found_by_owner": [
+        "0.2.0-0.7.0: raster layers (outline on by default) were painted as an opaque picture over every edit, so sliders appeared to do nothing; fixed in 0.8.0",
+        "0.1.0-0.7.0 packaged macOS build: model download failed with CERTIFICATE_VERIFY_FAILED on the owner's Mac (no CA store in the bundled OpenSSL); 0.8.0 bundles certifi; fix not yet confirmed on a physical Mac"
       ]
     },
     "benchmarks": {
@@ -543,22 +547,55 @@
         "note": "behaviour only; no ground truth for leg length; whole rows are stretched, other people in them included"
       },
       "sapiens_normal_probe_42_people": {
-        "facing_hand_labels_right": {
-          "normals": 5,
-          "v2_2d_rule": 11,
-          "of": 12
+        "status": "VOID",
+        "reason": "the same preprocessing makes the Sapiens seg ONNX output ~98% background; input contract or export unverified, so neither probe measured the model"
+      },
+      "dense_ochuman_60_images_188_people": {
+        "offered": {
+          "head_size": 149,
+          "shoulders": 145,
+          "neck": 31
         },
-        "agree_with_v2_rule_on_turned": [
-          8,
-          17
+        "scaled_back": {
+          "head_size": [
+            169,
+            298
+          ],
+          "shoulders": [
+            107,
+            290
+          ],
+          "neck": [
+            0,
+            62
+          ]
+        },
+        "target_motion_px_median": {
+          "head_size": 4.9,
+          "shoulders": 4.2,
+          "neck": 0.23
+        },
+        "still_p95_px": {
+          "head_size": 0.0,
+          "shoulders": 0.13,
+          "neck": 0.29
+        },
+        "others_worst_px": 0.65,
+        "note": "neck nearly ineffective at this image size; head size often limited beside a neighbour; no ground truth"
+      },
+      "objects_ochuman_60_images": {
+        "objects": 86,
+        "people_with_object": [
+          77,
+          184
         ],
-        "clear_chest_apex": [
-          14,
-          40
+        "edits": 347,
+        "held_by_object": 101,
+        "object_motion_over_1px": [
+          2,
+          283
         ],
-        "seconds_per_person_cpu": 28.6,
-        "decision": "not adopted",
-        "caveat": "weak evidence: heavily occluded dataset, trunk samples fragmentary in inspected cases, 42 people, agent-made labels, no chest ground truth; unoccluded single portraits not tested"
+        "note": "no object ground truth; misdetections also block edits"
       }
     },
     "acceptance": {
@@ -596,7 +633,7 @@
     "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50065310984",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "Owner review of stray-hair v2, tone uniformity and leg length in Portrait Lab 0.7.0; then P8 object protection, shoulder width / head size / neck, Sapiens body-part segmentation (downloaded, not run) and a normals re-test on unoccluded portraits; see research/portrait_v2/HANDOFF.md",
+    "next_action": "Owner confirms 0.8.0 on the Mac (download, visible edits) and reviews sliders; then garment-texture protection, verify Sapiens input contract and re-test, amplitude calibration; see research/portrait_v2/HANDOFF.md",
     "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
     "ledger_sha_note": "checkpoint_sha is the last code commit (e9e5108, the packaged build); later commits change ledgers, reports and probes only",

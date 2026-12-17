@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 import numpy as np
+from PySide6.QtGui import QImage
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -90,6 +91,16 @@ def main():
         window.sliders[('eye_size', None)].setValue(80)
         app.processEvents()
         assert person.reshape['eye_size'] == [.8, .8] and canvas.patches, person.reshape
+        # What is PAINTED must change, with the default layers on (the outline layer used to cover every edit).
+        assert 'silhouette' in canvas.layers and canvas.raster is not None, 'the default outline layer should be on for this check'
+        painted = lambda: np.frombuffer(canvas.grab().toImage().convertToFormat(QImage.Format_RGB888).constBits(), np.uint8).copy()
+        with_edit = painted()
+        canvas.show_edit = False
+        canvas.repaint()
+        without = painted()
+        canvas.show_edit = True
+        canvas.repaint()
+        assert with_edit.shape == without.shape and int((with_edit != without).sum()) > 200, 'the edit is not visible on screen'
         x0, y0, patch = canvas.patches[0]
         original = window.session.rgb[y0:y0 + patch.height(), x0:x0 + patch.width()]
         shown = np.frombuffer(patch.toImage().convertToFormat(patch.toImage().Format.Format_RGB888).constBits(), np.uint8)

@@ -9,7 +9,7 @@ import unittest
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_reshape, coords, engine, flyaway, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
+from tone_relay.portrait_v2 import body_dense, body_reshape, coords, engine, flyaway, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
 from tone_relay.portrait_v2.parsing import INDEX
 
 ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
@@ -180,9 +180,29 @@ class BodyReshape(unittest.TestCase):
         self.assertIsNone(field)
         state = body_reshape.availability(person)
         self.assertTrue(set(body_reshape.CONTROLS) <= set(state))
-        for name in body_reshape.NOT_IMPLEMENTED:                              # listed as unavailable, with a reason
-            self.assertFalse(state[name]['editable'])
-            self.assertTrue(state[name]['reasons'])
+        for name in ('leg_length', 'height', 'head_size', 'shoulders', 'neck'):    # every slider of the Lab has a state
+            self.assertIn(name, state)
+            self.assertTrue(state[name]['editable'] or state[name]['reasons'], name)
+
+    def test_an_object_beside_the_outline_holds_that_side_and_does_not_move(self):
+        person = synthetic_body()
+        calf = [s for s in person.regions['left_calf'].sections if s.visible]
+        middle = calf[len(calf) // 2]
+        out = (middle.left - middle.right) / np.linalg.norm(middle.left - middle.right)
+        x0, y0, x1, y1 = person.window
+        thing = np.zeros(person.mask.shape, bool)                               # something standing against the calf's left outline
+        centre = middle.left + out * 9
+        cv2.circle(thing.view(np.uint8), (int(centre[0] - x0), int(centre[1] - y0)), 7, 1, -1)
+        free, _ = body_reshape.build_field(person, {'calves': [-.8, 0.]})
+        self.assertGreater(float(np.linalg.norm(free.sample(middle.left[None]))), 1.5)
+        person.objects, person.object_names = thing, ['handbag']
+        field, report = body_reshape.build_field(person, {'calves': [-.8, 0.]})
+        self.assertIn('an object', report['calves']['held'])
+        ys, xs = np.nonzero(thing)
+        inside = np.stack((xs + x0, ys + y0), 1).astype(np.float32)
+        if field is not None:
+            self.assertLess(float(np.linalg.norm(field.sample(inside), axis=1).max()), .75)
+            self.assertLess(float(np.linalg.norm(field.sample(middle.left[None]))), .75)     # the outline next to it stays
 
     def test_calf_width_changes_by_the_requested_fraction_and_only_there(self):
         person = synthetic_body()
@@ -327,6 +347,155 @@ class Stature(unittest.TestCase):
         field, report = body_reshape.stature_field(cut, {'leg_length': 1.})
         self.assertTrue(report['leg_length']['feet_out_of_frame'])
         self.assertAlmostEqual(float(field.forward(np.array((300., 899.), np.float32))[1]), 899, delta=1.)
+
+
+class DenseBody(unittest.TestCase):
+    """Head size, shoulder width, neck: a drawn figure checks that the right pixels move and the others do not."""
+
+    def _person(self, neighbour=False, neck=True):
+        from tone_relay.portrait_v2.surface import PART
+        w, h = 500, 640
+        parts = np.zeros((h, w), np.uint8)
+        cv2.rectangle(parts, (190, 200), (310, 460), int(PART['torso']), -1)
+        cv2.rectangle(parts, (150, 205), (189, 330), int(PART['right_upper_arm']), -1)      # image left = the person's right
+        cv2.rectangle(parts, (150, 331), (189, 440), int(PART['right_forearm']), -1)
+        cv2.rectangle(parts, (311, 205), (350, 330), int(PART['left_upper_arm']), -1)
+        cv2.rectangle(parts, (311, 331), (350, 440), int(PART['left_forearm']), -1)
+        if neck:
+            cv2.rectangle(parts, (232, 160), (268, 199), int(PART['neck']), -1)
+        cv2.circle(parts, (250, 110), 55, int(PART['head']), -1)
+        pts = np.zeros((133, 2), np.float32)
+        score = np.zeros(133, np.float32)
+        for i, xy in {0: (250, 115), 1: (265, 100), 2: (235, 100), 3: (290, 110), 4: (210, 110), 5: (320, 205), 6: (180, 205), 7: (330, 330),
+                      8: (170, 330), 9: (330, 440), 10: (170, 440), 11: (290, 455), 12: (210, 455)}.items():
+            pts[i], score[i] = xy, .9
+        others = np.zeros((h, w), bool)
+        if neighbour:
+            others[60:400, 380:470] = True
+        person = schema.Person(id=1, box=np.array((150, 55, 350, 460), np.float32), score=.9, window=(0, 0, w, h),
+                               mask=(parts > 0).astype(np.float32), keypoints=pts, keypoint_scores=score,
+                               parsing=np.zeros((h, w), np.uint8), others=others, frame=(w, h))
+        person.parts = parts
+        person.orientation = {'axis': np.array((0., 1.), np.float32), 'normal': np.array((1., 0.), np.float32), 'length': 250.,
+                              'shoulder': np.array((250., 205.), np.float32)}
+        return person
+
+    def test_head_scales_about_the_neck_and_the_body_stays(self):
+        person = self._person()
+        field, report = body_dense.field(person, {'head_size': 1.})
+        self.assertTrue(report['head_size']['applied'] and report['head_size']['limited'] == 1., report)
+        go = lambda p: field.forward(np.array(p, np.float32))
+        top, left, right = go((250., 58.)), go((198., 110.)), go((302., 110.))
+        self.assertAlmostEqual(float(right[0] - left[0]), 104 * 1.15, delta=4.)       # the head is 15% wider
+        self.assertLess(float(top[1]), 58 - 8)                                          # and taller, upwards
+        for still in ((250., 300.), (170., 330.), (250., 455.), (330., 440.)):          # trunk, elbow, hips, wrist
+            self.assertLess(float(np.linalg.norm(go(still) - still)), .5, still)
+        self.assertGreater(field.min_jacobian, .3)
+        smaller, _ = body_dense.field(person, {'head_size': -1.})
+        l2, r2 = (smaller.forward(np.array(p, np.float32)) for p in ((198., 110.), (302., 110.)))
+        self.assertAlmostEqual(float(r2[0] - l2[0]), 104 * .85, delta=4.)
+
+    def test_shoulders_move_out_with_the_upper_arms_and_hands_head_and_hips_stay(self):
+        person = self._person()
+        field, report = body_dense.field(person, {'shoulders': 1.})
+        shift = body_dense.CONTROLS['shoulders'] * 70
+        go = lambda p: field.forward(np.array(p, np.float32)) - np.array(p, np.float32)
+        self.assertAlmostEqual(float(go((320., 205.))[0]), shift, delta=1.5)            # person's left shoulder goes image right
+        self.assertAlmostEqual(float(go((180., 205.))[0]), -shift, delta=1.5)
+        self.assertAlmostEqual(float(go((330., 330.))[0]), shift / 2, delta=1.5)        # elbow: half way
+        for still in ((330., 440.), (170., 440.), (250., 110.), (250., 455.), (250., 205.)):     # wrists, head, hips, centre line
+            self.assertLess(float(np.linalg.norm(go(still))), .6, still)
+        self.assertGreater(field.min_jacobian, .3)
+        self.assertTrue(report['shoulders']['applied'])
+
+    def test_neck_narrows_between_jaw_and_shoulders_only(self):
+        person = self._person()
+        field, report = body_dense.field(person, {'neck': -1.})
+        go = lambda p: field.forward(np.array(p, np.float32)) - np.array(p, np.float32)
+        self.assertGreater(float(go((233., 182.))[0]), 2.)                              # left outline moves in
+        self.assertLess(float(go((267., 182.))[0]), -2.)
+        for still in ((250., 110.), (320., 205.), (180., 205.), (250., 300.), (250., 182.)):     # head, shoulders, trunk, neck axis
+            self.assertLess(float(np.linalg.norm(go(still))), .7, still)
+        self.assertTrue(report['neck']['applied'])
+
+    def test_other_people_do_not_move_and_missing_parts_are_refused_with_a_reason(self):
+        person = self._person(neighbour=True)
+        field, _ = body_dense.field(person, {'head_size': 1., 'shoulders': 1.})
+        ys, xs = np.nonzero(cv2.erode(person.others.astype(np.uint8), np.ones((15, 15), np.uint8)))
+        inner = np.stack((xs, ys), 1).astype(np.float32)[::40]
+        self.assertLess(float(np.linalg.norm(field.forward(inner) - inner, axis=1).max()), .5)
+        bare = self._person(neck=False)
+        state = body_reshape.availability(bare)
+        self.assertFalse(state['neck']['editable'])
+        self.assertIn('neck is not visible', state['neck']['reasons'][0])
+        self.assertIsNone(body_dense.field(bare, {'neck': 1.})[0])
+        self.assertTrue(state['head_size']['editable'] and state['shoulders']['editable'])
+        self.assertIsNone(body_dense.field(person, {'head_size': 0.})[0])
+        lost = self._person()
+        lost.keypoint_scores[5] = 0.
+        self.assertFalse(body_reshape.availability(lost)['shoulders']['editable'])
+
+
+class ModelDownload(unittest.TestCase):
+    def test_downloads_verify_certificates_against_the_bundled_store(self):
+        import ssl
+        import certifi
+        from portrait_lab import model_fetch
+        context = model_fetch.tls_context()
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)             # never switched off
+        self.assertTrue(context.check_hostname)
+        self.assertTrue(Path(certifi.where()).is_file())
+        self.assertGreater(len(context.get_ca_certs()), 50)                   # a real store was loaded, not an empty one
+        text = model_fetch.manual_steps(model_fetch.REQUIRED)
+        for key in model_fetch.REQUIRED:
+            self.assertIn(models.REGISTRY[key].file, text)
+            self.assertIn(models.REGISTRY[key].url, text)
+
+
+class Chain(unittest.TestCase):
+    """Several fields, one resampling."""
+
+    def _fields(self):
+        bump = lambda cx, cy, dx, dy: np.stack([d * np.exp(-((np.mgrid[:80, :80][1] * 5 - cx) ** 2 + (np.mgrid[:80, :80][0] * 5 - cy) ** 2) / (2 * 60 ** 2))
+                                                for d in (dx, dy)], -1).astype(np.float32)
+        roi = (0., 0., 395., 395.)
+        return [warp.Field(roi, bump(150, 150, 9, 0), 1., 1., 'test'), warp.Field(roi, bump(200, 180, 0, 7), 1., 1., 'test'),
+                warp.Field(roi, bump(170, 220, -6, 4), 1., 1., 'test')]
+
+    def test_the_composed_map_lands_where_the_sequence_does_and_keeps_more_detail(self):
+        rng = np.random.default_rng(5)
+        fields = self._fields()
+        smooth = cv2.GaussianBlur(rng.uniform(0, 255, (400, 400, 3)).astype(np.float32), (0, 0), 6)
+        smooth = np.clip((smooth - smooth.min()) / np.ptp(smooth) * 255, 0, 255).astype(np.uint8)
+        one_by_one = smooth
+        for f in fields:
+            one_by_one = warp.apply(one_by_one, f)
+        x0, y0, patch = warp.apply_chain(smooth, fields)
+        at_once = smooth.copy()
+        at_once[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
+        self.assertLess(float(np.abs(at_once.astype(int) - one_by_one).mean()), .6)         # same geometry
+        self.assertGreater(float(np.abs(at_once.astype(int) - smooth).mean()), 2.)           # and it did move
+        # Fine texture: three resamplings blur it, one keeps more.
+        noise = rng.integers(0, 256, (400, 400, 3), np.uint8)
+        seq = noise
+        for f in fields:
+            seq = warp.apply(seq, f)
+        x0, y0, patch = warp.apply_chain(noise, fields)
+        fine = lambda im: float((im[100:300, 100:300, 1].astype(np.float32) - cv2.GaussianBlur(im[100:300, 100:300, 1].astype(np.float32), (0, 0), 1.5)).std())
+        whole = noise.copy()
+        whole[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
+        self.assertGreater(fine(whole), 1.08 * fine(seq))
+        self.assertEqual(patch.dtype, np.uint8)
+        sixteen = (noise.astype(np.uint16) << 8)
+        self.assertEqual(warp.apply_chain(sixteen, fields)[2].dtype, np.uint16)
+
+    def test_nothing_to_do_and_single_field_cases(self):
+        image = np.zeros((400, 400, 3), np.uint8)
+        fields = self._fields()
+        self.assertIsNone(warp.apply_chain(image, []))
+        self.assertIsNone(warp.apply_chain(image, [None, warp.Field((0., 0., 395., 395.), np.zeros((8, 8, 2), np.float32), 1., 1., 'test')]))
+        a, b = warp.apply_chain(image + 7, fields[:1]), warp.apply_roi(image + 7, fields[0])
+        np.testing.assert_array_equal(a[2], b[2])
 
 
 class Skin(unittest.TestCase):

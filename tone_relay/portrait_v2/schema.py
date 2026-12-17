@@ -22,6 +22,8 @@ class Person:
     parsing_confidence: np.ndarray | None = None
     parts: np.ndarray | None = None      # uint8 body-part ownership on `window` (surface.PARTS)
     others: np.ndarray | None = None     # bool: pixels of `window` that belong to another detected person
+    objects: np.ndarray | None = None    # bool: pixels of `window` covered by a detected object (bag, umbrella, chair ...)
+    object_names: list = field(default_factory=list)
     orientation: dict = field(default_factory=dict)
     regions: dict = field(default_factory=dict)        # name -> surface.Region
     legs: dict = field(default_factory=dict)
@@ -109,6 +111,7 @@ class Photo:
     notes: list = field(default_factory=list)
     scale: float = 1.                     # oriented px per analysis px
     work_size: tuple | None = None        # (width, height) of the analysis frame
+    objects: list = field(default_factory=list)      # [{'name', 'score', 'box'}] non-person things the detector outlined
 
     def to_oriented(self, points):
         """Analysis px -> full-resolution oriented px (pixel-centre preserving)."""
