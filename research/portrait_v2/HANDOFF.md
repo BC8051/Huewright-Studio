@@ -1,4 +1,4 @@
-# Portrait Engine V2 交接（Checkpoint P0–P5）
+# Portrait Engine V2 交接（Checkpoint P0–P6a）
 
 | 項目 | 值 |
 |---|---|
@@ -6,7 +6,7 @@
 | Branch | `research/portrait-engine-v2` |
 | Base commit | `548f3a01f5847440db6e342fce4bae31ca76a16e`（`studio/2.3.3` = tag `v2.3.3`） |
 | 最新實作 commit | 見根目錄 `TASK_STATUS.json` 的 `portrait_v2.checkpoint_sha`（本檔之後若再有提交，以該欄與 `git ls-remote` 為準） |
-| 目前 Checkpoint | P0–P5 完成（P3、P4 有未達成的驗收目標）；P6–P10 未開始 |
+| 目前 Checkpoint | P0–P5 完成（P3、P4 有未達成的驗收目標）；P6 第一版完成（P6a）；P7–P10 未開始 |
 | 判定 | Development **PARTIAL** |
 
 ## 已完成
@@ -18,9 +18,12 @@
 - **P4** 人體表面融合：部位歸屬、橫截面、胸腰臀與四肢區域、朝向、腿部狀態（`surface`）。
 - **P5** Portrait Lab：`portrait_lab/`，macOS Apple Silicon 與 Windows x64 封裝版（GitHub Actions `portrait-lab.yml`）。
 
+- **P4b** 胸部控制區補強（小幅改善，見 BENCHMARKS §4b）。
+- **P6a** 五官重塑第一版：`warp.py`、`face_reshape.py`，Lab 滑桿／預覽／全解析度匯出（[P6_FACE_RESHAPE.md](P6_FACE_RESHAPE.md)）。
+
 ## 未完成
 
-P6 五官重塑、P7 身形變形、P8 背景／衣物／配件／他人保護、P9 既有人像精修接入、P10 效能最佳化與競品比較。
+P6 其餘控制與遮擋物保護、P7 身形變形、P8 背景／衣物／配件／他人保護、P9 既有人像精修接入、P10 效能最佳化與競品比較。
 未達成的目標與已知失敗見 [BENCHMARKS.md](BENCHMARKS.md) §5 與 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
 ## 修改檔案（相對 2.3.3，全部是新增；既有檔只改 `.gitignore` 與三個根帳本）
@@ -84,8 +87,8 @@ python -m portrait_lab                                                      # �
 
 ## 下一步（依序）
 
-1. **P4 補強**：降低胸部拒絕率（「量不到軀幹輪廓」53 例逐一分類）；腰、臀、大腿建立有真值的指標；評估較大的偵測模型解決兩人黏成一人；RTMW-l 精度比較。
-2. **P6**：位移場合成＋MLS 的五官重塑原型，直接使用 `facemesh.regions` 與可見側；先做眼、鼻、嘴、臉型四組，量 Jacobian 與非目標位移。
+1. **P6 後續**：眼鏡／手／耳環等遮擋物設為錨點；查明頭部外圍殘留位移；補頭部大小、額頭、髮際線等需要頭髮遮罩的控制；與競品對照幅度。
+2. **P4**：胸部放置後不合理的 75 例逐一分類；腰、臀、大腿建立有真值的指標；較大的偵測模型；RTMW-l 比較。
 3. **P7／P8**：以 `surface.Region` 的橫截面驅動身形；布料／剛性配件／他人遮罩作為約束；先重現並修正「大腿寬、腿長無效」。
 4. 以使用者授權的真實高解析度人像與 Evoto／像素蛋糕同圖輸出補齊案例與盲測。
 5. 法務確認 RTMW 與 SegFormer-B2 clothes；若不可商用，尋找或自行訓練替代模型。

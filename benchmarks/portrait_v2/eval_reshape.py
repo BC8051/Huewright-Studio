@@ -34,6 +34,18 @@ def leak_of(move, group):
     return float(np.linalg.norm(move[rest], axis=1).mean() / max(own, 1e-6)), float(own)
 
 
+def leak_table(paired):
+    """Compare only faces the 2.3.3 warp actually edited (it edits one primary face per photo)."""
+    table = {'photos': len({p['face'] for p in paired})}
+    for group in ('eyes', 'nose', 'mouth'):
+        rows = [p for p in paired if p['feature'] == group and p['legacy_own'] > .004]
+        table[group] = {'faces_legacy_edited': len(rows),
+                        'legacy_mean': float(np.mean([p['legacy_leak'] for p in rows])), 'legacy_median': float(np.median([p['legacy_leak'] for p in rows])),
+                        'v2_mean': float(np.mean([p['v2_leak'] for p in rows])), 'v2_median': float(np.median([p['v2_leak'] for p in rows])),
+                        'v2_lower_on': int(sum(p['v2_leak'] < p['legacy_leak'] for p in rows))} if rows else None
+    return table
+
+
 def main(root, out, faces=100):
     files = sorted(Path(root).glob('*/*.pts'))
     files = files[::max(1, len(files) // faces)][:faces]        # spread over Indoor and Outdoor
@@ -119,11 +131,7 @@ def main(root, out, faces=100):
                'piecewise_by_group': {g: stats([r for r in rows if r['method'] == 'piecewise' and FR.GROUP_OF[r['control']] == g]) for g in FEATURES},
                'piecewise_by_control': {c: stats([r for r in rows if r['method'] == 'piecewise' and r['control'] == c]) for c in FR.CONTROLS},
                'full_resolution_apply_ms': {'p50': float(np.percentile(apply_ms, 50)), 'p95': float(np.percentile(apply_ms, 95)), 'n': len(apply_ms)},
-               'legacy_vs_v2_leak': {g: {'faces': len([p for p in paired if p['feature'] == g]),
-                                         'legacy': float(np.mean([p['legacy_leak'] for p in paired if p['feature'] == g])),
-                                         'v2': float(np.mean([p['v2_leak'] for p in paired if p['feature'] == g])),
-                                         'v2_lower_on': int(sum(p['v2_leak'] < p['legacy_leak'] for p in paired if p['feature'] == g))}
-                                     for g in ('eyes', 'nose', 'mouth')}}
+               'legacy_vs_v2_leak': leak_table(paired)}
     Path(out).write_text(json.dumps({'definition': __doc__, 'summary': summary, 'rows': rows, 'paired': paired}, indent=1))
     print(json.dumps({k: v for k, v in summary.items() if k != 'piecewise_by_control'}, indent=1))
 
