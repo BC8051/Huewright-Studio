@@ -1,0 +1,26 @@
+{
+ "s": {
+  "gt": 169,
+  "found_iou50": 139,
+  "mean_iou": 0.6721307504436884,
+  "merged_instances": 21,
+  "images_where_dedupe_removed": 39,
+  "sec_p50": 0.6976849659999971
+ },
+ "m": {
+  "gt": 169,
+  "found_iou50": 143,
+  "mean_iou": 0.6937902952750469,
+  "merged_instances": 14,
+  "images_where_dedupe_removed": 33,
+  "sec_p50": 1.1930329084999869
+ },
+ "l": {
+  "gt": 169,
+  "found_iou50": 143,
+  "mean_iou": 0.6986224487195727,
+  "merged_instances": 19,
+  "images_where_dedupe_removed": 37,
+  "sec_p50": 0.8464035704999446
+ }
+}

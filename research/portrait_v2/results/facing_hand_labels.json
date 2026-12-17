@@ -1,0 +1,83 @@
+{
+ "note": "Chest direction in the image (+1 = image right, -1 = image left) for 12 of 36 turned bodies in the first 60 OCHuman test photos, labelled by the agent from 300 px thumbnails; the other 24 were too small, cut or ambiguous. Not an independent annotation.",
+ "labels": [
+  {
+   "image": "000975.jpg",
+   "person": 2,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "003934.jpg",
+   "person": 3,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "003934.jpg",
+   "person": 4,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "003934.jpg",
+   "person": 7,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "004905.jpg",
+   "person": 1,
+   "label": -1,
+   "v2_nose_feet_rule": -1.0
+  },
+  {
+   "image": "004524.jpg",
+   "person": 2,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "002271.jpg",
+   "person": 2,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "004752.jpg",
+   "person": 3,
+   "label": -1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "004166.jpg",
+   "person": 1,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "004376.jpg",
+   "person": 1,
+   "label": 1,
+   "v2_nose_feet_rule": 1.0
+  },
+  {
+   "image": "004386.jpg",
+   "person": 2,
+   "label": -1,
+   "v2_nose_feet_rule": -1.0
+  },
+  {
+   "image": "004214.jpg",
+   "person": 1,
+   "label": -1,
+   "v2_nose_feet_rule": -1.0
+  }
+ ],
+ "score": {
+  "n": 12,
+  "v2_nose_feet_rule": 11,
+  "rtmw3d_x": 6,
+  "depth_anything_v2_small": 8
+ }
+}

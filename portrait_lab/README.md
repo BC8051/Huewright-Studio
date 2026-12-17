@@ -1,4 +1,4 @@
-# ToneRelay Portrait Lab（研究測試版 0.3.0）
+# ToneRelay Portrait Lab（研究測試版 0.3.1）
 
 獨立的人像定位檢視與手動修正程式，用來驗證 Portrait Engine V2。它不是 Studio 正式版的一部分，也不會更動 Studio 的圖庫。
 

@@ -36,6 +36,8 @@ Portrait Lab 測試版不內含下表的研究權重，首次使用時由使用�
 | 模型 | 檔案 | 大小 | SHA-256 | 來源（固定版本） | 授權 | 結果 |
 |---|---|---|---|---|---|---|
 | Depth Anything V2 **Small** | `onnx/model.onnx` | 99,060,839 | `afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c` | `onnx-community/depth-anything-v2-small`@`4472b7362082ad9968fee890ca0f1e5aca36b93d` | Apache-2.0（僅 Small；Base／Large／Giant 為 CC BY-NC 4.0，不可用） | 60 張照片的可行性探測：朝向與胸部高度兩種用法都沒有改善，見 P7_BODY_RESHAPE.md。權重未入庫、未列入 `models.py` |
+| RTMW3D-x（3D 全身姿態） | `onnx/rtmw3d-x_8xb64_cocktail14-384x288-b0a0eab7_20240626.onnx` | 369,330,857 | `4a289c0e99d47eb595e99679d9d4a2d1def1b4241f9adcbafba44b9ff585ebcd` | `Soykaf/RTMW3D-x`@`a4f0d54c52ee44ee4e1dda1936d714490c6234d2`（第三方轉檔） | 模型卡標 Apache-2.0；訓練資料與 RTMW 同源，商用疑慮相同 | 肩部深度順序不可靠（P7B_CHEST_RESEARCH.md §2）。未入庫 |
+| RTMDet-Ins **m**／**l** | `models/m/rtmdet-ins_m_640x640.onnx`、`models/l/rtmdet-ins_l_640x640.onnx` | 115,735,979／238,994,820 | `a003bce8…f7eb052`／`673682f3…1933641` | `tori29umai/rtmdet-ins-onnx-person-masks`@`e5218e8d`（與目前的 s 同來源） | Apache-2.0 | 兩人黏合 21 → 14／19（100 張）；未更換（同檔 §5）。未入庫 |
 
 ## 未做的事
 

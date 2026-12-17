@@ -113,6 +113,22 @@ class Surface(unittest.TestCase):
         self.assertTrue(mask[int(chest.center[1]), int(chest.center[0])])
         self.assertIn('measured', chest.evidence['level'])
 
+    def test_profile_chest_level_is_only_called_measured_when_the_outline_has_a_peak(self):
+        pts, score, mask = synthetic_person('profile')
+        label, info, regions = surface.analyze(pts, score, mask, None, (0, 0))
+        self.assertTrue(regions['chest'].evidence['level'].startswith('measured'))      # drawn bust apex inside the band
+        # Same body with a front that slopes outwards towards the belly and no bust: the largest reach is at the end
+        # of the chest band, which is not an apex.
+        flat = np.zeros(mask.shape, np.uint8)
+        cv2.fillPoly(flat, [np.array(((140, 140), (200, 140), (232, 330), (140, 330)))], 1)
+        cv2.line(flat, (180, 320), (180, 505), 1, 50)
+        cv2.circle(flat, (200, 92), 38, 1, -1)
+        label, info, regions = surface.analyze(pts, score, flat.astype(bool), None, (0, 0))
+        chest = regions['chest']
+        self.assertTrue(chest.evidence['level'].startswith('prior'), chest.evidence)
+        self.assertAlmostEqual(chest.evidence['level_t'], surface.CHEST_PRIOR_T, delta=.05)
+        self.assertGreater(chest.center[0], 180)                                         # still on the measured front surface
+
     def test_arm_in_front_of_profile_chest_is_reported_not_edited_through(self):
         pts, score, mask = synthetic_person('profile', arm_over_chest=True)
         label, _, regions = surface.analyze(pts, score, mask, None, (0, 0))

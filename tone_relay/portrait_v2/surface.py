@@ -16,6 +16,9 @@ PARTS = ('background', 'head', 'neck', 'torso', 'left_upper_arm', 'right_upper_a
 PART = {name: i for i, name in enumerate(PARTS)}
 ARMS = tuple(PART[n] for n in ('left_upper_arm', 'right_upper_arm', 'left_forearm', 'right_forearm', 'left_hand', 'right_hand'))
 MIN_SCORE = .30
+# Chest point between shoulders (0) and hips (1). ANSUR II (acromion to trochanterion): women 0.334 +- 0.044, men 0.277 +- 0.031.
+# The engine does not know sex or build, so this is a prior, never reported as a measurement.
+CHEST_PRIOR_T = .34
 
 
 @dataclass(eq=False)
@@ -447,12 +450,12 @@ def _chest(info, outer, inner, base_conf, trunk_region, origin):
     reasons = []
     evidence = {'view': info['view'], 'frontness': frontness, 'arm_cover': cover, 'width': 'measured outer silhouette'}
     front_center = None
-    prior = min(chosen, key=lambda s: abs(s.t - .34))
+    prior = min(chosen, key=lambda s: abs(s.t - CHEST_PRIOR_T))
     front_center = (prior.left + prior.right) / 2
     front_half = prior.width / 2
     if frontness >= .62:
         center, half, level = front_center, front_half, prior.t
-        evidence['level'] = 'prior t=0.34 (front view has no depth cue)'
+        evidence['level'] = f'prior t={CHEST_PRIOR_T} (front view has no depth cue)'
         confidence = base_conf * (1 - .55 * cover)
         if cover > .45:
             reasons.append('arms cover the chest: only the visible outline is adjustable')
@@ -474,7 +477,17 @@ def _chest(info, outer, inner, base_conf, trunk_region, origin):
         free = np.array([getattr(t, side + '_blocked') != 'arm' for o, t in rows])
         if free.sum() >= 2:
             pick = int(np.flatnonzero(free)[np.argmax(reach[free])])
-            evidence['level'] = 'measured: most anterior point of the torso outline'
+            # A real bust apex is a peak inside the chest band that stands out from both ends of it. When the largest
+            # reach is simply the first or last row (a sloping front, a belly, a raised shoulder), nothing was measured:
+            # use the prior level and say so. On OCHuman 72 of 157 "measured" levels were such end-of-range picks.
+            ends = (reach[0], reach[-1])
+            peak = 0 < pick < len(rows) - 1 and reach[pick] - max(ends) >= .012 * length
+            if peak:
+                evidence['level'] = 'measured: most anterior point of the torso outline'
+            else:
+                usable = np.flatnonzero(free)
+                pick = int(usable[np.argmin([abs(rows[i][0].t - CHEST_PRIOR_T) for i in usable])])
+                evidence['level'] = f'prior t={CHEST_PRIOR_T} (no distinct anterior peak in the outline)'
         else:
             pick = int(np.argmax(reach))
             reasons.append('an arm lies in front of the chest: anterior surface hidden')
