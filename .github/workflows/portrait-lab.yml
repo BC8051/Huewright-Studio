@@ -67,7 +67,10 @@ jobs:
       - name: Unit and real-inference tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m pytest -q -rs tests/test_portrait_v2.py
+        shell: bash
+        run: |
+          python -m pytest -q -rs tests/test_portrait_v2.py | tee pytest-${{ matrix.label }}.txt
+          echo "::notice title=pytest ${{ matrix.label }}::$(tail -n 1 pytest-${{ matrix.label }}.txt)"
       - name: GUI flow with real mouse and keyboard events (offscreen Qt)
         env:
           QT_QPA_PLATFORM: offscreen
@@ -90,6 +93,8 @@ jobs:
           "$BIN" --launch-test "$PWD/lab-native-${{ matrix.label }}.png"
           ditto -c -k --keepParent "dist/ToneRelay Portrait Lab.app" "ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip"
           shasum -a 256 ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip | tee SHA256-${{ matrix.label }}.txt
+          echo "::notice title=package ${{ matrix.label }}::$(cat SHA256-${{ matrix.label }}.txt) bytes=$(stat -f %z ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip) arch=$(file -b "$BIN" | cut -c1-40) macos=$(sw_vers -productVersion) cpu=$(sysctl -n machdep.cpu.brand_string)"
+          echo "::notice title=selftest ${{ matrix.label }}::$(python -c "import json,sys;d=json.load(open(sys.argv[1]));print({k:d[k] for k in ('status','frozen','backend','machine','platform','models_downloaded_bytes','cold_analysis_s','warm_analysis_s','correction_recompute_ms','corrections_restored','people')})" selftest-packaged-${{ matrix.label }}.json)"
       - name: Packaged self-test and native window launch (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -104,6 +109,11 @@ jobs:
           Get-Content "selftest-packaged-${{ matrix.label }}.json"
           Compress-Archive -Path 'dist\ToneRelay Portrait Lab' -DestinationPath "ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip"
           (Get-FileHash "ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip" | Tee-Object "SHA256-${{ matrix.label }}.txt"
+          $size = (Get-Item "ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip").Length
+          $cpu = (Get-CimInstance Win32_Processor).Name
+          Write-Output "::notice title=package ${{ matrix.label }}::$(Get-Content SHA256-${{ matrix.label }}.txt) bytes=$size cpu=$cpu"
+          $summary = python -c "import json,sys;d=json.load(open(sys.argv[1]));print({k:d[k] for k in ('status','frozen','backend','machine','platform','models_downloaded_bytes','cold_analysis_s','warm_analysis_s','correction_recompute_ms','corrections_restored','people')})" "selftest-packaged-${{ matrix.label }}.json"
+          Write-Output "::notice title=selftest ${{ matrix.label }}::$summary"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
