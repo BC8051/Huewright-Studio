@@ -368,6 +368,9 @@
     "artifacts": [],
     "physical_devices": "M4 and RTX 3080 not tested",
     "next_action": "Owner trial of the Beta artifacts; then fix findings, physical device acceptance and an owner decision before any 2.4 release.",
-    "rollback": "v2.3.3 (548f3a0) with the pre-upgrade catalog backup; tests/upgrade24_smoke.py covers seed/upgrade/rollback."
+    "rollback": "v2.3.3 (548f3a0) with the pre-upgrade catalog backup; tests/upgrade24_smoke.py covers seed/upgrade/rollback.",
+    "known_issues": [
+      "PR #19 P4 style learning: unpaired k=3 parity 940 codes on hosted ubuntu/macOS runners (<=64 locally and on windows-2022); CPU/BLAS-dependent solve; engine not wired into the UI."
+    ]
   }
 }
