@@ -96,7 +96,7 @@ def raw_roundtrip(out):
 
 
 def main():
-    assert (__version__, __release__, __build__) == ('2.3.3', '2.3.3', 20303)
+    assert (__version__, __release__, __build__) == ('2.4.0-beta.1', '2.4.0-beta.1', 20400)
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
     assert rawpy.__version__ == '0.28.0', rawpy.__version__
     print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)

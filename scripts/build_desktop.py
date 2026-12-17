@@ -239,8 +239,11 @@ def verify_downloaded_runtime(stage, target, commit):
         subprocess.run(['codesign', '--verify', '--deep', '--strict', platform.parent], check=True)
         subprocess.run(['codesign', '-dv', platform.parent], check=True)
     build_info = json.loads((resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))
-    if build_info != {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}:
+    identity = {k: build_info.get(k) for k in ('version', 'release', 'build', 'commit')}
+    if identity != {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}:
         raise ValueError('Unexpected build metadata in final archive')
+    if BUILD >= 20400 and not (build_info.get('lens_native') and build_info.get('rays_native')):
+        raise ValueError('The final archive does not record its native Lens Blur and Creative Rays cores')
     assert_assets(resources)
     print(f'Release input {target} {RELEASE_ID} Build {BUILD} {commit}', flush=True)
     smoke_test(platform, resources, is_mac)
@@ -294,7 +297,9 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             launcher = 'Run_Full_Validation_Mac.command' if is_mac else 'Run_Full_Validation_Windows.cmd'
             shutil.copy2(ROOT / launcher, docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
-            if BUILD >= 20303:
+            if BUILD >= 20400:
+                shutil.copy2(ROOT / 'docs/studio/BETA-2.4.md', docs)
+            elif BUILD >= 20303:
                 shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.3.md', docs)
             elif BUILD >= 20302:
                 shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.2.md', docs)
