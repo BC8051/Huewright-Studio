@@ -4,14 +4,17 @@ The project uses isolated, remote feature branches and an integration branch. Ea
 
 ## Portrait Engine V2 research (branch `research/portrait-engine-v2`, 2026-12-17)
 
-- Base `studio/2.3.3` `548f3a0`. Checkpoint `7f78b87` (P0-P6a). The 2.3.3 portrait modules are unchanged and serve as the Legacy baseline. Status **PARTIAL**; not for integration.
+- Base `studio/2.3.3` `548f3a0`. Checkpoint `09bcecf` (P0-P7a). The 2.3.3 portrait modules are unchanged and serve as the Legacy baseline. Status **PARTIAL**; not for integration.
 - New: `tone_relay/portrait_v2/` (multi-person detection and instance masks, 133 whole-body keypoints, 478-point face mesh with pose and visible side, human parsing, body-surface cross-sections and chest/waist/hip regions, coordinate frames, manual corrections, sidecar) and `portrait_lab/` (standalone viewer with draggable control points, undo/redo, legacy A/B, export).
 - Held-out OCHuman (300 photos, 506 people): people found 36.6% -> 87.7%, mask IoU 0.40 -> 0.65, chest-control proxy wrong when placed 53.2% -> 19.9% with 31% declined. 300W (600 faces): 13-point NME 4.60% -> 4.29%, face failure 5.7% -> 1.7%. Frontal <= 3% and hard <= 5% NME targets are **not met**.
 - Portrait Lab 0.1.0 packaged and self-tested on hosted macOS arm64 and Windows x64 ([run 49984772336](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49984772336)); CPU only. No GPU, physical M4 or RTX 3080 evidence. Research weights are fetched on first use, not bundled; RTMW and SegFormer-B2 clothes licences are unconfirmed for commercial release.
 - P6a (`7f78b87`): first face-reshape engine - 28 mesh-driven controls, one displacement field, single resampling, fold-over limiting; Portrait Lab 0.2.0 with sliders, preview and full-resolution export ([run 49996928573](https://github.com/BC8051/ToneRelay-Studio/actions/runs/49996928573)). 300W, 60 faces, 3,360 edits: 0 folds, 2.0% leak onto other features; against the 2.3.3 oval warp on 36 same-face photos eye-size leak 25.7% -> 4.9%. Occluders (glasses, hands) are not protected yet; no subjective or competitor evaluation.
 - P4b: chest declines on held-out OCHuman 143 -> 117 but wrong-when-placed 19.9% -> 21.9%.
 - Lab 0.1.0 could abort right after analysis (thread object released early); fixed in 0.2.0.
-- Not started: body reshape, background/garment protection, retouch integration (P7-P10). Details: [research/portrait_v2/HANDOFF.md](research/portrait_v2/HANDOFF.md).
+- P6b (`b07a6a2`): displacement outside the head on strong profiles traced to the anchor ring and fixed (max 8.9% of inter-ocular -> 0 on the same 3,360 edits); glasses and hand-on-face protection. Thin-rimmed glasses are not detected automatically (2 of 6 wearers).
+- P7a (`09bcecf`): first body-reshape engine - 8 width controls driven by measured outlines, arms follow the trunk, neighbours and long straight lines held, unmeasured controls disabled with a reason; Portrait Lab 0.3.0 ([run 50023367027](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50023367027), 37 tests on three hosted platforms, packaged self-test incl. a body edit). OCHuman held-out, 100 photos, 2,544 edits, ground-truth masks: 0 fold-overs; a slider doing nothing on the same person 354 -> 177 of 1,120 (thighs 132 -> 26 of 146; arm sliders got worse, 58 -> 87); neighbours moved by more than 5 px in 21.0% -> 12.6% of edits. **Multi-person isolation is not met** (torso width 36%).
+- Monocular depth (Depth Anything V2 Small) probed on 60 photos for body facing and chest level: no improvement, not adopted.
+- Not started: general object and garment-texture protection, shoulder width / leg length / height / head size, retouch integration, optimisation and competitor comparison (P8-P10). Details: [research/portrait_v2/HANDOFF.md](research/portrait_v2/HANDOFF.md).
 
 ## 2.3.3 Build 20303
 

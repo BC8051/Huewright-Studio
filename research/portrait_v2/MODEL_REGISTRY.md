@@ -31,6 +31,12 @@ Portrait Lab 測試版不內含下表的研究權重，首次使用時由使用�
 | ViTPose、Mask2Former、SAM 2 | 模型較大（數百 MB 以上），本輪以 CPU 可互動為先；留待 High Quality 階段比較 |
 | MODNet／BiRefNet／ViTMatte | 2.3.x 已有 MODNet 與 BiRefNet Lite 路線（Lens Blur 聊天室負責），P9 接入時共用，不在本輪重複評估 |
 
+## 已執行推論但未採用
+
+| 模型 | 檔案 | 大小 | SHA-256 | 來源（固定版本） | 授權 | 結果 |
+|---|---|---|---|---|---|---|
+| Depth Anything V2 **Small** | `onnx/model.onnx` | 99,060,839 | `afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c` | `onnx-community/depth-anything-v2-small`@`4472b7362082ad9968fee890ca0f1e5aca36b93d` | Apache-2.0（僅 Small；Base／Large／Giant 為 CC BY-NC 4.0，不可用） | 60 張照片的可行性探測：朝向與胸部高度兩種用法都沒有改善，見 P7_BODY_RESHAPE.md。權重未入庫、未列入 `models.py` |
+
 ## 未做的事
 
 - 沒有任何 GPU、Core ML、DirectML 的實測；`TONERELAY_PORTRAIT_V2_PROVIDER` 只是預留開關。
