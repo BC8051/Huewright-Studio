@@ -39,6 +39,13 @@ Portrait Lab 測試版不內含下表的研究權重，首次使用時由使用�
 | RTMW3D-x（3D 全身姿態） | `onnx/rtmw3d-x_8xb64_cocktail14-384x288-b0a0eab7_20240626.onnx` | 369,330,857 | `4a289c0e99d47eb595e99679d9d4a2d1def1b4241f9adcbafba44b9ff585ebcd` | `Soykaf/RTMW3D-x`@`a4f0d54c52ee44ee4e1dda1936d714490c6234d2`（第三方轉檔） | 模型卡標 Apache-2.0；訓練資料與 RTMW 同源，商用疑慮相同 | 肩部深度順序不可靠（P7B_CHEST_RESEARCH.md §2）。未入庫 |
 | RTMDet-Ins **m**／**l** | `models/m/rtmdet-ins_m_640x640.onnx`、`models/l/rtmdet-ins_l_640x640.onnx` | 115,735,979／238,994,820 | `a003bce8…f7eb052`／`673682f3…1933641` | `tori29umai/rtmdet-ins-onnx-person-masks`@`e5218e8d`（與目前的 s 同來源） | Apache-2.0 | 兩人黏合 21 → 14／19（100 張）；未更換（同檔 §5）。未入庫 |
 
+## 只做過探測、未採用、未隨程式散布（非商用授權）
+
+| 模型 | 來源 | 授權 | 檔案 SHA-256 | 狀態 |
+|---|---|---|---|---|
+| Sapiens-normal-0.3B（ONNX） | `onnx-community/sapiens-normal-0.3b`（原始：`facebook/sapiens-normal-0.3b`） | CC BY-NC 4.0（僅限非商用；擁有者 2026-12-17 決定本分支只供個人使用） | `c1335fd43f27fa9b8177bbf4753dc2fea73498a4c78cd58fd5c488e8685ecee4`（1,358,209,464 bytes） | 探測過，未採用（P7B_CHEST_RESEARCH.md §7）；引擎與 Lab 都不會下載或載入 |
+| Sapiens-seg-0.3B（ONNX） | `onnx-community/sapiens-seg-0.3b` | CC BY-NC 4.0 | `877cd4e0a4a29c532f210cae23d4e68dc8524750fcb009ae39ae54646197ebf5`（1,358,286,337 bytes） | 已下載，尚未執行 |
+
 ## 未做的事
 
 - 沒有任何 GPU、Core ML、DirectML 的實測；`TONERELAY_PORTRAIT_V2_PROVIDER` 只是預留開關。

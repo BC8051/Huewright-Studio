@@ -244,7 +244,7 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
-    "checkpoint_sha": "329ffca80b6860064ed55ed02a29317c9e1f6ece",
+    "checkpoint_sha": "e9e51082189d2f04efda00b06ca9cebf9f7823a5",
     "checkpoints": {
       "c3733c5": "engine, surface, coords, corrections, store",
       "e82e8ca": "Portrait Lab, benchmarks, tests, build workflow",
@@ -258,7 +258,8 @@
       "c7b7433": "P9a skin smoothing, Lab 0.4.0, eval_skin",
       "38f0c83": "P9b stray-hair prototype (superseded)",
       "248abe7": "P9b stray-hair detection and removal at detail scale, HEIF input, Lab 0.5.0",
-      "329ffca": "P9c stray-hair v2, skin tone uniformity, Lab 0.6.0"
+      "329ffca": "P9c stray-hair v2, skin tone uniformity, Lab 0.6.0",
+      "e9e5108": "P7c leg length and height by row stretch, Lab 0.7.0"
     },
     "status": "research",
     "development_status": "PARTIAL",
@@ -275,8 +276,8 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 46 passed on Linux x86-64 (local). 44 passed (before the two stature tests) on hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 50062977845",
-        "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted (run 50062977845); moves the skin smoothing and tone-uniformity sliders; leg length is exercised only when the photo allows it (the demo photo does not: checked instead through the session API on a public standing photo, locally); does not move the stray-hair slider",
+        "tests/test_portrait_v2.py: 46 passed on Linux x86-64 (local), hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 50065310984",
+        "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted (run 50065310984); moves the skin smoothing and tone-uniformity sliders; leg length is exercised only when the photo allows it (the demo photo does not: checked instead through the session API on a public standing photo, locally); does not move the stray-hair slider",
         "Packaged app 0.5.0 --self-test and --launch-test on macOS arm64 and Windows x64 - run 50056357003",
         "Stray-hair detection and removal through the Lab session on one private 40 MP HEIF (local only)",
         "Clean clone of 09bcecf (P7a) with assets and models: 37 passed, GUI smoke passed, source audit passed"
@@ -540,6 +541,24 @@
         "min_area_ratio": 0.45,
         "frame_kept": true,
         "note": "behaviour only; no ground truth for leg length; whole rows are stretched, other people in them included"
+      },
+      "sapiens_normal_probe_42_people": {
+        "facing_hand_labels_right": {
+          "normals": 5,
+          "v2_2d_rule": 11,
+          "of": 12
+        },
+        "agree_with_v2_rule_on_turned": [
+          8,
+          17
+        ],
+        "clear_chest_apex": [
+          14,
+          40
+        ],
+        "seconds_per_person_cpu": 28.6,
+        "decision": "not adopted",
+        "caveat": "weak evidence: heavily occluded dataset, trunk samples fragmentary in inspected cases, 42 people, agent-made labels, no chest ground truth; unoccluded single portraits not tested"
       }
     },
     "acceptance": {
@@ -558,31 +577,29 @@
     "models": "research/portrait_v2/MODEL_REGISTRY.md (weights outside Git; RTMW and SegFormer-B2 clothes licence unconfirmed for commercial release)",
     "artifacts": [
       {
-        "name": "ToneRelay-Portrait-Lab-0.6.0-macOS-AppleSilicon.zip",
-        "bytes": 148714539,
-        "sha256": "6a0a02bce44c4ca57c745ae586764efeafdcf4d9917259a5fa969a9afce2ee46",
-        "artifact_id": 17121787423,
+        "name": "ToneRelay-Portrait-Lab-0.7.0-macOS-AppleSilicon.zip",
+        "bytes": 148720036,
+        "sha256": "5bbed5bdf1daab41854b8f4fac1a0c18dad69a9f568ad76feec107a491b50d6e",
+        "artifact_id": 17124105320,
         "expires": "2027-01-16",
-        "hash_source": "build runner annotation, not re-downloaded",
-        "note": "P9c; no leg length"
+        "hash_source": "build runner annotation, not re-downloaded"
       },
       {
-        "name": "ToneRelay-Portrait-Lab-0.6.0-Windows-x64.zip",
-        "bytes": 179658495,
-        "sha256": "b7bd901ca5ac21c6a0fce9f2c389335c05734276bf75433746eceeae4635e441",
-        "artifact_id": 17122280091,
+        "name": "ToneRelay-Portrait-Lab-0.7.0-Windows-x64.zip",
+        "bytes": 179662617,
+        "sha256": "45c4709691d7c014f223285bc554349a381474fe84104a55c75af378a8d808ca",
+        "artifact_id": 17122990691,
         "expires": "2027-01-16",
-        "hash_source": "build runner annotation, not re-downloaded",
-        "note": "P9c; no leg length"
+        "hash_source": "build runner annotation, not re-downloaded"
       }
     ],
-    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50062977845",
+    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50065310984",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "Owner review of stray-hair v2, tone uniformity and leg length in Portrait Lab 0.7.0; then non-commercial models for chest and body parts, P8 object protection, shoulder width / head size / neck; see research/portrait_v2/HANDOFF.md",
+    "next_action": "Owner review of stray-hair v2, tone uniformity and leg length in Portrait Lab 0.7.0; then P8 object protection, shoulder width / head size / neck, Sapiens body-part segmentation (downloaded, not run) and a normals re-test on unoccluded portraits; see research/portrait_v2/HANDOFF.md",
     "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
-    "ledger_sha_note": "checkpoint_sha is the last code commit (248abe7, the packaged build); later commits change ledgers and reports only",
-    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. Use 0.6.0 once its run is green."
+    "ledger_sha_note": "checkpoint_sha is the last code commit (e9e5108, the packaged build); later commits change ledgers, reports and probes only",
+    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. 0.6.0 has no leg length. Use 0.7.0."
   }
 }
