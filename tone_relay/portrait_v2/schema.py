@@ -27,6 +27,7 @@ class Person:
     legs: dict = field(default_factory=dict)
     corrections: dict = field(default_factory=dict)    # key -> {'xy': [x, y], 'locked': bool}; see keys()
     detected: dict = field(default_factory=dict)       # original model output for every corrected key
+    reshape: dict = field(default_factory=dict)        # face_reshape parameters (control -> value or [left, right])
     source: str = 'body'                 # 'body' or 'face_only'
     background: bool = False             # small bystander analysed lazily (pose + mask only)
     frame: tuple | None = None           # (width, height) of the photo

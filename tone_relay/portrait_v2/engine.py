@@ -409,7 +409,8 @@ def snapshot(person):
             'scores': None if person.keypoint_scores is None else person.keypoint_scores.copy(),
             'mesh': None if person.face is None else person.face.mesh.copy(),
             'corrections': {k: dict(v) for k, v in person.corrections.items()},
-            'detected': {k: dict(v) for k, v in person.detected.items()}}
+            'detected': {k: dict(v) for k, v in person.detected.items()},
+            'reshape': {k: (list(v) if isinstance(v, list) else v) for k, v in person.reshape.items()}}
 
 
 def restore(person, state):
@@ -419,6 +420,7 @@ def restore(person, state):
         person.face.mesh[:] = state['mesh']
     person.corrections = {k: dict(v) for k, v in state['corrections'].items()}
     person.detected = {k: dict(v) for k, v in state['detected'].items()}
+    person.reshape = {k: (list(v) if isinstance(v, list) else v) for k, v in state.get('reshape', {}).items()}
     recompute(person)
 
 

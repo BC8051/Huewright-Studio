@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import engine, face_topology as T, facemesh, overlay, store, surface, wholebody
+from tone_relay.portrait_v2 import engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
 
 RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
 BODY_HANDLES = tuple(range(0, 23))
@@ -226,6 +226,71 @@ class Session:
             return engine.redetect_face(self.photo, self.image, self.person, box)
         return engine.redetect_person(self.photo, self.image, self.person, box)
 
+    # ---- feature reshape ----------------------------------------------------------------------------
+    def set_reshape(self, name, value, side=None, *, remember=True):
+        """Set one control of the selected person (-1..1). `side` is 'left'/'right' for two-sided controls, None for both."""
+        person = self.person
+        if person is None or person.face is None or person.face.source != 'mesh':
+            return False
+        if remember:
+            self._remember()
+        params = dict(face_reshape.default_params(), **person.reshape)
+        if face_reshape.CONTROLS[name][1]:
+            pair = list(params[name])
+            for i, s in enumerate(('left', 'right')):
+                if side in (None, s):
+                    pair[i] = float(np.clip(value, -1, 1))
+            params[name] = pair
+        else:
+            params[name] = float(np.clip(value, -1, 1))
+        person.reshape = {k: v for k, v in params.items() if np.any(v)}
+        return True
+
+    def reset_reshape(self):
+        if self.person is not None and self.person.reshape:
+            self._remember()
+            self.person.reshape = {}
+
+    def fields(self):
+        """[(person, Field)] for everyone with active controls. Built from the CURRENT (possibly corrected) mesh."""
+        out = []
+        if self.photo is None:
+            return out
+        faces = [p for p in self.photo.people if p.face is not None and p.face.source == 'mesh']
+        for person in faces:
+            if person.reshape:
+                field = face_reshape.build_field(person.face, person.reshape, others=[q.face for q in faces if q is not person])
+                if field is not None:
+                    out.append((person, field))
+        return out
+
+    def patches(self):
+        """Warped full-resolution regions for display: [(x0, y0, uint8 patch)]. The photo itself is never copied."""
+        done = []
+        for _, field in self.fields():
+            patch = warp.apply_roi(self.rgb, field, self.photo.scale)
+            if patch is not None:
+                done.append(patch)
+        return done
+
+    def render(self):
+        """The edited photo at full resolution and original bit depth (one resampling of the original per face)."""
+        image = self.image
+        for _, field in self.fields():
+            image = warp.apply(image, field, self.photo.scale)
+        return image
+
+    def export_image(self, path):
+        path = Path(path)
+        image = self.render()
+        if path.suffix.lower() in ('.tif', '.tiff'):
+            import tifffile
+            tifffile.imwrite(str(path), image, photometric='rgb')
+        else:
+            data = engine.to_rgb8(image) if path.suffix.lower() in ('.jpg', '.jpeg') else image
+            cv2.imwrite(str(path), np.ascontiguousarray(data[..., ::-1]), [cv2.IMWRITE_JPEG_QUALITY, 95])
+        return path
+
     # ---- persistence and export ---------------------------------------------------------------------
     def save(self):
         return store.save(self.photo, self.path)
@@ -254,6 +319,8 @@ class Session:
             region = person.regions.get(name)
             if region is not None and region.center is not None:
                 lines.append(f'{name}：可信度 {region.confidence:.2f}　{region.evidence.get("level", "")}')
+        if person.reshape:
+            lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
         if person.corrections:
             lines.append(f'手動修正 {len(person.corrections)} 點（{sum(v.get("locked", False) for v in person.corrections.values())} 鎖定）')
         lines += [f'備註：{n}' for n in person.notes]

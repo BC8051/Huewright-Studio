@@ -9,7 +9,7 @@ import unittest
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import coords, engine, face_topology as T, facemesh, models, schema, store, surface
+from tone_relay.portrait_v2 import coords, engine, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
 from tone_relay.portrait_v2.parsing import INDEX
 
 ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
@@ -267,6 +267,49 @@ class Corrections(unittest.TestCase):
         self.assertEqual(len(set(T.OVAL)), 36)
 
 
+class WarpField(unittest.TestCase):
+    def setUp(self):
+        ring = np.array([(100 + 80 * np.cos(a), 100 + 80 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 24, endpoint=False)], np.float32)
+        inner = np.array([(100 + r * np.cos(a), 100 + r * np.sin(a)) for r in (15, 35, 55) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)], np.float32)
+        self.points = np.concatenate((np.array(((100., 100.),), np.float32), inner, ring))
+        self.roi = (0., 0., 200., 200.)
+
+    def test_every_interpolator_moves_the_control_point_and_keeps_anchors(self):
+        move = np.zeros_like(self.points)
+        move[0] = (6, -4)
+        for method in ('piecewise', 'tps', 'mls'):
+            field = warp.build(self.points, move, self.roi, method=method)
+            if method != 'mls':                                   # MLS is kept for comparison; it needs limiting even here
+                self.assertEqual(field.limited, 1., method)
+            self.assertGreater(field.min_jacobian, .29, method)
+            got = field.forward(self.points) - self.points
+            self.assertLess(np.linalg.norm(got[0] - np.array((6, -4)) * field.limited), 1.0, method)
+            self.assertLess(np.abs(got[-24:]).max(), .35, method)                # the outer ring stays put
+            self.assertEqual(float(np.abs(field.offsets[0]).max()), 0., method)   # exactly zero at the ROI edge
+
+    def test_an_edit_that_would_fold_is_scaled_back(self):
+        move = np.zeros_like(self.points)
+        move[1:13] = (100 - self.points[1:13]) * 2.2          # push the inner circle through its own centre
+        field = warp.build(self.points, move, self.roi)
+        self.assertLess(field.limited, 1.)
+        self.assertGreater(field.min_jacobian, 0.)
+
+    def test_zero_field_returns_the_same_array_and_bit_depth_is_kept(self):
+        image = (np.random.default_rng(1).random((200, 200, 3)) * 65535).astype(np.uint16)
+        zero = warp.build(self.points, np.zeros_like(self.points), self.roi)
+        self.assertIs(warp.apply(image, zero), image)
+        self.assertIs(warp.apply(image, None), image)
+        move = np.zeros_like(self.points)
+        move[0] = (5, 0)
+        field = warp.build(self.points, move, (40., 40., 160., 160.))
+        out = warp.apply(image, field)
+        self.assertEqual(out.dtype, np.uint16)
+        self.assertFalse(np.array_equal(out, image))
+        outside = np.ones((200, 200), bool)
+        outside[40:162, 40:162] = False
+        np.testing.assert_array_equal(out[outside], image[outside])                # nothing outside the region is resampled
+
+
 @unittest.skipUnless(HAVE_MODELS and FIXTURE.is_file(), 'Portrait V2 research models or bundled fixture not installed')
 class RealInference(unittest.TestCase):
     @classmethod
@@ -321,6 +364,125 @@ class RealInference(unittest.TestCase):
             fresh = engine.analyze(big, quality='balanced')
             self.assertEqual(store.apply_saved(fresh, path), 1)
             np.testing.assert_allclose(fresh.people[0].keypoints[5], target, atol=.01)
+
+    def _face(self):
+        from dataclasses import replace
+        f = self.photo.people[0].face
+        return replace(f, mesh=f.mesh.copy(), visibility=dict(f.visibility))
+
+    def test_reshape_identity_and_controls_are_complete(self):
+        face = self._face()
+        self.assertIsNone(face_reshape.build_field(face, face_reshape.default_params()))
+        self.assertIsNone(face_reshape.build_field(face, {}))
+        self.assertEqual(set(face_reshape.CONTROLS), set(face_reshape.GROUP_OF))
+        for name, (_, sided) in face_reshape.CONTROLS.items():           # no control is silently dead
+            for value in (1., -1.):
+                params = face_reshape.default_params()
+                params[name] = [value, value] if sided else value
+                self.assertGreater(np.abs(face_reshape.vertex_displacement(face, params)).max(), .2, name)
+
+    def test_reshape_reaches_its_target_and_spares_neighbouring_features(self):
+        face = self._face()
+        mesh, inter = face.mesh[:, :2], face.interocular
+        brows = sorted(face_reshape.BROW['left'] | face_reshape.BROW['right'])
+        eyes = sorted(face_reshape.EYE['left'] | face_reshape.EYE['right'])
+        lips, nose = sorted(face_reshape.LIPS), sorted(face_reshape.NOSE)
+        ring = mesh[list(T.OVAL)].mean(0) + (mesh[list(T.OVAL)] - mesh[list(T.OVAL)].mean(0)) * 1.7
+        for name, value, own, spared in (('eye_size', [1., 1.], eyes, brows + nose + lips), ('nose_width', 1., nose, lips + eyes + brows),
+                                         ('mouth_size', 1., lips, nose + eyes + brows), ('brow_height', [1., 1.], brows, eyes + nose + lips)):
+            params = face_reshape.default_params()
+            params[name] = value
+            want = face_reshape.vertex_displacement(face, params)
+            self.assertLess(float(np.abs(want[spared]).max()), 1e-5, name)         # requested: neighbours do not move at all
+            field = face_reshape.build_field(face, params)
+            self.assertEqual(field.limited, 1., name)
+            self.assertGreater(field.min_jacobian, .3, name)
+            move = field.forward(mesh) - mesh
+            self.assertLess(np.linalg.norm(move - want, axis=1).max() / inter, .03, name)
+            moved_own = np.linalg.norm(move[own], axis=1).mean()
+            self.assertLess(np.linalg.norm(move[spared], axis=1).mean(), .15 * moved_own, name)
+            self.assertLess(np.abs(field.sample(ring)).max() / inter, .01, name)   # background beyond the head is untouched
+
+    def test_all_controls_at_their_limits_never_fold(self):
+        face = self._face()
+        for sign in (1., -1.):
+            params = {name: ([sign, sign] if sided else sign) for name, (_, sided) in face_reshape.CONTROLS.items()}
+            field = face_reshape.build_field(face, params)
+            self.assertGreater(field.min_jacobian, 0.)
+
+    def test_hidden_side_and_manual_correction_drive_the_reshape(self):
+        face = self._face()
+        params = face_reshape.default_params()
+        params['eye_size'] = [1., 1.]
+        left = sorted(face_reshape.EYE['left'])
+        before = face_reshape.vertex_displacement(face, params)
+        face.visibility['left'] = .2                                              # turned away: do not edit that eye
+        hidden = face_reshape.vertex_displacement(face, params)
+        self.assertEqual(float(np.abs(hidden[left]).max()), 0.)
+        self.assertGreater(np.abs(hidden[sorted(face_reshape.EYE['right'])]).max(), .2)
+        # A corrected landmark changes what the tool does: the engine reads the corrected mesh, not the detection.
+        person = engine.analyze(self.rgb).people[0]
+        key = schema.face_key(T.POINTS['left_eye_outer'])
+        engine.set_point(person, key, person.face.mesh[T.POINTS['left_eye_outer'], :2] + (5, 0))
+        after = face_reshape.vertex_displacement(person.face, params)
+        self.assertGreater(np.abs(after[T.POINTS['left_eye_outer']] - before[T.POINTS['left_eye_outer']]).max(), .15)
+
+    def test_another_face_inside_the_region_is_pinned(self):
+        from dataclasses import replace
+        face = self._face()
+        shift = np.array((1.15 * (face.box[2] - face.box[0]), 0, 0), np.float32)
+        neighbour = replace(face, mesh=face.mesh + shift)
+        params = face_reshape.default_params()
+        params['face_width'] = 1.
+        params['v_shape'] = [1., 1.]
+        field = face_reshape.build_field(face, params, others=[neighbour])
+        inside = neighbour.mesh[::6, :2]
+        x0, y0, x1, y1 = field.roi
+        inside = inside[(inside[:, 0] > x0) & (inside[:, 0] < x1)]
+        self.assertGreater(len(inside), 3)
+        self.assertLess(np.linalg.norm(field.forward(inside) - inside, axis=1).max() / face.interocular, .02)
+
+    def test_reshape_preview_and_full_resolution_agree_and_persist(self):
+        from portrait_lab.session import Session
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'wide.tif'
+            import tifffile
+            big = cv2.resize(self.rgb, None, fx=6, fy=6, interpolation=cv2.INTER_CUBIC).astype(np.uint16) * 257
+            tifffile.imwrite(str(path), big, photometric='rgb')
+            lab = Session()
+            lab.open(path)
+            lab.analyze()
+            self.assertIs(lab.render(), lab.image)                                # zero parameters: the original, untouched
+            self.assertTrue(lab.set_reshape('eye_size', .8))
+            lab.set_reshape('nose_width', -.7)
+            lab.set_reshape('smile', .6, 'left')
+            self.assertEqual(lab.person.reshape['smile'], [.6, 0.])
+            full = lab.render()
+            self.assertEqual((full.dtype, full.shape), (np.uint16, big.shape))
+            changed = np.any(full != big, axis=2)
+            self.assertGreater(changed.sum(), 1000)
+            ys, xs = np.nonzero(changed)
+            box = lab.photo.to_oriented(lab.person.face.box.reshape(2, 2)).ravel()
+            pad = .5 * max(box[2] - box[0], box[3] - box[1])
+            self.assertTrue(xs.min() >= box[0] - pad and xs.max() <= box[2] + pad and ys.min() >= box[1] - pad and ys.max() <= box[3] + pad)
+            # The same field at analysis size gives the same picture as the full-size result reduced.
+            field = lab.fields()[0][1]
+            small = warp.apply(lab.work, field)
+            reduced = cv2.resize((full >> 8).astype(np.uint8), lab.work.shape[1::-1], interpolation=cv2.INTER_AREA)
+            x0, y0, x1, y1 = [int(v) for v in lab.person.face.box]
+            diff = np.abs(small[y0:y1, x0:x1].astype(int) - reduced[y0:y1, x0:x1].astype(int))
+            self.assertLess(float(diff.mean()), 2.5)
+            out = lab.export_image(Path(folder) / 'out.tif')
+            np.testing.assert_array_equal(tifffile.imread(str(out)), full)
+            lab.save()
+            self.assertTrue(lab.undo())
+            self.assertNotIn('smile', lab.person.reshape)
+            self.assertTrue(lab.redo())
+            again = Session()
+            again.open(path)
+            again.analyze()
+            self.assertEqual(again.person.reshape, lab.person.reshape)
+            np.testing.assert_array_equal(again.render(), full)                   # reopen: identical pixels
 
     def test_cancel_stops_analysis(self):
         with self.assertRaises(engine.Cancelled):

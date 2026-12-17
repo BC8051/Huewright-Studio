@@ -1,5 +1,6 @@
 """Portrait Lab window. Run with:  python -m portrait_lab  [photo]"""
 import sys
+from time import monotonic
 import traceback
 
 import numpy as np
@@ -7,9 +8,9 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QThread, Signal
 from PySide6.QtGui import QAction, QColor, QImage, QKeySequence, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QListWidget,
                                QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
-                               QVBoxLayout, QWidget)
+                               QSlider, QVBoxLayout, QWidget)
 
-from tone_relay.portrait_v2 import face_topology as T, facemesh, models, overlay, surface, wholebody
+from tone_relay.portrait_v2 import face_reshape, face_topology as T, facemesh, models, overlay, surface, wholebody
 from . import VERSION, model_fetch
 from .session import REGIONS_FOR_TOOL, Session, TOOLS
 
@@ -20,10 +21,10 @@ LAYER_LABELS = (('boxes', '人物框'), ('ids', '人物編號'), ('face_contour'
                 ('face_mesh', '密集臉部網格'), ('skeleton', '人體骨架'), ('silhouette', '身體外輪廓'),
                 ('body_regions', '身體部位定位'), ('skin', '皮膚遮罩'), ('face_parts', '五官遮罩'), ('hair', '頭髮遮罩'),
                 ('clothing', '衣物遮罩'), ('occlusion', '遮擋遮罩'), ('influence', '實際影響區域'), ('protected', '保護區域'),
-                ('confidence', '可信度'), ('parts', '部位歸屬'))
+                ('confidence', '可信度'), ('parts', '部位歸屬'), ('warp_grid', '變形網格'))
 RASTER = {'silhouette', 'skin', 'face_parts', 'hair', 'clothing', 'occlusion', 'influence', 'protected', 'parts'}
 SIMPLE = {'ids', 'face_points', 'skeleton', 'body_regions', 'silhouette'}
-ADVANCED_ONLY = {'face_mesh', 'skin', 'face_parts', 'hair', 'clothing', 'occlusion', 'influence', 'protected', 'confidence', 'parts', 'boxes', 'face_contour'}
+ADVANCED_ONLY = {'warp_grid', 'face_mesh', 'skin', 'face_parts', 'hair', 'clothing', 'occlusion', 'influence', 'protected', 'confidence', 'parts', 'boxes', 'face_contour'}
 
 
 class Worker(QThread):
@@ -62,6 +63,9 @@ class Canvas(QWidget):
         self.box_from = None         # re-detect rubber band start (image px)
         self.box_to = None
         self.box_mode = None
+        self.patches = []            # warped regions: (x0, y0, QPixmap) in full-resolution px
+        self.fields = []
+        self.show_edit = True
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setMinimumSize(640, 480)
@@ -104,6 +108,18 @@ class Canvas(QWidget):
         k = self.scale
         return QPointF(((xy[0] + .5) * k - .5) * self.zoom + self.offset.x(), ((xy[1] + .5) * k - .5) * self.zoom + self.offset.y())
 
+    def refresh_edit(self):
+        """Rebuild the reshaped regions from the current parameters and (possibly corrected) mesh."""
+        s = self.session
+        self.patches, self.fields = [], []
+        if s.photo is not None:
+            self.fields = s.fields()
+            for x0, y0, patch in s.patches():
+                h, w = patch.shape[:2]
+                patch = np.ascontiguousarray(patch)
+                self.patches.append((x0, y0, QPixmap.fromImage(QImage(patch.data, w, h, 3 * w, QImage.Format_RGB888).copy())))
+        self.update()
+
     def refresh_raster(self):
         """Mask-type layers are rendered once per change, not per mouse move."""
         s = self.session
@@ -130,6 +146,18 @@ class Canvas(QWidget):
         target = QRectF(self.offset.x(), self.offset.y(), self.pixmap.width() * self.zoom, self.pixmap.height() * self.zoom)
         shown = self.raster or self.pixmap
         painter.drawPixmap(target, shown, QRectF(shown.rect()))
+        if self.raster is None and self.show_edit and self.engine == 'v2':
+            for x0, y0, patch in self.patches:
+                painter.drawPixmap(QRectF(self.offset.x() + x0 * self.zoom, self.offset.y() + y0 * self.zoom,
+                                          patch.width() * self.zoom, patch.height() * self.zoom), patch, QRectF(patch.rect()))
+        if 'warp_grid' in self.layers and self.engine == 'v2':
+            painter.setPen(QPen(QColor(120, 255, 200, 170), 1))
+            for _, field in self.fields:
+                x0, y0, x1, y1 = field.roi
+                nodes = np.stack(np.meshgrid(np.linspace(x0, x1, 25), np.linspace(y0, y1, 25)), -1).astype(np.float32)
+                moved = field.forward(nodes.reshape(-1, 2)).reshape(nodes.shape)
+                for line in list(moved) + list(moved.transpose(1, 0, 2)):
+                    self._line(painter, line)
         if self.engine == 'legacy':
             self._paint_legacy(painter)
         elif self.session.photo is not None:
@@ -317,6 +345,7 @@ class Canvas(QWidget):
         if self.active is not None:
             self.session.drag(self.active, x, y, final=True)
             self.active = None
+            self.refresh_edit()          # the reshape follows the corrected point
             self.refresh_raster()
             self.changed.emit()
         self.pan_from = None
@@ -344,6 +373,7 @@ class Canvas(QWidget):
         self.setCursor(Qt.CrossCursor)
 
     def _after(self):
+        self.refresh_edit()
         self.refresh_raster()
         self.changed.emit()
 
@@ -403,6 +433,17 @@ class Window(QMainWindow):
         scroll.setWidget(holder)
         scroll.setWidgetResizable(True)
         side.addWidget(scroll, 1)
+        self.reshape_title = QLabel('五官重塑（先在「目前功能」選臉型、眉、眼、鼻或嘴）')
+        self.reshape_title.setWordWrap(True)
+        side.addWidget(self.reshape_title)
+        self.slider_host = QWidget()
+        self.slider_layout = QVBoxLayout(self.slider_host)
+        self.slider_layout.setContentsMargins(0, 0, 0, 0)
+        slider_scroll = QScrollArea()
+        slider_scroll.setWidget(self.slider_host)
+        slider_scroll.setWidgetResizable(True)
+        side.addWidget(slider_scroll, 1)
+        self.sliders = {}
         side.addWidget(self.info, 1)
         side.addWidget(self.progress)
         side.addWidget(self.cancel)
@@ -420,7 +461,7 @@ class Window(QMainWindow):
         self.tool.currentIndexChanged.connect(self._tool_changed)
         self.engine.currentIndexChanged.connect(self._engine_changed)
         self.advanced.toggled.connect(self._advanced_changed)
-        self.linked.toggled.connect(lambda on: setattr(self.session, 'linked', on))
+        self.linked.toggled.connect(lambda on: (setattr(self.session, 'linked', on), self._build_sliders()))
         self.canvas.changed.connect(self._sync)
         self.canvas.hovered.connect(self.statusBar().showMessage)
         self.cancel.clicked.connect(self._cancel)
@@ -440,12 +481,14 @@ class Window(QMainWindow):
         act(file, '重新分析', self.analyze, 'Ctrl+R')
         act(file, '儲存定位修正', self.save, QKeySequence.Save)
         act(file, '匯出測試結果…', self.export, 'Ctrl+E')
+        act(file, '匯出重塑後影像（全解析度）…', self.export_image, 'Ctrl+Shift+E')
         edit = self.menuBar().addMenu('編輯')
-        act(edit, '復原', lambda: (self.session.undo(), self.canvas._after()), QKeySequence.Undo)
-        act(edit, '重做', lambda: (self.session.redo(), self.canvas._after()), QKeySequence.Redo)
+        act(edit, '復原', lambda: (self.session.undo(), self.canvas._after(), self._build_sliders()), QKeySequence.Undo)
+        act(edit, '重做', lambda: (self.session.redo(), self.canvas._after(), self._build_sliders()), QKeySequence.Redo)
         view = self.menuBar().addMenu('檢視')
         act(view, '符合視窗', self.canvas.fit, 'Ctrl+0')
         act(view, '100%', lambda: self.canvas.actual(), 'Ctrl+1')
+        act(view, '切換原圖／重塑結果', self.toggle_edit, 'Ctrl+B')
         help_menu = self.menuBar().addMenu('說明')
         act(help_menu, '操作說明', self.help)
 
@@ -531,7 +574,11 @@ class Window(QMainWindow):
     def _done(self):
         self.progress.setVisible(False)
         self.cancel.setVisible(False)
-        self.worker = None
+        worker, self.worker = self.worker, None
+        if worker is not None:
+            # The result signal arrives just before the thread returns; dropping the object now would destroy a
+            # running QThread and abort the process.
+            worker.wait(5000)
 
     def _failed(self, message):
         self._done()
@@ -555,6 +602,8 @@ class Window(QMainWindow):
         restored = f'；已還原 {self.session.restored} 個手動修正' if self.session.restored else ''
         frame = f' · 分析框 {photo.work_size[0]}×{photo.work_size[1]}' if photo.scale != 1 else ''
         self.statusBar().showMessage(f'{len(photo.people)} 人 · 分析 {t["total"]:.1f}s（{photo.backend}）{frame}{restored}')
+        self._build_sliders()
+        self.canvas.refresh_edit()
         self.canvas.refresh_raster()
         self._sync()
 
@@ -570,21 +619,96 @@ class Window(QMainWindow):
             written = self.session.export(folder)
             self.statusBar().showMessage(f'已匯出 {len(written)} 個檔案到 {folder}')
 
+    def export_image(self):
+        if self.session.photo is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '匯出重塑後影像', str(self.session.path.with_name(self.session.path.stem + '-reshaped.tif')),
+                                              'TIFF（保留原位元深度） (*.tif);;PNG (*.png);;JPEG (*.jpg)')
+        if path:
+            self.statusBar().showMessage(f'已匯出 {self.session.export_image(path)}')
+
+    def toggle_edit(self):
+        self.canvas.show_edit = not self.canvas.show_edit
+        self.statusBar().showMessage('顯示：重塑結果' if self.canvas.show_edit else '顯示：原圖')
+        self.canvas.update()
+
+    def _build_sliders(self):
+        """Sliders for the current tool's controls; two-sided controls split into 左/右 unless 左右連動 is on."""
+        while self.slider_layout.count():
+            item = self.slider_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self.sliders = {}
+        s = self.session
+        person = s.person
+        tool = s.tool
+        names = [n for n, g in face_reshape.GROUP_OF.items() if g == tool]
+        usable = person is not None and person.face is not None and person.face.source == 'mesh' and self.canvas.engine == 'v2'
+        if not names:
+            self.reshape_title.setText('五官重塑（先在「目前功能」選臉型、眉毛、眼睛、鼻子或嘴巴）')
+            return
+        if not usable:
+            self.reshape_title.setText('五官重塑：此人物沒有可用的臉部網格')
+            return
+        self.reshape_title.setText('五官重塑（雙擊滑桿歸零；Ctrl+B 切換原圖）')
+        values = dict(face_reshape.default_params(), **person.reshape)
+        for name in names:
+            label, sided = face_reshape.CONTROLS[name]
+            sides = [None] if not sided or self.linked.isChecked() else ['left', 'right']
+            for side in sides:
+                hidden = side is not None and person.face.visibility[side] < .35
+                if sided and side is None:
+                    hidden = min(person.face.visibility.values()) < .35 and max(person.face.visibility.values()) < .35
+                value = values[name] if not sided else values[name][0 if side in (None, 'left') else 1]
+                title = QLabel()
+                slider = QSlider(Qt.Horizontal)
+                slider.setRange(-100, 100)
+                slider.setValue(round(value * 100))
+                slider.setEnabled(not hidden)
+                suffix = '' if side is None else '（左）' if side == 'left' else '（右）'
+
+                def show(v, title=title, label=label, suffix=suffix, hidden=hidden):
+                    title.setText(f'{label}{suffix}　{v:+d}' + ('　被遮擋側，不可調整' if hidden else ''))
+                show(slider.value())
+                slider.valueChanged.connect(lambda v, n=name, sd=side, show=show: (show(v), self._slide(n, v, sd)))
+                slider.mouseDoubleClickEvent = lambda _e, sl=slider: sl.setValue(0)
+                self.slider_layout.addWidget(title)
+                self.slider_layout.addWidget(slider)
+                self.sliders[(name, side)] = slider
+        reset = QPushButton('重設此人物的五官重塑')
+        reset.clicked.connect(lambda: (self.session.reset_reshape(), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))
+        self.slider_layout.addWidget(reset)
+        self.slider_layout.addStretch(1)
+
+    def _slide(self, name, value, side):
+        # One undo step per gesture: a new control, or a pause, starts a new step.
+        now = monotonic()
+        fresh = getattr(self, '_gesture', None) != (name, side) or now - getattr(self, '_gesture_time', 0.) > .8
+        self._gesture, self._gesture_time = (name, side), now
+        self.session.set_reshape(name, value / 100, side, remember=fresh)
+        self.canvas.refresh_edit()
+        limited = [f for _, f in self.canvas.fields if f.limited < 1]
+        if limited:
+            self.statusBar().showMessage(f'幅度已自動限制為 {limited[0].limited:.0%}，避免影像翻摺')
+
     # ---- state --------------------------------------------------------------------------------------
     def _person_picked(self, row):
         if self.session.photo is not None and 0 <= row < len(self.session.photo.people):
             self.session.selected = self.session.photo.people[row].id
             self.canvas.selected_key = None
             self.canvas.refresh_raster()
+            self._build_sliders()
             self._sync()
 
     def _tool_changed(self):
         self.session.tool = self.tool.currentData()
         self.canvas.selected_key = None
+        self._build_sliders()
         self.canvas.refresh_raster()
 
     def _engine_changed(self):
         self.canvas.engine = self.engine.currentData()
+        self._build_sliders()
         self.canvas.refresh_raster()
         self._sync()
 

@@ -76,6 +76,27 @@ def main():
             QTest.mouseRelease(canvas, Qt.LeftButton, Qt.NoModifier, joint + QPoint(40, 0))
             app.processEvents()
             assert not np.allclose(person.orientation['axis'], axis), 'torso axis did not follow the corrected shoulder'
+        # Reshape sliders: the eye tool lists eye controls, moving one changes the displayed pixels, and it can be undone.
+        window.tool.setCurrentIndex(window.tool.findData('eyes'))
+        app.processEvents()
+        assert ('eye_size', 'left') in window.sliders and ('eye_distance', None) in window.sliders, sorted(window.sliders)
+        window.linked.setChecked(True)
+        app.processEvents()
+        assert ('eye_size', None) in window.sliders
+        window.sliders[('eye_size', None)].setValue(80)
+        app.processEvents()
+        assert person.reshape['eye_size'] == [.8, .8] and canvas.patches, person.reshape
+        x0, y0, patch = canvas.patches[0]
+        original = window.session.rgb[y0:y0 + patch.height(), x0:x0 + patch.width()]
+        shown = np.frombuffer(patch.toImage().convertToFormat(patch.toImage().Format.Format_RGB888).constBits(), np.uint8)
+        assert shown.size >= original.size and not np.array_equal(window.session.patches()[0][2], original)
+        window.checks['warp_grid'].setChecked(True)
+        window.grab()
+        assert s.undo() and 'eye_size' not in person.reshape
+        assert s.redo() and person.reshape['eye_size'] == [.8, .8]
+        s.reset_reshape()
+        window.linked.setChecked(False)
+        window.tool.setCurrentIndex(window.tool.findData('all'))
         count = len(person.corrections)
         s.lock(key)
         assert not s.begin_drag(key)

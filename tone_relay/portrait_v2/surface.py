@@ -149,6 +149,7 @@ def ownership(points, scores, mask, parsing, origin, others=None):
             bones.append((PART[name], p[wrist], p[block][good].mean(0), .075 * length))
     best = np.full((h, w), np.inf, np.float32)
     label = np.zeros((h, w), np.uint8)
+    head_disc = None
 
     def claim(index, distance):
         better = distance < best
@@ -166,12 +167,19 @@ def ownership(points, scores, mask, parsing, origin, others=None):
             # In profile the quad collapses, so the spine capsule carries the torso depth.
             depth = (.24 + .10 * (1 - info['frontness'])) * length
             claim(PART['torso'], np.where(inside > 0, 0., spine / depth))
+        elif 'axis' in info:
+            # Hips hidden or cut off: the trunk still exists below the shoulders, along the estimated axis.
+            spine = _segment_distance(xx, yy, shoulder, shoulder + info['axis'] * length)
+            claim(PART['torso'], spine / (.5 * max(abs(info['span']), .5 * length)))
         heads = [p[i] for i in range(5) if ok[i]]
         if heads:
             head = np.mean(heads, axis=0)
             radius = max(.20 * length, 1.1 * max((np.linalg.norm(q - head) for q in heads), default=0.))
-            claim(PART['head'], np.hypot(xx - head[0], yy - head[1]) / radius)
-            claim(PART['neck'], _segment_distance(xx, yy, shoulder, head) / (.11 * length) + .35)
+            head_disc = np.hypot(xx - head[0], yy - head[1]) / radius
+            # A head or neck claim reaches only as far as a head or neck can.
+            claim(PART['head'], np.where(head_disc < 2., head_disc, np.inf))
+            neck = _segment_distance(xx, yy, shoulder, head) / (.11 * length)
+            claim(PART['neck'], np.where(neck < 2.5, neck + .35, np.inf))
     for index, a, b, radius in bones:
         claim(index, _segment_distance(xx, yy, a, b) / radius)
     if parsing is not None:
@@ -192,8 +200,14 @@ def ownership(points, scores, mask, parsing, origin, others=None):
                 stack = np.stack([dist[i] for i in options])
                 # Parsing's own left/right is unreliable on turned bodies; the skeleton decides the side.
                 label[region] = np.asarray(options, np.uint8)[stack.argmin(0)][region]
-        for name in ('hair', 'hat', 'face', 'sunglasses'):
-            label[parsing == INDEX[name]] = PART['head']
+        # Hair, hats and the face belong to the head only near the head: long hair lying on the chest or back
+        # must not turn the torso under it into 'head'.
+        if head_disc is not None:
+            for name in ('hair', 'hat', 'face', 'sunglasses'):
+                label[(parsing == INDEX[name]) & (head_disc < 1.9)] = PART['head']
+        else:
+            for name in ('hat', 'face', 'sunglasses'):
+                label[parsing == INDEX[name]] = PART['head']
         for name in ('left_shoe', 'right_shoe'):
             shoe = parsing == INDEX[name]
             options = [i for i in (PART['left_foot'], PART['right_foot']) if i in dist]
@@ -356,6 +370,12 @@ def analyze(points, scores, mask, parsing, origin, others=None):
     inner = sections(label, mask, shoulder, hip, PART['torso'], count=25, start=.05, stop=1.18, reach=1.1 * length,
                      others=others, origin=origin)
     info['torso_sections'] = outer
+    if others is not None:
+        # Is the chest stretch of the torso axis inside someone else's mask?
+        ts = np.linspace(.16, .56, 9)
+        pts = np.rint(shoulder[None] + ts[:, None] * (hip - shoulder)[None]).astype(int)
+        ok = (pts[:, 0] >= 0) & (pts[:, 0] < others.shape[1]) & (pts[:, 1] >= 0) & (pts[:, 1] < others.shape[0])
+        info['chest_behind_other'] = bool(ok.any() and others[pts[ok, 1], pts[ok, 0]].mean() > .5)
     base_conf = float(np.clip(min(scores[L_SH], scores[R_SH]), 0, 1))
     hips_seen = info['hips']
 
@@ -420,7 +440,8 @@ def _chest(info, outer, inner, base_conf, trunk_region, origin):
     lo, hi = .16, .56
     chosen = [s for s in outer if lo <= s.t <= hi and s.visible]
     if len(chosen) < 3:
-        return Region('chest', None, axis, normal, reasons=('torso silhouette not measurable at chest level',))
+        why = 'chest is hidden behind another person' if info.get('chest_behind_other') else 'torso silhouette not measurable at chest level'
+        return Region('chest', None, axis, normal, reasons=(why,), evidence={'view': info['view']})
     frontness = info['frontness']
     cover = float(np.mean([s.arm_cover for s in chosen]))
     reasons = []
