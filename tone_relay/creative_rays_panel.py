@@ -42,7 +42,7 @@ SCENE_KNOBS = (
     ('depth_trust', '深度遮擋', 0, 100, 100, ''),
     ('opacity', '整體強度', 0, 100, 100, ''),
 )
-COLOUR_MODES = (('natural', '色溫'), ('custom', '自訂顏色'), ('creative', '色溫＋色片'))
+COLOUR_MODES = (('natural', '色溫'), ('custom', '自訂色'), ('creative', '色溫＋色片'))
 HANDLE = 11.
 ARROW = 64.
 
@@ -177,11 +177,12 @@ class RaysPanel(QWidget):
         self.lights.itemChanged.connect(self._item_toggled)
         v.addWidget(self.lights)
         line = QHBoxLayout()
-        self.add_button = QPushButton('新增光源')
+        self.add_button = QPushButton('新增')
         self.add_button.clicked.connect(lambda: self._commit(R.add_light(self.edit), '新增光源', select=-1))
         self.copy_button = QPushButton('複製')
         self.copy_button.clicked.connect(lambda: self._commit(R.duplicate_light(self.edit, self.index), '複製光源', select=-1))
         self.remove_button = QPushButton('刪除')
+        self.add_button.setToolTip(tr('新增光源（最多四盞）'))
         self.remove_button.clicked.connect(self._remove)
         for b in (self.add_button, self.copy_button, self.remove_button):
             line.addWidget(b)
@@ -199,14 +200,15 @@ class RaysPanel(QWidget):
         v.addWidget(label('在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向。', 'Meta', True))
 
         v.addWidget(label('光色', 'Section'))
-        line = QHBoxLayout()
+        line = QGridLayout()
+        line.setSpacing(3)
         self.colour_mode = QButtonGroup(self)
         for i, (key, title) in enumerate(COLOUR_MODES):
             b = QPushButton(title)
             b.setCheckable(True)
             b.clicked.connect(lambda _=False, k=key: self._set_colour_mode(k))
             self.colour_mode.addButton(b, i)
-            line.addWidget(b)
+            line.addWidget(b, 0 if i < 2 else 1, i if i < 2 else 0, 1, 1 if i < 2 else 2)
         v.addLayout(line)
         self.swatch = QWidget()
         self.swatch.setFixedHeight(14)
@@ -221,13 +223,14 @@ class RaysPanel(QWidget):
         self.kelvin.changed.connect(lambda: self._kelvin(self.kelvin.value))
         self.kelvin.slider.sliderReleased.connect(editor._finish_drag_edit)
         kv.addWidget(self.kelvin)
-        quick = QHBoxLayout()
+        quick = QGridLayout()
         quick.setSpacing(3)
-        for kelvin, name in R.KELVIN_PRESETS:
+        for i, (kelvin, name) in enumerate(R.KELVIN_PRESETS):
             b = QPushButton(f'{kelvin}K')
             b.setToolTip(tr(name) + tr('（色溫快捷設定，不是完整光譜模擬）'))
+            b.setAccessibleName(f'{kelvin} K · {name}')
             b.clicked.connect(lambda _=False, k=kelvin: self._kelvin(k, final=True))
-            quick.addWidget(b)
+            quick.addWidget(b, i // 3, i % 3)
         kv.addLayout(quick)
         self.kelvin_note = label('', 'Meta', True)
         kv.addWidget(self.kelvin_note)

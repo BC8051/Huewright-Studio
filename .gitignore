@@ -341,3 +341,6 @@ seeds/
 # Studio 2.4 Creative Rays native core (built per host by scripts/build_rays_native.py)
 /tone_relay/creative_rays/core/native/libcrays8-*
 /tone_relay/creative_rays/core/native/crays8.json
+
+# Portrait V2 research weights (downloaded with consent; never in Git)
+/models/portrait_v2/

@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from .portrait_v2.studio import PortraitV2
 from .ai_masks import person_probability
 from .color import (as_float, exposure_luminance, linear_to_srgb, smoothstep,
                     srgb_to_linear, to_u16)
@@ -44,6 +45,8 @@ class Retouch:
     hair_light: float = 0.
     collar_light: float = 0.
     shape: Reshape = Reshape()
+    # Studio 2.4: Portrait V2 sliders (tone_relay/portrait_v2/studio.py). Not part of the 2.3.3 retouch pipeline.
+    v2: PortraitV2 = PortraitV2()
     hair_search: float = 0.
     hair_protect: float = 0.
     hair_blend: float = 0.
@@ -569,7 +572,7 @@ def _apply_stroke(image, stroke, *, neural=True, progress=None):
     region[:] = to_u16(rgb + (adjusted - rgb) * alpha[..., None])
 
 def has_retouch(cfg, strokes):
-    active = replace(cfg, hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0.)
+    active = replace(cfg, hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0., v2=PortraitV2())
     return active != Retouch() or any(stroke.kind != 'hair_keep' for stroke in strokes)
 
 

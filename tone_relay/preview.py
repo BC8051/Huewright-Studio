@@ -54,6 +54,27 @@ class PreviewRenderer:
             row for row in self.lens_cache if row[0]() is not None][:2]
         return cache
 
+    def _portrait_v2(self, edit, report):
+        """Studio 2.4 Portrait V2 on the retouched frame. Analysed once per source on the settled preview; a drag
+        reuses that analysis and never runs a model. Missing models or a failed analysis leave the frame as is."""
+        from .portrait_v2 import studio as pv2
+        try:
+            if pv2.missing():
+                report('人像 V2 · 請先下載模型')
+                return self.adjusted
+            if self.live:
+                found = pv2.cached_for(self.working)
+            else:
+                report('人像 V2 · 分析人物…')
+                found = pv2.analysis_for(self.working)
+                report('人像 V2 · 套用調整…')
+            return pv2.apply(self.adjusted, edit, found, live=self.live)
+        except Exception as error:          # noqa: BLE001 - the rest of the edit still renders
+            import logging
+            logging.getLogger(__name__).warning('Portrait V2 skipped: %s', error)
+            report('人像 V2 · 無法套用：{error}'.format(error=str(error)[:80]))
+            return self.adjusted
+
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
                frame_shape=None, progress=None, lens_view=False, lens_path=None):
         def report(stage, completed=0, total=0):
@@ -96,6 +117,8 @@ class PreviewRenderer:
                                            hair_plan=self.hair_plan, fast=self.live, progress=report)
             if self.warp is not None:
                 self.adjusted = self.warp.apply(self.adjusted)
+            if portrait.v2.active:
+                self.adjusted = self._portrait_v2(portrait.v2, report)
             self.portrait_settings = settings
             self.ai_cache.clear()
             self.denoise_settings = None

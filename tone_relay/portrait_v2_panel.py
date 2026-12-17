@@ -1,0 +1,213 @@
+"""Portrait V2 tab of 人像修飾 (Studio 2.4): sliders only. No skeleton, detection points or manual correction
+(owner decision 2026-12-17/18). A slider the analysis cannot support is disabled and its tooltip says why."""
+from __future__ import annotations
+
+from dataclasses import replace
+import threading
+
+from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from .i18n import set_text, tr
+from .portrait_v2 import studio as pv2
+from .widgets import Knob, label
+
+
+class _Bridge(QObject):
+    progress = Signal(str)
+    done = Signal(str)
+
+
+class PortraitV2Panel(QWidget):
+    def __init__(self, editor):
+        super().__init__()
+        self.editor = editor
+        self.edit = pv2.PortraitV2()
+        self.downloading = None
+        self.bridge = _Bridge()
+        self.bridge.progress.connect(lambda text: set_text(self.models, text))
+        self.bridge.done.connect(self._downloaded)
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(7)
+        v.addWidget(label('人像 V2（研究版）：多人偵測、478 點臉部網格與人體分割。只有滑桿，拉了直接看結果；'
+                          '人物作為圖層移動，露出的背景由 AI 補上。', 'Meta', True))
+        self.apply = QCheckBox('啟用人像 V2')
+        self.apply.clicked.connect(lambda on: self._commit(replace(self.edit, enabled=on), '人像 V2'))
+        v.addWidget(self.apply)
+        row = QHBoxLayout()
+        row.addWidget(label('套用到'))
+        self.scope = QComboBox()
+        self.scope.addItem('主要人物', 'main')
+        self.scope.addItem('所有人物', 'all')
+        self.scope.activated.connect(lambda _: self._commit(replace(self.edit, scope=self.scope.currentData()), '人像 V2 範圍'))
+        row.addWidget(self.scope, 1)
+        v.addLayout(row)
+        self.models = label('', 'Meta', True)
+        v.addWidget(self.models)
+        self.download = QPushButton('下載人像 V2 模型')
+        self.download.clicked.connect(self._download)
+        v.addWidget(self.download)
+        self.status = label('', 'Meta', True)
+        v.addWidget(self.status)
+        self.knobs = {}
+        groups = (('膚質', pv2.SKIN, 0), ('臉型與五官', pv2.face_controls(), -100), ('身形', pv2.BODY, -100))
+        for title, controls, lo in groups:
+            v.addWidget(label(title, 'Section'))
+            for key, name in controls:
+                k = Knob(name, lo, 100, 0, suffix='%' if lo == 0 else '')
+                k.changed.connect(lambda key=key, k=k: self._knob(key, k))
+                k.slider.sliderReleased.connect(editor._finish_drag_edit)
+                self.knobs[key] = k
+                v.addWidget(k)
+        reset = QPushButton('重設人像 V2')
+        reset.clicked.connect(lambda: self._commit(replace(self.edit, values=()), '重設人像 V2'))
+        v.addWidget(reset)
+        v.addWidget(label('已知限制：緊貼的兩人可能被當成一人；側臉、遮臉或太小的臉沒有臉部網格；'
+                          '腿長與身高是整列拉伸，同高度的旁人與背景會一起變長。', 'Meta', True))
+        self.timer = QTimer(self)
+        self.timer.setInterval(800)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start()
+        self.refresh()
+
+    # ------------------------------------------------------------------ edits
+    def _commit(self, edit, title, *, knob=None):
+        w = self.editor
+        if w.syncing or w.current is None or w.current.photo is None:
+            return False
+        portrait = replace(w.current.portrait, v2=edit)
+        if w._change_photo(title, knob=knob, portrait=portrait):
+            self.display(edit)
+            w._queue_preview()
+            return True
+        return False
+
+    def _knob(self, key, knob):
+        value = knob.value / 100
+        edit = self.edit.with_value(key, value)
+        if value and not edit.enabled:
+            edit = replace(edit, enabled=True)
+        self._commit(edit, knob.name, knob=knob)
+
+    # ------------------------------------------------------------------ display
+    def display(self, edit):
+        self.edit = edit
+        self.apply.setChecked(edit.enabled)
+        self.scope.setCurrentIndex(0 if edit.scope == 'main' else 1)
+        values = dict(edit.values)
+        for key, knob in self.knobs.items():
+            knob.set_value(round(values.get(key, 0.) * 100))
+        self.refresh()
+
+    def refresh(self):
+        if not self.isVisible():
+            return
+        if self.downloading is None:
+            need = pv2.missing()
+            self.download.setVisible(bool(need))
+            if need:
+                size = pv2.download_size(need) / 1e6
+                notes = '；'.join(f'{name}：{lic}' for name, lic in pv2.licences())
+                set_text(self.models, tr('需要下載研究模型約 {size} MB（不含在安裝包內；只供個人非商業使用）。授權：{notes}')
+                         .format(size=round(size), notes=notes))
+            else:
+                set_text(self.models, '研究模型已就緒。')
+        shot = self.editor.current
+        source = shot.photo.image if shot is not None and shot.photo is not None else None
+        found = pv2.analysis_for(source, compute=False) if source is not None else None
+        if found is None:
+            set_text(self.status, '啟用並移動滑桿後，預覽穩定時會分析人物（第一次約數秒）。' if source is not None else '')
+            for knob in self.knobs.values():
+                knob.setEnabled(True)
+                knob.setToolTip(tr('雙擊滑桿恢復預設值'))
+            return
+        reasons = found.availability(self.edit.scope)
+        people = len([p for p in found.photo.people if not p.background])
+        set_text(self.status, tr('偵測到 {n} 位人物。停用的滑桿表示這張照片量不到該部位。').format(n=people))
+        for key, knob in self.knobs.items():
+            reason = reasons.get(key, '')
+            knob.setEnabled(not reason)
+            knob.setToolTip(tr(reason) if reason else tr('雙擊滑桿恢復預設值'))
+
+    # ------------------------------------------------------------------ models
+    def _download(self):
+        if self.downloading is not None:
+            return
+        need = pv2.missing()
+        if not need:
+            return
+        self.download.setEnabled(False)
+        cancel = threading.Event()
+        self.downloading = cancel
+
+        def work():
+            try:
+                fetch_models(need, lambda name, f: self.bridge.progress.emit(f'{name} {f:.0%}'), cancel.is_set)
+                self.bridge.done.emit('')
+            except Exception as error:      # noqa: BLE001 - reported to the user
+                self.bridge.done.emit(f'{type(error).__name__}: {error}')
+        threading.Thread(target=work, daemon=True).start()
+
+    def _downloaded(self, error):
+        self.downloading = None
+        self.download.setEnabled(True)
+        if error:
+            set_text(self.models, tr('模型下載失敗：{error}').format(error=error))
+        else:
+            self.refresh()
+            self.editor._queue_preview(1)
+
+
+def fetch_models(keys, progress=None, cancelled=lambda: False):
+    """Download and verify the pinned research weights into the user's data folder. BiRefNet Lite is copied from
+    the Studio model library when it is installed there (same pinned file), so it is not downloaded twice."""
+    from hashlib import sha256
+    import shutil
+    import ssl
+    from urllib.request import Request, urlopen
+    from .model_store import store
+    from .portrait_v2 import models
+    folder = models.model_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        import certifi
+        context = ssl.create_default_context(cafile=certifi.where())
+    except Exception:                       # noqa: BLE001 - the platform's own store; verification stays on
+        context = ssl.create_default_context()
+    for key in keys:
+        model = models.REGISTRY[key]
+        target = folder / model.file
+        temp = target.with_suffix(target.suffix + '.part')
+        if key == 'matte_birefnet':
+            manager = store()
+            local = manager.model_path('subject') if manager is not None else None
+            if local is not None and local.name == model.file and local.stat().st_size == model.size:
+                shutil.copyfile(local, temp)
+                digest = sha256(temp.read_bytes()).hexdigest()
+                if digest == model.sha256:
+                    temp.replace(target)
+                    continue
+                temp.unlink(missing_ok=True)
+        digest = sha256()
+        with urlopen(Request(model.url, headers={'User-Agent': 'ToneRelay-Studio'}), timeout=60, context=context) as response, \
+                temp.open('wb') as out:
+            done = 0
+            while True:
+                if cancelled():
+                    out.close()
+                    temp.unlink(missing_ok=True)
+                    raise InterruptedError('download cancelled')
+                block = response.read(1 << 20)
+                if not block:
+                    break
+                out.write(block)
+                digest.update(block)
+                done += len(block)
+                if progress:
+                    progress(model.file, done / model.size)
+        if temp.stat().st_size != model.size or digest.hexdigest() != model.sha256:
+            temp.unlink(missing_ok=True)
+            raise ValueError(f'{model.file}: downloaded file does not match the pinned SHA-256')
+        temp.replace(target)
+    return folder

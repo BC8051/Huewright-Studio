@@ -392,7 +392,17 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
                                    progress=decode_progress).image
             progress('正在套用局部修飾和顏色…')
+            v2_analysis = None
+            if retouch.v2.active:
+                from .portrait_v2 import studio as pv2
+                if pv2.missing():
+                    raise ValueError('人像 V2 模型尚未下載，請在人像修飾 › 人像 V2 下載後再匯出。')
+                progress('人像 V2 · 分析原尺寸人物…')
+                v2_analysis = pv2.analyze(image)
             image = render_retouch(image, retouch, strokes, analysis)
+            if v2_analysis is not None:
+                progress('人像 V2 · 套用調整…')
+                image = pv2.apply(image, retouch.v2, v2_analysis)
             effective = state.film.apply_optics(optics) if state is not None else optics
             depth, _ = resolve_render_depth(image, effective, gpu=accelerator.enabled, progress=progress)
             lens_maps = None

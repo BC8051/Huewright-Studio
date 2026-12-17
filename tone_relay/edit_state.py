@@ -20,6 +20,7 @@ from .lut_input import CubeLook
 from .optical_diffusion import DIFFUSION_MODES
 from .lens_blur import decode_lens
 from .creative_rays import decode_rays
+from .portrait_v2.studio import decode as decode_v2
 from .raw_engine import LEGACY, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
@@ -274,7 +275,7 @@ def decode_state(encoded):
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',
                diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),
-        Retouch(**_fields(Retouch, portrait, ('shape',)),
+        Retouch(**_fields(Retouch, portrait, ('shape', 'v2')), v2=decode_v2(portrait.get('v2')),
                 shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
                               protect_clothes=bool(shape.get('protect_clothes', True)))),
         strokes, _load_match(data.get('match')),

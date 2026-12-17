@@ -67,6 +67,8 @@ from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
+from .portrait_v2_panel import PortraitV2Panel
+from .portrait_v2 import studio as portrait_v2
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
@@ -481,6 +483,7 @@ class MainWindow(QMainWindow):
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
+        portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
         self.user_films = {}
         self.film_dir_loaded = False
@@ -1520,10 +1523,11 @@ class MainWindow(QMainWindow):
         self.portrait_tabs = QButtonGroup(self)
         self.portrait_blocks = []
         groups = []
-        for index, title in enumerate(('膚質', '五官與妝感', '身形', '筆刷')):
+        v2_row = QHBoxLayout()
+        for index, title in enumerate(('膚質', '五官與妝感', '身形', '筆刷', '人像 V2（研究）')):
             option = button(title, role='Tab', checkable=True)
             self.portrait_tabs.addButton(option, index)
-            tabs.addWidget(option, 1)
+            (tabs if index < 4 else v2_row).addWidget(option, 1)
             block = QWidget()
             items = QVBoxLayout(block)
             items.setContentsMargins(0, 2, 0, 0)
@@ -1532,11 +1536,14 @@ class MainWindow(QMainWindow):
             self.portrait_blocks.append(block)
             groups.append(items)
         controls.addLayout(tabs)
+        controls.addLayout(v2_row)
         for block in self.portrait_blocks:
             controls.addWidget(block)
         self.portrait_tabs.button(0).setChecked(True)
         self.portrait_tabs.idClicked.connect(self._portrait_page_changed)
-        skin, face, body, brush = groups
+        skin, face, body, brush, v2_page = groups
+        self.portrait_v2_panel = PortraitV2Panel(self)
+        v2_page.addWidget(self.portrait_v2_panel)
         self.retouch_knobs = {}
         self.shape_knobs = {}
 
@@ -2649,6 +2656,7 @@ class MainWindow(QMainWindow):
                 knob.set_value(getattr(shot.optics, field_name) * 100)
             for field_name, knob in self.retouch_knobs.items():
                 knob.set_value(getattr(shot.portrait, field_name) * 100)
+            self.portrait_v2_panel.display(shot.portrait.v2)
             self._hue_selected(self.hue_picker.currentIndex())
         for block in self.fine_blocks:
             block.setEnabled(ready)
@@ -3604,10 +3612,10 @@ class MainWindow(QMainWindow):
             effects = {key: control.value / 100 for key, control in self.retouch_knobs.items()}
             shape = Reshape(**{key: control.value / 100 for key, control in self.shape_knobs.items()},
                             protect_clothes=self.clothes_protection.isChecked())
-            portrait = Retouch(**effects, shape=shape)
+            portrait = Retouch(**effects, shape=shape, v2=self.current.portrait.v2)
             if not self._change_photo(knob.name, knob=knob, portrait=portrait):
                 return
-            if portrait != Retouch():
+            if replace(portrait, v2=Retouch().v2) != Retouch():
                 self._request_detection()
             if self.mask_toggle.isChecked() and self.drag_edit is None:
                 self._refresh_mask()
@@ -4009,7 +4017,7 @@ class MainWindow(QMainWindow):
 
     def _render_snapshot(self, shot):
         color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade, shot.match_guard)
-        portrait = shot.portrait if shot.analysis is not None else Retouch()
+        portrait = shot.portrait if shot.analysis is not None else Retouch(v2=shot.portrait.v2)
         film = self._trial_film(shot) or shot.film
         return shot.photo.image, color, shot.optics, portrait, tuple(shot.strokes), shot.analysis, film
 

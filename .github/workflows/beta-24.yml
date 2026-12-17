@@ -68,6 +68,25 @@ jobs:
       - run: python harness/tools/verify.py --project . --output qa-results
       - run: python tests/qt_smoke.py
       - run: python tests/color22_smoke.py
+      - name: Publish failing test names as annotations (readable without signing in)
+        if: failure()
+        shell: python
+        run: |
+          import re
+          from pathlib import Path
+          log = Path('qa-results/unit.log')
+          text = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
+          blocks = re.split(r'\n={20,}\n', text)
+          shown = 0
+          for block in blocks:
+              head = block.strip().splitlines()[:1]
+              if head and head[0].startswith(('FAIL:', 'ERROR:')) and shown < 20:
+                  tail = [l for l in block.strip().splitlines() if l.strip()][-4:]
+                  message = (head[0] + ' | ' + ' | '.join(tail)).replace('%', '%25').replace('\r', '').replace('\n', ' ')
+                  print(f'::error title=unit test::{message[:900]}')
+                  shown += 1
+          if not shown:
+              print('::error title=unit test::no FAIL/ERROR block found; see the beta24-tests artifact')
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
