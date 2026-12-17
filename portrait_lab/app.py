@@ -797,6 +797,10 @@ class Window(QMainWindow):
         stray.mouseDoubleClickEvent = lambda _e: (stray.setValue(0), self._slide_skin('flyaway', 0))
         self.slider_layout.addWidget(title)
         self.slider_layout.addWidget(stray)
+        soft = QCheckBox('塗抹式（散景背景：把散髮整片抹回背景；背景有清楚紋理處自動只去髮絲）')
+        soft.setChecked(self.session.soft_hair)
+        soft.toggled.connect(lambda on: (setattr(self.session, 'soft_hair', on), self.canvas.refresh_edit(), self._sync()))
+        self.slider_layout.addWidget(soft)
         self.sliders[('flyaway', None)] = stray
         reset = QPushButton('重設此人物的全部調整')
         reset.clicked.connect(lambda: (self.session.reset_reshape(), self._build_sliders(), self.canvas.refresh_edit(), self._sync()))

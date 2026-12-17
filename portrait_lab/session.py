@@ -59,6 +59,7 @@ class Session:
         self.layer_mode = True      # reshape the person as a layer over an unmoved background (portrait_v2/layer.py)
         self.ai_fill = True         # rebuild the background that comes into view with LaMa (slower the first time)
         self._plates = {}           # repaired background windows; valid for one analysis
+        self.soft_hair = True       # stray hair: also draw wisps back to the blurred background (flyaway.remove soft=True)
         self.live = False           # True while a slider is being dragged: AI repair waits until it settles
         self.work = None            # uint8 analysis frame (long side bounded); Person geometry is in its pixels
         self.photo = None
@@ -338,7 +339,7 @@ class Session:
             grow(x0, y0, x0 + patch.shape[1], y0 + patch.shape[0])
         for person in self.photo.people:
             found = self.strands(person) if person.retouch.get('flyaway') else None
-            patch = flyaway.remove(result, self.photo, found) if found is not None else None
+            patch = flyaway.remove(result, self.photo, found, soft=self.soft_hair) if found is not None else None
             if patch is not None:
                 x0, y0, pixels = patch
                 if result is image:

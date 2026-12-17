@@ -239,7 +239,7 @@
     ]
   },
   "portrait_v2": {
-    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal and second stray-hair version with skin tone uniformity and leg length / height by row stretch head size / shoulder width / neck, detected-object protection, single resampling, person layer over an unmoved background with LaMa repair (checkpoints P0-P9c, P7c, P7d, P8a, P8b)",
+    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, face-reshape engine with occluder protection, first body-reshape engine and chest-placement research and first skin retouch and stray-hair removal and second stray-hair version with skin tone uniformity and leg length / height by row stretch head size / shoulder width / neck, detected-object protection, single resampling, person layer over an unmoved background with LaMa repair soft stray-hair removal (checkpoints P0-P9d, P7c, P7d, P8a, P8b)",
     "owner": "Claude (Portrait chat)",
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
@@ -278,14 +278,15 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 55 passed on Linux x86-64 (local), hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 50086005138",
+        "tests/test_portrait_v2.py: 56 passed on Linux x86-64 (local); hosted: see actions_run once the 1.0.0 run finishes",
         "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted (run 50086005138); checks painted pixels with default layers on and that the background does not move in person-layer mode; does not move the stray-hair slider",
         "Packaged app 0.5.0 --self-test and --launch-test on macOS arm64 and Windows x64 - run 50056357003",
         "Stray-hair detection and removal through the Lab session on one private 40 MP HEIF (local only)",
         "Clean clone of 09bcecf (P7a) with assets and models: 37 passed, GUI smoke passed, source audit passed"
       ],
       "failed": [
-        "run 50082121706 (0.8.0): Windows GUI smoke step exited 1 with no traceback, macOS runner never started; no 0.8.0 packages. The same step passes on Windows in the 0.9.0 run after the QImage lifetime fix."
+        "run 50082121706 (0.8.0): Windows GUI smoke step exited 1 with no traceback, macOS runner never started; no 0.8.0 packages. The same step passes on Windows in the 0.9.0 run after the QImage lifetime fix.",
+        "run 50092417934 (0.9.1): Ubuntu and Windows passed (55 tests, Windows package 1a97566b...78a164); the macOS job was never picked up by a hosted runner (capacity), so there is no 0.9.1 macOS package"
       ],
       "skipped": [
         "5 real-inference tests in a model-free clean clone (by design)"
@@ -614,6 +615,12 @@
           "lama_first_time_20_windows": 148
         },
         "note": "one photo, manual inspection; matte from the analysis-resolution instance mask is the limiting factor; hair and fur outside the matte stay behind"
+      },
+      "stray_hair_soft_two_private_photos": {
+        "evidence": "manual inspection only",
+        "backlit_white_wig": "loops and fringe wisps removed over whole areas, horn intact; some hard cuts at the fringe, fill slightly lighter on the dark background, removal step 20-25 s on 2 vCPU",
+        "carved_background": "soft removal backs off; no visible smearing",
+        "owner_reported_white_blob": "not verified: that photo is not available here"
       }
     },
     "acceptance": {
@@ -650,7 +657,7 @@
     "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50086005138",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "Owner tests stray hair in Lab 0.9.1. Then, before integration: matting model for the layer edge (BiRefNet Lite), speed of the layer path; then P10 integration preparation with a sliders-only UI.",
+    "next_action": "Owner tests stray hair (soft removal) in Lab 1.0.0. Then, before integration: matting model for the layer edge (BiRefNet Lite), speed of the layer and stray-hair paths; then P10 integration preparation with a sliders-only UI.",
     "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued. Owner 2026-12-17: chest control stays the simple version, no further chest work; multi-person isolation dropped; for the release the person must be reshaped as a layer over an unmoved background, using the existing LaMa background repair for revealed areas. Owner 2026-12-17 after testing Lab 0.9.0 on their Mac: the person layer is acceptable; AI background fill takes about 5-10 s there and is acceptable. Integration requirement: Studio must NOT draw the skeleton or any detected points - sliders only, the result shown directly (as PixCake does). Owner 2026-12-17: no hidden manual-correction entry in Studio either - behave exactly like PixCake (a photo the analysis gets wrong shows disabled sliders with the reason). Tone uniformity and leg-length / height amplitudes are acceptable as they are.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
     "ledger_sha_note": "checkpoint_sha is the last code commit (33690f9, the packaged build); later commits change ledgers only",

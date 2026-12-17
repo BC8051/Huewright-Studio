@@ -48,6 +48,9 @@ class Strands:
     zone: np.ndarray                    # bool: where strands were looked for
     opacity: np.ndarray                 # float32 0..1: the hair-opacity stand-in (for review)
     solid: np.ndarray | None = None     # bool: hair mass and solid objects that removal must never paint over
+    cover: np.ndarray | None = None     # float32 0..1: how much hair there is around each pixel (for the soft removal)
+    colours: np.ndarray | None = None   # k x 3 Lab (OpenCV 8-bit scale): the hair colours found on the mass
+    amount: float = 1.
     notes: list = field(default_factory=list)
 
     @property
@@ -60,6 +63,11 @@ class Strands:
         size = (max(1, round(self.mask.shape[1] * k)), max(1, round(self.mask.shape[0] * k)))
         mask = cv2.resize(self.mask, size, interpolation=cv2.INTER_LINEAR if k > 1 else cv2.INTER_AREA)
         return int(round(self.origin[0] * photo.scale)), int(round(self.origin[1] * photo.scale)), (mask >= 100).astype(np.uint8) * 255
+
+
+def _smooth(a, b, x):
+    t = np.clip((x - a) / max(b - a, 1e-6), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
 def _disc(r):
@@ -260,7 +268,7 @@ def detect(person, photo, rgb, amount=1., lines=None):
     # visible edge of the hair, and cutting strands there leaves a row of stubs), and solid objects.
     dense = _blur_wide([solid], max(1.5, .022 * u))[0] >= .62
     untouchable = dense | (foreign > 0)
-    empty = Strands((A0, B0), d, np.zeros(hair.shape, np.uint8), np.zeros(hair.shape + (2,), np.float32), mass, zone, opacity, solid=untouchable, notes=notes)
+    empty = Strands((A0, B0), d, np.zeros(hair.shape, np.uint8), np.zeros(hair.shape + (2,), np.float32), mass, zone, opacity, solid=untouchable, cover=cover, colours=np.asarray(colours, np.float32), amount=float(amount), notes=notes)
     if not strong.any():
         return empty
     # A strand must lead back to the hair: follow weak line pixels (bridging small gaps) to the mass.
@@ -333,26 +341,45 @@ def detect(person, photo, rgb, amount=1., lines=None):
     chosen |= small[labels] & debris
     mask = cv2.dilate(chosen.astype(np.uint8) * 255, _disc(SCALES[1] + .6))
     mask[~zone] = 0
-    return Strands((A0, B0), d, mask, direction * (mask > 0)[..., None], mass, zone, opacity, solid=untouchable, notes=notes)
+    return Strands((A0, B0), d, mask, direction * (mask > 0)[..., None], mass, zone, opacity, solid=untouchable, cover=cover, colours=np.asarray(colours, np.float32), amount=float(amount), notes=notes)
 
 
-def remove(image, photo, strands, *, grow=.022):
-    """Paint the selected strands out of `image` (oriented photo, uint8 or uint16): (x0, y0, patch) or None.
+SOFT_DEPTH = (.16, .26, .20)     # hair cover up to which the soft removal reaches: base, + this x amount, width of its fade
+SOFT_OPACITY = (.06, .26)        # hair-opacity stand-in a pixel needs before the area is looked at at all
+SOFT_DETAIL = (.012, .05)        # amount of thin hair-coloured structure around a pixel: none .. a wisp
+HUE = (14., 26.)                 # Lab a,b distance from the nearest hair colour: same hue .. another thing
+BUSY = (2.2, 4.5)                # background detail (x the photo's grain) over which the soft removal backs off
 
-    Each strand is a few pixels wide. Its pixels, the glow around it and plain pockets of background shut in between
-    removed strands are rebuilt from background only (a weighted average at growing scales that leaves out everything
-    hair-coloured and every solid object), the photo's own grain is put back, and the result is blended in with a
-    soft edge. This suits smooth or softly textured backgrounds; on fine texture the rebuilt line is blurrier than
-    its surroundings.
+
+def remove(image, photo, strands, *, grow=.022, soft=True):
+    """Take stray hair out of `image` (oriented photo, uint8 or uint16): (x0, y0, patch) or None.
+
+    Two things are done together.
+    Lines: each selected strand, the glow around it and plain pockets of background shut in between removed strands
+    are rebuilt from background only.
+    Soft removal (`soft`, the way retouching programs treat a blurred background): outside the solid hair, wherever
+    hair is sparse, everything hair-coloured is drawn back to the local background, in proportion to how hair-like
+    the pixel is. That takes the wisps, tufts and haze the line finder cannot follow, and it fades out toward the
+    hair so the outline ends softly, not in a cut. It needs a background without detail of its own: where the
+    background is busy (a carving, foliage in focus) it backs off and only the lines are removed.
+    The photo's grain is put back, and pixels that are not touched stay bit-identical.
     """
-    if strands is None or strands.pixels == 0:
+    if strands is None:
         return None
-    x0, y0, mask = strands.full_mask(photo)
+    want = strands.mask > 0
+    reach = SOFT_DEPTH[0] + SOFT_DEPTH[1] * float(np.clip(strands.amount, 0, 1))
+    if soft and strands.cover is not None:
+        want = want | (strands.zone & (strands.opacity > SOFT_OPACITY[0]) & (strands.cover < reach + SOFT_DEPTH[2]))
+    if not want.any():
+        return None
+    k_up = photo.scale / strands.scale
+    x0, y0 = int(round(strands.origin[0] * photo.scale)), int(round(strands.origin[1] * photo.scale))
+    size = (max(1, round(strands.mask.shape[1] * k_up)), max(1, round(strands.mask.shape[0] * k_up)))
+    mask = (cv2.resize(strands.mask, size, interpolation=cv2.INTER_LINEAR if k_up > 1 else cv2.INTER_AREA) >= 100).astype(np.uint8) * 255
     h, w = image.shape[:2]
     mask = mask[:max(0, h - y0), :max(0, w - x0)]
-    ys, xs = np.nonzero(mask)
-    if not len(ys):
-        return None
+    ys, xs = np.nonzero(want)
+    xs, ys = np.array((xs.min() * k_up, xs.max() * k_up + k_up)).astype(int), np.array((ys.min() * k_up, ys.max() * k_up + k_up)).astype(int)
     unit = DETAIL_UNIT / strands.scale * photo.scale                     # reference length in full-resolution px
     r = max(1, int(round(grow * unit)))
     pad = 6 * r + 8
@@ -401,6 +428,52 @@ def remove(image, photo, strands, *, grow=.022):
         flat[0] = False
         hole = np.where(flat[labels], 255, hole).astype(np.uint8)
     weight = ((hole == 0) & (hairlike == 0) & (body == 0)).astype(np.float32)
+    smear = None
+    if soft and strands.cover is not None:
+        zone = place(strands.zone, cv2.INTER_NEAREST) > 0
+        # Background to draw from: near the hair, not hair-coloured at all (with a margin for the glow), not the
+        # person, not an object. This is stricter than for lines: the soft removal covers areas, and one pale tuft
+        # left in the source shows up again as a pale patch.
+        # What counts as hair here is fine structure, not colour: a pale pillar or a bright window in the blurred
+        # background has the hair's colour but no detail, and judging by colour would paint over it. Strands and
+        # wisps are thin and close together; `fine` is how much thin, hair-coloured structure there is around a pixel.
+        fine = cv2.GaussianBlur(np.clip(thin, 0, 1), (0, 0), max(1., 1.2 * r))
+        tangled = _smooth(SOFT_DETAIL[0], SOFT_DETAIL[1], fine)
+        around = place(strands.cover, cv2.INTER_LINEAR)
+        # Background to draw from: clear of every strand by a margin, and outside the fringe altogether. The gaps
+        # between strands inside the fringe carry the strands' dark outlines and would fill the area with dark spots.
+        clear = (hairlike == 0) & (cv2.dilate((tangled > .15).astype(np.uint8), _disc(r)) == 0)
+        weight = (clear & (cv2.dilate(guard, _disc(r + 2)) == 0) & (hole == 0)).astype(np.float32)
+        depth = 1 - _smooth(reach, reach + SOFT_DEPTH[2], around)
+        hairy = np.maximum(tangled, _smooth(.03, .10, cv2.GaussianBlur(np.clip(thin, 0, 1), (0, 0), max(.8, .35 * r))))
+        # ... and it has to be hair-coloured as well: the thin tip of a horn or a twig is fine structure too.
+        coloured = _smooth(.12, .30, cv2.dilate(seen, _disc(max(1, r // 2))))
+        if strands.colours is not None and len(strands.colours):
+            # The stand-in only says "between background and hair colour". A red horn tip beside pink hair passes
+            # that; its hue does not match any hair colour, and hue is what is checked here.
+            eight = crop if crop.dtype == np.uint8 else (crop >> 8).astype(np.uint8)
+            lab = cv2.cvtColor(np.ascontiguousarray(eight), cv2.COLOR_RGB2LAB).astype(np.float32)
+            off = np.min([np.hypot(lab[..., 1] - c[1], lab[..., 2] - c[2]) for c in strands.colours], 0)
+            coloured = coloured * (1 - _smooth(HUE[0], HUE[1], cv2.dilate(off, _disc(max(1, r // 2)))))
+            # A solid thing of another hue (a horn, a hair clip, an earring) often has a pale rim or highlight that is
+            # thin and hair-coloured. It is told apart by what it sits on: pixels of another hue that also stand out
+            # from their surroundings. Those, and a margin around them that takes in the rim, are left alone.
+            wide = np.stack(_blur_wide([lab[..., 0], lab[..., 1], lab[..., 2]], 6. * r), -1)
+            apart = np.linalg.norm(lab - wide, axis=2) > 14.
+            # "Another colour" counts lightness too (at half weight): a black horn beside pale hair has almost no hue.
+            other = np.min([np.sqrt((.5 * (lab[..., 0] - c[0])) ** 2 + (lab[..., 1] - c[1]) ** 2 + (lab[..., 2] - c[2]) ** 2)
+                            for c in strands.colours], 0)
+            thing = cv2.morphologyEx((((off > HUE[1]) | (other > 34.)) & apart).astype(np.uint8), cv2.MORPH_OPEN, _disc(max(1, r // 3)))
+            keep_off = cv2.dilate(thing, _disc(2 * r + 2)) > 0
+        hairy = hairy * coloured
+        # Cameras draw a dark outline beside a bright line. Taking the strand and leaving its outline leaves dark
+        # specks, so the area treated reaches a little past every strand.
+        hairy = np.maximum(hairy, cv2.GaussianBlur(cv2.dilate(hairy, _disc(r)), (0, 0), max(.8, .5 * r)))
+        inside = cv2.GaussianBlur(zone.astype(np.float32), (0, 0), max(1., .5 * r)) * zone
+        if strands.colours is not None and len(strands.colours):
+            inside = inside * (1 - cv2.GaussianBlur(keep_off.astype(np.float32), (0, 0), max(.8, .4 * r))) * ~keep_off
+            weight = weight * ~keep_off
+        smear = inside * depth * hairy * (guard == 0)
     filled = np.zeros_like(source)
     have = np.zeros(hole.shape, np.float32)
     for sigma in (1.2 * r, 3. * r, 8. * r, 24. * r):
@@ -411,6 +484,18 @@ def remove(image, photo, strands, *, grow=.022):
         filled += value * share[..., None]
         have += share
     filled += source * (1 - have)[..., None]                               # nothing known anywhere near: leave as is
+    if smear is not None:
+        # How much detail of its own the background has here, against the photo's grain.
+        grey = source.mean(2)
+        rough = np.abs(grey - cv2.GaussianBlur(grey, (0, 0), 1.2))
+        known = weight > 0
+        if known.sum() > 500:
+            sigma_b = 6. * r
+            busy = _blur_wide([rough * weight], sigma_b)[0] / np.maximum(_blur_wide([weight], sigma_b)[0], 1e-3)
+            floor = max(float(np.median(rough[known])), 1e-6)
+            smear = smear * (1 - _smooth(BUSY[0], BUSY[1], busy / floor))
+        else:
+            smear = None
     # Grain: the inpainted pixels are smoother than their surroundings; add back noise of the local strength.
     fine = source - cv2.GaussianBlur(source, (0, 0), 1.2)
     clean = (cv2.dilate(hole, _disc(4 * r)) > 0) & (weight > 0)          # plain background beside the strands
@@ -421,8 +506,11 @@ def remove(image, photo, strands, *, grow=.022):
         shape = hole.shape
         noise = np.stack([dither(shape, (a0 + 7919 * c, b0 + 104729 * c)) for c in range(3)], -1) / .408     # unit variance
         filled += noise * sigma[None, None] * .85
-    soft = cv2.GaussianBlur((hole > 0).astype(np.float32), (0, 0), max(.8, .5 * r))
-    soft = np.clip((soft - .02) * 1.65, 0, 1)[..., None]                      # exactly zero a little way off: untouched pixels stay bit-identical
-    out = source * (1 - soft) + filled * soft
+    edge = cv2.GaussianBlur((hole > 0).astype(np.float32), (0, 0), max(.8, .5 * r))
+    strength = np.clip((edge - .02) * 1.65, 0, 1)                              # exactly zero a little way off
+    if smear is not None:
+        strength = np.maximum(strength, smear)
+    strength = np.where(strength > .01, strength, 0.)[..., None]               # untouched pixels stay bit-identical
+    out = source * (1 - strength) + filled * strength
     top = 255 if image.dtype == np.uint8 else 65535
     return a0, b0, np.clip(np.rint(out), 0, top).astype(image.dtype)

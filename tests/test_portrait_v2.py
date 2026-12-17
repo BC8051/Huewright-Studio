@@ -687,7 +687,7 @@ class StrayHair(unittest.TestCase):
             stray_area = cv2.dilate(strands.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
             self.assertLess(float(mask[~stray_area & ~hair].mean()), .002, hair_colour)      # nothing in empty background
             # Removal: the strands are gone, everything away from them is bit-identical.
-            x0, y0, patch = flyaway.remove(rgb, photo, found)
+            x0, y0, patch = flyaway.remove(rgb, photo, found, soft=False)
             out = rgb.copy()
             out[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
             away = ~cv2.dilate(mask.astype(np.uint8), np.ones((31, 31), np.uint8)).astype(bool)
@@ -698,6 +698,28 @@ class StrayHair(unittest.TestCase):
             before = float(np.linalg.norm(lab(rgb)[core] - lab(clean)[core], axis=1).mean())
             after = float(np.linalg.norm(lab(out)[core] - lab(clean)[core], axis=1).mean())
             self.assertLess(after, .35 * before, hair_colour)
+
+    def test_soft_removal_takes_the_strands_keeps_the_horn_and_leaves_plain_background_alone(self):
+        rgb, photo, person, strands, rim, hair = self._scene((235, 225, 232), (120, 95, 70))
+        rgb[400:640, 520:640] = np.clip(rgb[400:640, 520:640].astype(int) + 90, 0, 255)      # a pale, featureless patch of background
+        found = flyaway.detect(person, photo, rgb, 1.)
+        x0, y0, patch = flyaway.remove(rgb, photo, found, soft=True)
+        out = rgb.copy()
+        out[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
+        lab = lambda im: cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32)
+        clean = cv2.GaussianBlur(rgb, (0, 0), 12)
+        outside = strands & ~cv2.dilate(hair.astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool)
+        before = float(np.linalg.norm(lab(rgb)[outside] - lab(clean)[outside], axis=1).mean())
+        after = float(np.linalg.norm(lab(out)[outside] - lab(clean)[outside], axis=1).mean())
+        self.assertLess(after, .4 * before)                                              # the strands are gone
+        horn = np.zeros(hair.shape, np.uint8)
+        cv2.fillPoly(horn, [np.array(((150, 150), (120, 20), (190, 140)))], 1)
+        body = cv2.erode(horn, np.ones((5, 5), np.uint8)) > 0
+        self.assertLess(float(np.abs(out[body].astype(int) - rgb[body]).mean()), 2.)     # the dark horn is not smeared
+        self.assertLess(float(np.abs(out.astype(int) - rgb)[rim].mean()), 25.)           # and keeps most of its pale rim
+        np.testing.assert_array_equal(out[430:610, 545:615], rgb[430:610, 545:615])      # pale but featureless: untouched
+        deep = cv2.erode(hair.astype(np.uint8), np.ones((41, 41), np.uint8)) > 0                # a strand's soft edge reaches a few px into the mass
+        self.assertFalse(np.abs(out.astype(int) - rgb)[deep].any())
 
     def test_no_hair_or_zero_amount_gives_nothing(self):
         rgb, photo, person, *_ = self._scene((235, 225, 232), (120, 95, 70))
