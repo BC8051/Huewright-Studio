@@ -12,6 +12,7 @@ BODY_HANDLES = tuple(range(0, 23))
 REGION_HANDLES = ('chest', 'waist', 'hips')
 TOOLS = {            # tool -> (face group or None, body joints shown, region handles shown)
     'skin': (None, (), ()),
+    'stray_hair': (None, (), ()),
     'all': (None, BODY_HANDLES, REGION_HANDLES),
     'face_shape': ('face_shape', (), ()), 'brows': ('brows', (), ()), 'eyes': ('eyes', (), ()),
     'nose': ('nose', (), ()), 'mouth': ('mouth', (), ()),

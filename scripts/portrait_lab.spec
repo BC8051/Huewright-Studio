@@ -29,5 +29,5 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='ToneRelay Portrait La
 coll = COLLECT(exe, a.binaries, a.datas, name='ToneRelay Portrait Lab')
 if sys.platform == 'darwin':
     app = BUNDLE(coll, name='ToneRelay Portrait Lab.app', bundle_identifier='studio.tonerelay.research.portraitlab',
-                 info_plist={'CFBundleShortVersionString': '0.9.0', 'NSHighResolutionCapable': True,
+                 info_plist={'CFBundleShortVersionString': '0.9.1', 'NSHighResolutionCapable': True,
                              'LSMinimumSystemVersion': '13.0'})

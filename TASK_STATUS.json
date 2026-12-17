@@ -307,7 +307,8 @@
       ],
       "defects_found_by_owner": [
         "0.2.0-0.7.0: raster layers (outline on by default) were painted as an opaque picture over every edit, so sliders appeared to do nothing; fixed in 0.8.0",
-        "0.1.0-0.7.0 packaged macOS build: model download failed with CERTIFICATE_VERIFY_FAILED on the owner's Mac (no CA store in the bundled OpenSSL); 0.8.0 bundles certifi; fix not yet confirmed on a physical Mac"
+        "0.1.0-0.7.0 packaged macOS build: model download failed with CERTIFICATE_VERIFY_FAILED on the owner's Mac (no CA store in the bundled OpenSSL); 0.8.0 bundles certifi; fix not yet confirmed on a physical Mac",
+        "0.5.0-0.9.0: the stray-hair slider sat below the fold of the skin tool's slider panel and could not be found; 0.9.1 adds a tool of its own in the list"
       ]
     },
     "benchmarks": {
@@ -649,8 +650,8 @@
     "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50086005138",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "Integration preparation (P10) under the owner's requirements: sliders-only UI with no skeleton or points, person layer by default; before that a matting model for the layer edge (BiRefNet Lite) and speed of the layer path. Owner still to report on stray-hair, tone uniformity and length amplitudes.",
-    "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued. Owner 2026-12-17: chest control stays the simple version, no further chest work; multi-person isolation dropped; for the release the person must be reshaped as a layer over an unmoved background, using the existing LaMa background repair for revealed areas. Owner 2026-12-17 after testing Lab 0.9.0 on their Mac: the person layer is acceptable; AI background fill takes about 5-10 s there and is acceptable. Integration requirement: Studio must NOT draw the skeleton or any detected points - sliders only, the result shown directly (as PixCake does).",
+    "next_action": "Owner tests stray hair in Lab 0.9.1. Then, before integration: matting model for the layer edge (BiRefNet Lite), speed of the layer path; then P10 integration preparation with a sliders-only UI.",
+    "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued. Owner 2026-12-17: chest control stays the simple version, no further chest work; multi-person isolation dropped; for the release the person must be reshaped as a layer over an unmoved background, using the existing LaMa background repair for revealed areas. Owner 2026-12-17 after testing Lab 0.9.0 on their Mac: the person layer is acceptable; AI background fill takes about 5-10 s there and is acceptable. Integration requirement: Studio must NOT draw the skeleton or any detected points - sliders only, the result shown directly (as PixCake does). Owner 2026-12-17: no hidden manual-correction entry in Studio either - behave exactly like PixCake (a photo the analysis gets wrong shows disabled sliders with the reason). Tone uniformity and leg-length / height amplitudes are acceptable as they are.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
     "ledger_sha_note": "checkpoint_sha is the last code commit (33690f9, the packaged build); later commits change ledgers only",
     "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. 0.6.0 has no leg length. Use 0.7.0. 0.2.0-0.7.0 hide every edit while the outline layer is on (untick it to see edits). 0.8.0 was never packaged. Use 0.9.0.",
@@ -658,7 +659,8 @@
       "reshape the person as a layer over an unmoved background (portrait_v2/layer.py), LaMa repair for revealed background",
       "no skeleton, landmarks or control points drawn in the Studio UI: sliders only",
       "chest control stays the simple version",
-      "multi-person isolation is not required"
+      "multi-person isolation is not required",
+      "no manual correction of detected points in Studio, not even behind an advanced switch"
     ]
   }
 }

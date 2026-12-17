@@ -14,7 +14,7 @@ from tone_relay.portrait_v2 import body_reshape, face_reshape, face_topology as 
 from . import VERSION, model_fetch
 from .session import REGIONS_FOR_TOOL, Session, TOOLS
 
-TOOL_LABELS = (('all', '全部'), ('face_shape', '臉型'), ('brows', '眉毛'), ('eyes', '眼睛'), ('nose', '鼻子'), ('mouth', '嘴巴'), ('skin', '膚質'),
+TOOL_LABELS = (('all', '全部'), ('face_shape', '臉型'), ('brows', '眉毛'), ('eyes', '眼睛'), ('nose', '鼻子'), ('mouth', '嘴巴'), ('skin', '膚質'), ('stray_hair', '去雜毛'),
                ('shoulders', '肩膀'), ('arms', '手臂'), ('chest', '胸圍'), ('waist', '腰部'), ('hips', '臀部'),
                ('thighs', '大腿'), ('calves', '小腿'), ('legs', '腿長'))
 BODY_TOOLS = {'shoulders': ('shoulders', 'neck', 'head_size'), 'arms': ('upper_arms', 'forearms'), 'chest': ('chest', 'torso'),
@@ -672,8 +672,8 @@ class Window(QMainWindow):
         tool = s.tool
         if tool in BODY_TOOLS:
             return self._build_body_sliders(person, BODY_TOOLS[tool])
-        if tool == 'skin':
-            return self._build_skin_sliders(person)
+        if tool in ('skin', 'stray_hair'):
+            return self._build_skin_sliders(person, only_stray=tool == 'stray_hair')
         names = [n for n, g in face_reshape.GROUP_OF.items() if g == tool]
         usable = person is not None and person.face is not None and person.face.source == 'mesh' and self.canvas.engine == 'v2'
         if not names:
@@ -760,13 +760,15 @@ class Window(QMainWindow):
         self.slider_layout.addWidget(reset)
         self.slider_layout.addStretch(1)
 
-    def _build_skin_sliders(self, person):
+    def _build_skin_sliders(self, person, only_stray=False):
         if person is None or self.canvas.engine != 'v2':
             self.reshape_title.setText('膚質：請先選取人物（Portrait V2）')
             return
         usable = person.parsing is not None
         self.reshape_title.setText('膚質（雙擊滑桿歸零；Ctrl+B 切換原圖）' if usable else '膚質：此人物尚未完整辨識（背景人物請先選取）')
-        for name, label in (('smooth', '磨皮（保留毛孔與輪廓）'), ('even', '均勻膚色（較大範圍）'),
+        if only_stray:
+            self.reshape_title.setText('去雜毛（Ctrl+B 切換原圖）' if usable else '去雜毛：此人物尚未完整辨識（背景人物請先選取）')
+        for name, label in () if only_stray else (('smooth', '磨皮（保留毛孔與輪廓）'), ('even', '均勻膚色（較大範圍）'),
                             ('unify', '膚色統一度（臉、頸、手腳拉回同一膚色，不改明暗）')):
             title = QLabel()
             slider = QSlider(Qt.Horizontal)

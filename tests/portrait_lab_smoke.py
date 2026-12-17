@@ -177,6 +177,13 @@ def main():
         window.tool.setCurrentIndex(window.tool.findData('skin'))
         app.processEvents()
         assert all((n, None) in window.sliders for n in ('smooth', 'even', 'unify', 'flyaway')), sorted(window.sliders)
+        # Stray hair also has a tool of its own: inside the skin tool it sits below the fold of the slider panel and
+        # the owner could not find it.
+        window.tool.setCurrentIndex(window.tool.findData('stray_hair'))
+        app.processEvents()
+        assert list(window.sliders) == [('flyaway', None)], sorted(window.sliders)
+        window.tool.setCurrentIndex(window.tool.findData('skin'))
+        app.processEvents()
         if person.parsing is not None:
             window.sliders[('unify', None)].setValue(100)
             app.processEvents()
