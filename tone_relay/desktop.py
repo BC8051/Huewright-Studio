@@ -66,6 +66,7 @@ from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from .lens_blur_panel import LensPanel, transfer
+from .creative_rays_panel import RaysPanel
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
@@ -618,7 +619,8 @@ class MainWindow(QMainWindow):
         tabs.setSpacing(3)
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
-        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光學效果', 'AI 移除與修復', '鏡頭模糊')):
+        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光學效果', 'AI 移除與修復', '鏡頭模糊',
+                                       '創意光束')):
             tab = button(name, role='WorkspaceTab', checkable=True)
             self.nav.addButton(tab, index)
             tabs.addWidget(tab)
@@ -866,6 +868,11 @@ class MainWindow(QMainWindow):
         layout_lens.addWidget(self.lens_panel)
         layout_lens.addStretch()
         self.pages.addWidget(lens_page)
+        rays_page, layout_rays = page('創意光束', '丁達爾與體積光效果（P8 引擎），每盞光源可獨立設定色溫或自訂顏色。')
+        self.rays_panel = RaysPanel(self)
+        layout_rays.addWidget(self.rays_panel)
+        layout_rays.addStretch()
+        self.pages.addWidget(rays_page)
         sidebar.addWidget(self.pages)
         self.workspace_splitter.addWidget(right)
         self.workspace_splitter.setStretchFactor(1, 1)
@@ -1794,6 +1801,8 @@ class MainWindow(QMainWindow):
                 self.pages.currentWidget().ensureWidgetVisible(self.retouch_knobs['flyaway'], 0, 40)
         elif key == 'lens':
             self._change_page(6)
+        elif key == 'rays':
+            self._change_page(7)
         elif key == 'optical':
             self._change_page(4)
         elif key in ('people', 'brush', 'box', 'heal', 'clone', 'background'):
@@ -2711,6 +2720,8 @@ class MainWindow(QMainWindow):
             if self.lens_panel.viz.isChecked():
                 self.lens_panel.viz.setChecked(False)
                 self._queue_preview(1)
+        if index != 7:
+            self.rays_panel.leave()
         self.pages.setCurrentIndex(index)
         self._portrait_page_changed(self.portrait_tabs.checkedId())
         self.removal.sync()
@@ -3888,6 +3899,8 @@ class MainWindow(QMainWindow):
         optics = self.current.optics if photo_ready and self.current else Optics()
         self.lens_panel.setEnabled(photo_ready)
         self.lens_panel.display(optics.lens)
+        self.rays_panel.setEnabled(photo_ready)
+        self.rays_panel.display(optics.rays)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))

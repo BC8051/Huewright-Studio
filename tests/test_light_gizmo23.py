@@ -9,9 +9,14 @@ from tone_relay.tool_search import matching_tools
 
 class LightingAuthoringPolicy(TestCase):
     def test_tool_search_routes_only_to_nondirectional_optics(self):
-        for term in ('relight', 'AI 打光', 'tyndall', '丁达尔', 'volumetric'):
+        # 2.3.2 removed directional relighting. Still removed in 2.4: AI relight and studio lamps.
+        for term in ('relight', 'AI 打光'):
             with self.subTest(term=term):
                 self.assertFalse(matching_tools(term))
+        # 2.4 (owner-approved): Tyndall / volumetric light returns only as the Creative Rays P8 tool.
+        for term in ('tyndall', '丁达尔', 'volumetric'):
+            with self.subTest(term=term):
+                self.assertEqual([item.key for item in matching_tools(term)], ['rays'])
         self.assertEqual([item.key for item in matching_tools('diffusion')], ['optical'])
 
     def test_prior_nondestructive_lamp_and_shaft_are_not_discarded(self):

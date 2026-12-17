@@ -409,7 +409,8 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                                   size=len(cube), film=state.film)
                 guard = plan(image, state.match_guard, base)
             image = render_color(image, cube, effective, workers=render_workers, depth=depth, guard=guard,
-                                 lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'))
+                                 lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'),
+                                 rays_progress=progress)
             packet = rendered_packet()
             if formats.linear_dng:
                 progress('正在寫入 16-bit 線性 DNG…')

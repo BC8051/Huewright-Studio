@@ -32,6 +32,8 @@ TOOLS = (
     Tool('film', '底片模擬', '底片模擬', 'film lut preset 膠片 胶片 底片模拟'),
     Tool('negative', 'RAW 顯影與底片轉正…', '照片', 'negative develop 顯影 显影 轉正 转正'),
     Tool('lens', '鏡頭模糊', '鏡頭模糊', 'lens blur focus depth bokeh 镜头模糊 景深 散景'),
+    Tool('rays', '創意光束', '創意光束', 'rays tyndall volumetric god rays light beam 丁達爾 丁达尔 光束 體積光 体积光 '
+         '创意光束 色溫 色温 色輪 色轮'),
     Tool('optical', '光學效果', '光學效果', 'bloom diffusion 輝光 辉光 擴散 扩散'),
     Tool('people', '移除路人', 'AI 移除與修復', 'people remove person distraction 人物 路人 移除路人'),
     Tool('brush', 'AI 污點移除', 'AI 移除與修復', 'spot blemish dust repair 污点 去污 汙點 修補 修补'),

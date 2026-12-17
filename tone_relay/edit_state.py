@@ -19,6 +19,7 @@ from .imaging import MASK_GRADES, MASK_OPERATIONS, LightMask, Optics
 from .lut_input import CubeLook
 from .optical_diffusion import DIFFUSION_MODES
 from .lens_blur import decode_lens
+from .creative_rays import decode_rays
 from .raw_engine import LEGACY, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
@@ -267,8 +268,8 @@ def decode_state(encoded):
     return EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
-                                         'diffusion_mode', 'diffusion_scope', 'lens'), optics_limits),
-               lens=decode_lens(optics.get('lens')),
+                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays'), optics_limits),
+               lens=decode_lens(optics.get('lens')), rays=decode_rays(optics.get('rays')),
                masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',

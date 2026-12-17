@@ -127,6 +127,10 @@ class PreviewRenderer:
                 shafts = LightShafts()
             effective = replace(effective, relight=effective.relight if depth is not None else 0.,
                                 studio_lights=lights, light_shafts=shafts)
+            rays_inputs = mattes.get('_rays_aux')
+            if effective.rays.active and rays_inputs is None:
+                # No settled analysis yet: never run the depth / subject models inside a drag.
+                effective = replace(effective, rays=replace(effective.rays, enabled=False))
         else:
             mattes = resolve_render_mattes(self.adjusted, effective, self.ai_cache,
                                            include_overlays=True, progress=report, gpu=accelerator.enabled)
@@ -135,6 +139,11 @@ class PreviewRenderer:
             if depth is not None:
                 mattes['_relight_depth'] = depth
                 mattes['_relight_backend'] = provider
+            rays_inputs = None
+            if effective.rays.active:
+                from .creative_rays import analysis_inputs
+                rays_inputs = analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled, progress=report)
+                mattes['_rays_aux'] = rays_inputs
         lens_maps = mattes.get('_lens')
         if effective.lens.active or (lens_view and effective.lens.enabled):
             alignment = id(source), portrait, strokes, id(analysis)
@@ -165,6 +174,8 @@ class PreviewRenderer:
                               depth=depth, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
+                              rays_inputs=rays_inputs, rays_quality='live' if self.live else 'preview',
+                              rays_live=self.live, rays_progress=report,
                               progress=(lambda done, total: report('色彩渲染區塊', done, total)) if progress else None)
         pixels = owned_rgb16(pixels)
         return pixels, self.warp, ScopeData.sample(pixels) if self.scopes else None, self.hair_plan, mattes

@@ -343,6 +343,7 @@ class Canvas(QWidget):
         self.light_outline = None
         self.light_gizmo = None
         self.lens_panel = None
+        self.rays_panel = None
         self.light_start = self.light_end = None
         self.setMinimumSize(340, 240)
 
@@ -585,6 +586,8 @@ class Canvas(QWidget):
 
         if self.lens_panel is not None:
             self.lens_panel.paint(painter, box)
+        if self.rays_panel is not None:
+            self.rays_panel.paint(painter, box)
         if self.light_gizmo is not None:
             painter.setClipping(False)
             self.light_gizmo.paint(painter)

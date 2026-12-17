@@ -18,6 +18,7 @@ import tifffile
 
 from .bloom import diffuse
 from .lens_blur import LensBlur
+from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
 from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
@@ -438,12 +439,15 @@ class Optics:
     diffusion_radius: float = .35
     diffusion_scope: str = ''
     lens: LensBlur = LensBlur()
+    # Studio 2.4 Creative Rays (P8 engine). Older catalogs have no 'rays' key and keep it off.
+    rays: RaysEdit = RaysEdit()
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
-                    or self.lens.active or self.diffusion_amount or studio_active(self) or any(mask.active for mask in self.masks))
+                    or self.lens.active or self.diffusion_amount or studio_active(self) or self.rays.active
+                    or any(mask.active for mask in self.masks))
 
 _SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
 
@@ -937,11 +941,17 @@ def _local_grade(result, masks, shape, y, stop):
 
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
-                 lens_view=False, lens_progress=None, guard=None):
+                 lens_view=False, lens_progress=None, guard=None, rays_inputs=None, rays_quality='final',
+                 rays_live=False, rays_progress=None):
     # `guard`: optional content_guard.GuardPlan. It withdraws only the reference match layer
     # inside protected regions; without it this function is unchanged.
     # Match the settled preview. Derive independent masks and illumination
     # from the edited scene before denoising and spatially varying defocus.
+    # Creative Rays (2.4): the light field is solved from this unprocessed frame (the one the depth and
+    # subject maps belong to) and composited on the graded result before grain. `rays_inputs` is
+    # (depth, subject) from creative_rays.analysis_inputs; None means "resolve here".
+    rays_source = image
+    rays_on = optics.rays.active and not lens_view
     if optics.lens.active and not lens_view:
         if ai_mattes is None:
             ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
@@ -1052,11 +1062,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 falloff = smoothstep(inner, outer, xx[None, :] + yy[y:stop, None])
                 result *= 1 - falloff[..., None] * optics.vignette * .72
             result = linear_to_srgb(result)
-        if grain is not None:
-            brightness = np.clip(result @ LUMA, 0, 1)
-            weight = .2 + .8 * np.sin(np.pi * brightness)
-            texture = scale_map(grain, (h, w), y, stop) * weight * optics.grain * .036
-            result = result + texture[..., None]
+        if grain is not None and not rays_on:
+            result = _apply_grain(result, grain, optics.grain, (h, w), y, stop)
         out[y:stop] = to_u16(result)
     tiles = range(0, h, tile_height)
     if progress:
@@ -1071,4 +1078,28 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             render_tile(y)
             if progress:
                 progress(done, len(tiles))
+    if rays_on:
+        out = _apply_rays(out, rays_source, optics.rays, rays_inputs, rays_quality, rays_live, use_gpu, rays_progress)
+        if grain is not None:
+            for y in tiles:
+                stop = min(h, y + tile_height)
+                out[y:stop] = to_u16(_apply_grain(as_float(out[y:stop]), grain, optics.grain, (h, w), y, stop))
     return out
+
+
+def _apply_grain(result, grain, amount, shape, y, stop):
+    brightness = np.clip(result @ LUMA, 0, 1)
+    weight = .2 + .8 * np.sin(np.pi * brightness)
+    texture = scale_map(grain, shape, y, stop) * weight * amount * .036
+    return result + texture[..., None]
+
+
+def _apply_rays(out, source, edit, inputs, quality, live, gpu, progress):
+    from . import creative_rays
+    if inputs is None:
+        inputs = creative_rays.analysis_inputs(source, gpu=gpu and accelerator.enabled, progress=progress)
+    depth, subject = inputs
+    if progress:
+        progress('創意光束 · 渲染光場')
+    return creative_rays.render(out, source, edit, depth=depth, subject=subject, quality=quality,
+                                freeze_auto=live, keep=quality != 'final')

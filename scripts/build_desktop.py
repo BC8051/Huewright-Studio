@@ -274,6 +274,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             print(f'Installing Intel RawPy wheel {name}, SHA-256 {rawpy_build["sha256"]}', flush=True)
             replace_seed_wheel(site_packages, rawpy_wheel, 'rawpy', '0.25.1', '0.28.0')
         lens_native = build_lens_native()
+        rays_native = build_rays_native()
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
         ensure_common_assets(resources, seeds)
@@ -284,7 +285,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / name, resources)
         (resources / 'BUILD_INFO.json').write_text(json.dumps(
             {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit,
-             'lens_native': lens_native}, indent=2) + '\n', encoding='utf-8')
+             'lens_native': lens_native, 'rays_native': rays_native}, indent=2) + '\n', encoding='utf-8')
         docs = stage if is_mac else platform
         if BUILD >= 20200:
             validations = resources / 'scripts'
@@ -409,6 +410,13 @@ def build_lens_native():
     subprocess.run([sys.executable, str(ROOT / 'scripts/build_lens_native.py'), '--check'], check=True, cwd=ROOT)
     manifest = json.loads((ROOT / 'tone_relay/native/lens_core.json').read_text(encoding='utf-8'))
     return {k: manifest[k] for k in ('source_sha256', 'abi', 'system', 'machine', 'libraries')}
+
+
+def build_rays_native():
+    """Compile the Creative Rays (P8) core for this host and prove it renders (see build_rays_native.py)."""
+    subprocess.run([sys.executable, str(ROOT / 'scripts/build_rays_native.py'), '--check'], check=True, cwd=ROOT)
+    manifest = json.loads((ROOT / 'tone_relay/creative_rays/core/native/crays8.json').read_text(encoding='utf-8'))
+    return {k: manifest[k] for k in ('file', 'sha256', 'source_sha256', 'compiler', 'system', 'machine')}
 
 
 def source(out, *, assets_from=ROOT, commit=None):
