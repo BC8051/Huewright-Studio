@@ -403,58 +403,41 @@
     "acceptance": {
       "frontal_nme_le_3pct": "not met (3.90%)",
       "hard_nme_le_5pct": "not met (profile 5.15%; occlusion not measured)",
-      "body_region_error_minus_50pct": "partial: chest proxy only (-63% when placed; -16% counting declines)",
+      "body_region_error_minus_50pct": "partial: chest proxy -63% when placed (-16% counting declines); slider-does-nothing on the same person 354 -> 177 of 1,120 (-50%), arm sliders worse; no ground-truth metric for waist/hip/leg placement",
       "manual_correction_minus_50pct": "not measured",
       "undo_redo_reopen": "met",
-      "others": "body reshape targets not applicable until P7",
-      "no_foldover": "met for face reshape (0 folds in 3,360 real-face edits); body n/a",
-      "zero_params_identity": "met for face reshape",
-      "preview_fullres_consistency": "met for face reshape",
-      "no_dead_sliders": "met for the 28 face controls"
+      "others": "multi-person isolation NOT met for body reshape (neighbours moved >5 px in 12.6% of edits, torso width 36%)",
+      "no_foldover": "met: 0 folds in 3,360 real face edits and 1,507 real body edits",
+      "zero_params_identity": "met for face and body reshape",
+      "preview_fullres_consistency": "met for face reshape; body uses the same field and resampler but has no dedicated test",
+      "no_dead_sliders": "partial: face 28 controls met; body controls are disabled with a reason when unmeasured, but 36 of 1,507 applied edits moved nothing inside the person's ground-truth mask"
     },
     "models": "research/portrait_v2/MODEL_REGISTRY.md (weights outside Git; RTMW and SegFormer-B2 clothes licence unconfirmed for commercial release)",
     "artifacts": [
       {
-        "name": "ToneRelay-Portrait-Lab-0.2.0-macOS-AppleSilicon.zip",
-        "bytes": 148602506,
-        "sha256": "53bb343199c54979a931dbc838b3909332d9ce9cb17d6afc7d26e62df98248e0",
-        "artifact_id": 17088604129,
+        "name": "ToneRelay-Portrait-Lab-0.3.0-macOS-AppleSilicon.zip",
+        "bytes": 148633180,
+        "sha256": "117310d637c1dc3488c8cc9ecd8ae6be9f5c0075b730cc4f2723ad693ac97992",
+        "artifact_id": 17101342534,
         "expires": "2027-01-16",
         "hash_source": "build runner annotation, not re-downloaded"
       },
       {
-        "name": "ToneRelay-Portrait-Lab-0.2.0-Windows-x64.zip",
-        "bytes": 179552730,
-        "sha256": "741873eb561957abf8ce93b9ef994b22d199700d7d7f51ac0f90fdd1879a4e7e",
-        "artifact_id": 17090026445,
+        "name": "ToneRelay-Portrait-Lab-0.3.0-Windows-x64.zip",
+        "bytes": 179581836,
+        "sha256": "145c9b3a39fc4f99e699ded32a178f431fe7b741f937a0f655db70f5c62dc045",
+        "artifact_id": 17102480209,
         "expires": "2027-01-16",
         "hash_source": "build runner annotation, not re-downloaded"
       }
     ],
-    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49996928573",
+    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50023367027",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "P6 follow-up (occluders as anchors, outside-head residual, head/forehead/hairline controls, amplitude calibration), then P7 body reshape; see research/portrait_v2/HANDOFF.md",
-    "go_no_go": "Not for integration. No Studio release, no merge. P7-P10 not started.",
+    "next_action": "Multi-person isolation for body reshape, then P8 (object and garment-texture protection, single combined field), remaining P7 controls; see research/portrait_v2/HANDOFF.md",
+    "go_no_go": "Not for integration. No Studio release, no merge. P6 and P7 are first versions; P8 has straight-line protection only; P9-P10 not started.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
-    "ledger_sha_note": "checkpoint_sha is the last code commit (2b122e3, the packaged build); later commits change ledgers and reports only",
-    "superseded_artifacts": "0.1.0 (run 49984772336) can abort right after analysis (QThread released early); use 0.2.0",
-    "packages": {
-      "run": 50023367027,
-      "commit": "09bcecf5e0278596925a4348fc26a854f07b94c2",
-      "version": "0.3.0",
-      "artifacts_expire": "2027-01-16",
-      "macOS-AppleSilicon": {
-        "file": "ToneRelay-Portrait-Lab-0.3.0-macOS-AppleSilicon.zip",
-        "bytes": 148633180,
-        "sha256": "117310d637c1dc3488c8cc9ecd8ae6be9f5c0075b730cc4f2723ad693ac97992"
-      },
-      "Windows-x64": {
-        "file": "ToneRelay-Portrait-Lab-0.3.0-Windows-x64.zip",
-        "bytes": 179581836,
-        "sha256": "145c9b3a39fc4f99e699ded32a178f431fe7b741f937a0f655db70f5c62dc045"
-      },
-      "sha_source": "build-runner check annotations; not re-downloaded"
-    }
+    "ledger_sha_note": "checkpoint_sha is the last code commit (09bcecf, the packaged build); later commits change ledgers and reports only",
+    "superseded_artifacts": "0.1.0 (run 49984772336) can abort right after analysis; 0.2.0 (run 49996928573) has no body tools. Use 0.3.0."
   }
 }
