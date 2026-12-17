@@ -27,6 +27,8 @@ class Person:
     corrections: dict = field(default_factory=dict)    # key -> {'xy': [x, y], 'locked': bool}; see keys()
     detected: dict = field(default_factory=dict)       # original model output for every corrected key
     source: str = 'body'                 # 'body' or 'face_only'
+    background: bool = False             # small bystander analysed lazily (pose + mask only)
+    frame: tuple | None = None           # (width, height) of the photo
     notes: list = field(default_factory=list)
 
     # ---- rasters derived from parsing ---------------------------------------------------------------

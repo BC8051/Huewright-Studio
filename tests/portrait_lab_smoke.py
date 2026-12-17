@@ -1,0 +1,111 @@
+"""Drive the real Portrait Lab window: open, analyse, select, drag with the mouse, nudge, lock, undo, save, export.
+
+  python tests/portrait_lab_smoke.py PHOTO [SCREENSHOT.png]
+Works with QT_QPA_PLATFORM=offscreen (no desktop needed) and on a real display.
+"""
+from pathlib import Path
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+
+import numpy as np
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from portrait_lab.app import Window                       # noqa: E402
+from tone_relay.portrait_v2 import face_topology as T    # noqa: E402
+
+
+def wait_for(app, predicate, message, seconds=180):
+    end = monotonic() + seconds
+    while monotonic() < end:
+        app.processEvents()
+        if predicate():
+            return
+        sleep(.02)
+    raise AssertionError(message)
+
+
+def main():
+    source = Path(sys.argv[1])
+    app = QApplication([])
+    with TemporaryDirectory() as folder:
+        photo = Path(folder) / source.name
+        shutil.copy(source, photo)
+        window = Window()
+        window.resize(1400, 900)
+        window.show()
+        window.open(str(photo))
+        wait_for(app, lambda: window.session.photo is not None and window.worker is None, 'analysis did not finish')
+        s, canvas = window.session, window.canvas
+        assert s.photo.people, 'no person found'
+        assert s.legacy is not None
+        person = s.person
+        assert person.face is not None, 'no face mesh'
+        # Tool-specific handles: the eye tool shows eye points only.
+        window.tool.setCurrentIndex(window.tool.findData('eyes'))
+        names = {meta['name'] for _, _, meta in s.handles()}
+        assert names == set(T.GROUPS['eyes']), names
+        window.tool.setCurrentIndex(window.tool.findData('all'))
+        # Drag the chin 30 px right / 20 px down on screen with real mouse events.
+        key = f'face/{T.POINTS["chin"]}'
+        start = person.face.mesh[T.POINTS['chin'], :2].copy()
+        origin = canvas.to_view(start).toPoint()
+        QTest.mousePress(canvas, Qt.LeftButton, Qt.NoModifier, origin)
+        QTest.mouseMove(canvas, origin + QPoint(15, 10))
+        QTest.mouseMove(canvas, origin + QPoint(30, 20))
+        QTest.mouseRelease(canvas, Qt.LeftButton, Qt.NoModifier, origin + QPoint(30, 20))
+        app.processEvents()
+        moved = person.face.mesh[T.POINTS['chin'], :2] - start
+        expected = np.array((30, 20)) / canvas.zoom
+        assert np.allclose(moved, expected, atol=1.5 / canvas.zoom), (moved, expected)
+        assert key in person.corrections and canvas.selected_key == key
+        # Fine nudge with the keyboard: Shift+Right = 0.1 px.
+        before = person.face.mesh[T.POINTS['chin'], 0]
+        QTest.keyClick(canvas, Qt.Key_Right, Qt.ShiftModifier)
+        assert abs(person.face.mesh[T.POINTS['chin'], 0] - before - .1) < 1e-3
+        # Body joint drag changes the measured region, not only the marker.
+        if person.keypoints is not None and person.keypoint_scores[5] > .3:
+            axis = person.orientation['axis'].copy()
+            joint = canvas.to_view(person.keypoints[5]).toPoint()
+            QTest.mousePress(canvas, Qt.LeftButton, Qt.NoModifier, joint)
+            QTest.mouseMove(canvas, joint + QPoint(40, 0))
+            QTest.mouseRelease(canvas, Qt.LeftButton, Qt.NoModifier, joint + QPoint(40, 0))
+            app.processEvents()
+            assert not np.allclose(person.orientation['axis'], axis), 'torso axis did not follow the corrected shoulder'
+        count = len(person.corrections)
+        s.lock(key)
+        assert not s.begin_drag(key)
+        window.save()
+        assert (Path(str(photo) + '.tonerelay-portrait.json')).is_file()
+        assert s.undo() and s.undo() and s.redo()
+        # Layers, advanced mode, legacy comparison and 100% zoom all repaint without error.
+        window.advanced.setChecked(True)
+        for box in window.checks.values():
+            box.setChecked(True)
+        app.processEvents()
+        canvas.actual()
+        assert abs(canvas.zoom - 1.) < 1e-9
+        canvas.fit()
+        if len(sys.argv) > 2:
+            window.grab().save(sys.argv[2])
+        window.engine.setCurrentIndex(1)
+        app.processEvents()
+        window.grab()
+        window.engine.setCurrentIndex(0)
+        written = s.export(Path(folder) / 'export')
+        assert 'analysis.json' in written
+        # Reopen: corrections come back from the sidecar.
+        window.open(str(photo))
+        wait_for(app, lambda: window.session.photo is not None and window.worker is None, 're-analysis did not finish')
+        assert window.session.restored == count, (window.session.restored, count)
+        print(f'PASS people={len(s.photo.people)} corrections_restored={window.session.restored} '
+              f'analysis_s={window.session.photo.timings["total"]:.2f} backend={window.session.photo.backend}')
+        window.close()
+
+
+if __name__ == '__main__':
+    main()

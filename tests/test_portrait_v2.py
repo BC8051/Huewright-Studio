@@ -1,0 +1,344 @@
+"""Portrait Engine V2: geometry, corrections and persistence (no models), plus model-backed checks that are
+skipped - and reported as skipped - when the research weights are not installed."""
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import cv2
+import numpy as np
+
+from tone_relay.portrait_v2 import coords, engine, face_topology as T, facemesh, models, schema, store, surface
+from tone_relay.portrait_v2.parsing import INDEX
+
+ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
+FIXTURE = ASSETS / 'demo_source.jpg'           # NASA portrait (public domain), part of the bundled assets
+HAVE_MODELS = all(models.available(k) for k in ('person_ins_s', 'wholebody_m', 'parsing_b2', 'face_mesh', 'yunet'))
+
+
+class Coordinates(unittest.TestCase):
+    def test_exif_matrices_match_real_pixel_moves(self):
+        sensor = np.arange(5 * 7, dtype=np.float32).reshape(5, 7)          # height 5, width 7
+        moves = {1: lambda a: a, 2: np.fliplr, 3: lambda a: np.rot90(a, 2), 4: np.flipud, 5: lambda a: a.T,
+                 6: lambda a: np.rot90(a, -1), 7: lambda a: np.rot90(a, 2).T, 8: lambda a: np.rot90(a, 1)}
+        for orientation, move in moves.items():
+            upright = move(sensor)
+            self.assertEqual(coords.oriented_size(orientation, 7, 5), upright.shape[::-1])
+            matrix = coords.exif_matrix(orientation, 7, 5)
+            for y in range(5):
+                for x in range(7):
+                    ox, oy = np.rint(coords.apply(matrix, (x, y))).astype(int)
+                    self.assertEqual(upright[oy, ox], sensor[y, x], (orientation, x, y))
+
+    def test_chain_round_trip_and_preview_agrees_with_resize(self):
+        frame = coords.photo_frame((6000, 4000), 6, crop=(300, 500, 3000, 4500), rotate=3.5, mirror=True, preview_long_side=1080)
+        pts = np.array(((10.25, 20.5), (3999.0, 5999.0), (1234.5, 4321.25)))
+        there = frame.map(pts, 'sensor', 'preview')
+        np.testing.assert_allclose(frame.map(there, 'preview', 'sensor'), pts, atol=1e-6)
+        # A point marked on the preview lands on the same content at full resolution.
+        image = np.zeros((400, 600), np.float32)
+        cv2.circle(image, (431, 157), 9, 1., -1)
+        small = cv2.resize(image, (150, 100), interpolation=cv2.INTER_AREA)
+        cy, cx = np.array(np.nonzero(small > .2)).mean(1)
+        full = coords.apply(np.linalg.inv(coords.scale_matrix((600, 400), (150, 100))), (cx, cy))
+        self.assertLess(np.linalg.norm(full - (431, 157)), 1.0)
+
+    def test_normalized_convention_matches_legacy(self):
+        size = (801, 601)
+        np.testing.assert_allclose(coords.from_normalized(coords.to_normalized((800, 600), size), size), (800, 600))
+
+
+def synthetic_person(view='front', arm_over_chest=False):
+    """A drawn silhouette with known geometry. Used only to test the measuring code, never as quality evidence."""
+    h, w = 520, 360
+    mask = np.zeros((h, w), np.uint8)
+    pts = np.zeros((133, 2), np.float32)
+    score = np.zeros(133, np.float32)
+    def joint(i, x, y):
+        pts[i] = (x, y)
+        score[i] = .9
+    if view == 'front':
+        joint(5, 230, 150); joint(6, 130, 150); joint(11, 210, 320); joint(12, 150, 320)
+        cv2.rectangle(mask, (120, 140), (240, 330), 1, -1)                  # torso 120 px wide
+        joint(7, 262, 230); joint(8, 98, 230); joint(9, 266, 310); joint(10, 94, 310)
+        cv2.line(mask, (244, 150), (262, 230), 1, 26); cv2.line(mask, (262, 230), (266, 310), 1, 22)
+        cv2.line(mask, (116, 150), (98, 230), 1, 26); cv2.line(mask, (98, 230), (94, 310), 1, 22)
+        joint(0, 180, 90); joint(1, 190, 82); joint(2, 170, 82); joint(3, 202, 90); joint(4, 158, 90)
+    else:                                                                    # profile, facing image right
+        joint(5, 178, 150); joint(6, 182, 150); joint(11, 180, 320); joint(12, 180, 320)
+        cv2.rectangle(mask, (140, 140), (215, 330), 1, -1)                  # back at x=140, front at x=215
+        cv2.ellipse(mask, (215, 205), (22, 34), 0, 0, 360, 1, -1)           # bust apex at x=237, y=205
+        joint(7, 176, 235); joint(8, 180, 235); joint(9, 172, 315); joint(10, 178, 315)   # arms hang over the side
+        joint(0, 222, 95); joint(3, 185, 92)
+        if arm_over_chest:
+            joint(7, 250, 205); joint(9, 275, 160)
+            cv2.line(mask, (178, 150), (250, 205), 1, 24); cv2.line(mask, (250, 205), (275, 160), 1, 20)
+    cv2.circle(mask, (int(pts[0, 0]) - (0 if view == 'front' else 22), 92), 38, 1, -1)
+    joint(13, 212, 420); joint(14, 148, 420); joint(15, 212, 505); joint(16, 148, 505)
+    if view == 'front':
+        cv2.line(mask, (210, 320), (212, 505), 1, 44); cv2.line(mask, (150, 320), (148, 505), 1, 44)
+    else:
+        pts[[13, 14]] = (180, 420); pts[[15, 16]] = (180, 505)
+        cv2.line(mask, (180, 320), (180, 505), 1, 50)
+        joint(17, 215, 512); joint(19, 172, 512)
+    return pts, score, mask.astype(bool)
+
+
+class Surface(unittest.TestCase):
+    def test_front_chest_is_centred_on_measured_torso_not_on_an_arm(self):
+        pts, score, mask = synthetic_person('front')
+        label, info, regions = surface.analyze(pts, score, mask, None, (0, 0))
+        self.assertEqual(info['view'], 'front')
+        chest = regions['chest']
+        self.assertTrue(chest.editable)
+        self.assertLess(abs(chest.center[0] - 180), 6)
+        self.assertTrue(200 < chest.center[1] < 225)
+        self.assertEqual(label[int(chest.center[1]), int(chest.center[0])], surface.PART['torso'])
+        for name in ('left_upper_arm', 'right_upper_arm', 'left_thigh', 'right_thigh', 'left_calf', 'right_calf'):
+            self.assertTrue(regions[name].editable, name)
+        self.assertLess(abs(2 * regions['left_thigh'].half_width - 44), 8)   # measured, not assumed
+        self.assertLess(regions['waist'].half_width, 95)
+
+    def test_profile_chest_sits_on_the_anterior_surface(self):
+        pts, score, mask = synthetic_person('profile')
+        _, info, regions = surface.analyze(pts, score, mask, None, (0, 0))
+        self.assertEqual(info['view'], 'profile')
+        self.assertEqual(info['facing'], 1.)
+        chest = regions['chest']
+        self.assertTrue(chest.editable, chest.reasons)
+        self.assertGreater(chest.center[0], 195)             # in front of the spine (x=180), toward the bust
+        self.assertLess(chest.center[0], 237)                # still inside the body
+        self.assertLess(abs(chest.center[1] - 205), 22)      # level found from the outline, apex drawn at y=205
+        self.assertTrue(mask[int(chest.center[1]), int(chest.center[0])])
+        self.assertIn('measured', chest.evidence['level'])
+
+    def test_arm_in_front_of_profile_chest_is_reported_not_edited_through(self):
+        pts, score, mask = synthetic_person('profile', arm_over_chest=True)
+        label, _, regions = surface.analyze(pts, score, mask, None, (0, 0))
+        chest = regions['chest']
+        if chest.center is not None:
+            self.assertNotIn(label[int(chest.center[1]), int(chest.center[0])], surface.ARMS)
+        self.assertTrue(chest.evidence.get('arm_at_front', 0) > 0 or chest.evidence.get('arm_cover', 0) > 0 or not chest.editable)
+
+    def test_back_view_and_missing_joints_decline_with_a_reason(self):
+        pts, score, mask = synthetic_person('front')
+        pts[[5, 6]] = pts[[6, 5]]; pts[[11, 12]] = pts[[12, 11]]             # shoulders swapped ...
+        score[[0, 1, 2]] = .05                                               # ... and no face: a back view
+        _, info, regions = surface.analyze(pts, score, mask, None, (0, 0))
+        self.assertTrue(info['back'])
+        self.assertFalse(regions['chest'].editable)
+        self.assertIn('back view', regions['chest'].reasons[0])
+        score[[5, 6]] = 0
+        _, _, regions = surface.analyze(pts, score, mask, None, (0, 0))
+        self.assertFalse(regions['chest'].editable)
+        self.assertTrue(regions['chest'].reasons)
+
+    def test_seated_and_crossed_legs_are_flagged(self):
+        pts, score, _ = synthetic_person('front')
+        pts[13] = (300, 330); pts[14] = (60, 330)                            # thighs horizontal
+        self.assertTrue(surface.leg_state(pts, score)['seated_or_foreshortened'])
+        pts, score, _ = synthetic_person('front')
+        pts[15], pts[16] = pts[16].copy(), pts[15].copy()                    # calves cross
+        self.assertTrue(surface.leg_state(pts, score)['crossed'])
+
+
+def fake_face():
+    """A flat mesh with exact left/right symmetry, for testing the correction mechanics."""
+    rng = np.random.default_rng(3)
+    mesh = np.zeros((478, 3), np.float32)
+    mesh[:, :2] = rng.uniform(80, 220, (478, 2))
+    for name, index in T.POINTS.items():
+        twin = T.mirror(name)
+        if twin and name.startswith('left_'):
+            mesh[T.POINTS[twin], 0] = 300 - mesh[index, 0]
+            mesh[T.POINTS[twin], 1] = mesh[index, 1]
+    mesh[10, :2], mesh[152, :2] = (150, 60), (150, 240)
+    mesh[33, :2], mesh[263, :2] = (110, 120), (190, 120)
+    mesh[234, :2], mesh[454, :2], mesh[4, :2] = (90, 150), (210, 150), (150, 160)
+    return facemesh.Face(mesh, .99, np.array((80, 60, 220, 240), np.float32), 0., 0., 0., {'left': 1., 'right': 1.}, None, .95)
+
+
+def fake_photo():
+    pts, score, mask = synthetic_person('front')
+    person = schema.Person(1, np.array((80, 40, 290, 515), np.float32), .9, (0, 0, 360, 520), mask.astype(np.float32),
+                           pts.copy(), score.copy(), face=fake_face())
+    engine.recompute(person)
+    return schema.Photo((360, 520), [person], 'balanced', {}, image_sha256='abc')
+
+
+class Corrections(unittest.TestCase):
+    def test_body_correction_changes_the_measured_geometry(self):
+        photo = fake_photo()
+        person = photo.people[0]
+        before = person.regions['left_thigh'].axis.copy()
+        engine.set_point(person, schema.body_key(13), (236, 420))            # move the left knee 24 px
+        after = person.regions['left_thigh'].axis
+        turned = np.degrees(np.arccos(np.clip(before @ after, -1, 1)))
+        self.assertGreater(turned, 10)                                       # the axis the warp will use turned too
+        self.assertEqual(person.keypoint_scores[13], 1.)
+        engine.reset_point(person, schema.body_key(13))
+        np.testing.assert_allclose(person.regions['left_thigh'].axis, before, atol=1e-5)
+        self.assertNotIn(schema.body_key(13), person.corrections)
+
+    def test_face_drag_moves_neighbours_but_not_locked_or_placed_points(self):
+        person = fake_photo().people[0]
+        mesh = person.face.mesh
+        a, b = T.POINTS['left_mouth_corner'], T.POINTS['left_lip_peak']
+        mesh[b, :2] = mesh[a, :2] + (4, 0)
+        far = int(np.argmax(np.linalg.norm(mesh[:, :2] - mesh[a, :2], axis=1)))
+        far_before = mesh[far, :2].copy()
+        engine.set_point(person, schema.face_key(b), mesh[b, :2].copy(), locked=True)       # placed by the user
+        b_before = mesh[b, :2].copy()
+        target = mesh[a, :2] + (6, -3)
+        engine.set_point(person, schema.face_key(a), target)
+        np.testing.assert_allclose(mesh[a, :2], target, atol=1e-4)
+        np.testing.assert_allclose(mesh[b, :2], b_before, atol=1e-4)
+        np.testing.assert_allclose(mesh[far, :2], far_before, atol=1e-4)
+
+    def test_linked_edit_mirrors_across_the_face_midline(self):
+        person = fake_photo().people[0]
+        left, right = T.POINTS['left_eye_outer'], T.POINTS['right_eye_outer']
+        before = person.face.mesh[right, :2].copy()
+        engine.set_point(person, schema.face_key(left), person.face.mesh[left, :2] + (5, 2), linked=True)
+        np.testing.assert_allclose(person.face.mesh[right, :2] - before, (-5, 2), atol=1e-3)
+
+    def test_region_override_and_undo_redo(self):
+        photo = fake_photo()
+        person = photo.people[0]
+        start = engine.snapshot(person)
+        auto = person.regions['chest'].center.copy()
+        person.corrections['region/chest'] = {'xy': [200., 190.], 'locked': False}
+        engine.recompute(person)
+        np.testing.assert_allclose(person.regions['chest'].center, (200, 190))
+        self.assertEqual(person.regions['chest'].evidence['center'], 'manual')
+        edited = engine.snapshot(person)
+        engine.restore(person, start)
+        np.testing.assert_allclose(person.regions['chest'].center, auto, atol=1e-4)
+        engine.restore(person, edited)
+        np.testing.assert_allclose(person.regions['chest'].center, (200, 190))
+
+    def test_sidecar_restores_corrections_onto_the_matching_person_only(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'photo.jpg'
+            photo = fake_photo()
+            person = photo.people[0]
+            engine.set_point(person, schema.body_key(13), (236, 420), locked=True)
+            engine.set_point(person, schema.face_key(T.POINTS['chin']), (152, 246))
+            person.corrections['region/chest'] = {'xy': [200., 190.], 'locked': False}
+            engine.recompute(person)
+            saved = store.save(photo, path)
+            data = json.loads(saved.read_text(encoding='utf-8'))
+            self.assertEqual(len(data['people'][0]['corrections']), 3)
+            fresh = fake_photo()
+            decoy = fake_photo().people[0]                                   # another person far away
+            decoy.id, decoy.box = 2, np.array((900, 40, 1100, 515), np.float32)
+            decoy_points = decoy.keypoints.copy()
+            fresh.people.insert(0, decoy)                                    # order changed since saving
+            self.assertEqual(store.apply_saved(fresh, path), 3)
+            target = fresh.people[1]
+            np.testing.assert_allclose(target.keypoints[13], (236, 420))
+            self.assertTrue(target.corrections[schema.body_key(13)]['locked'])
+            np.testing.assert_allclose(target.face.mesh[T.POINTS['chin'], :2], (152, 246), atol=1e-3)
+            np.testing.assert_allclose(target.regions['chest'].center, (200, 190))
+            np.testing.assert_allclose(decoy.keypoints, decoy_points)        # nobody else was touched
+            other = fake_photo()
+            other.image_sha256 = 'different'
+            with self.assertRaises(ValueError):
+                store.apply_saved(other, path)
+
+    def test_hidden_side_of_a_turned_face_is_not_editable(self):
+        face = fake_face()
+        face.visibility = facemesh._visibility(62.)
+        regions = facemesh.regions(face)
+        self.assertFalse(regions['left_eye']['editable'])
+        self.assertTrue(regions['right_eye']['editable'])
+        self.assertEqual(facemesh._visibility(0.), {'left': 1., 'right': 1.})
+
+    def test_topology_is_consistent(self):
+        for name, index in T.POINTS.items():
+            self.assertTrue(0 <= index < 478, name)
+            twin = T.mirror(name)
+            if twin:
+                self.assertIn(twin, T.POINTS, name)
+        for group in T.GROUPS.values():
+            for name in group:
+                self.assertIn(name, T.POINTS)
+        self.assertEqual(len(set(T.OVAL)), 36)
+
+
+@unittest.skipUnless(HAVE_MODELS and FIXTURE.is_file(), 'Portrait V2 research models or bundled fixture not installed')
+class RealInference(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rgb = cv2.imread(str(FIXTURE))[..., ::-1].copy()
+        cls.photo = engine.analyze(cls.rgb, quality='balanced')
+
+    def test_one_person_with_face_body_and_clothing(self):
+        self.assertEqual(len(self.photo.people), 1)
+        p = self.photo.people[0]
+        self.assertIsNotNone(p.face)
+        self.assertEqual(p.face.mesh.shape, (478, 3))
+        self.assertLess(abs(p.face.yaw), 20)
+        self.assertGreater(p.face.confidence, .6)
+        self.assertGreater(p.clothing.sum(), 20000)                          # the orange suit
+        self.assertGreater(p.hair.sum(), 2000)
+        # Eyes found by the mesh sit inside the face found by parsing: face and body agree on the same person.
+        x0, y0 = p.window[:2]
+        for index in (468, 473):
+            x, y = p.face.mesh[index, :2]
+            self.assertEqual(p.parsing[int(y) - y0, int(x) - x0], INDEX['face'])
+        self.assertIs(self.photo.at(*p.face.mesh[4, :2]), p)
+
+    def test_zero_corrections_are_deterministic_and_resolution_consistent(self):
+        again = engine.analyze(self.rgb, quality='balanced')
+        np.testing.assert_array_equal(again.people[0].keypoints, self.photo.people[0].keypoints)
+        np.testing.assert_array_equal(again.people[0].face.mesh, self.photo.people[0].face.mesh)
+        big = cv2.resize(self.rgb, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)       # "export" size
+        export = engine.analyze(big, quality='balanced').people[0]
+        inter = self.photo.people[0].face.interocular
+        drift = np.linalg.norm(export.face.mesh[:, :2] / 3 - self.photo.people[0].face.mesh[:, :2], axis=1)
+        self.assertLess(float(np.median(drift)) / inter, .03)
+
+    def test_cancel_stops_analysis(self):
+        with self.assertRaises(engine.Cancelled):
+            engine.analyze(self.rgb, cancelled=lambda: True)
+
+    def test_sixteen_bit_input_gives_the_same_geometry(self):
+        wide = self.rgb.astype(np.uint16) * 257
+        other = engine.analyze(wide, quality='balanced')
+        np.testing.assert_allclose(other.people[0].keypoints, self.photo.people[0].keypoints, atol=1e-3)
+
+    def test_lab_session_round_trip(self):
+        from portrait_lab.session import Session
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'portrait.png'
+            cv2.imwrite(str(path), self.rgb[..., ::-1])
+            lab = Session()
+            lab.open(path)
+            lab.analyze()
+            key = schema.face_key(T.POINTS['chin'])
+            start = dict((k, p) for k, p, _ in lab.handles())[key]
+            self.assertTrue(lab.begin_drag(key))
+            lab.drag(key, start[0] + 7, start[1] + 9)
+            lab.lock(key)
+            self.assertFalse(lab.begin_drag(key))                            # locked points do not move
+            lab.save()
+            self.assertTrue(lab.undo()); self.assertTrue(lab.undo())
+            np.testing.assert_allclose(lab.person.face.mesh[T.POINTS['chin'], :2], start, atol=1e-3)
+            self.assertTrue(lab.redo())
+            reopened = Session()
+            reopened.open(path)
+            reopened.analyze()
+            self.assertEqual(reopened.restored, 1)
+            np.testing.assert_allclose(reopened.person.face.mesh[T.POINTS['chin'], :2], start + (7, 9), atol=1e-2)
+            self.assertTrue(reopened.person.corrections[key]['locked'])
+            written = reopened.export(Path(folder) / 'out')
+            self.assertIn('analysis.json', written)
+            self.assertIn('overview.jpg', written)
+            legacy = reopened.analyze_legacy()
+            self.assertEqual(len(legacy['faces']), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

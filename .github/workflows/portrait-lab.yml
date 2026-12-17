@@ -1,0 +1,117 @@
+name: Portrait Lab research build
+on:
+  workflow_dispatch:
+  push:
+    branches: ['research/portrait-engine-v2']
+    paths:
+      - '.github/workflows/portrait-lab.yml'
+      - 'portrait_lab/**'
+      - 'portrait_lab_main.py'
+      - 'scripts/portrait_lab*'
+      - 'tone_relay/portrait_v2/**'
+      - 'tests/test_portrait_v2.py'
+      - 'tests/portrait_lab_smoke.py'
+
+concurrency:
+  group: portrait-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            label: macOS-AppleSilicon
+          - runner: windows-2022
+            label: Windows-x64
+          - runner: ubuntu-24.04
+            label: Linux-x64-tests-only
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: .
+      GH_TOKEN: ${{ github.token }}
+      TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+      - run: python -m pip install -r requirements.txt pytest pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.11
+      - name: Stage the bundled 2.3.3 portrait assets from the published Source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p seeds
+          gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir seeds --pattern ToneRelay_2.3.3_Source.zip
+          python scripts/portrait_lab_assets.py seeds/ToneRelay_2.3.3_Source.zip
+      - name: Download the pinned research models (SHA-256 verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if python -m portrait_lab.model_fetch; then exit 0; fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1
+      - name: Unit and real-inference tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q -rs tests/test_portrait_v2.py
+      - name: GUI flow with real mouse and keyboard events (offscreen Qt)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tests/portrait_lab_smoke.py tone_relay/assets/demo_source.jpg lab-offscreen-${{ matrix.label }}.png
+      - name: Source self-test on this runner
+        run: python -m portrait_lab --self-test --report selftest-source-${{ matrix.label }}.json
+      - name: Package
+        if: runner.os != 'Linux'
+        run: pyinstaller --noconfirm scripts/portrait_lab.spec
+      - name: Packaged self-test and native window launch (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset TONERELAY_PORTRAIT_V2_MODELS      # the packaged app must fetch into the user folder by itself
+          codesign --force --deep -s - "dist/ToneRelay Portrait Lab.app"
+          BIN="dist/ToneRelay Portrait Lab.app/Contents/MacOS/ToneRelay Portrait Lab"
+          file "$BIN"
+          "$BIN" --self-test --report "$PWD/selftest-packaged-${{ matrix.label }}.json"
+          "$BIN" --launch-test "$PWD/lab-native-${{ matrix.label }}.png"
+          ditto -c -k --keepParent "dist/ToneRelay Portrait Lab.app" "ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip"
+          shasum -a 256 ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip | tee SHA256-${{ matrix.label }}.txt
+      - name: Packaged self-test and native window launch (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:TONERELAY_PORTRAIT_V2_MODELS
+          $exe = Join-Path $PWD 'dist\ToneRelay Portrait Lab\ToneRelay Portrait Lab.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList '--self-test','--report',"$PWD\selftest-packaged-${{ matrix.label }}.json" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "packaged self-test exit $($p.ExitCode)" }
+          $p = Start-Process -FilePath $exe -ArgumentList '--launch-test',"$PWD\lab-native-${{ matrix.label }}.png" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "packaged launch test exit $($p.ExitCode)" }
+          Get-Content "selftest-packaged-${{ matrix.label }}.json"
+          Compress-Archive -Path 'dist\ToneRelay Portrait Lab' -DestinationPath "ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip"
+          (Get-FileHash "ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ToneRelay-Portrait-Lab-0.1.0-${{ matrix.label }}.zip" | Tee-Object "SHA256-${{ matrix.label }}.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: PortraitLab-${{ matrix.label }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ToneRelay-Portrait-Lab-*.zip
+            SHA256-*.txt
+            selftest-*.json
+            lab-*.png

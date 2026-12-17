@@ -1,0 +1,273 @@
+"""Everything the Lab does, without a GUI: load, analyse, pick, drag, undo/redo, persist, export."""
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from tone_relay.portrait_v2 import engine, face_topology as T, facemesh, overlay, store, surface, wholebody
+
+RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
+BODY_HANDLES = tuple(range(0, 23))
+REGION_HANDLES = ('chest', 'waist', 'hips')
+TOOLS = {            # tool -> (face group or None, body joints shown, region handles shown)
+    'all': (None, BODY_HANDLES, REGION_HANDLES),
+    'face_shape': ('face_shape', (), ()), 'brows': ('brows', (), ()), 'eyes': ('eyes', (), ()),
+    'nose': ('nose', (), ()), 'mouth': ('mouth', (), ()),
+    'shoulders': (None, (5, 6), ()), 'arms': (None, (5, 6, 7, 8, 9, 10), ()),
+    'chest': (None, (5, 6, 11, 12), ('chest',)), 'waist': (None, (5, 6, 11, 12), ('waist',)),
+    'hips': (None, (11, 12), ('hips',)), 'thighs': (None, (11, 12, 13, 14), ()),
+    'calves': (None, (13, 14, 15, 16), ()), 'legs': (None, (11, 12, 13, 14, 15, 16, 17, 19, 20, 22), ()),
+}
+REGIONS_FOR_TOOL = {'arms': ('left_upper_arm', 'right_upper_arm', 'left_forearm', 'right_forearm'),
+                    'thighs': ('left_thigh', 'right_thigh'), 'calves': ('left_calf', 'right_calf'),
+                    'legs': ('left_thigh', 'right_thigh', 'left_calf', 'right_calf'), 'shoulders': ('shoulders',)}
+
+
+def load_image(path):
+    """Return an upright RGB uint8/uint16 array. EXIF orientation is applied; RAW gets a plain camera-WB render."""
+    path = Path(path)
+    if path.suffix.lower() in RAW:
+        import rawpy
+        with rawpy.imread(str(path)) as raw:
+            return raw.postprocess(use_camera_wb=True, output_bps=16)
+    if path.suffix.lower() in ('.tif', '.tiff'):
+        import tifffile
+        image = tifffile.imread(str(path))
+        if image.ndim == 2:
+            image = np.stack((image,) * 3, -1)
+        return np.ascontiguousarray(image[..., :3])
+    from PIL import Image, ImageOps
+    with Image.open(path) as im:
+        return np.ascontiguousarray(np.asarray(ImageOps.exif_transpose(im).convert('RGB')))
+
+
+class Session:
+    def __init__(self):
+        self.path = None
+        self.image = None           # as loaded (uint8/uint16)
+        self.rgb = None             # uint8 view used for display and inference
+        self.photo = None
+        self.legacy = None
+        self.selected = None        # person id
+        self.tool = 'all'
+        self.linked = False
+        self.undo_stack, self.redo_stack = [], []
+        self.restored = 0
+
+    # ---- loading and analysis -----------------------------------------------------------------------
+    def open(self, path):
+        self.path = Path(path)
+        self.image = load_image(path)
+        self.rgb = engine.to_rgb8(self.image)
+        self.photo = self.legacy = self.selected = None
+        self.undo_stack, self.redo_stack = [], []
+        return self.rgb.shape
+
+    def analyze(self, quality='balanced', progress=None, cancelled=lambda: False):
+        photo = engine.analyze(self.image, quality=quality, progress=progress, cancelled=cancelled,
+                               image_sha256=engine.image_digest(self.image), lazy_background=True)
+        self.photo = photo
+        self.restored = store.apply_saved(photo, self.path) if self.path else 0
+        main = [p for p in photo.people if not p.background] or photo.people
+        self.selected = main[0].id if main else None
+        self.undo_stack, self.redo_stack = [], []
+        return photo
+
+    def analyze_legacy(self):
+        """The 2.3.3 localisation for the same pixels (one primary person)."""
+        from tone_relay.reshape import pose_guides
+        from tone_relay.retouch import analyze, analyze_pose
+        image = self.rgb.astype(np.uint16) * 257
+        result = analyze_pose(image, analyze(image))
+        h, w = self.rgb.shape[:2]
+        lines, markers = pose_guides(result.pose, (h, w))
+        size = np.array((w - 1, h - 1), np.float32)
+        self.legacy = {
+            'faces': result.faces[:, :14] * np.tile((w, h), 7) if len(result.faces) else np.zeros((0, 14), np.float32),
+            'lines': [(np.asarray(a) * size, np.asarray(b) * size) for a, b in lines],
+            'markers': [(name, np.asarray(p) * size) for name, p in markers],
+            'lips': [None if l is None else l * (w, h) for l in result.lips],
+            'eyes': [[None if e is None else e * (w, h) for e in pair] for pair in result.eyes],
+            'has_pose': result.pose is not None,
+        }
+        return self.legacy
+
+    @property
+    def person(self):
+        return self.photo.person(self.selected) if self.photo and self.selected else None
+
+    def select_at(self, x, y):
+        hit = self.photo.at(x, y) if self.photo else None
+        if hit is not None:
+            self.selected = hit.id
+        return hit
+
+    # ---- control points -----------------------------------------------------------------------------
+    def handles(self, person=None, tool=None):
+        """[(key, (x, y), meta)] for the points the current tool exposes on one person."""
+        person = person or self.person
+        tool = tool or self.tool
+        if person is None:
+            return []
+        group, joints, regions = TOOLS[tool]
+        out = []
+        if person.face is not None and person.face.source == 'mesh':
+            names = [n for g in T.GROUPS.values() for n in g] if tool == 'all' else T.GROUPS.get(group, ())
+            for name in names:
+                index = T.POINTS[name]
+                side = name.split('_')[0] if name.startswith(('left_', 'right_')) else None
+                out.append((f'face/{index}', person.face.mesh[index, :2].copy(),
+                            {'name': name, 'hidden': bool(side and person.face.visibility[side] < .35),
+                             'confidence': person.face.confidence}))
+        if person.keypoints is not None:
+            for index in joints:
+                if person.keypoint_scores[index] >= surface.MIN_SCORE or f'body/{index}' in person.corrections:
+                    out.append((f'body/{index}', person.keypoints[index].copy(),
+                                {'name': wholebody.NAMES[index], 'hidden': False, 'confidence': float(person.keypoint_scores[index])}))
+            for name in regions:
+                region = person.regions.get(name)
+                if region is not None and region.center is not None:
+                    out.append((f'region/{name}', region.center.copy(),
+                                {'name': name, 'hidden': not region.editable, 'confidence': region.confidence}))
+        for key, _, meta in out:
+            fix = person.corrections.get(key)
+            meta['corrected'] = fix is not None
+            meta['locked'] = bool(fix and fix.get('locked'))
+        return out
+
+    def pick(self, x, y, radius):
+        best, distance = None, radius
+        for key, xy, meta in self.handles():
+            d = float(np.hypot(xy[0] - x, xy[1] - y))
+            if d <= distance:
+                best, distance = key, d
+        return best
+
+    def _remember(self):
+        self.undo_stack.append((self.selected, engine.snapshot(self.person)))
+        del self.undo_stack[:-200]
+        self.redo_stack.clear()
+
+    def begin_drag(self, key):
+        if self.person.corrections.get(key, {}).get('locked'):
+            return False
+        self._remember()
+        return True
+
+    def drag(self, key, x, y, *, final=True):
+        """Move a point. During a drag (`final=False`) only cheap geometry is rebuilt."""
+        person = self.person
+        if key.startswith('region/'):
+            person.corrections[key] = {'xy': [float(x), float(y)], 'locked': False}
+            engine.recompute(person)
+        else:
+            engine.set_point(person, key, (x, y), linked=self.linked and key.startswith('face/'), update=final or key.startswith('body/'))
+        return person
+
+    def nudge(self, key, dx, dy):
+        xy = dict((k, p) for k, p, _ in self.handles())[key]
+        if self.begin_drag(key):
+            self.drag(key, xy[0] + dx, xy[1] + dy)
+
+    def lock(self, key, locked=True):
+        self._remember()
+        if key.startswith('region/'):
+            center = self.person.regions[key[7:]].center
+            self.person.corrections.setdefault(key, {'xy': [float(center[0]), float(center[1])]})['locked'] = locked
+        else:
+            engine.set_lock(self.person, key, locked)
+        engine.recompute(self.person)
+
+    def reset(self, key=None):
+        self._remember()
+        person = self.person
+        for k in ([key] if key else list(person.corrections)):
+            if k.startswith('region/'):
+                person.corrections.pop(k, None)
+            else:
+                engine.reset_point(person, k)
+        engine.recompute(person)
+
+    def undo(self):
+        if not self.undo_stack:
+            return False
+        pid, state = self.undo_stack.pop()
+        person = self.photo.person(pid)
+        self.redo_stack.append((pid, engine.snapshot(person)))
+        engine.restore(person, state)
+        return True
+
+    def redo(self):
+        if not self.redo_stack:
+            return False
+        pid, state = self.redo_stack.pop()
+        person = self.photo.person(pid)
+        self.undo_stack.append((pid, engine.snapshot(person)))
+        engine.restore(person, state)
+        return True
+
+    def redetect(self, box=None, face_only=False):
+        self._remember()
+        if face_only:
+            return engine.redetect_face(self.image, self.person, box)
+        return engine.redetect_person(self.photo, self.image, self.person, box)
+
+    # ---- persistence and export ---------------------------------------------------------------------
+    def save(self):
+        return store.save(self.photo, self.path)
+
+    def describe(self, person=None):
+        """Plain-language status for the side panel: what was measured, how sure, and why anything is disabled."""
+        person = person or self.person
+        if person is None:
+            return '未選取人物'
+        lines = [f'人物 #{person.id}　可信度 {person.confidence:.2f}　來源 {"身體＋臉" if person.source == "body" else "僅臉部"}']
+        if person.orientation.get('view'):
+            names = {'front': '正面', 'three_quarter': '半側', 'profile': '側面', 'back': '背面', 'unknown': '無法判定'}
+            lines.append(f'軀幹朝向：{names[person.orientation["view"]]}（正面程度 {person.orientation.get("frontness", 0):.2f}）')
+        if person.face is not None:
+            f = person.face
+            lines.append(f'臉部：yaw {f.yaw:+.0f}° pitch {f.pitch:+.0f}° roll {f.roll:+.0f}°　可信度 {f.confidence:.2f}')
+            lines.append(f'　可見度 左 {f.visibility["left"]:.2f} 右 {f.visibility["right"]:.2f}')
+            lines += [f'　⚠ {r}' for r in f.reasons]
+        else:
+            lines.append('臉部：未取得密集網格')
+        summary = person.summary()
+        if summary['blocked']:
+            lines.append('不可調整：')
+            lines += [f'　{name}：{"; ".join(why)}' for name, why in summary['blocked'].items()]
+        for name in ('chest', 'waist', 'hips'):
+            region = person.regions.get(name)
+            if region is not None and region.center is not None:
+                lines.append(f'{name}：可信度 {region.confidence:.2f}　{region.evidence.get("level", "")}')
+        if person.corrections:
+            lines.append(f'手動修正 {len(person.corrections)} 點（{sum(v.get("locked", False) for v in person.corrections.values())} 鎖定）')
+        lines += [f'備註：{n}' for n in person.notes]
+        return '\n'.join(lines)
+
+    def export(self, folder):
+        """Write overlays, masks and the analysis JSON for review or for sending back as a test result."""
+        folder = Path(folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        sets = {'overview': ('boxes', 'ids', 'skeleton', 'silhouette', 'body_regions', 'face_contour', 'face_points'),
+                'face_mesh': ('face_mesh', 'face_contour'), 'face_parts': ('face_parts',), 'body_parts': ('parts', 'body_regions'),
+                'clothing_hair_skin': ('clothing', 'hair', 'skin'), 'occlusion_protected': ('occlusion', 'protected'),
+                'confidence': ('skeleton', 'body_regions', 'face_points', 'confidence')}
+        written = []
+        for name, layers in sets.items():
+            target = folder / f'{name}.jpg'
+            cv2.imwrite(str(target), overlay.draw(self.rgb, self.photo, layers)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
+            written.append(target.name)
+        h, w = self.rgb.shape[:2]
+        for person in self.photo.people:
+            if person.mask is not None:
+                cv2.imwrite(str(folder / f'person{person.id}_mask.png'), (person.full_mask((h, w)) * 255).astype(np.uint8))
+                cv2.imwrite(str(folder / f'person{person.id}_parts.png'), person.full_mask((h, w), person.parts))
+                written += [f'person{person.id}_mask.png', f'person{person.id}_parts.png']
+        data = store.export(self.photo)
+        data['source_file'] = self.path.name if self.path else None
+        data['part_labels'] = list(surface.PARTS)
+        (folder / 'analysis.json').write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
+        written.append('analysis.json')
+        return written

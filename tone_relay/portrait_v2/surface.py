@@ -442,17 +442,23 @@ def _chest(info, outer, inner, base_conf, trunk_region, origin):
                           confidence=float(.2 * base_conf), editable=False,
                           reasons=('turned body but facing direction is unknown (no face or foot cue)',), evidence=evidence)
         side = 'right' if facing > 0 else 'left'
-        blocked = [getattr(s, side + '_blocked') for s in chosen]
-        reach = np.array([float((getattr(s, side) - s.center) @ normal) * facing for s in chosen])
-        free = np.array([b != 'arm' for b in blocked])
+        # Torso-only sections stop at the first arm pixel, so an arm held in front is never read as chest.
+        own = {round(s.t, 4): s for s in inner if s.visible}
+        rows = [(s, own[round(s.t, 4)]) for s in chosen if round(s.t, 4) in own]
+        if len(rows) < 2:
+            return Region('chest', front_center, axis, normal, float(front_half), float(.2 * length), visibility=float(1 - cover),
+                          confidence=float(.2 * base_conf), editable=False,
+                          reasons=('an arm hides the torso at chest level',), evidence=evidence)
+        reach = np.array([float((getattr(t, side) - o.center) @ normal) * facing for o, t in rows])
+        free = np.array([getattr(t, side + '_blocked') != 'arm' for o, t in rows])
         if free.sum() >= 2:
             pick = int(np.flatnonzero(free)[np.argmax(reach[free])])
             evidence['level'] = 'measured: most anterior point of the torso outline'
         else:
             pick = int(np.argmax(reach))
             reasons.append('an arm lies in front of the chest: anterior surface hidden')
-            evidence['level'] = 'arm-occluded'
-        apex = chosen[pick]
+            evidence['level'] = 'arm-occluded: torso extent behind the arm'
+        apex = rows[pick][0]
         depth = max(reach[pick], 1.)
         profile_center = apex.center + normal * facing * (.58 * depth)
         profile_half = max(.42 * depth, .10 * length)
