@@ -244,7 +244,7 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
-    "checkpoint_sha": "33690f922eb23b3f07d30ad8109ac3944a116d11",
+    "checkpoint_sha": "660a0cba7827d351f78bbcd174df83ef3e74cad3",
     "checkpoints": {
       "c3733c5": "engine, surface, coords, corrections, store",
       "e82e8ca": "Portrait Lab, benchmarks, tests, build workflow",
@@ -261,7 +261,8 @@
       "329ffca": "P9c stray-hair v2, skin tone uniformity, Lab 0.6.0",
       "e9e5108": "P7c leg length and height by row stretch, Lab 0.7.0",
       "29d7beb": "0.8.0 (never packaged): display fix, CA store, head/shoulders/neck, objects, single resampling",
-      "33690f9": "P8b person layer with LaMa repair, Lab 0.9.0"
+      "33690f9": "P8b person layer with LaMa repair, Lab 0.9.0",
+      "660a0cb": "P9d soft stray-hair removal, Lab 1.0.0"
     },
     "status": "research",
     "development_status": "PARTIAL",
@@ -278,8 +279,8 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 56 passed on Linux x86-64 (local); hosted: see actions_run once the 1.0.0 run finishes",
-        "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted (run 50086005138); checks painted pixels with default layers on and that the background does not move in person-layer mode; does not move the stray-hair slider",
+        "tests/test_portrait_v2.py: 56 passed on Linux x86-64 (local), hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 50096841588",
+        "tests/portrait_lab_smoke.py (offscreen Qt): local and hosted (run 50096841588); checks painted pixels with default layers on and that the background does not move in person-layer mode; does not move the stray-hair slider",
         "Packaged app 0.5.0 --self-test and --launch-test on macOS arm64 and Windows x64 - run 50056357003",
         "Stray-hair detection and removal through the Lab session on one private 40 MP HEIF (local only)",
         "Clean clone of 09bcecf (P7a) with assets and models: 37 passed, GUI smoke passed, source audit passed"
@@ -639,29 +640,28 @@
     "models": "research/portrait_v2/MODEL_REGISTRY.md (weights outside Git; RTMW and SegFormer-B2 clothes licence unconfirmed for commercial release)",
     "artifacts": [
       {
-        "name": "ToneRelay-Portrait-Lab-0.9.0-macOS-AppleSilicon.zip",
-        "bytes": 244193046,
-        "sha256": "7541918a92b6001aa9b13fe773b0cc529265ea4ce782d90b25adf3b6b4f2b1a4",
-        "expires": "2027-01-16",
-        "hash_source": "build runner annotation, not re-downloaded",
-        "note": "now bundles lama.onnx (about 100 MB larger)"
+        "name": "ToneRelay-Portrait-Lab-1.0.0-macOS-AppleSilicon.zip",
+        "bytes": 244196541,
+        "sha256": "17558a99c3427e2e0330c135ee1cd3c36fab2a846e769d470323cfc16f3a9c23",
+        "expires": "2027-01-17",
+        "hash_source": "build runner annotation, not re-downloaded"
       },
       {
-        "name": "ToneRelay-Portrait-Lab-0.9.0-Windows-x64.zip",
-        "bytes": 275034649,
-        "sha256": "de09f1bb43c3d8c7459b97d1d80e3eff44696825ba691b05f383ef30dea06931",
-        "expires": "2027-01-16",
+        "name": "ToneRelay-Portrait-Lab-1.0.0-Windows-x64.zip",
+        "bytes": 275039852,
+        "sha256": "235483c92489c2cd77e4e862764b03f815cb89e247910034c9283c1619f39bdb",
+        "expires": "2027-01-17",
         "hash_source": "build runner annotation, not re-downloaded"
       }
     ],
-    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50086005138",
+    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50096841588",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
     "next_action": "Owner tests stray hair (soft removal) in Lab 1.0.0. Then, before integration: matting model for the layer edge (BiRefNet Lite), speed of the layer and stray-hair paths; then P10 integration preparation with a sliders-only UI.",
     "go_no_go": "Not for integration. No Studio release, no merge. Owner decision 2026-12-17: personal, non-commercial use - non-commercial model licences are acceptable for this branch; weights still stay out of the repository. Owner 2026-12-17: 2.3.3 skin smoothing is acceptable; the V2 skin version is accepted as it is; banding is not pursued. Owner 2026-12-17: chest control stays the simple version, no further chest work; multi-person isolation dropped; for the release the person must be reshaped as a layer over an unmoved background, using the existing LaMa background repair for revealed areas. Owner 2026-12-17 after testing Lab 0.9.0 on their Mac: the person layer is acceptable; AI background fill takes about 5-10 s there and is acceptable. Integration requirement: Studio must NOT draw the skeleton or any detected points - sliders only, the result shown directly (as PixCake does). Owner 2026-12-17: no hidden manual-correction entry in Studio either - behave exactly like PixCake (a photo the analysis gets wrong shows disabled sliders with the reason). Tone uniformity and leg-length / height amplitudes are acceptable as they are.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
-    "ledger_sha_note": "checkpoint_sha is the last code commit (33690f9, the packaged build); later commits change ledgers only",
-    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. 0.6.0 has no leg length. Use 0.7.0. 0.2.0-0.7.0 hide every edit while the outline layer is on (untick it to see edits). 0.8.0 was never packaged. Use 0.9.0.",
+    "ledger_sha_note": "checkpoint_sha is the last code commit (660a0cb, the packaged build); later commits change ledgers only",
+    "superseded_artifacts": "0.1.0 can abort after analysis; 0.2.0 has no body tools; 0.3.x has no skin tool; 0.4.0 has no stray-hair tool and cannot open HEIF. 0.5.0 has the first stray-hair version (stubs at cuts) and no tone-uniformity slider. 0.6.0 has no leg length. Use 0.7.0. 0.2.0-0.7.0 hide every edit while the outline layer is on (untick it to see edits). 0.8.0 was never packaged. Use 0.9.0. 0.9.x: stray-hair slider hard to find (0.9.0) and no soft removal. Use 1.0.0. \"1.0.0\" is the Lab research build number the owner asked for, not a Studio release.",
     "integration_requirements": [
       "reshape the person as a layer over an unmoved background (portrait_v2/layer.py), LaMa repair for revealed background",
       "no skeleton, landmarks or control points drawn in the Studio UI: sliders only",
