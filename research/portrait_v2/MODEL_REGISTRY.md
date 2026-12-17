@@ -39,6 +39,13 @@ Portrait Lab 測試版不內含下表的研究權重，首次使用時由使用�
 | RTMW3D-x（3D 全身姿態） | `onnx/rtmw3d-x_8xb64_cocktail14-384x288-b0a0eab7_20240626.onnx` | 369,330,857 | `4a289c0e99d47eb595e99679d9d4a2d1def1b4241f9adcbafba44b9ff585ebcd` | `Soykaf/RTMW3D-x`@`a4f0d54c52ee44ee4e1dda1936d714490c6234d2`（第三方轉檔） | 模型卡標 Apache-2.0；訓練資料與 RTMW 同源，商用疑慮相同 | 肩部深度順序不可靠（P7B_CHEST_RESEARCH.md §2）。未入庫 |
 | RTMDet-Ins **m**／**l** | `models/m/rtmdet-ins_m_640x640.onnx`、`models/l/rtmdet-ins_l_640x640.onnx` | 115,735,979／238,994,820 | `a003bce8…f7eb052`／`673682f3…1933641` | `tori29umai/rtmdet-ins-onnx-person-masks`@`e5218e8d`（與目前的 s 同來源） | Apache-2.0 | 兩人黏合 21 → 14／19（100 張）；未更換（同檔 §5）。未入庫 |
 
+## 人物圖層用（P8c）
+
+| 模型 | 來源 | 授權 | 檔案 SHA-256 | 用途 |
+|---|---|---|---|---|
+| BiRefNet Lite 1024（ONNX） | `CoderViking/birefnet-lite-onnx` @ `dc06453148f01ef4131f17e9b791345e32e8ee78`（與 `tone_relay/model_store.py` 的 BIREFNET 同一檔） | MIT | `50a57872cc739192446da2a934159f957c81af8b5a161dfda8e3daa51660ca67`（199,681,624 bytes） | 人物圖層邊緣；Lab 首次使用時下載並核對，不入庫、不隨封裝檔散布 |
+| LaMa（ONNX，輕量） | ToneRelay 2.3.3 內建 `tone_relay/assets/lama.onnx` | Apache-2.0 | `96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607`（106,284,165 bytes） | 人物圖層露出背景的修復；隨 Lab 封裝檔內含（與正式版相同） |
+
 ## 只做過探測、未採用、未隨程式散布（非商用授權）
 
 | 模型 | 來源 | 授權 | 檔案 SHA-256 | 狀態 |

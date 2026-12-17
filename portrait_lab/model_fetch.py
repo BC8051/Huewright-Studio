@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 
 from tone_relay.portrait_v2 import models
 
-REQUIRED = ('person_ins_s', 'wholebody_m', 'parsing_b2')
+REQUIRED = ('person_ins_s', 'wholebody_m', 'parsing_b2', 'matte_birefnet')      # the last one outlines the person layer
 OPTIONAL = ('wholebody_l',)
 
 

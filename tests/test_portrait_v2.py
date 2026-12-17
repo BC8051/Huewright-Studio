@@ -9,7 +9,7 @@ import unittest
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_dense, body_reshape, layer, coords, engine, flyaway, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
+from tone_relay.portrait_v2 import body_dense, body_reshape, layer, matting, coords, engine, flyaway, skin, face_reshape, face_topology as T, facemesh, models, schema, store, surface, warp
 from tone_relay.portrait_v2.parsing import INDEX
 
 ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
@@ -498,6 +498,50 @@ class PersonLayer(unittest.TestCase):
         self.assertIsNone(layer.composite(image, [], [person], image))
 
 
+class Matte(unittest.TestCase):
+    """How the matting model's outline is held to the person the instance mask names (the model itself is exercised
+    in RealInference)."""
+
+    def test_the_instance_mask_says_who_and_the_fine_matte_says_where_the_edge_is(self):
+        h = w = 300
+        instance = np.zeros((h, w), bool)
+        instance[60:240, 100:200] = True                                       # the detector's (blocky) idea of the person
+        alpha = np.zeros((h, w), np.float32)
+        cv2.ellipse(alpha, (150, 150), (58, 96), 0, 0, 360, 1., -1)            # the matting model: a rounder outline ...
+        alpha[100:200, 230:290] = 1.                                           # ... plus a neighbour it also finds salient
+        alpha[140:160, 130:170] = 0.                                           # ... minus a patch of costume it leaves out
+        alpha = cv2.GaussianBlur(alpha, (0, 0), 2)
+        others = np.zeros((h, w), bool)
+        others[90:210, 225:295] = True
+        out = matting.combine(alpha, instance, others, reach=12, core=10)
+        self.assertLess(float(out[100:200, 235:285].max()), .05)               # the neighbour is not part of this person
+        self.assertGreater(float(out[145:155, 140:160].min()), .95)            # deep inside, the person stays whole
+        self.assertGreater(float(out[150, 205]), .9)                           # the edge runs where the fine matte puts it (outside the box)
+        self.assertLess(float(out[62, 102]), .2)                               # ... and inside it at the blocky corner
+        self.assertLess(float(out[150, 225]), .05)                             # but never far beyond the instance mask
+        self.assertTrue(0 <= out.min() and out.max() <= 1 and out.dtype == np.float32)
+
+    def test_the_layer_uses_a_finer_matte_when_given_one(self):
+        rng = np.random.default_rng(4)
+        image = rng.integers(60, 120, (200, 200, 3), np.uint8)
+        body = np.zeros((200, 200), np.float32)
+        body[40:160, 70:130] = 1
+        image[body > 0] = (220, 40, 40)
+        person = schema.Person(id=1, box=np.array((70, 40, 130, 160), np.float32), score=.9, window=(0, 0, 200, 200),
+                               mask=body, keypoints=None, keypoint_scores=None, frame=(200, 200))
+        offsets = np.zeros((51, 51, 2), np.float32)
+        offsets[..., 0] = 6 * np.exp(-.5 * ((np.mgrid[:51, :51][0] * 4 - 100) / 25.) ** 2)
+        field = warp.Field((0., 0., 200., 200.), offsets, 1., 1., 'test')
+        big = cv2.resize(image, (400, 400), interpolation=cv2.INTER_NEAREST)   # a photo at twice the analysis size
+        fine = cv2.resize(body, (400, 400), interpolation=cv2.INTER_NEAREST)
+        fine[:, 250:262] = np.where(fine[:, 250:262] > 0, .5, 0)               # a half-transparent edge only the fine matte knows
+        coarse = layer.composite(big, [field], [person], image, 2.)
+        sharp = layer.composite(big, [field], [person], image, 2., fine=(fine, 2.))
+        self.assertIsNotNone(coarse)
+        self.assertIsNotNone(sharp)
+        self.assertFalse(np.array_equal(coarse[2], sharp[2]))
+
+
 class Chain(unittest.TestCase):
     """Several fields, one resampling."""
 
@@ -901,6 +945,25 @@ class RealInference(unittest.TestCase):
     def setUpClass(cls):
         cls.rgb = cv2.imread(str(FIXTURE))[..., ::-1].copy()
         cls.photo = engine.analyze(cls.rgb, quality='balanced')
+
+    def test_fine_matte_agrees_with_the_instance_mask_and_has_a_soft_edge(self):
+        if not matting.available():
+            self.skipTest('matting model not installed')
+        p = self.photo.people[0]
+        h, w = self.rgb.shape[:2]
+        size = self.photo.work_size or (w, h)
+        fine = matting.build([p], self.rgb, size, self.photo.scale)
+        self.assertIsNotNone(fine)
+        matte, ms = fine
+        self.assertEqual(matte.dtype, np.float32)
+        self.assertTrue(0 <= matte.min() and matte.max() <= 1)
+        small = cv2.resize(matte, size, interpolation=cv2.INTER_AREA)
+        coarse = layer.matte([p], size)
+        a, b = coarse > .5, small > .5
+        self.assertGreater(float((a & b).sum() / (a | b).sum()), .85)          # the same person
+        self.assertGreater(float(((matte > .1) & (matte < .9)).mean()), 0.)    # with partly transparent edge pixels
+        far = cv2.resize((~cv2.dilate(a.astype(np.uint8), np.ones((81, 81), np.uint8)).astype(bool)).astype(np.uint8), matte.shape[::-1]) > 0
+        self.assertEqual(float(matte[far].max()) if far.any() else 0., 0.)     # exactly nothing away from the person
 
     def test_one_person_with_face_body_and_clothing(self):
         self.assertEqual(len(self.photo.people), 1)

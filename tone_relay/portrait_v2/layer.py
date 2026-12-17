@@ -129,7 +129,7 @@ def refine(work, plate, grown, need, repair, cache=None, progress=None, cancelle
     return out, made, failed
 
 
-def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_CUBIC, repair=None, cache=None, info=None):
+def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_CUBIC, repair=None, cache=None, info=None, fine=None):
     """`fields` applied to `people` only: (x0, y0, patch) in image px, or None when nothing moves.
 
     `image` is the full-resolution photo (any dtype), `work` the uint8 analysis frame, `scale` image px per analysis px.
@@ -139,7 +139,14 @@ def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_
         return None
     h, w = image.shape[:2]
     wh, ww = work.shape[:2]
-    opacity = matte(people, (ww, wh))
+    # `fine` = (matte, matte px per analysis px) from matting.build: a closer outline with real transparency. The
+    # analysis-resolution copy is used for the background plate; the pixels are composited with the fine one.
+    if fine is not None:
+        detail, ms = fine
+        opacity = cv2.resize(detail, (ww, wh), interpolation=cv2.INTER_AREA)
+    else:
+        detail, ms = None, 1.
+        opacity = matte(people, (ww, wh))
     if not opacity.any():
         return warp.apply_chain(image, fields, scale, interpolation=interpolation)
     key = ('plate', opacity.shape, float(opacity.sum()))
@@ -190,7 +197,10 @@ def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_
             lx, ly = max(0, int(mx.min()) - 3), max(0, int(my.min()) - 3)
             rx, ry = min(w, int(mx.max()) + 4), min(h, int(my.max()) + 4)
             moved = cv2.remap(image[ly:ry, lx:rx], mx - lx, my - ly, interpolation, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
-            cover = cv2.remap(opacity, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[..., None]    # the person, where they are now
+            if detail is not None:
+                cover = cv2.remap(detail, (sx + .5) * ms - .5, (sy + .5) * ms - .5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[..., None]
+            else:
+                cover = cv2.remap(opacity, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[..., None]    # the person, where they are now
             was = _smooth(.02, .30, cv2.remap(grown, hx, hy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))[..., None]   # where they were
             hidden = cv2.remap(plate, hx, hy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) * level
             behind = original.astype(np.float32) * (1 - was) + hidden * was

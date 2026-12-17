@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tone_relay.portrait_v2 import body_dense, layer, body_reshape, flyaway, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
+from tone_relay.portrait_v2 import body_dense, layer, matting, body_reshape, flyaway, skin, engine, face_reshape, face_topology as T, facemesh, overlay, store, surface, warp, wholebody
 
 RAW = {'.raf', '.arw', '.cr2', '.cr3', '.nef', '.dng', '.orf', '.rw2', '.pef'}
 BODY_HANDLES = tuple(range(0, 23))
@@ -59,6 +59,8 @@ class Session:
         self.layer_mode = True      # reshape the person as a layer over an unmoved background (portrait_v2/layer.py)
         self.ai_fill = True         # rebuild the background that comes into view with LaMa (slower the first time)
         self._plates = {}           # repaired background windows; valid for one analysis
+        self.use_fine_matte = True  # outline the person layer with the matting model when it is installed
+        self._mattes = {}
         self.soft_hair = True       # stray hair: also draw wisps back to the blurred background (flyaway.remove soft=True)
         self.live = False           # True while a slider is being dragged: AI repair waits until it settles
         self.work = None            # uint8 analysis frame (long side bounded); Person geometry is in its pixels
@@ -78,6 +80,7 @@ class Session:
         self.photo = self.legacy = self.selected = self.work = None
         self._lines = {}
         self._plates = {}
+        self._mattes = {}
         self.undo_stack, self.redo_stack = [], []
         return self.rgb.shape
 
@@ -87,6 +90,7 @@ class Session:
         self.photo = photo
         self._lines = {}
         self._plates = {}
+        self._mattes = {}
         self._strands = {}
         self.work, _ = engine.working_image(self.rgb, engine.QUALITY[quality]['work'])
         self.restored = store.apply_saved(photo, self.path) if self.path else 0
@@ -358,8 +362,10 @@ class Session:
             moving = {id(person): person for person, _ in local}
             self.layer_info = {}
             repair = layer.lama_repair if self.ai_fill and (not self.live or image is self.image) else None
+            fine = self.fine_matte(list(moving.values()))
+            self.layer_info['matte'] = 'BiRefNet Lite' if fine is not None else 'instance mask'
             steps.append(lambda picture: layer.composite(picture, [f for _, f in local], list(moving.values()), self.work, k,
-                                                         repair=repair, cache=self._plates, info=self.layer_info))
+                                                         repair=repair, cache=self._plates, info=self.layer_info, fine=fine))
             if rows:
                 steps.append(lambda picture: warp.apply_chain(picture, rows, k))
         else:
@@ -374,6 +380,25 @@ class Session:
             result[y0:y0 + pixels.shape[0], x0:x0 + pixels.shape[1]] = pixels
             grow(x0, y0, min(w, x0 + pixels.shape[1]), min(h, y0 + pixels.shape[0]))
         return result, box
+
+    def fine_matte(self, people):
+        """(matte, matte px per analysis px) of these people from the matting model, computed once per analysis and
+        set of people; None when the model is not installed (the layer then uses the instance mask)."""
+        if not self.use_fine_matte or not matting.available():
+            return None
+        key = tuple(sorted(p.id for p in people))
+        if self._mattes.get('key') != key:
+            h, w = self.work.shape[:2]
+            # The matting model needs about 3 GB while it runs. The analysis models are not needed at this moment and
+            # are reloaded on the next analysis (a second or two); letting them go keeps 8 GB machines out of trouble.
+            import gc
+            from tone_relay.portrait_v2 import models
+            models.release()
+            gc.collect()
+            self._mattes = {'key': key, 'matte': matting.build(people, self.rgb, (w, h), self.photo.scale)}
+            gc.collect()
+            self._plates = {}                       # the background plate belongs to the matte it was made for
+        return self._mattes['matte']
 
     # ---- body reshape -------------------------------------------------------------------------------
     def set_body(self, name, value, side=None, *, remember=True):
@@ -517,6 +542,7 @@ class Session:
             lines.append(f'五官重塑：{len(person.reshape)} 項已調整')
         info = getattr(self, 'layer_info', None)
         if self.layer_mode and info:
+            lines.append(f'人物圖層邊緣：{info.get("matte", "")}')
             lines.append(f'人物圖層：露出的背景 {info.get("revealed_px", 0)} px（分析解析度），AI 補背景視窗 本次 {info.get("windows_repaired", 0)} 個'
                          + (f'、失敗 {info["windows_failed"]} 個（改用平滑補法）' if info.get('windows_failed') else ''))
         if getattr(person, 'object_names', None):

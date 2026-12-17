@@ -157,6 +157,10 @@ def main():
                 size = (min(s.rgb.shape[1], int(round(x1 * k))) - int(round(x0 * k)), min(s.rgb.shape[0], int(round(y1 * k))) - int(round(y0 * k)))
                 body_px = np.zeros(s.rgb.shape[:2], bool)
                 body_px[int(round(y0 * k)):int(round(y0 * k)) + size[1], int(round(x0 * k)):int(round(x0 * k)) + size[0]] = cv2.resize(near, size, interpolation=cv2.INTER_NEAREST) > 0
+                fine = s.fine_matte([person])                  # the layer's own outline reaches a little past the instance mask (hair)
+                if fine is not None:
+                    reach = cv2.dilate((fine[0] > 0).astype(np.uint8), np.ones((9, 9), np.uint8))
+                    body_px |= cv2.resize(reach, (s.rgb.shape[1], s.rgb.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
                 for other in s.photo.people:
                     assert other is person or other.mask is None or not (other.reshape or other.body)
                 edited, _ = s._edited(s.rgb)
