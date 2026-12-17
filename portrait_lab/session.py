@@ -349,10 +349,10 @@ class Session:
     def set_body(self, name, value, side=None, *, remember=True):
         """Set one body control of the selected person (-1..1). Refused (False) when its region was not measured."""
         person = self.person
-        if person is None or name not in body_reshape.CONTROLS:
+        if person is None or (name not in body_reshape.CONTROLS and name not in body_reshape.STATURE):
             return False
         state = body_reshape.availability(person)[name]
-        pair = body_reshape.CONTROLS[name][0]
+        pair = name in body_reshape.CONTROLS and body_reshape.CONTROLS[name][0]
         if not state['editable']:
             return False
         if remember:
@@ -404,6 +404,13 @@ class Session:
             if person.body:
                 field, report = self.body_field(person)
                 self.body_report[person.id] = report
+                if field is not None:
+                    out.append((person, field))
+        # Length controls stretch whole rows of the picture; they come last so widths are set on the unstretched body.
+        for person in self.photo.people:
+            if any(person.body.get(name) for name in body_reshape.STATURE):
+                field, report = body_reshape.stature_field(person, person.body)
+                self.body_report.setdefault(person.id, {}).update(report)
                 if field is not None:
                     out.append((person, field))
         return out
@@ -478,6 +485,14 @@ class Session:
             for control, entry in getattr(self, 'body_report', {}).get(person.id, {}).items():
                 held = '、'.join(f'{names.get(k, k)}×{n}' for k, n in entry.get('held', {}).items())
                 state = f'已套用 {entry["sections"]} 個輪廓點' if entry.get('applied') else '未套用'
+                if entry.get('whole_rows'):
+                    state = (f'已套用，上半身移動 {entry["shift"]:+.0f} px（整列拉伸：同高度的其他人與物體會一起被拉長）' if entry.get('applied') else '未套用')
+                    if entry.get('limited', 1.) < 1:
+                        state += f'　頭頂上方空間不足，只套用 {entry["limited"]:.0%}'
+                    if entry.get('feet_out_of_frame'):
+                        state += '　腳在畫面外：拉伸到畫面底'
+                if entry.get('reason'):
+                    state += f'（{entry["reason"]}）'
                 lines.append(f'身形 {control}：{state}' + (f'　保持不動：{held}' if held else '')
                              + (f'　手臂跟隨 {entry["carried"]} 處' if entry.get('carried') else '')
                              + ''.join(f'　⚠ {r}' for r in entry.get('reasons', ())))

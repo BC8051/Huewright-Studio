@@ -32,16 +32,18 @@ CONTROLS = {
 TRUNK = ('chest', 'waist', 'hips', 'torso')
 NOT_IMPLEMENTED = {'neck': 'the neck outline borders the head and shoulders, not the background; it needs its own model (not implemented)',
                    'shoulders': 'shoulder width needs the arms to move with the shoulders (not implemented)',
-                   'leg_length': 'leg length changes the picture height (not implemented)',
-                   'height': 'height changes the picture height (not implemented)',
                    'head_size': 'head size is not implemented'}
+# Controls that change lengths, not widths. They work on whole rows of the picture (see `stature_field`).
+STATURE = {'leg_length': .12, 'height': .06}       # value 1.0 lengthens the legs / the body below the shoulders by this fraction
+HEADROOM = (.45, 2.2)                              # the strip above the head may be squeezed to / stretched to this x its height
+UPRIGHT = 22.                                      # degrees from vertical the hip-to-ankle line may lean
 TRUNK_SIGMA = {'chest': .11, 'waist': .12, 'hips': .12}
 BAND_MIN, BAND_MOVE, BAND_WIDTH = 12., 4., .8   # background band beyond a moved outline: px, x displacement, x half-width
 STILL = tuple(PART[n] for n in ('head', 'left_hand', 'right_hand', 'left_foot', 'right_foot'))
 
 
 def default_params():
-    return {name: [0., 0.] if pair else 0. for name, (pair, _) in CONTROLS.items()}
+    return dict({name: [0., 0.] if pair else 0. for name, (pair, _) in CONTROLS.items()}, **{name: 0. for name in STATURE})
 
 
 def is_identity(params):
@@ -227,7 +229,102 @@ def availability(person):
             out[name] = sides[regions[0]]
     for name, why in NOT_IMPLEMENTED.items():
         out[name] = {'editable': False, 'reasons': [why]}
+    out.update(stature_state(person))
     return out
+
+
+def _stature_rows(person):
+    """Rows (analysis px) the length controls work between, or (None, reason).
+
+    top: top of the person (hair included); neck: shoulder line; hip: hip line; foot: the ankles, or the bottom of the
+    frame when the legs run out of it. Measured from the skeleton and the mask, never assumed.
+    """
+    if person.keypoints is None or person.mask is None or person.frame is None:
+        return None, 'not analysed (no body skeleton)'
+    pts, ok = person.keypoints, person.keypoint_scores >= .30
+    width, height = person.frame
+    if not (ok[5] and ok[6] and ok[11] and ok[12]):
+        return None, 'shoulders or hips were not found'
+    neck, hip = float(pts[[5, 6], 1].mean()), float(pts[[11, 12], 1].mean())
+    hip_mid = pts[[11, 12]].mean(0)
+    if hip - neck < 12:
+        return None, 'the body is not upright in the picture (shoulders are not above the hips)'
+    knees, ankles = [i for i in (13, 14) if ok[i]], [i for i in (15, 16) if ok[i]]
+    if not knees:
+        return None, 'the legs are not visible'
+    low = pts[ankles].mean(0) if ankles else pts[knees].mean(0)
+    lean = float(np.degrees(np.arctan2(abs(low[0] - hip_mid[0]), max(low[1] - hip_mid[1], 1e-3))))
+    if low[1] - hip_mid[1] < .35 * (hip - neck) or lean > UPRIGHT:
+        return None, 'the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them'
+    lean_trunk = float(np.degrees(np.arctan2(abs(hip_mid[0] - pts[[5, 6], 0].mean()), hip - neck)))
+    if lean_trunk > UPRIGHT + 8:
+        return None, 'the trunk leans too far for a row stretch'
+    x0, y0, _, _ = person.window
+    rows = np.nonzero((person.mask >= .5).any(1))[0]
+    if not len(rows):
+        return None, 'no silhouette'
+    top = float(y0 + rows[0])
+    foot = float(min(height, pts[ankles, 1].max())) if len(ankles) == 2 else float(height)
+    if foot - hip < 12:
+        return None, 'the legs are not visible'
+    if top < 6:
+        return None, 'the head touches the top of the frame: there is no strip above it to take up the change'
+    return {'top': top, 'neck': max(neck, top + 4), 'hip': hip, 'foot': foot, 'cut': len(ankles) < 2}, None
+
+
+def stature_state(person):
+    rows, why = _stature_rows(person)
+    return {name: {'editable': rows is not None, 'reasons': [] if rows is not None else [why]} for name in STATURE}
+
+
+def stature_field(person, params):
+    """(Field or None, report) for leg length and height.
+
+    These cannot be done by moving an outline: the body has to become longer. The rows between the hips and the feet
+    (leg length), or between the shoulders and the feet (height), are stretched; the feet stay where they are, the
+    upper body moves up as a whole, and the strip of picture above the head is squeezed to take up the difference,
+    so the frame keeps its size and nothing is cropped. It is a change of whole rows: horizontal and vertical lines
+    stay straight, but everything else standing in those rows (another person, furniture) is stretched with them.
+    """
+    values = {name: float(np.clip((params or {}).get(name, 0.) or 0., -1, 1)) for name in STATURE}
+    if not any(values.values()):
+        return None, {}
+    rows, why = _stature_rows(person)
+    if rows is None:
+        return None, {name: {'applied': False, 'sections': 0, 'held': {}, 'reason': why} for name, v in values.items() if v}
+    width, height = person.frame
+    top, neck, hip, foot = rows['top'], rows['neck'], rows['hip'], rows['foot']
+
+    def knots(k):
+        body = 1 + k * STATURE['height'] * values['height']
+        legs = body * (1 + k * STATURE['leg_length'] * values['leg_length'])
+        out_hip = foot - (foot - hip) * legs
+        out_neck = out_hip - (hip - neck) * body
+        return out_neck - (neck - top), out_neck, out_hip
+
+    k = 1.
+    for _ in range(12):                                   # scale the request back until the strip above the head can take it
+        out_top, out_neck, out_hip = knots(k)
+        if HEADROOM[0] * top <= out_top <= HEADROOM[1] * top:
+            break
+        k *= .8
+    else:
+        return None, {name: {'applied': False, 'sections': 0, 'held': {}, 'reason': 'no room above the head'} for name, v in values.items() if v}
+    source = np.array((0., top, neck, hip, foot, height), np.float32)
+    output = np.array((0., out_top, out_neck, out_hip, foot, height), np.float32)
+    gh = int(min(max(64, height), 1024))
+    ys = np.linspace(0, height, gh, dtype=np.float32)
+    offsets = np.zeros((gh, 8, 2), np.float32)
+    offsets[..., 1] = (np.interp(ys, output, source) - ys)[:, None]
+    slopes = np.diff(source) / np.maximum(np.diff(output), 1e-3)
+    field = warp.Field((0., 0., float(width), float(height)), offsets, float(1 / slopes.max()), float(k), 'rows')
+    moved = float(top - out_top)
+    report = {}
+    for name, v in values.items():
+        if v:
+            report[name] = {'applied': abs(moved) >= MIN_MOVE, 'sections': 1, 'held': {}, 'rows': [round(float(x), 1) for x in (out_top, out_neck, out_hip, foot)],
+                            'shift': round(moved, 1), 'limited': float(k), 'whole_rows': True, 'feet_out_of_frame': bool(rows['cut'])}
+    return field, report
 
 
 def plan(person, params, lines=None):
@@ -446,6 +543,7 @@ def _anchors(person, moved, targets, reach, roi, active_regions, face_points=Non
 
 def build_field(person, params, *, method='piecewise', face_points=None, lines=None):
     """(Field or None, report). The report lists, per control, whether it was applied and what held edges back."""
+    params = {k: v for k, v in (params or {}).items() if k in CONTROLS}
     if is_identity(params) or not person.regions:
         return None, {}
     p = plan(person, params, lines)

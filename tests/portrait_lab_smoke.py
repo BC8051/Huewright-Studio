@@ -103,8 +103,15 @@ def main():
         # a measured one changes the picture and reports what it did.
         window.tool.setCurrentIndex(window.tool.findData('legs'))
         app.processEvents()
-        assert window.sliders and not any(sl.isEnabled() for sl in window.sliders.values()), 'leg length must be shown disabled'
         state = body_reshape.availability(person)
+        assert window.sliders[('leg_length', None)].isEnabled() == state['leg_length']['editable'], state['leg_length']
+        if state['leg_length']['editable']:
+            window.sliders[('leg_length', None)].setValue(60)
+            app.processEvents()
+            entry = s.body_report[person.id]['leg_length']
+            assert person.body.get('leg_length') == .6 and entry['whole_rows'] and entry['applied'] == bool(canvas.patches), entry
+            assert s.undo() and 'leg_length' not in person.body
+            canvas.refresh_edit()
         for tool, names in BODY_TOOLS.items():
             window.tool.setCurrentIndex(window.tool.findData(tool))
             app.processEvents()

@@ -1,0 +1,3277 @@
+{
+ "summary": {
+  "people": 331,
+  "offered": 181,
+  "refused": {
+   "shoulders or hips were not found": 83,
+   "the legs are not visible": 24,
+   "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them": 31,
+   "not analysed (no body skeleton)": 6,
+   "the head touches the top of the frame: there is no strip above it to take up the change": 3,
+   "the trunk leans too far for a row stretch": 1,
+   "the body is not upright in the picture (shoulders are not above the hips)": 2
+  },
+  "applied": 181,
+  "scaled_back": 34,
+  "feet_out_of_frame": 32,
+  "with_another_person_in_the_rows": 179,
+  "min_area_ratio": 0.4524908661842346,
+  "seconds_median": 0.01282339099998353,
+  "frame_kept": true
+ },
+ "rows": [
+  {
+   "file": "000001.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000001.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000002.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 32.4,
+   "min_area_ratio": 0.725419282913208,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01246541199998319,
+   "same_size": true
+  },
+  {
+   "file": "000002.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000003.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000003.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000003.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000004.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 14.9,
+   "min_area_ratio": 0.8819909691810608,
+   "feet_out_of_frame": true,
+   "others_in_rows": 2,
+   "seconds": 0.00498145000005934,
+   "same_size": true
+  },
+  {
+   "file": "000004.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 15.1,
+   "min_area_ratio": 0.8811159729957581,
+   "feet_out_of_frame": true,
+   "others_in_rows": 2,
+   "seconds": 0.004898686999922575,
+   "same_size": true
+  },
+  {
+   "file": "000004.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000005.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000005.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 29.9,
+   "min_area_ratio": 0.6067167520523071,
+   "feet_out_of_frame": false,
+   "others_in_rows": 6,
+   "seconds": 0.016818286999978227,
+   "same_size": true
+  },
+  {
+   "file": "000005.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000005.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 17.5,
+   "min_area_ratio": 0.8863985538482666,
+   "feet_out_of_frame": false,
+   "others_in_rows": 6,
+   "seconds": 0.014916702999926201,
+   "same_size": true
+  },
+  {
+   "file": "000005.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "not analysed (no body skeleton)"
+  },
+  {
+   "file": "000005.jpg",
+   "person": 6,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000005.jpg",
+   "person": 7,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000006.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000006.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000007.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000007.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.6400000000000001,
+   "shift_px": 18.8,
+   "min_area_ratio": 0.5302833318710327,
+   "feet_out_of_frame": true,
+   "others_in_rows": 2,
+   "seconds": 0.02163204500016036,
+   "same_size": true
+  },
+  {
+   "file": "000007.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 27.2,
+   "min_area_ratio": 0.807348370552063,
+   "feet_out_of_frame": true,
+   "others_in_rows": 2,
+   "seconds": 0.02093591299990294,
+   "same_size": true
+  },
+  {
+   "file": "000008.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 22.6,
+   "min_area_ratio": 0.9415183067321777,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.018195204999983616,
+   "same_size": true
+  },
+  {
+   "file": "000008.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 23.3,
+   "min_area_ratio": 0.904710054397583,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.016235151000046244,
+   "same_size": true
+  },
+  {
+   "file": "000008.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000008.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000008.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000009.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000009.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 28.3,
+   "min_area_ratio": 0.6705656051635742,
+   "feet_out_of_frame": true,
+   "others_in_rows": 5,
+   "seconds": 0.016424779000089984,
+   "same_size": true
+  },
+  {
+   "file": "000009.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 0.8,
+   "shift_px": 24.7,
+   "min_area_ratio": 0.506732165813446,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.014775947999851269,
+   "same_size": true
+  },
+  {
+   "file": "000009.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 31.9,
+   "min_area_ratio": 0.6932395696640015,
+   "feet_out_of_frame": true,
+   "others_in_rows": 5,
+   "seconds": 0.013840662999882625,
+   "same_size": true
+  },
+  {
+   "file": "000009.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000009.jpg",
+   "person": 6,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 21.6,
+   "min_area_ratio": 0.8301032781600952,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.01412165100009588,
+   "same_size": true
+  },
+  {
+   "file": "000010.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000010.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000011.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 19.0,
+   "min_area_ratio": 0.8631154894828796,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.021589024999912,
+   "same_size": true
+  },
+  {
+   "file": "000011.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 20.3,
+   "min_area_ratio": 0.8446717262268066,
+   "feet_out_of_frame": true,
+   "others_in_rows": 4,
+   "seconds": 0.019913913999971555,
+   "same_size": true
+  },
+  {
+   "file": "000011.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 24.1,
+   "min_area_ratio": 0.7988921403884888,
+   "feet_out_of_frame": true,
+   "others_in_rows": 4,
+   "seconds": 0.019744238999919617,
+   "same_size": true
+  },
+  {
+   "file": "000011.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 19.6,
+   "min_area_ratio": 0.8890672326087952,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.019227655000122468,
+   "same_size": true
+  },
+  {
+   "file": "000011.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000012.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000012.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000013.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000013.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000013.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000013.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "the head touches the top of the frame: there is no strip above it to take up the change"
+  },
+  {
+   "file": "000014.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.40960000000000013,
+   "shift_px": 15.2,
+   "min_area_ratio": 0.47457224130630493,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.014730305000057342,
+   "same_size": true
+  },
+  {
+   "file": "000014.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 14.3,
+   "min_area_ratio": 0.9488388895988464,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.012924102999932074,
+   "same_size": true
+  },
+  {
+   "file": "000014.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000014.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000015.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.2097152000000001,
+   "shift_px": 8.5,
+   "min_area_ratio": 0.5551237463951111,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.013761928999883821,
+   "same_size": true
+  },
+  {
+   "file": "000015.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 22.9,
+   "min_area_ratio": 0.9045507311820984,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01315093500011244,
+   "same_size": true
+  },
+  {
+   "file": "000016.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 29.8,
+   "min_area_ratio": 0.7360508441925049,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.011620880999998917,
+   "same_size": true
+  },
+  {
+   "file": "000016.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 25.4,
+   "min_area_ratio": 0.8382824659347534,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.010411433999934161,
+   "same_size": true
+  },
+  {
+   "file": "000016.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 25.2,
+   "min_area_ratio": 0.8122082948684692,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.00997616399990875,
+   "same_size": true
+  },
+  {
+   "file": "000016.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000017.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.40960000000000013,
+   "shift_px": 13.1,
+   "min_area_ratio": 0.5466590523719788,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.010481881000032445,
+   "same_size": true
+  },
+  {
+   "file": "000017.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.9,
+   "min_area_ratio": 0.5096927285194397,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.009041786999887336,
+   "same_size": true
+  },
+  {
+   "file": "000018.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.2621440000000001,
+   "shift_px": 9.0,
+   "min_area_ratio": 0.4992017447948456,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.008872392000057516,
+   "same_size": true
+  },
+  {
+   "file": "000018.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 21.0,
+   "min_area_ratio": 0.9050579071044922,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.008486780000112049,
+   "same_size": true
+  },
+  {
+   "file": "000019.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.5120000000000001,
+   "shift_px": 21.3,
+   "min_area_ratio": 0.48085087537765503,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.013221452999914618,
+   "same_size": true
+  },
+  {
+   "file": "000019.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 38.5,
+   "min_area_ratio": 0.5905351042747498,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.012366348999876209,
+   "same_size": true
+  },
+  {
+   "file": "000019.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000020.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000020.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000021.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000021.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000022.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.0,
+   "min_area_ratio": 0.8216946125030518,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.018197477000057916,
+   "same_size": true
+  },
+  {
+   "file": "000022.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 26.0,
+   "min_area_ratio": 0.8278112411499023,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.01341784600003848,
+   "same_size": true
+  },
+  {
+   "file": "000022.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 17.8,
+   "min_area_ratio": 0.9558658599853516,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.014129827000033401,
+   "same_size": true
+  },
+  {
+   "file": "000023.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 27.5,
+   "min_area_ratio": 0.6568610668182373,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.00986467799998536,
+   "same_size": true
+  },
+  {
+   "file": "000023.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.5,
+   "min_area_ratio": 0.6329616904258728,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.009234150000111185,
+   "same_size": true
+  },
+  {
+   "file": "000024.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000024.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.1677721600000001,
+   "shift_px": 5.1,
+   "min_area_ratio": 0.4880405068397522,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.009559072999991258,
+   "same_size": true
+  },
+  {
+   "file": "000025.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.13421772800000006,
+   "shift_px": 5.1,
+   "min_area_ratio": 0.5384279489517212,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.012033312999847112,
+   "same_size": true
+  },
+  {
+   "file": "000025.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 28.1,
+   "min_area_ratio": 0.8383426070213318,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.009097788999952172,
+   "same_size": true
+  },
+  {
+   "file": "000026.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 19.1,
+   "min_area_ratio": 0.9023132920265198,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01569902300002468,
+   "same_size": true
+  },
+  {
+   "file": "000026.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 27.8,
+   "min_area_ratio": 0.7698593735694885,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01375020300019969,
+   "same_size": true
+  },
+  {
+   "file": "000027.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000027.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 45.1,
+   "min_area_ratio": 0.7439383864402771,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.014612295999995695,
+   "same_size": true
+  },
+  {
+   "file": "000028.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 36.3,
+   "min_area_ratio": 0.6255220770835876,
+   "feet_out_of_frame": false,
+   "others_in_rows": 8,
+   "seconds": 0.014461520999930144,
+   "same_size": true
+  },
+  {
+   "file": "000028.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000028.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 29.7,
+   "min_area_ratio": 0.8005532622337341,
+   "feet_out_of_frame": false,
+   "others_in_rows": 8,
+   "seconds": 0.01548592600011034,
+   "same_size": true
+  },
+  {
+   "file": "000028.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 26.4,
+   "min_area_ratio": 0.8711754083633423,
+   "feet_out_of_frame": false,
+   "others_in_rows": 8,
+   "seconds": 0.013399138000067978,
+   "same_size": true
+  },
+  {
+   "file": "000028.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 23.0,
+   "min_area_ratio": 0.8909170031547546,
+   "feet_out_of_frame": false,
+   "others_in_rows": 8,
+   "seconds": 0.01282339099998353,
+   "same_size": true
+  },
+  {
+   "file": "000028.jpg",
+   "person": 6,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 22.5,
+   "min_area_ratio": 0.914474368095398,
+   "feet_out_of_frame": false,
+   "others_in_rows": 8,
+   "seconds": 0.01257514900021306,
+   "same_size": true
+  },
+  {
+   "file": "000028.jpg",
+   "person": 7,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000028.jpg",
+   "person": 8,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000028.jpg",
+   "person": 9,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000029.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.32768000000000014,
+   "shift_px": 14.4,
+   "min_area_ratio": 0.5215397477149963,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.018504924999888317,
+   "same_size": true
+  },
+  {
+   "file": "000029.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000029.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000030.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the trunk leans too far for a row stretch"
+  },
+  {
+   "file": "000030.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000031.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000031.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000032.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 27.4,
+   "min_area_ratio": 0.6696776747703552,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.023129328000095484,
+   "same_size": true
+  },
+  {
+   "file": "000032.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 19.7,
+   "min_area_ratio": 0.7951725721359253,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.020499396000104753,
+   "same_size": true
+  },
+  {
+   "file": "000032.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 18.3,
+   "min_area_ratio": 0.8691169619560242,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.020215046999965125,
+   "same_size": true
+  },
+  {
+   "file": "000032.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 16.3,
+   "min_area_ratio": 0.8143413662910461,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.020089060000145764,
+   "same_size": true
+  },
+  {
+   "file": "000033.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 27.9,
+   "min_area_ratio": 0.8320966958999634,
+   "feet_out_of_frame": true,
+   "others_in_rows": 3,
+   "seconds": 0.01939252000011038,
+   "same_size": true
+  },
+  {
+   "file": "000033.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000033.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000033.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "not analysed (no body skeleton)"
+  },
+  {
+   "file": "000034.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000034.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 15.2,
+   "min_area_ratio": 0.9357059001922607,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.019223375999899872,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 38.1,
+   "min_area_ratio": 0.771937370300293,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.03249998399996912,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 40.3,
+   "min_area_ratio": 0.7628262639045715,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.029322478000040064,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 39.0,
+   "min_area_ratio": 0.6851532459259033,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.033603441999957795,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 36.9,
+   "min_area_ratio": 0.7587525248527527,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.028954497999848172,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 37.3,
+   "min_area_ratio": 0.7963161468505859,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.027914535999798318,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 6,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 38.3,
+   "min_area_ratio": 0.7206204533576965,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.028898459999936676,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 7,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 38.0,
+   "min_area_ratio": 0.7913539409637451,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.0290886060001867,
+   "same_size": true
+  },
+  {
+   "file": "000035.jpg",
+   "person": 8,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 39.1,
+   "min_area_ratio": 0.7322940230369568,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.0279162440001528,
+   "same_size": true
+  },
+  {
+   "file": "000036.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.7,
+   "min_area_ratio": 0.9614282846450806,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.027258093000000372,
+   "same_size": true
+  },
+  {
+   "file": "000036.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.2,
+   "min_area_ratio": 0.9629475474357605,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.020274918000040998,
+   "same_size": true
+  },
+  {
+   "file": "000036.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 12.3,
+   "min_area_ratio": 0.9667677283287048,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.019644253000024037,
+   "same_size": true
+  },
+  {
+   "file": "000036.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 11.5,
+   "min_area_ratio": 0.9696678519248962,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.01971038400006364,
+   "same_size": true
+  },
+  {
+   "file": "000037.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 42.6,
+   "min_area_ratio": 0.5656186938285828,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.013833192999982202,
+   "same_size": true
+  },
+  {
+   "file": "000037.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.40960000000000013,
+   "shift_px": 21.1,
+   "min_area_ratio": 0.4968401789665222,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.01291220100006285,
+   "same_size": true
+  },
+  {
+   "file": "000038.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000038.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000039.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000039.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000040.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 36.3,
+   "min_area_ratio": 0.6868209838867188,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.013092746999973315,
+   "same_size": true
+  },
+  {
+   "file": "000040.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 47.0,
+   "min_area_ratio": 0.5950382947921753,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.01092750500015427,
+   "same_size": true
+  },
+  {
+   "file": "000041.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000041.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000041.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000041.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 0.5120000000000001,
+   "shift_px": 30.2,
+   "min_area_ratio": 0.512616753578186,
+   "feet_out_of_frame": true,
+   "others_in_rows": 6,
+   "seconds": 0.012427935000005164,
+   "same_size": true
+  },
+  {
+   "file": "000041.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000041.jpg",
+   "person": 6,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000041.jpg",
+   "person": 7,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000042.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 32.9,
+   "min_area_ratio": 0.5305905938148499,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.012534230000028401,
+   "same_size": true
+  },
+  {
+   "file": "000042.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.8,
+   "shift_px": 40.8,
+   "min_area_ratio": 0.5148190259933472,
+   "feet_out_of_frame": true,
+   "others_in_rows": 4,
+   "seconds": 0.01141920800000662,
+   "same_size": true
+  },
+  {
+   "file": "000042.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 33.5,
+   "min_area_ratio": 0.8030865788459778,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.010910777999924903,
+   "same_size": true
+  },
+  {
+   "file": "000042.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000042.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000043.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.0,
+   "min_area_ratio": 0.7854911684989929,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.012590583000019251,
+   "same_size": true
+  },
+  {
+   "file": "000043.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000043.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 16.7,
+   "min_area_ratio": 0.9410508275032043,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.013979923000078998,
+   "same_size": true
+  },
+  {
+   "file": "000043.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000044.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 17.8,
+   "min_area_ratio": 0.8169191479682922,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01377544999991187,
+   "same_size": true
+  },
+  {
+   "file": "000044.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.0,
+   "min_area_ratio": 0.7196102738380432,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.012565444000074422,
+   "same_size": true
+  },
+  {
+   "file": "000045.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 32.4,
+   "min_area_ratio": 0.7445972561836243,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01354140099988399,
+   "same_size": true
+  },
+  {
+   "file": "000045.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.0,
+   "min_area_ratio": 0.8079869151115417,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.012443972000028225,
+   "same_size": true
+  },
+  {
+   "file": "000046.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000046.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000047.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 27.3,
+   "min_area_ratio": 0.5458260178565979,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.010313149000012345,
+   "same_size": true
+  },
+  {
+   "file": "000047.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 27.4,
+   "min_area_ratio": 0.7578702569007874,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.009643766999943182,
+   "same_size": true
+  },
+  {
+   "file": "000047.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 16.8,
+   "min_area_ratio": 0.9418386220932007,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.009343873000034364,
+   "same_size": true
+  },
+  {
+   "file": "000047.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 21.8,
+   "min_area_ratio": 0.7966297268867493,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.008608421999952043,
+   "same_size": true
+  },
+  {
+   "file": "000048.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.2097152000000001,
+   "shift_px": 9.2,
+   "min_area_ratio": 0.4608238637447357,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.013785223000013502,
+   "same_size": true
+  },
+  {
+   "file": "000048.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000049.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 34.2,
+   "min_area_ratio": 0.6356398463249207,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.011758611999994173,
+   "same_size": true
+  },
+  {
+   "file": "000049.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 35.5,
+   "min_area_ratio": 0.5918459296226501,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01158750400009012,
+   "same_size": true
+  },
+  {
+   "file": "000050.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000050.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 22.1,
+   "min_area_ratio": 0.7931410074234009,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.01148179100005109,
+   "same_size": true
+  },
+  {
+   "file": "000050.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "not analysed (no body skeleton)"
+  },
+  {
+   "file": "000051.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000051.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 25.5,
+   "min_area_ratio": 0.7370400428771973,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.011221857999998974,
+   "same_size": true
+  },
+  {
+   "file": "000051.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000052.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 33.0,
+   "min_area_ratio": 0.5605279803276062,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.014275746000066647,
+   "same_size": true
+  },
+  {
+   "file": "000052.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000053.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 25.6,
+   "min_area_ratio": 0.667348325252533,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.011483386000008977,
+   "same_size": true
+  },
+  {
+   "file": "000053.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.8,
+   "shift_px": 23.8,
+   "min_area_ratio": 0.4718063771724701,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01142053700004908,
+   "same_size": true
+  },
+  {
+   "file": "000054.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 31.7,
+   "min_area_ratio": 0.8009093403816223,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.011997263000012026,
+   "same_size": true
+  },
+  {
+   "file": "000054.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 32.3,
+   "min_area_ratio": 0.879849374294281,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.011290221000081146,
+   "same_size": true
+  },
+  {
+   "file": "000054.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000055.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 40.9,
+   "min_area_ratio": 0.6381368637084961,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.014792876000001343,
+   "same_size": true
+  },
+  {
+   "file": "000055.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 29.6,
+   "min_area_ratio": 0.7070892453193665,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.013167878999865934,
+   "same_size": true
+  },
+  {
+   "file": "000055.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 19.0,
+   "min_area_ratio": 0.9031170606613159,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.012510398999893368,
+   "same_size": true
+  },
+  {
+   "file": "000055.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 69.7,
+   "min_area_ratio": 0.5698127150535583,
+   "feet_out_of_frame": true,
+   "others_in_rows": 5,
+   "seconds": 0.013721296999847254,
+   "same_size": true
+  },
+  {
+   "file": "000055.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 17.6,
+   "min_area_ratio": 0.8881972432136536,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.01366404599980342,
+   "same_size": true
+  },
+  {
+   "file": "000055.jpg",
+   "person": 6,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000056.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.40960000000000013,
+   "shift_px": 18.3,
+   "min_area_ratio": 0.504130482673645,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.017369910000070377,
+   "same_size": true
+  },
+  {
+   "file": "000056.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.6400000000000001,
+   "shift_px": 41.3,
+   "min_area_ratio": 0.4903689920902252,
+   "feet_out_of_frame": true,
+   "others_in_rows": 3,
+   "seconds": 0.015676001999963773,
+   "same_size": true
+  },
+  {
+   "file": "000056.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "the head touches the top of the frame: there is no strip above it to take up the change"
+  },
+  {
+   "file": "000056.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000057.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000057.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000058.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000058.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000058.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000059.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.0,
+   "min_area_ratio": 0.7367738485336304,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.012446227999816983,
+   "same_size": true
+  },
+  {
+   "file": "000059.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.2,
+   "min_area_ratio": 0.8171260356903076,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.0106858070000726,
+   "same_size": true
+  },
+  {
+   "file": "000060.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.8,
+   "shift_px": 29.1,
+   "min_area_ratio": 0.552259087562561,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.011920873000008214,
+   "same_size": true
+  },
+  {
+   "file": "000060.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "not analysed (no body skeleton)"
+  },
+  {
+   "file": "000061.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000061.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.3,
+   "min_area_ratio": 0.8270793557167053,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.013546743000006245,
+   "same_size": true
+  },
+  {
+   "file": "000062.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.40960000000000013,
+   "shift_px": 16.5,
+   "min_area_ratio": 0.5279426574707031,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.014293872000052943,
+   "same_size": true
+  },
+  {
+   "file": "000062.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 33.8,
+   "min_area_ratio": 0.654895544052124,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.014489118000028611,
+   "same_size": true
+  },
+  {
+   "file": "000062.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 0.40960000000000013,
+   "shift_px": 11.7,
+   "min_area_ratio": 0.4688988924026489,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.012138897000113502,
+   "same_size": true
+  },
+  {
+   "file": "000063.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 34.0,
+   "min_area_ratio": 0.5207864046096802,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.012067215999650216,
+   "same_size": true
+  },
+  {
+   "file": "000063.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 28.2,
+   "min_area_ratio": 0.7287982106208801,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.010916813000221737,
+   "same_size": true
+  },
+  {
+   "file": "000063.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 0.32768000000000014,
+   "shift_px": 10.8,
+   "min_area_ratio": 0.5496945977210999,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.00994420999995782,
+   "same_size": true
+  },
+  {
+   "file": "000064.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000064.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000064.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000064.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000065.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.6400000000000001,
+   "shift_px": 20.8,
+   "min_area_ratio": 0.4524908661842346,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.009751949000019522,
+   "same_size": true
+  },
+  {
+   "file": "000065.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 22.9,
+   "min_area_ratio": 0.6305446624755859,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.008644983000067441,
+   "same_size": true
+  },
+  {
+   "file": "000066.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000066.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 15.0,
+   "min_area_ratio": 0.9216971397399902,
+   "feet_out_of_frame": true,
+   "others_in_rows": 2,
+   "seconds": 0.009516532999896299,
+   "same_size": true
+  },
+  {
+   "file": "000066.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000067.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.8,
+   "shift_px": 25.0,
+   "min_area_ratio": 0.5103814601898193,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.012081677999958629,
+   "same_size": true
+  },
+  {
+   "file": "000067.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 36.5,
+   "min_area_ratio": 0.5487700700759888,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.010589386999981798,
+   "same_size": true
+  },
+  {
+   "file": "000068.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000068.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000068.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 8.2,
+   "min_area_ratio": 0.977323055267334,
+   "feet_out_of_frame": true,
+   "others_in_rows": 7,
+   "seconds": 0.01742661300022519,
+   "same_size": true
+  },
+  {
+   "file": "000068.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000068.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000068.jpg",
+   "person": 6,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 6.5,
+   "min_area_ratio": 0.9797483086585999,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.016378600999814807,
+   "same_size": true
+  },
+  {
+   "file": "000068.jpg",
+   "person": 7,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000068.jpg",
+   "person": 8,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 4.2,
+   "min_area_ratio": 0.9858880639076233,
+   "feet_out_of_frame": false,
+   "others_in_rows": 6,
+   "seconds": 0.016597381999872596,
+   "same_size": true
+  },
+  {
+   "file": "000069.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000069.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000070.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 28.4,
+   "min_area_ratio": 0.7649883031845093,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.013892234999730135,
+   "same_size": true
+  },
+  {
+   "file": "000070.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000071.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000071.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 6,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 7,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 8,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 9,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000072.jpg",
+   "person": 10,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000073.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.5120000000000001,
+   "shift_px": 17.7,
+   "min_area_ratio": 0.5466187596321106,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.01021080800001073,
+   "same_size": true
+  },
+  {
+   "file": "000073.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.2,
+   "min_area_ratio": 0.9331005215644836,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.008992438000404945,
+   "same_size": true
+  },
+  {
+   "file": "000073.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.0,
+   "min_area_ratio": 0.935042142868042,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.008767548000378156,
+   "same_size": true
+  },
+  {
+   "file": "000073.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 12.1,
+   "min_area_ratio": 0.9368433952331543,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.00871150300008594,
+   "same_size": true
+  },
+  {
+   "file": "000073.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 11.9,
+   "min_area_ratio": 0.9411752223968506,
+   "feet_out_of_frame": false,
+   "others_in_rows": 5,
+   "seconds": 0.00864643899967632,
+   "same_size": true
+  },
+  {
+   "file": "000073.jpg",
+   "person": 6,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000074.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 19.6,
+   "min_area_ratio": 0.9194530844688416,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.018247150000206602,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 17.4,
+   "min_area_ratio": 0.9305985569953918,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.015351538000231812,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 18.5,
+   "min_area_ratio": 0.9165236949920654,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.015267420000327547,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 16.0,
+   "min_area_ratio": 0.9345468282699585,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.014489034000234824,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000074.jpg",
+   "person": 6,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 26.5,
+   "min_area_ratio": 0.8772186636924744,
+   "feet_out_of_frame": true,
+   "others_in_rows": 9,
+   "seconds": 0.015106050000213145,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 7,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 14.6,
+   "min_area_ratio": 0.958667516708374,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.015522272999987763,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 8,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 10.8,
+   "min_area_ratio": 0.9718011617660522,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.017018151999764086,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 9,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 12.7,
+   "min_area_ratio": 0.9607965350151062,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.016154290000031324,
+   "same_size": true
+  },
+  {
+   "file": "000074.jpg",
+   "person": 10,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 8.1,
+   "min_area_ratio": 0.9787308573722839,
+   "feet_out_of_frame": false,
+   "others_in_rows": 9,
+   "seconds": 0.01550827599976401,
+   "same_size": true
+  },
+  {
+   "file": "000075.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000075.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000075.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000075.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000075.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000076.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000076.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the body is not upright in the picture (shoulders are not above the hips)"
+  },
+  {
+   "file": "000077.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 43.6,
+   "min_area_ratio": 0.48056790232658386,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.016328669999893464,
+   "same_size": true
+  },
+  {
+   "file": "000077.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 42.5,
+   "min_area_ratio": 0.7202773690223694,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.015243795000060345,
+   "same_size": true
+  },
+  {
+   "file": "000077.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 38.1,
+   "min_area_ratio": 0.6598800420761108,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.015372664000096847,
+   "same_size": true
+  },
+  {
+   "file": "000077.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000078.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 20.3,
+   "min_area_ratio": 0.824965238571167,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.009469024999816611,
+   "same_size": true
+  },
+  {
+   "file": "000078.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 16.9,
+   "min_area_ratio": 0.9078119397163391,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.008482119000291277,
+   "same_size": true
+  },
+  {
+   "file": "000078.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 19.3,
+   "min_area_ratio": 0.8229070901870728,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.008227632999933121,
+   "same_size": true
+  },
+  {
+   "file": "000078.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 15.3,
+   "min_area_ratio": 0.911993682384491,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.00814407799998662,
+   "same_size": true
+  },
+  {
+   "file": "000078.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.6,
+   "min_area_ratio": 0.9105172157287598,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.00801816700004565,
+   "same_size": true
+  },
+  {
+   "file": "000078.jpg",
+   "person": 6,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 12.2,
+   "min_area_ratio": 0.9301379323005676,
+   "feet_out_of_frame": false,
+   "others_in_rows": 7,
+   "seconds": 0.007861082000090391,
+   "same_size": true
+  },
+  {
+   "file": "000078.jpg",
+   "person": 7,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 23.1,
+   "min_area_ratio": 0.8419423699378967,
+   "feet_out_of_frame": true,
+   "others_in_rows": 7,
+   "seconds": 0.008022192000225914,
+   "same_size": true
+  },
+  {
+   "file": "000078.jpg",
+   "person": 8,
+   "offered": false,
+   "reason": "not analysed (no body skeleton)"
+  },
+  {
+   "file": "000079.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000080.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 26.7,
+   "min_area_ratio": 0.4662979543209076,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.011418141999911313,
+   "same_size": true
+  },
+  {
+   "file": "000080.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.6400000000000001,
+   "shift_px": 16.9,
+   "min_area_ratio": 0.4536566138267517,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.009032866999859834,
+   "same_size": true
+  },
+  {
+   "file": "000080.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 25.8,
+   "min_area_ratio": 0.6025105714797974,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.008691339000051812,
+   "same_size": true
+  },
+  {
+   "file": "000080.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.7,
+   "min_area_ratio": 0.9414495229721069,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.008547998000267398,
+   "same_size": true
+  },
+  {
+   "file": "000081.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.6400000000000001,
+   "shift_px": 18.1,
+   "min_area_ratio": 0.46646830439567566,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.009403340000062599,
+   "same_size": true
+  },
+  {
+   "file": "000081.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.5,
+   "min_area_ratio": 0.5237235426902771,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.008593403000304534,
+   "same_size": true
+  },
+  {
+   "file": "000082.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 24.9,
+   "min_area_ratio": 0.7196832895278931,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.012990057000024535,
+   "same_size": true
+  },
+  {
+   "file": "000082.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 23.0,
+   "min_area_ratio": 0.9112524390220642,
+   "feet_out_of_frame": false,
+   "others_in_rows": 3,
+   "seconds": 0.01111273499964227,
+   "same_size": true
+  },
+  {
+   "file": "000082.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000082.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "the head touches the top of the frame: there is no strip above it to take up the change"
+  },
+  {
+   "file": "000082.jpg",
+   "person": 5,
+   "offered": false,
+   "reason": "not analysed (no body skeleton)"
+  },
+  {
+   "file": "000083.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 28.3,
+   "min_area_ratio": 0.816152811050415,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.015222504000121262,
+   "same_size": true
+  },
+  {
+   "file": "000083.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000084.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 14.4,
+   "min_area_ratio": 0.7937741875648499,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.010906828000315727,
+   "same_size": true
+  },
+  {
+   "file": "000084.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000085.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000085.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000086.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000086.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 29.3,
+   "min_area_ratio": 0.713020920753479,
+   "feet_out_of_frame": true,
+   "others_in_rows": 1,
+   "seconds": 0.010079621999921073,
+   "same_size": true
+  },
+  {
+   "file": "000087.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000087.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the body is not upright in the picture (shoulders are not above the hips)"
+  },
+  {
+   "file": "000087.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 0.5120000000000001,
+   "shift_px": 36.9,
+   "min_area_ratio": 0.5388264060020447,
+   "feet_out_of_frame": true,
+   "others_in_rows": 3,
+   "seconds": 0.011229809999804274,
+   "same_size": true
+  },
+  {
+   "file": "000087.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000088.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.1677721600000001,
+   "shift_px": 8.9,
+   "min_area_ratio": 0.5331256985664368,
+   "feet_out_of_frame": false,
+   "others_in_rows": 0,
+   "seconds": 0.01613961000020936,
+   "same_size": true
+  },
+  {
+   "file": "000089.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.6400000000000001,
+   "shift_px": 23.4,
+   "min_area_ratio": 0.5580219030380249,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.012234053000156564,
+   "same_size": true
+  },
+  {
+   "file": "000089.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.8,
+   "shift_px": 28.9,
+   "min_area_ratio": 0.45542535185813904,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01158039199981431,
+   "same_size": true
+  },
+  {
+   "file": "000090.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 35.4,
+   "min_area_ratio": 0.7335963249206543,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.012147768999966502,
+   "same_size": true
+  },
+  {
+   "file": "000090.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000091.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 12.4,
+   "min_area_ratio": 0.9051576256752014,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.011280957000053604,
+   "same_size": true
+  },
+  {
+   "file": "000091.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs do not run down the picture (sitting, lying or strongly leaning): stretching rows would distort them"
+  },
+  {
+   "file": "000092.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.5120000000000001,
+   "shift_px": 7.4,
+   "min_area_ratio": 0.46953463554382324,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.005718892999993841,
+   "same_size": true
+  },
+  {
+   "file": "000092.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 0.5120000000000001,
+   "shift_px": 7.6,
+   "min_area_ratio": 0.4947068691253662,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.005978685000172845,
+   "same_size": true
+  },
+  {
+   "file": "000092.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 0.8,
+   "shift_px": 15.8,
+   "min_area_ratio": 0.535072386264801,
+   "feet_out_of_frame": true,
+   "others_in_rows": 4,
+   "seconds": 0.004727907999949821,
+   "same_size": true
+  },
+  {
+   "file": "000092.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.4,
+   "min_area_ratio": 0.5019434690475464,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.011024483000255714,
+   "same_size": true
+  },
+  {
+   "file": "000092.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 13.9,
+   "min_area_ratio": 0.6700626015663147,
+   "feet_out_of_frame": false,
+   "others_in_rows": 4,
+   "seconds": 0.0052741509998668334,
+   "same_size": true
+  },
+  {
+   "file": "000093.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000093.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000093.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000093.jpg",
+   "person": 4,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 12.0,
+   "min_area_ratio": 0.9359995722770691,
+   "feet_out_of_frame": true,
+   "others_in_rows": 5,
+   "seconds": 0.01809446100014611,
+   "same_size": true
+  },
+  {
+   "file": "000093.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 11.7,
+   "min_area_ratio": 0.9256951808929443,
+   "feet_out_of_frame": true,
+   "others_in_rows": 5,
+   "seconds": 0.015016185000149562,
+   "same_size": true
+  },
+  {
+   "file": "000093.jpg",
+   "person": 6,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 12.8,
+   "min_area_ratio": 0.9331730604171753,
+   "feet_out_of_frame": true,
+   "others_in_rows": 5,
+   "seconds": 0.014775021999867022,
+   "same_size": true
+  },
+  {
+   "file": "000094.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 31.2,
+   "min_area_ratio": 0.6052623987197876,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.012404560000049969,
+   "same_size": true
+  },
+  {
+   "file": "000094.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 32.1,
+   "min_area_ratio": 0.6437522172927856,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.010744356000031985,
+   "same_size": true
+  },
+  {
+   "file": "000094.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 31.8,
+   "min_area_ratio": 0.5866320133209229,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.010342810000111058,
+   "same_size": true
+  },
+  {
+   "file": "000095.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 0.5120000000000001,
+   "shift_px": 20.0,
+   "min_area_ratio": 0.5248774886131287,
+   "feet_out_of_frame": false,
+   "others_in_rows": 0,
+   "seconds": 0.011973908000072697,
+   "same_size": true
+  },
+  {
+   "file": "000096.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 15.4,
+   "min_area_ratio": 0.9579454660415649,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.017964174999633542,
+   "same_size": true
+  },
+  {
+   "file": "000096.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 15.8,
+   "min_area_ratio": 0.953718900680542,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.01699230499980331,
+   "same_size": true
+  },
+  {
+   "file": "000097.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 33.4,
+   "min_area_ratio": 0.6207595467567444,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.00880199299990636,
+   "same_size": true
+  },
+  {
+   "file": "000097.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 21.6,
+   "min_area_ratio": 0.9045199751853943,
+   "feet_out_of_frame": false,
+   "others_in_rows": 1,
+   "seconds": 0.008580394000091474,
+   "same_size": true
+  },
+  {
+   "file": "000098.jpg",
+   "person": 1,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 34.5,
+   "min_area_ratio": 0.738765299320221,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.01377327599993805,
+   "same_size": true
+  },
+  {
+   "file": "000098.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 33.6,
+   "min_area_ratio": 0.7451980113983154,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.01357519399971352,
+   "same_size": true
+  },
+  {
+   "file": "000098.jpg",
+   "person": 3,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 30.5,
+   "min_area_ratio": 0.5988793969154358,
+   "feet_out_of_frame": false,
+   "others_in_rows": 2,
+   "seconds": 0.012813892000394844,
+   "same_size": true
+  },
+  {
+   "file": "000099.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000099.jpg",
+   "person": 2,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 14.2,
+   "min_area_ratio": 0.9361585974693298,
+   "feet_out_of_frame": true,
+   "others_in_rows": 9,
+   "seconds": 0.012316451000060624,
+   "same_size": true
+  },
+  {
+   "file": "000099.jpg",
+   "person": 3,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000099.jpg",
+   "person": 4,
+   "offered": false,
+   "reason": "the legs are not visible"
+  },
+  {
+   "file": "000099.jpg",
+   "person": 5,
+   "offered": true,
+   "applied": true,
+   "limited": 1.0,
+   "shift_px": 14.4,
+   "min_area_ratio": 0.9507346749305725,
+   "feet_out_of_frame": true,
+   "others_in_rows": 9,
+   "seconds": 0.00971084200000405,
+   "same_size": true
+  },
+  {
+   "file": "000099.jpg",
+   "person": 6,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000099.jpg",
+   "person": 7,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000099.jpg",
+   "person": 8,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000099.jpg",
+   "person": 9,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000099.jpg",
+   "person": 10,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000100.jpg",
+   "person": 1,
+   "offered": false,
+   "reason": "shoulders or hips were not found"
+  },
+  {
+   "file": "000100.jpg",
+   "person": 2,
+   "offered": false,
+   "reason": "the legs are not visible"
+  }
+ ]
+}

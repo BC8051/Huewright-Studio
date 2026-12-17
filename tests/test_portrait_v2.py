@@ -266,6 +266,69 @@ class BodyReshape(unittest.TestCase):
         self.assertLess(np.linalg.norm(moved[1]), .75)
 
 
+class Stature(unittest.TestCase):
+    """Leg length and height stretch whole rows; the geometry is exact, so it is tested exactly."""
+
+    def _person(self, top=120, lean=0., ankles=True):
+        w, h = 600, 900
+        pts = np.zeros((133, 2), np.float32)
+        score = np.zeros(133, np.float32)
+        for i, (x, y) in {5: (260, 250), 6: (340, 250), 11: (270, 480), 12: (330, 480), 13: (270 + lean / 2, 640), 14: (330 + lean / 2, 640),
+                          15: (270 + lean, 800), 16: (330 + lean, 800)}.items():
+            pts[i], score[i] = (x, y), .9
+        if not ankles:
+            score[15] = score[16] = 0.
+        mask = np.zeros((h, w), np.float32)
+        mask[top:830, 240:360] = 1
+        return schema.Person(id=1, box=np.array((240, top, 360, 830), np.float32), score=.9, window=(0, 0, w, h), mask=mask,
+                             keypoints=pts, keypoint_scores=score, parsing=None, others=None, frame=(w, h))
+
+    def test_legs_lengthen_feet_stay_head_moves_up_and_the_frame_is_kept(self):
+        person = self._person()
+        self.assertTrue(body_reshape.availability(person)['leg_length']['editable'])
+        field, report = body_reshape.stature_field(person, {'leg_length': 1.})
+        grow = (800 - 480) * body_reshape.STATURE['leg_length']
+        where = lambda y: float(field.forward(np.array((300., y), np.float32))[1])
+        self.assertAlmostEqual(where(800), 800, delta=.6)                     # feet
+        self.assertAlmostEqual(where(850), 850, delta=.6)                     # below the feet
+        self.assertAlmostEqual(where(480), 480 - grow, delta=1.2)             # hips move up by the added leg length
+        self.assertAlmostEqual(where(250) - where(180), 70, delta=1.2)        # head and shoulders move as one piece
+        self.assertAlmostEqual(where(640) - where(800), -160 * (1 + body_reshape.STATURE['leg_length']), delta=1.5)
+        self.assertAlmostEqual(where(0), 0, delta=.6)                         # the top of the frame stays
+        self.assertEqual(float(np.abs(field.offsets[..., 0]).max()), 0.)      # rows only: nothing moves sideways
+        self.assertGreater(field.min_jacobian, .4)
+        self.assertTrue(report['leg_length']['applied'] and report['leg_length']['limited'] == 1.)
+        image = np.zeros((900, 600, 3), np.uint8)
+        image[830:840] = 255                                                   # something on the floor below the feet
+        image[:, 100:104] = 200                                                # a vertical line stays a vertical line
+        out = warp.apply(image, field)
+        self.assertEqual(out.shape, image.shape)
+        np.testing.assert_array_equal(out[815:860], image[815:860])
+        self.assertTrue((out[10:780, 100:104] == 200).all())
+        # Height stretches the trunk too; shortening works the other way.
+        taller, _ = body_reshape.stature_field(person, {'height': 1.})
+        up = lambda f, y: float(f.forward(np.array((300., y), np.float32))[1])
+        self.assertAlmostEqual(up(taller, 250), 250 - (800 - 250) * body_reshape.STATURE['height'], delta=1.5)
+        shorter, _ = body_reshape.stature_field(person, {'leg_length': -1.})
+        self.assertGreater(up(shorter, 480), 480 + .9 * grow)
+        self.assertIsNone(body_reshape.stature_field(person, {'leg_length': 0.})[0])
+
+    def test_refused_or_limited_with_a_reason_when_it_cannot_be_done_honestly(self):
+        for person, word in ((self._person(top=2), 'top of the frame'), (self._person(lean=220.), 'do not run down')):
+            state = body_reshape.availability(person)['leg_length']
+            self.assertFalse(state['editable'])
+            self.assertIn(word, state['reasons'][0])
+            self.assertIsNone(body_reshape.stature_field(person, {'leg_length': 1.})[0])
+        tight = self._person(top=30)                                           # little room above the head: scaled back, and says so
+        field, report = body_reshape.stature_field(tight, {'leg_length': 1., 'height': 1.})
+        self.assertLess(report['leg_length']['limited'], 1.)
+        self.assertGreaterEqual(float(field.forward(np.array((300., 30.), np.float32))[1]), body_reshape.HEADROOM[0] * 30 - 1)
+        cut = self._person(ankles=False)                                       # legs leave the frame: stretch to the bottom edge
+        field, report = body_reshape.stature_field(cut, {'leg_length': 1.})
+        self.assertTrue(report['leg_length']['feet_out_of_frame'])
+        self.assertAlmostEqual(float(field.forward(np.array((300., 899.), np.float32))[1]), 899, delta=1.)
+
+
 class Skin(unittest.TestCase):
     """Synthetic patches test the filter's properties only; quality evidence is benchmarks/portrait_v2/eval_skin.py."""
 
