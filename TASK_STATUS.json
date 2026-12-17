@@ -239,18 +239,19 @@
     ]
   },
   "portrait_v2": {
-    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build (checkpoints P0-P5)",
+    "task": "Portrait Lab V2: unified person analysis, face skeleton, body surface fusion, Portrait Lab test build, first face-reshape engine (checkpoints P0-P6a)",
     "owner": "Claude (Portrait chat)",
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "research/portrait-engine-v2",
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
-    "checkpoint_sha": "2b122e3f89ed885792066dde5e5c2d7c0ae4fa6e",
+    "checkpoint_sha": "7f78b878dbbe1435db824daa5eac76f7b7e643d0",
     "checkpoints": {
       "c3733c5": "engine, surface, coords, corrections, store",
       "e82e8ca": "Portrait Lab, benchmarks, tests, build workflow",
       "773907b": "lazy background people, frame-cut hip flag, report",
       "74297a6": "workflow summary",
-      "2b122e3": "P5b bounded analysis frame, results, reports"
+      "2b122e3": "P5b bounded analysis frame, results, reports",
+      "7f78b87": "P6a face reshape + Lab 0.2.0, P4b chest follow-up, QThread release crash fix"
     },
     "status": "research",
     "development_status": "PARTIAL",
@@ -267,11 +268,10 @@
     ],
     "tests": {
       "passed": [
-        "tests/test_portrait_v2.py: 21 passed on Linux x86-64 (local, final code) and on hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 49984772336",
-        "tests/portrait_lab_smoke.py: real Qt window, mouse drag, keyboard nudge, lock, undo/redo, save, reopen, export, legacy switch (offscreen) on the same four environments; also a 3072 px photo on Linux",
-        "Packaged app --self-test and --launch-test (native window) on macOS arm64 and Windows x64 - run 49984772336",
-        "Clean clone of 74297a6 without models: compile ok, 15 passed, 5 skipped (models absent)",
-        "Clean clone of de68a39 with assets staged from ToneRelay_2.3.3_Source.zip and verified models: 21 passed, GUI smoke test passed, source audit passed (Linux)"
+        "tests/test_portrait_v2.py: 30 passed on Linux x86-64 (local) and on hosted Ubuntu 24.04, macOS 15.8.3 arm64 (M1 virtual), Windows Server 2022 x64 - run 49996928573",
+        "tests/portrait_lab_smoke.py incl. reshape sliders, preview patches, deformation grid, undo/redo (offscreen Qt) on the same environments; 8 consecutive local runs after the thread fix",
+        "Packaged app 0.2.0 --self-test and --launch-test (native window) on macOS arm64 and Windows x64 - run 49996928573",
+        "Clean clone of de68a39 (P5b) with assets and models: 21 passed, GUI smoke passed, source audit passed"
       ],
       "failed": [],
       "skipped": [
@@ -281,8 +281,9 @@
         "existing 2.3.3 unit suite (legacy code unchanged)",
         "any GPU / Core ML / DirectML path",
         "physical Apple M4 and RTX 3080",
-        "full 600+600 benchmark rerun on the final P5b code (slices of 25 and 40 reproduced the recorded values)",
-        "re-download and hash check of the packaged artifacts (artifact host blocked from the agent environment)"
+        "300W landmark benchmark on the P4b/P6a code (face path unchanged)",
+        "re-download and hash check of the packaged artifacts (artifact host blocked from the agent environment)",
+        "subjective or blind evaluation of reshape results; competitor comparison"
       ]
     },
     "benchmarks": {
@@ -321,6 +322,26 @@
         "0.3MP": 0.93,
         "61MP": "4.1-5.4",
         "peak_rss_gib": "1.7-2.8"
+      },
+      "ochuman_test_p4b": {
+        "chest_declined_v2": "117/460 (was 143)",
+        "chest_proxy_wrong_when_placed_v2": "75/343 = 21.9% (was 63/317 = 19.9%)",
+        "wrong_plus_declined": "41.7% (was 44.8%)"
+      },
+      "face_reshape_300w_60_faces": {
+        "edits": 3360,
+        "residual_mean_interocular": 0.0103,
+        "leak_mean": 0.0202,
+        "folds": 0,
+        "limited_share": 0.0063,
+        "build_ms_p50": 42,
+        "full_res_apply_ms_p50": 6.2,
+        "leak_vs_legacy_same_face_36": {
+          "eyes": "25.7% -> 4.9%",
+          "nose": "16.1% -> 1.0%",
+          "mouth": "9.1% -> 1.1%"
+        },
+        "report": "research/portrait_v2/P6_FACE_RESHAPE.md"
       }
     },
     "acceptance": {
@@ -329,33 +350,38 @@
       "body_region_error_minus_50pct": "partial: chest proxy only (-63% when placed; -16% counting declines)",
       "manual_correction_minus_50pct": "not measured",
       "undo_redo_reopen": "met",
-      "others": "not applicable until the warp engines exist"
+      "others": "body reshape targets not applicable until P7",
+      "no_foldover": "met for face reshape (0 folds in 3,360 real-face edits); body n/a",
+      "zero_params_identity": "met for face reshape",
+      "preview_fullres_consistency": "met for face reshape",
+      "no_dead_sliders": "met for the 28 face controls"
     },
     "models": "research/portrait_v2/MODEL_REGISTRY.md (weights outside Git; RTMW and SegFormer-B2 clothes licence unconfirmed for commercial release)",
     "artifacts": [
       {
-        "name": "ToneRelay-Portrait-Lab-0.1.0-macOS-AppleSilicon.zip",
-        "bytes": 148570576,
-        "sha256": "864941e6cad3d9e847cee1925dd27dea0702971a6f9c159de75a23b2b1be8327",
-        "artifact_id": 17085251057,
+        "name": "ToneRelay-Portrait-Lab-0.2.0-macOS-AppleSilicon.zip",
+        "bytes": 148602506,
+        "sha256": "53bb343199c54979a931dbc838b3909332d9ce9cb17d6afc7d26e62df98248e0",
+        "artifact_id": 17088604129,
         "expires": "2027-01-16",
         "hash_source": "build runner annotation, not re-downloaded"
       },
       {
-        "name": "ToneRelay-Portrait-Lab-0.1.0-Windows-x64.zip",
-        "bytes": 179521747,
-        "sha256": "c74604185993419d2dd7b315966f34206daac4b152b38a4a5db464050d8a7e09",
-        "artifact_id": 17084332581,
+        "name": "ToneRelay-Portrait-Lab-0.2.0-Windows-x64.zip",
+        "bytes": 179552730,
+        "sha256": "741873eb561957abf8ce93b9ef994b22d199700d7d7f51ac0f90fdd1879a4e7e",
+        "artifact_id": 17090026445,
         "expires": "2027-01-16",
         "hash_source": "build runner annotation, not re-downloaded"
       }
     ],
-    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49984772336",
+    "actions_run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49996928573",
     "dirty_paths": [],
     "known_failures": "research/portrait_v2/KNOWN_ISSUES.md",
-    "next_action": "P4 follow-up (chest decline rate, merged-people detection, waist/hip/leg metrics), then P6 feature reshape on the 478-point mesh; see research/portrait_v2/HANDOFF.md",
-    "go_no_go": "Not for integration. No Studio release, no merge. P6-P10 not started.",
+    "next_action": "P6 follow-up (occluders as anchors, outside-head residual, head/forehead/hairline controls, amplitude calibration), then P7 body reshape; see research/portrait_v2/HANDOFF.md",
+    "go_no_go": "Not for integration. No Studio release, no merge. P7-P10 not started.",
     "rollback": "Delete tone_relay/portrait_v2, portrait_lab, portrait_lab_main.py, benchmarks/portrait_v2, research/portrait_v2, the two tests, scripts/portrait_lab*, .github/workflows/portrait-lab.yml",
-    "ledger_sha_note": "checkpoint_sha is the last code commit (2b122e3, the packaged build); later commits change ledgers and reports only"
+    "ledger_sha_note": "checkpoint_sha is the last code commit (2b122e3, the packaged build); later commits change ledgers and reports only",
+    "superseded_artifacts": "0.1.0 (run 49984772336) can abort right after analysis (QThread released early); use 0.2.0"
   }
 }
