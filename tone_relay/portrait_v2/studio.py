@@ -28,11 +28,32 @@ BODY = (('upper_arms', '手臂'), ('forearms', '前臂'), ('chest', '胸部'), (
         ('neck', '頸部'), ('leg_length', '腿長'), ('height', '身高'))
 
 
+_FLAG = {'file': None, 'on': False}
+
+
 def research_enabled():
-    """Portrait V2 uses research models licensed for personal, non-commercial use. The public release does not
-    offer it (owner decision 2026-12-18): the tab, the model download and the processing are off unless the
-    owner's own build sets TONERELAY_PORTRAIT_V2_RESEARCH=1."""
-    return os.environ.get('TONERELAY_PORTRAIT_V2_RESEARCH') == '1'
+    """Portrait V2 uses research models whose terms are unresolved for a public release (owner decision
+    2026-12-18). Off in the public release: no tab, no model download, no processing. The owner can switch it on
+    with the hidden shortcut Ctrl+Alt+Shift+P (Cmd+Option+Shift+P on Mac), which keeps a flag file in the app
+    data folder, or with TONERELAY_PORTRAIT_V2_RESEARCH=1. Anyone who switches it on is responsible for the
+    models' terms; the source is public, so this is not a secret, only a switch kept out of the interface."""
+    return os.environ.get('TONERELAY_PORTRAIT_V2_RESEARCH') == '1' or _FLAG['on']
+
+
+def set_research_flag(on):
+    """Persist the hidden switch in `portrait_v2_research.on` inside the app data folder. Returns the new state."""
+    path = _FLAG['file']
+    if path is not None:
+        try:
+            if on:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('Portrait V2 (research) switched on by the owner.\n', encoding='utf-8')
+            else:
+                path.unlink(missing_ok=True)
+        except OSError as error:
+            _LOG.warning('Portrait V2 switch not saved: %s', error)
+    _FLAG['on'] = bool(on)
+    return research_enabled()
 
 
 def face_controls():
@@ -100,6 +121,8 @@ def configure_models(data_dir):
     """Keep the research weights in the user's data folder (never inside the app bundle)."""
     import os
     from pathlib import Path
+    _FLAG['file'] = Path(data_dir) / 'portrait_v2_research.on'
+    _FLAG['on'] = _FLAG['file'].is_file()
     if not os.environ.get('TONERELAY_PORTRAIT_V2_MODELS'):
         os.environ['TONERELAY_PORTRAIT_V2_MODELS'] = str(Path(data_dir) / 'models' / 'portrait_v2')
 

@@ -1752,6 +1752,10 @@ class MainWindow(QMainWindow):
             self.portrait_tabs.button(4).setVisible(False)
             self.portrait_blocks[4].setVisible(False)
             self.portrait_tabs.button(4).setEnabled(False)
+        self.portrait_v2_switch = QAction(self)       # hidden owner switch, not in any menu
+        self.portrait_v2_switch.setShortcut(QKeySequence('Ctrl+Alt+Shift+P'))
+        self.portrait_v2_switch.triggered.connect(self._toggle_portrait_v2_research)
+        self.addAction(self.portrait_v2_switch)
         self.retouch_knobs = {}
         self.shape_knobs = {}
 
@@ -3062,6 +3066,17 @@ class MainWindow(QMainWindow):
                 self._load_film_files(tuple(sorted(self.film_dir.iterdir())), keep_copy=False)
         if index == 3 or film_was_visible:
             self._queue_preview(1)
+
+    def _toggle_portrait_v2_research(self):
+        on = portrait_v2.set_research_flag(not portrait_v2.research_enabled())
+        button = self.portrait_tabs.button(4)
+        button.setVisible(on)
+        button.setEnabled(on)
+        if not on:
+            self.portrait_blocks[4].setVisible(False)
+            if self.portrait_tabs.checkedId() == 4:
+                self.portrait_tabs.button(0).click()
+        set_text(self.status, '人像 V2（研究）已啟用：人像修飾 › 人像 V2。' if on else '人像 V2（研究）已關閉。')
 
     def _portrait_page_changed(self, index):
         for row, block in enumerate(self.portrait_blocks):
