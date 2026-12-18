@@ -63,6 +63,36 @@ Leakage is measurable on 3 of the 6 (0007, 0027, 0422); the other three have no 
 
 Post-hoc, labelled as such, not a gate: at the old Amount, new blurs about twice as strongly (σ 1.15 → 2.49), which by itself raises leakage. A strength-matched rerun (Amount scaled so σ ≈ eq, variant `newm`) still gives DSCF0007 .116 and median .082. So the halo increase is not only a strength effect. It comes from the bright white dress against a dark background, now blurred from the focal plane outward. The next edge round should look at highlight spill from the subject into the background layer.
 
-The owner's preference check (the third validation item) is the round-2 blind test: part L is Lightroom vs falloff 2 at Lightroom-matched Amounts (`eq_new`) on the 10 tuning photos; part T is old vs new at Amount .50 on the 6 validation photos. Full size, sides random, private offline HTML sent to the owner only. The result is pending.
+The owner's preference check (the third validation item) is the round-2 blind test: part L is Lightroom vs falloff 2 at Lightroom-matched Amounts (`eq_new`) on the 10 tuning photos; part T is old vs new at Amount .50 on the 6 validation photos. Full size, sides random, private offline HTML sent to the owner only.
+
+### Owner blind test, round 2 (2026-12-18 22:09, 79 pairs)
+
+| part | reference better | falloff 2 better | tie |
+|---|---:|---:|---:|
+| L: Lightroom vs falloff 2 (50) | 18 | 8 | 24 |
+| ↳ subject edge | 7 | 2 | 1 |
+| ↳ background next to subject | 4 | 2 | 4 |
+| ↳ face | 2 | 2 | 6 |
+| ↳ far background | 2 | 0 | 8 |
+| ↳ whole frame | 3 | 2 | 5 |
+| T: 2.4.1 current vs falloff 2 (29) | 12 | 5 | 12 |
+| ↳ whole frame | 4 | 0 | 2 |
+| ↳ background next to subject | 4 | 1 | 1 |
+| ↳ subject edge | 3 | 2 | 1 |
+
+Round 1 for comparison (Lightroom vs v2 eq): 19 / 12 / 19, subject edge 6 / 2 / 2.
+
+**Validation item 3 (owner prefers new over old) fails: 5 vs 12.** Against Lightroom there is no improvement either. Together with E2, **falloff 2 is rejected as a default**. It stays an opt-in, default-off field so the code path is kept for the next round. Before release, the owner decides whether to hide its checkbox.
+
+Owner notes, grouped:
+- **Subject selection, most notes.** Accessories treated as background (DSCF0027), shoes blurred (0393), hands and hat cut badly (0422), something behind pulled into the subject (0422), "沒選好／不夠俐落／毛邊多" (0349, 0376, 0043).
+- Lightroom's edges are described as 乾淨／整齊 (cleaner, tidier).
+- Where falloff 2 won, the notes say hair more complete (0011 face) and softer (bunny edge). Wins in part T were on 0411 and 0425 edges.
+
+Diagnosis (private overlays of mask vs depth near the focal plane, 2048 px):
+- falloff 2 makes the U²-Net-P mask the sole judge of what stays sharp. Anything the mask misses is blurred by its depth distance from one plane; anything it wrongly includes stays sharp.
+- Examples: DSCF0422's mask includes another person's hair behind the subject (2.6 % of the frame lies 0.12+ behind the plane). DSCF0027's head accessories are outside the mask. DSCF0393's foot is nearer than the face and outside the mask.
+- The 2.4.1 interval focus hid these mask errors because everything inside the depth interval stayed sharp.
+- The bottleneck is subject segmentation and how mask and depth are combined, not the bokeh renderer.
 
 Method files: `tools/lr_variants.py`, `tools/edge_gates.py`, `tools/blind2_renders.py`, `tools/lr_blind2.py`. Photos, renders and per-photo metrics stay private.
