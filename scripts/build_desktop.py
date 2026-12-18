@@ -298,7 +298,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / launcher, docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
             if BUILD >= 20400:
-                shutil.copy2(ROOT / 'docs/studio/BETA-2.4.md', docs)
+                shutil.copy2(ROOT / ('docs/studio/RELEASE-2.4.0.md' if BUILD >= 20410 else 'docs/studio/BETA-2.4.md'), docs)
             elif BUILD >= 20303:
                 shutil.copy2(ROOT / 'docs/studio/RELEASE-2.3.3.md', docs)
             elif BUILD >= 20302:
