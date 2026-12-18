@@ -134,3 +134,34 @@ Results on the 8 photos with saved planes:
   - M6: background blurred ≥ 70 % of 2.4.0.
 - C6 becomes the product's auto_focus 2 only if all pass; otherwise it stays research and the result is reported as it is.
 - The C6 rule is frozen as tested in A-5 (`tools/autofocus_c6.py`), with no change after seeing these photos.
+
+## A-7 C6 validation result (run once, as pre-registered in A-6)
+
+| Photo | Manual | 2.4.0 | v2 | C6 | Note |
+|---|---|---|---|---|---|
+| DSCF0393 | .464–.856 | .464–.825 | .419–.915 | **.464–.879** | all close; C6 best |
+| DSCF0411 | .226–.918 | .503–.825 | .470–.914 | .499–.852 | owner opened the range very wide to hide the umbrella / sheer-fabric transition: a rendering problem no focus rule reproduces |
+| DSCF0422 | .722–1.0 | .808–1.0 | **.712–1.0** | .808–1.0 | v2 right; C6's erosion drops the hat and the outstretched hand → face 4.5 % blurred |
+| DSCF0425 | .461–.815 | .573–**.927** | .543–1.0 | .568–1.0 | owner blurs the near foreground; v2 / C6 keep it sharp (the saliency mask includes the objects) |
+
+Mean |error| low / high:
+- 2.4.0: .119 / .059
+- v2: .095 / .062
+- C6: .117 / .069
+
+Gates for C6:
+- **M1 fail**: DSCF0422 face 4.5 %.
+- **M3 fail**: low error .117.
+- M2, M4, M5 and M6 pass.
+
+**C6 is not adopted.** No single rule wins: the photos want opposite things.
+- DSCF0422 needs the range widened to thin parts.
+- DSCF0425 needs a near foreground excluded that the saliency mask calls "subject".
+- DSCF0411 is a rendering issue at semi-transparent materials.
+
+Directions, none validated:
+1. A person-specific mask (people segmentation instead of salient-object detection), so props and luggage are not "subject".
+2. Edge handling for sheer and transparent materials in the renderer.
+3. Keep making the one-click override easy.
+
+auto_focus 2 (v2) stays opt-in as it is.
