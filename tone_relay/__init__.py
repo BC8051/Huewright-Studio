@@ -1,3 +1,3 @@
-__version__ = '2.4.0'
-__release__ = '2.4.0'
-__build__ = 20410
+__version__ = '2.4.1-gpu.1'
+__release__ = '2.4.1-gpu.1'
+__build__ = 20411
