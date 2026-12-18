@@ -1,0 +1,53 @@
+# Lens Blur GPU · 2.4.1 round — diagnosis and pre-registered gates
+
+Branch `feature/lens-blur-gpu-2.4` from `release/2.4.0` @ `e8a00b9` (2.4.0 Build 20410 = beta.3 content). Owner: Claude (Lens Blur GPU). The 2.4.0 release itself is handled elsewhere and is not touched here.
+
+## 1. Diagnosis (2026-12-18, before any code change)
+
+Evidence: `benchmarks/lens_backend_probe.py`, raw results in `benchmarks/results/lens-gpu-241/diag-*.json`. Input: public X-T5 RAF (raw.pixls.us, CC0, `scripts/fetch_raw_qa.py`), pinned DA V2 Small FP32 + U²-Net-P. Machine: Linux x86-64, 2 vCPU AVX2, no GPU (wgpu sees only llvmpipe/OpenGL; ONNX Runtime 1.23.2 has CPU only). These timings are this machine's, not an M4 or RTX 3080.
+
+### Call chain and the backend each stage really uses (code at `e8a00b9`)
+
+| Stage | Code | Backend in 2.4.0 |
+|---|---|---|
+| Drag preview (~520 px) | `preview.PreviewRenderer(live=True)` → `imaging.render_color(use_gpu=False)` → `LensMaps.render(live=True)` | lens: CPU; colour LUT: **CPU** (`use_gpu=not self.live`) |
+| Still preview (~1560 px) | `PreviewRenderer(live=False)` → `render_color(use_gpu=True)` | lens: CPU; LUT: wgpu GPU if the colour accelerator started |
+| Export / batch (full RGB16) | `exports.py` → `lens_analysis.analyze(gpu=accelerator.enabled)` → `render_color` | lens: CPU; LUT: wgpu GPU if started |
+| Depth (DA V2 Small) | `depth.depth_map` → `compute.inference_providers` | Mac: Core ML → CPU; Windows: DirectML → CPU. CUDA EP is never present (Windows ships `onnxruntime-directml`). Silent fallback, logged only. The confidence view always uses CPU (`gpu=False`). |
+| Subject (U²-Net-P, default) | `ai_masks._u2net` | **CPU only** (hard-coded) |
+| Subject (BiRefNet Lite, optional) | `ai_masks._birefnet` | Core ML / DirectML → CPU |
+| Portrait alpha (MODNet, optional) | `portrait_matte.portrait_alpha` | **CPU only** (hard-coded) |
+| Aperture correlation + node composite | `bokeh_renderer.composite` → `lens_native.correlate / node_*` | **CPU only**: native C core (AVX2/NEON) or OpenCV `filter2D`. No GPU code exists in the product. |
+| Edge refinement, radiance, sRGB↔linear | `depth_refinement`, `bokeh_renderer._radiance`, `color.*` | CPU (OpenCV / NumPy) |
+
+Confirmed: the F7 WGSL kernel (`research/lens-blur-f7` @ `ac734a5`, `tone_relay/lens_conv_gpu.py`, `native/lens_conv.wgsl`) never entered Studio; the panel itself prints `… / Bokeh CPU`.
+
+### Where the time goes (X-T5, Amount .65, subject focus)
+
+| Size | Core | p50 | correlation | resample | native node passes | everything else |
+|---|---|---:|---:|---:|---:|---:|
+| 520 live | OpenCV (`TONERELAY_LENS_NATIVE=0`) | 0.154 s | **70 %** | 0 % | – | 30 % |
+| 1560 still | OpenCV | 3.21 s | **79 %** | 1 % | – | 20 % |
+| 520 live | native (2.4 default) | 0.052 s | 27 % | 0 % | 13 % | 60 % |
+| 1560 still | native | 0.648 s | 40 % | 3 % | 11 % | 47 % |
+| 40 MP export render | native | 21.2 s | 19 % | 12 % | 9 % | 60 % |
+
+The "78–80 % in convolution" figure is the OpenCV path. With the native core that 2.4 ships by default, correlation is 19–40 %; edge refinement (`depth_refinement.guided/refine`), `_radiance`, sRGB↔linear, box filters and tile orchestration dominate. Consequence: a GPU correlation alone can cut the still preview by at most 1/(1−0.40) = 1.7× and the 40 MP render by at most 1.2×, before transfer costs. Real gains need the whole per-tile composite on the device, or CPU work on the "everything else" share.
+
+## 2. Pre-registered gates (written before any GPU measurement; not to be changed afterwards)
+
+Baseline = the CPU path that 2.4.0 ships (native core when active, else OpenCV), same machine, same input, same analysis planes (models run once and are reused, so model nondeterminism is excluded).
+
+**G1 correctness (RGB16, per render).** GPU vs CPU baseline: max |Δ| ≤ 2 codes, mean ≤ 0.02 codes, ≥ 99.99 % of values ≤ 1 code. This is the F7 exact gate, not relaxed (native vs original observed max 1). Start-up kernel self-test: max relative error ≤ 1×10⁻⁵ or the GPU is refused. Test set: F3 nine real scenes (1560 still and 520 live), X-T5 40 MP full, a7R V 61 MP (public `a7RV-lossless-large.ARW`); settings circle / five / cat-eye .6 / boost .2 and .8, Amount .3 / .65 / .9. Hosted or software adapters (llvmpipe, WARP, VMs) count only as correctness evidence.
+
+**G2 speed (same machine, physical GPU only).** A platform backend (Metal, D3D12, Vulkan) may become the default only if all hold: drag p50 ≤ CPU p50 and ≤ 100 ms; drag p95 ≤ CPU p95; still preview ≤ 0.85 × CPU; 40 MP and 61 MP export ≤ 0.85 × CPU; peak process RAM ≤ CPU + 10 %; VRAM peak recorded. Long-standing targets (still GPU ≤ 0.3 s) are reported, not used to decide the default.
+
+**G3 stability.** No adapter, adapter refusal, shader/self-test failure, out-of-memory, device loss mid-render, cancellation, and rapid photo switching must each end in a CPU result (or a clean cancel) with the reason visible in the backend status, never a crash, frozen slider, failed export, growing memory over 50 renders, or pixels from another photo.
+
+**Default rule.** GPU stays off (opt-in) on every platform until G1–G3 pass on that physical platform with a returned `results-*.zip`. Without such a file the platform is "未驗證", not "passed".
+
+**ONNX inference (depth/subject).** A GPU execution provider stays default only where it is faster than CPU on that machine and its depth agrees with CPU (Spearman ≥ 0.999, max |Δ| ≤ .01 on the relative map); otherwise CPU. Measured by the same acceptance kit.
+
+## 3. Choice of GPU technology
+
+wgpu/WGSL (already a pinned dependency, `wgpu==0.33.0`, BSD-2; used by the colour LUT since 2.3.2) covers Metal on Apple Silicon and Intel Macs and D3D12/Vulkan on Windows (including NVIDIA) from one shader. A native CUDA path would add the CUDA toolkit/runtime (licence, ~GB size) for one vendor; it is not written unless the RTX 3080 numbers show wgpu D3D12/Vulkan is insufficient. DirectML/Core ML apply to ONNX inference only.

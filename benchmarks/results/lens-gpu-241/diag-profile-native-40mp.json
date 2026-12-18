@@ -1,0 +1,72 @@
+{
+ "machine": {
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpus": 2,
+  "python": "3.12.3",
+  "opencv": "4.13.0",
+  "numpy": "2.3.5"
+ },
+ "prepare": {
+  "shape": [
+   5178,
+   7752,
+   3
+  ],
+  "analysis_s": 1.5,
+  "backends": [
+   "CPU",
+   "CPU",
+   null
+  ],
+  "onnxruntime": {
+   "version": "1.23.2",
+   "available": [
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+   ]
+  },
+  "wgpu_adapters": [
+   {
+    "backend": "OpenGL",
+    "type": "CPU",
+    "device": "llvmpipe (LLVM 20.1.2, 256 bits)"
+   }
+  ]
+ },
+ "rows": [
+  {
+   "side": 0,
+   "shape": [
+    5178,
+    7752,
+    3
+   ],
+   "live": false,
+   "runs": 1,
+   "p50_s": 21.2169,
+   "min_s": 21.2169,
+   "share": {
+    "correlate": 0.189,
+    "resample": 0.123,
+    "native_nodes": 0.094,
+    "other": 0.595
+   },
+   "lens_native": {
+    "enabled": true,
+    "active": true,
+    "variant": "lens_core_avx2.so",
+    "features": [
+     "AVX2",
+     "FMA",
+     "built-AVX2"
+    ],
+    "threads": 2,
+    "self_test": true,
+    "error": null,
+    "machine": "x86_64",
+    "system": "Linux"
+   }
+  }
+ ]
+}

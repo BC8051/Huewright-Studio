@@ -1,3 +1,13 @@
+# Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4) — in progress (2026-12-18)
+
+Owner: Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; review by draft PR into `integration/studio-2.4.1` (new, from the same commit). Does not touch the 2.4.0 release, its tag or other chats' branches.
+
+**Diagnosis (done first, see [LENS-GPU-241.md](docs/studio/LENS-GPU-241.md)):** in 2.4.0 the bokeh renderer is CPU-only (native C core or OpenCV); the F7 WGSL kernel never entered Studio. Depth tries Core ML (Mac) / DirectML (Windows) then falls back silently; U²-Net-P and MODNet are CPU-only; drag-preview colour is CPU. With the native core, correlation is only 19–40 % of render time (the 78–80 % figure is the OpenCV path), so GPU correlation alone is bounded at ~1.7× (still) / ~1.2× (40 MP). Gates G1–G3 are pre-registered in that file.
+
+Reproduce: `python scripts/fetch_raw_qa.py ../fixtures`; `python scripts/stage_models.py ../models` plus U²-Net-P (`ModelStore(root).install(SUBJECT)`); `PYTHONPATH=. python benchmarks/lens_backend_probe.py prepare ../fixtures/X-T5.RAF ../probe ../models`; `... profile ../probe out.json --sides 520,1560` (add `TONERELAY_LENS_NATIVE=0` for the OpenCV path).
+
+Lightroom comparison pack (owner upload, private photos): inventoried in the working environment only; never commit those photos or outputs to this public repository.
+
 # ToneRelay Studio 2.4.0 · Build 20410 (release/2.4.0) — release in progress (2026-12-18)
 
 Owner accepted 2.4 on 2026-12-18 and asked for the official release: content = 2.4.0-beta.3 (`e32687f` + docs), only the version identity changes (2.4.0, Build 20410). Lens Blur stays experimental. Flow: branch `release/2.4.0` → `.github/workflows/release-24.yml` (test, build, clean-download verify on three platforms, then a DRAFT release only) → owner checks the draft → merge to `main`, tag `v2.4.0`, publish. GPU Lens Blur work goes to 2.4.1 (see project doc `ToneRelay_待辦指令_LensBlur_GPU加速`).

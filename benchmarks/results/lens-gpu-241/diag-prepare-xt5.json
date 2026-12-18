@@ -1,0 +1,27 @@
+{
+ "shape": [
+  5178,
+  7752,
+  3
+ ],
+ "analysis_s": 1.5,
+ "backends": [
+  "CPU",
+  "CPU",
+  null
+ ],
+ "onnxruntime": {
+  "version": "1.23.2",
+  "available": [
+   "AzureExecutionProvider",
+   "CPUExecutionProvider"
+  ]
+ },
+ "wgpu_adapters": [
+  {
+   "backend": "OpenGL",
+   "type": "CPU",
+   "device": "llvmpipe (LLVM 20.1.2, 256 bits)"
+  }
+ ]
+}

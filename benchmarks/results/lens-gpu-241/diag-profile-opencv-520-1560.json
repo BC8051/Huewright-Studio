@@ -1,0 +1,97 @@
+{
+ "machine": {
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpus": 2,
+  "python": "3.12.3",
+  "opencv": "4.13.0",
+  "numpy": "2.3.5"
+ },
+ "prepare": {
+  "shape": [
+   5178,
+   7752,
+   3
+  ],
+  "analysis_s": 1.5,
+  "backends": [
+   "CPU",
+   "CPU",
+   null
+  ],
+  "onnxruntime": {
+   "version": "1.23.2",
+   "available": [
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+   ]
+  },
+  "wgpu_adapters": [
+   {
+    "backend": "OpenGL",
+    "type": "CPU",
+    "device": "llvmpipe (LLVM 20.1.2, 256 bits)"
+   }
+  ]
+ },
+ "rows": [
+  {
+   "side": 520,
+   "shape": [
+    347,
+    520,
+    3
+   ],
+   "live": true,
+   "runs": 3,
+   "p50_s": 0.1541,
+   "min_s": 0.1529,
+   "share": {
+    "correlate": 0.704,
+    "resample": 0.001,
+    "native_nodes": 0.0,
+    "other": 0.295
+   },
+   "lens_native": {
+    "enabled": false,
+    "active": false,
+    "variant": null,
+    "features": [],
+    "threads": 2,
+    "self_test": false,
+    "error": null,
+    "machine": "x86_64",
+    "system": "Linux"
+   }
+  },
+  {
+   "side": 1560,
+   "shape": [
+    1042,
+    1560,
+    3
+   ],
+   "live": false,
+   "runs": 3,
+   "p50_s": 3.2088,
+   "min_s": 3.1646,
+   "share": {
+    "correlate": 0.794,
+    "resample": 0.006,
+    "native_nodes": 0.0,
+    "other": 0.2
+   },
+   "lens_native": {
+    "enabled": false,
+    "active": false,
+    "variant": null,
+    "features": [],
+    "threads": 2,
+    "self_test": false,
+    "error": null,
+    "machine": "x86_64",
+    "system": "Linux"
+   }
+  }
+ ]
+}
