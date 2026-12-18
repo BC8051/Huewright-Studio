@@ -520,10 +520,53 @@
       "apple_m4": "未驗證 (not run)",
       "rtx_3080": "未驗證 (not run)"
     },
-    "ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50244292213 (attempt 1: macos-15-intel test failed on a fixture download timeout; failed jobs re-run as attempt 2)",
+    "ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50244292213 success (attempt 2; attempt 1 macos-15-intel test hit a fixture download timeout). Built from c3f0ac1.",
     "default": "GPU off on every platform until G1-G3 pass on that physical platform",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "Owner runs Run_LensGPU_Acceptance on M4 and RTX 3080 and returns results-lensgpu-*.zip. Task A: implement auto_focus=2 (C3 + face detection + low-confidence hint + UI override) as an opt-in field, then validate once on the frozen set. Task B comparisons after A. If G2 fails as the diagnosis predicts, next GPU step is the whole per-tile composite on the device.",
-    "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged"
+    "next_action": "Owner downloads the Mac_AppleSilicon and Windows_x64 artifacts, extracts, runs Run_LensGPU_Acceptance_Mac.command / Run_LensGPU_Acceptance_Windows.cmd beside the app, returns results-lensgpu-*.zip. Task A: implement auto_focus=2 (C3 + face detection + low-confidence hint + UI override) as an opt-in field, then validate once on the frozen set. Task B comparisons after A. If G2 fails as the diagnosis predicts, next GPU step is the whole per-tile composite on the device.",
+    "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
+    "acceptance_build": {
+      "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
+      "expires": "2027-01-17",
+      "artifacts": [
+        {
+          "name": "ToneRelay-2.4.1-gpu.1-Mac_AppleSilicon",
+          "container_bytes": 967892191,
+          "container_sha256": "ac46b0d350c080ce9481cf638b63cc18f9f78c591bc9396c928789a86db7e968",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50244292213/artifacts/17204389915",
+          "inner_zip": "ToneRelay_2.4.1-gpu.1_Mac_AppleSilicon.zip",
+          "inner_bytes": 967891993,
+          "inner_sha256": "ce3a98030b74d44edefaad0952aa9d7f3999527f4c26538d5389b27e9aa6ccbd"
+        },
+        {
+          "name": "ToneRelay-2.4.1-gpu.1-Mac_Intel",
+          "container_bytes": 958437516,
+          "container_sha256": "92303dd164b8c75a5b4a8cdc70b18831d52c35ba2f4831671c08300983fa2839",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50244292213/artifacts/17205593404",
+          "inner_zip": "ToneRelay_2.4.1-gpu.1_Mac_Intel.zip",
+          "inner_bytes": 958437332,
+          "inner_sha256": "ec1e6f0d07174adf70f1b131b359a767d909ae686614f450a9072a7bc37a5874"
+        },
+        {
+          "name": "ToneRelay-2.4.1-gpu.1-Windows_x64",
+          "container_bytes": 965005945,
+          "container_sha256": "6058dfa39e84d597a62644c522ab47c1009b7e752e9ed201faa9fdbc70ea139c",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50244292213/artifacts/17205192103",
+          "inner_zip": "ToneRelay_2.4.1-gpu.1_Windows_x64.zip",
+          "inner_bytes": 965005757,
+          "inner_sha256": "27ed37ca75a6d13daf09bfbd2f90954453339a9e46e99675b2471dc37046384a"
+        },
+        {
+          "name": "ToneRelay-2.4.1-gpu.1-Source",
+          "container_bytes": 248284375,
+          "container_sha256": "8d2b6b0e630b310fdd230fc42dde667c2716d0b811c90701928ed89cec593672",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50244292213/artifacts/17205765269",
+          "inner_zip": "ToneRelay_2.4.1-gpu.1_Source.zip",
+          "inner_bytes": 248284197,
+          "inner_sha256": "bdf969408ded4d40cf5926c101ccfb491042ef5b06b360bc8f4f4ccf0545be51"
+        }
+      ],
+      "verified_by_ci": "build → re-download → hash → app launch/RAW/Lens Blur/export smoke on hosted runners; the acceptance kit launcher itself was not executed in CI"
+    }
   }
 }
