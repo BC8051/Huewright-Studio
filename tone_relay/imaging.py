@@ -673,10 +673,68 @@ def open_raw(path):
             return rawpy.imread(file)
     return rawpy.imread(name)
 
+def _heif_thumbnail(path, side):
+    """A HEIF's own stored thumbnail (iPhone, many cameras) instead of decoding the full frame.
+    None when the file has none that decodes, is smaller than the request, or disagrees in orientation."""
+    import pillow_heif
+    with Path(path).open('rb') as source:
+        heif = pillow_heif.open_heif(source, convert_hdr_to_8bit=True)
+        primary = heif[0]
+        sizes = list(primary.info.get('thumbnails') or [])
+        w, h = primary.size
+        for index in sorted(range(len(sizes)), key=lambda i: sizes[i]):
+            if sizes[index] < side:
+                continue
+            try:
+                image = primary.get_thumbnail(index).to_pillow()
+            except (ValueError, RuntimeError, IndexError, OSError):
+                continue
+            tw, th = image.size
+            if (tw >= th) != (w >= h) and abs(tw - th) > 2:
+                continue      # transformations not applied to this thumbnail: use the full frame
+            image = image.convert('RGB')
+            image.thumbnail((side, side), Image.Resampling.LANCZOS)
+            return np.asarray(image).astype(np.uint16) * 257
+    return None
+
+
+def quick_preview(path, side=1600):
+    """Studio 2.4 beta.2: an instant look at a photo while the real decode runs.
+
+    The camera's embedded JPEG (RAW) or a reduced JPEG decode, as uint8 sRGB, or None when no cheap
+    preview exists (HEIF, TIFF, PNG: their full decode is already short). Display only; never edited."""
+    path = Path(path)
+    suffix = path.suffix.lower()
+    try:
+        if suffix in RAW_EXTS:
+            with open_raw(path) as raw:
+                thumb = raw.extract_thumb()
+            if thumb.format != rawpy.ThumbFormat.JPEG:
+                return None
+            image = Image.open(BytesIO(thumb.data))
+        elif suffix in ('.jpg', '.jpeg'):
+            image = Image.open(path)
+        else:
+            return None
+        with image:
+            image.draft('RGB', (side, side))
+            oriented = ImageOps.exif_transpose(image)
+            if oriented.mode != 'RGB':
+                oriented = oriented.convert('RGB')
+            oriented.thumbnail((side, side), Image.Resampling.BILINEAR)
+            return np.ascontiguousarray(np.asarray(oriented))
+    except (OSError, ValueError, TypeError, rawpy.LibRawError):
+        return None
+
+
 def thumbnail_photo(path, side=112):
     path = Path(path)
     if path.suffix.lower() in HEIF_EXTS:
-        return load_photo(path, side).image
+        try:
+            image = _heif_thumbnail(path, side)
+        except Exception:     # noqa: BLE001 - any container problem falls back to the verified decoder
+            image = None
+        return image if image is not None else load_photo(path, side).image
     try:
         if path.suffix.lower() in RAW_EXTS:
             with open_raw(path) as raw:

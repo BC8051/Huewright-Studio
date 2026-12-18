@@ -47,7 +47,8 @@ from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor
 from .ai_masks import AI_MASK_LABELS
 from .imaging import (LightMask, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
-                      quick_kelvin_preview, resize_photo, thumbnail_photo)
+                      quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
+from .thumbnail_cache import ThumbnailCache
 from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, localize,
                    set_language, set_text, set_tooltip, tr)
 from .lut_input import CubeLook, read_cube
@@ -68,7 +69,7 @@ from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .portrait_v2_panel import PortraitV2Panel
-from .panel_widgets import Fold, Segmented, SubHead, hue_track, track
+from .panel_widgets import EdgeToggle, Fold, QuickLook, Segmented, SubHead, hue_track, track
 from .portrait_v2 import studio as portrait_v2
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
@@ -476,14 +477,19 @@ class MainWindow(QMainWindow):
         self.detail_pool = QThreadPool(self)
         self.detail_pool.setMaxThreadCount(1)
         self.thumbnail_pool = QThreadPool(self)
-        self.thumbnail_pool.setMaxThreadCount(1)
+        # beta.2: thumbnails decode in parallel (I/O and libjpeg/LibRaw/libheif work), leaving a core for the editor.
+        self.thumbnail_pool.setMaxThreadCount(max(1, min(3, (os.cpu_count() or 2) - 1)))
+        self.quick_pool = QThreadPool(self)
+        self.quick_pool.setMaxThreadCount(1)
         if sys.platform == 'darwin':
             # Keep GUI-side metadata probes off small default Qt worker stacks.
-            for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool):
+            for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
+                         self.quick_pool):
                 pool.setStackSize(8 * 1024 * 1024)
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
+        self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
         self.user_films = {}
@@ -519,7 +525,9 @@ class MainWindow(QMainWindow):
         self.folder_hidden = {}
         self.settings_clipboard = None
         self.thumbnail_requested = set()
-        self.thumbnail_running = False
+        self.thumbnail_running = 0
+        self.quick_looks = {}
+        self.quick_pending = set()
         self.loaded_previews = deque()
         self.gallery_open = False
         self.thumbnail_timer = QTimer(self)
@@ -747,7 +755,17 @@ class MainWindow(QMainWindow):
         self.gallery.verticalScrollBar().valueChanged.connect(self._queue_thumbnails)
         self.gallery.verticalScrollBar().rangeChanged.connect(self._queue_thumbnails)
         self.stage_stack.addWidget(self.gallery)
+        self.quick_look = QuickLook()
+        self.stage_stack.addWidget(self.quick_look)
         workspace.addWidget(self.stage_stack, 1)
+        # Lightroom-style edge arrows: hide or bring back the folder list, the adjustment panel and the film strip.
+        self.edge_left = EdgeToggle('left', self.stage_stack)
+        self.edge_left.clicked.connect(lambda: self._set_panel_preference('folders', not self.folder_action.isChecked()))
+        self.edge_right = EdgeToggle('right', self.stage_stack)
+        self.edge_right.clicked.connect(lambda: self._set_panel_preference('editor', not self.editor_action.isChecked()))
+        self.edge_bottom = EdgeToggle('bottom', self.stage_stack)
+        self.edge_bottom.clicked.connect(
+            lambda: self._set_panel_preference('filmstrip', not self.filmstrip_action.isChecked()))
 
         toolbar = QFrame()
         toolbar.setObjectName('Footer')
@@ -1882,9 +1900,12 @@ class MainWindow(QMainWindow):
         self.focus_action.triggered.connect(self._set_focus_view)
         self.folder_action = view_menu.addAction('顯示照片資料夾')
         self.editor_action = view_menu.addAction('顯示調整面板')
+        self.filmstrip_action = view_menu.addAction('顯示底部照片列')
+        self.filmstrip_action.setShortcut(QKeySequence('F6'))
         self.folder_action.setShortcut(QKeySequence('F7'))
         self.editor_action.setShortcut(QKeySequence('F8'))
-        for action, key in ((self.folder_action, 'folders'), (self.editor_action, 'editor')):
+        for action, key in ((self.folder_action, 'folders'), (self.editor_action, 'editor'),
+                            (self.filmstrip_action, 'filmstrip')):
             action.setCheckable(True)
             action.setChecked(self.settings.value(f'workspace/{key}', True, type=bool))
             action.triggered.connect(lambda shown, name=key: self._set_panel_preference(name, shown))
@@ -1932,9 +1953,10 @@ class MainWindow(QMainWindow):
                 self._set_panel_preference(key, False)
 
     def _set_panel_preference(self, panel, shown):
-        action = self.folder_action if panel == 'folders' else self.editor_action
+        action = {'folders': self.folder_action, 'editor': self.editor_action,
+                  'filmstrip': self.filmstrip_action}[panel]
         action.setChecked(shown)
-        if shown:
+        if shown and panel != 'filmstrip':
             index, width = (0, 210) if panel == 'folders' else (2, 362)
             sizes = self.workspace_splitter.sizes()
             if sizes[index] < 120:          # collapsed by dragging: reopen at a usable width
@@ -1963,8 +1985,16 @@ class MainWindow(QMainWindow):
             set_tooltip(toggle, tr('隱藏照片資料夾' if toggle is self.folder_toggle else '隱藏調整面板')
                         + f'（{key}）' if toggle.isChecked() else
                         tr('顯示照片資料夾' if toggle is self.folder_toggle else '顯示調整面板') + f'（{key}）')
-        self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or not self.focus_mode))
-        self.list.setVisible(bool(self.photos) and not self.focus_mode and not self.gallery_open)
+        strip = self.filmstrip_action.isChecked()
+        self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or (strip and not self.focus_mode)))
+        self.list.setVisible(bool(self.photos) and strip and not self.focus_mode and not self.gallery_open)
+        self.edge_left.set_open(self.folder_panel.isVisibleTo(self))
+        self.edge_right.set_open(self.editor_panel.isVisibleTo(self))
+        self.edge_bottom.set_open(strip and not self.focus_mode)
+        self.edge_bottom.setVisible(bool(self.photos) and not self.gallery_open)
+        set_tooltip(self.edge_left, tr('隱藏照片資料夾' if self.folder_panel.isVisibleTo(self) else '顯示照片資料夾') + '（F7）')
+        set_tooltip(self.edge_right, tr('隱藏調整面板' if self.editor_panel.isVisibleTo(self) else '顯示調整面板') + '（F8）')
+        set_tooltip(self.edge_bottom, tr('隱藏底部照片列' if strip and not self.focus_mode else '顯示底部照片列') + '（F6）')
         self.photo_controls.setVisible(self.current is not None and not self.gallery_open)
         self.gallery_toggle.setEnabled(bool(self.photos) or self.gallery_open)
         self.grid_action.setEnabled(self.gallery_toggle.isEnabled())
@@ -2455,31 +2485,54 @@ class MainWindow(QMainWindow):
         self._message(f'已從照片清單移除 {len(removed)} 張')
 
     def _queue_thumbnails(self, *_):
-        if not self.thumbnail_running and not self.thumbnail_timer.isActive():
-            self.thumbnail_timer.start(80)
+        if not self.thumbnail_timer.isActive() and not self.closing:
+            self.thumbnail_timer.start(40 if self.thumbnail_running else 80)
 
     def _visible_thumbnails(self):
+        """Visible thumbnails first, several jobs at once; then, one job at a time and only while no
+        preview is rendering, the rest of the folder so the whole film strip and grid fill in (and the
+        disk cache makes the next visit instant)."""
         view = self.gallery if self.gallery_open else self.list
-        viewport = view.viewport().rect()
-        shots = [shot for row, shot in enumerate(self.photos)
-                 if shot not in self.thumbnail_requested and shot.entry.icon().isNull()
-                 and viewport.intersects(view.visualRect(view.model().index(row, 0)))][:10]
-        if not shots:
-            return
+        workers = self.thumbnail_pool.maxThreadCount()
+        while self.thumbnail_running < workers:
+            missing = [(row, shot) for row, shot in enumerate(self.photos)
+                       if shot not in self.thumbnail_requested and shot.entry.icon().isNull()]
+            if not missing:
+                return
+            viewport = view.viewport().rect() if view.isVisible() else None
+            visible = [shot for row, shot in missing if viewport is not None
+                       and viewport.intersects(view.visualRect(view.model().index(row, 0)))]
+            if visible:
+                shots = visible[:4]
+            elif self.thumbnail_running or self.preview_running or self.loading:
+                if not self.thumbnail_running:
+                    self.thumbnail_timer.start(400)      # retry the background fill once the editor is idle
+                return
+            else:
+                shots = [shot for _, shot in missing[:4]]
+            self._start_thumbnails(shots)
+
+    def _start_thumbnails(self, shots):
         self.thumbnail_requested.update(shots)
-        self.thumbnail_running = True
+        self.thumbnail_running += 1
+        cache = self.thumb_cache
+        work = [(shot, shot.path, shot.signature) for shot in shots]
 
         def read(_):
             images = {}
-            for shot in shots:
-                try:
-                    images[shot] = thumbnail_photo(shot.path, 168)
-                except Exception:
-                    continue
+            for shot, path, signature in work:
+                image = cache.get(path, signature, 168)
+                if image is None:
+                    try:
+                        image = thumbnail_photo(path, 168)
+                    except Exception:
+                        continue
+                    cache.put(path, signature, 168, image)
+                images[shot] = image
             return images
 
         def complete(images, error):
-            self.thumbnail_running = False
+            self.thumbnail_running -= 1
             if not error:
                 for shot, image in images.items():
                     if shot.entry.icon().isNull():
@@ -2697,12 +2750,64 @@ class MainWindow(QMainWindow):
         if shot.photo is not None:
             self._show_photo(shot)
             return
-        self.stage_stack.setCurrentIndex(0)
+        self._show_quick_look(shot)
         self._show_preview_progress(PreviewProgress('解碼來源照片…'))
         if shot in self.loading:
             return
-        self.loading.add(shot)
         self._message('解碼來源照片…')
+        self._load_source(shot)
+
+    def _show_quick_look(self, shot):
+        """Show something at once: the camera's embedded preview (cached), else the thumbnail, while the
+        real decode runs. Display only; editing waits for the decoded photo."""
+        pixmap = self.quick_looks.get(shot.path)
+        if pixmap is None and not shot.entry.icon().isNull():
+            pixmap = shot.entry.icon().pixmap(QSize(168, 168))
+        self.quick_look.show_image(pixmap, tr('載入中…'))
+        self.stage_stack.setCurrentWidget(self.quick_look)
+        if shot.path in self.quick_looks or shot.path in self.quick_pending:
+            return
+        self.quick_pending.add(shot.path)
+        path = shot.path
+
+        def read(_):
+            return quick_preview(path, 1600)
+
+        def complete(image, error):
+            self.quick_pending.discard(path)
+            if error or image is None:
+                return
+            pixmap = QPixmap.fromImage(QImage(image.data, image.shape[1], image.shape[0], image.strides[0],
+                                              QImage.Format.Format_RGB888).copy())
+            self.quick_looks[path] = pixmap
+            while len(self.quick_looks) > 24:
+                self.quick_looks.pop(next(iter(self.quick_looks)))
+            if (self.current is not None and self.current.path == path and self.current.photo is None
+                    and self.stage_stack.currentWidget() is self.quick_look):
+                self.quick_look.show_image(pixmap, tr('載入中…'))
+
+        self._job(read, complete, busy=False, pool=self.quick_pool)
+
+    def _prefetch_neighbours(self):
+        """beta.2: once the current photo is ready, decode the next (then previous) photo in the background
+        so stepping through a folder does not wait. One at a time; skipped while anything else loads."""
+        if (self.closing or self.gallery_open or self.current is None or self.loading or self.preview_running
+                or self.batch_job is not None or self.export_job is not None):
+            return
+        try:
+            row = self.photos.index(self.current)
+        except ValueError:
+            return
+        for neighbour in (row + 1, row - 1):
+            if 0 <= neighbour < len(self.photos):
+                shot = self.photos[neighbour]
+                if shot.photo is None and shot not in self.loading:
+                    self._load_source(shot)
+                    return
+
+    def _load_source(self, shot):
+        prefetch = shot is not self.current
+        self.loading.add(shot)
         needs_metadata = not shot.settings_ready
         raw, negative = shot.raw, shot.negative
 
@@ -2723,6 +2828,7 @@ class MainWindow(QMainWindow):
             if error:
                 shot.entry.setToolTip(error)
                 if self.current is shot and not self.gallery_open:
+                    self.stage_stack.setCurrentIndex(0)
                     self._show_preview_progress(PreviewProgress('照片載入失敗'), active=False)
                     self._alert('無法開啟這張照片', error)
             else:
@@ -2745,7 +2851,9 @@ class MainWindow(QMainWindow):
                     self._message('來源照片已載入')
             self._sync()
             self._maybe_demo()
-        self._job(read, loaded, progress=lambda event: self._show_preview_progress(event)
+            if self.current is not shot:
+                QTimer.singleShot(0, self._prefetch_neighbours)
+        self._job(read, loaded, busy=not prefetch, progress=lambda event: self._show_preview_progress(event)
                   if self.current is shot and not self.gallery_open else None)
 
     def _show_photo(self, shot):
@@ -3042,6 +3150,7 @@ class MainWindow(QMainWindow):
         self.stop_preview.hide()
 
     def _show_preview_ready(self):
+        QTimer.singleShot(250, self._prefetch_neighbours)
         detail = self.canvas.needs_detail()
         text = ('原尺寸預覽失敗' if self.detail_failed else '原尺寸預覽完成') if detail else '預覽處理完成'
         self._show_preview_progress(PreviewProgress(text), active=False)

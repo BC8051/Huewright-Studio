@@ -320,9 +320,9 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "integration/studio-2.4",
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
-    "release": "2.4.0-beta.2",
-    "build": 20401,
-    "status": "beta.2 (UI round from owner trial) building in Actions artifacts; not released",
+    "release": "2.4.0-beta.3",
+    "build": 20402,
+    "status": "beta.3 (UI + loading round from owner trial) building in Actions artifacts; not released",
     "integrated": {
       "lens_native_f7": "product/lens-native-2.3.3 @ 300512d (PR #18)",
       "color_same_scene": "product/color-match-same-scene-2.3.3 @ d384d6a (PR #16), default off",
@@ -420,6 +420,10 @@
         "date": "2026-12-18",
         "build": "2.4.0-beta.1",
         "summary": "All features acceptable except Lens Blur. Requested: hideable folder panel, reference/LUT only on 參考追色 and hideable, LUT/preset in 細部調色, more professional UI, 細部調色 in Lightroom layout; record Lens Blur as experimental."
+      },
+      {
+        "date": "2026-12-18 10:28 UTC+8",
+        "summary": "Right panel and bottom film strip should fold away too; previews take 30-60 s to load."
       }
     ],
     "lens_blur_status": {
@@ -427,6 +431,31 @@
       "below_lightroom_quality": true,
       "note": "Effect is not as good as expected and has not reached Lightroom standard. Use with care. Next rounds keep strengthening Lens Blur toward Lightroom quality.",
       "doc": "docs/studio/LENS-BLUR-STATUS.md"
-    }
+    },
+    "loading_round": {
+      "changes": [
+        "quick look from embedded JPEG",
+        "neighbour prefetch",
+        "parallel thumbnails + background fill",
+        "on-disk thumbnail cache",
+        "HEIF stored thumbnails"
+      ],
+      "measurements_linux_2vcpu": {
+        "quick_look_s": 0.41,
+        "xt5_decode_s": 2.94,
+        "step_to_prefetched_s": 0.017,
+        "thumbnails_40_cold_s": 3.07,
+        "thumbnails_40_cached_s": 1.24
+      },
+      "not_reproduced": "Owner 30-60 s case not reproduced; single RAW preview 1.2-3.5 s on Linux 2 vCPU. Need folder size, file types, RAW engine and Mac model."
+    },
+    "superseded_builds": [
+      {
+        "release": "2.4.0-beta.2",
+        "commit": "1cb6428d8cc88e96daee216cecc0a7d2924f3d6d",
+        "run": 50209234158,
+        "note": "intermediate, not delivered"
+      }
+    ]
   }
 }

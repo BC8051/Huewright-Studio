@@ -1,4 +1,14 @@
-## Studio 2.4.0-beta.2 · Build 20401 (2026-12-18, Beta in Actions artifacts — not a release)
+## Studio 2.4.0-beta.3 · Build 20402 (2026-12-18, Beta in Actions artifacts — not a release)
+
+Owner follow-up (10:28): the right panel and the bottom film strip should also fold away; preview loading takes 30–60 s on the owner's machine.
+- Edge arrows on the photo area hide/show folder list, adjustment panel and film strip (F7/F8/F6, View menu, persisted).
+- Loading: quick look from the camera's embedded JPEG while the decode runs; next/previous photo decoded in the background after the current preview is ready; thumbnails in up to 3 workers, visible first, then the whole folder while idle; on-disk thumbnail cache keyed by path, size, mtime and side; HEIF stored thumbnails when decodable.
+- Linux 2 vCPU, 40 mixed photos: quick look 0.4 s, X-T5 decode 2.9 s, step to the prefetched next photo 0.02 s; all 40 thumbnails 3.1 s cold / 1.2 s cached (before: only the visible ones were ever loaded). The owner's 30–60 s case was not reproduced here (single RAW previews take 1.2–3.5 s on this host); needs the owner's folder type, file count, RAW engine setting and Mac model.
+- 329 unit tests OK (0 skipped), qt_smoke, color22_smoke.
+
+Intermediate beta.2 (`1cb6428`, run 50209234158) superseded before delivery.
+
+### beta.2 contents
 
 Owner trial of beta.1: everything acceptable except Lens Blur. This round is UI only, plus the Lens Blur status.
 

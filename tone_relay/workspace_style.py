@@ -70,4 +70,7 @@ QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #5a5d61; bor
 QCheckBox::indicator:hover { border-color: #8a8d91; }
 QCheckBox::indicator:checked { background: #d9a35b; border-color: #d9a35b; image: none; }
 QCheckBox::indicator:disabled { border-color: #36383b; background: #191a1b; }
+
+QPushButton#EdgeToggle { background: rgba(40, 42, 45, 200); color: #9a9da1; border: 1px solid #34373a; border-radius: 3px; padding: 0; font-size: 11px; min-height: 0; min-width: 0; }
+QPushButton#EdgeToggle:hover { background: #3a3d41; color: #f0e6d6; border-color: #6e6457; }
 '''

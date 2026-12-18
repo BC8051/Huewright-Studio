@@ -1268,7 +1268,10 @@
     "顯示或隱藏調整面板": "Show or hide adjustment panel",
     "黑色": "Blacks",
     "實驗性：尚未達到 Lightroom 散景水準，請謹慎使用。": "Experimental: bokeh is not yet at Lightroom quality. Use with care.",
-    "實驗性功能：散景效果尚未達到 Lightroom 的水準，人物髮絲與身體邊緣可能被誤模糊。請放大檢查後再匯出，必要時用清晰／模糊筆刷修正。": "Experimental: bokeh is not yet at Lightroom quality, and hair or body edges may be blurred by mistake. Zoom in to check before exporting, and fix with the sharpen/blur brushes if needed."
+    "實驗性功能：散景效果尚未達到 Lightroom 的水準，人物髮絲與身體邊緣可能被誤模糊。請放大檢查後再匯出，必要時用清晰／模糊筆刷修正。": "Experimental: bokeh is not yet at Lightroom quality, and hair or body edges may be blurred by mistake. Zoom in to check before exporting, and fix with the sharpen/blur brushes if needed.",
+    "顯示底部照片列": "Show film strip",
+    "隱藏底部照片列": "Hide film strip",
+    "載入中…": "Loading…"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2539,6 +2542,9 @@
     "顯示或隱藏調整面板": "显示或隐藏调整面板",
     "黑色": "黑色",
     "實驗性：尚未達到 Lightroom 散景水準，請謹慎使用。": "实验性：尚未达到 Lightroom 散景水准，请谨慎使用。",
-    "實驗性功能：散景效果尚未達到 Lightroom 的水準，人物髮絲與身體邊緣可能被誤模糊。請放大檢查後再匯出，必要時用清晰／模糊筆刷修正。": "实验性功能：散景效果尚未达到 Lightroom 的水准，人物发丝与身体边缘可能被误模糊。请放大检查后再导出，必要时用清晰／模糊笔刷修正。"
+    "實驗性功能：散景效果尚未達到 Lightroom 的水準，人物髮絲與身體邊緣可能被誤模糊。請放大檢查後再匯出，必要時用清晰／模糊筆刷修正。": "实验性功能：散景效果尚未达到 Lightroom 的水准，人物发丝与身体边缘可能被误模糊。请放大检查后再导出，必要时用清晰／模糊笔刷修正。",
+    "顯示底部照片列": "显示底部照片列",
+    "隱藏底部照片列": "隐藏底部照片列",
+    "載入中…": "载入中…"
   }
 }
