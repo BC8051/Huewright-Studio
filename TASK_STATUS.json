@@ -506,7 +506,7 @@
     "base_sha": "e8a00b9526f5b53db92d02f74493e2788012841f",
     "pr": "https://github.com/BC8051/ToneRelay-Studio/pull/21 (draft, into integration/studio-2.4.1, created at the same base)",
     "identity": "2.4.1-gpu.1 Build 20411 (acceptance build, not a release)",
-    "status": "in progress (2026-12-18 18:1x)",
+    "status": "in progress (2026-12-18, edge round validated; owner blind test 2 pending)",
     "diagnosis": "2.4.0 bokeh renderer is CPU-only (native C core / OpenCV); F7 WGSL never integrated. Depth: Core ML (Mac) / DirectML (Windows) then silent CPU fallback; U2-Net-P and MODNet CPU-only; drag-preview colour CPU. Native core: correlation 27 % (520 live), 40 % (1560), 19 % (40 MP); OpenCV path 70 / 79 %. See docs/studio/LENS-GPU-241.md and benchmarks/results/lens-gpu-241/.",
     "done": [
       "diagnosis + pre-registered gates G1-G3 (88d563a)",
@@ -524,7 +524,7 @@
     "ci": "gpu.1 run 50244292213 success; gpu.2 run 50265522871 cancelled (macOS arm64 runner capacity, superseded); gpu.3 run 50272059899 cancelled (superseded before artifacts); gpu.3 run 50272692512 from 09fef26 queued",
     "default": "GPU off and hidden. CPU parallel tiles on (memory-aware).",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "Windows gpu.3 kit result (CPU speed) still welcome. Task A: owner turned on auto_focus 2 for DSCF0393/0411/0422/0425 and then adjusted manually -> need those originals to measure v2 auto vs manual (fresh, never tuned on). Task B: LR comparison on the 10-photo pack.",
+    "next_action": "owner blind test 2 result; then decide falloff 2 default or another edge round",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
@@ -612,6 +612,14 @@
       ],
       "notes": "Mac AppleSilicon build log: Adding rubicon_objc-0.6.0 (SHA-256 0b6f34a3...); packaged smoke imports wgpu.backends.wgpu_native and passed"
     },
-    "gpu_decision": "Owner 2026-12-18 20:17: GPU option shelved (menu removed, forced off at start-up; env var kept for development)."
+    "gpu_decision": "Owner 2026-12-18 20:17: GPU option shelved (menu removed, forced off at start-up; env var kept for development).",
+    "edge_round": {
+      "doc": "docs/studio/LENS-EDGE-241.md",
+      "feature": "LensBlur.falloff = 2 (focal-plane falloff + guided subject matte, MATTE_PROTECT (.02,.35), SUBJECT_SOLID), opt-in checkbox 邊緣保護＋漸進景深（實驗性）, default 1 (old edits bit-identical)",
+      "tuning": "f2s35 passes E1/E2/T1/S1 on 10 tuning photos (edge 1.002/.988, leak .031, t10 .876, t20 .795)",
+      "validation": "6 new photos: E1, T1, S1 pass; E2 FAIL (leak median .075 > .069; DSCF0007 +.061). Strength-matched post-hoc still .116 on 0007. Not adopted as default.",
+      "blind_test_2": "sent to owner privately (79 pairs: 50 Lightroom vs new, 29 old vs new); result pending",
+      "next": "highlight spill from bright subject into background layer (DSCF0007); semi-transparent edges (0411 umbrella); foreground separation (0425)"
+    }
   }
 }

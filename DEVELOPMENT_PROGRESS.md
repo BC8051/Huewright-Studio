@@ -1,5 +1,7 @@
 ## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)
 
+- 2026-12-18 Lens Blur edge round: `falloff = 2` opt-in (focal-plane falloff + guided subject matte). Tuning gates all pass; validation E2 halo fails (DSCF0007), so not default. Round-2 blind test sent to the owner privately. See docs/studio/LENS-EDGE-241.md.
+
 Owner Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; draft PR #21 into `integration/studio-2.4.1`.
 - Diagnosis: the bokeh renderer in 2.4.0 is CPU-only. With the native core, convolution is 19–40 % of render time, so GPU convolution alone is bounded at ~1.2–1.7×. Gates G1–G3 were pre-registered before any GPU number ([LENS-GPU-241.md](docs/studio/LENS-GPU-241.md)).
 - Added (off by default): wgpu correlation (Metal / D3D12 / Vulkan) with row bands, out-of-memory and device-loss fallback, self test and cancel; 後端狀態 panel; physical-hardware acceptance kit with Mac / Windows launchers in the package; acceptance build identity 2.4.1-gpu.1 Build 20411.

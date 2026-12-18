@@ -209,6 +209,11 @@ class LensPanel(QWidget):
                                  '只影響這張照片；拖曳焦點範圍兩端即可手動覆寫。')
         self.focus_v2.clicked.connect(lambda on: self.change(auto_focus=2 if on else 1, mode='subject', enabled=True))
         v.addWidget(self.focus_v2)
+        self.falloff_v2 = QCheckBox('邊緣保護＋漸進景深（實驗性）')
+        self.falloff_v2.setToolTip('主體（含髮絲、衣服邊緣）完整保持清晰，背景依與焦平面的距離逐漸變糊，'
+                                   '不再在主體後方留下一片清晰區。同一強度下模糊會比較重，可再降低強度。只影響這張照片。')
+        self.falloff_v2.clicked.connect(lambda on: self.change(falloff=2 if on else 1, mode='subject', enabled=True))
+        v.addWidget(self.falloff_v2)
         self.focus_note = label('', 'Meta', True)
         v.addWidget(self.focus_note)
         self.viz = QCheckBox('深度視覺化')
@@ -291,6 +296,7 @@ class LensPanel(QWidget):
         self.matte.setChecked(bool(settings.alpha_model))
         self.device.setChecked(settings.depth_model == DEVICE)
         self.focus_v2.setChecked(settings.auto_focus == 2)
+        self.falloff_v2.setChecked(getattr(settings, 'falloff', 1) == 2)
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.conf.setEnabled(settings.enabled)

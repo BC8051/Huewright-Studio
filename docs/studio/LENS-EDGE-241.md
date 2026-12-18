@@ -28,3 +28,41 @@ Validation on the 6 new photos (ToneRelay only; there is no Lightroom output for
 If no variant passes: report it, then write new edge / transition code with its own pre-registered gates.
 
 Product rule: whatever is adopted must not change existing edits. It goes in as a new default for new edits, or as a versioned field, as 2.4 did for `foreground` / `background` / `transition`.
+
+## Results (2026-12-18)
+
+### Tuning set (10 photos, 2048 px, all at the Lightroom-matched Amount `eq`)
+
+| variant | edge median / min | leakage median / worst vs eq | t10 / t20 | subject / face / face min | σ | gates |
+|---|---|---|---|---|---:|---|
+| eq (2.4.1 v2 focus) | .978 / .898 | .050 / 0 | 1.00 / 1.00 | .998 / 1.0 / 1.0 | 1.14 | E1 ✗ T1 ✗ |
+| alpha (MODNet) | .968 / .852 | .049 / −.001 | .999 / .998 | .999 / 1.0 / 1.0 | 1.14 | E1 ✗ T1 ✗ |
+| t30, t50, alpha+t30, alpha+t50 | .968–.978 | ≈ eq | ≈ 1.00 | ≈ eq | 1.14 | E1 ✗ T1 ✗ |
+| f2 (falloff from focal plane, no matte) | .919 / .888 | .032 / −.006 | .867 / .740 | .998 / 1.0 / 1.0 | 1.96 | E1 ✗ |
+| f2p25 / f2p35 / f2p45 (+ guided matte) | .976–.984 / ≈.898 | .033–.034 | ≈ .87 / .78–.80 | .998 / 1.0 / 1.0 | 1.96 | E1 ✗ (min) |
+| **f2s35** (+ matte .02–.35, subject solid) | **1.002 / .988** | **.031 / −.015** | **.876 / .795** | **1.0 / 1.0 / 1.0** | 1.96 | **all pass** |
+| f2s45 | 1.002 / .978 | .024 / −.018 | .874 / .782 | 1.0 / 1.0 / 1.0 | 1.96 | all pass |
+| Lightroom (reference) | 1.033 / .791 | .070 | .860 / .673 | .994 / .995 / .992 | 1.35 | – |
+
+None of the existing options passed, so new code was written: `LensBlur.falloff = 2` in `tone_relay/lens_blur.py` (`focus_plane`, `MATTE_PROTECT`, `SUBJECT_SOLID`). Blur grows with distance from the focal plane — the inner face median, else the eroded subject core — instead of from the edges of the focus interval. A guided soft matte of the subject keeps hair and contours at full sharpness. f2s35 and f2s45 both pass; the tie-break by highest median edge retention is a tie at 1.002, so the higher edge minimum was used and f2s35 chosen. Those became the product constants.
+
+Note: at the same Amount, falloff 2 blurs the background more (σ 1.96 vs 1.14), because blur is measured from the focal plane rather than from the far end of the interval.
+
+### Validation (6 photos never used for edge work, 2048 px, default Amount .50) — run once
+
+| gate | eq (old) | new (f2s35) | result |
+|---|---|---|---|
+| E1 edges | .980 / .847 | 1.000 / .997 | pass |
+| E2 halo | .060 | median .075 > .069; DSCF0007 .050 → .111 (+.061 > .03) | **FAIL** |
+| T1 transition | 1.00 / 1.00 | .791 / .620 | pass |
+| S1 subject | .998 / 1.0 / 1.0 | 1.0 / 1.0 / 1.0 | pass |
+
+Leakage is measurable on 3 of the 6 (0007, 0027, 0422); the other three have no clean background band.
+
+**Verdict under the pre-registered rule: falloff 2 is not adopted as the default.** It ships only as an opt-in, per-photo checkbox 「邊緣保護＋漸進景深（實驗性）」, default off; old edits decode to `falloff = 1` and render bit-identically (test `tests/test_lens_falloff.py`).
+
+Post-hoc, labelled as such, not a gate: at the old Amount, new blurs about twice as strongly (σ 1.15 → 2.49), which by itself raises leakage. A strength-matched rerun (Amount scaled so σ ≈ eq, variant `newm`) still gives DSCF0007 .116 and median .082. So the halo increase is not only a strength effect. It comes from the bright white dress against a dark background, now blurred from the focal plane outward. The next edge round should look at highlight spill from the subject into the background layer.
+
+The owner's preference check (the third validation item) is the round-2 blind test: part L is Lightroom vs falloff 2 at Lightroom-matched Amounts (`eq_new`) on the 10 tuning photos; part T is old vs new at Amount .50 on the 6 validation photos. Full size, sides random, private offline HTML sent to the owner only. The result is pending.
+
+Method files: `tools/lr_variants.py`, `tools/edge_gates.py`, `tools/blind2_renders.py`, `tools/lr_blind2.py`. Photos, renders and per-photo metrics stay private.

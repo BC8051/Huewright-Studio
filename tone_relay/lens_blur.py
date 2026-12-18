@@ -58,6 +58,10 @@ class LensBlur:
     # 2.4.1 task A: 1 = 2.4.0 subject focus (nearest dominant peak); 2 = whole confident subject plus
     # head and inner-face depth (docs/studio/LENS-AUTOFOCUS-A.md). Old edits keep 1.
     auto_focus: int = 1
+    # 2.4.1 edge/transition round: 1 = 2.4.0 (sharp plateau over the whole focus range); 2 = blur measured
+    # from the focal plane (face, else subject core) with the subject protected by its guided soft matte,
+    # so the background starts to blur right behind the subject and edges get a soft, not hard, shoulder.
+    falloff: int = 1
 
     @property
     def active(self):
@@ -101,6 +105,7 @@ def decode_lens(data):
                     foreground=unit(data.get('foreground', 1.)), background=unit(data.get('background', 1.)),
                     transition=unit(data.get('transition', 0.)),
                     auto_focus=2 if data.get('auto_focus') == 2 else 1,
+                    falloff=2 if data.get('falloff') == 2 else 1,
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
 
@@ -163,6 +168,30 @@ def subject_focus_v2(depth, settings, subject, faces=()):
     elif not len(faces):
         note = '沒有偵測到臉部'
     return (lo, hi), note
+
+
+FOCAL_DEPTH_OF_FIELD = .02      # half-width in relative inverse depth that stays sharp around the focal plane
+MATTE_PROTECT = (.02, .35)      # guided subject matte: below the first value no protection, above the second full
+SUBJECT_SOLID = True            # protected pixels stay sharp whatever their (edge-refined) depth says
+# Chosen on the 10 tuning photos by the pre-registered rule in docs/studio/LENS-EDGE-241.md (variant f2s35).
+
+
+def focus_plane(depth, subject, faces=()):
+    """Relative inverse depth to focus on: the central half of the largest face, else the eroded subject core."""
+    h, w = depth.shape
+    if len(faces):
+        x, y, bw, bh = max(faces, key=lambda f: f[2] * f[3])
+        inner = depth[max(0, int((y + bh * .25) * h)):int((y + bh * .75) * h) + 1,
+                      max(0, int((x + bw * .25) * w)):int((x + bw * .75) * w) + 1]
+        if inner.size:
+            return float(np.median(inner))
+    if subject is None:
+        return None
+    mask = (cv2.resize(subject, (w, h)) > .5).astype(np.uint8)
+    r = max(1, round(.02 * min(h, w)))
+    core = cv2.erode(mask, np.ones((2 * r + 1,) * 2, np.uint8)) > 0
+    core = core if core.sum() >= 50 else mask > 0
+    return float(np.median(depth[core])) if core.any() else None
 
 
 def focus_range(depth, settings, subject=None, faces=()):
@@ -304,6 +333,9 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     if depth.ndim != 2 or not depth.size or not np.isfinite(depth).all() or depth.min() < 0 or depth.max() > 1:
         raise ValueError('Expected finite relative inverse depth in [0,1]')
     interval = focus_range(depth, settings, subject, faces)
+    plane = None
+    if getattr(settings, 'falloff', 1) == 2 and settings.mode == 'subject' and subject is not None:
+        plane = focus_plane(depth, subject, faces)
     if not visualize and not settings.strokes and interval[0] <= depth.min() and interval[1] >= depth.max():
         return image
     h, w = image.shape[:2]
@@ -332,6 +364,18 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
         if refine is not None:
             z, split = refine(rgb, z, (h, w), box)
         coc = signed_coc(z, interval)
+        if plane is not None and split is None:
+            # Falloff 2: the subject keeps its protected interval through a guided soft matte; everything
+            # else is blurred by its distance from the focal plane (no sharp plateau behind the subject).
+            from .depth_refinement import guided
+            guide = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+            matte = guided(guide, sample_plane(subject, (h, w), box), max(1, min(6, round(max(h, w) / 520))))
+            lo, hi = MATTE_PROTECT
+            keep = np.clip((matte - lo) / (hi - lo), 0., 1.)
+            keep = keep * keep * (3. - 2. * keep)
+            far = signed_coc(z, (plane - FOCAL_DEPTH_OF_FIELD, plane + FOCAL_DEPTH_OF_FIELD))
+            inside = 0. if SUBJECT_SOLID else coc
+            coc = (keep * inside + (1. - keep) * far).astype(np.float32)
         if split is not None:
             opacity, fg, bg = split
             front, rear = signed_coc(fg, interval), signed_coc(bg, interval)

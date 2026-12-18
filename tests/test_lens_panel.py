@@ -81,6 +81,18 @@ class LensPanelTests(unittest.TestCase):
             panel.focus_v2.click()
             self.assertEqual(self.w.current.optics.lens.auto_focus, 1)
 
+    def test_falloff_v2_checkbox(self):
+        """2.4.1 edge round: off by default, per photo, stored as falloff 2."""
+        self.w._open_tool('lens')
+        panel = self.w.lens_panel
+        self.assertFalse(panel.falloff_v2.isChecked())
+        self.assertEqual(panel.settings.falloff, 1)
+        panel.falloff_v2.click()
+        if self.w.current is not None and self.w.current.photo is not None:
+            self.assertEqual(self.w.current.optics.lens.falloff, 2)
+            panel.falloff_v2.click()
+            self.assertEqual(self.w.current.optics.lens.falloff, 1)
+
     def test_backend_status_and_gpu_shelved(self):
         """2.4.1: the panel shows what each stage ran on; the GPU option is shelved and forced off."""
         from tone_relay import lens_gpu
@@ -91,7 +103,8 @@ class LensPanelTests(unittest.TestCase):
             self.w.lens_panel.show_maps(self.w.lens_panel.maps)
             text = self.w.lens_panel.backend.text()
             self.assertIn('光圈卷積', text)
-            self.assertNotIn('GPU', text)
+            lens_rows = [row for row in text.splitlines() if not row.startswith('調色')]   # 調色 is the colour pipeline's own GPU
+            self.assertNotIn('GPU', '\n'.join(lens_rows))
 
     def test_controls_and_history(self):
         w, p = self.w, self.p

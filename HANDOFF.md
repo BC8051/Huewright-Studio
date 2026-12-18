@@ -2,6 +2,8 @@
 
 Owner: Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; review by draft PR into `integration/studio-2.4.1` (new, from the same commit). Does not touch the 2.4.0 release, its tag or other chats' branches.
 
+**Edge round (2026-12-18, [LENS-EDGE-241.md](docs/studio/LENS-EDGE-241.md)):** from the owner's blind A/B. New opt-in `LensBlur.falloff = 2` (checkbox 「邊緣保護＋漸進景深（實驗性）」, default off; old edits unchanged). Passed all four pre-registered gates on the 10 tuning photos. On the 6 validation photos E1/T1/S1 pass but **E2 (halo) fails** (DSCF0007 +.061, still +.066 when strength-matched), so it is not the default. Round-2 owner blind test sent privately; result pending.
+
 **Diagnosis (done first, see [LENS-GPU-241.md](docs/studio/LENS-GPU-241.md)):** in 2.4.0 the bokeh renderer is CPU-only (native C core or OpenCV); the F7 WGSL kernel never entered Studio. Depth tries Core ML (Mac) / DirectML (Windows) then falls back silently; U²-Net-P and MODNet are CPU-only; drag-preview colour is CPU. With the native core, correlation is only 19–40 % of render time (the 78–80 % figure is the OpenCV path), so GPU correlation alone is bounded at ~1.7× (still) / ~1.2× (40 MP). Gates G1–G3 are pre-registered in that file.
 
 Reproduce: `python scripts/fetch_raw_qa.py ../fixtures`; `python scripts/stage_models.py ../models` plus U²-Net-P (`ModelStore(root).install(SUBJECT)`); `PYTHONPATH=. python benchmarks/lens_backend_probe.py prepare ../fixtures/X-T5.RAF ../probe ../models`; `... profile ../probe out.json --sides 520,1560` (add `TONERELAY_LENS_NATIVE=0` for the OpenCV path).

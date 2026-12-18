@@ -67,11 +67,11 @@ def masked_blur(rgb, mask, sigma):
     return num / np.maximum(den, 1e-4), den[..., 0]
 
 
-def analyse(pid):
+def analyse(pid, prefix='tr'):
     folder = work / pid
-    orig = load(folder / 'original.jpg')
+    orig = load(folder / ('original.jpg' if prefix == 'tr' else f'{prefix}-original.jpg'))
     h, w = orig.shape[:2]
-    planes = np.load(folder / 'planes.npz')
+    planes = np.load(folder / ('planes.npz' if prefix == 'tr' else f'{prefix}-planes.npz'))
     depth = cv2.resize(planes['depth'], (w, h), interpolation=cv2.INTER_LINEAR)
     sub = cv2.resize(planes['subject'], (w, h), interpolation=cv2.INTER_LINEAR)
     mask = (sub > .5).astype(np.uint8)
@@ -89,8 +89,8 @@ def analyse(pid):
     curve = np.array([retention(cv2.GaussianBlur(y0, (0, 0), s) if s else y0, y0, background) for s in sigmas])
     focus = float(np.median(depth[core])) if core.any() else .5
     bins = np.linspace(-.5, .2, 15)
-    outputs = {'lightroom': root / 'Lightroom' / PHOTOS[pid][1]}
-    outputs.update({p.stem[3:]: p for p in sorted(folder.glob('tr-*.jpg'))})
+    outputs = {'lightroom': root / 'Lightroom' / PHOTOS[pid][1]} if pid in PHOTOS else {}
+    outputs.update({p.stem[len(prefix) + 1:]: p for p in sorted(folder.glob(f'{prefix}-*.jpg')) if p.stem != f'{prefix}-original'})
     rows = {}
     for name, path in outputs.items():
         rgb = load(path)
@@ -127,13 +127,18 @@ def analyse(pid):
 
 if __name__ == '__main__':
     only = sys.argv[3].split(',') if len(sys.argv) > 3 and sys.argv[3] else None
+    prefix = sys.argv[4] if len(sys.argv) > 4 else 'tr'
+    target = sys.argv[5] if len(sys.argv) > 5 else 'metrics.json'
     results = []
-    for pid in PHOTOS:
+    ids = list(PHOTOS) + sorted(p.name for p in work.iterdir() if p.is_dir() and p.name not in PHOTOS)
+    for pid in ids:
         if only and pid not in only:
             continue
-        if not (work / pid / 'tr-v1.jpg').is_file():
+        if not (work / pid / f'{prefix}-eq.jpg').is_file() and not (work / pid / 'tr-v1.jpg').is_file():
             continue
-        r = analyse(pid)
+        if prefix != 'tr' and not (work / pid / f'{prefix}-original.jpg').is_file():
+            continue
+        r = analyse(pid, prefix)
         results.append(r)
         print(json.dumps(r, ensure_ascii=False), flush=True)
-    (work / 'metrics.json').write_text(json.dumps(results, indent=1, ensure_ascii=False))
+    (work / target).write_text(json.dumps(results, indent=1, ensure_ascii=False))
