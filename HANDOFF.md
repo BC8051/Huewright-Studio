@@ -19,6 +19,8 @@ Status at `fc7448f`: opt-in GPU correlation (`tone_relay/lens_gpu.py`, menu 運�
 
 CI built, re-downloaded, hashed and smoke-tested each app; the kit launcher itself was not run in CI.
 
+**Owner rule (2026-12-18):** Lens Blur depth testing (depth, auto focus, Lightroom comparison) uses the owner's own original photos. Those photos stay private: never in this public repository, Actions artifacts, public releases or public pages; only in the working environment, the private Claude project and files sent directly to the owner. The repository records methods, photo IDs and numbers only. Public RAW fixtures remain for GPU/CPU speed and correctness checks.
+
 Lightroom comparison pack (owner upload, private photos): inventoried in the working environment only; never commit those photos or outputs to this public repository.
 
 # ToneRelay Studio 2.4.0 · Build 20410 (release/2.4.0) — release in progress (2026-12-18)
