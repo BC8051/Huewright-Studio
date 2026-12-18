@@ -6,6 +6,8 @@ Owner: Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; review by draft
 
 Reproduce: `python scripts/fetch_raw_qa.py ../fixtures`; `python scripts/stage_models.py ../models` plus U²-Net-P (`ModelStore(root).install(SUBJECT)`); `PYTHONPATH=. python benchmarks/lens_backend_probe.py prepare ../fixtures/X-T5.RAF ../probe ../models`; `... profile ../probe out.json --sides 520,1560` (add `TONERELAY_LENS_NATIVE=0` for the OpenCV path).
 
+Status at `fc7448f`: opt-in GPU correlation (`tone_relay/lens_gpu.py`, menu 運算 › 鏡頭模糊 GPU 加速（實驗性）, `TONERELAY_LENS_GPU=1`), 後端狀態 panel (`tone_relay/lens_backends.py`), acceptance kit (`scripts/lens_gpu_acceptance.py`, `Run_LensGPU_Acceptance_*`) — software-adapter G1/G3 pass, G2 not-run; M4 / RTX 3080 未驗證. Acceptance build: Actions run 50244292213 (beta-24 workflow dispatched on this branch, `c3f0ac1`, identity 2.4.1-gpu.1 Build 20411). Task A ([LENS-AUTOFOCUS-A.md](docs/studio/LENS-AUTOFOCUS-A.md)): baseline, gates M1–M6 and tuning-set candidate C3 recorded; product change and the single frozen-set validation are next. Local test commands: `PYTHONPATH=. python -m unittest tests.test_lens_gpu tests.test_lens_backends tests.test_lens_panel` (set `TONERELAY_LENS_GPU_ALLOW_CPU=1` to use a software adapter); kit self check: `python scripts/lens_gpu_acceptance.py --models ../models --raw-dir ../fixtures --out ../kit --allow-software`.
+
 Lightroom comparison pack (owner upload, private photos): inventoried in the working environment only; never commit those photos or outputs to this public repository.
 
 # ToneRelay Studio 2.4.0 · Build 20410 (release/2.4.0) — release in progress (2026-12-18)
