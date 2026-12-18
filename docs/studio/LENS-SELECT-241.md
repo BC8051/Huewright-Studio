@@ -72,3 +72,27 @@ Validation:
 - Independent validation needs fresh photos from the owner, never used in any round. On those: G-S, G-H and E1 as above.
 - Then the decision blind test, part T, on the fresh photos. It passes if the candidate wins more pairs than the current default, overall and in the subject-edge crops.
 - Part L (Lightroom vs candidate, 10 photos) as registered above.
+
+## Candidate 2 result
+
+Tuning set (10 photos, 2048 px, Lightroom-matched Amount):
+
+| | current | candidate 2 | Lightroom |
+|---|---|---|---|
+| edge median / min | .984 / .936 | **1.010 / .993** | 1.023 / .929 |
+| leakage median / worst vs current | .039 | **.034 / −.005** (no photo worse) | .046 |
+| subject / face / face min | 1.0 / 1.0 / 1.0 | 1.0 / 1.0 / 1.0 | .997 / .995 / .992 |
+| σ ratio vs current | – | .86–1.17 (0359: .10 → .06, both near zero) | – |
+
+**G-S, G-H and E1 all pass on the tuning set.**
+
+The 6 seen photos are reported only and do not decide:
+- Edges improve on 0411 (.945 → 1.015), 0422 (.930 → 1.021), 0393 and 0425.
+- Edges fall on 0027 (.973 → .859) and 0007 (1.0 → .994).
+- Leakage is worse on 0007 (+.055) and 0027 (+.049).
+- On 0027 the background blur nearly doubles (σ 1.40 → 2.65) because the interval is now correct. A private crop shows the dress edge equally sharp; the loss is in the background visible between hair strands.
+- These would fail E1 min and G-H if they counted. That is a warning for the fresh-photo validation, not a reason to change any gate.
+
+UI: checkbox 「主體選取 v2：精細遮罩＋邊緣保護（實驗性）」, default off; old edits unchanged.
+
+Blind test 3: part L = Lightroom vs candidate 2 on the 10, at the Lightroom-matched Amount. Part T-seen = current vs candidate 2 on the 6 seen photos, strength-matched (0027 at .264, 0422 at .809), informative only. The deciding part T on fresh photos follows when the owner sends new photos.

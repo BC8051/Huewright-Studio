@@ -93,3 +93,25 @@ class SubjectSelect(unittest.TestCase):
         prob = np.zeros((50, 50), np.float32)
         prob[10:40, 10:40] = 1.
         self.assertIs(select_subject(prob, np.ones((50, 50), np.float32)), prob)
+
+
+class SubjectProtect(unittest.TestCase):
+    def test_bled_edge_depth_stays_sharp_only_with_select_2(self):
+        rgb, depth, subject = scene()
+        depth = depth.copy()
+        ring = (subject > .5) & ~(np.pad(subject[2:-2, 2:-2] > .5, 2))     # subject edge pixels
+        ring |= (subject > .5) & (np.arange(96)[None, :] < 40)               # plus a strip of the subject
+        depth[ring] = .3                                                     # depth bled to the background
+        a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject'), subject=subject)
+        b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2),
+                        subject=subject)
+        inside = ring & (np.arange(96)[:, None] > 30) & (np.arange(96)[:, None] < 66)
+        err = lambda out: float(np.abs(out[inside].astype(int) - rgb[inside].astype(int)).mean())  # noqa: E731
+        self.assertGreater(err(a), 1000)
+        self.assertLess(err(b), err(a) / 3)
+
+    def test_select_2_without_subject_is_plain(self):
+        rgb, depth, _ = scene()
+        a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject'))
+        b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2))
+        np.testing.assert_array_equal(a, b)

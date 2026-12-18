@@ -93,6 +93,18 @@ class LensPanelTests(unittest.TestCase):
             panel.falloff_v2.click()
             self.assertEqual(self.w.current.optics.lens.falloff, 1)
 
+    def test_subject_select_v2_checkbox(self):
+        """2.4.1 subject-selection round: off by default, per photo, stored as subject_select 2."""
+        self.w._open_tool('lens')
+        panel = self.w.lens_panel
+        self.assertFalse(panel.select_v2.isChecked())
+        self.assertEqual(panel.settings.subject_select, 1)
+        panel.select_v2.click()
+        if self.w.current is not None and self.w.current.photo is not None:
+            self.assertEqual(self.w.current.optics.lens.subject_select, 2)
+            panel.select_v2.click()
+            self.assertEqual(self.w.current.optics.lens.subject_select, 1)
+
     def test_backend_status_and_gpu_shelved(self):
         """2.4.1: the panel shows what each stage ran on; the GPU option is shelved and forced off."""
         from tone_relay import lens_gpu

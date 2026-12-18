@@ -378,6 +378,10 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     plane = None
     if getattr(settings, 'falloff', 1) == 2 and settings.mode == 'subject' and subject is not None:
         plane = focus_plane(depth, subject, faces)
+    # Subject selection v2 (candidate 2): the selected subject is held sharp through the same guided soft
+    # matte, so edge pixels whose depth bled toward the background are not blurred (falloff 1 only).
+    protect = (plane is None and getattr(settings, 'subject_select', 1) == 2 and settings.mode == 'subject'
+               and subject is not None)
     if not visualize and not settings.strokes and interval[0] <= depth.min() and interval[1] >= depth.max():
         return image
     h, w = image.shape[:2]
@@ -406,6 +410,14 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
         if refine is not None:
             z, split = refine(rgb, z, (h, w), box)
         coc = signed_coc(z, interval)
+        if protect and split is None:
+            from .depth_refinement import guided
+            guide = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+            matte = guided(guide, sample_plane(subject, (h, w), box), max(1, min(6, round(max(h, w) / 520))))
+            lo, hi = MATTE_PROTECT
+            keep = np.clip((matte - lo) / (hi - lo), 0., 1.)
+            keep = keep * keep * (3. - 2. * keep)
+            coc = ((1. - keep) * coc).astype(np.float32)
         if plane is not None and split is None:
             # Falloff 2: the subject keeps its protected interval through a guided soft matte; everything
             # else is blurred by its distance from the focal plane (no sharp plateau behind the subject).

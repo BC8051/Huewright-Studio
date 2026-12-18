@@ -29,7 +29,8 @@ VARIANTS = {
     'f2s45': {'falloff': 2, 'protect': (.05, .45), 'solid': True},
     'new': {'falloff': 2, 'protect': (.02, .35), 'solid': True},     # product constants, same as f2s35
     'newm': {'falloff': 2, 'protect': (.02, .35), 'solid': True, 'matched': True},   # strength matched to eq
-    'sel': {'select': 2},   # subject-selection round candidate (BiRefNet Lite + behind-component drop), falloff 1
+    'sel': {'select': 2},   # candidate 1 (rendered before edge protection existed; file kept)
+    'sel2': {'select': 2},  # candidate 2 = product code with edge protection
 }
 
 if __name__ == '__main__':
