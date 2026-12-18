@@ -1,6 +1,8 @@
 """Lens Blur v1. Coordinates are normalized in the edited frame, with 1 nearest."""
 from dataclasses import dataclass, replace
 import math
+import os
+import threading
 
 import cv2
 import numpy as np
@@ -202,6 +204,32 @@ def depth_view(depth, coc):
     return to_u16(np.where((abs(coc) < 1e-6)[..., None], focused, view * (1 - .45 * abs(coc[..., None]))))
 
 
+_LINEAR16 = []
+PARALLEL_TILES = [False]      # app setting 「鏡頭模糊平行處理」 (2.4.1)
+
+
+def _tile_workers():
+    """Tiles rendered at once (2.4.1). TONERELAY_LENS_TILES overrides, then the app setting.
+    Parallel: one per two logical CPUs, at most 4 (M4: 4, 24-thread Ryzen: 4, 2 vCPU: 1).
+    Default 1 = the 2.4.0 sequential path: parallel tiles passed the pixel and speed gates but not the
+    pre-registered memory gate (+21-27 % peak RSS with 2 workers), so they wait for the owner's decision."""
+    value = os.environ.get('TONERELAY_LENS_TILES', '').strip()
+    if value.isdigit() and int(value) > 0:
+        return min(16, int(value))
+    if not PARALLEL_TILES[0]:
+        return 1
+    return max(1, min(4, (os.cpu_count() or 1) // 2))
+
+
+def _linear16():
+    """srgb_to_linear(as_float(v)) for every uint16 v: the same float32 values, looked up (2.4.1)."""
+    if not _LINEAR16:
+        table = srgb_to_linear(as_float(np.arange(65536, dtype=np.uint16)))
+        table.setflags(write=False)
+        _LINEAR16.append(table)
+    return _LINEAR16[0]
+
+
 def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
                 progress=None, visualize=False, refine=None, confidence=None):
     """Render RGB16 or float sRGB without changing input. No Qt or model dependency."""
@@ -225,59 +253,90 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     pad = math.ceil(max_node + 3 * scale + 34)
     out = np.empty_like(image, dtype=np.uint16 if visualize else image.dtype)
     total = math.ceil(h / tile) * math.ceil(w / tile)
-    count = 0
-    for y in range(0, h, tile):
-        for x in range(0, w, tile):
-            if progress:
-                progress(count, total)
-            bottom, right = min(h, y + tile), min(w, x + tile)
-            top, left = max(0, y-pad)//scale*scale, max(0, x-pad)//scale*scale
-            end, edge = min(h, math.ceil((bottom+pad)/scale)*scale), min(w, math.ceil((right+pad)/scale)*scale)
-            box = top, left, end, edge
-            rgb = as_float(image[top:end, left:edge])
-            z = sample_plane(depth, (h, w), box)
-            split = None
-            if refine is not None:
-                z, split = refine(rgb, z, (h, w), box)
-            coc = signed_coc(z, interval)
-            if split is not None:
-                opacity, fg, bg = split
-                front, rear = signed_coc(fg, interval), signed_coc(bg, interval)
-                if settings.strokes:
-                    from .depth_refinement import correct
-                    front = correct(image, rgb, front, box, settings.strokes)
-                    rear = correct(image, rgb, rear, box, settings.strokes)
+
+    def one(y, x):
+        from .lens_native import LensCancelled, _cancelled
+        if _cancelled():
+            raise LensCancelled()
+        bottom, right = min(h, y + tile), min(w, x + tile)
+        top, left = max(0, y-pad)//scale*scale, max(0, x-pad)//scale*scale
+        end, edge = min(h, math.ceil((bottom+pad)/scale)*scale), min(w, math.ceil((right+pad)/scale)*scale)
+        box = top, left, end, edge
+        rgb = as_float(image[top:end, left:edge])
+        z = sample_plane(depth, (h, w), box)
+        split = None
+        if refine is not None:
+            z, split = refine(rgb, z, (h, w), box)
+        coc = signed_coc(z, interval)
+        if split is not None:
+            opacity, fg, bg = split
+            front, rear = signed_coc(fg, interval), signed_coc(bg, interval)
             if settings.strokes:
                 from .depth_refinement import correct
-                coc = correct(image, rgb, coc, box, settings.strokes)
-            coc = shape_coc(coc, settings)
+                front = correct(image, rgb, front, box, settings.strokes)
+                rear = correct(image, rgb, rear, box, settings.strokes)
+        if settings.strokes:
+            from .depth_refinement import correct
+            coc = correct(image, rgb, coc, box, settings.strokes)
+        coc = shape_coc(coc, settings)
+        if split is not None:
+            front, rear = shape_coc(front, settings), shape_coc(rear, settings)
+        core = np.s_[y-top:bottom-top, x-left:right-left]
+        if visualize:
+            output = depth_view(z[core], coc[core])
             if split is not None:
-                front, rear = shape_coc(front, settings), shape_coc(rear, settings)
-            core = np.s_[y-top:bottom-top, x-left:right-left]
-            if visualize:
-                output = depth_view(z[core], coc[core])
-                if split is not None:
-                    a = opacity[core][..., None]
-                    output = np.rint(a * depth_view(fg[core], front[core]) +
-                                     (1.-a) * depth_view(bg[core], rear[core])).astype(np.uint16)
-                if visualize == 'confidence' and confidence is not None:
-                    low = sample_plane(confidence, (h, w), box)[core] < .5
-                    stripes = ((np.add.outer(np.arange(y, bottom), np.arange(x, right)) // 6) % 2 == 0)
-                    output = np.where((low & stripes)[..., None], np.array([65535, 9000, 52000], np.uint16), output)
-            elif not np.any(coc) and split is None:
-                output = image[y:bottom, x:right]
-            else:
-                linear = srgb_to_linear(rgb)
-                if split is not None:
-                    from .depth_refinement import emitters
-                    split = emitters(linear, opacity, front * radius, rear * radius)
-                linear = composite(linear, coc * radius, settings, (h, w),
-                                   (top, left), live=live, split=split)
-                output = linear_to_srgb(linear[core])
-                if image.dtype == np.uint16:
-                    output = to_u16(output)
-            out[y:bottom, x:right] = output
-            count += 1
+                a = opacity[core][..., None]
+                output = np.rint(a * depth_view(fg[core], front[core]) +
+                                 (1.-a) * depth_view(bg[core], rear[core])).astype(np.uint16)
+            if visualize == 'confidence' and confidence is not None:
+                low = sample_plane(confidence, (h, w), box)[core] < .5
+                stripes = ((np.add.outer(np.arange(y, bottom), np.arange(x, right)) // 6) % 2 == 0)
+                output = np.where((low & stripes)[..., None], np.array([65535, 9000, 52000], np.uint16), output)
+        elif not np.any(coc) and split is None:
+            output = image[y:bottom, x:right]
+        else:
+            linear = _linear16()[image[top:end, left:edge]] if image.dtype == np.uint16 else srgb_to_linear(rgb)
+            if split is not None:
+                from .depth_refinement import emitters
+                split = emitters(linear, opacity, front * radius, rear * radius)
+            linear = composite(linear, coc * radius, settings, (h, w),
+                               (top, left), live=live, split=split)
+            output = linear_to_srgb(linear[core])
+            if image.dtype == np.uint16:
+                output = to_u16(output)
+        out[y:bottom, x:right] = output
+
+    tiles = [(y, x) for y in range(0, h, tile) for x in range(0, w, tile)]
+    workers = min(_tile_workers(), len(tiles))
+    if workers <= 1:
+        for count, (y, x) in enumerate(tiles):
+            if progress:
+                progress(count, total)
+            one(y, x)
+    else:
+        # 2.4.1: tiles are independent and write disjoint regions, so the result is the same in any
+        # order. Each task runs in a copy of the caller's context, which carries the cancel token.
+        import contextvars
+        from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
+        done = [0]
+        lock = threading.Lock()
+
+        def job(y, x):
+            one(y, x)
+            with lock:
+                done[0] += 1
+                if progress:
+                    progress(done[0], total)
+        if progress:
+            progress(0, total)
+        with ThreadPoolExecutor(workers, thread_name_prefix='lens-tile') as pool:
+            futures = [pool.submit(contextvars.copy_context().run, job, y, x) for y, x in tiles]
+            finished, pending = wait(futures, return_when=FIRST_EXCEPTION)
+            for future in pending:
+                future.cancel()
+            for future in futures:
+                if future.done() and not future.cancelled() and future.exception() is not None:
+                    raise future.exception()
     if progress:
-        progress(count, total)
+        progress(total, total)
     return out

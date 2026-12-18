@@ -1,0 +1,38 @@
+[
+ {
+  "name": "xt5",
+  "side": 520,
+  "live": true,
+  "p50_s": 0.0444,
+  "min_s": 0.0326,
+  "runs": 15,
+  "peak_rss_mib": 274.1
+ },
+ {
+  "name": "xt5",
+  "side": 1560,
+  "live": false,
+  "p50_s": 0.7278,
+  "min_s": 0.7145,
+  "runs": 3,
+  "peak_rss_mib": 282.4
+ },
+ {
+  "name": "xt5",
+  "side": 0,
+  "live": false,
+  "p50_s": 22.5906,
+  "min_s": 22.3152,
+  "runs": 2,
+  "peak_rss_mib": 1069.7
+ },
+ {
+  "name": "a7rv",
+  "side": 0,
+  "live": false,
+  "p50_s": 69.4106,
+  "min_s": 65.6578,
+  "runs": 2,
+  "peak_rss_mib": 1476.4
+ }
+]

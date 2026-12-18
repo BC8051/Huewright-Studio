@@ -7,13 +7,27 @@ from .lens_blur import sample_plane
 
 
 def guided(guide, plane, radius):
-    def mean(x):
-        return cv2.blur(x, (2 * radius + 1,) * 2)
-    luma = mean(guide)
-    base = mean(plane)
-    variance = np.maximum(0., mean(guide * guide) - luma * luma)
-    slope = (mean(guide * plane) - luma * base) / (variance + .001)
-    return np.clip(mean(slope) * guide + mean(base - slope * luma), 0., 1.)
+    return guided_many(guide, (plane,), radius)[0]
+
+
+def _blur_stack(planes, size):
+    """cv2.blur on each plane. (A single multi-channel blur was measured 2x slower: OpenCV's
+    path for more than four channels plus the stacking copy.)"""
+    return [cv2.blur(p, size) for p in planes]
+
+
+def guided_many(guide, planes, radius):
+    """He et al. guided filter of several planes with one guide; equals guided() per plane.
+    The guide's own mean and variance are computed once (2.4.1)."""
+    size = (2 * radius + 1,) * 2
+    luma = cv2.blur(guide, size)
+    variance = np.maximum(0., cv2.blur(guide * guide, size) - luma * luma) + .001
+    out = []
+    for plane in planes:
+        base = cv2.blur(plane, size)
+        slope = (cv2.blur(guide * plane, size) - luma * base) / variance
+        out.append(np.clip(cv2.blur(slope, size) * guide + cv2.blur(base - slope * luma, size), 0., 1.))
+    return out
 
 
 def strand_depth(depth, alpha):
@@ -46,19 +60,16 @@ def edge_refiner(subject=None, alpha=None, anchor=None):
     def refine(rgb, z, frame, box):
         guide = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
         radius = max(1, min(6, round(max(frame)/520)))
-        z = guided(guide, z, radius)
         if subject is None and alpha is None:
-            return z, None
+            return guided(guide, z, radius), None
         plane = alpha if alpha is not None else subject
-        matte = guided(guide, sample_plane(plane, frame, box), radius)
+        # Both guided filters share the guide statistics (2.4.1: one stacked pass, same values).
+        z, matte = guided_many(guide, (z, sample_plane(plane, frame, box)), radius)
         # Local two-sided depth reconstruction only at transitions. A mask
         # cannot assign the same depth to every face or every part of a body.
-        def mean(x):
-            return cv2.blur(x, (2 * radius + 3,) * 2)
-        fg = mean(matte)
-        near = mean(matte * z)
+        fg, near, mean_z = _blur_stack([matte, matte * z, z], (2 * radius + 3,) * 2)
         a = near / np.maximum(fg, 1e-5)
-        b = (mean(z) - near) / np.maximum(1. - fg, 1e-5)
+        b = (mean_z - near) / np.maximum(1. - fg, 1e-5)
         confidence = np.minimum(1., np.minimum(fg, 1. - fg) * 12)
         refined = np.clip(z + confidence * (matte - fg) * (a - b), 0., 1.)
         if alpha is None:
@@ -67,13 +78,11 @@ def edge_refiner(subject=None, alpha=None, anchor=None):
         # Borrow two local depths only where the portrait matte has support
         # on both sides. Leave distant surfaces and depth within faces alone.
         opacity = .7 * sample_plane(alpha, frame, box) + .3 * matte
-        def local(x):
-            return cv2.blur(x, (31, 31))
         opaque = opacity**4
         empty = (1.-opacity)**4
-        f, g = local(opaque), local(empty)
-        front = local(opaque*z) / np.maximum(f, 1e-6)
-        back = local(empty*z) / np.maximum(g, 1e-6)
+        f, g, front, back = _blur_stack([opaque, empty, opaque*z, empty*z], (31, 31))
+        front = front / np.maximum(f, 1e-6)
+        back = back / np.maximum(g, 1e-6)
         supported = (f > .012) & (g > .012) & (front > back+.07)
         if anchor is not None:
             core = sample_plane(anchor, frame, box)

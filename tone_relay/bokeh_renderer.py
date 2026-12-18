@@ -72,7 +72,7 @@ def _integrate(data, shape, radius, eye, frame, origin, step):
 def _radiance(rgb, radii, boost):
     if not boost:
         return rgb
-    peak = rgb.max(axis=2)
+    peak = np.maximum(np.maximum(rgb[..., 0], rgb[..., 1]), rgb[..., 2])   # = rgb.max(axis=2), ~10x faster
     # Compact maxima only. A flat bright surface, even with a straight dark
     # boundary, must not become a dense field of emitters.
     surround = cv2.boxFilter(peak, -1, (13, 13), borderType=cv2.BORDER_REPLICATE)
