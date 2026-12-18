@@ -41,6 +41,13 @@ jobs:
       - run: python -m pip check
       - run: python scripts/audit_sources.py
       - run: python -W error::SyntaxWarning -m compileall -q tone_relay scripts tests
+      - name: Native cores for this runner (Studio 2.4 Lens Blur F7, Creative Rays P8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Windows ] && ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
+          python scripts/build_lens_native.py --check
+          python scripts/build_rays_native.py --check
       - name: Fetch the pinned subject fixture for the clean-checkout tests
         shell: bash
         run: |
