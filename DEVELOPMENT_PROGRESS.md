@@ -6,6 +6,13 @@ Owner Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; draft PR #21 int
 - Evidence: software adapter only (G1 max 1 code at 520, 1560 and 40 MP). M4 and RTX 3080 are 未驗證.
 - Task A ([LENS-AUTOFOCUS-A.md](docs/studio/LENS-AUTOFOCUS-A.md)): the owner's catalog shows 6 of 10 photos manually adjusted. Root cause: the focus interval centres on the nearest subject peak (outstretched hands, props, railing), so faces fall outside it. Candidate C3 on the tuning set: lower-bound error vs manual +.18–.32 → ≤ .01, head blur 91–100 % → ~3 %. Frozen set unopened; no product change yet.
 - Lightroom pack: inventoried privately; photos never committed.
+- Hardware (gpu.1):
+  - RTX 3080: G1 and G3 pass, G2 fails → GPU off.
+  - M4: wgpu never started (Rubicon-ObjC missing from the Mac runtime).
+  - Both: ONNX GPU sessions refused by the strict CPU-node rule.
+  - Fixed in gpu.2 and gpu.3.
+- CPU round ([LENS-CPU-241.md](docs/studio/LENS-CPU-241.md)): bit-identical rewrites, plus parallel tiles sized by free memory. On 2 vCPU, 40 MP goes from 22.6 s to 12.7 s; the owner accepted the memory trade-off.
+- Task A: auto_focus 2 is in the product (opt-in). Frozen validation passed M1–M5 and failed M6 on one photo, so it stays opt-in.
 
 ## Studio 2.4.0-beta.3 · Build 20402 (2026-12-18, Beta in Actions artifacts — not a release)
 
