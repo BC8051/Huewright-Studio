@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from dataclasses import replace
 
 import numpy as np
@@ -115,3 +116,38 @@ class SubjectProtect(unittest.TestCase):
         a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject'))
         b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2))
         np.testing.assert_array_equal(a, b)
+
+
+class NewEditDefault(unittest.TestCase):
+    class Manager:
+        def __init__(self, ready=True, fits=True):
+            self.ready, self.fits = ready, fits
+
+        def active(self, family):
+            from tone_relay.model_store import DEPTH_FP32, SUBJECT
+            return {'depth': DEPTH_FP32, 'subject': SUBJECT}.get(family)
+
+        def location(self, model):
+            return Path('/models') if self.ready else None
+
+        def model_fits(self, model):
+            return self.fits
+
+    def test_first_activation_uses_select_2_when_birefnet_ready(self):
+        from tone_relay.lens_analysis import pin_models
+        s = pin_models(LensBlur(enabled=True), self.Manager())
+        self.assertEqual(s.subject_select, 2)
+        self.assertTrue(s.subject_model)
+
+    def test_first_activation_without_birefnet_keeps_2_4_1(self):
+        from tone_relay.lens_analysis import pin_models
+        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(ready=False)).subject_select, 1)
+        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(fits=False)).subject_select, 1)
+
+    def test_existing_edits_and_user_choice_are_kept(self):
+        from tone_relay.lens_analysis import pin_models
+        old = decode_lens({'enabled': True, 'subject_model': 'u2netp-x', 'depth_model': 'd'})
+        self.assertEqual(pin_models(old, self.Manager()).subject_select, 1)
+        chosen = pin_models(LensBlur(enabled=True), self.Manager())
+        unchecked = replace(chosen, subject_select=1)
+        self.assertEqual(pin_models(unchecked, self.Manager()).subject_select, 1)

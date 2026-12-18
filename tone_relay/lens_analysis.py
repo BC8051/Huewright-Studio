@@ -34,12 +34,28 @@ def _registered(family, version):
 
 
 def pin_models(settings, manager):
-    """Capture versions on activation. Existing saved versions remain authoritative."""
+    """Capture versions on activation. Existing saved versions remain authoritative.
+
+    A first activation (no subject model pinned yet) is a new edit: it starts with subject selection v2 when
+    BiRefNet Lite is installed and fits this machine (owner blind test 4, docs/studio/LENS-SELECT-241.md).
+    Edits that already pinned their models keep whatever subject_select they have."""
     def active(family):
         item = manager.active(family)
         return item.version if item else ''
-    return replace(settings, depth_model=settings.depth_model or active('depth'),
-                   subject_model=settings.subject_model or active('subject'))
+    fields = dict(depth_model=settings.depth_model or active('depth'),
+                  subject_model=settings.subject_model or active('subject'))
+    if not settings.subject_model and NEW_EDIT_SUBJECT_SELECT == 2 and manager is not None:
+        from .model_store import BIREFNET
+        try:
+            ready = manager.location(BIREFNET) is not None and manager.model_fits(BIREFNET)
+        except Exception:      # noqa: BLE001 - a broken model store just keeps the 2.4.1 behaviour
+            ready = False
+        if ready:
+            fields['subject_select'] = 2
+    return replace(settings, **fields)
+
+
+NEW_EDIT_SUBJECT_SELECT = 2   # 1 restores the 2.4.1 default for new edits
 
 
 def device_plane(path, frame):

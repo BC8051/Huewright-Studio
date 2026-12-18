@@ -147,3 +147,33 @@ Finding (diagnosis only, not used to change the candidate):
 - A fix would need thin-structure pruning inside the main component. It belongs to a later round with its own fresh photos.
 
 Decision blind test (part T, as registered): current vs candidate 2 on these 4 photos, strength-matched (Amounts 05518 1.0 — cannot reach parity, 08736 1.0, 08767 .344, 05532 .50), full size where available. The page does not tell the owner which photo could not be matched; that is explained only after the reveal.
+
+## Owner blind test 4, deciding (2026-12-19 00:21, 20 pairs, fresh photos)
+
+| | current better | candidate 2 better | tie |
+|---|---:|---:|---:|
+| all | 1 | **8** | 11 |
+| subject edge | 0 | **3** | 1 |
+| whole frame | 0 | 3 | 1 |
+| background next to subject | 0 | 2 | 2 |
+| face | 1 (08767 「人物邊緣被吃太多」) | 0 | 3 |
+| far background | 0 | 0 | 4 |
+
+Owner notes on candidate 2:
+- The current default loses the horn tips entirely (05532).
+- More wig detail is kept (05518).
+- The bokeh looks more optical (05518), even on the photo where candidate 2 blurred less.
+- Current ate the railing detail (08767 transition).
+
+**Part T passes as registered** (8 > 1 overall, 3 > 0 on subject edges).
+
+Decision, as registered: **new edits start with `subject_select = 2`.**
+- Implemented in `lens_analysis.pin_models`. It applies only on a first activation, i.e. no subject model pinned yet, and only when BiRefNet Lite is installed and fits the machine (≥ 6 GiB). Otherwise a new edit keeps the 2.4.1 behaviour.
+- Existing edits keep what they saved. A user who unchecks it keeps 1.
+- Switch: `NEW_EDIT_SUBJECT_SELECT`.
+
+Still true and recorded with the decision:
+- Part L failed its "wins ≥ 12" clause, although ToneRelay was ahead of Lightroom for the first time (9–8).
+- G-H was not testable on the fresh photos and failed on 0027 / 0007 among the seen photos. The owner preferred the current default on those bright scenes.
+- The cable (05518) and leaning-wall (08736) interval stretch are open. The next round, with its own fresh photos, covers thin-structure pruning in the main component and bright-subject spill.
+- Speed on the owner's Macs and Windows PC: **未驗證**. Here BiRefNet takes ~12–15 s per photo on a 2-core cloud CPU, run once per photo at analysis.

@@ -506,7 +506,7 @@
     "base_sha": "e8a00b9526f5b53db92d02f74493e2788012841f",
     "pr": "https://github.com/BC8051/ToneRelay-Studio/pull/21 (draft, into integration/studio-2.4.1, created at the same base)",
     "identity": "2.4.1-gpu.1 Build 20411 (acceptance build, not a release)",
-    "status": "in progress (2026-12-19, fresh-photo validation: blind test 4 sent)",
+    "status": "in progress (2026-12-19, subject selection v2 adopted for new edits)",
     "diagnosis": "2.4.0 bokeh renderer is CPU-only (native C core / OpenCV); F7 WGSL never integrated. Depth: Core ML (Mac) / DirectML (Windows) then silent CPU fallback; U2-Net-P and MODNet CPU-only; drag-preview colour CPU. Native core: correlation 27 % (520 live), 40 % (1560), 19 % (40 MP); OpenCV path 70 / 79 %. See docs/studio/LENS-GPU-241.md and benchmarks/results/lens-gpu-241/.",
     "done": [
       "diagnosis + pre-registered gates G1-G3 (88d563a)",
@@ -524,7 +524,7 @@
     "ci": "gpu.1 run 50244292213 success; gpu.2 run 50265522871 cancelled (macOS arm64 runner capacity, superseded); gpu.3 run 50272059899 cancelled (superseded before artifacts); gpu.3 run 50272692512 from 09fef26 queued",
     "default": "GPU off and hidden. CPU parallel tiles on (memory-aware).",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "owner blind test 4 result decides whether subject_select 2 becomes the default for new edits; later: thin-structure pruning (cable), interval vs leaning wall",
+    "next_action": "owner check in the app on own hardware (BiRefNet speed); next round: thin-structure pruning and bright-subject spill with new fresh photos",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
@@ -633,7 +633,9 @@
       "blind_test_3": "L: Lightroom 8 / candidate 9 / tie 33 (edges 2/4/4); registered L fails on wins >= 12 (lead clause passes). T-seen: current 8 / candidate 7 / tie 14; current preferred on 0027, 0007; candidate on 0425, 0411",
       "needs": "fresh owner photos (never used) for the deciding validation",
       "fresh_validation": "4 never-used owner photos (DSC05518, 05532 full size; 08736, 08767 downscaled by the chat app): E1 pass (1.010/1.000), G-S pass, G-H not testable, G-B out on 3/4; cable connected to the subject stretches the interval on 05518",
-      "blind_test_4": "sent privately 2026-12-19: 20 pairs current vs candidate 2 on the fresh photos; this is the deciding part T"
+      "blind_test_4": "owner 00:21: current 1 / candidate 8 / tie 11; edges 0/3/1 -> part T passes",
+      "decision": "new edits start with subject_select 2 when BiRefNet Lite is installed and fits (pin_models, first activation only); existing edits unchanged",
+      "open": "thin structures connected to the subject (cable 05518), interval reaching a leaning wall (08736), bright-subject spill (0027/0007), part L wins clause, speed on owner hardware 未驗證"
     }
   }
 }
