@@ -67,3 +67,27 @@
 - 低信心時提示：主體深度跨度 > .6，或沒有主體。
 - UI 顯示自動範圍，並可一鍵覆寫。
 - 之後才用凍結 4 張做一次 M1–M6 驗證。
+
+## A-4 Product candidate and single frozen-set validation (2026-12-18, `b254d5b`)
+
+Product: `LensBlur.auto_focus` (1 = 2.4.0, default; 2 = C5, the C3 rule plus the inner half of each YuNet face box). It is a per-photo checkbox in the Lens Blur panel 「自動對焦 v2：臉部優先＋完整主體（實驗性）」. A note under the focus range shows the number of faces and any low-confidence reason (subject depth span > .6, no subject, no face). On the 6 tuning photos the product rule reproduces the research C5 intervals exactly.
+
+Frozen set, run once with the pre-registered metrics (`tools/frozen_validation.py`, private output):
+
+| Photo | 2.4.0 range → v2 | Face blurred | Subject blurred | Edge band | Background blurred | Error vs manual (low, high) |
+|---|---|---|---|---|---|---|
+| DSCF0013-fountain | .722–1.0 → .322–1.0 | 0.2 → 0.0 % | 6.7 → 0.0 % | 64 → 0 % | **90.7 → 22.1 %** | +.272 → **−.129**, 0 |
+| DSCF0047 | .441–.755 → .409–.779 | 1.9 → 0.0 % | 1.7 → 1.4 % | 27.5 → 22.0 % | 83.5 → 77.3 % | – |
+| DSCF0359 | .495–.864 → .481–.904 | 0 → 0 % | 1.5 → 1.5 % | 37.8 → 37.1 % | 73.5 → 71.4 % | +.029 → +.015, −.136 → −.096 |
+| DSCF0376 | .776–1.0 → .667–1.0 | **8.6 → 0.0 %** | 3.1 → 1.0 % | 57.1 → 43.7 % | 94.9 → 84.0 % | +.131 → +.022, 0 |
+
+| Gate | Result |
+|---|---|
+| M1 face ≤ 2 % on each photo | **pass** (all 0 %) |
+| M2 subject mean ≤ 10 %; no regression where 2.4.0 ≤ 5 % | **pass** |
+| M3 mean abs error vs manual ≤ .08 | **pass** (low .055, high .032) |
+| M4 manual needed ≤ 1 of 4 | **pass** (0 of 4) |
+| M5 edge band not worse by > 3 points | **pass** |
+| M6 background ≥ 70 % of 2.4.0 | **FAIL**: DSCF0013-fountain keeps 22 % vs 91 % (ratio .24) |
+
+**Decision (pre-registered rule): v2 stays opt-in, default 1.** The fountain photo's interval reaches .32, below the owner's manual .45, so most of the background stays sharp. The frozen photos are now spent for tuning purposes. The cause has to be found on other photos (or new owner photos), and the fix validated on a fresh frozen set, not on these four.
