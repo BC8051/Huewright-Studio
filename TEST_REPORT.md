@@ -1,3 +1,13 @@
+# Lens Blur GPU 2.4.1 round — test record (2026-12-18)
+
+| Check | Result |
+| --- | --- |
+| Backend diagnosis (X-T5, Linux 2 vCPU) | native core: 0.052 s at 520 live, 0.648 s at 1560, 21.2 s at 40 MP; convolution 27 / 40 / 19 %. OpenCV path: 0.154 s / 3.21 s, convolution 70 / 79 %. Raw: `benchmarks/results/lens-gpu-241/` |
+| `tests/test_lens_gpu.py` (llvmpipe, software) | 9 OK: kernel vs OpenCV ≤ 1e-5 relative, tiled = untiled = banded bit for bit, G1 render gate on 4 settings, cancel, device loss, OOM halving, no adapter |
+| Acceptance kit self check (llvmpipe) | G1 vs CPU: 520 live max 1 code (mean 6e-5), 1560 max 1 (mean 4.3e-4), 40 MP max 1 (mean 4e-5). Timings are software rendering, not evidence |
+| Lens / panel / workflow regressions | 46 OK; updates/24/depth/mask set 62 OK (2 skips need fixtures staged in CI); qt_smoke OK |
+| Physical M4 / RTX 3080 | 未驗證 — kit not yet run |
+
 # ToneRelay Studio Build 20010 test report
 
 See the original [Engine 2.0 test report](docs/TEST_REPORT.md) for historical measurements. Build 20010 has separately executed Linux x86-64 checks.

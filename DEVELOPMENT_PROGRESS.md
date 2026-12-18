@@ -1,3 +1,12 @@
+## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)
+
+Owner Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; draft PR #21 into `integration/studio-2.4.1`.
+- Diagnosis: the bokeh renderer in 2.4.0 is CPU-only. With the native core, convolution is 19–40 % of render time, so GPU convolution alone is bounded at ~1.2–1.7×. Gates G1–G3 were pre-registered before any GPU number ([LENS-GPU-241.md](docs/studio/LENS-GPU-241.md)).
+- Added (off by default): wgpu correlation (Metal / D3D12 / Vulkan) with row bands, out-of-memory and device-loss fallback, self test and cancel; 後端狀態 panel; physical-hardware acceptance kit with Mac / Windows launchers in the package; acceptance build identity 2.4.1-gpu.1 Build 20411.
+- Evidence: software adapter only (G1 max 1 code at 520, 1560 and 40 MP). M4 and RTX 3080 are 未驗證.
+- Task A ([LENS-AUTOFOCUS-A.md](docs/studio/LENS-AUTOFOCUS-A.md)): the owner's catalog shows 6 of 10 photos manually adjusted. Root cause: the focus interval centres on the nearest subject peak (outstretched hands, props, railing), so faces fall outside it. Candidate C3 on the tuning set: lower-bound error vs manual +.18–.32 → ≤ .01, head blur 91–100 % → ~3 %. Frozen set unopened; no product change yet.
+- Lightroom pack: inventoried privately; photos never committed.
+
 ## Studio 2.4.0-beta.3 · Build 20402 (2026-12-18, Beta in Actions artifacts — not a release)
 
 Hosted: [run 50215358370](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50215358370) from `e32687f` succeeded — tests on ubuntu-24.04, windows-2022, macos-15, macos-15-intel; Apple Silicon, Intel Mac and Windows x64 ZIPs built, downloaded back and verified. No physical M4 / RTX 3080.
