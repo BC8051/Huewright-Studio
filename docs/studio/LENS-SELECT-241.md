@@ -56,3 +56,19 @@ Cause (0027):
 - Component selection behaved as intended: only 0422 changed, where another person's head 1.1 % of the frame was dropped.
 
 **Verdict: candidate 1 fails G-H and is not taken to the decision blind test.** The 6 validation photos have now been seen by this round, so any next candidate needs fresh owner photos for validation.
+
+## Candidate 2 — pre-registered (written before any candidate-2 output exists)
+
+`subject_select = 2` = candidate 1 plus edge protection. In the render, the selected (BiRefNet) mask goes through the guided filter and the smoothstep of the edge round (`MATTE_PROTECT = (.02, .35)`, reused unchanged). The result sets the circle of confusion to 0 where the matte is solid and blends to the normal falloff-1 value outside. So subject pixels whose depth bled toward the background stay sharp. The interval and everything outside the subject are unchanged from candidate 1. No new constants.
+
+Tuning check — the 10 tuning photos only, same reference regions and Amounts:
+- G-S as above.
+- G-H: median ≤ .069, and no photo more than .03 worse than the current default.
+- **E1 edges**: median inner-edge retention ≥ .99 and no photo below .90 (the edge round's gate).
+- G-B: report only; strength-match for the blind test.
+
+Validation:
+- The 6 earlier validation photos were seen in candidate 1, so they are no longer independent. They are reported but do not decide.
+- Independent validation needs fresh photos from the owner, never used in any round. On those: G-S, G-H and E1 as above.
+- Then the decision blind test, part T, on the fresh photos. It passes if the candidate wins more pairs than the current default, overall and in the subject-edge crops.
+- Part L (Lightroom vs candidate, 10 photos) as registered above.

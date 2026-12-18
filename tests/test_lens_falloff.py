@@ -65,3 +65,31 @@ class Falloff(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SubjectSelect(unittest.TestCase):
+    def test_decode(self):
+        self.assertEqual(decode_lens({}).subject_select, 1)
+        self.assertEqual(decode_lens({'subject_select': 2}).subject_select, 2)
+        self.assertEqual(decode_lens({'subject_select': 7}).subject_select, 1)
+
+    def test_drops_component_behind_main(self):
+        from tone_relay.lens_blur import select_subject
+        prob = np.zeros((100, 100), np.float32)
+        depth = np.full((100, 100), .3, np.float32)
+        prob[20:80, 40:70] = .95      # main subject, near
+        depth[20:80, 40:70] = .8
+        prob[10:30, 5:20] = .9        # someone far behind
+        depth[10:30, 5:20] = .4
+        prob[85:95, 45:60] = .9       # prop in front of the subject, separate component
+        depth[85:95, 45:60] = .85
+        out = select_subject(prob, depth)
+        self.assertEqual(float(out[10:30, 5:20].max()), 0.)
+        np.testing.assert_array_equal(out[20:80, 40:70], prob[20:80, 40:70])
+        np.testing.assert_array_equal(out[85:95, 45:60], prob[85:95, 45:60])
+
+    def test_single_component_unchanged(self):
+        from tone_relay.lens_blur import select_subject
+        prob = np.zeros((50, 50), np.float32)
+        prob[10:40, 10:40] = 1.
+        self.assertIs(select_subject(prob, np.ones((50, 50), np.float32)), prob)
