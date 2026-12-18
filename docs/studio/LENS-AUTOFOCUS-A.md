@@ -120,3 +120,17 @@ Results on the 8 photos with saved planes:
 - DSCF0013-bunny is unchanged from 2.4.0 (9 % of the subject blurred).
 
 **Validation set**: DSCF0393, 0411, 0422 and 0425. Their depth has not been analysed; the originals have been requested. Disclosure: the owner's descriptions of these four have been read.
+
+## A-6 Pre-registration for candidate C6 on the new validation set (written before running it)
+
+- Validation set: owner originals DSCF0393, 0411, 0422 and 0425, as uploaded through chat (downscaled by the app to 1717 px on the long side; the analysis grid is 1560 px, so the focus measurement is unaffected).
+- Truth: the owner's manual ranges from `photo-edits.sqlite3`: .464–.856, .226–.918, .722–1.0, .461–.815.
+- Gates (same definitions as M1–M6, Amount .5):
+  - M1: face (YuNet box) ≤ 2 % blurred on each photo.
+  - M2: subject mean ≤ 10 %.
+  - M3: mean |error| vs manual ≤ .08 for each end.
+  - M4: ≤ 1 photo needing manual work.
+  - M5: edge band not worse than 2.4.0 by > 3 points.
+  - M6: background blurred ≥ 70 % of 2.4.0.
+- C6 becomes the product's auto_focus 2 only if all pass; otherwise it stays research and the result is reported as it is.
+- The C6 rule is frozen as tested in A-5 (`tools/autofocus_c6.py`), with no change after seeing these photos.
