@@ -14,7 +14,7 @@ from PIL import Image
 from .ai_masks import subject_probability
 from .depth import depth_map
 from .depth_refinement import edge_refiner, strand_depth
-from .lens_blur import relative_map, render_lens
+from .lens_blur import relative_map, render_lens, select_subject
 from .model_store import REGISTRY, store
 from .portrait_matte import portrait_alpha
 
@@ -165,8 +165,17 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
         raise ValueError('修飾後請使用 AI 深度')
     dep = (None, path) if device else _registered('depth', settings.depth_model)
     sub = _registered('subject', settings.subject_model)
+    select = getattr(settings, 'subject_select', 1)
+    if select == 2:
+        from .compute import clear_fallback, note_fallback
+        from .model_store import BIREFNET
+        try:
+            sub = _registered('subject', BIREFNET.version)
+            clear_fallback('subject_select')
+        except ValueError as error:   # BiRefNet missing or too large here: keep the pinned model, say so
+            note_fallback('subject_select', sub[0].label, f'主體選取 v2 無法使用 BiRefNet：{error}')
     mat = _registered('portrait_alpha', settings.alpha_model) if settings.alpha_model else None
-    key = (dep, sub, mat, gpu)
+    key = (dep, sub, mat, gpu, select)
     if cache.get('key') == key:
         return cache['maps']
     from .imaging import resize_photo
@@ -189,14 +198,16 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
             cache['alpha_result'] = portrait_alpha(resize_photo(sample, 1536), weight=mat[1])
             cache['alpha_key'] = mat
         alpha, alpha_provider = cache['alpha_result']
-    for plane in (depth, probability, alpha):
-        if plane is not None:
-            plane.setflags(write=False)
     if 'faces' not in cache:
         try:
             cache['faces'] = detect_faces(sample)
         except Exception:      # noqa: BLE001 - faces only refine auto_focus 2; never block the render
             cache['faces'] = ()
+    if select == 2:
+        probability = select_subject(probability, depth, cache['faces'])
+    for plane in (depth, probability, alpha):
+        if plane is not None:
+            plane.setflags(write=False)
     maps = LensMaps(depth, probability, alpha, (provider, subject_provider, alpha_provider),
                     (DEVICE if device else dep[0].version, used.version, settings.alpha_model),
                     None if device else sample, None if device else dep[0], cache['faces'])

@@ -62,6 +62,9 @@ class LensBlur:
     # from the focal plane (face, else subject core) with the subject protected by its guided soft matte,
     # so the background starts to blur right behind the subject and edges get a soft, not hard, shoulder.
     falloff: int = 1
+    # 2.4.1 subject-selection round: 1 = the pinned subject model as is; 2 = BiRefNet Lite when installed,
+    # with mask components lying clearly behind the main subject dropped (docs/studio/LENS-SELECT-241.md).
+    subject_select: int = 1
 
     @property
     def active(self):
@@ -106,6 +109,7 @@ def decode_lens(data):
                     transition=unit(data.get('transition', 0.)),
                     auto_focus=2 if data.get('auto_focus') == 2 else 1,
                     falloff=2 if data.get('falloff') == 2 else 1,
+                    subject_select=2 if data.get('subject_select') == 2 else 1,
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
 
@@ -192,6 +196,44 @@ def focus_plane(depth, subject, faces=()):
     core = cv2.erode(mask, np.ones((2 * r + 1,) * 2, np.uint8)) > 0
     core = core if core.sum() >= 50 else mask > 0
     return float(np.median(depth[core])) if core.any() else None
+
+
+SELECT_BEHIND = .10      # fixed a priori, see docs/studio/LENS-SELECT-241.md
+SELECT_MIN_AREA = .0005  # components below this fraction of the frame are noise
+
+
+def select_subject(probability, depth, faces=()):
+    """Subject selection v2: keep the main mask component (the largest face's, else the largest) and any other
+    component that is not clearly behind its focal plane; drop the rest with their soft fringe."""
+    h, w = probability.shape
+    d = depth if depth.shape == (h, w) else cv2.resize(depth, (w, h), interpolation=cv2.INTER_LINEAR)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((probability > .5).astype(np.uint8), connectivity=8)
+    if n <= 2:
+        return probability
+    areas = stats[:, cv2.CC_STAT_AREA]
+    main = 0
+    if len(faces):
+        x, y, bw, bh = max(faces, key=lambda f: f[2] * f[3])
+        cx, cy = int((x + bw / 2) * w), int((y + bh / 2) * h)
+        if 0 <= cx < w and 0 <= cy < h:
+            main = int(labels[cy, cx])
+    if main == 0:
+        main = 1 + int(np.argmax(areas[1:]))
+    plane = focus_plane(d, (labels == main).astype(np.float32), faces)
+    keep = np.zeros(n, bool)
+    keep[main] = True
+    for i in range(1, n):
+        if i != main and areas[i] >= SELECT_MIN_AREA * h * w and plane is not None:
+            keep[i] = float(np.median(d[labels == i])) >= plane - SELECT_BEHIND
+    drop = ((labels > 0) & ~keep[labels]).astype(np.uint8)
+    if not drop.any():
+        return probability
+    r = max(1, round(.004 * max(h, w)))
+    fringe = cv2.dilate(drop, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1,) * 2)) > 0
+    fringe &= ~((labels > 0) & keep[labels])
+    out = probability.copy()
+    out[fringe] = 0.
+    return out
 
 
 def focus_range(depth, settings, subject=None, faces=()):

@@ -36,3 +36,23 @@ Decision, owner blind test 3. Full size, random sides, private offline HTML:
 - **Part L** (Lightroom vs candidate, 10 photos, Lightroom-matched Amount): ToneRelay wins ≥ 12 (blind test 1's level) and Lightroom's lead (Lightroom wins − ToneRelay wins) < 7 (blind test 1).
 
 If part T passes, `subject_select = 2` becomes the default for **new** edits only. If it fails, it stays opt-in or is withdrawn, and the result is recorded as is.
+
+## Candidate 1 result (2026-12-18 22:3x) — safety gates, all 16 photos at 2048 px
+
+Reference regions as registered: the intersection of the U²-Net-P and BiRefNet masks. Same Amount as the current default (Lightroom-matched on the 10, .50 on the 6).
+
+| gate | current | candidate 1 | result |
+|---|---|---|---|
+| G-S subject / face / face min | 1.0 / 1.0 / 1.0 | 1.0 / 1.0 / 1.0 | pass |
+| G-B σ within ±25 % | – | out on 0359 (.10 → .06), 0422 (4.82 → 2.99), 0027 (1.40 → 2.71) | blind test must be strength-matched |
+| G-H halo median / worst | .044 | .060 / +.054 (0027), +.051 (0007) | **FAIL** |
+
+Not a gate, but also seen: inner-edge retention fell on 0027 (.973 → .593), the fountain photo (.995 → .909) and 0007 (1.0 → .966). It rose on 0376 (.943 → .992), 0422 (.930 → 1.015), DSC01498 (.936 → .971) and 0411 (.945 → .975).
+
+Cause (0027):
+- With U²-Net-P, the v2 focus interval was .318–1.0. The app already flags this as 「主體深度跨度很大」, and it kept nearly everything sharp.
+- BiRefNet gives a correct interval of .524–1.0, so the background blurs as it should.
+- The subject's edge pixels carry background depth (depth bleed in the DA V2 map), so a correct interval exposes them. This is the "hair eaten" complaint from blind test 1.
+- Component selection behaved as intended: only 0422 changed, where another person's head 1.1 % of the frame was dropped.
+
+**Verdict: candidate 1 fails G-H and is not taken to the decision blind test.** The 6 validation photos have now been seen by this round, so any next candidate needs fresh owner photos for validation.
