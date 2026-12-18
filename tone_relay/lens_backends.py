@@ -44,6 +44,18 @@ def rows(maps=None):
             if entry:
                 out.append((name, *entry))
     out.append(('光圈卷積', *_bokeh()))
+    from . import lens_blur
+    from .memory_budget import available_bytes
+    last = lens_blur.LAST_TILES
+    free = available_bytes()
+    memory = f'可用記憶體 {free / 2**30:.1f} GB' if free else '可用記憶體未知'
+    if not lens_blur.PARALLEL_TILES[0]:
+        out.append(('分塊處理', '一次一塊', '平行處理已關閉（選單「運算」）'))
+    elif last:
+        note = memory + (f"；{last['retried']} 塊記憶體不足，已單獨重算" if last.get('retried') else '')
+        out.append(('分塊處理', f"上次 {last['workers']} 塊同時（共 {last['tiles']} 塊）", note))
+    else:
+        out.append(('分塊處理', '依可用記憶體自動調整', memory))
     native = lens_native.status()
     out.append(('分層合成', '原生 CPU' if native['active'] else 'CPU · NumPy',
                 '' if native['active'] else (native['error'] or '原生核心已關閉')))

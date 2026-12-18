@@ -205,20 +205,35 @@ def depth_view(depth, coc):
 
 
 _LINEAR16 = []
-PARALLEL_TILES = [False]      # app setting 「鏡頭模糊平行處理」 (2.4.1)
+PARALLEL_TILES = [True]       # app setting 「鏡頭模糊平行處理（依可用記憶體自動調整）」, owner choice 2026-12-18
+TILE_BYTES_PER_PIXEL = 224    # measured ~200 B per padded tile pixel (40 MP, 2 workers: +290 MiB each)
+LAST_TILES = {}               # what the last render chose, for 後端狀態
 
 
-def _tile_workers():
-    """Tiles rendered at once (2.4.1). TONERELAY_LENS_TILES overrides, then the app setting.
-    Parallel: one per two logical CPUs, at most 4 (M4: 4, 24-thread Ryzen: 4, 2 vCPU: 1).
-    Default 1 = the 2.4.0 sequential path: parallel tiles passed the pixel and speed gates but not the
-    pre-registered memory gate (+21-27 % peak RSS with 2 workers), so they wait for the owner's decision."""
+def _tile_workers(tile_pixels=0, budget=None):
+    """Tiles rendered at once (2.4.1).
+
+    TONERELAY_LENS_TILES overrides; the app setting can force one. Otherwise one per two logical CPUs,
+    at most 4, and only as many extra tiles as fit in half of the currently available memory (one tile
+    is always allowed: that is the 2.4.0 path). Unknown free memory means one tile.
+    """
     value = os.environ.get('TONERELAY_LENS_TILES', '').strip()
     if value.isdigit() and int(value) > 0:
         return min(16, int(value))
     if not PARALLEL_TILES[0]:
         return 1
-    return max(1, min(4, (os.cpu_count() or 1) // 2))
+    cap = max(1, min(4, (os.cpu_count() or 1) // 2))
+    if cap == 1:
+        return 1
+    if not tile_pixels:
+        return cap
+    if budget is None:
+        from .memory_budget import available_bytes
+        budget = available_bytes()
+    if budget is None:
+        return 1
+    extra = int((budget * .5) // (tile_pixels * TILE_BYTES_PER_PIXEL))
+    return max(1, min(cap, 1 + extra))
 
 
 def _linear16():
@@ -307,7 +322,9 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
         out[y:bottom, x:right] = output
 
     tiles = [(y, x) for y in range(0, h, tile) for x in range(0, w, tile)]
-    workers = min(_tile_workers(), len(tiles))
+    side = min(h, tile + 2 * pad), min(w, tile + 2 * pad)
+    workers = min(_tile_workers(side[0] * side[1]) if len(tiles) > 1 else 1, len(tiles))
+    LAST_TILES.update(workers=workers, tiles=len(tiles), retried=0)
     if workers <= 1:
         for count, (y, x) in enumerate(tiles):
             if progress:
@@ -320,9 +337,18 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
         from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
         done = [0]
         lock = threading.Lock()
+        starved = []          # tiles that ran out of memory: rendered again one at a time at the end
+        from .memory_budget import is_memory_error
 
         def job(y, x):
-            one(y, x)
+            try:
+                one(y, x)
+            except Exception as error:
+                if not is_memory_error(error):
+                    raise
+                with lock:
+                    starved.append((y, x))
+                return
             with lock:
                 done[0] += 1
                 if progress:
@@ -337,6 +363,12 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             for future in futures:
                 if future.done() and not future.cancelled() and future.exception() is not None:
                     raise future.exception()
+        LAST_TILES['retried'] = len(starved)
+        for y, x in sorted(starved):       # the other workers have finished: memory is back
+            one(y, x)
+            done[0] += 1
+            if progress:
+                progress(done[0], total)
     if progress:
         progress(total, total)
     return out

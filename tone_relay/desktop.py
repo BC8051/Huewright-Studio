@@ -560,6 +560,8 @@ class MainWindow(QMainWindow):
         self.redraw_light_index = None
         accelerator.set_enabled(self.settings.value('color_compute', 'auto') != 'cpu')
         lens_gpu.set_enabled(self.settings.value('lens_gpu', False, type=bool))
+        from . import lens_blur as _lens_blur
+        _lens_blur.PARALLEL_TILES[0] = self.settings.value('lens_parallel', True, type=bool)
         self.auto_demo_path = None
         self.clone_point = None
         self.display_warp = None
@@ -1931,6 +1933,12 @@ class MainWindow(QMainWindow):
         self.lens_gpu_action.setToolTip('光圈卷積改用 GPU（Metal／D3D12／Vulkan）。預設關閉，實機驗收通過前僅供測試；'
                                         '失敗時自動改用 CPU，原因顯示在鏡頭模糊的「後端狀態」。')
         self.lens_gpu_action.triggered.connect(self._set_lens_gpu)
+        self.lens_parallel_action = compute.addAction('鏡頭模糊平行處理（依可用記憶體自動調整）')
+        self.lens_parallel_action.setCheckable(True)
+        self.lens_parallel_action.setChecked(self.settings.value('lens_parallel', True, type=bool))
+        self.lens_parallel_action.setToolTip('同時處理多個區塊，結果逐像素相同。只在可用記憶體足夠時加開區塊；'
+                                             '記憶體不足時自動改回一次一塊，單一區塊失敗會單獨重算。')
+        self.lens_parallel_action.triggered.connect(self._set_lens_parallel)
         compute.addSeparator()
         compute.addAction('開啟模型庫…', self._model_center)
         language_menu = self.menuBar().addMenu('語言')
@@ -3451,6 +3459,13 @@ class MainWindow(QMainWindow):
         accelerator.set_enabled(value == 'auto')
         self._sync_engine_status()
         self._queue_preview(1)
+
+    def _set_lens_parallel(self, on):
+        from . import lens_blur as _lens_blur
+        self.settings.setValue('lens_parallel', bool(on))
+        _lens_blur.PARALLEL_TILES[0] = bool(on)
+        if getattr(self, 'lens_panel', None) is not None:
+            self.lens_panel.refresh_backend()
 
     def _set_lens_gpu(self, on):
         self.settings.setValue('lens_gpu', bool(on))

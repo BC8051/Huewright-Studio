@@ -89,14 +89,46 @@ class ParallelTiles(unittest.TestCase):
         with lens_native.cancel_scope(event), self.assertRaises(lens_native.LensCancelled):
             self.render(3, progress=progress)
 
-    def test_default_workers(self):
+    def test_workers_follow_cpus_setting_and_free_memory(self):
         from tone_relay import lens_blur
+        tile_px = 1200 * 1200                     # ~320 MB per extra tile at 224 B/px
+        gib = 1 << 30
         with mock.patch.dict(os.environ, {'TONERELAY_LENS_TILES': ''}):
-            for cpus, expected in ((1, 1), (2, 1), (8, 4), (10, 4), (24, 4)):
+            for cpus, cap in ((1, 1), (2, 1), (8, 4), (10, 4), (24, 4)):
                 with mock.patch('os.cpu_count', return_value=cpus):
-                    self.assertEqual(_tile_workers(), 1)              # off until the owner decides
-                    with mock.patch.object(lens_blur, 'PARALLEL_TILES', [True]):
-                        self.assertEqual(_tile_workers(), expected)
+                    self.assertEqual(_tile_workers(), cap)
+                    self.assertEqual(_tile_workers(tile_px, budget=64 * gib), cap)
+                    with mock.patch('tone_relay.memory_budget.available_bytes', return_value=None):
+                        self.assertEqual(_tile_workers(tile_px), 1)                 # unknown: sequential
+                    self.assertEqual(_tile_workers(tile_px, budget=256 << 20), 1)   # little free memory
+                    self.assertEqual(_tile_workers(tile_px, budget=gib), min(cap, 2))
+                    with mock.patch.object(lens_blur, 'PARALLEL_TILES', [False]):
+                        self.assertEqual(_tile_workers(tile_px, budget=64 * gib), 1)
+
+    def test_out_of_memory_tile_is_rendered_again_alone(self):
+        from tone_relay import lens_blur
+        one = self.render(1)
+        image, depth, subject = scene()
+        real = edge_refiner(subject)
+        failed = []
+
+        def flaky(rgb, z, frame, box):
+            if not failed and box[0] > 0 and box[1] > 0:
+                failed.append(box)
+                raise MemoryError('simulated')
+            return real(rgb, z, frame, box)
+        s = LensBlur(enabled=True, amount=.6, mode='subject', boost=.5)
+        with mock.patch.dict(os.environ, {'TONERELAY_LENS_TILES': '3', 'TONERELAY_LENS_GPU': '0'}):
+            out = render_lens(image, depth, s, subject=subject, refine=flaky, tile=384)
+        np.testing.assert_array_equal(out, one)
+        self.assertEqual(lens_blur.LAST_TILES['retried'], 1)
+
+    def test_memory_probe(self):
+        from tone_relay.memory_budget import available_bytes, is_memory_error
+        value = available_bytes()
+        self.assertTrue(value is None or value > 0)
+        self.assertTrue(is_memory_error(MemoryError()))
+        self.assertFalse(is_memory_error(ValueError('x')))
 
 
 if __name__ == '__main__':
