@@ -1,0 +1,793 @@
+{
+ "schema": 1,
+ "kind": "lens-gpu-acceptance",
+ "utc_started": "2026-12-18T06:46:48.086979+00:00",
+ "gates": {
+  "max_code": 2,
+  "mean_code": 0.02,
+  "within_1": 0.9999,
+  "note": "pre-registered in docs/studio/LENS-GPU-241.md"
+ },
+ "inputs": {
+  "xt5": {
+   "file": "X-T5.RAF",
+   "shape": [
+    5178,
+    7752,
+    3
+   ],
+   "backends": [
+    "CPU",
+    "CPU",
+    null
+   ]
+  },
+  "a7rv": {
+   "file": "a7RV-lossless-large.ARW",
+   "shape": [
+    6374,
+    9566,
+    3
+   ],
+   "backends": [
+    "CPU",
+    "CPU",
+    null
+   ]
+  }
+ },
+ "environment": {
+  "version": "2.4.0",
+  "build": 20410,
+  "python": "3.12.3",
+  "hardware": {
+   "system": "Linux",
+   "os_release": "6.18.44-fc-v2836",
+   "machine": "x86_64",
+   "cpu": "x86_64",
+   "logical_cpus": 2,
+   "memory_bytes": 8413274112,
+   "nvidia": [],
+   "display_adapters": []
+  },
+  "lens_native": {
+   "enabled": true,
+   "active": true,
+   "variant": "lens_core_avx2.so",
+   "features": [
+    "AVX2",
+    "FMA",
+    "built-AVX2"
+   ],
+   "threads": 2,
+   "self_test": true,
+   "error": null,
+   "machine": "x86_64",
+   "system": "Linux"
+  },
+  "commit": "88d563a4c3a6109adf3afe4d08822f64d81b7431",
+  "wgpu": {
+   "version": "0.33.0",
+   "adapters": [
+    {
+     "backend_type": "OpenGL",
+     "adapter_type": "CPU",
+     "device": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "vendor": "",
+     "driver": null
+    }
+   ]
+  },
+  "onnxruntime": {
+   "version": "1.23.2",
+   "providers": [
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+   ]
+  },
+  "lens_gpu_probe": {
+   "enabled": true,
+   "forced": true,
+   "active": true,
+   "backend": "OpenGL",
+   "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+   "adapter_type": "CPU",
+   "self_test": true,
+   "self_test_error": 3.725290298461914e-09,
+   "error": null,
+   "last_fallback": null,
+   "calls": 0,
+   "bands": 5,
+   "skipped_small": 0,
+   "fallbacks": 0,
+   "gpu_seconds": 0.0,
+   "buffer_budget_mib": 128.0,
+   "buffers_mib": 0.3,
+   "peak_buffers_mib": 0.3
+  }
+ },
+ "physical_gpu": false,
+ "software_adapter_run": true,
+ "onnx_depth": {
+  "cpu": {
+   "provider": "CPU",
+   "first_s": 0.686,
+   "p50_warm_s": 0.637
+  },
+  "gpu": {
+   "provider": "CPU",
+   "first_s": 0.725,
+   "p50_warm_s": 0.617
+  },
+  "spearman": 1.0,
+  "max_abs": 0.0,
+  "verdict": "not-run (no GPU execution provider)"
+ },
+ "renders": [
+  {
+   "name": "xt5",
+   "side": 520,
+   "live": true,
+   "cpu": {
+    "name": "xt5",
+    "side": 520,
+    "mode": "cpu",
+    "live": true,
+    "runs": 35,
+    "shape": [
+     347,
+     520,
+     3
+    ],
+    "p50_s": 0.0457,
+    "p95_s": 0.0608,
+    "min_s": 0.0335,
+    "peak_rss_mib": 287.4,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 520,
+    "mode": "gpu",
+    "live": true,
+    "runs": 35,
+    "shape": [
+     347,
+     520,
+     3
+    ],
+    "p50_s": 0.2402,
+    "p95_s": 0.3123,
+    "min_s": 0.0292,
+    "peak_rss_mib": 287.7,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "OpenGL",
+     "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "adapter_type": "CPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 30,
+     "bands": 35,
+     "skipped_small": 108,
+     "fallbacks": 0,
+     "gpu_seconds": 5.4654,
+     "buffer_budget_mib": 128.0,
+     "buffers_mib": 5.5,
+     "peak_buffers_mib": 5.5
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 6e-05,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "xt5",
+   "side": 1560,
+   "live": false,
+   "cpu": {
+    "name": "xt5",
+    "side": 1560,
+    "mode": "cpu",
+    "live": false,
+    "runs": 5,
+    "shape": [
+     1042,
+     1560,
+     3
+    ],
+    "p50_s": 0.621,
+    "p95_s": 0.6416,
+    "min_s": 0.6086,
+    "peak_rss_mib": 296.1,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 1560,
+    "mode": "gpu",
+    "live": false,
+    "runs": 5,
+    "shape": [
+     1042,
+     1560,
+     3
+    ],
+    "p50_s": 9.394,
+    "p95_s": 11.5106,
+    "min_s": 9.3608,
+    "peak_rss_mib": 395.6,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "OpenGL",
+     "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "adapter_type": "CPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 90,
+     "bands": 95,
+     "skipped_small": 108,
+     "fallbacks": 0,
+     "gpu_seconds": 57.6861,
+     "buffer_budget_mib": 128.0,
+     "buffers_mib": 25.6,
+     "peak_buffers_mib": 25.6
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.00043,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "xt5",
+   "side": "full",
+   "live": false,
+   "cpu": {
+    "name": "xt5",
+    "side": 0,
+    "mode": "cpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     5178,
+     7752,
+     3
+    ],
+    "p50_s": 19.6459,
+    "p95_s": 19.6459,
+    "min_s": 19.6459,
+    "peak_rss_mib": 841.3,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 0,
+    "mode": "gpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     5178,
+     7752,
+     3
+    ],
+    "p50_s": 181.3751,
+    "p95_s": 181.3751,
+    "min_s": 181.3751,
+    "peak_rss_mib": 1112.9,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "OpenGL",
+     "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "adapter_type": "CPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 570,
+     "bands": 575,
+     "skipped_small": 266,
+     "fallbacks": 0,
+     "gpu_seconds": 303.8694,
+     "buffer_budget_mib": 128.0,
+     "buffers_mib": 56.2,
+     "peak_buffers_mib": 56.2
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 4e-05,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "a7rv",
+   "side": "full",
+   "live": false,
+   "cpu": {
+    "name": "a7rv",
+    "side": 0,
+    "mode": "cpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     6374,
+     9566,
+     3
+    ],
+    "p50_s": 72.9699,
+    "p95_s": 72.9699,
+    "min_s": 72.9699,
+    "peak_rss_mib": 1154.4,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "gpu": {
+    "name": "a7rv",
+    "side": 0,
+    "mode": "gpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     6374,
+     9566,
+     3
+    ],
+    "p50_s": 672.3303,
+    "p95_s": 672.3303,
+    "min_s": 672.3303,
+    "peak_rss_mib": 1496.2,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "OpenGL",
+     "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "adapter_type": "CPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 1142,
+     "bands": 1147,
+     "skipped_small": 686,
+     "fallbacks": 0,
+     "gpu_seconds": 1246.9731,
+     "buffer_budget_mib": 128.0,
+     "buffers_mib": 70.2,
+     "peak_buffers_mib": 70.2
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.so",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 2,
+     "self_test": true,
+     "error": null,
+     "machine": "x86_64",
+     "system": "Linux"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 3e-05,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  }
+ ],
+ "settings_matrix": [
+  {
+   "settings": {
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00022,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00043,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 5e-05,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 3e-05,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 2e-05,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.00044,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00023,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00014,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.00021,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 2e-05,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00043,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 2e-05,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00022,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00043,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 5e-05,
+   "within_1": 1.0,
+   "pass": true
+  }
+ ],
+ "settings_matrix_gpu_calls": 785,
+ "stability": {
+  "cancel": {
+   "cancelled": true,
+   "finished": true,
+   "rerender_ok": true
+  },
+  "banding_16mb": {
+   "identical": true,
+   "bands": 822
+  },
+  "switching": {
+   "renders": 50,
+   "results_differing_from_first": 0,
+   "rss_mib_every_10": [
+    1252.0,
+    1252.0,
+    1252.0,
+    1252.0,
+    1252.0
+   ],
+   "rss_growth_mib": 0.0
+  },
+  "device_loss": {
+   "cpu_result_identical": true,
+   "reason_visible": true,
+   "active_after": false
+  }
+ },
+ "verdict": {
+  "G1": "pass",
+  "G2_checks": {
+   "drag_p50_not_slower": false,
+   "drag_p95_not_slower": false,
+   "drag_p50_le_100ms": false,
+   "still_le_085": false,
+   "export40_le_085": false,
+   "export61_le_085": false,
+   "ram_le_cpu_plus_10pct": false,
+   "gpu_actually_used": true
+  },
+  "G2": "not-run (software adapter)",
+  "G3": "pass",
+  "default_gpu": false,
+  "still_target_0_3s": 9.394,
+  "note": "software adapter: G1/G3 are kit self-checks, not hardware evidence"
+ },
+ "status": "complete",
+ "utc_finished": "2026-12-18T07:25:02.172197+00:00"
+}
