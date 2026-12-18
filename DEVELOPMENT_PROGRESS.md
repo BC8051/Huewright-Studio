@@ -1,6 +1,6 @@
 ## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)
 
-- 2026-12-18 Lens Blur subject-selection round: `subject_select = 2` opt-in. Candidate 1 failed G-H; candidate 2 passes tuning gates. Blind test 3 sent; fresh photos needed for validation. See docs/studio/LENS-SELECT-241.md.
+- 2026-12-18 Lens Blur subject-selection round: `subject_select = 2` opt-in. Candidate 1 failed G-H; candidate 2 passes tuning gates. Blind test 3: vs Lightroom 9/8/33 (edges 4–2), registered wins clause fails; vs current 7/8/14. Opt-in; fresh photos needed. See docs/studio/LENS-SELECT-241.md.
 
 - 2026-12-18 Lens Blur edge round: `falloff = 2` opt-in (focal-plane falloff + guided subject matte). Tuning gates all pass; validation E2 halo fails (DSCF0007), so not default. Round-2 blind test: owner prefers current over falloff 2 (12 vs 5); vs Lightroom 8 / 18 / 24 ties. Rejected as default; next bottleneck is subject selection. See docs/studio/LENS-EDGE-241.md.
 

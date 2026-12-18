@@ -96,3 +96,33 @@ The 6 seen photos are reported only and do not decide:
 UI: checkbox 「主體選取 v2：精細遮罩＋邊緣保護（實驗性）」, default off; old edits unchanged.
 
 Blind test 3: part L = Lightroom vs candidate 2 on the 10, at the Lightroom-matched Amount. Part T-seen = current vs candidate 2 on the 6 seen photos, strength-matched (0027 at .264, 0422 at .809), informative only. The deciding part T on fresh photos follows when the owner sends new photos.
+
+## Owner blind test 3 (2026-12-19 00:04, 79 pairs)
+
+| | reference better | candidate 2 better | tie |
+|---|---:|---:|---:|
+| **L: Lightroom vs candidate 2 (50)** | 8 | 9 | 33 |
+| ↳ subject edge | 2 | 4 | 4 |
+| ↳ background next to subject | 4 | 2 | 4 |
+| ↳ whole frame | 1 | 2 | 7 |
+| ↳ face | 0 | 1 | 9 |
+| ↳ far background | 1 | 0 | 9 |
+| **T-seen: current vs candidate 2 (29, informative)** | 8 | 7 | 14 |
+| ↳ subject edge | 2 | 3 | 1 |
+| ↳ by photo | 0027 3–0, 0007 2–0, 0393 1–0 | 0425 0–3, 0411 0–2 | 0422 2–2 |
+
+Lightroom's lead over ToneRelay across the three rounds: round 1 +7 (19–12), round 2 +10 (18–8), round 3 **−1 (8–9)**. On subject edges: 6–2, 7–2, **2–4**.
+
+Part L as registered: "ToneRelay wins ≥ 12 **and** Lightroom lead < 7". The lead clause passes (−1). The wins clause **fails** (9 < 12), because most pairs became ties. The result is recorded as a fail of part L as written; the gate is not reinterpreted after the fact.
+
+Part T-seen agrees with the metrics:
+- The owner prefers the current default on 0027 and 0007, the bright white-dress / fountain photos whose leakage and edge numbers regressed.
+- The owner prefers candidate 2 on 0425 (hat edge) and 0411 (clothing edge), whose edges improved.
+
+Owner notes to follow up:
+- Noise in candidate 2's transition (0349 「雜訊很多」, DSC01498 「主體有噪點」 on Lightroom's side).
+- Railing depth (0047).
+- Hair range (0393 face, 0376).
+- 0027 「沒模糊好」 and 「比較接近真實光斑」 on the current side.
+
+Status: candidate 2 stays **opt-in**. It is not the default for new edits until part T on fresh, never-used owner photos passes.
