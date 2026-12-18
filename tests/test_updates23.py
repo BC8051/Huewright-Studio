@@ -180,7 +180,7 @@ class UpdateInteraction(TestCase):
             with isolated(root) as c:
                 c.show_center()
                 self.assertEqual(c.channel.currentIndex(), 1)
-                c._receive(200, json.dumps([fixture('2.4.1', 20401, compact=True)]).encode(), '"compact"')
+                c._receive(200, json.dumps([fixture('2.4.1', 20411, compact=True)]).encode(), '"compact"')
                 self.assertEqual(c.update.version, '2.4.1')
             with isolated(root) as c:
                 c._receive(304)
