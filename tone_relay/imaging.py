@@ -677,11 +677,17 @@ def _heif_thumbnail(path, side):
     """A HEIF's own stored thumbnail (iPhone, many cameras) instead of decoding the full frame.
     None when the file has none that decodes, is smaller than the request, or disagrees in orientation."""
     import pillow_heif
+    from .heif_thumb import jpeg_thumbnail
     with Path(path).open('rb') as source:
         heif = pillow_heif.open_heif(source, convert_hdr_to_8bit=True)
         primary = heif[0]
         sizes = list(primary.info.get('thumbnails') or [])
         w, h = primary.size
+        # Camera HIF (Sony, FUJIFILM, Canon): an embedded JPEG preview, ~10 ms instead of a full HEVC decode.
+        jpeg = jpeg_thumbnail(path, (w, h))
+        if jpeg is not None and max(jpeg.size) >= min(side, 150):
+            jpeg.thumbnail((side, side), Image.Resampling.LANCZOS)
+            return np.asarray(jpeg).astype(np.uint16) * 257
         for index in sorted(range(len(sizes)), key=lambda i: sizes[i]):
             if sizes[index] < side:
                 continue

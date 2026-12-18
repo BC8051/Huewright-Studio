@@ -4,7 +4,9 @@ Owner follow-up (10:28): the right panel and the bottom film strip should also f
 - Edge arrows on the photo area hide/show folder list, adjustment panel and film strip (F7/F8/F6, View menu, persisted).
 - Loading: quick look from the camera's embedded JPEG while the decode runs; next/previous photo decoded in the background after the current preview is ready; thumbnails in up to 3 workers, visible first, then the whole folder while idle; on-disk thumbnail cache keyed by path, size, mtime and side; HEIF stored thumbnails when decodable.
 - Linux 2 vCPU, 40 mixed photos: quick look 0.4 s, X-T5 decode 2.9 s, step to the prefetched next photo 0.02 s; all 40 thumbnails 3.1 s cold / 1.2 s cached (before: only the visible ones were ever loaded). The owner's 30–60 s case was not reproduced here (single RAW previews take 1.2–3.5 s on this host); needs the owner's folder type, file count, RAW engine setting and Mac model.
-- 329 unit tests OK (0 skipped), qt_smoke, color22_smoke.
+- Owner clarification (10:53): the slow case is the grid view. Cause: every HEIF/HIF thumbnail did a full HEVC decode (0.52 s for a 12 MP Sony HIF) on one thread. `tone_relay/heif_thumb.py` reads the camera's embedded JPEG (HEIF `thmb` jpeg item or EXIF IFD1) by walking the HEIF boxes: 0.013 s, letterbox cropped, orientation from irot/imir, checked against the primary's aspect; otherwise the verified decoder. Grid with 400 mixed RAF/ARW/CR2/HIF: first screen (30) 5.9 s → 2.5 s, all 400 in 30 s (beta.1 only ever loaded the visible ones). No FUJIFILM HIF sample available; untested on Fuji HIF structure.
+- Kill switch: `TONERELAY_PREFETCH=0` disables neighbour prefetch.
+- 333 unit tests, 0 failed, 0 skipped, run as two processes (225 + 108) because the single-process suite exceeds this sandbox's 7 GB (≈3.6 GB resident before the Portrait V2 test, which adds ≈3.9 GB; same with prefetch off). qt_smoke, color22_smoke, packaged_smoke from source.
 
 Intermediate beta.2 (`1cb6428`, run 50209234158) superseded before delivery.
 

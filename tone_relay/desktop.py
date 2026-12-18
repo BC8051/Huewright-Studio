@@ -478,7 +478,7 @@ class MainWindow(QMainWindow):
         self.detail_pool.setMaxThreadCount(1)
         self.thumbnail_pool = QThreadPool(self)
         # beta.2: thumbnails decode in parallel (I/O and libjpeg/LibRaw/libheif work), leaving a core for the editor.
-        self.thumbnail_pool.setMaxThreadCount(max(1, min(3, (os.cpu_count() or 2) - 1)))
+        self.thumbnail_pool.setMaxThreadCount(max(1, min(4, (os.cpu_count() or 2) - 1)))
         self.quick_pool = QThreadPool(self)
         self.quick_pool.setMaxThreadCount(1)
         if sys.platform == 'darwin':
@@ -2792,7 +2792,8 @@ class MainWindow(QMainWindow):
         """beta.2: once the current photo is ready, decode the next (then previous) photo in the background
         so stepping through a folder does not wait. One at a time; skipped while anything else loads."""
         if (self.closing or self.gallery_open or self.current is None or self.loading or self.preview_running
-                or self.batch_job is not None or self.export_job is not None):
+                or self.batch_job is not None or self.export_job is not None
+                or os.environ.get('TONERELAY_PREFETCH', '1') == '0'):
             return
         try:
             row = self.photos.index(self.current)

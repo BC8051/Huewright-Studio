@@ -424,6 +424,10 @@
       {
         "date": "2026-12-18 10:28 UTC+8",
         "summary": "Right panel and bottom film strip should fold away too; previews take 30-60 s to load."
+      },
+      {
+        "date": "2026-12-18 10:53 UTC+8",
+        "summary": "The slow case is the grid view (see everything at once)."
       }
     ],
     "lens_blur_status": {
@@ -438,16 +442,23 @@
         "neighbour prefetch",
         "parallel thumbnails + background fill",
         "on-disk thumbnail cache",
-        "HEIF stored thumbnails"
+        "HEIF stored thumbnails",
+        "HEIF/HIF embedded JPEG thumbnails (tone_relay/heif_thumb.py)"
       ],
       "measurements_linux_2vcpu": {
         "quick_look_s": 0.41,
         "xt5_decode_s": 2.94,
         "step_to_prefetched_s": 0.017,
         "thumbnails_40_cold_s": 3.07,
-        "thumbnails_40_cached_s": 1.24
+        "thumbnails_40_cached_s": 1.24,
+        "hif_thumbnail_s_before": 0.52,
+        "hif_thumbnail_s_after": 0.013,
+        "grid_first_screen_30_s_before": 5.92,
+        "grid_first_screen_30_s_after": 2.45,
+        "grid_all_400_s_after": 30.1
       },
-      "not_reproduced": "Owner 30-60 s case not reproduced; single RAW preview 1.2-3.5 s on Linux 2 vCPU. Need folder size, file types, RAW engine and Mac model."
+      "not_reproduced": "Root cause identified for the grid: full HEVC decode per HIF thumbnail on one thread. No FUJIFILM HIF sample to verify the Fuji container; falls back to the verified decoder.",
+      "kill_switch": "TONERELAY_PREFETCH=0"
     },
     "superseded_builds": [
       {
@@ -456,6 +467,7 @@
         "run": 50209234158,
         "note": "intermediate, not delivered"
       }
-    ]
+    ],
+    "tests_local_beta3": "333 unit (225+108 in two processes: single process exceeds sandbox 7 GB, also with prefetch off), 0 failed, 0 skipped; qt_smoke, color22_smoke, packaged_smoke"
   }
 }
