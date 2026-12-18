@@ -1,13 +1,17 @@
-"""Versioned, explicitly downloaded local inference assets."""
+"""Versioned local inference assets and read-only packaged model weights."""
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from hashlib import file_digest
 from functools import lru_cache
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
+import sys
 from tempfile import NamedTemporaryFile
 from threading import RLock
 from urllib.parse import urlsplit
@@ -32,6 +36,7 @@ class ModelVersion:
     source: str
     memory_mib: int
     bundled: str | None = None
+    paper: str | None = None
 
     @property
     def size(self):
@@ -50,21 +55,59 @@ DEPTH_FP32 = ModelVersion(
     'depth', 'fp32-c3b67641', 'Depth Anything V2 Small · 標準 FP32', (
         _depth_file('model.onnx', 127382, '345f249eda90f33e0548890f2fe1e89662c1dbb5a8b7c10a50492558f65e85a3'),
         _depth_file('model.onnx_data', 98798080, 'c4fba31e921953367d8c5348b92296b2bf41f9cef9745ffaca01e2b1653e6d08'),
-    ), 'Apache-2.0', _DEPTH, 768,
+    ), 'Apache-2.0', _DEPTH, 768, paper='https://arxiv.org/abs/2406.09414',
 )
 DEPTH_Q4 = ModelVersion(
     'depth', 'q4-c3b67641', 'Depth Anything V2 Small · 輕量 Q4', (
         _depth_file('model_q4.onnx', 159342, '240aa10a7691795f238550b76ca45388c60f8509a449df83742924fba613a2d6'),
         _depth_file('model_q4.onnx_data', 27466240, 'c85da8524066a1f7e8fdfe33501688d1b7226284b362ce22c00e650a6a51d652'),
-    ), 'Apache-2.0', _DEPTH, 576,
+    ), 'Apache-2.0', _DEPTH, 576, paper='https://arxiv.org/abs/2406.09414',
 )
 SUBJECT = ModelVersion(
     'subject', 'u2netp-309c8469', 'U²-Net-P · 主體與背景', (
         ModelFile('u2netp.onnx', 4574861, '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
                   'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx'),
-    ), 'Apache-2.0', 'https://github.com/xuebinqin/U-2-Net', 256, 'u2netp.onnx',
+    ), 'Apache-2.0', 'https://github.com/xuebinqin/U-2-Net', 256, 'u2netp.onnx', paper='https://arxiv.org/abs/2005.09007',
 )
-REGISTRY = (DEPTH_FP32, DEPTH_Q4, SUBJECT)
+_LAMA = 'https://huggingface.co/Carve/LaMa-ONNX'
+_LAMA_REV = 'c3c0c9e468934d62e79c329e35d82dd09ff8c444'
+LAMA_FP32 = ModelVersion(
+    'inpaint', 'lama-fp32-c3c0c9e4', 'LaMa FP32 · 高精度補景', (
+        ModelFile('lama_fp32.onnx', 208044816, '1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6',
+                  f'{_LAMA}/resolve/{_LAMA_REV}/lama_fp32.onnx'),
+    ), 'Apache-2.0', _LAMA, 3072, paper='https://arxiv.org/abs/2109.07161',
+)
+LAMA_COMPACT = ModelVersion(
+    'inpaint', 'lama-compact-96846d47', 'LaMa · 輕量權重', (
+        ModelFile('lama.onnx', 106284165, '96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607', ''),
+    ), 'Apache-2.0', _LAMA, 3072, 'lama.onnx', paper='https://arxiv.org/abs/2109.07161',
+)
+_BIREFNET = 'https://huggingface.co/CoderViking/birefnet-lite-onnx'
+_BIREFNET_REV = 'dc06453148f01ef4131f17e9b791345e32e8ee78'
+BIREFNET = ModelVersion(
+    'subject', 'birefnet-lite-dc064531', 'BiRefNet Lite · 精細主體', (
+        ModelFile('birefnet-lite-1024.onnx', 199681624,
+                  '50a57872cc739192446da2a934159f957c81af8b5a161dfda8e3daa51660ca67',
+                  f'{_BIREFNET}/resolve/{_BIREFNET_REV}/birefnet-lite-1024.onnx'),
+    ), 'MIT', _BIREFNET, 4096, paper='https://arxiv.org/abs/2401.03407',
+)
+_MODNET = 'https://huggingface.co/Xenova/modnet'
+_MODNET_REV = 'fa2fa546052fba4c08921230a26cc69a333fca12'
+MODNET = ModelVersion(
+    'portrait_alpha', 'modnet-fp32-fa2fa546', 'MODNet · 人像透明度 FP32（實驗性）', (
+        ModelFile('model.onnx', 25888640,
+                  '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9',
+                  f'{_MODNET}/resolve/{_MODNET_REV}/onnx/model.onnx'),
+    ), 'Apache-2.0', _MODNET, 1024, paper='https://arxiv.org/abs/2011.11961',
+)
+REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, MODNET)
+FULL_PACKAGE_MODELS = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, BIREFNET)
+QUALITY_PROFILES = {
+    'lite': ('Lite', DEPTH_Q4, SUBJECT, LAMA_COMPACT),
+    'balanced': ('Balanced', DEPTH_FP32, SUBJECT, LAMA_FP32),
+    'professional': ('Professional', DEPTH_FP32, BIREFNET, LAMA_COMPACT),
+    'maximum': ('Maximum Quality', DEPTH_FP32, BIREFNET, LAMA_FP32),
+}
 _REGISTRY = {(item.family, item.version): item for item in REGISTRY}
 _ASSETS = Path(__file__).with_name('assets')
 _LOCK = RLock()
@@ -93,8 +136,64 @@ def _verify(path, part):
         stamp = path.stat()
         return stamp.st_size == part.size and _digest(path, stamp.st_size, stamp.st_mtime_ns,
                                                      stamp.st_ctime_ns) == part.sha256
-    except (FileNotFoundError, IsADirectoryError):
+    except OSError:
         return False
+
+
+def _registered_version(family, version):
+    return _REGISTRY.get((family, version)) if isinstance(version, str) else None
+
+
+@lru_cache(maxsize=1)
+def physical_memory_mib():
+    """Return installed RAM. The selection budget also reserves RAM for editing."""
+    try:
+        if os.name == 'nt':
+            import ctypes
+
+            class MemoryStatus(ctypes.Structure):
+                _fields_ = [('length', ctypes.c_uint32), ('load', ctypes.c_uint32),
+                            ('physical', ctypes.c_uint64), ('remaining', ctypes.c_uint64),
+                            ('pagefile', ctypes.c_uint64), ('free_pagefile', ctypes.c_uint64),
+                            ('virtual', ctypes.c_uint64), ('free_virtual', ctypes.c_uint64),
+                            ('extended_virtual', ctypes.c_uint64)]
+
+            status = MemoryStatus()
+            status.length = ctypes.sizeof(status)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                return status.physical // 2**20
+        elif sys.platform == 'darwin':
+            return int(subprocess.check_output(
+                ('/usr/sbin/sysctl', '-n', 'hw.memsize'), timeout=2,
+            )) // 2**20
+        else:
+            return os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') // 2**20
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        pass
+    return None
+
+
+def _read_json(path):
+    try:
+        value = json.loads(path.read_text(encoding='utf-8'))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, delete=False) as file:
+            temporary = Path(file.name)
+            json.dump(value, file, allow_nan=False)
+            file.flush()
+            os.fsync(file.fileno())
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def configure_store(root):
@@ -108,8 +207,51 @@ def store():
 
 
 class ModelStore:
-    def __init__(self, root):
+    def __init__(self, root, *, assets=_ASSETS):
         self.root = Path(root)
+        self.assets = Path(assets)
+
+    def quality_profile(self):
+        mode = _read_json(self.root / 'quality.json').get('profile')
+        return mode if isinstance(mode, str) and mode in QUALITY_PROFILES else 'balanced'
+
+    def set_quality_profile(self, mode):
+        if mode not in QUALITY_PROFILES:
+            raise ValueError('未知模型品質')
+        with self._mutation():
+            _write_json(self.root / 'quality.json', {'profile': mode})
+
+    def model_fits(self, model):
+        if model is not BIREFNET:
+            return True
+        memory = physical_memory_mib()
+        return memory is not None and model.memory_mib + 2048 <= memory
+
+    def record_benchmark(self, model, provider, shape, first, repeat):
+        if not all(math.isfinite(t) and t >= 0 for t in (first, repeat)):
+            raise ValueError('模型效能紀錄無效')
+        path = self.root / 'benchmarks.json'
+        with self._mutation():
+            data = _read_json(path)
+            data[f'{model.family}/{model.version}'] = {
+                'utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                'provider': provider,
+                'height': int(shape[0]),
+                'width': int(shape[1]),
+                'first_seconds': float(first),
+                'repeat_seconds': float(repeat),
+            }
+            _write_json(path, data)
+
+    def last_benchmark(self, model):
+        result = _read_json(self.root / 'benchmarks.json').get(f'{model.family}/{model.version}')
+        if not isinstance(result, dict):
+            return None
+        required = {'utc': str, 'provider': str, 'height': int, 'width': int,
+                    'first_seconds': float, 'repeat_seconds': float}
+        if not all(isinstance(result.get(key), kind) for key, kind in required.items()):
+            return None
+        return result
 
     @contextmanager
     def _mutation(self):
@@ -146,67 +288,82 @@ class ModelStore:
     def _read_state(self, family):
         if not any(item.family == family for item in REGISTRY):
             raise ValueError('未知模型')
-        try:
-            value = json.loads((self.root / family / 'active.json').read_text(encoding='utf-8'))
-            return value if isinstance(value, dict) else {}
-        except (FileNotFoundError, ValueError):
-            return {}
+        return _read_json(self.root / family / 'active.json')
+
+    def bundled_directory(self, model):
+        folder = self.assets if model.bundled else self.assets / 'models' / model.family / model.version
+        return folder if all(_verify(folder / file.name, file) for file in model.files) else None
+
+    def location(self, model):
+        return self.directory(model) if self.installed(model) else self.bundled_directory(model)
+
+    def default(self, family):
+        _, *preferred = QUALITY_PROFILES[self.quality_profile()]
+        choices = [item for item in preferred if item.family == family]
+        if family == 'depth':
+            choices.extend(item for item in (DEPTH_Q4, DEPTH_FP32) if item not in choices)
+        elif family == 'inpaint':
+            choices.extend(item for item in (LAMA_COMPACT, LAMA_FP32) if item not in choices)
+        elif family == 'subject' and SUBJECT not in choices:
+            choices.append(SUBJECT)
+        return next((item for item in choices if self.model_fits(item)
+                     and (self.bundled_directory(item) or item is BIREFNET and self.installed(item))), None)
 
     def active(self, family):
-        model = _REGISTRY.get((family, self._read_state(family).get('current')))
-        return model if model is not None and self.installed(model) else None
+        model = _registered_version(family, self._read_state(family).get('current'))
+        return model if model is not None and self.location(model) is not None else self.default(family)
 
     def model_path(self, family):
         model = self.active(family)
         if model is not None:
-            return self.directory(model) / model.files[0].name
-        bundled = next((item for item in REGISTRY if item.family == family and item.bundled), None)
-        if bundled is not None and _verify(_ASSETS / bundled.bundled, bundled.files[0]):
-            return _ASSETS / bundled.bundled
+            folder = self.location(model)
+            if folder is not None:
+                return folder / model.files[0].name
         return None
 
     def _write_state(self, family, current, previous):
-        folder = self.root / family
-        folder.mkdir(parents=True, exist_ok=True)
-        with NamedTemporaryFile('w', encoding='utf-8', dir=folder, delete=False) as file:
-            temporary = Path(file.name)
-            json.dump({'current': current, 'previous': previous}, file)
-            file.flush()
-            os.fsync(file.fileno())
-        try:
-            temporary.replace(folder / 'active.json')
-        finally:
-            temporary.unlink(missing_ok=True)
+        _write_json(self.root / family / 'active.json', {'current': current, 'previous': previous})
 
     def can_rollback(self, family):
-        model = _REGISTRY.get((family, self._read_state(family).get('previous')))
-        return model is not None and self.installed(model)
+        model = _registered_version(family, self._read_state(family).get('previous'))
+        return model is not None and self.location(model) is not None
 
     def rollback(self, family):
         with self._mutation():
             old = self._read_state(family)
-            model = _REGISTRY.get((family, old.get('previous')))
-            if model is None or not self.installed(model):
+            model = _registered_version(family, old.get('previous'))
+            if model is None or self.location(model) is None:
                 raise ValueError('上一個模型版本尚未安裝')
             self._write_state(family, model.version, old.get('current'))
 
     def _activate(self, model):
-        if not self.installed(model):
+        if self.location(model) is None:
             raise ValueError('模型未安裝或完整性校驗失敗')
         old = self._read_state(model.family)
         if old.get('current') != model.version:
-            self._write_state(model.family, model.version, old.get('current'))
+            previous = old.get('current')
+            if previous is None:
+                default = self.default(model.family)
+                previous = default.version if default is not None and default is not model else None
+            self._write_state(model.family, model.version, previous)
 
     def activate(self, model):
         with self._mutation():
             self._activate(model)
 
+    def deactivate(self, family):
+        """Return to the built-in path without deleting downloaded weights."""
+        with self._mutation():
+            prior = self._read_state(family)
+            if prior.get('current') is not None:
+                self._write_state(family, None, prior['current'])
+
     def remove(self, model):
         with self._mutation():
             current = self._read_state(model.family)
             if current.get('current') == model.version:
-                previous = _REGISTRY.get((model.family, current.get('previous')))
-                restore = previous.version if previous is not None and self.installed(previous) else None
+                previous = _registered_version(model.family, current.get('previous'))
+                restore = previous.version if previous is not None and self.location(previous) is not None else None
                 self._write_state(model.family, restore, None)
             folder = self.directory(model)
             for part in model.files:

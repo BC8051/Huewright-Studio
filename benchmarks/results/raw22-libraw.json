@@ -1,0 +1,162 @@
+{
+  "revision": "libraw-comparison",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "x86_64",
+  "cpu_threads_available": 9,
+  "opencv_threads": 2,
+  "omp_threads": "1",
+  "rawpy": "0.28.0",
+  "libraw": [
+    0,
+    22,
+    2
+  ],
+  "opencv": "4.13.0",
+  "numpy": "2.3.5",
+  "libraw_demosaic_packs": {
+    "DEMOSAIC_PACK_GPL2": false,
+    "DEMOSAIC_PACK_GPL3": false
+  },
+  "preview_side": 1320,
+  "records": [
+    {
+      "file": "XT5.RAF",
+      "settings": {
+        "engine": "fp32",
+        "method": "ahd",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 22.3703,
+      "full_s": 26.0153,
+      "preview_shape": [
+        882,
+        1320,
+        3
+      ],
+      "full_shape": [
+        5178,
+        7752,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 48.223,
+      "MAE_u16": 75.627,
+      "P95_abs_u16": 305.0,
+      "full_pixel_sha256": "b3808ebf204b7201b2ac9cec6da4356b9f6393062d742352b99e7b03be00653e",
+      "method": "Markesteijn (LibRaw)",
+      "sensor": "X-Trans",
+      "black": [
+        1020.0,
+        1020.0,
+        1020.0,
+        1020.0
+      ],
+      "white": [
+        16383.0,
+        16383.0,
+        16383.0,
+        16383.0
+      ],
+      "iso": 125.0,
+      "clipped_sample_fraction": null,
+      "fallback": "",
+      "input_sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+      "original_preserved": true
+    },
+    {
+      "file": "a7RV-lossless-large.ARW",
+      "settings": {
+        "engine": "fp32",
+        "method": "ahd",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 5.3948,
+      "full_s": 12.843,
+      "preview_shape": [
+        880,
+        1320,
+        3
+      ],
+      "full_shape": [
+        6374,
+        9566,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 44.356,
+      "MAE_u16": 176.573,
+      "P95_abs_u16": 682.0,
+      "full_pixel_sha256": "eb89d5d1e1dc2903705784ab3609e206dff30049d680c747a16e66ba929e0f0f",
+      "method": "AHD (LibRaw)",
+      "sensor": "Bayer",
+      "black": [
+        512.0,
+        512.0,
+        512.0,
+        512.0
+      ],
+      "white": [
+        15360.0,
+        15360.0,
+        15360.0,
+        15360.0
+      ],
+      "iso": 100.0,
+      "clipped_sample_fraction": null,
+      "fallback": "",
+      "input_sha256": "c294c388ad9bccbee169f87b9ceb661001515fb039d63f587dcabba76df5636d",
+      "original_preserved": true
+    },
+    {
+      "file": "70D-full.CR2",
+      "settings": {
+        "engine": "fp32",
+        "method": "ahd",
+        "recovery": 0.8,
+        "shadows": 0.0,
+        "noise": 0.0,
+        "wb_kelvin": 0
+      },
+      "preview_s": 1.9889,
+      "full_s": 4.1014,
+      "preview_shape": [
+        881,
+        1320,
+        3
+      ],
+      "full_shape": [
+        3670,
+        5496,
+        3
+      ],
+      "PSNR_preview_vs_reduced_full_dB": 45.326,
+      "MAE_u16": 110.053,
+      "P95_abs_u16": 350.0,
+      "full_pixel_sha256": "06ed3f27f759e78614f85b334dc0a9e88d94bd0fd81a61ffcd22c7f734da3b01",
+      "method": "AHD (LibRaw)",
+      "sensor": "Bayer",
+      "black": [
+        2048.0,
+        2048.0,
+        2048.0,
+        2048.0
+      ],
+      "white": [
+        12277.0,
+        12277.0,
+        12277.0,
+        12277.0
+      ],
+      "iso": 100.0,
+      "clipped_sample_fraction": null,
+      "fallback": "",
+      "input_sha256": "00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e",
+      "original_preserved": true
+    }
+  ],
+  "process_peak_rss_kib": 1973848
+}

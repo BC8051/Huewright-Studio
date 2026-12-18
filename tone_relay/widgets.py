@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QSiz
                                QVBoxLayout, QWidget)
 
 from .buffers import owned_rgb16
+from .i18n import tr
 
 ACCENT = '#e7b678'
 
@@ -127,11 +128,14 @@ class Knob(QWidget):
         super().__init__()
         self.divisor = divisor
         self.default = default
+        self.name = name
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 1, 0, 1)
         layout.setSpacing(7)
         title = label(name)
-        title.setFixedWidth(70)
+        title.setMinimumWidth(70)
+        title.setMaximumWidth(116)
+        title.setWordWrap(True)
         self.slider = ResetSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(minimum, maximum)
         self.slider.setToolTip('雙擊滑桿恢復預設值')
@@ -337,6 +341,9 @@ class Canvas(QWidget):
         self.pick_color = False
         self.draw_light = None
         self.light_outline = None
+        self.light_gizmo = None
+        self.lens_panel = None
+        self.rays_panel = None
         self.light_start = self.light_end = None
         self.setMinimumSize(340, 240)
 
@@ -410,8 +417,11 @@ class Canvas(QWidget):
     def _view_point(self, pt, rect):
         return QPointF(rect.x() + pt[0] * rect.width(), rect.y() + pt[1] * rect.height())
 
-    def _draw_tag(self, painter, x, y, text):
+    def _draw_tag(self, painter, x, y, text, *, right=False):
+        text = tr(text)
         w = painter.fontMetrics().horizontalAdvance(text) + 16
+        if right:
+            x -= w
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(13, 14, 15, 184))
         painter.drawRoundedRect(QRectF(x, y, w, 24), 5, 5)
@@ -531,7 +541,7 @@ class Canvas(QWidget):
                              Qt.AlignmentFlag.AlignCenter, '↔')
             if outside.width() > 125:
                 self._draw_tag(painter, outside.left() + 9, outside.top() + 9, '原圖')
-                self._draw_tag(painter, outside.right() - 59, outside.top() + 9, '套用後')
+                self._draw_tag(painter, outside.right() - 9, outside.top() + 9, '套用後', right=True)
         self._draw_light_guide(painter, box)
         lines, markers = self.pose_guides
         if lines or markers:
@@ -574,7 +584,17 @@ class Canvas(QWidget):
                 painter.setPen(QPen(QColor('#f6e2bf'), 1))
                 painter.drawEllipse(self.pointer, radius, radius)
 
+        if self.lens_panel is not None:
+            self.lens_panel.paint(painter, box)
+        if self.rays_panel is not None:
+            self.rays_panel.paint(painter, box)
+        if self.light_gizmo is not None:
+            painter.setClipping(False)
+            self.light_gizmo.paint(painter)
+
     def mousePressEvent(self, event):
+        if self.light_gizmo is not None and self.light_gizmo.press(event):
+            return
         point = self.image_point(event.position())
         if event.button() == Qt.MouseButton.MiddleButton or (
                 event.button() == Qt.MouseButton.RightButton and self.zoom > 1.):
@@ -605,6 +625,8 @@ class Canvas(QWidget):
 
     def mouseMoveEvent(self, event):
         self.pointer = event.position()
+        if self.light_gizmo is not None and self.light_gizmo.move(self.pointer):
+            return
         point = self.image_point(self.pointer)
         if self.drag_kind == 'pan':
             self.pan = self.pointer - self.drag_start
@@ -620,6 +642,8 @@ class Canvas(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, event):
+        if self.light_gizmo is not None and self.light_gizmo.release(event):
+            return
         if self.drag_kind == 'brush' and event.button() == Qt.MouseButton.LeftButton:
             self.stroke_done.emit(tuple(self.stroke))
             self.stroke = []
@@ -632,6 +656,9 @@ class Canvas(QWidget):
         self.update()
 
     def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape and self.light_gizmo is not None and self.light_gizmo.drag:
+            self.light_gizmo.finish(cancel=True)
+            return
         if event.key() == Qt.Key.Key_Escape and (self.pick_color or self.draw_light):
             self.grade_tool_cancelled.emit()
         else:
@@ -642,6 +669,9 @@ class Canvas(QWidget):
         self.update()
 
     def wheelEvent(self, event):
+        if self.light_gizmo is not None and self.light_gizmo.drag:
+            event.accept()
+            return
         if self.before.isNull():
             return
         change = 1.19 ** (event.angleDelta().y() / 120)

@@ -1,13 +1,15 @@
 """Reusable stages for the settled preview and the low-latency drag preview."""
 from dataclasses import dataclass, replace
+from weakref import ref
 
-from .ai_masks import resolve_ai_mattes
 from .buffers import owned_rgb16
+from . import content_guard
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_rgb
 from .grade_widgets import ScopeData
-from .imaging import render_color, resize_photo
+from .imaging import render_color, resize_photo, resolve_render_depth, resolve_render_mattes
+from .relight import LightShafts
 from .retouch import has_retouch, plan_hair, render_retouch, retouch_warp
 
 
@@ -27,6 +29,8 @@ class PreviewRenderer:
         self.color_settings = None
         self.film = None
         self.cube = None
+        self.base_cube = None
+        self.guard_plan = None
         self.portrait_settings = None
         self.adjusted = None
         self.warp = None
@@ -34,10 +38,45 @@ class PreviewRenderer:
         self.hair_geometry = None
         self.hair_plan = None
         self.ai_cache = {}
+        self.lens_cache = []
         self.denoise_settings = None
         self.denoised = None
 
-    def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *, progress=None):
+    def _lens_cache(self, alignment):
+        # Bound the working set independently of the editor's thumbnail cache.
+        # Weak source references never pin a RAW frame or a retouched copy.
+        for i, (source, key, cache) in enumerate(self.lens_cache):
+            if source() is self.source and key == alignment:
+                self.lens_cache.insert(0, self.lens_cache.pop(i))
+                return cache
+        cache = {}
+        self.lens_cache = [(ref(self.source), alignment, cache)] + [
+            row for row in self.lens_cache if row[0]() is not None][:2]
+        return cache
+
+    def _portrait_v2(self, edit, report):
+        """Studio 2.4 Portrait V2 on the retouched frame. Analysed once per source on the settled preview; a drag
+        reuses that analysis and never runs a model. Missing models or a failed analysis leave the frame as is."""
+        from .portrait_v2 import studio as pv2
+        try:
+            if pv2.missing():
+                report('人像 V2 · 請先下載模型')
+                return self.adjusted
+            if self.live:
+                found = pv2.cached_for(self.working)
+            else:
+                report('人像 V2 · 分析人物…')
+                found = pv2.analysis_for(self.working)
+                report('人像 V2 · 套用調整…')
+            return pv2.apply(self.adjusted, edit, found, live=self.live)
+        except Exception as error:          # noqa: BLE001 - the rest of the edit still renders
+            import logging
+            logging.getLogger(__name__).warning('Portrait V2 skipped: %s', error)
+            report('人像 V2 · 無法套用：{error}'.format(error=str(error)[:80]))
+            return self.adjusted
+
+    def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
+               frame_shape=None, progress=None, lens_view=False, lens_path=None):
         def report(stage, completed=0, total=0):
             if progress is not None:
                 progress(PreviewProgress(stage, completed, total))
@@ -51,9 +90,14 @@ class PreviewRenderer:
             self.hair_plan = None
         if (self.color_settings is None or self.color_settings[0] is not color[0]
                 or self.color_settings[1:] != color[1:] or film != self.film):
-            self.cube = build_cube(*color, size=17 if self.live else None, film=film)
+            self.cube = build_cube(*color[:5], size=17 if self.live else None, film=film)
+            guard = color[5] if len(color) > 5 else None
+            # Content guard: the same edit without the reference match is what protected pixels get.
+            self.base_cube = (build_cube(None, *color[1:5], size=17 if self.live else None, film=film)
+                              if guard is not None and color[0] is not None else None)
             self.color_settings = color
             self.film = film
+            self.guard_plan = None
         settings = (portrait, strokes, analysis)
         if (self.portrait_settings is None or self.portrait_settings[:2] != settings[:2]
                 or self.portrait_settings[2] is not analysis):
@@ -73,6 +117,8 @@ class PreviewRenderer:
                                            hair_plan=self.hair_plan, fast=self.live, progress=report)
             if self.warp is not None:
                 self.adjusted = self.warp.apply(self.adjusted)
+            if portrait.v2.active:
+                self.adjusted = self._portrait_v2(portrait.v2, report)
             self.portrait_settings = settings
             self.ai_cache.clear()
             self.denoise_settings = None
@@ -91,11 +137,68 @@ class PreviewRenderer:
             self.denoise_settings = None
             self.denoised = None
         effective = replace(effective, denoise=0.) if effective.denoise else effective
+        if self.live:
+            mattes = dict(cached_ai or {})
+            depth = mattes.get('_relight_depth')
+            shafts = effective.light_shafts
+            lights = effective.studio_lights
+            if depth is None:
+                lights = tuple(light for light in lights if not light.needs_depth)
+            if 'subject' not in mattes:
+                lights = tuple(light for light in lights if light.scope not in ('subject', 'background'))
+            if not shafts.procedural and (depth is None or 'subject' not in mattes):
+                shafts = LightShafts()
+            effective = replace(effective, relight=effective.relight if depth is not None else 0.,
+                                studio_lights=lights, light_shafts=shafts)
+            rays_inputs = mattes.get('_rays_aux')
+            if effective.rays.active and rays_inputs is None:
+                # No settled analysis yet: never run the depth / subject models inside a drag.
+                effective = replace(effective, rays=replace(effective.rays, enabled=False))
+        else:
+            mattes = resolve_render_mattes(self.adjusted, effective, self.ai_cache,
+                                           include_overlays=True, progress=report, gpu=accelerator.enabled)
+            depth, provider = resolve_render_depth(self.adjusted, effective, self.ai_cache,
+                                                   gpu=accelerator.enabled, progress=report)
+            if depth is not None:
+                mattes['_relight_depth'] = depth
+                mattes['_relight_backend'] = provider
+            rays_inputs = None
+            if effective.rays.active:
+                from .creative_rays import analysis_inputs
+                rays_inputs = analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled, progress=report)
+                mattes['_rays_aux'] = rays_inputs
+        lens_maps = mattes.get('_lens')
+        if effective.lens.active or (lens_view and effective.lens.enabled):
+            alignment = id(source), portrait, strokes, id(analysis)
+            lens = effective.lens
+            key = alignment, lens.depth_model, lens.subject_model, lens.alpha_model
+            if self.live:
+                if lens_maps is None or mattes.get('_lens_key') != key:
+                    lens_maps = None
+                    mattes.pop('_lens', None)
+                    effective = replace(effective, lens=replace(effective.lens, enabled=False))
+            else:
+                from .lens_analysis import analyze
+                lens_maps = analyze(self.adjusted, effective.lens, gpu=accelerator.enabled,
+                                    cache=self._lens_cache(alignment), progress=report,
+                                    path=lens_path, geometry_changed=self.warp is not None or bool(strokes))
+                mattes['_lens'], mattes['_lens_key'] = lens_maps, key
+        guard_plan = None
+        if self.base_cube is not None:
+            guard = self.color_settings[5]
+            key = id(adjusted), guard.spatial_key()
+            if self.guard_plan is None or self.guard_plan[0] != key:
+                if guard.spatial:
+                    report('分析內容保護區域…')
+                self.guard_plan = key, content_guard.plan(adjusted, guard, self.base_cube)
+            guard_plan = self.guard_plan[1]
         report('渲染照片…')
-        mattes = ((cached_ai or {}) if self.live else
-                  resolve_ai_mattes(self.adjusted, effective.masks, self.ai_cache,
-                                    progress=report, gpu=accelerator.enabled))
-        pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes,
+        pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes, guard=guard_plan,
+                              depth=depth, frame_shape=frame_shape or source.shape[:2],
+                              lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
+                              lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
+                              rays_inputs=rays_inputs, rays_quality='live' if self.live else 'preview',
+                              rays_live=self.live, rays_progress=report,
                               progress=(lambda done, total: report('色彩渲染區塊', done, total)) if progress else None)
         pixels = owned_rgb16(pixels)
         return pixels, self.warp, ScopeData.sample(pixels) if self.scopes else None, self.hair_plan, mattes

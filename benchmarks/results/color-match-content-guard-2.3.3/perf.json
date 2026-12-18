@@ -1,0 +1,67 @@
+{
+ "machine": "x86_64",
+ "system": "Linux",
+ "python": "3.12.13",
+ "cpus": 2,
+ "workers": 2,
+ "gpu": "not used",
+ "rows": [
+  {
+   "raw": "70D-full.CR2",
+   "mode": "plain",
+   "megapixels": 20.2,
+   "decode_s": 4.77,
+   "render_total_s": 1.62,
+   "peak_rss_gib": 0.56,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "70D-full.CR2",
+   "mode": "guard",
+   "megapixels": 20.2,
+   "decode_s": 4.92,
+   "plan_s": 8.83,
+   "render_total_s": 15.27,
+   "peak_rss_gib": 1.84,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "X-T5.RAF",
+   "mode": "plain",
+   "megapixels": 40.1,
+   "decode_s": 21.08,
+   "render_total_s": 3.74,
+   "peak_rss_gib": 0.95,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "X-T5.RAF",
+   "mode": "guard",
+   "megapixels": 40.1,
+   "decode_s": 22.35,
+   "plan_s": 11.47,
+   "render_total_s": 26.03,
+   "peak_rss_gib": 1.95,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "a7RV-lossless-large.ARW",
+   "mode": "plain",
+   "megapixels": 61.0,
+   "decode_s": 18.25,
+   "render_total_s": 4.99,
+   "peak_rss_gib": 1.35,
+   "output_dtype": "uint16"
+  },
+  {
+   "raw": "a7RV-lossless-large.ARW",
+   "mode": "guard",
+   "megapixels": 61.0,
+   "decode_s": 15.38,
+   "plan_s": 10.83,
+   "render_total_s": 31.41,
+   "peak_rss_gib": 2.07,
+   "output_dtype": "uint16"
+  }
+ ]
+}

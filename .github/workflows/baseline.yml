@@ -1,0 +1,35 @@
+name: Identify the verified Build 20009 baseline
+on:
+  push:
+    branches: [studio/phase-1]
+    paths:
+      - '.github/workflows/baseline.yml'
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  record:
+    if: github.repository == 'BC8051/ToneRelay-Studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TR_ANCHOR: f4ea4424841f4834c85b3528ca7643ac6e74177f
+    steps:
+      - name: Create exact rollback tag and development milestone
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          existing="$(gh api "$repo/git/matching-refs/tags/build-20009" --jq '.[] | select(.ref == "refs/tags/build-20009").object.sha')"
+          if [ -z "$existing" ]; then
+            gh api --method POST "$repo/git/refs" -f ref=refs/tags/build-20009 -f "sha=$TR_ANCHOR"
+          else
+            test "$existing" = "$TR_ANCHOR"
+          fi
+          milestone="$(gh api "$repo/milestones" --paginate --jq '.[] | select(.title == "Studio Phase 1").number')"
+          if [ -z "$milestone" ]; then
+            gh api --method POST "$repo/milestones" -f 'title=Studio Phase 1' -f 'description=Baseline migration, native QA, and first usable Studio features'
+          fi

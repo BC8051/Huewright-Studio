@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 
 from .color import as_float, smoothstep
-from .lama import SIDE, inpaint_region
+from .lama import SIDE, RepairError, inpaint_region
 
 _LUMA = np.array([.2126, .7152, .0722], np.float32)
 
@@ -27,14 +27,14 @@ def _context_tiles(mask):
 
 def _window(height, width, edges):
     left, top, right, bottom = edges
-    x = np.arange(width, dtype=np.float32)
-    y = np.arange(height, dtype=np.float32)
+    x = np.arange(width, dtype=np.float32)[None, :]
+    y = np.arange(height, dtype=np.float32)[:, None]
     horizontal = (smoothstep(8, 75, x) if left else 1.) * (smoothstep(8, 75, width - 1 - x) if right else 1.)
     vertical = (smoothstep(8, 75, y) if top else 1.) * (smoothstep(8, 75, height - 1 - y) if bottom else 1.)
     return np.broadcast_to(horizontal, (1, width)) * np.broadcast_to(vertical, (height, 1))
 
 
-def compensate(rgb, predicted, mask, *, grain=0.):
+def compensate(rgb, predicted, mask, *, grain=0., seed=9137):
     """Match local seam color and, optionally, the donor's small grain amplitude."""
     target = mask != 0
     distance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
@@ -52,39 +52,43 @@ def compensate(rgb, predicted, mask, *, grain=0.):
         hp = light - cv2.GaussianBlur(light, (0, 0), 1.)
         sigma = min(.025, float(np.median(np.abs(hp[ring]))) * 1.4826)
         dy, dx = np.nonzero(target)
-        noise = np.random.default_rng(9137).normal(0., sigma * grain, size=len(dy)).astype(np.float32)
+        noise = np.random.default_rng(seed).normal(0., sigma * grain, size=len(dy)).astype(np.float32)
         result[dy, dx] += (noise * smoothstep(1., 4., distance[dy, dx]))[:, None]
     return np.clip(result, 0., 1.)
 
 
-def restore_region(image, mask, *, neural=True, progress=None):
+def restore_region(image, mask, *, neural=True, progress=None, required_model=None, seed=9137):
     rgb = as_float(image)
     hard = np.ascontiguousarray(mask != 0, dtype=np.uint8)
     distance = cv2.distanceTransform(hard, cv2.DIST_L2, 5)
     # A thin isolated defect can interpolate from both sides of its boundary.
-    if not neural or (np.count_nonzero(hard) < 1400 and float(distance.max()) <= 3.6):
+    if not neural or (required_model is None and np.count_nonzero(hard) < 1400 and float(distance.max()) <= 3.6):
         return classical_fill(rgb, hard)
     height, width = hard.shape
     windows = sorted(_context_tiles(hard), key=lambda box: box[-1], reverse=True)[:10] if max(height, width) > SIDE else []
     total = len(windows) + 1
-    if progress:
-        progress(0, total)
-    global_fill = inpaint_region(rgb, hard)
+    def infer(pixels, hole, done):
+        return inpaint_region(pixels, hole, required_model=required_model,
+                              check=(lambda: progress(done, total)) if progress else None)
+
+    global_fill = infer(rgb, hard, 0)
     if progress:
         progress(1, total)
-    if global_fill is None or not np.isfinite(global_fill).all():
+    if global_fill is None:
+        if required_model is not None:
+            raise RepairError('LaMa 無法完成推論')
         return classical_fill(rgb, hard)
     if windows:
         weights = np.full(mask.shape, .32, np.float32)
         direct = global_fill * .32
         for done, (left, top, right, bottom, _) in enumerate(windows, 2):
             position = np.s_[top:bottom, left:right]
-            candidate = inpaint_region(rgb[position], hard[position])
-            if candidate is not None and np.isfinite(candidate).all():
+            candidate = infer(rgb[position], hard[position], done - 1)
+            if candidate is not None:
                 window = _window(bottom - top, right - left, (left > 0, top > 0, right < width, bottom < height))
                 direct[position] += candidate * window[..., None]
                 weights[position] += window
             if progress:
                 progress(done, total)
         global_fill = direct / weights[..., None]
-    return compensate(rgb, global_fill, hard, grain=.36)
+    return compensate(rgb, global_fill, hard, grain=.36, seed=seed)

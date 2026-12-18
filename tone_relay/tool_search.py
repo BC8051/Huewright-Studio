@@ -1,0 +1,119 @@
+"""Keyboard-friendly navigation to the editor's existing tools."""
+from dataclasses import dataclass
+from unicodedata import normalize
+
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtWidgets import QDialog, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout
+
+from .i18n import tr, set_text
+from .widgets import label
+
+
+@dataclass(frozen=True)
+class Tool:
+    key: str
+    name: str
+    location: str
+    aliases: str = ''
+
+
+TOOLS = (
+    Tool('open', '選擇照片…', '檔案', 'open import raw 匯入 导入'),
+    Tool('grid', '格狀檢視', '照片', 'grid gallery catalog 格状检视 縮圖 缩略图'),
+    Tool('match', '參考追色', '調色', 'match reference 参考追色 白平衡'),
+    Tool('exposure', '曝光與白平衡', '細部調色', 'exposure kelvin light 曝光与白平衡'),
+    Tool('curve', '曲線', '細部調色', 'curve curves levels 曲线'),
+    Tool('hsl', '混色', '細部調色', 'hsl mixer hue saturation 色相 飽和度 饱和度'),
+    Tool('mask', 'AI 遮罩', '細部調色', 'mask subject sky 人物 天空 主體 主体'),
+    Tool('denoise', 'AI 降噪', '細部調色', 'noise denoise'),
+    Tool('skin', '磨皮', '人像修飾', 'skin smoothing 皮膚 皮肤'),
+    Tool('hair', 'AI 去雜毛', '人像修飾', 'hair flyaway stray 去杂毛 髮絲 发丝 假髮 假发'),
+    Tool('body', '身形', '人像修飾', 'body reshape 腿長 腿长 胸圍 胸围'),
+    Tool('film', '底片模擬', '底片模擬', 'film lut preset 膠片 胶片 底片模拟'),
+    Tool('negative', 'RAW 顯影與底片轉正…', '照片', 'negative develop 顯影 显影 轉正 转正'),
+    Tool('lens', '鏡頭模糊', '鏡頭模糊', 'lens blur focus depth bokeh 镜头模糊 景深 散景'),
+    Tool('rays', '創意光束', '創意光束', 'rays tyndall volumetric god rays light beam 丁達爾 丁达尔 光束 體積光 体积光 '
+         '创意光束 色溫 色温 色輪 色轮'),
+    Tool('optical', '光學效果', '光學效果', 'bloom diffusion 輝光 辉光 擴散 扩散'),
+    Tool('people', '移除路人', 'AI 移除與修復', 'people remove person distraction 人物 路人 移除路人'),
+    Tool('brush', 'AI 污點移除', 'AI 移除與修復', 'spot blemish dust repair 污点 去污 汙點 修補 修补'),
+    Tool('box', '框選物件', 'AI 移除與修復', 'object box rectangle 框选物件 移除物件 移除物体'),
+    Tool('heal', '修復筆刷', 'AI 移除與修復', 'heal healing 修复笔刷'),
+    Tool('clone', '仿製圖章', 'AI 移除與修復', 'clone stamp 仿制图章'),
+    Tool('background', '去背與背景替換', 'AI 移除與修復', 'remove background cutout transparent 去背 抠图 去背景 背景替换 透明'),
+    Tool('models', '模型庫', '運算', 'models gpu 模型库 模型下載 模型下载'),
+    Tool('updates', '檢查更新', '說明', 'updates release github 检查更新'),
+    Tool('export', '匯出…', '檔案', 'export watermark 浮水印 水印 导出'),
+)
+
+
+def _normalize(value):
+    return ' '.join(normalize('NFKC', value).casefold().strip().split())
+
+
+def matching_tools(query):
+    query = _normalize(query)
+    if not query:
+        return TOOLS
+    words = query.split()
+    matches = []
+    for tool in TOOLS:
+        title = _normalize(tr(tool.name))
+        values = _normalize(' '.join((title, tool.name, tr(tool.location), tool.location, tool.aliases)))
+        if all(word in values for word in words):
+            score = 0 if title.startswith(query) else 1 if query in title else 2
+            matches.append((score, tool))
+    return tuple(tool for _, tool in sorted(matches, key=lambda item: item[0]))
+
+
+class ToolSearch(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle(tr('修圖工具搜尋'))
+        self.resize(530, 385)
+        self.selection = None
+        self.setWindowModality(Qt.WindowModality.WindowModal)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 14, 16, 13)
+        layout.setSpacing(10)
+        self.query = QLineEdit()
+        self.query.setPlaceholderText(tr('搜尋工具，例如「丁達爾」、「污點」或「去背」'))
+        self.query.setAccessibleName(tr('修圖工具搜尋'))
+        self.query.installEventFilter(self)
+        layout.addWidget(self.query)
+        self.results = QListWidget()
+        self.results.setAccessibleName(tr('搜尋結果'))
+        self.results.setAlternatingRowColors(True)
+        layout.addWidget(self.results, 1)
+        self.hint = label('', 'Muted', True)
+        layout.addWidget(self.hint)
+        self.results.itemActivated.connect(self._choose)
+        self.query.textChanged.connect(self._populate)
+        self.query.returnPressed.connect(lambda: self._choose(self.results.currentItem()))
+        self._populate('')
+        self.query.setFocus()
+
+    def _populate(self, text):
+        self.results.clear()
+        for tool in matching_tools(text):
+            item = QListWidgetItem(f'{tr(tool.name)}  ·  {tr(tool.location)}')
+            item.setData(Qt.ItemDataRole.UserRole, tool.key)
+            self.results.addItem(item)
+        if self.results.count():
+            self.results.setCurrentRow(0)
+        set_text(self.hint, '↑ ↓ 選擇工具  ·  Enter 開啟  ·  Esc 關閉' if self.results.count()
+                 else '找不到符合的工具，請試試較短的關鍵字。')
+
+    def _choose(self, item):
+        if item is not None:
+            self.selection = item.data(Qt.ItemDataRole.UserRole)
+            self.accept()
+
+    def eventFilter(self, watched, event):
+        if watched is self.query and event.type() == QEvent.Type.KeyPress:
+            direction = {Qt.Key.Key_Up: -1, Qt.Key.Key_Down: 1}.get(event.key())
+            if direction is not None and self.results.count():
+                row = self.results.currentRow() + direction
+                self.results.setCurrentRow(max(0, min(self.results.count() - 1, row)))
+                return True
+        return super().eventFilter(watched, event)

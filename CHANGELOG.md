@@ -1,3 +1,51 @@
+## 2.4.0 · Build 20410
+
+- Added Creative Rays (seven light modes, up to four lights, per-light colour temperature and colour wheel), optional AI colour matching (off by default) and the Lens Blur native CPU core with foreground/background blur and in/out-of-focus transition controls.
+- Lens Blur is experimental in this release. It is not at Lightroom quality; hair and body edges can be blurred by mistake. Check edges at 100% before exporting.
+- Collapsible folder, edit and filmstrip panels; Lightroom-style Develop panel order; much faster thumbnails for camera HEIF files.
+- Portrait V2 (research) is opt-in: its tab is greyed until the user reads the research models' terms and agrees; only then are the models (about 216 MB, not in the installer) downloaded. Some of these models are limited to non-commercial research or evaluation (SegFormer-B2 clothes under the NVIDIA SegFormer licence); a later release will switch to clearly licensed models.
+- Same content as 2.4.0-beta.3 (Build 20402); only the version identity changed.
+
+## 2.3.3 · Build 20303
+
+- Fixed FP32 RAW previews of 2×2 Bayer cameras (for example Sony and Canon). Red and blue were shifted about a quarter preview pixel, so previews looked soft and blocky next to the full-size result. Full-size development, exports, Legacy, Native CPU and X-Trans are unchanged.
+- At fit-to-screen sizes the FP32 Bayer preview no longer changes visibly with the RAW noise slider; full-size development still applies it. The earlier preview exaggerated that effect.
+
+## 2.3.2 · Build 20302
+
+- Added optional RAW Lab Native C++ CPU development alongside the unchanged Legacy and FP32 choices. Existing defaults remain unchanged.
+- A closed object-removal brush stroke now fills the enclosed area. This release removes lighting and volumetric-ray authoring while preserving previously saved edits. Glow, optical diffusion, Lens Blur, and the existing RAW engines remain.
+
+## 2.3.1 · Build 20301
+- Added four offline procedural volume-light presets, controllable shaft geometry, manual foreground protection and model-free canvas lights. Saved 2.3 lighting remains reproducible.
+- Fixed LaMa tile overlap, transient inference recovery and repair confirmation. Failed or canceled repairs preserve the selection.
+- Updated release discovery for verified four-file releases. 2.3 users must upgrade manually once.
+
+## 2.3.0 RC 1 · Build 20300
+
+- Added draggable light controls and a dedicated Tyndall tab.
+- Added AI Removal & Repair, experimental people removal and optional MODNet alpha matting.
+- Added GitHub update notifications, trilingual tool search, resizable side panels and Focus view.
+
+## 2.2.0 RC 1 · Build 20200
+
+- Native-grid X-Trans previews and stricter CFA and partial-highlight handling.
+- Robust multi-reference scene matching and bounded monotone tone fits.
+- Multi-light effects, depth-occluded shafts and optical diffusion.
+- BiRefNet Lite, four Model Library profiles and AI mask combinations.
+- Local portrait Dodge and Burn, photo ratings and tags, export sharpening and encoding options.
+- Updated the bundled HEIF decoder to Pillow-HEIF 1.9.0 and added packaged 10- and 12-bit import checks.
+- Native re-extracted ZIP tests and one-click physical hardware validation tools. Hardware acceptance is pending.
+
+[繁體中文](CHANGELOG.zh-TW.md) · [简体中文](CHANGELOG.zh-CN.md)
+
+
+## 2.1.0 · Build 20100
+
+- Added an in-app Model Library with embedded and installed models, version switching, verified install, and rollback.
+- Added Depth Anything V2–based point lighting to Light Studio. The edit can be saved and reversed, and is applied to previews and rendered exports.
+- Added full offline release packaging for Apple Silicon, Intel Mac, and Windows x64. The full package selects Depth Anything V2 Small FP32 and LaMa FP32. Compact alternatives are included.
+
 ## Build 20009 — Native preview stability
 
 - 防護 RAW/HIF 解碼與全尺寸預覽的緩衝區生命週期，跨解碼器與 GUI 之前取得 NumPy 所有的連續 RGB16。
@@ -42,3 +90,11 @@
 - 保留原圖快取、縮放與分割線位置；過期原尺寸渲染不可發布。
 - 比較基準只重設 RAW Kelvin，其他顯影設定（例如顯影引擎或負片模式）沿用既有行為。
 - 通過 14 項使用實際修改函式的模擬流程測試；尚未在 macOS 實機及真實 RAW 驗證。
+
+## 2.0.0-beta.2 · Build 20010
+
+**繁體中文**。在 App 切換三語。新增光影工作室多尺度輝光、LaMa FP32 選用權重、單張與批次匯出浮水印及線性光縮圖。沿用 Build 20009 的 RAW 白平衡、原圖緩衝區與記憶體防護。
+
+**简体中文**。应用内支持三种语言。增加多尺度辉光、可选 LaMa FP32 权重、单张与批量水印及线性光缩小。保留 Build 20009 的 RAW 白平衡、原图缓冲区和内存防护修正。
+
+**English.** Added live language selection, multi-scale bloom, optional LaMa FP32, export watermarks, and linear-light output reduction. Kept the Build 20009 white-balance, original buffer, and memory-handling changes.

@@ -2,6 +2,25 @@
 
 [繁體中文](INSTALL.zh-TW.md) · [简体中文](INSTALL.zh-CN.md) · **English**
 
+## ToneRelay Studio 2.3.1 · Build 20301
+
+Choose the complete ZIP for your system in the [2.3.1 release notes](RELEASE-2.3.1.md). Users of 2.3 must download this version manually. Quit 2.3 and back up your catalog, settings, presets, XMP sidecars and models. Extract to a new directory and open ToneRelay.app or ToneRelay.exe from it. Roll back with the 2.3 installation and the pre-upgrade backup.
+
+## ToneRelay Studio 2.3 RC 1 · Build 20300
+
+Choose the ZIP for your platform on the [2.3 release page](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1). Extract it to a new directory and open ToneRelay.app or ToneRelay.exe from the extracted package. Mac builds use ad-hoc signing and await notarization. Close the old app and back up the catalog, sidecars and models before upgrading. To roll back, open the older app with your pre-upgrade backups. Edit new repair regions in 2.3.
+
+Use Help → Update Center to pause automatic checks or go offline. [Release notes](RELEASE-2.3.md) · [Acceptance status and limitations](STATUS-2.3.md)
+
+## ToneRelay Studio 2.2 RC 1 · Build 20200
+
+Download the full Apple Silicon, Intel Mac or Windows x64 ZIP from [GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1). Extract the entire ZIP, then launch ToneRelay.app on Mac or ToneRelay.exe on Windows. The application and 14 supported model variants work offline. The Mac packages carry ad-hoc signatures.
+
+Close 2.1 and back up the local catalog, settings and custom models before upgrading. Keep a copy of the 2.1 application. To roll back, close 2.2, restore the pre-upgrade catalog backup and open 2.1. Resaving newer edits in the previous version drops fields that version does not support.
+
+Open Light Studio for multiple lights, volumetric light and optical diffusion. See the [model guide](MODELS.en.md) and [device validation guide](VALIDATION-2.2.md).
+
+
 ## Build 20010
 
 - **Mac Apple Silicon.** Fully extract the cumulative ZIP and open `Install_ToneRelay_All.command`. Select the folder containing a compatible `ToneRelay.app` or the original 1.8.1 Apple Silicon ZIP. The updater creates an app in Downloads. This preview is ad-hoc signed and pending notarization.

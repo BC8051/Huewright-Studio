@@ -1,0 +1,21 @@
+# Example only: review and copy to .github/workflows/harness.yml after integration.
+# It verifies the harness utilities, NOT the ToneRelay app or native GPU support.
+name: Harness self-test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  harness:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python harness/tools/selftest.py
+# Add app installation, locked dependencies, build and authorized fixtures only
+# after the actual project commands and supported platform matrix are verified.

@@ -1,0 +1,168 @@
+## Studio 2.4.0-beta.3 · Build 20402 (2026-12-18, Beta in Actions artifacts — not a release)
+
+Hosted: [run 50215358370](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50215358370) from `e32687f` succeeded — tests on ubuntu-24.04, windows-2022, macos-15, macos-15-intel; Apple Silicon, Intel Mac and Windows x64 ZIPs built, downloaded back and verified. No physical M4 / RTX 3080.
+
+Owner follow-up (10:28): the right panel and the bottom film strip should also fold away; preview loading takes 30–60 s on the owner's machine.
+- Edge arrows on the photo area hide/show folder list, adjustment panel and film strip (F7/F8/F6, View menu, persisted).
+- Loading: quick look from the camera's embedded JPEG while the decode runs; next/previous photo decoded in the background after the current preview is ready; thumbnails in up to 3 workers, visible first, then the whole folder while idle; on-disk thumbnail cache keyed by path, size, mtime and side; HEIF stored thumbnails when decodable.
+- Linux 2 vCPU, 40 mixed photos: quick look 0.4 s, X-T5 decode 2.9 s, step to the prefetched next photo 0.02 s; all 40 thumbnails 3.1 s cold / 1.2 s cached (before: only the visible ones were ever loaded). The owner's 30–60 s case was not reproduced here (single RAW previews take 1.2–3.5 s on this host); needs the owner's folder type, file count, RAW engine setting and Mac model.
+- Owner clarification (10:53): the slow case is the grid view. Cause: every HEIF/HIF thumbnail did a full HEVC decode (0.52 s for a 12 MP Sony HIF) on one thread. `tone_relay/heif_thumb.py` reads the camera's embedded JPEG (HEIF `thmb` jpeg item or EXIF IFD1) by walking the HEIF boxes: 0.013 s, letterbox cropped, orientation from irot/imir, checked against the primary's aspect; otherwise the verified decoder. Grid with 400 mixed RAF/ARW/CR2/HIF: first screen (30) 5.9 s → 2.5 s, all 400 in 30 s (beta.1 only ever loaded the visible ones). No FUJIFILM HIF sample available; untested on Fuji HIF structure.
+- Kill switch: `TONERELAY_PREFETCH=0` disables neighbour prefetch.
+- 333 unit tests, 0 failed, 0 skipped, run as two processes (225 + 108) because the single-process suite exceeds this sandbox's 7 GB (≈3.6 GB resident before the Portrait V2 test, which adds ≈3.9 GB; same with prefetch off). qt_smoke, color22_smoke, packaged_smoke from source.
+
+Intermediate beta.2 (`1cb6428`, run 50209234158) superseded before delivery.
+
+### beta.2 contents
+
+Owner trial of beta.1: everything acceptable except Lens Blur. This round is UI only, plus the Lens Blur status.
+
+- Lens Blur declared **experimental, below Lightroom quality**: notice in the 鏡頭模糊 page and tab tooltip, [LENS-BLUR-STATUS.md](docs/studio/LENS-BLUR-STATUS.md), Beta notes. Next step: keep strengthening Lens Blur toward Lightroom (F9 subject protection, depth edges, transitions, Lightroom-referenced comparisons).
+- Folder panel hides with ◧, 檢視 › 顯示照片資料夾 or F7, and can be dragged closed; adjustment panel with ◨ / F8. Persisted.
+- Reference photo / LUT block moved from the left rail into the 參考追色 page (collapsible).
+- 細部調色 follows Lightroom's Develop panel order and grouping: 基本 (設定檔, 白平衡, 色調, 外觀), 色調曲線, 混色器 (色相/飽和度/明亮度/全部), 顏色分級, 細節, 效果 (裁切後暈影, 顆粒), 遮罩. Collapsible groups with double-click reset. ToneRelay's own drawing; no Adobe artwork.
+- Profiles/LUTs/presets can be applied from 細部調色 › 基本 › 設定檔 with an amount slider.
+- Quieter professional style layer (flat tabs, thin sliders, visible check boxes, denser type).
+- Linux: 322 unit tests OK, Qt smoke OK.
+
+## Studio 2.4.0-beta.1 · Build 20400 (2026-12-18, Beta in Actions artifacts — not a release)
+
+Branch `integration/studio-2.4` from v2.3.3 `548f3a0`. Owner request: integrate every line's latest product-ready work into 2.4 and deliver a trial build without publishing.
+
+- Merged product candidates: Lens Blur F7 native core (PR #18), same-scene colour match (PR #16), content guard (PR #17), P4 style-learning engine (PR #19, not wired). Colour features stay off by default.
+- Creative Rays P8 as a Studio tool (`tone_relay/creative_rays`, panel `creative_rays_panel.py`): bit-identical to the P8 engine with P8 presets; per-light CIE Kelvin slider and quick values, colour wheel / RGB / HEX, explicit P8 Kelvin+gel mode, up to four lights with canvas handles. Native C core built per host (`scripts/build_rays_native.py`).
+- Lens Blur from the F8 review: foreground/background blur, focus transition, low-confidence depth hatch. Defaults unchanged.
+- RAW Lab K1: X-Trans LibRaw decode on one OpenMP thread (determinism).
+- Portrait V2 (Lab 1.1.0 engine) as a sliders-only tab in 人像修飾; research weights downloaded with consent.
+- Order and colour contract: [STUDIO-2.4-PIPELINE.md](docs/studio/STUDIO-2.4-PIPELINE.md). Trial notes: [BETA-2.4.md](docs/studio/BETA-2.4.md). Ledger: `TASK_STATUS.json` → `studio_24`.
+- Linux 2 vCPU: 318 unit tests (0 failed, 17 skipped), Qt and colour smokes, 40 MP X-T5 Rays+Lens export 63 s / 2.8 GiB. Hosted CI [run 50135173826](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50135173826) from `2b6beae`: four-runner tests pass (322, 0 skipped); Apple Silicon, Intel Mac and Windows x64 Beta ZIPs built, downloaded back and verified (launch, RAW, Lens Blur, Creative Rays + Lens Blur 40 MP export, 2.3.3 upgrade/rollback). No physical M4 / RTX 3080.
+
+## Lens Blur native CPU core candidate (2026-12-17, not a release)
+
+Branch `product/lens-native-2.3.3` from v2.3.3. Dependency-free C core from F7 (`tone_relay/native/lens_core.c`) with ctypes binding, AVX2/NEON dispatch, self test, per-render cancellation and automatic fallback to the original code. RGB16 within 1 code of the original in unit tests, Studio preview and a full X-T5 40 MP export; hosted CI passes on five runners. Not yet built into packaged ZIPs or accepted on physical M4 / RTX 3080. See `docs/studio/LENS-NATIVE.md`.
+
+# ToneRelay Studio development progress
+
+The project uses isolated, remote feature branches and an integration branch. Each feature checkpoint records its GitHub commit in [TASK_STATUS.json](TASK_STATUS.json). See the [handoff](HANDOFF.md) to recover after interruption.
+
+## Candidate: same-scene precise color match (on 2.3.3, not released)
+
+- Branch `product/color-match-same-scene-2.3.3` from published `548f3a0`. Research toggle in the reference match panel, off by default. Ports AI Color Matching P1 route-3 (`tone_relay/same_scene.py`), stores evidence in `EditSettings.match_p1`, keeps the cube in `match.lut`.
+- Linux (CPython 3.12, 2 vCPU): 198 unit tests (19 new), color and Qt smokes, harness verify pass. 132/132 parity with the research route. Repeat matrix and RAW/JPEG same-photo checks pass. Native platforms not run.
+- Evidence: [candidate record](docs/studio/COLOR-SAME-SCENE-2.3.3-CANDIDATE.md).
+
+## Candidate: soft style suggestion with content guard (on 2.3.3, not released)
+
+- Branch `product/color-match-content-guard-2.3.3` from published `548f3a0`. Optional mode in the reference match panel, off by default, labelled as a soft suggestion (not a precise match). Ports the frozen P2 candidate (`tone_relay/content_guard.py`, `render_color(guard=...)`).
+- Linux (CPython 3.12, 2 vCPU): 193 unit tests (14 new), color and Qt smokes pass; parity with the research render (max 36/65535); 61 MP guarded render 31.4 s, 2.07 GiB. Native platforms not run.
+- Evidence: [candidate record](docs/studio/COLOR-CONTENT-GUARD-2.3.3-CANDIDATE.md).
+
+## 2.3.3 Build 20303
+
+- Branch `studio/2.3.3` from published `f05168e`. Only change: FP32 2×2 Bayer preview registration (`tone_relay/raw_engine.py`, +3 regression tests), ported from `research/raw-bayer-preview-parity` `29d49bf`.
+- Linux (CPython 3.12, 2 vCPU): 179 unit tests, Qt and color smoke tests pass. raw22 at 1320 px: Sony a7R V 28.48 → 43.63 dB, Canon 70D 31.21 → 42.75 dB, X-T5 and all Legacy unchanged; all six full-size pixel hashes identical to 2.3.2.
+- Upgrade replay from source: 2.3.2 seed → 2.3.3 upgrade → 2.3.2 rollback passed. Packaged native checks run in `release-233.yml`.
+- Known change: at fit-to-screen size the FP32 Bayer preview no longer reflects the RAW noise slider; full-size still applies it.
+- Physical M4 and RTX 3080 not tested; publication approved by the owner with GitHub Actions as the test platform.
+- Release audit scope (owner decision, 2026-12-16): `release-233.yml` screens the full history of the release commit only. A research branch (`research/lens-blur-f6`) pushed a hard-coded sandbox path that failed the repository-wide scan; that branch is not part of this release.
+
+## 2.3.2 Build 20302
+
+- Base: public 2.3 `0993c18d616a12d338710dd32d84f76c2177f2c9`. Editor checkpoint `e235b1be7ec489e3462ba7ee324f37846005d18d`: 170 source unit tests and offscreen Qt passed on Linux; these are not final ZIP checks.
+- Source branch `studio/2.3.2` removes lighting authoring, keeps legacy replay, and adds closed-loop object selection. Only completed RAW Lab CPU functionality is in release scope; the private RAW Lab repository remains private.
+- Keep final build receipts linked from the release. Do not reuse the editor-only checkpoint as evidence for the integrated native runtime.
+- **Published 2026-12-15 09:50 (UTC+8)** as [v2.3.2](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.2) from `f05168e`, marked latest, not a prerelease. The four asset SHA-256 values on the release match the hosted-verified candidate hashes. Hosted native acceptance passed. Physical Apple M4 and RTX 3080 acceptance was not run, and no clean re-download after publication is recorded. Mac builds are ad hoc signed, not notarized. The owner approved publishing with these checks open; this does not waive the requirement for later releases. Ledger synced 2026-12-16.
+
+## 2.3.1 Build 20301
+
+The remote head at handoff was `922d801d3fced511f54c07efe3ae839bff557bb7`. Development resumed from a clean checkout on `studio/2.3.1`. The earlier worktree still contains the modified engineering note, hardware validator, package smoke test and local model link. Its lighting feature worktree contains the original untracked benchmark and note. The new checkout carries reviewed versions of the benchmark, validation and package test changes. The model path is recreated with digest-verified assets.
+
+| Verification | Remote checkpoint | Result |
+| --- | --- | --- |
+| Procedural shafts | [10294ed](https://github.com/BC8051/ToneRelay-Studio/commit/10294ed5a7bbff899e8a95b8b92b7aaf37d48415) | 29 lighting tests, including Qt canvas edits and 16-bit TIFF |
+| LaMa failure and retry | [a74e774](https://github.com/BC8051/ToneRelay-Studio/commit/a74e7743aa1a653a9486182c1bd6c6d79eb6c8ba) | Both failures reproduced in Build 20300. 22 scoped tests and the pinned Compact and FP32 Qt repair tests passed. |
+| Basic canvas lights | [f9b9fad](https://github.com/BC8051/ToneRelay-Studio/commit/f9b9fad89a05a7e8306b09d9de32003e6a8ea25b) | 30 integrated lighting tests passed. Model-free light drag and TIFF, optional depth and prior settings were exercised. |
+| Update and profile replay | `studio/2.3.1` | The update-policy, release and validation suites passed. Build 20300 saved the profile, Build 20301 replayed it, and Build 20300 reopened the backup. Prior light output, film favorites, ratings, tags, model selection and the update channel were retained. |
+
+See the [engineering record](docs/studio/DEVELOPMENT-2.3.1.md) and [candidate tracker](https://github.com/BC8051/ToneRelay-Studio/issues/12) for final-archive evidence. Physical GPU acceptance and signing status belong to the candidate's test index. The Build 20300 archive and profile backup provide rollback.
+
+Linux integration passed 138 source tests with zero skips, the offscreen RAW editor run, the color-matching smoke, the packaging smoke executed from source with the locked weights, and Build 20300 profile upgrade and rollback. The original 2.3 GitHub assets matched the three pinned migration inputs. Native launcher and exact GitHub ZIP verification are run separately at the candidate commit.
+
+## 2.3.0 Build 20300
+
+The verified starting point is [2.2.0 RC 1](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) at `b4abf23158211f372497d688ac3bdf03abd508ff`. The 2.3 integration branch is [studio/2.3](https://github.com/BC8051/ToneRelay-Studio/tree/studio/2.3). The repository is public. Existing release tags remain the rollback points.
+
+| Track | Owner | Remote branch | Validation planned |
+| --- | --- | --- | --- |
+| Editor and integration | root | `studio/2.3` | Keyboard navigation, trilingual UI, edit state and native package integration |
+| Canvas light handles | gizmo | `feature/23-gizmo` | Qt pointer input, coordinate mapping and undo/redo |
+| Volumetric lighting | shafts | `feature/23-shafts` | Real photo render and export differences |
+| Removal workspace | removal | `feature/23-removal` | Confirmation, painted regions, candidate protection and 16-bit compositing |
+| Local people inference | people | `feature/23-people` | Actual model inference, multi-instance masks and annotated examples |
+| Update notifications | updates | `feature/23-updates` | Version channels, deferred checks, offline and rate limiting |
+| Verification and packaging | release | `feature/23-release` | Public-source audit, ZIP re-extraction, platform receipt and manifest verification |
+
+The v2.2 base was cloned from GitHub and its release commit matched. SHA-256-pinned X-T5, a7R V, 70D and two HEIF fixtures were staged. The Linux test environment was installed from `requirements.txt`. The 2.3 source and feature checkpoints were preserved on GitHub before packaging.
+
+## Verified feature checkpoints
+
+| Task | GitHub checkpoint | Scope of validation |
+| --- | --- | --- |
+| light-handles | [35dddcda00](https://github.com/BC8051/ToneRelay-Studio/commit/35dddcda006484bd58b4c2459bd09da2b033389f) | 4 Qt tests × scale 1, 1.5 and 2; EXIF, pan, 100%, history and exact TIFF |
+| light-shafts | [5caac024b9](https://github.com/BC8051/ToneRelay-Studio/commit/5caac024b93975da8427ef41cd28d1972487f9c8) | 18 lighting tests and five real-image TIFF comparisons |
+| removal-studio | [da8fdd95a9](https://github.com/BC8051/ToneRelay-Studio/commit/da8fdd95a912e347998441976d9d1a0969ab6280) | 7 tests, real two-person confirmation and MODNet Qt; full 40/61 MP masked regions |
+| people-models | [8a06c90f9b](https://github.com/BC8051/ToneRelay-Studio/commit/8a06c90f9bedb891542080fd13dbbb055eb6f790) | 16 annotated real photos, 22/77 matches at mask IoU ≥ 0.5; 8 model-library tests |
+| github-updates | [ac895a9740](https://github.com/BC8051/ToneRelay-Studio/commit/ac895a9740738e28cd18ae92e7d36ec13de5108d) | 11 scoped tests, public API live 200/304 and Qt offline replay |
+| release | [2ff878d0d2](https://github.com/BC8051/ToneRelay-Studio/commit/2ff878d0d2f26dd359caf59fd8af2173536ed456) | 4 release audit tests, 2 Git history tests, scripted native workflows and provenance |
+| device-validation | [aa9a0ad37e](https://github.com/BC8051/ToneRelay-Studio/commit/aa9a0ad37eb138ab7ebf0ec9f49a858a8d4a2e10) | 6 validation tests, local CPU Qt and real-data tests |
+| portrait-alpha | [53cad8ab14](https://github.com/BC8051/ToneRelay-Studio/commit/53cad8ab14df0b6495dc06ebe30a350ef9b86e47) | Actual 12 MODNet FP32 CPU runs with repeated exact output; optional installer/import Qt proof |
+| restoration-study | [83f1d431c6](https://github.com/BC8051/ToneRelay-Studio/commit/83f1d431c65a2a570559c5eeeb6cbe45f65d040d) | 20 actual region/legacy cases, exterior passed; mixed structural quality |
+
+Linux integration passed 113 unit tests, interactive Qt checks and the packaged test suite run directly from source with pinned weights. The native packaging jobs report their own evidence for the actual extracted ZIPs. Physical GPU validation is open.
+
+The first hosted source run treated the geometry suite's asset-dependent skip as a blocked result. The follow-up puts that check in the package test suite and makes the demo image and real depth weights mandatory there. The clean source suite still exercises gizmo geometry, serialization and undo/redo. See the [first source run](https://github.com/BC8051/ToneRelay-Studio/actions/runs/48996524767) and [Linux short stress report](https://github.com/BC8051/ToneRelay-Studio/blob/98cb6cfaf560f90e60224c26e40c716774133886/docs/studio/QA-2.3-LINUX.md).
+
+The first Apple Silicon package run reached the complete-source check and rejected the source ZIP because its manually maintained root-file list omitted the new checkpoint documents. The fix stages the exact Git tree and verifies each tracked blob before packaging. A local ZIP rebuild and fresh extraction preserved all checkpoint files and 320 pinned assets. [First package run](https://github.com/BC8051/ToneRelay-Studio/actions/runs/48996524837)
+
+## Published 2.3.0 RC 1
+
+[GitHub release](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1) · [Source verification](https://github.com/BC8051/ToneRelay-Studio/actions/runs/48997444472) · [Native release workflow](https://github.com/BC8051/ToneRelay-Studio/actions/runs/48997444432) · [Final archive test report](https://github.com/BC8051/ToneRelay-Studio/releases/download/v2.3.0-rc.1/RELEASE_TEST_REPORT.md) · [SHA-256 checksums](https://github.com/BC8051/ToneRelay-Studio/releases/download/v2.3.0-rc.1/SHA256SUMS.txt)
+
+The release tag targets `3207ad4fba3358561beeba64c0365b20d090f32f`. Linux, Apple Silicon, Intel Mac and Windows x64 completed 115 source tests per runner with zero skips. All three re-extracted desktop ZIPs completed the native launcher, real RAW and HEIF input, lighting drag and export, individual people selection and local LaMa removal, model switching, undo/redo and clean close checks. The GitHub publication job verified the uploaded ZIP digests against the three runner manifests.
+
+The [Linux short acceptance results](https://github.com/BC8051/ToneRelay-Studio/blob/98cb6cfaf560f90e60224c26e40c716774133886/docs/studio/QA-2.3-LINUX.md) cover a generated 500-photo catalog, a canceled RAW batch, and 180.05 seconds of repeated editing. Physical M4 and RTX 3080, 100 distinct RAW exports and the 120-minute run remain pending. [PR #11](https://github.com/BC8051/ToneRelay-Studio/pull/11) is a draft. This ledger update changes documentation only.
+
+## Lens Blur · Codex · feature/231-lens-blur
+
+Each row records the last verified remote SHA before the work in that row. Resolve the current tip with `git ls-remote origin refs/heads/feature/231-lens-blur`.
+
+- From `efdd39fc59dd14e0837b0224196430b6296f400e` — Verified branch, dependency locks, pinned U²-Net-P, depth FP32 and three RAW fixture digests. Reviewed Adobe control contracts and model terms. Next step — Implement independent CPU optics and synthetic contract tests.
+
+- From `6f10f7a9d6690a3f0977241e534446e4f77f61d3` — 11 standalone optics, focus, brush and tile tests passed on Linux CPU. Next step — Integrate pinned local inference, preview, edit replay and full export.
+
+- From `b146f9a062dc261fec9d4b0e7582124d6f110e4a` — 16 Lens Blur tests passed and FP32 plus U²-Net-P CPU inference ran on a locked portrait. Next step — Connect Qt controls, image gestures and selective batch sync. Verify hardware independently.
+
+- From `0c1ff523baff71acb5d17161dcf3deeff5e878d6` — 3 Qt Lens Blur and 5 existing light gizmo tests passed offscreen. UI tests inject deterministic maps. Next step — Check full RAW, refine soft edges on real photos, verify the source matrix and publish PR evidence.
+
+- From `b0eabc168020cea162ea9d7399a313f2bf8a3c69` — 157 Linux tests, RAW Qt and color smokes passed. Three RAW to 16-bit TIFF exports preserved source SHA-256. Draft PR #13. Next step — Address soft-edge and performance limitations, repeat measurements and run the hosted matrix.
+
+- From `8c7d9583bf7954a11c1d581270e98486e596ed3a` — 21 lens tests passed. Verified optional MODNet and revised shoulder interval. Real people, LaMa Compact and FP32 repair smoke passed. Next step — Repeat RAW and licensed photos on this source. Run native matrix and inspect edge failures.
+
+- From `d5d47936f407b6bbc632c45b2d20396147b888d7` — Validated pinned actions, branch scope, read-only permissions and four runner configuration. Next step — Inspect workflow results and collect licensed visual evidence. Hosted runners cannot close physical gates.
+
+- From `a7fe8d8bd9851908c50dd63f3ddce229f1d8bf27` — Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects. Next step — Verify real Qt catalog and batch parity. Improve cancellation and backlit edges.
+
+- From `ee9d09d5225b793973b2f866bc428b69592059f1` — Offline Qt with three pinned models passed. Two preview and batch pairs matched exactly after catalog reopen. Source hashes unchanged. Next step — Improve strand support and export cancellation. Repeat hosted QA after source changes.
+
+- From `e01c2ae2b382f8e1f4860b58304bedd684ba2e0a` — 22 Lens tests passed. Seven RGB16 proofs rerun and checked. More backlit strands survive at 100 percent. Antler tips still need refinement. Next step — Check live cache, export cancellation and scope of independent light masks before final regression run.
+
+- From `19f0dab8f3ada13cc423386364467fe060390bb4` — 26 Lens tests passed. Real Qt reopen and TIFF parity repeated. Checked manual antler refinement, stale live data and single export cancellation. Next step — Review full regressions, hosted checks, evidence, integration and rollback. Physical device and Lightroom review remain open.
+
+- From `8ca614ad1f96cf76a9df3213f77ab8347ffa833b` — 164 tests with zero skips, four hosted jobs, X-T5 Qt, color and combined six-format checks passed. Recorded CPU timing and unchanged hashes on three cameras. Next step — Isolate observed X-T5 RGB variability. Remaining local diagnostic tests/lens_blur_repeat.py compares frozen RGB with repeated RAW decode.
+
+- From `40794c85b13a29fc21c97b114dfd824af78694b5` — X-T5 varied before Lens Blur at four OpenMP threads. One-thread pair matched. Fixed RGB gave identical inference and rendered hashes at both settings. No RAW engine changes. Next step — Keep PR 13 in draft for matched Lightroom and device reviews. Verify remaining edge, stress and packaging cases with the integration owner.
+
+### 2.3 final distribution checkpoint
+- Baseline: studio/2.3.1 at efdd39fc59dd14e0837b0224196430b6296f400e and Lens Blur PR #13 through 411ae27c76771ba9171b75a2253ca4937aa966f3. Candidate: studio/final-2.3.
+- User accepted the Lens Blur visual result and requested ToneRelay Studio 2.3. The compatible GitHub tag is v2.3.0, Build 20301; the public release title uses 2.3. No preview profile, no export/cache preference changes.
+- The candidate workflow stages exactly four ZIPs in a new draft, verifies re-downloaded contents on the three hosted native runners, tests Lens Blur on pinned RAW and checks the genuine Build 20300 upgrade/rollback. Prior drafts, the RC and its tag are not changed by this workflow.
+- Do not confuse hosted native verification with Apple M4 or RTX 3080 device acceptance or Developer ID notarization. The candidate workflow never publishes. Record the exact commit and receipts in the evidence branch and issue #12.

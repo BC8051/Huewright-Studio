@@ -1,0 +1,226 @@
+"""Single-stroke object selection. The explicit check_lama_* case requires bundled LaMa."""
+from hashlib import sha256
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+from unittest import TestCase
+
+import cv2
+import numpy as np
+from PIL import Image
+from PySide6.QtCore import QSettings, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+import tifffile
+
+from tone_relay.color import build_cube
+from tone_relay.desktop import MainWindow
+from tone_relay.edit_state import EditSettings, decode_state, encode_state
+from tone_relay.exports import Formats, export_photo
+from tone_relay.model_store import LAMA_COMPACT
+from tone_relay.removal import Selection, paint_selection_brush
+from tone_relay.retouch import Stroke
+
+
+class BrushMaskTests(TestCase):
+    def test_open_strokes_match_the_original_including_overlapping_tips(self):
+        # At radius 7 even a two-pixel gap between centreline samples has
+        # overlapping caps. A visible brush footprint is not a closing gesture.
+        for points in ([(25, 20)], [(3, 7), (65, 70)], [(20, 10), (90, 40), (40, 73), (10, 68)],
+                       [(20, 10), (80, 10), (80, 75), (20, 75), (20, 12)],
+                       [(0, 15), (80, 15), (80, 72), (0, 72)]):
+            q = np.asarray(points, np.int32)
+            for value in (1, -1):
+                with self.subTest(points=points, value=value):
+                    expected = np.zeros((90, 110), np.int8)
+                    expected[45, 33] = -value
+                    actual = expected.copy()
+                    cv2.polylines(expected, [q], False, value, 14)
+                    for end in (q[0], q[-1]):
+                        cv2.circle(expected, tuple(end), 7, value, -1)
+                    paint_selection_brush(actual, q, 7, value, fill_loops=True)
+                    np.testing.assert_array_equal(actual, expected)
+
+    def test_circle_at_the_selection_limit(self):
+        theta = np.linspace(0., 2 * np.pi, 257)
+        q = np.rint(np.column_stack((900 + 450*np.cos(theta), 600 + 450*np.sin(theta)))).astype(np.int32)
+        mask = np.zeros((1200, 1800), np.int8)
+        paint_selection_brush(mask, q, 5, 1, fill_loops=True)
+        y, x = np.ogrid[-600:600, -900:900]
+        distance2 = x*x + y*y
+        self.assertTrue(np.all(mask[distance2 < 450**2] == 1))
+        self.assertFalse(mask[distance2 > 458**2].any())
+
+    def test_concave_loop_at_edge_add_and_subtract(self):
+        q = np.int32([(0, 0), (85, 0), (85, 75), (55, 75), (55, 25), (0, 25), (0, 0)])
+        mask = np.zeros((90, 110), np.int8)
+        for value in (1, -1):
+            paint_selection_brush(mask, q, 3, value, fill_loops=True)
+            self.assertTrue(np.all(mask[:25, :85] == value))
+            self.assertEqual(mask[57, 72], value)
+            self.assertEqual(mask[57, 28], 0)  # concavity, not a convex hull
+            self.assertEqual(mask[85, 100], 0)
+
+    def test_diagonal_loop_with_overshoot_does_not_bridge_the_tail(self):
+        q = np.int32([(40, 10), (75, 45), (40, 80), (5, 45), (47, 3), (80, 3)])
+        mask = np.zeros((90, 110), np.int8)
+        paint_selection_brush(mask, q, 2, 1, fill_loops=True)
+        self.assertEqual(mask[45, 40], 1)
+        self.assertEqual(mask[14, 70], 0)
+
+    def test_old_saved_hollow_region_stays_hollow(self):
+        mask = np.zeros((90, 110), np.uint8)
+        cv2.circle(mask, (52, 45), 30, 255, 6)
+        stroke = Stroke('region', ((.2, .5),), .03, 1., selection=Selection.make(mask, 'heal'))
+        saved = decode_state(encode_state(EditSettings(strokes=(stroke,))))
+        np.testing.assert_array_equal(saved.strokes[0].selection.mask(), mask)
+        self.assertEqual(saved.strokes[0].selection.mask()[45, 52], 0)
+
+    def test_separate_strokes_cannot_complete_a_loop(self):
+        mask = np.zeros((90, 110), np.int8)
+        for path in ([(15, 20), (30, 20), (75, 20), (75, 65)],
+                     [(75, 65), (30, 65), (15, 65), (15, 20)]):
+            paint_selection_brush(mask, np.int32(path), 3, 1, fill_loops=True)
+        self.assertEqual(mask[45, 45], 0)
+
+
+class BrushWindowTests(TestCase):
+    loop = ((.4, .4), (.6, .4), (.6, .6), (.4, .6), (.4, .4))
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        cls.app = QApplication.instance() or QApplication([])
+        cls.app.setQuitOnLastWindowClosed(False)
+
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.path = self.root / 'loop.png'
+        rgb = np.full((240, 360, 3), 135, np.uint8)
+        rgb[112:127, 172:187] = 20
+        Image.fromarray(rgb).save(self.path)
+        self.original = sha256(self.path.read_bytes()).digest()
+        self.w = MainWindow(settings=QSettings(str(self.root / 'prefs.ini'), QSettings.Format.IniFormat),
+                            data_dir=self.root)
+        self.addCleanup(self.close_window)
+        self.p = self.w.removal
+        self.w.show()
+        self.w.add_files([str(self.path)])
+        self.settle()
+        self.w._change_page(5)
+        self.p.choose('brush')
+        self.app.processEvents()
+
+    def wait(self, ready):
+        deadline = monotonic() + 90
+        while not ready() and monotonic() < deadline:
+            self.app.processEvents()
+            sleep(.01)
+        self.assertTrue(ready(), self.p.message.text())
+        self.app.processEvents()
+
+    def settle(self):
+        w = self.w
+        self.wait(lambda: w.current and w.preview_pixels is not None and self.p.cancel is None
+                  and w.last_preview == w.preview_revision and not w.preview_running)
+        self.assertFalse(w.preview_failed, w.status.text())
+
+    def close_window(self):
+        self.w.close()
+        self.wait(lambda: not self.w.jobs and not self.w.isVisible())
+        self.w.deleteLater()
+
+    def draw(self, path):
+        c = self.w.canvas
+        pts = [c._view_point(xy, c.photo_rect()).toPoint() for xy in path]
+        QTest.mousePress(c, Qt.MouseButton.LeftButton, pos=pts[0])
+        for pt in pts[1:-1]:
+            QTest.mouseMove(c, pt)
+        QTest.mouseRelease(c, Qt.MouseButton.LeftButton, pos=pts[-1])
+
+    def test_zoom_near_misses_and_leaving_photo(self):
+        for zoom in (1., 2.):
+            self.w.canvas.zoom_to(zoom)
+            self.draw(self.loop[:-1] + ((.4, .42),))
+            self.assertEqual(self.p.mask[120, 180], 0)
+            self.p.clear.click()
+            self.draw(self.loop)
+            self.assertEqual(self.p.mask[120, 180], 255)
+            self.assertGreater(self.p.overlay.image.pixelColor(180, 120).alpha(), 0)
+            self.p.clear.click()
+            self.assertIsNone(self.p.mask)
+            self.assertFalse(self.p.apply.isEnabled())
+        self.w.canvas.fit()
+        self.draw(self.loop[:2] + ((-.005, .5),) + self.loop[2:])
+        self.assertEqual(self.p.mask[120, 180], 0)
+        self.assertFalse(self.w.current.strokes)
+
+    def test_scope_and_localized_hint(self):
+        for lang, phrase in (('zh-Hant', '自動填滿'), ('zh-Hans', '自动填满'), ('en', 'release to fill')):
+            self.w._select_language(lang)
+            self.assertIn(phrase, self.p.hint.text())
+        for tool in ('clone', 'people', 'background'):
+            self.p.choose(tool)
+            self.draw(self.loop)
+            self.assertEqual(self.p.mask[120, 180], 0, tool)
+            self.assertTrue(self.p.mask.any(), tool)
+        self.assertFalse(self.w.current.strokes)
+
+    def test_confirm_undo_redo_and_export(self):
+        self.p.choose('heal')
+        self.check_repair('heal')
+
+    def check_lama_undo_redo_and_export(self):
+        self.w.models.activate(LAMA_COMPACT)
+        self.check_repair('lama')
+        self.assertEqual(self.w.current.strokes[-1].selection.model, LAMA_COMPACT.version)
+
+    def check_repair(self, method):
+        w, p = self.w, self.p
+        before, count = w.preview_pixels.copy(), len(w.undo_history)
+        w.canvas.zoom_to(1.5)
+        self.draw(self.loop)
+        self.assertEqual(p.mask[120, 180], 255)
+        self.assertEqual(p.mask[120, 199], 255)
+        p.subtract.click()
+        self.draw(((.535, .465), (.57, .465), (.57, .535), (.535, .535), (.535, .465)))
+        approved = p.mask.copy()
+        self.assertEqual(approved[120, 180], 255)
+        self.assertEqual(approved[120, 199], 0)
+        self.assertFalse(w.current.strokes)
+        self.assertEqual(len(w.undo_history), count)
+        np.testing.assert_array_equal(before, w.preview_pixels)
+        p.apply.click()
+        self.settle()
+        self.assertEqual(len(w.undo_history), count + 1, p.message.text())
+        stroke, = w.current.strokes
+        self.assertEqual(stroke.selection.method, method)
+        np.testing.assert_array_equal(stroke.selection.mask(), approved)
+        after = w.preview_pixels.copy()
+        self.assertTrue(np.any(after[120, 180] != before[120, 180]))
+        np.testing.assert_array_equal(after[approved == 0], before[approved == 0])
+        w._undo()
+        self.settle()
+        self.assertFalse(w.current.strokes)
+        np.testing.assert_array_equal(w.preview_pixels, before)
+        w._redo()
+        self.settle()
+        np.testing.assert_array_equal(w.preview_pixels, after)
+        w._save_catalog()
+        self.wait(lambda: not w.jobs)
+        state = decode_state(encode_state(EditSettings.from_edit(w.current)))
+        self.assertEqual(w.catalog.read_many([self.path])[self.path].strokes, (stroke,))
+        self.assertEqual(state.strokes, (stroke,))
+        cube = build_cube(state.match, state.tone / 100, state.chroma / 100, state.skin / 100,
+                          state.grade, film=state.film)
+        output = export_photo(self.path, self.root, 'Repaired', Formats(tiff=True), cube, optics=state.optics,
+                              retouch=state.portrait, strokes=state.strokes, state=state)
+        with tifffile.TiffFile(output[0]) as tif:
+            self.assertIn(34675, tif.pages[0].tags)  # embedded ICC profile
+            exported = tif.pages[0].asarray()
+        self.assertEqual(exported.dtype, np.uint16)
+        np.testing.assert_array_equal(exported, after)
+        self.assertEqual(sha256(self.path.read_bytes()).digest(), self.original)

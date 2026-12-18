@@ -1,6 +1,7 @@
 """Conservative reference matching from shared neutral and hue neighborhoods."""
 from dataclasses import dataclass
 
+import cv2
 import numpy as np
 
 from .color import (HUE_CENTERS, as_float, lab_to_linear, linear_to_lab, rgb_to_lab,
@@ -47,40 +48,101 @@ class SceneSample:
     hues: np.ndarray
     histogram: np.ndarray
     tone: np.ndarray
+    tone_reliability: float = 1.
 
 
 @dataclass(frozen=True)
 class ReferenceGroup:
     sample: SceneSample
     image: np.ndarray
+    # Source files and weights, kept for the same-scene route (which needs full frames).
+    paths: tuple = ()
+    weights: tuple = ()
+
+
+def _consensus_weights(values, weights, radius):
+    """Use a weighted median start and a bounded influence per reference."""
+    valid = weights > 0
+    if np.count_nonzero(valid) < 2:
+        return weights
+    selected = values[valid]
+    mass = weights[valid]
+    center = []
+    for coordinate in selected.T:
+        order = np.argsort(coordinate, kind='stable')
+        cumulative = np.cumsum(mass[order])
+        half = .5 * cumulative[-1]
+        middle = np.searchsorted(cumulative, half)
+        value = coordinate[order[middle]]
+        if middle + 1 < len(order) and np.isclose(cumulative[middle], half, rtol=1.e-12, atol=0):
+            value = .5 * (value + coordinate[order[middle + 1]])
+        center.append(value)
+    separation = np.linalg.norm((values - center) / np.asarray(radius), axis=1)
+    # Keep some influence for a low-weight competing edit. Retained mass also
+    # measures agreement, so a split reference set supplies weaker evidence.
+    return weights / np.maximum(1., separation)**2
 
 
 def combine_scenes(samples, weights):
-    weights = np.asarray(weights, np.float32)
-    if (not samples or len(samples) != len(weights) or not np.isfinite(weights).all()
-            or weights.min() < 0 or weights.sum() <= 0):
+    weights = np.asarray(weights, dtype=np.float64)
+    if (weights.shape != (len(samples),) or not len(samples) or not np.isfinite(weights).all()
+            or weights.min() < 0 or weights.max() <= 0):
         raise ValueError('請提供有效的參考照片權重')
-    weights = weights / weights.sum()
+    positive = weights > 0
+    samples = tuple(sample for sample, include in zip(samples, positive) if include)
+    if len(samples) == 1:
+        return samples[0]
+    weights = weights[positive] / weights.max()
+    weights /= weights.sum()
+
     neutral = np.stack([sample.neutral_log for sample in samples])
     trust = np.stack([sample.neutral_trust for sample in samples]) * weights[:, None]
-    center = (neutral * trust[..., None]).sum(axis=0) / np.maximum(trust.sum(axis=0)[..., None], 1.e-5)
-    distance = np.linalg.norm(neutral - center, axis=2)
-    trust *= np.minimum(1., .067 / np.maximum(distance, .001))
-    neutral_center = (neutral * trust[..., None]).sum(axis=0) / np.maximum(trust.sum(axis=0)[..., None], 1.e-5)
+    neutral_center = np.zeros_like(neutral[0])
+    for band in range(len(LEVELS)):
+        trust[:, band] = _consensus_weights(neutral[:, band], trust[:, band], .065)
+        if trust[:, band].sum() > 0:
+            neutral_center[band] = np.average(neutral[:, band], axis=0, weights=trust[:, band])
+
     hue = np.stack([sample.hues for sample in samples])
-    support = hue[..., 3] * weights[:, None]
-    hues = np.column_stack(((hue[..., :3] * support[..., None]).sum(axis=0)
-                            / np.maximum(support.sum(axis=0)[..., None], 1.e-5), support.sum(axis=0)))
-    histogram = np.average(np.stack([sample.histogram for sample in samples]), axis=0, weights=weights)
-    tone = np.average(np.stack([sample.tone for sample in samples]), axis=0, weights=weights)
-    return SceneSample(neutral_center, trust.sum(axis=0), hues, histogram, tone)
+    hues = np.zeros_like(hue[0])
+    for band in range(len(HUE_CENTERS)):
+        colors = hue[:, band, :3]
+        support = _consensus_weights(colors, hue[:, band, 3] * weights, (12., .065, .16))
+        if support.sum() > 0:
+            hues[band, :3] = np.average(colors, axis=0, weights=support)
+            hues[band, 3] = support.sum()
+
+    tones = np.stack([sample.tone for sample in samples])
+    exposure_weights = _consensus_weights(tones, weights, .29)
+    histogram = np.average(np.stack([sample.histogram for sample in samples]), axis=0,
+                           weights=exposure_weights)
+    tone = np.average(tones, axis=0, weights=exposure_weights)
+    reliability = float(np.dot(exposure_weights, [sample.tone_reliability for sample in samples]))
+    return SceneSample(neutral_center, trust.sum(axis=0), hues, histogram, tone, reliability)
 
 def sample_scene(image):
+    image = np.asarray(image)
+    if image.ndim != 3 or image.shape[-1] != 3 or not image.size:
+        raise ValueError('無法估計這組照片的色彩分佈。')
     height, width = image.shape[:2]
-    stride = max(1, int(np.ceil(np.sqrt(height * width / 28000))))
-    pixels = rgb_to_lab(as_float(image[::stride, ::stride])).reshape(-1, 3)
-    tiles_y = np.minimum(5, (np.arange(0, height, stride) * 6) // height)
-    tiles_x = np.minimum(5, (np.arange(0, width, stride) * 6) // width)
+    limit = 28000
+    if height * width > limit:
+        # Anti-alias the analysis image before pooling tile statistics. A
+        # periodic textile should not depend on the origin of a stride grid.
+        scale = np.sqrt(limit / (height * width))
+        width = max(1, min(limit, int(width * scale)))
+        height = max(1, min(limit // width, int(height * scale)))
+        if image.dtype not in (np.uint8, np.uint16, np.float32, np.float64):
+            image = as_float(image)
+        if image.dtype.kind == 'f' and not np.isfinite(image).all():
+            raise ValueError('追色計算產生無效色彩。')
+        image = cv2.resize(image, (width, height), interpolation=cv2.INTER_AREA)
+    rgb = as_float(image)
+    if not np.isfinite(rgb).all():
+        raise ValueError('追色計算產生無效色彩。')
+    pixels = rgb_to_lab(np.clip(rgb, 0, 1)).reshape(-1, 3)
+    tiles_y = (np.arange(height) * 6) // height
+    tiles_x = (np.arange(width) * 6) // width
     tile = (tiles_y[:, None] * 6 + tiles_x[None, :]).ravel()
     light = pixels[:, 0]
     chroma, hue = _polar(pixels)
@@ -127,7 +189,7 @@ def sample_scene(image):
             support = min(1., count / (len(pixels)*.022)) * (.42 + .58*smoothstep(1, 12, spread))
             groups[index] = (center_delta, np.average(chroma[keep], weights=weights),
                              np.average(light[keep], weights=weights), support)
-    counts = np.histogram(light, HIST_EDGES)[0]
+    counts = np.histogram(light.clip(0, 1), HIST_EDGES)[0]
     return SceneSample(neutral, trust, groups, counts / max(1, counts.sum()),
                        np.quantile(light, TONE_QUANTILES))
 
@@ -170,6 +232,22 @@ class SceneStyle:
         tone = np.interp(light, self.light_x, self.light_y)
         return np.column_stack((tone, out_a, out_b))
 
+def _bounded_tone(source, target, trust):
+    """Fit a smooth positive-slope ramp with black and white anchored."""
+    knots = np.r_[0., np.clip(source, 0, 1), 1.]
+    shift = np.r_[0., np.clip(target - source, -.062, .062) * trust * .56, 0.]
+    knots, indices = np.unique(knots, return_index=True)
+    shift = shift[indices]
+    shift[-1] = 0.
+    grid = np.linspace(0., 1., 65)
+    delta = np.interp(grid, knots, shift)
+    delta = np.convolve(np.pad(delta, 2, mode='edge'), [.0625, .25, .375, .25, .0625], mode='valid')
+    delta -= (1 - grid) * delta[0] + grid * delta[-1]
+    gradient = float(np.max(np.abs(np.diff(delta)))) / (grid[1] - grid[0])
+    delta /= max(1., gradient / .28)
+    return grid, grid + delta
+
+
 def match_scene(source, reference):
     a = sample_scene(source)
     b = reference if isinstance(reference, SceneSample) else sample_scene(reference)
@@ -190,6 +268,9 @@ def match_scene(source, reference):
     hue_agreement = 1 - smoothstep(9, 27, np.abs(same_hue))
     hue_trust = np.minimum(a.hues[:, 3], b.hues[:, 3]) * tone_agreement * hue_agreement
     chroma_ratio = np.log(np.maximum(.038, b.hues[:, 1]) / np.maximum(.038, a.hues[:, 1]))
+    # A shared hue alone does not establish a shared material. Keep moderate
+    # saturation edits and damp matches whose underlying colors differ greatly.
+    hue_trust *= 1 - .84 * smoothstep(.35, 1.1, np.abs(chroma_ratio))
     hue_settings = np.column_stack((np.clip(same_hue, -10, 10) * .64,
                                     np.clip(chroma_ratio, -.29, .29) * .72)) * hue_trust[:, None]
 
@@ -198,10 +279,7 @@ def match_scene(source, reference):
     overlap = np.minimum(a.histogram, b.histogram).sum()
     tone_trust = smoothstep(.60, .88, overlap) * (1 - smoothstep(.054, .148, abs(b.tone[3] - a.tone[3])))
     tone_trust *= .26 + .74*smoothstep(.03, .27, coverage + np.mean(hue_trust))
-    x = np.r_[0, a.tone, 1.]
-    y = np.r_[0, a.tone + np.clip(b.tone - a.tone, -.062, .062) * tone_trust * .56, 1.]
-    x, indices = np.unique(x, return_index=True)
-    y = np.maximum.accumulate(y[indices]).clip(0, 1)
-    y[-1] = 1.
+    tone_trust *= min(a.tone_reliability, b.tone_reliability)
+    x, y = _bounded_tone(a.tone, b.tone, tone_trust)
     confidence = float(np.clip(coverage * .74 + np.mean(hue_trust) * .20 + tone_trust * .06, 0, 1))
     return SceneStyle(gains, hue_settings, x, y, confidence, chroma_falloff=.47)

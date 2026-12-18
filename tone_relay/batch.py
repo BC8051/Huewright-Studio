@@ -16,6 +16,7 @@ from .lut_input import CubeLook
 from .raw_engine import LEGACY, RawOptions
 from .retouch import Analysis, Retouch
 from .scene_match import SceneSample, sample_scene
+from . import same_scene as same
 
 @dataclass(frozen=True)
 class BatchPhoto:
@@ -35,6 +36,21 @@ class BatchPhoto:
     film: Film = Film()
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
+    match_p1: dict | None = None
+    match_guard: object = None
+
+@dataclass(frozen=True)
+class SameSceneBatch:
+    """Template for the same-scene route: references only, never a cube or another photo's record."""
+    paths: tuple = ()
+    images: tuple = ()
+    weights: tuple | None = None
+    cube_size: int = 33
+
+    def materialise(self, size):
+        frames = self.images or tuple(load_photo(path, size).image for path in self.paths)
+        files = tuple(same.file_sha256(path) for path in self.paths)
+        return frames, files
 
 @dataclass(frozen=True)
 class BatchReference:
@@ -44,6 +60,7 @@ class BatchReference:
     tone: float
     chroma: float
     protect: float
+    same_scene: SameSceneBatch | None = None
 
 @dataclass(frozen=True)
 class BatchProgress:
@@ -56,6 +73,8 @@ class BatchResult:
     fit: Match | None = None
     outputs: list = field(default_factory=list)
     problems: list = field(default_factory=list)
+    match_p1: dict | None = None
+    strength: tuple | None = None
 
 def _pixels(entry, size):
     if entry.preview is not None:
@@ -121,6 +140,9 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_ToneRela
     if cancelled():
         return []
     matcher = _plan_matcher(reference, preview_side)
+    precise = None
+    if reference is not None and reference.same_scene is not None:
+        precise = (*reference.same_scene.materialise(preview_side), reference.same_scene)
     folder = Path(destination).resolve() if destination is not None else None
     if folder is not None and (formats is None or not folder.is_dir()):
         raise ValueError('請選擇匯出格式與已存在的資料夾。')
@@ -139,21 +161,42 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_ToneRela
         report('分析參考色調…' if matcher else '準備匯出照片…')
         result = BatchResult(photo)
         try:
-            fit = matcher(photo) if matcher is not None else None
+            record, cleared = photo.match_p1, False
+            if precise is not None:
+                # Each photo is registered and fitted from its own original.
+                frames, files, spec = precise
+                pixels = _pixels(photo, preview_side)
+                route = same.analyse(pixels, frames, spec.weights, spec.cube_size, files=files, cancelled=cancelled)
+                record = same.record(route, pixels, same.decode_digest(photo.raw, photo.negative),
+                                     same.file_sha256(photo.source))
+                result.match_p1 = record
+                if route.status == 'same-scene-paired':
+                    fit, result.strength = same.make_match(route), (1., 1., 0.)
+                elif route.status == 'identity':
+                    fit, cleared = None, True
+                else:
+                    fit = matcher(photo) if matcher is not None else None
+            else:
+                fit = matcher(photo) if matcher is not None else None
+                if fit is not None:
+                    record = None
             settings = reference if reference is not None else photo
+            tone, chroma, protect = result.strength or (settings.tone, settings.chroma, settings.protect)
+            refitted = fit is not None or cleared
+            applied = fit if refitted else photo.match
             cube = None
-            if fit is not None or folder is not None:
-                cube = build_cube(fit if fit is not None else photo.match,
-                                  settings.tone, settings.chroma, settings.protect, photo.grade,
-                                  film=photo.film)
+            if refitted or folder is not None:
+                cube = build_cube(applied, tone, chroma, protect, photo.grade, film=photo.film)
             result.fit = fit
+            # The content guard is a template setting: refitted photos take the anchor's.
+            guard = (reference.anchor.match_guard if fit is not None and reference is not None
+                     else photo.match_guard)
             if folder is not None:
-                mode = reference.mode if fit is not None else photo.match_mode
+                mode = reference.mode if refitted else photo.match_mode
                 state = EditSettings(photo.grade, photo.optics, photo.portrait, photo.strokes,
-                                     fit if fit is not None else photo.match, round(settings.tone*100),
-                                     round(settings.chroma*100), round(settings.protect*100),
-                                     mode, mode if fit is not None else photo.fitted_mode, photo.film,
-                                     photo.raw, photo.negative)
+                                     applied, round(tone*100), round(chroma*100), round(protect*100),
+                                     mode, mode if refitted else photo.fitted_mode, photo.film,
+                                     photo.raw, photo.negative, record, guard)
                 export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
         except Exception as error:
             result.problems.append(str(error) or type(error).__name__)

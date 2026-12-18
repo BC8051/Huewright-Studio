@@ -1,0 +1,112 @@
+name: ToneRelay 2.1 full release
+on:
+  push:
+    branches: [studio/2.1]
+  workflow_dispatch:
+
+concurrency:
+  group: tonerelay-v2.1-release
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+  RELEASE_TAG: v2.1
+
+jobs:
+  draft:
+    if: github.repository == 'BC8051/ToneRelay-Studio' && github.ref == 'refs/heads/studio/2.1'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Reserve the release for this source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --json isDraft > existing.json 2> release-error.txt; then
+            if [ "$(jq -r .isDraft existing.json)" != true ]; then
+              echo "The 2.1 release is already published."
+              exit 1
+            fi
+            gh release edit "$RELEASE_TAG" --target "$GITHUB_SHA" --notes-file docs/studio/RELEASE-2.1.md
+          else
+            cat release-error.txt
+            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
+              --title "ToneRelay Studio 2.1" --notes-file docs/studio/RELEASE-2.1.md
+          fi
+
+  native:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: Mac_AppleSilicon
+          - runner: macos-15-intel
+            target: Mac_Intel
+          - runner: windows-2022
+            target: Windows_x64
+    name: Package and test ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TR_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Restore SHA-locked desktop runtime and model weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v1.8.1 --dir seeds --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" \
+            --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip
+          python scripts/stage_models.py weights
+      - name: Build with all models and exercise the embedded runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python scripts/build_desktop.py --seeds seeds --out dist --target "$TR_TARGET" \
+            --full-models weights --verify-runtime 2>&1 | tee "dist/$TR_TARGET-test.txt"
+          python harness/tools/release_manifest.py --output "dist/$TR_TARGET.json" dist/*.zip
+      - name: Upload ZIP and evidence to the private draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release upload "$RELEASE_TAG" --clobber dist/*.zip "dist/$TR_TARGET.json" "dist/$TR_TARGET-test.txt"; then
+              exit 0
+            fi
+            sleep "$((5 * attempt))"
+          done
+          exit 1
+
+  publish:
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Confirm all installer digests and publish the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --dir evidence --pattern '*_x64.json' --pattern 'Mac_*.json'
+          gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")" > draft.json
+          python scripts/check_release.py draft.json evidence "$GITHUB_SHA"
+          gh release upload "$RELEASE_TAG" evidence/SHA256SUMS.txt --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest
+          gh release view "$RELEASE_TAG" --json url,tagName,isDraft,assets

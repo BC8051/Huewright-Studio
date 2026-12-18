@@ -1,0 +1,201 @@
+"""Creative Rays P8 parameters: a scene = several lights + shared protection / output settings.
+
+Schemas `tonerelay.p8.light/1`, `tonerelay.p8.scene/1`. Every field bounded and clamped, unknown fields
+rejected, JSON round trip exact. Coordinates as P6/P7 (image fractions, −2..3 = off-frame); angles in
+degrees, image convention (0 = +x, 90 = +y down).
+
+Physical meaning (2.5-D single-scattering approximation, see light8.py): `density` scales the
+scattering coefficient σs of the air, `haze` the view-path extinction σt used for depth-aware
+transmittance, `extinction` the Beer-Lambert loss along the beam, `phase_g` the Henyey-Greenstein
+asymmetry, `angular_size` the source's angular diameter (penumbra). All are *photographic controls on an
+estimate from one photo*, not measured physical quantities.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field, fields, replace
+
+LIGHT_SCHEMA = 'tonerelay.studio.rays.light/2'
+SCENE_SCHEMA = 'tonerelay.studio.rays.scene/2'
+# Studio 2.4: P8 research scenes (schema /1) are still read; they carry no kelvin_model and keep the P8 colour.
+P8_LIGHT_SCHEMAS = ('tonerelay.p8.light/1', LIGHT_SCHEMA)
+P8_SCENE_SCHEMAS = ('tonerelay.p8.scene/1', SCENE_SCHEMA)
+
+MODES = ('window', 'forest', 'backlight', 'stage', 'top_column', 'smoke', 'ambient')
+EMITTERS = ('auto', 'photo', 'gobo', 'cone', 'both')   # auto: photo inside the frame, gobo outside
+GOBOS = ('none', 'window', 'blinds', 'leaves', 'iris')
+COLOR_MODES = ('natural', 'creative', 'custom')   # Studio 2.4 adds 'custom' (colour wheel)
+KELVIN_MODELS = ('p8', 'cie')                      # 'p8' = P8 three-wavelength colour (presets); 'cie' = Planckian locus
+
+LIGHT_BOUNDS = {
+    'mode': MODES, 'enabled': (0, 1), 'emitter': EMITTERS,
+    'x': (-2., 3.), 'y': (-2., 3.), 'direction': (-360., 360.), 'toward_camera': (-1., 1.),
+    'divergence': (0., 1.), 'spread': (2., 360.), 'cone_softness': (0., 1.),
+    'source_size': (0., .5), 'angular_size': (0., 20.), 'penumbra': (0., 3.),
+    'gobo': GOBOS, 'gobo_cols': (1, 12), 'gobo_rows': (1, 12), 'gobo_bar': (0., .4), 'gobo_aspect': (.2, 5.),
+    'gobo_angle': (-180., 180.),
+    'threshold': (0., 1.), 'knee': (.005, .5), 'hdr_boost': (0., 8.), 'source_chroma': (0., 1.),
+    'occluder_dark': (0., 1.),
+    'length': (0., 1.), 'beam_count': (0, 96), 'irregularity': (0., 1.), 'beam_width': (0., 1.),
+    'beam_softness': (0., 1.), 'texture': (0., 1.), 'length_var': (0., 1.),
+    'separation': (0., 1.), 'density': (0., 4.), 'haze': (0., 4.), 'extinction': (0., 4.), 'phase_g': (-.2, .95),
+    'density_var': (0., 1.), 'density_scale': (0., 1.), 'ground_fog': (0., 1.),
+    'air': (0., 2.), 'surface': (0., 2.), 'subject_light': (0., 1.), 'silhouette_keep': (0., 1.),
+    'temperature': (1500., 15000.), 'tint': (-1., 1.), 'color_mode': COLOR_MODES, 'light_hue': (0., 360.),
+    'light_sat': (0., 1.), 'kelvin_model': KELVIN_MODELS,
+    'intensity_ev': (-6., 6.), 'auto_strength': (0, 1), 'target': (.002, .08),
+    'seed': (0, 2 ** 31 - 1),
+}
+SCENE_BOUNDS = {
+    'subject_protect': (0., 1.), 'depth_trust': (0., 1.), 'depth_near': (.02, 1.), 'dark_keep': (0., 1.),
+    'dark_level': (.01, .6), 'matte': (0, 1), 'material_protect': (0., 1.), 'fog_dim': (0., 1.),
+    'shoulder': (0., 1.), 'opacity': (0., 1.), 'feather': (0., 1.), 'look': ('natural', 'dramatic'),
+}
+INTS = {'enabled', 'gobo_cols', 'gobo_rows', 'beam_count', 'seed', 'auto_strength', 'matte'}
+
+
+def _clamp(obj, bounds):
+    out = {}
+    for f in fields(obj):
+        if f.name == 'lights':
+            continue
+        v = getattr(obj, f.name)
+        b = bounds[f.name]
+        if isinstance(b[0], str):
+            if v not in b:
+                raise ValueError(f'{f.name}={v!r} not in {b}')
+            out[f.name] = v
+        elif f.name in INTS:
+            out[f.name] = int(min(max(int(round(float(v))), b[0]), b[1]))
+        else:
+            v = float(v)
+            if v != v:
+                raise ValueError(f'{f.name} is NaN')
+            out[f.name] = float(min(max(v, b[0]), b[1]))
+    return out
+
+
+@dataclass(frozen=True)
+class Light:
+    mode: str = 'window'
+    enabled: int = 1
+    emitter: str = 'gobo'
+    x: float = .1
+    y: float = .2
+    direction: float = 30.
+    toward_camera: float = 0.
+    divergence: float = 0.
+    spread: float = 360.
+    cone_softness: float = .5
+    source_size: float = .1
+    angular_size: float = .6
+    penumbra: float = 1.
+    gobo: str = 'window'
+    gobo_cols: int = 3
+    gobo_rows: int = 2
+    gobo_bar: float = .08
+    gobo_aspect: float = .7
+    gobo_angle: float = 0.
+    threshold: float = .7
+    knee: float = .1
+    hdr_boost: float = 1.5
+    source_chroma: float = .2
+    occluder_dark: float = .5
+    length: float = .85
+    beam_count: int = 0
+    irregularity: float = .6
+    beam_width: float = .3
+    beam_softness: float = .5
+    texture: float = 0.
+    length_var: float = .2
+    separation: float = .3
+    density: float = 1.
+    haze: float = 1.
+    extinction: float = .4
+    phase_g: float = .3
+    density_var: float = .35
+    density_scale: float = .5
+    ground_fog: float = 0.
+    air: float = 1.
+    surface: float = .5
+    subject_light: float = .3
+    silhouette_keep: float = .4
+    temperature: float = 5400.
+    tint: float = 0.
+    color_mode: str = 'natural'
+    light_hue: float = 30.
+    light_sat: float = 0.
+    kelvin_model: str = 'p8'
+    intensity_ev: float = 0.
+    auto_strength: int = 1
+    target: float = .018
+    seed: int = 7
+
+    def validated(self) -> 'Light':
+        return Light(**_clamp(self, LIGHT_BOUNDS))
+
+    def with_(self, **kw) -> 'Light':
+        return replace(self, **kw).validated()
+
+    def to_dict(self):
+        return {'schema': LIGHT_SCHEMA, **asdict(self.validated())}
+
+    @staticmethod
+    def from_dict(raw) -> 'Light':
+        raw = dict(raw)
+        if raw.pop('schema', LIGHT_SCHEMA) not in P8_LIGHT_SCHEMAS:
+            raise ValueError('wrong light schema')
+        unknown = set(raw) - {f.name for f in fields(Light)}
+        if unknown:
+            raise ValueError(f'unknown light fields: {sorted(unknown)}')
+        return Light(**raw).validated()
+
+
+@dataclass(frozen=True)
+class Scene:
+    lights: tuple = field(default_factory=lambda: (Light(),))
+    subject_protect: float = .9
+    depth_trust: float = 1.
+    depth_near: float = .12
+    dark_keep: float = .25
+    dark_level: float = .12
+    matte: int = 1
+    material_protect: float = .5
+    fog_dim: float = 0.
+    shoulder: float = 1.
+    opacity: float = 1.
+    feather: float = .5
+    look: str = 'natural'
+
+    def validated(self) -> 'Scene':
+        if not 1 <= len(self.lights) <= 4:
+            raise ValueError('1..4 lights')
+        return Scene(lights=tuple(l.validated() for l in self.lights), **_clamp(self, SCENE_BOUNDS))
+
+    def with_(self, **kw) -> 'Scene':
+        return replace(self, **kw).validated()
+
+    def with_light(self, i, **kw) -> 'Scene':
+        ls = list(self.lights)
+        ls[i] = ls[i].with_(**kw)
+        return replace(self, lights=tuple(ls)).validated()
+
+    def to_dict(self):
+        v = self.validated()
+        d = {k: getattr(v, k) for k in SCENE_BOUNDS}
+        return {'schema': SCENE_SCHEMA, **d, 'lights': [l.to_dict() for l in v.lights]}
+
+    def to_json(self):
+        return json.dumps(self.to_dict(), sort_keys=True, separators=(',', ':'))
+
+    @staticmethod
+    def from_json(text) -> 'Scene':
+        raw = json.loads(text) if isinstance(text, (str, bytes)) else dict(text)
+        raw = dict(raw.get('scene', raw))
+        if raw.pop('schema', SCENE_SCHEMA) not in P8_SCENE_SCHEMAS:
+            raise ValueError('wrong scene schema')
+        lights = tuple(Light.from_dict(l) for l in raw.pop('lights'))
+        unknown = set(raw) - set(SCENE_BOUNDS)
+        if unknown:
+            raise ValueError(f'unknown scene fields: {sorted(unknown)}')
+        return Scene(lights=lights, **raw).validated()

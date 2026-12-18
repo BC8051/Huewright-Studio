@@ -15,11 +15,19 @@ from .color import Color, GradeWheel, Match, PointColor
 from .curves import Curves, Levels
 from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
-from .imaging import MASK_GRADES, LightMask, Optics
+from .imaging import MASK_GRADES, MASK_OPERATIONS, LightMask, Optics
 from .lut_input import CubeLook
+from .optical_diffusion import DIFFUSION_MODES
+from .lens_blur import decode_lens
+from .creative_rays import decode_rays
+from .portrait_v2.studio import decode as decode_v2
 from .raw_engine import LEGACY, RAW_METHODS, RawOptions
 from .reshape import Reshape
+from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
+from .removal import decode_selection
+from .same_scene import load_record
+from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -41,6 +49,10 @@ class EditSettings:
     film: Film = Film()
     raw: RawOptions = LEGACY
     negative: Negative = Negative()
+    # Same-scene precise match evidence (tonerelay.colormatch.p1/1). The cube lives in match.lut.
+    match_p1: dict | None = None
+    # Optional content-preserving soft style mode (P2). None = off.
+    match_guard: ContentGuard | None = None
 
     @classmethod
     def from_edit(cls, photo):
@@ -212,7 +224,8 @@ def encode_state(state):
     settings = state.changes()
     settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
-                    film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative))
+                    film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
+                    match_guard=encode_guard(state.match_guard))
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
@@ -235,20 +248,34 @@ def decode_state(encoded):
     optics = data.get('optics', {})
     masks = tuple(LightMask(m['kind'], _pair(m['start']), _pair(m['end']), _number(m['exposure'], -4, 4),
                             _number(m['feather'], 0, 1), bool(m['inverted']),
+                            operation=m.get('operation') if m.get('operation') in MASK_OPERATIONS else 'none',
+                            operand=m.get('operand') if m.get('operand') in AI_MASK_LABELS else '',
                             **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]})
                   for m in optics.get('masks', ())[:12] if m['kind'] in ('linear', 'radial', *AI_MASK_LABELS))
+    optics_limits = {**RELIGHT_LIMITS,
+                     **dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius',
+                                      'diffusion_amount', 'diffusion_radius'), (0., 1.))}
+    studio_lights, light_shafts = decode_studio_lighting(optics)
     portrait = data.get('portrait', {})
     develop = data.get('raw', {})
     negative = data.get('negative', {})
     shape = portrait.get('shape', {})
     strokes = tuple(Stroke(s['kind'], tuple(_pair(p) for p in s['points'][:4096]),
                            _number(s['radius'], .0001, .25), _number(s['strength'], 0, 1),
-                           _pair(s['source']) if s.get('source') is not None else None)
+                           _pair(s['source']) if s.get('source') is not None else None,
+                           decode_selection(s['selection']) if s['kind'] == 'region' else None)
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
-                    ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep'))
+                    ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     return EditSettings(
-        _load_grade(data.get('grade', {})), Optics(**_fields(Optics, optics, ('masks',)), masks=masks),
-        Retouch(**_fields(Retouch, portrait, ('shape',)),
+        _load_grade(data.get('grade', {})),
+        Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
+                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays'), optics_limits),
+               lens=decode_lens(optics.get('lens')), rays=decode_rays(optics.get('rays')),
+               masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
+               diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
+               else 'black_mist',
+               diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),
+        Retouch(**_fields(Retouch, portrait, ('shape', 'v2')), v2=decode_v2(portrait.get('v2')),
                 shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
                               protect_clothes=bool(shape.get('protect_clothes', True)))),
         strokes, _load_match(data.get('match')),
@@ -256,7 +283,7 @@ def decode_state(encoded):
         data.get('match_mode') if data.get('match_mode') in MODES else 'scene',
         data.get('fitted_mode') if data.get('fitted_mode') in MODES else None,
         _load_film(data.get('film')),
-        RawOptions(develop.get('engine') if develop.get('engine') in ('legacy', 'fp32') else 'legacy',
+        RawOptions(develop.get('engine') if develop.get('engine') in ('legacy', 'fp32', 'native_f') else 'legacy',
                    develop.get('method') if develop.get('method') in RAW_METHODS else 'auto',
                    _number(develop.get('recovery', .8), 0, 1), _number(develop.get('shadows', 0), 0, 1),
                    _number(develop.get('noise', 0), 0, 1),
@@ -264,12 +291,39 @@ def decode_state(encoded):
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
+        _load_match_p1(data.get('match_p1')),
+        _load_guard(data.get('match_guard')),
     )
+
+
+def _load_match_p1(data):
+    # An unreadable or unsupported record never blocks the catalog: match.lut still replays.
+    try:
+        return load_record(data)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def _load_guard(data):
+    # An unreadable record turns the optional mode off; the global match still replays.
+    try:
+        return decode_guard(data)
+    except (ValueError, TypeError):
+        return None
 
 
 def file_signature(path):
     stat = path.stat()
     return stat.st_size, stat.st_mtime_ns
+
+
+@dataclass(frozen=True)
+class CatalogMark:
+    rating: int = 0
+    tag: str = ''
+
+    def matches(self, minimum, tag):
+        return self.rating >= minimum and tag.casefold() in self.tag.casefold()
 
 
 class EditStore:
@@ -279,6 +333,9 @@ class EditStore:
         with closing(self.connect()) as db, db:
             db.execute('''CREATE TABLE IF NOT EXISTS edits (
                        path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB)''')
+            db.execute('''CREATE TABLE IF NOT EXISTS photo_marks (
+                       path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
+                       rating INTEGER CHECK(rating BETWEEN 0 AND 5), tag TEXT)''')
 
     def connect(self):
         return sqlite3.connect(self.location, timeout=5.)
@@ -301,7 +358,25 @@ class EditStore:
                         continue
         return loaded
 
-    def save_many(self, records):
+    def read_marks(self, paths):
+        keys = {str(path): path for path in paths}
+        loaded = {}
+        with closing(self.connect()) as db:
+            names = tuple(keys)
+            for start in range(0, len(names), 400):
+                group = names[start:start + 400]
+                placeholders = ','.join('?' for _ in group)
+                for name, size, modified, rating, tag in db.execute(
+                        f'SELECT path, size, modified, rating, tag FROM photo_marks WHERE path IN ({placeholders})', group):
+                    path = keys[name]
+                    try:
+                        if file_signature(path) == (size, modified) and 0 <= rating <= 5 and isinstance(tag, str):
+                            loaded[path] = CatalogMark(rating, tag[:80])
+                    except (OSError, TypeError):
+                        continue
+        return loaded
+
+    def save_many(self, records, *, marks=()):
         with closing(self.connect()) as db, db:
             db.executemany('''INSERT INTO edits VALUES (?, ?, ?, ?, ?)
                               ON CONFLICT(path) DO UPDATE
@@ -310,3 +385,11 @@ class EditStore:
                               WHERE excluded.revision >= edits.revision''',
                            ((str(path), *signature, revision, encode_state(state))
                             for path, signature, revision, state in records))
+
+            db.executemany('''INSERT INTO photo_marks VALUES (?, ?, ?, ?, ?, ?)
+                              ON CONFLICT(path) DO UPDATE
+                              SET size=excluded.size, modified=excluded.modified,
+                                  revision=excluded.revision, rating=excluded.rating, tag=excluded.tag
+                              WHERE excluded.revision >= photo_marks.revision''',
+                           ((str(path), *signature, revision, info.rating, info.tag)
+                            for path, signature, revision, info in marks))

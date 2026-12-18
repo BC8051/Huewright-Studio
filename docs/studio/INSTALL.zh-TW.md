@@ -2,6 +2,25 @@
 
 **繁體中文** · [简体中文](INSTALL.zh-CN.md) · [English](INSTALL.en.md)
 
+## ToneRelay Studio 2.3.1 · Build 20301
+
+從 [2.3.1 版本說明](RELEASE-2.3.1.md) 選擇對應平台的完整程式。2.3 使用者這次需手動下載，升級前請關閉舊版並備份本機目錄、設定、預設、XMP 與模型。將完整 ZIP 解壓至新資料夾，再從中開啟 ToneRelay.app 或 ToneRelay.exe。回復時請使用 2.3 安裝程式及升級前備份。
+
+## ToneRelay Studio 2.3 RC 1 · Build 20300
+
+在 [2.3 發行頁](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1) 下載對應平台 ZIP，解壓至新資料夾後開啟 ToneRelay.app 或 ToneRelay.exe。保留整個解壓目錄。Mac 封裝採 ad-hoc 簽章，公證尚待完成。先關閉舊版，備份照片目錄、XMP 與模型。回滾時開啟舊安裝及升級前備份。新修復區域需在 2.3 編輯。
+
+在說明選單開啟更新中心，暫停自動檢查可使用離線模式。[版本功能](RELEASE-2.3.md) · [驗收與已知限制](STATUS-2.3.md)
+
+## ToneRelay Studio 2.2 RC 1 · Build 20200
+
+從 [GitHub 發行頁](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) 選擇 Apple Silicon、Intel Mac 或 Windows x64 的完整 ZIP。Mac 解壓後開啟 ToneRelay.app，Windows 請保留解壓的所有資料夾並開啟 ToneRelay.exe。程式與 14 個受支援模型可離線使用。Mac 版採 ad-hoc 簽章。
+
+先關閉 2.1 並備份本機照片目錄資料庫、設定和自訂模型，保留原本的 2.1 安裝副本。要回滾時關閉 2.2，以升級前的資料備份啟動 2.1。兩版本可讀取共享的編輯資料；以舊版重存含新版功能的編輯會省略該功能的參數。
+
+到「光影工作室」使用多光源、體積光與光學擴散。模型管理和硬體驗收流程見[模型指南](MODELS.zh-TW.md)與[驗收指南](VALIDATION-2.2.md)。
+
+
 ## Build 20010
 
 - **Mac Apple Silicon**。將累積更新 ZIP 完整解壓縮，雙擊 `Install_ToneRelay_All.command`。選擇含相容 `ToneRelay.app` 的資料夾或原始 1.8.1 Apple Silicon ZIP。新 App 建立在「下載項目」。這是 ad-hoc 簽章的測試版，尚未公證。

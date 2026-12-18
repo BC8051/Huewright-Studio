@@ -1,0 +1,10 @@
+altgraph==0.17.5
+cmake==3.31.10
+Cython==3.2.9
+delocate==0.13.0
+macholib==1.16.3
+numpy==2.3.5
+packaging==26.4
+setuptools==84.2.1
+typing_extensions==4.15.0
+wheel==0.48.0

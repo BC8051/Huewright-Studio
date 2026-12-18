@@ -7,6 +7,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (QColor, QConicalGradient, QImage, QPainter, QPen, QRadialGradient)
 from PySide6.QtWidgets import QWidget
 
+from .i18n import tr
 from .curves import IDENTITY, evaluate_curve
 
 CURVE_COLORS = ('#e7b678', '#f0efeb', '#ec848b', '#7ad2a0', '#83b7ec')
@@ -202,7 +203,7 @@ class CurveEditor(QWidget):
         else:
             text = '輸入 0–100'
         painter.drawText(QRectF(box.left(), box.bottom() + 3, box.width(), 16),
-                         Qt.AlignmentFlag.AlignCenter, text)
+                         Qt.AlignmentFlag.AlignCenter, tr(text))
 
 
 class ColorWheel(QWidget):

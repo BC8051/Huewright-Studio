@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from io import BytesIO
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -15,11 +16,20 @@ import png
 import rawpy
 import tifffile
 
+from .libraw_threads import deterministic
+from .bloom import diffuse
+from .lens_blur import LensBlur
+from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
 from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
+from .depth import depth_map, ready as depth_ready
+from .optical_diffusion import apply_diffusion, diffusion_field
+from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
+                      procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
+                      studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
 from .raw_develop import _embedded_preview, develop_camera_raw
 from .raw_engine import LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -33,12 +43,15 @@ PHOTO_EXTS = RAW_EXTS | HEIF_EXTS | frozenset('.jpg .jpeg .tif .tiff .png .webp'
 SRGB_PROFILE = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB'))
 SRGB_TAGS = SRGB_PROFILE.tobytes()[128:]
 LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)
+_LOG = logging.getLogger(__name__)
+_AUTO_DEPTH = object()
 XYZ_D50_TO_SRGB = np.array([
     [3.1338561, -1.6168667, -0.4906146],
     [-0.9787684, 1.9161415, 0.0334540],
     [0.0719453, -0.2289914, 1.4052427],
 ], dtype=np.float32)
 MASK_GRADES = ('exposure', 'contrast', 'highlights', 'shadows', 'saturation', 'temperature', 'tint')
+MASK_OPERATIONS = ('none', 'union', 'intersection', 'subtract')
 
 @dataclass(frozen=True)
 class AsShotWB:
@@ -336,6 +349,8 @@ class LightMask:
     saturation: float = 0.
     temperature: float = 0.
     tint: float = 0.
+    operation: str = 'none'
+    operand: str = ''
 
     @property
     def is_ai(self):
@@ -353,7 +368,24 @@ class LightMask:
             matte = cv2.GaussianBlur(matte, (0, 0), sigma)
         return Image.fromarray(matte)
 
-    def coverage(self, shape, y=0, stop=None, *, matte=None):
+    def matte_inputs(self, mattes):
+        return (self.prepare_matte(mattes.get(self.kind)),
+                self.prepare_matte(mattes.get(self.operand)) if self.operation != 'none' else None)
+
+    def coverage(self, shape, y=0, stop=None, *, matte=None, operand=None):
+        result = self._coverage(shape, y, stop, matte)
+        if operand is None:
+            return result
+        other = scale_map(operand, shape, y, shape[0] if stop is None else stop)
+        if self.operation == 'union':
+            return np.maximum(result, other)
+        if self.operation == 'intersection':
+            return np.minimum(result, other)
+        if self.operation == 'subtract':
+            return np.maximum(result - other, 0.)
+        return result
+
+    def _coverage(self, shape, y, stop, matte):
         height, width = shape
         stop = height if stop is None else stop
         if self.is_ai:
@@ -390,11 +422,93 @@ class Optics:
     grain_size: float = .40
     masks: tuple[LightMask, ...] = ()
     denoise: float = 0.
+    bloom: float = 0.
+    bloom_threshold: float = .42
+    bloom_knee: float = .35
+    bloom_radius: float = .45
+    relight: float = 0.
+    relight_x: float = .38
+    relight_y: float = .30
+    relight_radius: float = .55
+    relight_distance: float = .28
+    relight_warmth: float = 0.
+    relight_shadows: float = 0.
+    studio_lights: tuple[StudioLight, ...] = ()
+    light_shafts: LightShafts = LightShafts()
+    diffusion_mode: str = 'black_mist'
+    diffusion_amount: float = 0.
+    diffusion_radius: float = .35
+    diffusion_scope: str = ''
+    lens: LensBlur = LensBlur()
+    # Studio 2.4 Creative Rays (P8 engine). Older catalogs have no 'rays' key and keep it off.
+    rays: RaysEdit = RaysEdit()
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
-                    or self.dehaze or self.grain or self.denoise or any(mask.active for mask in self.masks))
+                    or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
+                    or self.lens.active or self.diffusion_amount or studio_active(self) or self.rays.active
+                    or any(mask.active for mask in self.masks))
+
+_SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
+
+
+def render_mask_requests(optics, *, include_overlays=False, include_optional=True):
+    """Include the subject matte needed for light placement or shaft occlusion."""
+    masks = optics.masks if include_overlays else tuple(mask for mask in optics.masks if mask.active)
+    extra = tuple(mask.operand for mask in masks if mask.operation != 'none' and mask.operand in AI_MASK_LABELS)
+    shafts = optics.light_shafts
+    needs_subject = (studio_needs_subject(optics) or (shafts.active and not shafts.procedural)
+                     or (include_optional and shaft_uses_subject(shafts)))
+    if needs_subject:
+        extra += ('subject',)
+    if optics.diffusion_amount and optics.diffusion_scope in AI_MASK_LABELS:
+        extra += (optics.diffusion_scope,)
+    existing = {mask.kind for mask in masks}
+    masks += tuple(LightMask(kind, (0., 0.), (1., 1.), exposure=0.)
+                   for kind in dict.fromkeys(extra) if kind not in existing)
+    return masks
+
+
+def resolve_render_mattes(image, optics, cache=None, *, include_overlays=False, require_active=False,
+                          gpu=True, progress=None):
+    requests = render_mask_requests(optics, include_overlays=include_overlays, include_optional=False)
+    mattes = resolve_ai_mattes(image, requests, cache, gpu=gpu, progress=progress, require_active=require_active)
+    if shaft_uses_subject(optics.light_shafts) and 'subject' not in mattes:
+        if progress:
+            progress('建立光束主體保護遮罩…')
+        try:
+            mattes.update(resolve_ai_mattes(image, (_SHAFT_SUBJECT,), cache, gpu=gpu))
+        except Exception as error:
+            _LOG.warning('Optional subject holdout for light shafts unavailable: %s', error)
+            if progress:
+                progress('主體保護無法使用。光束沿用手動遮擋。')
+    return mattes
+
+
+def resolve_render_depth(image, optics, cache=None, *, gpu=True, progress=None):
+    required = bool(optics.relight or studio_needs_depth(optics))
+    if not required and not shaft_uses_depth(optics.light_shafts):
+        return None, None
+    if not required and not depth_ready():
+        if progress:
+            progress('請安裝深度模型以使用光束深度遮擋。')
+        return None, None
+    if progress and (cache is None or '_depth_result' not in cache):
+        progress('估計場景深度 · Depth Anything V2 Small')
+    try:
+        depth, provider = depth_map(image, gpu=gpu, cache=cache)
+    except Exception as error:
+        if required:
+            raise
+        _LOG.warning('Optional depth for light shafts unavailable: %s', error)
+        if progress:
+            progress('深度遮擋無法使用。光束沿用手動遮擋。')
+        return None, None
+    if progress:
+        progress(f'光束深度 · {provider}' if not required else f'AI 打光 · {provider}')
+    return depth, provider
+
 
 def _orientation(image, tag):
     if tag in (2, 5, 7):
@@ -559,10 +673,74 @@ def open_raw(path):
             return rawpy.imread(file)
     return rawpy.imread(name)
 
+def _heif_thumbnail(path, side):
+    """A HEIF's own stored thumbnail (iPhone, many cameras) instead of decoding the full frame.
+    None when the file has none that decodes, is smaller than the request, or disagrees in orientation."""
+    import pillow_heif
+    from .heif_thumb import jpeg_thumbnail
+    with Path(path).open('rb') as source:
+        heif = pillow_heif.open_heif(source, convert_hdr_to_8bit=True)
+        primary = heif[0]
+        sizes = list(primary.info.get('thumbnails') or [])
+        w, h = primary.size
+        # Camera HIF (Sony, FUJIFILM, Canon): an embedded JPEG preview, ~10 ms instead of a full HEVC decode.
+        jpeg = jpeg_thumbnail(path, (w, h))
+        if jpeg is not None and max(jpeg.size) >= min(side, 150):
+            jpeg.thumbnail((side, side), Image.Resampling.LANCZOS)
+            return np.asarray(jpeg).astype(np.uint16) * 257
+        for index in sorted(range(len(sizes)), key=lambda i: sizes[i]):
+            if sizes[index] < side:
+                continue
+            try:
+                image = primary.get_thumbnail(index).to_pillow()
+            except (ValueError, RuntimeError, IndexError, OSError):
+                continue
+            tw, th = image.size
+            if (tw >= th) != (w >= h) and abs(tw - th) > 2:
+                continue      # transformations not applied to this thumbnail: use the full frame
+            image = image.convert('RGB')
+            image.thumbnail((side, side), Image.Resampling.LANCZOS)
+            return np.asarray(image).astype(np.uint16) * 257
+    return None
+
+
+def quick_preview(path, side=1600):
+    """Studio 2.4 beta.2: an instant look at a photo while the real decode runs.
+
+    The camera's embedded JPEG (RAW) or a reduced JPEG decode, as uint8 sRGB, or None when no cheap
+    preview exists (HEIF, TIFF, PNG: their full decode is already short). Display only; never edited."""
+    path = Path(path)
+    suffix = path.suffix.lower()
+    try:
+        if suffix in RAW_EXTS:
+            with open_raw(path) as raw:
+                thumb = raw.extract_thumb()
+            if thumb.format != rawpy.ThumbFormat.JPEG:
+                return None
+            image = Image.open(BytesIO(thumb.data))
+        elif suffix in ('.jpg', '.jpeg'):
+            image = Image.open(path)
+        else:
+            return None
+        with image:
+            image.draft('RGB', (side, side))
+            oriented = ImageOps.exif_transpose(image)
+            if oriented.mode != 'RGB':
+                oriented = oriented.convert('RGB')
+            oriented.thumbnail((side, side), Image.Resampling.BILINEAR)
+            return np.ascontiguousarray(np.asarray(oriented))
+    except (OSError, ValueError, TypeError, rawpy.LibRawError):
+        return None
+
+
 def thumbnail_photo(path, side=112):
     path = Path(path)
     if path.suffix.lower() in HEIF_EXTS:
-        return load_photo(path, side).image
+        try:
+            image = _heif_thumbnail(path, side)
+        except Exception:     # noqa: BLE001 - any container problem falls back to the verified decoder
+            image = None
+        return image if image is not None else load_photo(path, side).image
     try:
         if path.suffix.lower() in RAW_EXTS:
             with open_raw(path) as raw:
@@ -588,10 +766,11 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None):
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains)
     else:
         # A rendered linear DNG already contains its intended tone.
-        image = raw.postprocess(use_camera_wb=True, no_auto_bright=True,
-                                highlight_mode=rawpy.HighlightMode.Blend,
-                                output_bps=16, half_size=bool(preview_side),
-                                gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB)
+        with deterministic(raw):   # RAW Lab K1: X-Trans OpenMP race
+            image = raw.postprocess(use_camera_wb=True, no_auto_bright=True,
+                                    highlight_mode=rawpy.HighlightMode.Blend,
+                                    output_bps=16, half_size=bool(preview_side),
+                                    gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB)
         image = owned_rgb16(image, force=True)
     return image, (w, h) if preview_side else (image.shape[1], image.shape[0])
 
@@ -644,7 +823,29 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
     return invert_negative(image, negative, progress=progress), size, camera_raw, diagnostic
 
 
-def _read_raw(path, preview_side, options, negative, progress):
+def _read_raw(path, preview_side, options, negative, progress, native_cancel=None):
+    if options.engine != 'native_f':
+        return _read_studio_raw(path, preview_side, options, negative, progress)
+    from .native_f import NativeUnavailable, develop
+    try:
+        return develop(path, preview_side, options, negative, progress, native_cancel)
+    except NativeUnavailable as exc:
+        # Preserve the ability to reopen the photo and select a supported engine.
+        # Never publish an FP32 or Legacy export under a Native edit.
+        reason = f'Native F 未套用：{exc}。請改用 FP32 或 Legacy。'
+        if not preview_side:
+            raise ValueError(reason) from exc
+    if progress:
+        progress(reason, 0, 0)
+    image, size, camera, diag, wb = _read_studio_raw(
+        path, preview_side, replace(options, engine='fp32'), negative, progress)
+    if diag is not None:
+        diag = replace(diag, method=diag.method + ' · Native F 未套用',
+                       fallback=' '.join(s for s in (reason, diag.fallback) if s))
+    return image, size, camera, diag, wb
+
+
+def _read_studio_raw(path, preview_side, options, negative, progress):
     is_dng = path.suffix.lower() == '.dng'
     if is_dng:
         with tifffile.TiffFile(path) as tif:
@@ -663,6 +864,8 @@ def _read_raw(path, preview_side, options, negative, progress):
                             return image, (w, h), False, None, None
     baseline_ev = _dng_baseline_ev(path) if is_dng else None
     with open_raw(path) as raw:
+        # Surface decoder failures before optional white balance probes.
+        raw.unpack()
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
             camera_raw = not is_dng or pattern is not None
@@ -685,7 +888,7 @@ def _read_raw(path, preview_side, options, negative, progress):
             return (*_develop_selected(raw, path, preview_side, True, baseline_ev, options, negative, progress,
                                        decode_path=copy, wb_gains=gains), wb)
 
-def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None):
+def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None):
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix not in PHOTO_EXTS:
@@ -694,7 +897,7 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
     diagnostics = None
     wb = None
     if is_raw:
-        image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress)
+        image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress, native_cancel)
         if preview_side is None and is_raw and raw_options.wb_kelvin and (wb is None or not wb.adjustable):
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
@@ -713,20 +916,44 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
 
-def _spatial_maps(image, cube, optics):
-    glow = halation = clarity = haze = grain = None
-    if optics.glow or optics.halation or optics.clarity or optics.dehaze:
+def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop):
+    if light is not None:
+        linear = apply_light(linear, scale_map(light, shape, y, stop), optics)
+    if studio is not None:
+        planes = tuple(scale_map(plane, shape, y, stop) for plane in studio)
+        shafts = LightShafts() if rays is not None else optics.light_shafts
+        linear = apply_studio_light(linear, planes, shafts)
+    if rays is not None:
+        linear = apply_procedural_shafts(linear, scale_map(rays, shape, y, stop), optics.light_shafts)
+    return linear
+
+
+def _spatial_maps(image, cube, optics, light, studio, rays):
+    glow = halation = clarity = haze = grain = bloom = diffusion = None
+    if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom or optics.diffusion_amount:
         small = resize_photo(image, 1100)
         rgb = apply_cube(small, cube)
         lightness = rgb @ LUMA
         side = max(small.shape[:2])
+        if optics.glow or optics.halation or optics.bloom or optics.diffusion_amount:
+            h, w = lightness.shape
+            linear = _apply_lighting(srgb_to_linear(rgb), optics, light, studio, rays, (h, w), 0, h)
         if optics.glow or optics.halation:
-            presence = smoothstep(optics.threshold, min(1., optics.threshold + .21), lightness)
-            energy = (srgb_to_linear(rgb) @ LUMA) * presence
+            presence = smoothstep(optics.threshold, min(1., optics.threshold + .21),
+                                  linear_to_srgb(linear @ LUMA)
+                                  if light is not None or studio is not None or rays is not None else lightness)
+            energy = (linear @ LUMA) * presence
             sigma = max(.65, side * (.0016 + .016 * optics.radius))
             glow = Image.fromarray(cv2.GaussianBlur(energy, (0, 0), sigma * 2.))
             halo = np.clip(cv2.GaussianBlur(energy, (0, 0), sigma) - energy * .58, 0, 1)
             halation = Image.fromarray(halo)
+        if optics.bloom:
+            field = diffuse(linear, LUMA, optics.bloom_threshold,
+                            optics.bloom_knee, optics.bloom_radius)
+            bloom = tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
+        if optics.diffusion_amount:
+            field = diffusion_field(linear, optics.diffusion_mode, optics.diffusion_radius)
+            diffusion = tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
         if optics.clarity:
             clarity = Image.fromarray(cv2.GaussianBlur(lightness, (0, 0), max(1., side * .011)))
         if optics.dehaze:
@@ -739,7 +966,7 @@ def _spatial_maps(image, cube, optics):
         dimensions = tuple(max(2, round(side / max(h, w) * density)) for side in (h, w))
         noise = np.random.default_rng(2309).standard_normal(dimensions, dtype=np.float32)
         grain = Image.fromarray(noise)
-    return glow, halation, clarity, haze, grain
+    return glow, halation, clarity, haze, grain, bloom, diffusion
 
 def scale_map(image, target_shape, y, stop):
     h, w = target_shape
@@ -749,8 +976,8 @@ def scale_map(image, target_shape, y, stop):
 
 def _local_grade(result, masks, shape, y, stop):
     adjustments = {}
-    for mask, matte in masks:
-        coverage = mask.coverage(shape, y, stop, matte=matte)
+    for mask, (matte, operand) in masks:
+        coverage = mask.coverage(shape, y, stop, matte=matte, operand=operand)
         for field in MASK_GRADES:
             change = getattr(mask, field)
             if change:
@@ -778,7 +1005,27 @@ def _local_grade(result, masks, shape, y, stop):
     return result
 
 
-def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None, progress=None):
+def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
+                 depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
+                 lens_view=False, lens_progress=None, guard=None, rays_inputs=None, rays_quality='final',
+                 rays_live=False, rays_progress=None):
+    # `guard`: optional content_guard.GuardPlan. It withdraws only the reference match layer
+    # inside protected regions; without it this function is unchanged.
+    # Match the settled preview. Derive independent masks and illumination
+    # from the edited scene before denoising and spatially varying defocus.
+    # Creative Rays (2.4): the light field is solved from this unprocessed frame (the one the depth and
+    # subject maps belong to) and added to the scene after denoise, before Lens Blur and the colour grade:
+    # the beams are defocused with the air they cross and graded with the scene (order study:
+    # docs/studio/STUDIO-2.4-PIPELINE.md). Lens maps are analysed from the unlit frame.
+    # `rays_inputs` is (depth, subject) from creative_rays.analysis_inputs; None means "resolve here".
+    rays_source = image
+    rays_on = optics.rays.active and not lens_view
+    if (optics.lens.active or rays_on) and not lens_view:
+        # Masks and depth for the later stages come from the unprocessed frame, never the lit/blurred one.
+        if ai_mattes is None:
+            ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
+        if depth is _AUTO_DEPTH:
+            depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
     if optics.denoise:
         from .denoise import denoise_rgb
 
@@ -787,16 +1034,53 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     axis = np.linspace(0., 1., len(cube), dtype=np.float32)
     identity = all(np.all(cube[..., c] == axis.reshape(tuple(len(cube) if j == c else 1 for j in range(3))))
                    for c in range(3))
+    if (optics.lens.active or (lens_view and optics.lens.enabled)) and lens_maps is None:
+        from .lens_analysis import analyze
+        lens_maps = analyze(image, optics.lens, gpu=use_gpu and accelerator.enabled)
+    if rays_on:
+        image = _apply_rays(image, rays_source, optics.rays, rays_inputs, rays_quality, rays_live, use_gpu,
+                            rays_progress)
+        optics = replace(optics, rays=RaysEdit())
+    if optics.lens.active or (lens_view and optics.lens.enabled):
+        # Apply optical defocus before film grain and local color processing.
+        image = lens_maps.render(image, optics.lens, live=lens_live, progress=lens_progress,
+                                 visualize=lens_view)
+        if lens_view:
+            return image
+        optics = replace(optics, lens=LensBlur())
     if identity and not optics.active and image.dtype == np.uint16:
         return image
     mapper = accelerator.apply if use_gpu else apply_cube
-    glow, halo, clarity, haze, grain = _spatial_maps(image, cube, optics)
+    enabled_masks = tuple(mask for mask in optics.masks if mask.active)
+    if ai_mattes is None:
+        ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
+    if depth is _AUTO_DEPTH:
+        depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
+    light = Image.fromarray(light_field(depth, optics)) if optics.relight else None
+    shafts = optics.light_shafts
+    subject = ai_mattes.get('subject')
+    use_studio_depth = studio_needs_depth(optics)
+    studio = (tuple(Image.fromarray(plane) for plane in studio_fields(
+        depth if use_studio_depth else None, optics, subject=subject,
+        include_shafts=not shafts.procedural, frame_shape=frame_shape or (h, w)))
+        if use_studio_depth or any(lamp.active for lamp in optics.studio_lights) else None)
+    rays = None
+    if shafts.active and shafts.procedural:
+        rays = Image.fromarray(procedural_shaft_field(
+            shafts, shaft_grid(frame_shape or (h, w)),
+            depth=depth if shaft_uses_depth(shafts) else None,
+            subject=subject if shaft_uses_subject(shafts) else None))
+    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays)
+    diffusion_mask = None
+    if diffusion is not None and optics.diffusion_scope:
+        selected = ai_mattes.get(optics.diffusion_scope)
+        if selected is not None:
+            diffusion_mask = Image.fromarray(selected)
+        else:
+            diffusion = None
     texture_sigma = max(.60, max(h, w) * .00072)
     padding = int(np.ceil(texture_sigma * 4)) if optics.texture else 0
-    enabled_masks = tuple(mask for mask in optics.masks if mask.active)
-    ai_mattes = (resolve_ai_mattes(image, enabled_masks, gpu=use_gpu and accelerator.enabled, require_active=True)
-                 if ai_mattes is None else ai_mattes)
-    masks = tuple((mask, mask.prepare_matte(ai_mattes.get(mask.kind))) for mask in enabled_masks)
+    masks = tuple((mask, mask.matte_inputs(ai_mattes)) for mask in enabled_masks)
     if optics.vignette:
         xx = ((np.arange(w, dtype=np.float32) + .5) / w * 2 - 1) ** 2
         yy = ((np.arange(h, dtype=np.float32) + .5) / h * 2 - 1) ** 2
@@ -810,6 +1094,10 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         crop = slice(y - start, stop - start)
         pixels = image[start:min(h, stop + padding)]
         result = as_float(pixels) if identity else mapper(pixels, cube)
+        if guard is not None:
+            rows = (scale_map(guard.weight, (h, w), start, min(h, stop + padding))
+                    if guard.weight is not None else None)
+            result = guard.mix(as_float(pixels), result, mapper(pixels, guard.base_cube), rows)
         if padding:
             lightness = result @ LUMA
             softened = cv2.GaussianBlur(lightness, (0, 0), texture_sigma)
@@ -820,7 +1108,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             base = scale_map(clarity, (h, w), y, stop)
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
-        if glow is not None or optics.vignette or masks or haze is not None:
+        if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
+                or light is not None or studio is not None or rays is not None or diffusion is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop)
@@ -828,19 +1117,26 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 result = np.maximum((result - alpha[..., None] * .74) / (1 - alpha[..., None]), 0.)
             if masks:
                 result = _local_grade(result, masks, (h, w), y, stop)
+            result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop)
             if glow is not None:
                 white = scale_map(glow, (h, w), y, stop)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop)[..., None] * optics.halation
                 result += (1 - result) * (white + warm * np.array([.74, .19, .047], dtype=np.float32))
+            if bloom is not None:
+                spread = np.stack([scale_map(channel, (h, w), y, stop) for channel in bloom], axis=-1)
+                # Linear-light screen blend gives a display-referred roll-off
+                # at white while retaining chroma transported by the blur.
+                result += np.maximum(0., 1. - result) * spread * optics.bloom
+            if diffusion is not None:
+                field = np.stack([scale_map(channel, (h, w), y, stop) for channel in diffusion], axis=-1)
+                alpha = scale_map(diffusion_mask, (h, w), y, stop) if diffusion_mask is not None else None
+                result = apply_diffusion(result, field, optics.diffusion_mode, optics.diffusion_amount, mask=alpha)
             if optics.vignette:
                 falloff = smoothstep(inner, outer, xx[None, :] + yy[y:stop, None])
                 result *= 1 - falloff[..., None] * optics.vignette * .72
             result = linear_to_srgb(result)
         if grain is not None:
-            brightness = np.clip(result @ LUMA, 0, 1)
-            weight = .2 + .8 * np.sin(np.pi * brightness)
-            texture = scale_map(grain, (h, w), y, stop) * weight * optics.grain * .036
-            result = result + texture[..., None]
+            result = _apply_grain(result, grain, optics.grain, (h, w), y, stop)
         out[y:stop] = to_u16(result)
     tiles = range(0, h, tile_height)
     if progress:
@@ -856,3 +1152,21 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             if progress:
                 progress(done, len(tiles))
     return out
+
+
+def _apply_grain(result, grain, amount, shape, y, stop):
+    brightness = np.clip(result @ LUMA, 0, 1)
+    weight = .2 + .8 * np.sin(np.pi * brightness)
+    texture = scale_map(grain, shape, y, stop) * weight * amount * .036
+    return result + texture[..., None]
+
+
+def _apply_rays(out, source, edit, inputs, quality, live, gpu, progress):
+    from . import creative_rays
+    if inputs is None:
+        inputs = creative_rays.analysis_inputs(source, gpu=gpu and accelerator.enabled, progress=progress)
+    depth, subject = inputs
+    if progress:
+        progress('創意光束 · 渲染光場')
+    return creative_rays.render(out, source, edit, depth=depth, subject=subject, quality=quality,
+                                freeze_auto=live, keep=quality != 'final')

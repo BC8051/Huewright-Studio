@@ -1,0 +1,162 @@
+[
+  {
+    "family": "depth",
+    "version": "fp32-c3b67641",
+    "label": "Depth Anything V2 Small · 標準 FP32",
+    "files": [
+      {
+        "name": "model.onnx",
+        "size": 127382,
+        "sha256": "345f249eda90f33e0548890f2fe1e89662c1dbb5a8b7c10a50492558f65e85a3",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model.onnx"
+      },
+      {
+        "name": "model.onnx_data",
+        "size": 98798080,
+        "sha256": "c4fba31e921953367d8c5348b92296b2bf41f9cef9745ffaca01e2b1653e6d08",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model.onnx_data"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX",
+    "memory_mib": 768,
+    "bundled": "models/depth/fp32-c3b67641/model.onnx",
+    "installation": "full-release-or-on-demand",
+    "purpose": "Local relative depth for relighting and near/far masks.",
+    "paper": "https://arxiv.org/abs/2406.09414"
+  },
+  {
+    "family": "depth",
+    "version": "q4-c3b67641",
+    "label": "Depth Anything V2 Small · 輕量 Q4",
+    "files": [
+      {
+        "name": "model_q4.onnx",
+        "size": 159342,
+        "sha256": "240aa10a7691795f238550b76ca45388c60f8509a449df83742924fba613a2d6",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model_q4.onnx"
+      },
+      {
+        "name": "model_q4.onnx_data",
+        "size": 27466240,
+        "sha256": "c85da8524066a1f7e8fdfe33501688d1b7226284b362ce22c00e650a6a51d652",
+        "url": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/resolve/c3b67641fd837b2368757101311e5d21e511441e/onnx/model_q4.onnx_data"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX",
+    "memory_mib": 576,
+    "bundled": "models/depth/q4-c3b67641/model_q4.onnx",
+    "installation": "full-release-or-on-demand",
+    "purpose": "Local relative depth for relighting and near/far masks.",
+    "paper": "https://arxiv.org/abs/2406.09414"
+  },
+  {
+    "family": "subject",
+    "version": "u2netp-309c8469",
+    "label": "U²-Net-P · 主體與背景",
+    "files": [
+      {
+        "name": "u2netp.onnx",
+        "size": 4574861,
+        "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+        "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://github.com/xuebinqin/U-2-Net",
+    "memory_mib": 256,
+    "bundled": "u2netp.onnx",
+    "installation": "bundled-or-on-demand",
+    "paper": "https://arxiv.org/abs/2005.09007"
+  },
+  {
+    "family": "inpaint",
+    "version": "lama-fp32-c3c0c9e4",
+    "label": "LaMa FP32 · 高精度補景",
+    "files": [
+      {
+        "name": "lama_fp32.onnx",
+        "size": 208044816,
+        "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+        "url": "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/Carve/LaMa-ONNX",
+    "memory_mib": 3072,
+    "bundled": "models/inpaint/lama-fp32-c3c0c9e4/lama_fp32.onnx",
+    "installation": "full-release-or-on-demand",
+    "provider_status": "Verified CPU inference. Native GPU paths pending.",
+    "purpose": "Background repair and existing stray-hair inpainting.",
+    "training_review": "Original Big LaMa checkpoint as referenced by the ONNX model card. Dataset-level patent and redistribution review outstanding.",
+    "paper": "https://arxiv.org/abs/2109.07161"
+  },
+  {
+    "family": "inpaint",
+    "version": "lama-compact-96846d47",
+    "label": "LaMa · 輕量權重",
+    "files": [
+      {
+        "name": "lama.onnx",
+        "size": 106284165,
+        "sha256": "96846d47991a2746aba6a0afa61cd3e48fda55dcf55d756ce2f186cdc5902607"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/Carve/LaMa-ONNX",
+    "memory_mib": 3072,
+    "bundled": "lama.onnx",
+    "installation": "bundled",
+    "provider_status": "Compact storage with FP32 CPU inference.",
+    "paper": "https://arxiv.org/abs/2109.07161"
+  },
+  {
+    "family": "subject",
+    "version": "birefnet-lite-dc064531",
+    "label": "BiRefNet Lite · 精細主體",
+    "files": [
+      {
+        "name": "birefnet-lite-1024.onnx",
+        "size": 199681624,
+        "sha256": "50a57872cc739192446da2a934159f957c81af8b5a161dfda8e3daa51660ca67",
+        "url": "https://huggingface.co/CoderViking/birefnet-lite-onnx/resolve/dc06453148f01ef4131f17e9b791345e32e8ee78/birefnet-lite-1024.onnx"
+      }
+    ],
+    "license": "MIT",
+    "source": "https://huggingface.co/CoderViking/birefnet-lite-onnx",
+    "source_revision": "dc06453148f01ef4131f17e9b791345e32e8ee78",
+    "upstream_weights": "https://huggingface.co/ZhengPeng7/BiRefNet_lite/tree/7838f1c",
+    "upstream_weight_sha256": "4417d89795250e698c3cb0ae8df15743810065f646f48a694fdfa7ca052d0815",
+    "paper": "https://arxiv.org/abs/2401.03407",
+    "memory_mib": 4096,
+    "bundled": "models/subject/birefnet-lite-dc064531/birefnet-lite-1024.onnx",
+    "installation": "full-release-or-on-demand",
+    "purpose": "Optional high-resolution subject and complementary background masks",
+    "input": "input_image float32 RGB NCHW [1,3,1024,1024], ImageNet normalized",
+    "output": "output_image float32 logits [1,1,1024,1024], converted with sigmoid",
+    "provider_status": "Verified Linux ONNX Runtime CPU; native GPU paths still require on-device evidence."
+  },
+  {
+    "family": "portrait_alpha",
+    "version": "modnet-fp32-fa2fa546",
+    "label": "MODNet · 人像透明度 FP32（實驗性）",
+    "files": [
+      {
+        "name": "model.onnx",
+        "size": 25888640,
+        "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9",
+        "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx"
+      }
+    ],
+    "license": "Apache-2.0",
+    "source": "https://huggingface.co/Xenova/modnet",
+    "source_revision": "fa2fa546052fba4c08921230a26cc69a333fca12",
+    "paper": "https://arxiv.org/abs/2011.11961",
+    "memory_mib": 1024,
+    "bundled": null,
+    "installation": "experimental-on-demand",
+    "purpose": "Opt-in portrait alpha for background cutouts",
+    "provider_status": "ONNX Runtime CPU path tested on Linux."
+  }
+]

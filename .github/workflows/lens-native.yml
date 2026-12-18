@@ -1,0 +1,100 @@
+name: Lens Blur native core
+on:
+  push:
+    branches: ['product/lens-native-2.3.3']
+    paths:
+      - '.github/workflows/lens-native.yml'
+      - 'tone_relay/**'
+      - 'scripts/build_lens_native.py'
+      - 'scripts/build_desktop.py'
+      - 'tests/test_lens*.py'
+      - 'benchmarks/lens_native_bench.py'
+  workflow_dispatch:
+
+concurrency:
+  group: lens-native-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONPATH: .
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+      - if: matrix.runner == 'macos-15-intel'
+        run: python scripts/build_intel_rawpy.py wheelhouse
+      - if: matrix.runner == 'macos-15-intel'
+        run: python -m pip install --only-binary=rawpy --find-links wheelhouse -r requirements.txt
+      - if: matrix.runner != 'macos-15-intel'
+        run: python -m pip install -r requirements.txt
+      - name: Build and self-test the native core
+        run: python scripts/build_lens_native.py --check
+      - name: Fetch the pinned subject fixture for the clean-checkout tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if python scripts/fetch_ci_subject.py; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          exit 1
+      - name: Native equivalence, fallback and cancellation
+        run: python -m unittest -v tests.test_lens_native
+      - name: Baseline library without AVX2 (x86-64)
+        if: runner.arch == 'X64'
+        shell: bash
+        run: |
+          python - <<'EOF'
+          from unittest import mock
+          from tone_relay import lens_native as N
+          base = [p for p in N._candidates() if 'avx2' not in p.name]
+          with mock.patch.object(N, '_candidates', lambda: base):
+              N._reset(True)
+              s = N.status()
+              print(s)
+              assert s['active'] and 'avx2' not in s['variant'], s
+          EOF
+      - name: Full unit tests
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Model-free timing (hosted VM, not physical hardware)
+        run: python benchmarks/lens_native_bench.py lens-native-${{ matrix.runner }}.json --sides 520 1560 2560
+      - name: Publish the timing summary as an annotation (readable through the REST API)
+        if: always()
+        shell: bash
+        run: |
+          python - <<'EOF'
+          import json, pathlib
+          p = pathlib.Path('lens-native-${{ matrix.runner }}.json')
+          if p.exists():
+              r = json.loads(p.read_text())
+              brief = dict(host=r['host'], native=dict(variant=r['native']['variant'], features=r['native']['features']),
+                           summary=r['summary'])
+              print('::notice title=lens-native ${{ matrix.runner }}::' + json.dumps(brief, separators=(',', ':')))
+          EOF
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lens-native-${{ matrix.runner }}
+          path: |
+            lens-native-${{ matrix.runner }}.json
+            tone_relay/native/lens_core.json
+          if-no-files-found: warn

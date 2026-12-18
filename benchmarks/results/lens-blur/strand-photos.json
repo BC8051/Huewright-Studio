@@ -1,0 +1,324 @@
+[
+  {
+    "name": "pink",
+    "source": "https://commons.wikimedia.org/wiki/File:Cosplayer_in_pink_hair_at_the_19th_CICAF.jpg",
+    "credit": "Leiem",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "c7e38703a17e8a05a4d1dde050fce90161c8fd34b1774a1e21813f607271faee",
+    "settings": {
+      "enabled": true,
+      "amount": 0.65,
+      "shape": "circle",
+      "cat_eye": 0.0,
+      "boost": 0.45,
+      "mode": "subject",
+      "low": 0.55,
+      "high": 0.8,
+      "region": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "strokes": [],
+      "depth_model": "fp32-c3b67641",
+      "subject_model": "u2netp-309c8469",
+      "alpha_model": "modnet-fp32-fa2fa546",
+      "renderer": 1
+    },
+    "backends": [
+      "CPU",
+      "CPU",
+      "MODNet FP32 · CPU"
+    ],
+    "dimensions": [
+      901,
+      1200
+    ],
+    "interval": [
+      0.57328125,
+      1.0
+    ],
+    "analysis_ms": 2726,
+    "render_ms": 2450,
+    "changed": true,
+    "input_rgb16": "ac9fb806a2b1028a1875daf31637d791a26c0ba2031868d265dadceda6e68d23",
+    "output_rgb16": "d699d370519e5be4ea5758aedff349a25c7401268cae780c62f9f3f8f5b88bcc"
+  },
+  {
+    "name": "white",
+    "source": "https://commons.wikimedia.org/wiki/File:Cosplayer_with_white_hair_at_NJ_ComicDawn.jpg",
+    "credit": "Leiem",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "940b97bc2c767a412c103438773f9fb952c18e6062abb7fd84b7c4f33148740b",
+    "settings": {
+      "enabled": true,
+      "amount": 0.65,
+      "shape": "circle",
+      "cat_eye": 0.0,
+      "boost": 0.45,
+      "mode": "subject",
+      "low": 0.55,
+      "high": 0.8,
+      "region": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "strokes": [],
+      "depth_model": "fp32-c3b67641",
+      "subject_model": "u2netp-309c8469",
+      "alpha_model": "modnet-fp32-fa2fa546",
+      "renderer": 1
+    },
+    "backends": [
+      "CPU",
+      "CPU",
+      "MODNet FP32 · CPU"
+    ],
+    "dimensions": [
+      901,
+      1200
+    ],
+    "interval": [
+      0.58109375,
+      0.73140625
+    ],
+    "analysis_ms": 2037,
+    "render_ms": 2108,
+    "changed": true,
+    "input_rgb16": "d4608d27c1dc65e78f0701d2fcd48a5932871607075360a47df58b583fc84f7f",
+    "output_rgb16": "7d3e122561aac73a41acb1af8cad148d95155fea068004087657bc98569dee55"
+  },
+  {
+    "name": "studio",
+    "source": "https://commons.wikimedia.org/wiki/File:White_hair_cosplayer_%28Manguo_Exhibition%29.jpg",
+    "credit": "Leiem",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "cfe1fc6690df54db2dc52733235dfbbace49562cb9e91deccbcde386e022eec6",
+    "settings": {
+      "enabled": true,
+      "amount": 0.65,
+      "shape": "circle",
+      "cat_eye": 0.0,
+      "boost": 0.45,
+      "mode": "subject",
+      "low": 0.55,
+      "high": 0.8,
+      "region": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "strokes": [],
+      "depth_model": "fp32-c3b67641",
+      "subject_model": "u2netp-309c8469",
+      "alpha_model": "modnet-fp32-fa2fa546",
+      "renderer": 1
+    },
+    "backends": [
+      "CPU",
+      "CPU",
+      "MODNet FP32 · CPU"
+    ],
+    "dimensions": [
+      1200,
+      901
+    ],
+    "interval": [
+      0.24515625,
+      0.44234375
+    ],
+    "analysis_ms": 2264,
+    "render_ms": 2253,
+    "changed": true,
+    "input_rgb16": "9dbc9a23bbd7d487ce9879277442e9e923458653f080d7a8355ed50f4e6325c7",
+    "output_rgb16": "c6f7ab4bceb8cd69dbcd1517ab4b03d560875c7f05c47e558510ce6883db4a3d"
+  },
+  {
+    "name": "glasses",
+    "source": "https://commons.wikimedia.org/wiki/File:Glasses_Woman.jpg",
+    "credit": "alexisnyal",
+    "license": "https://creativecommons.org/licenses/by/2.0/",
+    "sha256": "24bf36f68af8dd79d2ad8db726cf3c60f87253e499033561503246064b5933a3",
+    "settings": {
+      "enabled": true,
+      "amount": 0.65,
+      "shape": "circle",
+      "cat_eye": 0.0,
+      "boost": 0.45,
+      "mode": "subject",
+      "low": 0.55,
+      "high": 0.8,
+      "region": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "strokes": [],
+      "depth_model": "fp32-c3b67641",
+      "subject_model": "u2netp-309c8469",
+      "alpha_model": "modnet-fp32-fa2fa546",
+      "renderer": 1
+    },
+    "backends": [
+      "CPU",
+      "CPU",
+      "MODNet FP32 · CPU"
+    ],
+    "dimensions": [
+      1200,
+      810
+    ],
+    "interval": [
+      0.58890625,
+      1.0
+    ],
+    "analysis_ms": 2158,
+    "render_ms": 2744,
+    "changed": true,
+    "input_rgb16": "d7d406a134f17fbab42dfe0fa4fa4f49dd95b2b52a3970c29bfeaf199a8692a2",
+    "output_rgb16": "73d7c609141bcb2a6ecb8a6e7be5947622b46a3e077106dc07c4da952680f487"
+  },
+  {
+    "name": "night",
+    "source": "https://commons.wikimedia.org/wiki/File:City_lights_at_Night.jpg",
+    "credit": "FN-082",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "sha256": "baa2c8bddf46d9e8fe62657a10efacf549abcecb526750672835aca2e6033e9e",
+    "settings": {
+      "enabled": true,
+      "amount": 0.95,
+      "shape": "circle",
+      "cat_eye": 0.0,
+      "boost": 0.9,
+      "mode": "manual",
+      "low": 0.8,
+      "high": 1.0,
+      "region": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "strokes": [],
+      "depth_model": "fp32-c3b67641",
+      "subject_model": "u2netp-309c8469",
+      "alpha_model": "",
+      "renderer": 1
+    },
+    "backends": [
+      "CPU",
+      "CPU",
+      null
+    ],
+    "dimensions": [
+      1200,
+      864
+    ],
+    "interval": [
+      0.8,
+      1.0
+    ],
+    "analysis_ms": 1685,
+    "render_ms": 2619,
+    "changed": true,
+    "input_rgb16": "02306fa223985e1896d63b1d47c5ee4f52b798111aafdc1e6a1c947e629a631a",
+    "output_rgb16": "0f6ecfe93fe2906bb132127630555588dc9a912a562c9c59c3741a4ebb749ba2"
+  },
+  {
+    "name": "forest",
+    "source": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=960&q=85",
+    "credit": "Unsplash",
+    "license": "https://unsplash.com/license",
+    "sha256": "bd1c12dc2b9bf2089c0ff630906d425184d2dce152e64d92b460353e70e596fd",
+    "settings": {
+      "enabled": true,
+      "amount": 0.65,
+      "shape": "circle",
+      "cat_eye": 0.0,
+      "boost": 0.45,
+      "mode": "area",
+      "low": 0.55,
+      "high": 0.8,
+      "region": [
+        0.23,
+        0.25,
+        0.31,
+        0.84
+      ],
+      "strokes": [],
+      "depth_model": "fp32-c3b67641",
+      "subject_model": "u2netp-309c8469",
+      "alpha_model": "",
+      "renderer": 1
+    },
+    "backends": [
+      "CPU",
+      "CPU",
+      null
+    ],
+    "dimensions": [
+      960,
+      639
+    ],
+    "interval": [
+      0.0,
+      0.14546875
+    ],
+    "analysis_ms": 1849,
+    "render_ms": 2650,
+    "changed": true,
+    "input_rgb16": "aa0e5187ee1a410ed9cf7107faf7db7c83c694eb81c6b88c4b23e8826d021300",
+    "output_rgb16": "6f254e6e2a4ac3b3437af8bfc5fd12a92e7a096e1d8c6a697457abc8bb3bd4f2"
+  },
+  {
+    "name": "portrait",
+    "source": "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=960&q=85",
+    "credit": "Unsplash",
+    "license": "https://unsplash.com/license",
+    "sha256": "d21ba4ac4cb3e667945b96664981c721e645a998dab8c6aa0bbd6481a9478188",
+    "settings": {
+      "enabled": true,
+      "amount": 0.65,
+      "shape": "circle",
+      "cat_eye": 0.0,
+      "boost": 0.45,
+      "mode": "subject",
+      "low": 0.55,
+      "high": 0.8,
+      "region": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "strokes": [],
+      "depth_model": "fp32-c3b67641",
+      "subject_model": "u2netp-309c8469",
+      "alpha_model": "modnet-fp32-fa2fa546",
+      "renderer": 1
+    },
+    "backends": [
+      "CPU",
+      "CPU",
+      "MODNet FP32 · CPU"
+    ],
+    "dimensions": [
+      960,
+      640
+    ],
+    "interval": [
+      0.58109375,
+      1.0
+    ],
+    "analysis_ms": 2253,
+    "render_ms": 1284,
+    "changed": true,
+    "input_rgb16": "899ac15d4d14de05b6689dbbd2f47e939b4a7684280f12e03e02456f65689e9a",
+    "output_rgb16": "ce878d7bd772c5caea538e1d047d6f30cc495c74e75fee8baf5ba0ef0141612a"
+  }
+]

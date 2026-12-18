@@ -1,0 +1,80 @@
+{
+ "photo": "input.tif",
+ "original": {
+  "native": false,
+  "status": {
+   "enabled": false,
+   "active": false,
+   "variant": null,
+   "features": [],
+   "threads": 2,
+   "self_test": false,
+   "error": null,
+   "machine": "x86_64",
+   "system": "Linux"
+  },
+  "first_preview_s": 4.084,
+  "preview_shape": [
+   1200,
+   901,
+   3
+  ],
+  "amount_steps_s": [
+   0.9225,
+   1.2648,
+   1.472,
+   1.6387,
+   2.0375,
+   2.1144,
+   2.3377,
+   2.5529,
+   2.8
+  ],
+  "amount_p50_s": 2.0375,
+  "amount_p95_s": 2.7012,
+  "source_unchanged": true
+ },
+ "native": {
+  "native": true,
+  "status": {
+   "enabled": true,
+   "active": true,
+   "variant": "lens_core_avx2.so",
+   "features": [
+    "AVX2",
+    "FMA",
+    "built-AVX2"
+   ],
+   "threads": 2,
+   "self_test": true,
+   "error": null,
+   "machine": "x86_64",
+   "system": "Linux"
+  },
+  "first_preview_s": 1.775,
+  "preview_shape": [
+   1200,
+   901,
+   3
+  ],
+  "amount_steps_s": [
+   0.3134,
+   0.3457,
+   0.391,
+   0.416,
+   0.4724,
+   0.487,
+   0.5218,
+   0.5478,
+   0.548
+  ],
+  "amount_p50_s": 0.4724,
+  "amount_p95_s": 0.5479,
+  "source_unchanged": true
+ },
+ "preview_diff": {
+  "max_code": 1,
+  "mean_code": 0.00015,
+  "within_1": 1.0
+ }
+}

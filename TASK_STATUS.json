@@ -1,0 +1,501 @@
+{
+  "schema_version": 1,
+  "release": "2.3.1",
+  "build": 20301,
+  "base_sha": "922d801d3fced511f54c07efe3ae839bff557bb7",
+  "integration_branch": "studio/2.3.1",
+  "previous_release": {
+    "tag": "v2.3.0-rc.1",
+    "build": 20300,
+    "commit_sha": "3207ad4fba3358561beeba64c0365b20d090f32f",
+    "status_history": "https://github.com/BC8051/ToneRelay-Studio/blob/studio/2.3/TASK_STATUS.json"
+  },
+  "tasks": [
+    {
+      "id": "lighting-231",
+      "agent": "Codex",
+      "branch": "studio/2.3.1",
+      "status": "verified_source",
+      "checkpoint_sha": "f9b9fad89a05a7e8306b09d9de32003e6a8ea25b",
+      "tests": [
+        "30 Linux lighting tests including model-free Qt drag, legacy replay, preview and TIFF.",
+        "Licensed photo comparisons, optional cached depth and subject protection, 40 and 61 MP RAW render and export."
+      ],
+      "uncommitted": [],
+      "next": "Verify the final downloaded archives and record physical display and device acceptance.",
+      "evidence": "docs/studio/LIGHTING-2.3.1.md"
+    },
+    {
+      "id": "lama-repair-231",
+      "agent": "Codex",
+      "branch": "studio/2.3.1",
+      "status": "verified_source",
+      "checkpoint_sha": "a74e7743aa1a653a9486182c1bd6c6d79eb6c8ba",
+      "tests": [
+        "Both failures reproduced in the 2.3 editor. 22 scoped unit tests passed.",
+        "Real Compact and FP32 Qt tests covered failure, cancellation, retry, undo, redo, catalog reopen and TIFF."
+      ],
+      "uncommitted": [],
+      "next": "Repeat the bundled-model checks on each downloaded native ZIP.",
+      "evidence": "docs/studio/REMOVAL-2.3.1.md"
+    },
+    {
+      "id": "updates-and-profile-231",
+      "agent": "Codex",
+      "branch": "studio/2.3.1",
+      "status": "verified_source",
+      "checkpoint_sha": "f9b9fad89a05a7e8306b09d9de32003e6a8ea25b",
+      "tests": [
+        "Compact feed, legacy cache, channel, platform, retry and offline tests passed.",
+        "Actual GitHub Build 20300 metadata matched the pinned size and digest for all three platforms.",
+        "Source replay of the real Build 20300 profile in Build 20301 and rollback preserved settings and TIFF pixels."
+      ],
+      "uncommitted": [],
+      "next": "Use the same migration fixture with the released and candidate native executables.",
+      "evidence": "tests/upgrade231_smoke.py"
+    },
+    {
+      "id": "lens-blur-231",
+      "agent": "Codex Lens Blur",
+      "branch": "feature/231-lens-blur",
+      "base_sha": "efdd39fc59dd14e0837b0224196430b6296f400e",
+      "status": "in_progress",
+      "tests": [
+        "Verified branch, dependency locks, pinned U²-Net-P, depth FP32 and three RAW fixture digests. Reviewed Adobe control contracts and model terms.",
+        "11 standalone optics, focus, brush and tile tests passed on Linux CPU.",
+        "16 Lens Blur tests passed and FP32 plus U²-Net-P CPU inference ran on a locked portrait.",
+        "3 Qt Lens Blur and 5 existing light gizmo tests passed offscreen. UI tests inject deterministic maps.",
+        "157 Linux tests, RAW Qt and color smokes passed. Three RAW to 16-bit TIFF exports preserved source SHA-256. Draft PR #13.",
+        "21 lens tests passed. Verified optional MODNet and revised shoulder interval. Real people, LaMa Compact and FP32 repair smoke passed.",
+        "Validated pinned actions, branch scope, read-only permissions and four runner configuration.",
+        "Four hosted jobs passed at a7fe8d8. Verified RGB16 digests for seven photos and reran three native-size RAW exports. Documented antler and fine hair defects.",
+        "Offline Qt with three pinned models passed. Two preview and batch pairs matched exactly after catalog reopen. Source hashes unchanged.",
+        "22 Lens tests passed. Seven RGB16 proofs rerun and checked. More backlit strands survive at 100 percent. Antler tips still need refinement.",
+        "26 Lens tests passed. Real Qt reopen and TIFF parity repeated. Checked manual antler refinement, stale live data and single export cancellation.",
+        "164 tests with zero skips, four hosted jobs, X-T5 Qt, color and combined six-format checks passed. Recorded CPU timing and unchanged hashes on three cameras.",
+        "X-T5 varied before Lens Blur at four OpenMP threads. One-thread pair matched. Fixed RGB gave identical inference and rendered hashes at both settings. No RAW engine changes."
+      ],
+      "uncommitted": [],
+      "evidence": "docs/studio/LENS-BLUR-TEST-REPORT.md",
+      "checkpoint_sha": "40794c85b13a29fc21c97b114dfd824af78694b5",
+      "next": "Keep PR 13 in draft for matched Lightroom and device reviews. Verify remaining edge, stress and packaging cases with the integration owner.",
+      "pr": "https://github.com/BC8051/ToneRelay-Studio/pull/13",
+      "source_sha": "8ca614ad1f96cf76a9df3213f77ab8347ffa833b",
+      "source_ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/49057247969",
+      "review": "Draft only. See docs/studio/LENS-BLUR.md for setup, known limits, open gates and rollback.",
+      "checksum_note": "checkpoint_sha is the verified parent of this ledger entry. PR commit list identifies the current remote tip."
+    },
+    {
+      "id": "color-same-scene-233",
+      "agent": "Claude AI Color Matching",
+      "branch": "product/color-match-same-scene-2.3.3",
+      "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
+      "status": "ready-for-review",
+      "scope": "Same-photo precise match (P1 route-3) and non-destructive replay behind a research toggle, default off. Candidate only: no merge, version change, packaging or release.",
+      "tests": [
+        "Baseline v2.3.3 with SOURCE_ASSETS-verified models: 179 unit tests passed; color22 and qt smokes passed.",
+        "Branch: 198 unit tests passed, 0 skipped (19 new in tests/test_same_scene233.py); color22 and qt smokes passed; harness verify.py unit PASS and qt_offscreen PASS with X-T5.RAF.",
+        "Parity with research match.fit on all 132 P1 pairdev cases: 132/132 statuses equal, paired cube max difference 0.0.",
+        "Product repeat matrix (benchmarks/results/color-match-same-scene-2.3.3/repeat_matrix.json): repeat x3, A-B-A, output re-analysis, new-process replay, batch twice and reversed, RAW/JPEG on X-T5, a7R V, 70D all as expected."
+      ],
+      "platform_evidence": [
+        "Linux x86-64, 2 vCPU, CPython 3.12.13, offscreen Qt only. Native Mac/Windows and physical M4/RTX 3080 not run."
+      ],
+      "known_failures": [
+        "Real same-costume bursts untested (needs licensed set).",
+        "Strongly faded looks may miss same-scene detection and fall back safely.",
+        "Export does not refit at full resolution (the paired cube is resolution independent)."
+      ],
+      "next_action": "Owner review of the draft PR into studio/2.3.3; native packaging only after approval.",
+      "rollback": "Turn the toggle off or clear the match; code rollback to 548f3a0 / v2.3.3. Older readers ignore match_p1 and replay match.lut.",
+      "evidence": "docs/studio/COLOR-SAME-SCENE-2.3.3-CANDIDATE.md"
+    },
+    {
+      "id": "color-content-guard-233",
+      "agent": "Claude AI Color Matching",
+      "branch": "product/color-match-content-guard-2.3.3",
+      "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
+      "status": "ready-for-review",
+      "scope": "Optional 'soft style suggestion (keep content)' mode: P2 frozen candidate (75 % strength + content guard) with ten user controls, off by default. Not a precise cross-scene match. Candidate only.",
+      "tests": [
+        "193 unit tests passed, 0 skipped (14 new in tests/test_content_guard233.py, incl. real-portrait masks, batch TIFF export, Qt toggle/knob/undo/redo/reopen); color22 and qt smokes passed.",
+        "Parity with research P2 route + engine.render on 9 real-photo pairs: mean 0.006/65535, p99 0, max 36/65535.",
+        "Full-size render (benchmarks/results/color-match-content-guard-2.3.3/perf.json): 61 MP a7R V guard 31.4 s total, 2.07 GiB peak vs 5.0 s / 1.35 GiB without; RGB16 output."
+      ],
+      "platform_evidence": [
+        "Linux x86-64, 2 vCPU, CPython 3.12.13, offscreen Qt only. Native Mac/Windows, GPU and physical M4/RTX 3080 not run."
+      ],
+      "known_failures": [
+        "Vegetation is a hue/chroma heuristic (no pinned model).",
+        "No mask overlay or manual brush in the product mode.",
+        "Single cross-scene references remain at no-edit level overall (P2); the mode does not claim precision."
+      ],
+      "next_action": "Owner review of the draft PR into studio/2.3.3; decide default slider set and naming.",
+      "rollback": "Untick the mode (one history entry); code rollback to 548f3a0 / v2.3.3. Older readers ignore match_guard.",
+      "evidence": "docs/studio/COLOR-CONTENT-GUARD-2.3.3-CANDIDATE.md"
+    }
+  ],
+  "delivery": {
+    "status": "staging_native_candidate",
+    "asset_format": "Three complete native archives and one rebuildable source archive",
+    "upgrade_from_20300": "manual",
+    "tracking_issue": "https://github.com/BC8051/ToneRelay-Studio/issues/12",
+    "source_branch": "studio/2.3.1",
+    "evidence_branch": "evidence/2.3.1",
+    "evidence_path": "docs/studio/releases/2.3.1",
+    "physical_validation": {
+      "Apple M4": "pending",
+      "NVIDIA RTX 3080": "pending",
+      "Developer ID notarization": "pending"
+    },
+    "next": "Stage and verify the four exact GitHub downloads, then complete physical and signing acceptance before publication."
+  },
+  "prior_worktree": {
+    "base_sha": "1bf85303c27b231aa2007502c1e2ec41a2ec13c6",
+    "uncommitted": [
+      "ToneRelay-Studio/docs/studio/DEVELOPMENT-2.3.1.md",
+      "ToneRelay-Studio/scripts/validate_hardware.py",
+      "ToneRelay-Studio/tests/packaged_smoke.py",
+      "ToneRelay-Studio/tone_relay/assets/models",
+      "tr231-lighting/benchmarks/lighting231.py",
+      "tr231-lighting/docs/studio/LIGHTING-2.3.1.md"
+    ],
+    "recovery": "Reviewed revisions are in studio/2.3.1. Regenerate the local model directory from the asset and model locks."
+  },
+  "current_release": {
+    "version": "2.3.2",
+    "build": 20302,
+    "branch": "studio/2.3.2",
+    "status": "published",
+    "base": "0993c18d616a12d338710dd32d84f76c2177f2c9",
+    "editor_checkpoint": "e235b1be7ec489e3462ba7ee324f37846005d18d",
+    "editor_source_verification_run": 49319270692,
+    "target_archives": [
+      "Mac_AppleSilicon",
+      "Mac_Intel",
+      "Windows_x64",
+      "Source"
+    ],
+    "scope": [
+      "Closed-loop object-removal brush",
+      "No new lighting or volumetric-ray authoring",
+      "Legacy lighting replay",
+      "Opt-in Native RAW CPU after exact runtime validation"
+    ],
+    "excluded": [
+      "AI lighting",
+      "Metal RAW",
+      "Advanced RAW",
+      "Unrelated private research and photos"
+    ],
+    "checks": {
+      "linux_editor_tests": 170,
+      "linux_qt_editor": "passed",
+      "native_candidate_builds": "hosted_pass",
+      "downloads": "hosted_candidate_hashes_match_published_assets",
+      "physical_M4": "not_tested",
+      "physical_RTX3080": "not_tested",
+      "post_publication_clean_redownload": "not_recorded",
+      "apple_notarization": "not_done_ad_hoc_signed"
+    },
+    "published": {
+      "tag": "v2.3.2",
+      "tag_commit": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+      "published_at": "2026-12-15T01:50:36Z",
+      "url": "https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.2",
+      "draft": false,
+      "prerelease": false,
+      "github_latest": true,
+      "assets": {
+        "ToneRelay_2.3.2_Mac_AppleSilicon.zip": {
+          "bytes": 967589681,
+          "sha256": "1b3feb682d46a8c5d3df41fd21d76d9e837fc4629fd0c34d3c97c04e22978cda"
+        },
+        "ToneRelay_2.3.2_Mac_Intel.zip": {
+          "bytes": 958120149,
+          "sha256": "a74cbd70e28feaf46cef2624c5f5eb5a7b002aadbe3803f0e2db5e83155c8b91"
+        },
+        "ToneRelay_2.3.2_Windows_x64.zip": {
+          "bytes": 964569107,
+          "sha256": "d16c4ce85b74e6300e22015cf445f0babb52de6806bf4ca8a45d910f733362b3"
+        },
+        "ToneRelay_2.3.2_Source.zip": {
+          "bytes": 243021903,
+          "sha256": "772a36704105fb70bf3ed7621d9bfb7d880e272bf2409fea23e5ca7f22b41002"
+        }
+      }
+    },
+    "acceptance_note": "Published by the owner while physical Apple M4 and RTX 3080 acceptance remained open. Hosted native acceptance is recorded in the private integration record. This is a recorded exception for 2.3.2 only and does not waive the AGENTS.md physical-device requirement for later releases.",
+    "ledger_sync": {
+      "date": "2026-12-16",
+      "by": "Claude (ledger sync only, no code change)",
+      "method": "GitHub release API read: tag, publish time and asset digests; private acceptance hashes compared"
+    },
+    "next": "Run physical M4 and RTX 3080 acceptance on the published ZIPs and record results here. Research lines stay on their own branches."
+  },
+  "release_233": {
+    "version": "2.3.3",
+    "build": 20303,
+    "branch": "studio/2.3.3",
+    "base": "f05168e82cf0f208415b1396915064cb8e2d7af5",
+    "owner": "Claude (統合 session), approved by BC8051 2026-12-16 17:53",
+    "status": "candidate_actions_pending",
+    "scope": [
+      "FP32 2x2 Bayer preview registration fix (tone_relay/raw_engine.py) ported from research/raw-bayer-preview-parity 29d49bf"
+    ],
+    "excluded": [
+      "Lens Blur F5",
+      "AI color matching P1",
+      "Lighting research",
+      "RAW Lab H / Metal"
+    ],
+    "linux_evidence": {
+      "env": "Linux x86_64, CPython 3.12, requirements.txt pins, 2 vCPU",
+      "unittest": "179 passed, 0 failed, 0 skipped (176 before the 2.3.3 release tests)",
+      "qt_smoke": "passed",
+      "color22_smoke": "passed",
+      "audit_sources": "passed",
+      "harness_verify": "unit PASS, qt_offscreen SKIPPED",
+      "raw22_side_1320_preview_vs_reduced_full_dB": {
+        "Sony a7R V FP32": [
+          28.482,
+          43.625
+        ],
+        "Canon 70D FP32": [
+          31.208,
+          42.746
+        ],
+        "Fuji X-T5 FP32": [
+          48.681,
+          48.681
+        ],
+        "Legacy (all three)": "unchanged 46.093 / 41.494 / 39.427"
+      },
+      "full_size_pixel_sha256": "all 6 identical to f05168e",
+      "input_sha256": "unchanged",
+      "upgrade_from_source": "2.3.2 seed -> 2.3.3 upgrade -> 2.3.2 rollback passed (clarity edit, rating, favorites, model, channel, TIFF replay)",
+      "noise_slider": "FP32 Bayer preview at >=2x reduction no longer reflects the RAW noise slider (full-size effect at preview scale is 0.0005-0.0007 mean linear; 2.3.2 preview exaggerated it 2-5x). Documented in release notes."
+    },
+    "physical_M4": "not_tested",
+    "physical_RTX3080": "not_tested",
+    "publication_authority": "Owner asked to publish 2.3.3 with GitHub Actions as the test platform (2026-12-16 17:53). Physical-device acceptance is again an explicit owner exception, not a precedent.",
+    "next": "Push with [stage-233] [draft-233]; Actions builds, re-downloads and verifies all three native ZIPs, attests, then creates a draft release. Publish only after reviewing the draft.",
+    "actions_history": [
+      "run 49771992120 attempt 1 (8624786): audit pass; Mac_Intel built, re-downloaded and verified (all release markers); Windows artifact re-download failed on GitHub artifact storage; Mac_AppleSilicon got no macos-15 runner and was cancelled.",
+      "attempt 2: audit failed. audit_sources --history scans rev-list --all and flagged blob f602127 (research/lens_blur/f6/arena.py on research/lens-blur-f6, hard-coded sandbox home-directory path). Not part of 2.3.3.",
+      "Owner chose option B (2026-12-16 21:13): the release audit now screens the full history of the release commit only. Research branches keep their own screening.",
+      "run 49805175926 (d7a264a): audit pass; Mac_AppleSilicon built, re-downloaded and verified; Windows_x64 and Mac_Intel failed at 'Download a fresh copy from GitHub' right after a successful upload (artifact reported missing). verify run 49805176130: macos-15 test got no runner. Readback now retries twice after 90 s and 240 s; the exact-download verification is unchanged."
+    ]
+  },
+  "candidates": {
+    "lens_native": {
+      "owner": "Claude agent (Anthropic), 2026-12-17",
+      "branch": "product/lens-native-2.3.3",
+      "base": "v2.3.3 548f3a01f5847440db6e342fce4bae31ca76a16e",
+      "research_source": "research/lens-blur-f7 ac734a5",
+      "status": "candidate (draft PR), not merged, not released",
+      "tests": {
+        "passed": [
+          "unittest discover (189 incl. 10 new in test_lens_native)",
+          "hosted CI runs 49899559093, 49907025079: ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2022",
+          "tests/lens_native_studio.py on X-T5 RAW (OMP_NUM_THREADS=1): preview and full 40 MP TIFF export native vs original max 1 code; original vs original 0",
+          "tests/lens_native_studio.py preview on white-1200 TIFF: max 1 code"
+        ],
+        "not_run": [
+          "physical Apple M4 / RTX 3080",
+          "packaged ZIP build + re-download",
+          "Intel Mac / Windows physical"
+        ]
+      },
+      "known_issues": [
+        "pre-existing: 2.3.3 RAW decode is not repeatable with OMP_NUM_THREADS>1 (X-T5: 4.5 % values differ, max 4913 codes)"
+      ],
+      "evidence": "docs/studio/LENS-NATIVE.md; docs/studio/lens-native/",
+      "rollback": "TONERELAY_LENS_NATIVE=0, remove tone_relay/native/lens_core*, or v2.3.3 548f3a0"
+    }
+  },
+  "studio_24": {
+    "task": "Studio 2.4 Beta integration of every product-ready line (owner request 2026-12-18 01:25 UTC+8: integrate all, do not publish, deliver a trial build)",
+    "owner": "Claude (Studio 2.4 integration)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "integration/studio-2.4",
+    "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
+    "release": "2.4.0-beta.3",
+    "build": 20402,
+    "status": "beta.3 built and verified in Actions artifacts (run 50215358370); not released. Awaiting owner trial.",
+    "integrated": {
+      "lens_native_f7": "product/lens-native-2.3.3 @ 300512d (PR #18)",
+      "color_same_scene": "product/color-match-same-scene-2.3.3 @ d384d6a (PR #16), default off",
+      "color_content_guard": "product/color-match-content-guard-2.3.3 @ 39cff95 (PR #17), default off",
+      "color_style_learn_p4": "product/color-match-style-learn-2.3.3 @ d631282 (PR #19), engine only, not wired",
+      "creative_rays_p8": "Lighting Lab research/creative-rays-p8 @ 79f63a4 crays8 product modules (vendored, VENDOR.md); bit-identical to P8 presets",
+      "rays_colour": "per-light CIE Kelvin 2000-12000 K, colour wheel / RGB / HEX, P8 Kelvin+gel mode",
+      "lens_f8_review": "foreground/background blur, focus transition, low-confidence depth hatch; defaults = 2.3.3 R1",
+      "raw_k1": "X-Trans LibRaw postprocess on one OpenMP thread (RAW Lab feature/native-raw-checkpoint-k @ 9355423 finding)",
+      "portrait_v2": "research/portrait-engine-v2 @ 0e2954c engine; Studio sliders-only tab"
+    },
+    "not_integrated": {
+      "lens_f8_hybrid": "217 s / 4 GiB at 40 MP; not product-ready (F8 report)",
+      "lens_f8_alpha_refine": "no measured gain (F8 report)",
+      "lens_f8_double_blur_guard": "estimator accepts 9/25, misjudges 2/25 sharp photos; optional research only",
+      "lens_r2_and_f2_f3_manual_geometry": "research renderer, not reviewed for product in this round",
+      "lens_f9_hair_body": "separate research line; not started here",
+      "lighting_v5c3_mode_a": "needs A5 device timing and owner decision; LT weights exist only in the research environment",
+      "lighting_mode_b_c": "NO-GO",
+      "raw_k_native_sdk": "physical M4 / RTX 3080 acceptance outstanding; Studio keeps Legacy/FP32/Native F",
+      "color_p4_ui": "blind review before PR #19 merge is still the condition"
+    },
+    "tests_local": {
+      "unit": "318 run, 0 failed, 17 skipped (Linux x86-64, CPython 3.12, 2 vCPU)",
+      "qt_smoke": "pass",
+      "color22_smoke": "pass",
+      "studio24_package_smoke_from_source": "pass",
+      "p8_parity": "7 modes x 2 looks x preview/final: max diff 0",
+      "portrait_v2_vs_lab_session": "COCO 872, 5 controls: max diff 0"
+    },
+    "measurements_linux_2vcpu": {
+      "rays_kelvin_change_preview_s": 0.53,
+      "rays_first_preview_xt5_s": 2.92,
+      "export_xt5_40mp_rays_s": 41.4,
+      "export_xt5_40mp_rays_lens_s": 63.4,
+      "export_peak_rss_gib": 2.8,
+      "xtrans_decode_full_k1": "0.117% values differed (max 4913) -> 0; +47% decode time"
+    },
+    "ci": {
+      "workflow": ".github/workflows/beta-24.yml",
+      "runs": [
+        {
+          "run": 50135173826,
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50135173826",
+          "head": "2b6beae",
+          "result": "success",
+          "tests": "ubuntu-24.04, macos-15, macos-15-intel, windows-2022: harness unit PASS (322 tests, 0 skipped), qt and colour smokes",
+          "native": "Mac_AppleSilicon, Mac_Intel, Windows_x64: build, upload, fresh download, hash check, launch/close, packaged smoke, Native RAW, Lens Blur, Creative Rays + Lens Blur 40 MP X-T5 export, 2.3.3 seed/upgrade/rollback"
+        }
+      ]
+    },
+    "artifacts": [
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Mac_AppleSilicon",
+        "id": 17155224028,
+        "bytes": 967846307,
+        "container_sha256": "b33ed340984634b93e4150148b540b04c2047855f6aa9fc3a357431263193e37",
+        "expires": "2027-01-16"
+      },
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Mac_Intel",
+        "id": 17157206974,
+        "bytes": 958391694,
+        "container_sha256": "2dc69330b48c6669e004aafc03119c0c2f7f77167099a48e87dadf783badf191",
+        "expires": "2027-01-16"
+      },
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Windows_x64",
+        "id": 17157381032,
+        "bytes": 964960609,
+        "container_sha256": "5ec89db4c3f5e67027978f562b944c327f96ec90597bd40c1a3fc88473ec84b4",
+        "expires": "2027-01-16"
+      },
+      {
+        "name": "ToneRelay-2.4.0-beta.1-Source",
+        "id": 17156781115,
+        "bytes": 248205299,
+        "container_sha256": "d8861613de570378b206a2dd7e722a6b21b77d7ede1224a5d0281493e2070f24",
+        "expires": "2027-01-16"
+      },
+      {
+        "note": "container_sha256 is GitHub's digest of the Actions artifact wrapper; the inner ZIP SHA-256 values are in the beta24-receipt-* artifacts (<target>-build.json), which need a signed-in download."
+      }
+    ],
+    "physical_devices": "M4 and RTX 3080 not tested",
+    "next_action": "Owner trial of beta.3 (grid speed with FUJIFILM HIF, panel folding, Lightroom-ordered 細部調色). Next development round: strengthen Lens Blur toward Lightroom quality. Physical M4 / RTX 3080 acceptance and owner decision before any 2.4 release.",
+    "rollback": "v2.3.3 (548f3a0) with the pre-upgrade catalog backup; tests/upgrade24_smoke.py covers seed/upgrade/rollback.",
+    "known_issues": [
+      "Lens Blur is experimental and below Lightroom quality (owner trial 2026-12-18): hair/body edges can be blurred, depth edges and focus transitions are not natural enough.",
+      "PR #19 P4 style learning: unpaired k=3 parity 940 codes on hosted ubuntu/macOS runners (<=64 locally and on windows-2022); CPU/BLAS-dependent solve; engine not wired into the UI."
+    ],
+    "beta_source_commit": "2b6beaebda2d1b8eee9a8b3ae1f44d9bfa0f6de3",
+    "owner_feedback": [
+      {
+        "date": "2026-12-18",
+        "build": "2.4.0-beta.1",
+        "summary": "All features acceptable except Lens Blur. Requested: hideable folder panel, reference/LUT only on 參考追色 and hideable, LUT/preset in 細部調色, more professional UI, 細部調色 in Lightroom layout; record Lens Blur as experimental."
+      },
+      {
+        "date": "2026-12-18 10:28 UTC+8",
+        "summary": "Right panel and bottom film strip should fold away too; previews take 30-60 s to load."
+      },
+      {
+        "date": "2026-12-18 10:53 UTC+8",
+        "summary": "The slow case is the grid view (see everything at once)."
+      }
+    ],
+    "lens_blur_status": {
+      "state": "experimental",
+      "below_lightroom_quality": true,
+      "note": "Effect is not as good as expected and has not reached Lightroom standard. Use with care. Next rounds keep strengthening Lens Blur toward Lightroom quality.",
+      "doc": "docs/studio/LENS-BLUR-STATUS.md"
+    },
+    "loading_round": {
+      "changes": [
+        "quick look from embedded JPEG",
+        "neighbour prefetch",
+        "parallel thumbnails + background fill",
+        "on-disk thumbnail cache",
+        "HEIF stored thumbnails",
+        "HEIF/HIF embedded JPEG thumbnails (tone_relay/heif_thumb.py)"
+      ],
+      "measurements_linux_2vcpu": {
+        "quick_look_s": 0.41,
+        "xt5_decode_s": 2.94,
+        "step_to_prefetched_s": 0.017,
+        "thumbnails_40_cold_s": 3.07,
+        "thumbnails_40_cached_s": 1.24,
+        "hif_thumbnail_s_before": 0.52,
+        "hif_thumbnail_s_after": 0.013,
+        "grid_first_screen_30_s_before": 5.92,
+        "grid_first_screen_30_s_after": 2.45,
+        "grid_all_400_s_after": 30.1
+      },
+      "not_reproduced": "Root cause identified for the grid: full HEVC decode per HIF thumbnail on one thread. No FUJIFILM HIF sample to verify the Fuji container; falls back to the verified decoder.",
+      "kill_switch": "TONERELAY_PREFETCH=0"
+    },
+    "superseded_builds": [
+      {
+        "release": "2.4.0-beta.2",
+        "commit": "1cb6428d8cc88e96daee216cecc0a7d2924f3d6d",
+        "run": 50209234158,
+        "note": "intermediate, not delivered"
+      }
+    ],
+    "tests_local_beta3": "333 unit (225+108 in two processes: single process exceeds sandbox 7 GB, also with prefetch off), 0 failed, 0 skipped; qt_smoke, color22_smoke, packaged_smoke",
+    "beta3": {
+      "source_commit": "e32687f45c2eea0085c6f229c58f678a78287ed1",
+      "run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50215358370",
+      "conclusion": "success",
+      "jobs": "4 test runners + 3 native build/download/verify jobs success",
+      "expires": "2027-01-17",
+      "artifacts": {
+        "ToneRelay-2.4.0-beta.3-Mac_AppleSilicon": {
+          "bytes": 967866771,
+          "container_sha256": "88f10fcc79106aa40db074d5f90e7e34435018a9e196c1db50d210b7a69e6d1f"
+        },
+        "ToneRelay-2.4.0-beta.3-Mac_Intel": {
+          "bytes": 958412147,
+          "container_sha256": "f6db76ec88e3c436b1c679a5689ed8f17c721bcaabf045ca54e2252fcbe3c8d6"
+        },
+        "ToneRelay-2.4.0-beta.3-Windows_x64": {
+          "bytes": 964980824,
+          "container_sha256": "923a38fd2c2354386c8586302b8331f97a72cdae4aa471a733ed2f48de6ea90f"
+        },
+        "ToneRelay-2.4.0-beta.3-Source": {
+          "bytes": 248235586,
+          "container_sha256": "3a005c69f049ff9a82b5f7a5a98202d19397e89ce81e73d1cc47d0aa39e27057"
+        }
+      },
+      "superseded": {
+        "378f8504837e5e75b005af234f847718d0a4af96": "run 50212378614 success, lacks the HIF thumbnail fix; do not use"
+      }
+    }
+  }
+}

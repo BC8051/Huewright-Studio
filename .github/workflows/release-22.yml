@@ -1,0 +1,137 @@
+name: ToneRelay 2.2 RC native builds
+on:
+  push:
+    branches: [studio/2.2]
+  workflow_dispatch:
+
+concurrency:
+  group: tonerelay-v2.2-rc-release
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+  RELEASE_TAG: v2.2.0-rc.1
+
+jobs:
+  draft:
+    if: github.repository == 'BC8051/ToneRelay-Studio' && github.ref == 'refs/heads/studio/2.2'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Reserve the release candidate for this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --json isDraft > existing.json 2> release-error.txt; then
+            test "$(jq -r .isDraft existing.json)" = true
+            gh release edit "$RELEASE_TAG" --target "$GITHUB_SHA" --notes-file docs/studio/RELEASE-2.2.md
+          else
+            cat release-error.txt
+            gh release create "$RELEASE_TAG" --draft --prerelease --target "$GITHUB_SHA" \
+              --title "ToneRelay Studio 2.2 RC 1 · Build 20200" --notes-file docs/studio/RELEASE-2.2.md
+          fi
+
+  native:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: Mac_AppleSilicon
+          - runner: macos-15-intel
+            target: Mac_Intel
+          - runner: windows-2022
+            target: Windows_x64
+    name: Package and test ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TR_TARGET: ${{ matrix.target }}
+      TR_RAW_QA: ${{ github.workspace }}/fixtures
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - if: matrix.target == 'Mac_Intel'
+        name: Build and verify the pinned Intel RAW runtime
+        run: python scripts/build_intel_rawpy.py seeds
+      - name: Restore locked runtimes, model weights and CC0 RAW fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v1.8.1 --dir seeds --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" \
+            --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip
+          python scripts/stage_models.py weights
+          for attempt in 1 2 3; do
+            if python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((3 * attempt))"
+          done
+          exit 1
+      - name: Build, re-extract and verify the final artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          set -- --seeds seeds --out dist --target "$TR_TARGET" \
+            --full-models weights --verify-runtime --commit "$GITHUB_SHA"
+          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then set -- "$@" --include-source; fi
+          python scripts/build_desktop.py "$@" 2>&1 | tee "dist/$TR_TARGET-test.txt"
+          python harness/tools/release_manifest.py --output "dist/$TR_TARGET.json" dist/*.zip
+      - name: Upload verified ZIPs and runner evidence to the draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release upload "$RELEASE_TAG" --clobber dist/*.zip "dist/$TR_TARGET.json" "dist/$TR_TARGET-test.txt"; then
+              exit 0
+            fi
+            sleep "$((5 * attempt))"
+          done
+          exit 1
+
+  publish:
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Require the matching source regression run
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 50); do
+            state="$(gh api --method GET "repos/$GH_REPO/actions/runs" -f "head_sha=$GITHUB_SHA" \
+              -f event=push --jq '[.workflow_runs[] | select(.path == ".github/workflows/verify.yml")][0] |
+                                  if .status == "completed" then .conclusion else "pending" end')"
+            if [ "$state" = success ]; then exit 0; fi
+            if [ "$state" != pending ]; then echo "Regression run result: $state"; exit 1; fi
+            sleep 12
+          done
+          exit 1
+      - name: Verify uploaded artifacts and publish the prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --dir evidence \
+            --pattern 'Windows_x64.json' --pattern 'Mac_*.json' --pattern '*-test.txt'
+          gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")" > draft.json
+          python scripts/check_release_22.py draft.json evidence "$GITHUB_SHA"
+          python -m zipfile -c evidence/ToneRelay_2.2.0_Benchmarks.zip benchmarks docs/studio
+          gh release upload "$RELEASE_TAG" --clobber evidence/SHA256SUMS.txt \
+            evidence/RELEASE_TEST_REPORT.md evidence/ToneRelay_2.2.0_Benchmarks.zip MODEL_REGISTRY.json LICENSES.md
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          gh release view "$RELEASE_TAG" --json url,tagName,isDraft,isPrerelease

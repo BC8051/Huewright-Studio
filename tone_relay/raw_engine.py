@@ -15,6 +15,10 @@ XYZ_FROM_SRGB = np.array([
 ], np.float64)
 LUMA = XYZ_FROM_SRGB[1].astype(np.float32)
 _FILTER = np.array([1., 2., 1.], np.float32)
+# A full X-Trans repeat. RAW crops can start at any of the 36 sample phases.
+_XTRANS = np.array([list(row) for row in (
+    'GGRGGB', 'GGBGGR', 'BRGRBG', 'GGBGGR', 'GGRGGB', 'RBGBRG',
+)])
 
 
 @dataclass(frozen=True)
@@ -27,7 +31,7 @@ class RawOptions:
     wb_kelvin: int = 0  # 0 = As Shot; otherwise target illuminant CCT
 
     def __post_init__(self):
-        if self.engine not in ('legacy', 'fp32') or self.method not in RAW_METHODS:
+        if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
             raise ValueError('未辨識的 RAW 顯影方式')
         if not all(np.isfinite(value) and 0 <= value <= 1 for value in (self.recovery, self.shadows, self.noise)):
             raise ValueError('RAW 調整需介於 0 與 1')
@@ -72,6 +76,22 @@ class Scene:
     diagnostics: RawDiagnostics
 
 
+def _is_xtrans(names):
+    # Rotations, reflections and red/blue exchange preserve the X-Trans geometry.
+    for layout in (_XTRANS, _XTRANS[:, ::-1]):
+        for turn in range(4):
+            rotated = np.rot90(layout, turn)
+            for y, x in np.argwhere(rotated == names[0, 0]):
+                if np.array_equal(np.roll(rotated, (-int(y), -int(x)), (0, 1)), names):
+                    return True
+    return False
+
+
+def _is_bayer(names):
+    return (names.shape == (2, 2) and np.count_nonzero(names == 'G') == 2
+            and bool(names[0, 0] == 'G') == bool(names[1, 1] == 'G'))
+
+
 def classify_cfa(pattern, letters, *, stacked=False, linear_dng=False):
     if linear_dng:
         return 'Linear DNG'
@@ -79,7 +99,8 @@ def classify_cfa(pattern, letters, *, stacked=False, linear_dng=False):
         return 'Layered/linear RGB'
     if pattern is None:
         return 'Monochrome' if len(set(letters.strip('\0'))) == 1 else 'Unknown'
-    if not pattern.size or pattern.min() < 0 or pattern.max() >= len(letters):
+    if (pattern.ndim != 2 or pattern.dtype.kind not in 'ui' or not pattern.size
+            or pattern.min() < 0 or pattern.max() >= len(letters)):
         return 'Invalid CFA'
     names = np.asarray(list(letters))[pattern]
     channels = set(names.ravel())
@@ -89,19 +110,24 @@ def classify_cfa(pattern, letters, *, stacked=False, linear_dng=False):
         return 'RYYB' if channels == {'R', 'Y', 'B'} else 'Other CFA'
     if 'W' in channels:
         return 'RGBW'
+    if channels == {'R', 'G', 'B', 'E'}:
+        return 'RGBE'
     if channels != {'R', 'G', 'B'}:
         return 'Other CFA'
-    if names.shape == (2, 2) and np.count_nonzero(names == 'G') == 2:
-        return 'Bayer' if bool(names[0, 0] == 'G') == bool(names[1, 1] == 'G') else 'Other CFA'
+    if _is_bayer(names):
+        return 'Bayer'
     for width, family in ((2, 'Quad Bayer'), (3, 'Nona Bayer')):
         if names.shape == (2 * width, 2 * width) and any(
-            np.array_equal(shifted, shifted[::width, ::width].repeat(width, 0).repeat(width, 1))
+            _is_bayer(coarse) and np.array_equal(shifted, coarse.repeat(width, 0).repeat(width, 1))
             for dy in range(width) for dx in range(width)
             for shifted in (np.roll(names, (dy, dx), axis=(0, 1)),)
+            for coarse in (shifted[::width, ::width],)
         ):
             return family
     if names.shape == (6, 6) and sorted(np.unique(names, return_counts=True)[1]) == [8, 8, 20]:
-        return 'X-Trans'
+        exchanged = np.where(names == 'R', 'B', np.where(names == 'B', 'R', names))
+        if _is_xtrans(names) or _is_xtrans(exchanged):
+            return 'X-Trans'
     return 'Other CFA'
 
 
@@ -109,7 +135,9 @@ def _levels(raw):
     black = tuple(float(value) for value in raw.black_level_per_channel)
     reported = raw.camera_white_level_per_channel
     upper = float(raw.white_level)
-    native = tuple(bool(reported and reported[index] > value + 8) for index, value in enumerate(black))
+    native = tuple(reported is not None and index < len(reported)
+                   and np.isfinite(reported[index]) and reported[index] > value + 8
+                   for index, value in enumerate(black))
     white = tuple(float(reported[index]) if native[index] else upper for index in range(len(black)))
     return black, white, native
 
@@ -184,8 +212,10 @@ def _reduced_counts(raw, sensor, size):
     out_w, out_h = size
     output = np.empty((out_h, out_w), np.float32)
     clipped = np.empty_like(output, dtype=bool)
-    scale = max(w - b for w, b in zip(sensor.white, sensor.black))
-    if not np.isfinite(scale) or scale < 16 or any(w < b + 8 for w, b in zip(sensor.white, sensor.black)):
+    channels = np.unique(sensor.pattern)
+    spans = tuple(sensor.white[index] - sensor.black[index] for index in channels)
+    scale = max(spans)
+    if scale < 16 or any(not np.isfinite(span) or span < 8 for span in spans):
         raise UnsupportedSensor('感光元件黑白電平無效')
     gains = _wb_gains(sensor) if sensor.family != 'Monochrome' else np.ones(len(sensor.white), np.float32)
     total = 0
@@ -208,6 +238,111 @@ def _reduced_counts(raw, sensor, size):
     return output, clipped, total / raw.size
 
 
+def _area_weights(source, target):
+    """Row weights of an exact INTER_AREA reduction from source to target samples."""
+    ratio = source / target
+    edges = np.arange(target + 1, dtype=np.float64) * ratio
+    first = np.floor(edges[:-1]).astype(np.intp)
+    last = np.minimum(np.ceil(edges[1:]).astype(np.intp), source)
+    return edges, first, last, ratio
+
+
+_GREEN_CROSS = np.array([[0, .25, 0], [.25, 0, .25], [0, .25, 0]], np.float32)
+
+
+def _bayer_area_preview(raw, sensor, size, block=512):
+    """Reduce a 2x2 Bayer mosaic straight to preview RGB without a second demosaic.
+
+    Each output pixel averages the captured samples of every colour inside its
+    own INTER_AREA footprint, so all three channels share the centre of the
+    reduced full-size development.  Red and blue are averaged as differences
+    from a bilinear green, the way the full demosaic interpolates them.  The
+    per-phase reduction used before moved the two diagonal phases about half a
+    preview pixel apart.
+    """
+    height, width = raw.shape
+    out_w, out_h = size
+    pattern = sensor.pattern
+    channels = np.unique(pattern)
+    spans = tuple(sensor.white[index] - sensor.black[index] for index in channels)
+    scale = max(spans)
+    if scale < 16 or any(not np.isfinite(span) or span < 8 for span in spans):
+        raise UnsupportedSensor('感光元件黑白電平無效')
+    gains = _wb_gains(sensor)
+    color = _phase_layout(pattern, sensor.letters)
+    if sorted(color.ravel().tolist()) != [0, 1, 1, 2]:
+        raise UnsupportedSensor('Bayer 排列無效')
+    edges, _, _, ratio = _area_weights(height, out_h)
+    even = np.zeros((1, width), np.float32)
+    even[:, 0::2] = 1
+    # Reduced counts of each column phase are fixed; only data rows vary.
+    column_weight = [cv2.resize(even, (out_w, 1), interpolation=cv2.INTER_AREA)[0].astype(np.float64)]
+    column_weight.append(1 - column_weight[0])
+    values = np.zeros((out_h, out_w, 3), np.float64)
+    weights = np.zeros_like(values)
+    clipped = np.zeros_like(values)
+    total = 0
+    columns = np.arange(width) % 2
+    # Per row parity: black level, scale, white threshold and non-green flag of every column.
+    black = np.asarray(sensor.black, np.float32)[pattern][:, columns]
+    factor = (gains[pattern] / scale).astype(np.float32)[:, columns]
+    white = np.asarray(sensor.white, np.float32)[pattern][:, columns] - 1
+    chroma = (color != 1).astype(np.float32)[:, columns]
+    lowest_white = float(white.min())
+    for y0 in range(0, height, block):
+        y1 = min(y0 + block, height)
+        h0, h1 = max(0, y0 - 1), min(height, y1 + 1)
+        source = raw[h0:h1]
+        plane = source.astype(np.float32)
+        for py in range(2):
+            rows = plane[py::2]
+            parity = (h0 + py) % 2
+            rows -= black[parity]
+            np.maximum(rows, 0., out=rows)
+            rows *= factor[parity]
+        green = cv2.filter2D(plane, -1, _GREEN_CROSS, borderType=cv2.BORDER_REFLECT_101)
+        active = slice(y0 - h0, y1 - h0)
+        measured, green = plane[active], green[active]
+        for py in range(2):
+            measured[py::2] -= green[py::2] * chroma[(y0 + py) % 2]
+        sources = [(values, measured)]
+        window = source[active]
+        if float(window.max()) >= lowest_white:
+            saturated = np.empty(window.shape, np.float32)
+            for py in range(2):
+                saturated[py::2] = window[py::2] >= white[(y0 + py) % 2]
+            total += int(np.count_nonzero(saturated))
+            sources.append((clipped, saturated))
+        rows = np.arange(y0, y1)
+        o0 = int(np.searchsorted(edges, y0, side='right')) - 1
+        o1 = min(out_h, int(np.searchsorted(edges, y1, side='left')))
+        lower = np.maximum(edges[o0:o1, None], rows[None, :])
+        upper = np.minimum(edges[o0 + 1:o1 + 1, None], rows[None, :] + 1)
+        vertical = (np.clip(upper - lower, 0, None) / ratio).astype(np.float32)
+        for target, data in sources:
+            whole = cv2.resize(data, (out_w, y1 - y0), interpolation=cv2.INTER_AREA)
+            np.multiply(data, even, out=data)
+            first = cv2.resize(data, (out_w, y1 - y0), interpolation=cv2.INTER_AREA)
+            whole -= first
+            both = np.concatenate((first, whole), axis=1)
+            for py in range(2):
+                reduced = vertical[:, py::2] @ both[py::2]
+                for px in range(2):
+                    channel = color[(y0 + py) % 2, px]
+                    target[o0:o1, :, channel] += reduced[:, px * out_w:(px + 1) * out_w]
+        for py in range(2):
+            share = vertical[:, py::2].sum(axis=1, dtype=np.float64)
+            for px in range(2):
+                channel = color[(y0 + py) % 2, px]
+                weights[o0:o1, :, channel] += share[:, None] * column_weight[px][None, :]
+    divisor = np.maximum(weights, 1e-12)
+    rgb = values / divisor
+    rgb[..., 0] += rgb[..., 1]
+    rgb[..., 2] += rgb[..., 1]
+    saturation = clipped / divisor >= .4
+    return rgb.astype(np.float32), saturation, total / raw.size
+
+
 def _classes(layout, shape):
     y = np.arange(shape[0]) % layout.shape[0]
     x = np.arange(shape[1]) % layout.shape[1]
@@ -220,11 +355,64 @@ def _interpolate(values, known, kernel):
     return np.divide(numerator, np.maximum(weight, 1e-6))
 
 
-def demosaic(sensor_plane, classes, *, method='edge', pattern_side=2):
+def _green_edge_energy(sensor_plane, known_green, axis):
+    samples = np.moveaxis(sensor_plane, axis, 0)
+    known = np.moveaxis(known_green, axis, 0)
+    adjacent = known[:-1] & known[1:]
+    energy = np.abs(np.diff(samples, axis=0)) * adjacent
+    border = ((0, 1), (0, 0))
+    support = cv2.blur(np.pad(adjacent.astype(np.float32), border), (9, 9))
+    energy = cv2.blur(np.pad(energy, border), (9, 9))
+    return np.moveaxis(energy / np.maximum(support, .02), 0, axis)
+
+
+def _xtrans_green(sensor_plane, classes, green, known_green):
+    """Estimate missing green from opposing native green sites on the two axes."""
+    period = 6
+    height, width = sensor_plane.shape
+    padded = cv2.copyMakeBorder(sensor_plane, period, period, period, period, cv2.BORDER_REFLECT_101)
+    layout = classes[:period, :period]
+    vertical_energy = _green_edge_energy(sensor_plane, known_green, 0)
+    horizontal_energy = _green_edge_energy(sensor_plane, known_green, 1)
+    direction = np.abs(vertical_energy - horizontal_energy) / np.maximum(vertical_energy + horizontal_energy, .012)
+    # Adjacent measured green pairs expose ambiguous two-axis detail. Keep
+    # the isotropic estimate there, even if a distant pair agrees by aliasing.
+    limit = .15 + .10 * np.clip((np.minimum(vertical_energy, horizontal_energy) - .06) / .14, 0., 1.)
+    confidence = np.clip((direction - limit) / (.52 - limit), 0., 1.)
+    for y, x in np.argwhere(layout != 1):
+        pairs = []
+        for axis, coordinate, other, extent in ((0, y, x, height), (1, x, y, width)):
+            line = layout[:, other] if axis == 0 else layout[other]
+            previous = next(step for step in range(1, period) if line[(coordinate - step) % period] == 1)
+            following = next(step for step in range(1, period) if line[(coordinate + step) % period] == 1)
+            dy, dx = (1, 0) if axis == 0 else (0, 1)
+            upper = padded[period + y - dy * previous:period + height - dy * previous:period,
+                           period + x - dx * previous:period + width - dx * previous:period]
+            lower = padded[period + y + dy * following:period + height + dy * following:period,
+                           period + x + dx * following:period + width + dx * following:period]
+            distance = previous + following
+            candidate = (following * upper + previous * lower) / distance
+            indices = np.arange(coordinate, extent, period)
+            supported = (indices >= previous) & (indices + following < extent)
+            supported = supported[:, None] if axis == 0 else supported[None, :]
+            weight = supported / (.006 + np.abs(lower - upper) / distance)**2
+            pairs.append((candidate, weight))
+        (vertical, wv), (horizontal, wh) = pairs
+        target = green[y::period, x::period]
+        denominator = wv + wh
+        directed = np.divide(vertical * wv + horizontal * wh, denominator,
+                             out=target.copy(), where=denominator > 0)
+        target += (directed - target) * confidence[y::period, x::period]
+    return green
+
+
+def demosaic(sensor_plane, classes, *, method='edge', pattern_side=2, xtrans=False):
     """Interpolate a white-balanced mosaic while retaining its measured samples."""
     kernel = _FILTER if pattern_side == 2 else cv2.getGaussianKernel(9, 2.1, cv2.CV_32F).ravel()
     known_green = classes == 1
     green = _interpolate(sensor_plane, known_green, kernel)
+    if method == 'edge' and xtrans and min(sensor_plane.shape) >= 6:
+        green = _xtrans_green(sensor_plane, classes, green, known_green)
     if method == 'edge' and pattern_side == 2 and min(sensor_plane.shape) >= 5:
         padded = cv2.copyMakeBorder(sensor_plane, 2, 2, 2, 2, cv2.BORDER_REFLECT_101)
         left, right = padded[2:-2, 1:-3], padded[2:-2, 3:-1]
@@ -266,8 +454,15 @@ def _saturation_channels(clipped, classes, pattern_side):
     return np.stack(masks, axis=-1)
 
 
-def recover_highlights(rgb, saturated, amount):
-    """Use local ratios of unsaturated channels to estimate a clipped channel."""
+def recover_highlights(rgb, saturated, amount, reduction=1.):
+    """Estimate a partially clipped channel where nearby measured ratios agree.
+
+    reduction is the source-to-frame size ratio of a preview.  It keeps the
+    neighbourhoods at the same physical extent as the full-size frame; the
+    default 1 leaves full-size development unchanged.
+    """
+    sigma = 8. / reduction
+    side = max(3, int(round(97 / reduction)) | 1)
     partial = saturated.any(axis=-1) & ~saturated.all(axis=-1)
     fully_clipped = saturated.all(axis=-1)
     recovered = np.zeros(partial.shape, bool)
@@ -287,9 +482,12 @@ def recover_highlights(rgb, saturated, amount):
                 if not valid.any() or not needed.any():
                     continue
                 ratios = np.clip(source[..., channel] / np.maximum(luminance, .02), .24, 4.)
-                weight = cv2.GaussianBlur(valid.astype(np.float32), (0, 0), 8.)
-                local = cv2.GaussianBlur(ratios * valid, (0, 0), 8.) / np.maximum(weight, 1e-5)
-                brush = needed & (weight >= .055)
+                known = ratios * valid
+                weight = cv2.GaussianBlur(valid.astype(np.float32), (0, 0), sigma)
+                divisor = np.maximum(weight, 1e-5)
+                local = cv2.GaussianBlur(known, (0, 0), sigma) / divisor
+                spread = cv2.GaussianBlur(known * ratios, (0, 0), sigma) / divisor - local**2
+                brush = needed & (weight >= .055) & (spread <= (.22 * local)**2)
                 estimate = local[brush] * luminance[brush]
                 delta = np.clip(estimate - source[..., channel][brush], 0., .85)
                 rgb[..., channel][brush] += delta * amount
@@ -297,9 +495,8 @@ def recover_highlights(rgb, saturated, amount):
                 wanted &= ~brush
                 distant = needed & ~brush
                 if distant.any():
-                    box = (97, 97)
+                    box = (side, side)
                     weight = cv2.boxFilter(valid.astype(np.float32), -1, box)
-                    known = ratios * valid
                     mean = cv2.boxFilter(known, -1, box) / np.maximum(weight, 1e-5)
                     spread = cv2.boxFilter(known * ratios, -1, box) / np.maximum(weight, 1e-5) - mean**2
                     distant &= (weight >= .09) & (spread < (.13 * mean)**2)
@@ -338,10 +535,21 @@ def _fp32_scene(raw, sensor, settings, preview_side, progress):
         raise UnsupportedSensor('此 RAW 需要 LibRaw 的像素長寬比校正')
     layout = _phase_layout(sensor.pattern, sensor.letters)
     matrix = camera_matrix(raw, sensor) if sensor.family != 'Monochrome' else None
-    plane, clipped, fraction = _reduced_counts(sensor_data, sensor, _size_for(width, height, preview_side, side))
+    preview_size = _size_for(width, height, preview_side, side)
+    xtrans = sensor.family == 'X-Trans'
+    reduced = preview_size != (width, height)
+    bayer = sensor.family == 'Bayer' and sensor.pattern.shape == (2, 2) and matrix is not None
+    reduction = width / preview_size[0]
+    if bayer and reduced and reduction >= 2:
+        return _bayer_preview_scene(sensor_data, sensor, settings, preview_size, matrix, progress)
+    native_preview = (xtrans or bayer) and reduced
+    # Process the original CFA before removing spatial samples. The native row
+    # strips are reduced horizontally into a smaller buffer, then vertically.
+    working_size = (width, height) if native_preview else preview_size
+    plane, clipped, fraction = _reduced_counts(sensor_data, sensor, working_size)
     del sensor_data
-    rgb = np.empty((*plane.shape, 3), np.float32)
     height, width = plane.shape
+    rgb = np.empty((height, preview_size[0], 3), np.float32)
     diag_size = _size_for(width, height, 1024)
     diag = np.zeros((diag_size[1], diag_size[0]), np.uint8)
     block = 256
@@ -350,7 +558,8 @@ def _fp32_scene(raw, sensor, settings, preview_side, progress):
         progress('FP32 線性顯影', 0, jobs)
     for index, y in enumerate(range(0, height, block), 1):
         stop = min(y + block, height)
-        first, last = max(0, y - 56), min(height, stop + 56)
+        halo = 56 + (2 * side if settings.noise else 0)
+        first, last = max(0, y - halo), min(height, stop + halo)
         local_mosaic = plane[first:last]
         local_clipped = clipped[first:last]
         active = slice(y - first, stop - first)
@@ -362,11 +571,16 @@ def _fp32_scene(raw, sensor, settings, preview_side, progress):
             classes = _classes(pattern, local_mosaic.shape)
             if settings.noise:
                 local_mosaic = _reduce_noise(local_mosaic, local_clipped, pattern, settings.noise)
-            data = demosaic(local_mosaic, classes, method=settings.method, pattern_side=side)
-            saturation = _saturation_channels(local_clipped, classes, side)
-            bits = recover_highlights(data, saturation, settings.recovery)
+            data = demosaic(local_mosaic, classes, method=settings.method, pattern_side=side, xtrans=xtrans)
+            if local_clipped.any():
+                saturation = _saturation_channels(local_clipped, classes, side)
+                bits = recover_highlights(data, saturation, settings.recovery)
+            else:
+                bits = np.zeros(local_clipped.shape, np.uint8)
             data = cv2.transform(data, matrix)
-        rgb[y:stop] = data[active]
+        native_rows = data[active]
+        rgb[y:stop] = (cv2.resize(native_rows, (preview_size[0], stop - y), interpolation=cv2.INTER_AREA)
+                       if native_preview else native_rows)
         # Sample diagnostic boundaries in the same coordinates for every strip.
         top = (y * diag_size[1] + height - 1) // height
         bottom = (stop * diag_size[1] + height - 1) // height
@@ -375,8 +589,34 @@ def _fp32_scene(raw, sensor, settings, preview_side, progress):
         diag[top:bottom] = bits[src_y[:, None], src_x[None, :]]
         if progress:
             progress('FP32 線性顯影', index, jobs)
-    method = ('FP32 monochrome' if matrix is None else 'FP32 edge-directed Bayer'
-              if settings.method == 'edge' and side == 2 else f'FP32 {sensor.family} {settings.method}')
+    if native_preview:
+        rgb = cv2.resize(rgb, preview_size, interpolation=cv2.INTER_AREA)
+    method = ('FP32 monochrome' if matrix is None else f'FP32 edge-directed {sensor.family}'
+              if settings.method == 'edge' and (side == 2 or xtrans) else f'FP32 {sensor.family} {settings.method}')
+    return Scene(orient(rgb, sensor.orientation),
+                 RawDiagnostics(sensor, method, orient(diag, sensor.orientation), fraction))
+
+
+def _bayer_preview_scene(sensor_data, sensor, settings, preview_size, matrix, progress):
+    """Preview a 2x2 Bayer frame reduced by at least two from area-registered samples."""
+    height, width = sensor_data.shape
+    if progress:
+        progress('FP32 線性顯影', 0, 1)
+    rgb, saturation, fraction = _bayer_area_preview(sensor_data, sensor, preview_size)
+    if saturation.any():
+        bits = recover_highlights(rgb, saturation, settings.recovery, width / preview_size[0])
+    else:
+        bits = np.zeros(rgb.shape[:2], np.uint8)
+    rgb = cv2.transform(rgb, matrix)
+    out_h, out_w = rgb.shape[:2]
+    diag_w, diag_h = _size_for(out_w, out_h, 1024)
+    src_y = np.arange(diag_h, dtype=np.intp) * out_h // diag_h
+    src_x = np.arange(diag_w, dtype=np.intp) * out_w // diag_w
+    diag = bits[src_y[:, None], src_x[None, :]]
+    if progress:
+        progress('FP32 線性顯影', 1, 1)
+    method = (f'FP32 edge-directed {sensor.family}' if settings.method == 'edge'
+              else f'FP32 {sensor.family} {settings.method}')
     return Scene(orient(rgb, sensor.orientation),
                  RawDiagnostics(sensor, method, orient(diag, sensor.orientation), fraction))
 
@@ -390,11 +630,13 @@ def _libraw_scene(raw, sensor, method, preview_side, progress, wb_gains=None):
     if progress:
         progress('LibRaw 線性顯影', 0, 0)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
-    native = raw.postprocess(demosaic_algorithm=algorithm, output_bps=16,
-                            output_color=rawpy.ColorSpace.sRGB, gamma=(1., 1.),
-                            no_auto_bright=True, **wb,
-                            highlight_mode=rawpy.HighlightMode.Clip,
-                            half_size=False)
+    from .libraw_threads import deterministic
+    with deterministic(raw):   # RAW Lab K1: X-Trans OpenMP race
+        native = raw.postprocess(demosaic_algorithm=algorithm, output_bps=16,
+                                output_color=rawpy.ColorSpace.sRGB, gamma=(1., 1.),
+                                no_auto_bright=True, **wb,
+                                highlight_mode=rawpy.HighlightMode.Clip,
+                                half_size=False)
     size = _size_for(native.shape[1], native.shape[0], preview_side)
     if size != native.shape[:2][::-1]:
         native = cv2.resize(native, size, interpolation=cv2.INTER_AREA)

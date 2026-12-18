@@ -2,7 +2,21 @@
 
 [繁體中文](README.md) · **简体中文** · [English](README.en.md)
 
-**查找 1.8.1 主程序？** [查看 ToneRelay 1.8.1 源代码](https://github.com/BC8051/ToneRelay-Studio/tree/release/1.8.1)，包含程序入口、桌面界面和 RAW 显影代码。
+## 正式版与更新
+
+[GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases) · [2.3.3](docs/studio/RELEASE-2.3.3.md) · [2.3.2](docs/studio/RELEASE-2.3.2.md)
+
+下载时选择 Mac Apple Silicon、Mac Intel 或 Windows x64。
+
+## ToneRelay 2.2 候选版
+
+[2.2 完整安装包](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) · [安装与回滚](docs/studio/INSTALL.zh-CN.md) · [模型管理](docs/studio/MODELS.zh-CN.md) · [更新记录](CHANGELOG.zh-CN.md)
+
+[1.8.1 源代码](https://github.com/BC8051/ToneRelay-Studio/tree/release/1.8.1)
+
+## ToneRelay 2.1
+
+[下载完整安装包和模型指南](docs/studio/MODELS.zh-CN.md) · [GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.1)
 
 ToneRelay Studio 是原生 macOS／Windows 离线 RAW 后期软件，支持非破坏性编辑、参考照片色彩匹配、人像修饰、胶片模拟和批量导出。
 

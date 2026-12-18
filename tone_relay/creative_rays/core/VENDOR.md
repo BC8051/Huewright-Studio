@@ -1,0 +1,28 @@
+# Creative Rays engine — vendored from Creative Rays P8
+
+Source: `BC8051/ToneRelay-Lighting-Lab` (private research), branch `research/creative-rays-p8`,
+commit `79f63a4952b5934ac2e10bd0a2cdbb453c1ddfb8`, directory `creative_p8/crays8/`.
+The owner approved moving the P8 *product modules* into Studio 2.4 (Studio 2.4 integration brief,
+2026-12-17, §三/§十一). Nothing else from the private repository is copied: no history, photos,
+holdouts, receipts, research apps, packaging or tests with private inputs. `assist.py` and `io.py`
+are not used (Studio has its own pinned depth/subject models and image IO).
+
+| file | P8 SHA-256 | Studio change |
+|---|---|---|
+| `__init__.py` | e3b0c442… | none |
+| `engine.py` | 81f170d1… | none |
+| `gpu.py` | 16eca627… | none (not enabled in Studio: P8 measured no GPU speed-up) |
+| `modes.py` | addebe9d… | none |
+| `params.py` | 8ee30bc5… | none |
+| `presets.py` | 0c9e78e6… | none |
+| `native.py` | ec1f5632… | none |
+| `native/crays8.c` | 197e416e… | none |
+| `params8.py` | 4b98eeae… | schema names `tonerelay.studio.rays.light/2` / `scene/2` (P8 `/1` still read); colour mode `custom`; field `kelvin_model` (`p8` default, `cie`) |
+| `color.py` | 63f53b20… | `cie_kelvin_rgb` (Planckian locus, Kim et al. 2002 spline → XYZ → linear sRGB), `custom_colour` (wheel hue/sat, luma 1, peak ≤ 4), `light_colour` dispatch |
+| `light8.py` | 0a712a2f… | automatic-strength cache key includes the light colour (P8 reused the first colour's gain after a colour edit, so a replay depended on edit order); `kelvin_model` in COMPOSITE_KEYS |
+
+With the P8 presets (`kelvin_model='p8'`, colour modes `natural`/`creative`) the output is bit-identical to
+P8 (`tests/test_creative_rays24.py`, 7 modes × 2 looks × preview/final on Linux x86-64).
+
+Licence: original ToneRelay code (owner's own research). No third-party code; the Henyey–Greenstein,
+Beer–Lambert and Planckian-locus formulas are public-domain physics/colorimetry.

@@ -1,0 +1,104 @@
+name: Studio verification
+on:
+  push:
+    branches: [main, 'studio/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15, macos-15-intel, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 24
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONPATH: .
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+      - if: matrix.runner == 'macos-15-intel'
+        run: python scripts/build_intel_rawpy.py wheelhouse
+      - if: matrix.runner == 'macos-15-intel'
+        run: python -m pip install --only-binary=rawpy --find-links wheelhouse -r requirements.txt
+      - if: matrix.runner != 'macos-15-intel'
+        run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python scripts/audit_sources.py
+      - run: python -W error::SyntaxWarning -m compileall -q tone_relay scripts tests
+      - name: Native cores for this runner (Studio 2.4 Lens Blur F7, Creative Rays P8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Windows ] && ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
+          python scripts/build_lens_native.py --check
+          python scripts/build_rays_native.py --check
+      - name: Fetch the pinned subject fixture for the clean-checkout tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if python scripts/fetch_ci_subject.py; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          exit 1
+      - run: python harness/tools/selftest.py
+      - run: python harness/tools/verify.py --project . --output qa-results
+      - run: python tests/qt_smoke.py
+      - run: python tests/color22_smoke.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tests-${{ matrix.runner }}
+          path: qa-results/
+          if-no-files-found: ignore
+
+  preview-patches:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/studio/phase-1'
+    needs: test
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python scripts/build_cumulative.py --out dist
+      - run: python harness/tools/release_manifest.py --output dist/SHA256-MANIFEST.json dist/*.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ToneRelay-cumulative-preview
+          path: dist/
+          if-no-files-found: error
+      - name: Stage the cumulative previews as a private draft release
+        if: github.repository == 'BC8051/ToneRelay-Studio'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          build="$(python -c 'from tone_relay import __build__; print(__build__)')"
+          tag="studio-preview-build-$build"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" \
+              --title "ToneRelay Studio Build $build cumulative preview" \
+              --notes "GitHub-hosted regression matrix passed. Native installer launches and physical GPU validation remain open." \
+              dist/*.zip dist/SHA256-MANIFEST.json
+          fi
