@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBo
 from .i18n import set_text
 from . import lens_backends
 from .lens_analysis import DEVICE, pin_models
-from .lens_blur import Correction, LensBlur, SHAPES, STYLES, focus_range
+from .lens_blur import Correction, LensBlur, SHAPES, STYLES, focus_range, subject_focus_v2
 from .model_store import MODNET
 from .widgets import Knob, label
 
@@ -204,6 +204,13 @@ class LensPanel(QWidget):
         self.subject = button(line, '主體對焦', self.auto_focus)
         self.area = button(line, '點選或框選', lambda: self.choose('area'))
         self.area.setCheckable(True)
+        self.focus_v2 = QCheckBox('自動對焦 v2：臉部優先＋完整主體（實驗性）')
+        self.focus_v2.setToolTip('主體對焦改為涵蓋整個主體、頭部與臉部的深度，避免臉被當成背景模糊。'
+                                 '只影響這張照片；拖曳焦點範圍兩端即可手動覆寫。')
+        self.focus_v2.clicked.connect(lambda on: self.change(auto_focus=2 if on else 1, mode='subject', enabled=True))
+        v.addWidget(self.focus_v2)
+        self.focus_note = label('', 'Meta', True)
+        v.addWidget(self.focus_note)
         self.viz = QCheckBox('深度視覺化')
         self.viz.setToolTip('暖色為近景，冷色為遠景，綠色為焦內')
         self.viz.clicked.connect(lambda: editor._queue_preview(1))
@@ -283,6 +290,7 @@ class LensPanel(QWidget):
         self.viz.setEnabled(settings.enabled)
         self.matte.setChecked(bool(settings.alpha_model))
         self.device.setChecked(settings.depth_model == DEVICE)
+        self.focus_v2.setChecked(settings.auto_focus == 2)
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.conf.setEnabled(settings.enabled)
@@ -313,13 +321,20 @@ class LensPanel(QWidget):
         self._band_key = key
         self.maps = maps
         s = self.settings
+        set_text(self.focus_note, '')
         if maps is None:
             self.band.hist[:] = 0.
             bounds = s.low, s.high
         else:
             self.band.hist = np.sqrt(np.histogram(maps.depth, 72, (0., 1.))[0])
             self.band.hist /= max(1., self.band.hist.max())
-            bounds = focus_range(maps.depth, s, maps.subject)
+            bounds = focus_range(maps.depth, s, maps.subject, getattr(maps, 'faces', ()))
+            if s.mode == 'subject' and s.auto_focus == 2:
+                _, note = subject_focus_v2(maps.depth, s, maps.subject, getattr(maps, 'faces', ()))
+                faces = len(getattr(maps, 'faces', ()))
+                set_text(self.focus_note, f'自動對焦 v2 · 臉部 {faces} 張' + (f' · ⚠ {note}' if note else ''))
+            else:
+                set_text(self.focus_note, '')
         self.band.bounds = bounds
         self.band.update()
         for box, value in zip(self.ends, reversed(bounds)):

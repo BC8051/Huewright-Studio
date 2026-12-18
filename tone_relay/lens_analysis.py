@@ -96,6 +96,7 @@ class LensMaps:
     versions: tuple
     sample: np.ndarray | None = None      # analysis frame, kept for the on-demand confidence view
     depth_model: object = None
+    faces: tuple = ()                     # 2.4.1: normalised (x, y, w, h) face boxes (YuNet), for auto_focus 2
 
     @cached_property
     def _refine(self):
@@ -122,7 +123,29 @@ class LensMaps:
             except Exception:       # noqa: BLE001 - a hint only: show the plain depth view
                 kwargs['confidence'] = None
         return render_lens(image, self.depth, settings, subject=self.subject,
-                           refine=self._refine, **kwargs)
+                           refine=self._refine, faces=self.faces, **kwargs)
+
+
+def detect_faces(sample):
+    """YuNet boxes as normalised (x, y, w, h), the detector 人像修飾 uses. () if the model is missing."""
+    try:
+        from .retouch import ASSETS
+        model = np.frombuffer((ASSETS / 'face.onnx').read_bytes(), dtype=np.uint8)
+    except (ImportError, OSError):
+        return ()
+    detector = cv2.FaceDetectorYN.create('onnx', model, np.empty(0, np.uint8), (640, 640), .77, .3, 80)
+    from .imaging import resize_photo
+    for side in (640, 352):
+        reduced = (resize_photo(sample, side) >> 8).astype(np.uint8) if sample.dtype == np.uint16 else \
+            np.clip(resize_photo(sample, side) * 255, 0, 255).astype(np.uint8)
+        h, w = reduced.shape[:2]
+        pixels = np.zeros((side, side, 3), np.uint8)
+        pixels[:h, :w] = reduced[..., ::-1]
+        detector.setInputSize((side, side))
+        _, found = detector.detect(pixels)
+        if found is not None and len(found):
+            return tuple((float(x / w), float(y / h), float(bw / w), float(bh / h)) for x, y, bw, bh in found[:, :4])
+    return ()
 
 
 def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None, geometry_changed=False):
@@ -169,8 +192,13 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
     for plane in (depth, probability, alpha):
         if plane is not None:
             plane.setflags(write=False)
+    if 'faces' not in cache:
+        try:
+            cache['faces'] = detect_faces(sample)
+        except Exception:      # noqa: BLE001 - faces only refine auto_focus 2; never block the render
+            cache['faces'] = ()
     maps = LensMaps(depth, probability, alpha, (provider, subject_provider, alpha_provider),
                     (DEVICE if device else dep[0].version, used.version, settings.alpha_model),
-                    None if device else sample, None if device else dep[0])
+                    None if device else sample, None if device else dep[0], cache['faces'])
     cache.update(key=key, maps=maps)
     return maps

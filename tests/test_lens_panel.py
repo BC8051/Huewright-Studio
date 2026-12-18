@@ -68,6 +68,19 @@ class LensPanelTests(unittest.TestCase):
         self.p.apply.click()
         self.settle()
 
+    def test_auto_focus_v2_checkbox(self):
+        """2.4.1 task A: off by default, per photo, stored as auto_focus 2 with subject focus."""
+        self.w._open_tool('lens')
+        panel = self.w.lens_panel
+        self.assertFalse(panel.focus_v2.isChecked())
+        self.assertEqual(panel.settings.auto_focus, 1)
+        panel.focus_v2.click()
+        if self.w.current is not None and self.w.current.photo is not None:
+            self.assertEqual(self.w.current.optics.lens.auto_focus, 2)
+            self.assertEqual(self.w.current.optics.lens.mode, 'subject')
+            panel.focus_v2.click()
+            self.assertEqual(self.w.current.optics.lens.auto_focus, 1)
+
     def test_backend_status_and_gpu_opt_in(self):
         """2.4.1: the panel shows what each stage ran on; the GPU switch is off by default and persists."""
         from tone_relay import lens_gpu

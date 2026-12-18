@@ -55,6 +55,9 @@ class LensBlur:
     foreground: float = 1.
     background: float = 1.
     transition: float = 0.
+    # 2.4.1 task A: 1 = 2.4.0 subject focus (nearest dominant peak); 2 = whole confident subject plus
+    # head and inner-face depth (docs/studio/LENS-AUTOFOCUS-A.md). Old edits keep 1.
+    auto_focus: int = 1
 
     @property
     def active(self):
@@ -97,6 +100,7 @@ def decode_lens(data):
                     low=low, high=high, region=region if len(region) == 4 else default.region,
                     foreground=unit(data.get('foreground', 1.)), background=unit(data.get('background', 1.)),
                     transition=unit(data.get('transition', 0.)),
+                    auto_focus=2 if data.get('auto_focus') == 2 else 1,
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
 
@@ -118,7 +122,52 @@ def relative_map(values, semantics):
     return np.clip((data - float(lo)) / float(hi - lo), 0., 1.).astype(np.float32)
 
 
-def focus_range(depth, settings, subject=None):
+def _weighted_quantile(values, weights, q):
+    order = np.argsort(values)
+    total = np.cumsum(weights[order], dtype=np.float64)
+    return float(values[order][min(len(values) - 1, np.searchsorted(total, q * total[-1]))])
+
+
+def subject_focus_v2(depth, settings, subject, faces=()):
+    """Task A candidate C5 (tuned on the 6 tuning photos only): the 2.4.0 interval widened to the whole
+    confident subject (subject³-weighted depth 3–99.5 %), the head of the main subject component
+    (top 20 %, depth 5–95 %) and the central half of each detected face (depth 10–90 %), each ±.04.
+    Returns (interval, note); note says why the result is uncertain, or ''."""
+    base = focus_range(depth, replace(settings, auto_focus=1), subject)
+    h, w = depth.shape
+    weights = cv2.resize(subject, (w, h))
+    mask = weights > .5
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+    if count <= 1:
+        return base, '偵測不到明確主體，沿用 2.4.0 對焦'
+    areas = stats[1:, cv2.CC_STAT_AREA]
+    main = 1 + int(np.argmax(areas))
+    keep = np.isin(labels, 1 + np.flatnonzero(areas >= .1 * areas.max()))
+    values, strength = depth[keep], weights[keep] ** 3
+    lo = _weighted_quantile(values, strength, .03) - .04
+    hi = _weighted_quantile(values, strength, .995) + .04
+    top, height = stats[main, cv2.CC_STAT_TOP], stats[main, cv2.CC_STAT_HEIGHT]
+    head = (labels == main) & (np.arange(h)[:, None] < top + .2 * height)
+    a, b = np.percentile(depth[head], (5, 95))
+    lo, hi = min(lo, base[0], float(a) - .04), max(hi, base[1], float(b) + .04)
+    for x, y, bw, bh in faces:
+        inner = depth[max(0, int((y + bh * .25) * h)):int((y + bh * .75) * h) + 1,
+                      max(0, int((x + bw * .25) * w)):int((x + bw * .75) * w) + 1]
+        if inner.size:
+            a, b = np.percentile(inner, (10, 90))
+            lo, hi = min(lo, float(a) - .04), max(hi, float(b) + .04)
+    lo, hi = max(0., lo), min(1., hi)
+    note = ''
+    if hi - lo > .6:
+        note = '主體深度跨度很大，請確認焦點範圍'
+    elif not len(faces):
+        note = '沒有偵測到臉部'
+    return (lo, hi), note
+
+
+def focus_range(depth, settings, subject=None, faces=()):
+    if settings.mode == 'subject' and settings.auto_focus == 2 and subject is not None:
+        return subject_focus_v2(depth, settings, subject, faces)[0]
     if settings.mode == 'manual':
         return settings.low, settings.high
     h, w = depth.shape
@@ -246,7 +295,7 @@ def _linear16():
 
 
 def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
-                progress=None, visualize=False, refine=None, confidence=None):
+                progress=None, visualize=False, refine=None, confidence=None, faces=()):
     """Render RGB16 or float sRGB without changing input. No Qt or model dependency."""
     if not settings.enabled or not (settings.amount or visualize):
         return image
@@ -254,7 +303,7 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     depth = np.asarray(depth, np.float32)
     if depth.ndim != 2 or not depth.size or not np.isfinite(depth).all() or depth.min() < 0 or depth.max() > 1:
         raise ValueError('Expected finite relative inverse depth in [0,1]')
-    interval = focus_range(depth, settings, subject)
+    interval = focus_range(depth, settings, subject, faces)
     if not visualize and not settings.strokes and interval[0] <= depth.min() and interval[1] >= depth.max():
         return image
     h, w = image.shape[:2]
