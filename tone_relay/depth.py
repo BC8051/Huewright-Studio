@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from .color import as_float, smoothstep
-from .compute import CPU, LABELS, inference_providers, inference_session
+from .compute import CPU, LABELS, clear_fallback, inference_providers, inference_session, note_fallback
 from .model_store import store
 
 DEPTH_KINDS = frozenset(('depth_near', 'depth_far'))
@@ -61,11 +61,14 @@ def depth_map(image, *, gpu=True, cache=None, model=None):
                 relative = _SESSIONS[session_key].run(['predicted_depth'], {'pixel_values': rgb})[0][0]
                 if relative.shape != (height, width) or not np.isfinite(relative).all():
                     raise ValueError('深度模型回傳格式無效')
+                if provider != CPU or gpu is False or len(choices) == 1:
+                    clear_fallback('depth')
                 break
             except Exception as error:
                 if provider == CPU:
                     raise RuntimeError(f'Depth Anything V2 Small 無法推論 · {error}') from error
                 _LOG.warning('Depth Anything V2 %s unavailable: %s', provider, error)
+                note_fallback('depth', provider, error)
                 _SESSIONS.pop(session_key, None)
                 _FAILED.add(session_key)
     near, far = np.percentile(relative, [96, 4])

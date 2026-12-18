@@ -8,7 +8,7 @@ import numpy as np
 
 from . import birefnet
 from .color import as_float, smoothstep
-from .compute import CPU, LABELS, inference_providers, inference_session
+from .compute import CPU, LABELS, inference_providers, inference_session, note_fallback
 from .depth import DEPTH_KINDS, near_matte
 from .model_store import BIREFNET, SUBJECT, store
 
@@ -109,6 +109,7 @@ def _birefnet(image, path, gpu):
                 return birefnet.predict(_subject_session, tensor), LABELS[provider]
             except Exception as error:
                 _LOG.warning('BiRefNet Lite %s unavailable: %s', provider, error)
+                note_fallback('subject', provider, error)
                 _subject_session = _subject_session_key = None
                 _subject_failed.add(key)
     raise RuntimeError('BiRefNet 遮罩推論失敗')

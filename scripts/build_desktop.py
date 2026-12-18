@@ -296,6 +296,12 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / 'scripts/validate_hardware.py', validations)
             launcher = 'Run_Full_Validation_Mac.command' if is_mac else 'Run_Full_Validation_Windows.cmd'
             shutil.copy2(ROOT / launcher, docs)
+            if (ROOT / 'scripts/lens_gpu_acceptance.py').is_file():
+                # Lens Blur GPU acceptance kit (2.4.1 round): run beside the app, returns results-lensgpu-*.zip.
+                for name in ('lens_gpu_acceptance.py', 'fetch_raw_qa.py'):
+                    shutil.copy2(ROOT / 'scripts' / name, validations)
+                shutil.copy2(ROOT / ('Run_LensGPU_Acceptance_Mac.command' if is_mac
+                                     else 'Run_LensGPU_Acceptance_Windows.cmd'), docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
             if BUILD >= 20400:
                 shutil.copy2(ROOT / ('docs/studio/RELEASE-2.4.0.md' if BUILD >= 20410 else 'docs/studio/BETA-2.4.md'), docs)
@@ -449,6 +455,7 @@ def source(out, *, assets_from=ROOT, commit=None):
                          'SOURCE_ASSETS.json', '.gitignore'):
                 shutil.copy2(ROOT / name, project)
             for name in ('Run_Full_Validation_Mac.command', 'Run_Full_Validation_Windows.cmd',
+                         'Run_LensGPU_Acceptance_Mac.command', 'Run_LensGPU_Acceptance_Windows.cmd',
                          'DEVELOPMENT_PROGRESS.md', 'TASK_STATUS.json', 'HANDOFF.md'):
                 if (ROOT / name).is_file():
                     shutil.copy2(ROOT / name, project)

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBo
                                QPushButton, QVBoxLayout, QWidget)
 
 from .i18n import set_text
+from . import lens_backends
 from .lens_analysis import DEVICE, pin_models
 from .lens_blur import Correction, LensBlur, SHAPES, STYLES, focus_range
 from .model_store import MODNET
@@ -220,7 +221,9 @@ class LensPanel(QWidget):
         line = row()
         button(line, '開啟模型庫…', editor._model_center)
         button(line, '改用目前模型', lambda: self.change(depth_model='', subject_model=''))
+        v.addWidget(label('後端狀態', 'Section'))
         self.backend = label('', 'Meta', True)
+        self.backend.setToolTip('每一段實際使用的運算後端與回退原因')
         v.addWidget(self.backend)
         v.addWidget(label('焦點與模糊修正', 'Section'))
         line = row()
@@ -292,7 +295,17 @@ class LensPanel(QWidget):
             return False
         return 'confidence' if self.conf.isChecked() else True
 
+    def refresh_backend(self, maps=None):
+        """2.4.1: what each stage actually ran on (depth, subject, convolution, compositing, colour)."""
+        maps = self.maps if maps is None else maps
+        try:
+            set_text(self.backend, lens_backends.text(maps))
+            self.backend.setToolTip(lens_backends.tooltip(maps))
+        except Exception as error:      # noqa: BLE001 - a status line must never break the panel
+            set_text(self.backend, f'後端狀態無法讀取 · {error}')
+
     def show_maps(self, maps):
+        self.refresh_backend(maps)
         key = None if maps is None else (id(maps), self.settings.mode, self.settings.region,
                                         self.settings.low, self.settings.high)
         if maps is not None and self.maps is maps and getattr(self, '_band_key', None) == key:
@@ -303,12 +316,10 @@ class LensPanel(QWidget):
         if maps is None:
             self.band.hist[:] = 0.
             bounds = s.low, s.high
-            set_text(self.backend, '')
         else:
             self.band.hist = np.sqrt(np.histogram(maps.depth, 72, (0., 1.))[0])
             self.band.hist /= max(1., self.band.hist.max())
             bounds = focus_range(maps.depth, s, maps.subject)
-            set_text(self.backend, ' · '.join(filter(None, maps.backends)) + '  /  Bokeh CPU')
         self.band.bounds = bounds
         self.band.update()
         for box, value in zip(self.ends, reversed(bounds)):

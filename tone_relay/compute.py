@@ -12,6 +12,19 @@ COREML = 'CoreMLExecutionProvider'
 DIRECTML = 'DmlExecutionProvider'
 LABELS = {CPU: 'CPU', CUDA: 'NVIDIA CUDA', COREML: 'Core ML · CPU/GPU', DIRECTML: 'DirectML · GPU'}
 _TRACE = ContextVar('inference_trace', default=None)
+_FALLBACKS = {}     # stage -> (provider that failed, reason); shown in the Lens Blur backend status
+
+
+def note_fallback(stage, provider, error):
+    _FALLBACKS[stage] = (LABELS.get(provider, provider), str(error)[:300])
+
+
+def clear_fallback(stage):
+    _FALLBACKS.pop(stage, None)
+
+
+def fallbacks():
+    return dict(_FALLBACKS)
 
 
 def _provider_events(events):

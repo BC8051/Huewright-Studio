@@ -35,6 +35,7 @@ from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, Same
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
                     neutral_balance, palette, point_color_mask, rgb_to_lab)
 from .color_gpu import accelerator
+from . import lens_gpu
 from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
@@ -558,6 +559,7 @@ class MainWindow(QMainWindow):
         self.detail_failed = False
         self.redraw_light_index = None
         accelerator.set_enabled(self.settings.value('color_compute', 'auto') != 'cpu')
+        lens_gpu.set_enabled(self.settings.value('lens_gpu', False, type=bool))
         self.auto_demo_path = None
         self.clone_point = None
         self.display_warp = None
@@ -1922,6 +1924,13 @@ class MainWindow(QMainWindow):
             action.setChecked(mode == key)
             action.triggered.connect(lambda _checked, value=key: self._set_compute_mode(value))
             compute.addAction(action)
+        compute.addSeparator()
+        self.lens_gpu_action = compute.addAction('鏡頭模糊 GPU 加速（實驗性）')
+        self.lens_gpu_action.setCheckable(True)
+        self.lens_gpu_action.setChecked(self.settings.value('lens_gpu', False, type=bool))
+        self.lens_gpu_action.setToolTip('光圈卷積改用 GPU（Metal／D3D12／Vulkan）。預設關閉，實機驗收通過前僅供測試；'
+                                        '失敗時自動改用 CPU，原因顯示在鏡頭模糊的「後端狀態」。')
+        self.lens_gpu_action.triggered.connect(self._set_lens_gpu)
         compute.addSeparator()
         compute.addAction('開啟模型庫…', self._model_center)
         language_menu = self.menuBar().addMenu('語言')
@@ -3441,6 +3450,13 @@ class MainWindow(QMainWindow):
         self.settings.setValue('color_compute', value)
         accelerator.set_enabled(value == 'auto')
         self._sync_engine_status()
+        self._queue_preview(1)
+
+    def _set_lens_gpu(self, on):
+        self.settings.setValue('lens_gpu', bool(on))
+        lens_gpu.reset(enabled_setting=bool(on))
+        if getattr(self, 'lens_panel', None) is not None:
+            self.lens_panel.refresh_backend()
         self._queue_preview(1)
 
     def _sync_engine_status(self):

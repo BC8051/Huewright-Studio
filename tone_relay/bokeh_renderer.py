@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from . import lens_native
+from . import lens_gpu, lens_native
 
 
 @lru_cache(maxsize=384)
@@ -42,7 +42,9 @@ def aperture(shape, radius, dx=0., dy=0.):
 
 def _integrate(data, shape, radius, eye, frame, origin, step):
     def convolve(patch, dx=0., dy=0.):
-        return lens_native.correlate(patch, aperture(shape, radius, dx, dy))
+        kernel = aperture(shape, radius, dx, dy)
+        result = lens_gpu.correlate(patch, kernel)        # None: GPU off, too small, or failed
+        return lens_native.correlate(patch, kernel) if result is None else result
 
     if not eye:
         return convolve(data)
