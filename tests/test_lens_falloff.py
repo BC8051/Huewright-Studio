@@ -151,3 +151,38 @@ class NewEditDefault(unittest.TestCase):
         chosen = pin_models(LensBlur(enabled=True), self.Manager())
         unchecked = replace(chosen, subject_select=1)
         self.assertEqual(pin_models(unchecked, self.Manager()).subject_select, 1)
+
+
+class Candidate3(unittest.TestCase):
+    def figure(self):
+        prob = np.zeros((200, 200), np.float32)
+        yy, xx = np.mgrid[:200, :200]
+        prob[(yy - 130) ** 2 / 50 ** 2 + (xx - 100) ** 2 / 30 ** 2 < 1] = 1.   # body
+        prob[(yy - 70) ** 2 + (xx - 100) ** 2 < 18 ** 2] = 1.                   # head
+        return prob
+
+    def test_decode_3(self):
+        self.assertEqual(decode_lens({'subject_select': 3}).subject_select, 3)
+
+    def test_long_cable_pruned_short_strand_kept(self):
+        from tone_relay.lens_blur import prune_thin
+        prob = self.figure()
+        prob[0:53, 99:101] = 1.        # cable from the head to the top edge
+        prob[60:66, 118:124] = 1.      # short strand touching the head
+        out = prune_thin(prob)
+        self.assertEqual(float(out[0:30, 99:101].max()), 0.)
+        np.testing.assert_array_equal(out[60:66, 118:124], prob[60:66, 118:124])
+        np.testing.assert_array_equal(out[100:160, 80:120], prob[100:160, 80:120])
+
+    def test_interval_ignores_cable_with_3(self):
+        from tone_relay.lens_blur import prune_thin, subject_focus_v2
+        prob = self.figure()
+        depth = np.full((200, 200), .2, np.float32)
+        depth[prob > .5] = .8
+        prob[0:53, 99:101] = 1.
+        depth[0:53, 99:101] = np.linspace(.05, .8, 53)[:, None]
+        two = subject_focus_v2(depth, LensBlur(enabled=True, mode='subject', auto_focus=2, subject_select=2), prob)[0]
+        three = subject_focus_v2(depth, LensBlur(enabled=True, mode='subject', auto_focus=2, subject_select=3),
+                                 prune_thin(prob))[0]
+        self.assertLess(two[0], .7)
+        self.assertGreater(three[0], .7)

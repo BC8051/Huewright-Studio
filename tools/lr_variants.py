@@ -31,6 +31,7 @@ VARIANTS = {
     'newm': {'falloff': 2, 'protect': (.02, .35), 'solid': True, 'matched': True},   # strength matched to eq
     'sel': {'select': 2},   # candidate 1 (rendered before edge protection existed; file kept)
     'sel2': {'select': 2},  # candidate 2 = product code with edge protection
+    'sel3': {'select': 3},  # round 2 candidate 3 (thin pruning + interval from core)
 }
 
 if __name__ == '__main__':

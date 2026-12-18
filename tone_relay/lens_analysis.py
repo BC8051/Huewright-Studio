@@ -14,7 +14,7 @@ from PIL import Image
 from .ai_masks import subject_probability
 from .depth import depth_map
 from .depth_refinement import edge_refiner, strand_depth
-from .lens_blur import relative_map, render_lens, select_subject
+from .lens_blur import prune_thin, relative_map, render_lens, select_subject
 from .model_store import REGISTRY, store
 from .portrait_matte import portrait_alpha
 
@@ -182,7 +182,7 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
     dep = (None, path) if device else _registered('depth', settings.depth_model)
     sub = _registered('subject', settings.subject_model)
     select = getattr(settings, 'subject_select', 1)
-    if select == 2:
+    if select in (2, 3):
         from .compute import clear_fallback, note_fallback
         from .model_store import BIREFNET
         try:
@@ -219,8 +219,10 @@ def analyze(image, settings, *, cache=None, gpu=False, progress=None, path=None,
             cache['faces'] = detect_faces(sample)
         except Exception:      # noqa: BLE001 - faces only refine auto_focus 2; never block the render
             cache['faces'] = ()
-    if select == 2:
+    if select in (2, 3):
         probability = select_subject(probability, depth, cache['faces'])
+    if select == 3:
+        probability = prune_thin(probability)
     for plane in (depth, probability, alpha):
         if plane is not None:
             plane.setflags(write=False)

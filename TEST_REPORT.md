@@ -1,5 +1,7 @@
 # Lens Blur GPU 2.4.1 round — test record (2026-12-18)
 
+- 2026-12-19 Lens subject selection round 2: Candidate3 tests (3) for the unexposed engine path; lens suites 91 OK; qt_smoke passed.
+
 - 2026-12-18 Lens subject-selection round: `tests/test_lens_falloff.py` now 11 (selection, protection), `test_lens_panel.test_subject_select_v2_checkbox`; lens suites 82 OK; qt_smoke passed. 2026-12-19: + NewEditDefault (3); lens suites 88 OK; full discover 380 run, 1 known error (test_engine2 CI-only fixture), 16 skipped; qt_smoke passed.
 
 - 2026-12-18 Lens edge round: `tests/test_lens_falloff.py` (6) and `test_lens_panel.test_falloff_v2_checkbox` added; lens suites 42 OK; full discover 371 run, 1 error (`test_engine2` corrupt-import test, needs the CI-staged model fixture; same on d48838a), 16 skipped; qt_smoke passed. `test_backend_status_and_gpu_shelved` now ignores the colour pipeline's 調色 row (order-dependent false failure).

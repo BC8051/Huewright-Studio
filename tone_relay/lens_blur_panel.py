@@ -303,7 +303,7 @@ class LensPanel(QWidget):
         self.device.setChecked(settings.depth_model == DEVICE)
         self.focus_v2.setChecked(settings.auto_focus == 2)
         self.falloff_v2.setChecked(getattr(settings, 'falloff', 1) == 2)
-        self.select_v2.setChecked(getattr(settings, 'subject_select', 1) == 2)
+        self.select_v2.setChecked(getattr(settings, 'subject_select', 1) in (2, 3))
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.conf.setEnabled(settings.enabled)

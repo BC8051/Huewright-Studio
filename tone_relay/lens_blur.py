@@ -63,7 +63,9 @@ class LensBlur:
     # so the background starts to blur right behind the subject and edges get a soft, not hard, shoulder.
     falloff: int = 1
     # 2.4.1 subject-selection round: 1 = the pinned subject model as is; 2 = BiRefNet Lite when installed,
-    # with mask components lying clearly behind the main subject dropped (docs/studio/LENS-SELECT-241.md).
+    # with mask components lying clearly behind the main subject dropped (docs/studio/LENS-SELECT-241.md);
+    # 3 = 2 plus thin-structure pruning and an interval from the mask core (docs/studio/LENS-SELECT2-241.md):
+    # failed its gates (hair recall, edge regression), not offered in the UI; kept for the next round.
     subject_select: int = 1
 
     @property
@@ -109,7 +111,7 @@ def decode_lens(data):
                     transition=unit(data.get('transition', 0.)),
                     auto_focus=2 if data.get('auto_focus') == 2 else 1,
                     falloff=2 if data.get('falloff') == 2 else 1,
-                    subject_select=2 if data.get('subject_select') == 2 else 1,
+                    subject_select=data.get('subject_select') if data.get('subject_select') in (2, 3) else 1,
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
 
@@ -142,6 +144,8 @@ def subject_focus_v2(depth, settings, subject, faces=()):
     confident subject (subject³-weighted depth 3–99.5 %), the head of the main subject component
     (top 20 %, depth 5–95 %) and the central half of each detected face (depth 10–90 %), each ±.04.
     Returns (interval, note); note says why the result is uncertain, or ''."""
+    if getattr(settings, 'subject_select', 1) == 3:
+        subject = subject_core(subject)
     base = focus_range(depth, replace(settings, auto_focus=1), subject)
     h, w = depth.shape
     weights = cv2.resize(subject, (w, h))
@@ -199,6 +203,45 @@ def focus_plane(depth, subject, faces=()):
 
 
 SELECT_BEHIND = .10      # fixed a priori, see docs/studio/LENS-SELECT-241.md
+SELECT_BODY = .012       # candidate 3 (LENS-SELECT2-241.md, a priori): body opening / core erosion radius
+SELECT_REACH = .04       # candidate 3: thin parts survive only within this geodesic reach of the body
+
+
+def _disk(radius):
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1,) * 2)
+
+
+def subject_core(subject):
+    """The selected mask eroded by SELECT_BODY of the short side: its outer band carries bled depth."""
+    radius = max(1, round(SELECT_BODY * min(subject.shape)))
+    core = cv2.erode((subject > .5).astype(np.uint8), _disk(radius))
+    return np.where(core > 0, subject, 0.).astype(np.float32) if core.any() else subject
+
+
+def prune_thin(probability):
+    """Candidate 3: drop thin structures (cables, poles) that run away from the subject's body, keep
+    flyaway hair and thin parts close to it."""
+    h, w = probability.shape
+    mask = (probability > .5).astype(np.uint8)
+    radius = max(1, round(SELECT_BODY * min(h, w)))
+    body = cv2.morphologyEx(mask, cv2.MORPH_OPEN, _disk(radius))
+    if not body.any():
+        return probability
+    reached = body.copy()
+    cross = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
+    for _ in range(max(1, round(SELECT_REACH * min(h, w)))):
+        grown = cv2.dilate(reached, cross) & mask
+        if np.array_equal(grown, reached):
+            break
+        reached = grown
+    drop = (mask > 0) & (reached == 0)
+    if not drop.any():
+        return probability
+    r = max(1, round(.004 * max(h, w)))
+    fringe = (cv2.dilate(drop.astype(np.uint8), _disk(r)) > 0) & (reached == 0)
+    out = probability.copy()
+    out[fringe] = 0.
+    return out
 SELECT_MIN_AREA = .0005  # components below this fraction of the frame are noise
 
 
@@ -380,7 +423,7 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
         plane = focus_plane(depth, subject, faces)
     # Subject selection v2 (candidate 2): the selected subject is held sharp through the same guided soft
     # matte, so edge pixels whose depth bled toward the background are not blurred (falloff 1 only).
-    protect = (plane is None and getattr(settings, 'subject_select', 1) == 2 and settings.mode == 'subject'
+    protect = (plane is None and getattr(settings, 'subject_select', 1) in (2, 3) and settings.mode == 'subject'
                and subject is not None)
     if not visualize and not settings.strokes and interval[0] <= depth.min() and interval[1] >= depth.max():
         return image
