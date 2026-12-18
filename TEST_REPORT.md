@@ -8,7 +8,8 @@
 | Lens / panel / workflow regressions | 46 OK; updates/24/depth/mask set 62 OK (2 skips need fixtures staged in CI); qt_smoke OK |
 | Acceptance kit full self check (llvmpipe, `--allow-software`) | Completed end to end: G1 pass on all 4 sizes (61 MP a7R V max 1, mean 3e-5) and the 15-setting matrix (max 1 each); G3 pass (cancel, 16 MB forced banding identical over 822 bands, 50 alternating renders identical with 0 MiB RSS growth, simulated device loss → identical CPU result with reason shown); G2 not-run (software). Note: GPU mode peak RSS +32 % (40 MP) / +30 % (61 MP) on llvmpipe, where "GPU" memory is host memory; the RAM check must be read on real hardware. Raw: `benchmarks/results/lens-gpu-241/kit-selfcheck-llvmpipe.json` |
 | Hosted CI run 50244292213 | success: 4 test runners (attempt 2 after a fixture download timeout on macos-15-intel) and 3 native build → re-download → verify jobs; artifacts listed in HANDOFF.md |
-| Physical M4 / RTX 3080 | 未驗證 — kit not yet run |
+| Physical RTX 3080 (owner, D3D12) | G1 pass (max 1 code, all sizes and 15 settings); G3 pass; **G2 fail**: GPU/CPU p50 1.01 (520 live), 1.07 (1560), 1.13 (40 MP), 1.12 (61 MP), peak RAM +26–54 % → GPU stays off on Windows. DirectML depth fell back to CPU. Raw JSON in `benchmarks/results/lens-gpu-241/` |
+| Physical Apple M4 | pending |
 
 # ToneRelay Studio Build 20010 test report
 

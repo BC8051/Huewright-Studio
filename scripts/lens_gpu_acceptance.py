@@ -201,6 +201,8 @@ def prepare(work, raws, report):
                 times.append(perf_counter() - t)
             rows['gpu' if gpu else 'cpu'] = dict(provider=provider, first_s=round(times[0], 3),
                                                  p50_warm_s=round(float(np.median(times[1:])), 3), plane=plane)
+        from tone_relay.compute import fallbacks
+        rows['gpu']['fallback_reason'] = fallbacks().get('depth')     # why a GPU provider was not used
         cpu, gpu = rows['cpu'].pop('plane'), rows['gpu'].pop('plane')
         rank = lambda a: np.argsort(np.argsort(a.ravel())).astype(np.float64)   # noqa: E731
         spearman = float(np.corrcoef(rank(cpu), rank(gpu))[0, 1])

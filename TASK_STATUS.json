@@ -517,13 +517,13 @@
     "tests_local": "Linux 2 vCPU, Python 3.12 venv from requirements.txt: test_lens_gpu (9), test_lens_backends (4), test_lens24/test_lens_blur/test_lens_native/test_lens_panel/test_lens_workflow (46 incl. new panel test), updates/24/depth/ai_masks set 62 OK (2 skips need TR_RAW_QA and Portrait V2 weights, staged in CI), qt_smoke OK. Full 333+ suite runs in CI (run 50244292213).",
     "evidence_software_adapter": "llvmpipe (OpenGL, CPU): G1 vs CPU max 1 code at 520 live, 1560 and 40 MP; correctness only, timings meaningless (GPU 0.24 / 9.4 / 181 s vs CPU 0.046 / 0.62 / 19.6 s on llvmpipe).",
     "physical_devices": {
-      "apple_m4": "未驗證 (not run)",
-      "rtx_3080": "未驗證 (not run)"
+      "apple_m4": "pending (owner running the kit)",
+      "rtx_3080": "run 2026-12-18 09:01 UTC on D3D12 RTX 3080: G1 pass (max 1 code), G3 pass, G2 FAIL (GPU 1-13 % slower, +26-54 % RAM) -> GPU stays off on Windows. DirectML depth session fell back to CPU (reason not captured by that kit version). Raw: benchmarks/results/lens-gpu-241/results-lensgpu-windows-amd64-20261218T090059Z.json"
     },
     "ci": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50244292213 success (attempt 2; attempt 1 macos-15-intel test hit a fixture download timeout). Built from c3f0ac1.",
-    "default": "GPU off on every platform until G1-G3 pass on that physical platform",
+    "default": "GPU off. Windows: decided off by G2 failure. Mac: awaiting M4 results.",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "Owner downloads the Mac_AppleSilicon and Windows_x64 artifacts, extracts, runs Run_LensGPU_Acceptance_Mac.command / Run_LensGPU_Acceptance_Windows.cmd beside the app, returns results-lensgpu-*.zip. Task A: implement auto_focus=2 (C3 + face detection + low-confidence hint + UI override) as an opt-in field, then validate once on the frozen set. Task B comparisons after A. If G2 fails as the diagnosis predicts, next GPU step is the whole per-tile composite on the device.",
+    "next_action": "Owner returns the M4 results zip. Then: (a) GPU speed needs the whole per-tile composite on the device (next GPU design round) or CPU work on the non-convolution 60 %; (b) find why DirectML fails for DA V2 FP32 on the RTX 3080 (panel 後端狀態 tooltip or the updated kit); (c) task A product candidate auto_focus=2 and one frozen-set validation.",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",

@@ -1,0 +1,908 @@
+{
+ "schema": 1,
+ "kind": "lens-gpu-acceptance",
+ "utc_started": "2026-12-18T09:00:59.770957+00:00",
+ "gates": {
+  "max_code": 2,
+  "mean_code": 0.02,
+  "within_1": 0.9999,
+  "note": "pre-registered in docs/studio/LENS-GPU-241.md"
+ },
+ "inputs": {
+  "xt5": {
+   "file": "X-T5.RAF",
+   "shape": [
+    5178,
+    7752,
+    3
+   ],
+   "backends": [
+    "CPU",
+    "CPU",
+    null
+   ]
+  },
+  "a7rv": {
+   "file": "a7RV-lossless-large.ARW",
+   "shape": [
+    6374,
+    9566,
+    3
+   ],
+   "backends": [
+    "CPU",
+    "CPU",
+    null
+   ]
+  }
+ },
+ "environment": {
+  "version": "2.4.1-gpu.1",
+  "build": 20411,
+  "python": "3.12.16",
+  "hardware": {
+   "system": "Windows",
+   "os_release": "11",
+   "machine": "AMD64",
+   "cpu": "AMD Ryzen 9 7845HX with Radeon Graphics        ",
+   "logical_cpus": 24,
+   "memory_bytes": 66268053504,
+   "nvidia": [
+    {
+     "index": "0",
+     "name": "NVIDIA GeForce RTX 3080",
+     "driver": "610.88",
+     "vram_total_mib": "20480",
+     "vram_used_mib": "1458"
+    }
+   ],
+   "display_adapters": [
+    {
+     "name": "NVIDIA GeForce RTX 3080",
+     "driver": "32.0.16.1088"
+    },
+    {
+     "name": "AMD Radeon(TM) 610M",
+     "driver": "32.0.21030.2001"
+    }
+   ]
+  },
+  "lens_native": {
+   "enabled": true,
+   "active": true,
+   "variant": "lens_core_avx2.dll",
+   "features": [
+    "AVX2",
+    "FMA",
+    "built-AVX2"
+   ],
+   "threads": 8,
+   "self_test": true,
+   "error": null,
+   "machine": "AMD64",
+   "system": "Windows"
+  },
+  "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
+  "wgpu": {
+   "version": "0.33.0",
+   "adapters": [
+    {
+     "backend_type": "Vulkan",
+     "adapter_type": "DiscreteGPU",
+     "device": "NVIDIA GeForce RTX 3080",
+     "vendor": "NVIDIA",
+     "driver": null
+    },
+    {
+     "backend_type": "Vulkan",
+     "adapter_type": "IntegratedGPU",
+     "device": "AMD Radeon(TM) 610M",
+     "vendor": "AMD proprietary driver",
+     "driver": null
+    },
+    {
+     "backend_type": "D3D12",
+     "adapter_type": "DiscreteGPU",
+     "device": "NVIDIA GeForce RTX 3080",
+     "vendor": "32.0.16.1088",
+     "driver": null
+    },
+    {
+     "backend_type": "D3D12",
+     "adapter_type": "IntegratedGPU",
+     "device": "AMD Radeon(TM) 610M",
+     "vendor": "32.0.21030.2001",
+     "driver": null
+    },
+    {
+     "backend_type": "D3D12",
+     "adapter_type": "CPU",
+     "device": "Microsoft Basic Render Driver",
+     "vendor": "10.0.26100.10248",
+     "driver": null
+    },
+    {
+     "backend_type": "OpenGL",
+     "adapter_type": "Unknown",
+     "device": "NVIDIA GeForce RTX 3080/PCIe/SSE2",
+     "vendor": "",
+     "driver": null
+    }
+   ]
+  },
+  "onnxruntime": {
+   "version": "1.24.4",
+   "providers": [
+    "DmlExecutionProvider",
+    "CPUExecutionProvider"
+   ]
+  },
+  "lens_gpu_probe": {
+   "enabled": true,
+   "forced": true,
+   "active": true,
+   "backend": "D3D12",
+   "adapter": "NVIDIA GeForce RTX 3080",
+   "adapter_type": "DiscreteGPU",
+   "self_test": true,
+   "self_test_error": 3.725290298461914e-09,
+   "error": null,
+   "last_fallback": null,
+   "calls": 0,
+   "bands": 5,
+   "skipped_small": 0,
+   "fallbacks": 0,
+   "gpu_seconds": 0.0,
+   "buffer_budget_mib": 256.0,
+   "buffers_mib": 0.3,
+   "peak_buffers_mib": 0.3
+  }
+ },
+ "physical_gpu": true,
+ "software_adapter_run": false,
+ "onnx_depth": {
+  "cpu": {
+   "provider": "CPU",
+   "first_s": 0.612,
+   "p50_warm_s": 0.443
+  },
+  "gpu": {
+   "provider": "CPU",
+   "first_s": 0.856,
+   "p50_warm_s": 0.431
+  },
+  "spearman": 1.0,
+  "max_abs": 0.0,
+  "verdict": "not-run (no GPU execution provider)"
+ },
+ "renders": [
+  {
+   "name": "xt5",
+   "side": 520,
+   "live": true,
+   "cpu": {
+    "name": "xt5",
+    "side": 520,
+    "mode": "cpu",
+    "live": true,
+    "runs": 35,
+    "shape": [
+     347,
+     520,
+     3
+    ],
+    "p50_s": 0.0475,
+    "p95_s": 0.0544,
+    "min_s": 0.041,
+    "peak_rss_mib": 282.4,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "1005"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 520,
+    "mode": "gpu",
+    "live": true,
+    "runs": 35,
+    "shape": [
+     347,
+     520,
+     3
+    ],
+    "p50_s": 0.048,
+    "p95_s": 0.0599,
+    "min_s": 0.0412,
+    "peak_rss_mib": 368.4,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "1185"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "D3D12",
+     "adapter": "NVIDIA GeForce RTX 3080",
+     "adapter_type": "DiscreteGPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 30,
+     "bands": 35,
+     "skipped_small": 108,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0797,
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 5.5,
+     "peak_buffers_mib": 5.5
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.0,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "xt5",
+   "side": 1560,
+   "live": false,
+   "cpu": {
+    "name": "xt5",
+    "side": 1560,
+    "mode": "cpu",
+    "live": false,
+    "runs": 5,
+    "shape": [
+     1042,
+     1560,
+     3
+    ],
+    "p50_s": 0.5802,
+    "p95_s": 0.5981,
+    "min_s": 0.5639,
+    "peak_rss_mib": 292.7,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "1005"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 1560,
+    "mode": "gpu",
+    "live": false,
+    "runs": 5,
+    "shape": [
+     1042,
+     1560,
+     3
+    ],
+    "p50_s": 0.6212,
+    "p95_s": 0.6771,
+    "min_s": 0.5732,
+    "peak_rss_mib": 452.0,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "1185"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "D3D12",
+     "adapter": "NVIDIA GeForce RTX 3080",
+     "adapter_type": "DiscreteGPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 90,
+     "bands": 95,
+     "skipped_small": 108,
+     "fallbacks": 0,
+     "gpu_seconds": 0.6777,
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 25.6,
+     "peak_buffers_mib": 25.6
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.0,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "xt5",
+   "side": "full",
+   "live": false,
+   "cpu": {
+    "name": "xt5",
+    "side": 0,
+    "mode": "cpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     5178,
+     7752,
+     3
+    ],
+    "p50_s": 19.0124,
+    "p95_s": 19.0124,
+    "min_s": 19.0124,
+    "peak_rss_mib": 716.7,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "1005"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 0,
+    "mode": "gpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     5178,
+     7752,
+     3
+    ],
+    "p50_s": 21.4252,
+    "p95_s": 21.4252,
+    "min_s": 21.4252,
+    "peak_rss_mib": 980.9,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "1142"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "D3D12",
+     "adapter": "NVIDIA GeForce RTX 3080",
+     "adapter_type": "DiscreteGPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 570,
+     "bands": 575,
+     "skipped_small": 266,
+     "fallbacks": 0,
+     "gpu_seconds": 6.8877,
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 56.2,
+     "peak_buffers_mib": 56.2
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.0,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "a7rv",
+   "side": "full",
+   "live": false,
+   "cpu": {
+    "name": "a7rv",
+    "side": 0,
+    "mode": "cpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     6374,
+     9566,
+     3
+    ],
+    "p50_s": 44.9428,
+    "p95_s": 44.9428,
+    "min_s": 44.9428,
+    "peak_rss_mib": 1009.7,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "959"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "gpu": {
+    "name": "a7rv",
+    "side": 0,
+    "mode": "gpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     6374,
+     9566,
+     3
+    ],
+    "p50_s": 50.5132,
+    "p95_s": 50.5132,
+    "min_s": 50.5132,
+    "peak_rss_mib": 1269.8,
+    "nvidia_after": [
+     {
+      "index": "0",
+      "name": "NVIDIA GeForce RTX 3080",
+      "driver": "610.88",
+      "vram_total_mib": "20480",
+      "vram_used_mib": "1097"
+     }
+    ],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "D3D12",
+     "adapter": "NVIDIA GeForce RTX 3080",
+     "adapter_type": "DiscreteGPU",
+     "self_test": true,
+     "self_test_error": 3.725290298461914e-09,
+     "error": null,
+     "last_fallback": null,
+     "calls": 1142,
+     "bands": 1147,
+     "skipped_small": 686,
+     "fallbacks": 0,
+     "gpu_seconds": 20.9183,
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 70.2,
+     "peak_buffers_mib": 70.2
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core_avx2.dll",
+     "features": [
+      "AVX2",
+      "FMA",
+      "built-AVX2"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "AMD64",
+     "system": "Windows"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.0,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  }
+ ],
+ "settings_matrix": [
+  {
+   "settings": {
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.0,
+   "within_1": 1.0,
+   "pass": true
+  }
+ ],
+ "settings_matrix_gpu_calls": 785,
+ "stability": {
+  "cancel": {
+   "cancelled": true,
+   "finished": true,
+   "rerender_ok": true
+  },
+  "banding_16mb": {
+   "identical": true,
+   "bands": 822
+  },
+  "switching": {
+   "renders": 50,
+   "results_differing_from_first": 0,
+   "rss_mib_every_10": [
+    1063.9,
+    1063.9,
+    1063.9,
+    1063.9,
+    1063.9
+   ],
+   "rss_growth_mib": 0.0
+  },
+  "device_loss": {
+   "cpu_result_identical": true,
+   "reason_visible": true,
+   "active_after": false
+  }
+ },
+ "verdict": {
+  "G1": "pass",
+  "G2_checks": {
+   "drag_p50_not_slower": false,
+   "drag_p95_not_slower": false,
+   "drag_p50_le_100ms": true,
+   "still_le_085": false,
+   "export40_le_085": false,
+   "export61_le_085": false,
+   "ram_le_cpu_plus_10pct": false,
+   "gpu_actually_used": true
+  },
+  "G2": "fail",
+  "G3": "pass",
+  "default_gpu": false,
+  "still_target_0_3s": 0.6212
+ },
+ "status": "complete",
+ "utc_finished": "2026-12-18T09:07:56.836299+00:00"
+}

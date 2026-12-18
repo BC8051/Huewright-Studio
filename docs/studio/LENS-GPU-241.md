@@ -64,3 +64,27 @@ wgpu/WGSL (already a pinned dependency, `wgpu==0.33.0`, BSD-2; used by the colou
 ## 5. Acceptance kit
 
 `scripts/lens_gpu_acceptance.py`, launched by `Run_LensGPU_Acceptance_Mac.command` (beside ToneRelay.app) or `Run_LensGPU_Acceptance_Windows.cmd` (beside ToneRelay.exe), packaged by `scripts/build_desktop.py`. Uses only the public X-T5 (40 MP) and a7R V (61 MP) fixtures (downloaded and hash-checked, or from `validation-raw/`). Writes `results-lensgpu-<system>-<arch>-<utc>.zip` with: hardware, wgpu adapters, ONNX providers, Core ML / DirectML depth vs CPU (time and agreement), CPU vs GPU renders at 520 live / 1560 / 40 MP / 61 MP in separate processes (p50, p95, peak RAM, NVIDIA VRAM snapshot, Lens Blur GPU buffer peak), the G1 settings matrix, G3 stability (cancel, 16 MB forced banding, 50 alternating renders, simulated device loss) and the G1–G3 verdict. No physical GPU → every GPU row is "not-run". The build that carries the kit is identified as `2.4.1-gpu.1` Build 20411 (acceptance build, not a release).
+
+## 6. Physical results
+
+### Windows · RTX 3080 (owner, 2026-12-18 09:01–09:08 UTC, build 2.4.1-gpu.1 / `c3f0ac1`)
+
+Raw: `benchmarks/results/lens-gpu-241/results-lensgpu-windows-amd64-20261218T090059Z.json`. Machine: Ryzen 9 7845HX (24 threads), 64 GB, GeForce RTX 3080 (driver 610.88, 20 GiB reported), Windows 11. The kit chose **D3D12 · RTX 3080** (discrete); self test 3.7 × 10⁻⁹. Native CPU core: AVX2, 8 threads.
+
+| Render | CPU p50 | GPU p50 | GPU/CPU | G1 max / mean | Peak RAM CPU → GPU |
+|---|---:|---:|---:|---|---|
+| X-T5 520 live (35 renders) | 0.0475 s (p95 0.054) | 0.048 s (p95 0.060) | 1.01 | 1 / 0.0 | 282 → 368 MiB |
+| X-T5 1560 still | 0.580 s | 0.621 s | 1.07 | 1 / 0.0 | 293 → 452 MiB |
+| X-T5 40 MP | 19.0 s | 21.4 s | 1.13 | 1 / 0.0 | 717 → 981 MiB |
+| a7R V 61 MP | 44.9 s | 50.5 s | 1.12 | 1 / 0.0 | 1010 → 1270 MiB |
+
+- **G1 pass**: all four sizes and the 15-setting matrix, max 1 code.
+- **G3 pass**: cancel; 16 MB forced banding identical over 822 bands; 50 alternating renders identical, 0 MiB RSS growth; simulated device loss gives an identical CPU result with the reason shown.
+- **G2 fail**: GPU 1–13 % slower and +26–54 % peak RAM. Only "drag p50 ≤ 100 ms" passes, and the CPU passes it too. By the pre-registered rule **the GPU stays off on Windows**.
+- **Why it is slower**: the GPU spent 6.9 s in 570 correlation calls at 40 MP (≈ 12 ms per call, including padding, upload, synchronous readback and copies) and 20.9 s in 1,142 calls at 61 MP. That is more than the AVX2 native core needs for the same work, and correlation is only about a fifth of the render. This confirms §1: per-call round trips cannot beat an 8-thread AVX2 core. A speed-up needs the whole per-tile composite resident on the GPU, or less CPU work in the other ~60 %.
+- **ONNX depth**: DirectML is installed (`DmlExecutionProvider` listed), but `depth_map(gpu=True)` ran on the CPU. The DirectML session failed, and this kit version did not record why. The panel's 後端狀態 shows the reason. The kit now records it (`onnx_depth.gpu.fallback_reason`), and `lens_gpu.status()` now splits GPU time into pad / upload / run+readback / check.
+- Still-preview target "GPU ≤ 0.3 s": not met (0.62 s).
+
+### Apple M4
+
+Pending (owner running the kit).

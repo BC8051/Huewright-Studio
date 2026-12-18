@@ -37,7 +37,7 @@ _lock = threading.RLock()
 _state = {'setting': False, 'device': None, 'error': None, 'adapter': None, 'tested': False,
           'self_test_error': None, 'budget': None, 'allocated': 0, 'peak_allocated': 0,
           'calls': 0, 'bands': 0, 'skipped_small': 0, 'fallbacks': 0, 'last_fallback': None,
-          'gpu_seconds': 0.}
+          'gpu_seconds': 0., 'phase_seconds': {'pad': 0., 'upload': 0., 'run_readback': 0., 'check': 0.}}
 
 
 class _OutOfMemory(Exception):
@@ -125,6 +125,8 @@ class Correlator:
         rows, cols = np.nonzero(k)
         taps = np.zeros((max(1, rows.size), 4), np.float32)
         taps[:rows.size, 0], taps[:rows.size, 1], taps[:rows.size, 2] = rows, cols, k[rows, cols]
+        phase = _state['phase_seconds']
+        t0 = time.perf_counter()
         padded = cv2.copyMakeBorder(np.ascontiguousarray(src3, np.float32), kh // 2, kh - 1 - kh // 2,
                                     kw // 2, kw - 1 - kw // 2, cv2.BORDER_REPLICATE)
         padded = np.ascontiguousarray(padded.reshape(h + kh - 1, w + kw - 1, c))
@@ -134,6 +136,7 @@ class Correlator:
         if (band + kh - 1) * row_in > self.budget:
             raise _OutOfMemory('one padded row band does not fit the buffer budget')
         out = np.empty((h, w, c), np.float32)
+        phase['pad'] += time.perf_counter() - t0
         usage = self.wgpu.BufferUsage
         tiled = kh <= MAX_STAGED and kw <= MAX_STAGED
         pipeline = self.pipelines['correlate_tiled' if tiled else 'correlate']
@@ -156,8 +159,11 @@ class Correlator:
                 raise LensCancelled()
             y1 = min(h, y0 + band)
             n = y1 - y0
+            t0 = time.perf_counter()
             queue.write_buffer(src_buffer, 0, padded[y0:y1 + kh - 1])
             queue.write_buffer(self.params, 0, np.array([n, w, c, pw, rows.size, kh, kw, 0], np.uint32))
+            phase['upload'] += time.perf_counter() - t0
+            t0 = time.perf_counter()
             encoder = self.device.create_command_encoder()
             compute = encoder.begin_compute_pass()
             compute.set_pipeline(pipeline)
@@ -166,8 +172,12 @@ class Correlator:
             compute.end()
             queue.submit([encoder.finish()])
             out[y0:y1] = np.frombuffer(queue.read_buffer(dst_buffer, 0, n * row_out), np.float32).reshape(n, w, c)
+            phase['run_readback'] += time.perf_counter() - t0
             _state['bands'] += 1
-        if not np.isfinite(float(out.sum(dtype=np.float64))):
+        t0 = time.perf_counter()
+        finite = np.isfinite(float(out.sum(dtype=np.float64)))
+        phase['check'] += time.perf_counter() - t0
+        if not finite:
             raise RuntimeError('GPU lens correlation returned non-finite values')
         return out[..., 0] if flat else out
 
@@ -267,7 +277,8 @@ def reset(enabled_setting=None):
             _state['device'].release()
         _state.update(device=None, error=None, adapter=None, tested=False, self_test_error=None,
                       budget=None, calls=0, bands=0, skipped_small=0, fallbacks=0, last_fallback=None,
-                      gpu_seconds=0., peak_allocated=_state['allocated'])
+                      gpu_seconds=0., peak_allocated=_state['allocated'],
+                      phase_seconds={'pad': 0., 'upload': 0., 'run_readback': 0., 'check': 0.})
         if enabled_setting is not None:
             _state['setting'] = bool(enabled_setting)
 
@@ -285,6 +296,7 @@ def status(probe=False):
                 last_fallback=_state['last_fallback'], calls=_state['calls'], bands=_state['bands'],
                 skipped_small=_state['skipped_small'], fallbacks=_state['fallbacks'],
                 gpu_seconds=round(_state['gpu_seconds'], 4),
+                phase_seconds={k: round(v, 4) for k, v in _state['phase_seconds'].items()},
                 buffer_budget_mib=round((_state['budget'] or 0) / _MB, 1),
                 buffers_mib=round(_state['allocated'] / _MB, 1),
                 peak_buffers_mib=round(_state['peak_allocated'] / _MB, 1))
