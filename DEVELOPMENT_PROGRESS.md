@@ -1,5 +1,7 @@
 ## Studio 2.4.0-beta.3 · Build 20402 (2026-12-18, Beta in Actions artifacts — not a release)
 
+Hosted: [run 50215358370](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50215358370) from `e32687f` succeeded — tests on ubuntu-24.04, windows-2022, macos-15, macos-15-intel; Apple Silicon, Intel Mac and Windows x64 ZIPs built, downloaded back and verified. No physical M4 / RTX 3080.
+
 Owner follow-up (10:28): the right panel and the bottom film strip should also fold away; preview loading takes 30–60 s on the owner's machine.
 - Edge arrows on the photo area hide/show folder list, adjustment panel and film strip (F7/F8/F6, View menu, persisted).
 - Loading: quick look from the camera's embedded JPEG while the decode runs; next/previous photo decoded in the background after the current preview is ready; thumbnails in up to 3 workers, visible first, then the whole folder while idle; on-disk thumbnail cache keyed by path, size, mtime and side; HEIF stored thumbnails when decodable.

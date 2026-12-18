@@ -322,7 +322,7 @@
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
     "release": "2.4.0-beta.3",
     "build": 20402,
-    "status": "beta.3 (UI + loading round from owner trial) building in Actions artifacts; not released",
+    "status": "beta.3 built and verified in Actions artifacts (run 50215358370); not released. Awaiting owner trial.",
     "integrated": {
       "lens_native_f7": "product/lens-native-2.3.3 @ 300512d (PR #18)",
       "color_same_scene": "product/color-match-same-scene-2.3.3 @ d384d6a (PR #16), default off",
@@ -408,7 +408,7 @@
       }
     ],
     "physical_devices": "M4 and RTX 3080 not tested",
-    "next_action": "Owner trial of beta.2 UI. Next development round: strengthen Lens Blur toward Lightroom quality (F9 subject protection, depth edges, transitions, Lightroom-referenced comparison). Physical M4 / RTX 3080 acceptance and owner decision before any 2.4 release.",
+    "next_action": "Owner trial of beta.3 (grid speed with FUJIFILM HIF, panel folding, Lightroom-ordered 細部調色). Next development round: strengthen Lens Blur toward Lightroom quality. Physical M4 / RTX 3080 acceptance and owner decision before any 2.4 release.",
     "rollback": "v2.3.3 (548f3a0) with the pre-upgrade catalog backup; tests/upgrade24_smoke.py covers seed/upgrade/rollback.",
     "known_issues": [
       "Lens Blur is experimental and below Lightroom quality (owner trial 2026-12-18): hair/body edges can be blurred, depth edges and focus transitions are not natural enough.",
@@ -468,6 +468,34 @@
         "note": "intermediate, not delivered"
       }
     ],
-    "tests_local_beta3": "333 unit (225+108 in two processes: single process exceeds sandbox 7 GB, also with prefetch off), 0 failed, 0 skipped; qt_smoke, color22_smoke, packaged_smoke"
+    "tests_local_beta3": "333 unit (225+108 in two processes: single process exceeds sandbox 7 GB, also with prefetch off), 0 failed, 0 skipped; qt_smoke, color22_smoke, packaged_smoke",
+    "beta3": {
+      "source_commit": "e32687f45c2eea0085c6f229c58f678a78287ed1",
+      "run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50215358370",
+      "conclusion": "success",
+      "jobs": "4 test runners + 3 native build/download/verify jobs success",
+      "expires": "2027-01-17",
+      "artifacts": {
+        "ToneRelay-2.4.0-beta.3-Mac_AppleSilicon": {
+          "bytes": 967866771,
+          "container_sha256": "88f10fcc79106aa40db074d5f90e7e34435018a9e196c1db50d210b7a69e6d1f"
+        },
+        "ToneRelay-2.4.0-beta.3-Mac_Intel": {
+          "bytes": 958412147,
+          "container_sha256": "f6db76ec88e3c436b1c679a5689ed8f17c721bcaabf045ca54e2252fcbe3c8d6"
+        },
+        "ToneRelay-2.4.0-beta.3-Windows_x64": {
+          "bytes": 964980824,
+          "container_sha256": "923a38fd2c2354386c8586302b8331f97a72cdae4aa471a733ed2f48de6ea90f"
+        },
+        "ToneRelay-2.4.0-beta.3-Source": {
+          "bytes": 248235586,
+          "container_sha256": "3a005c69f049ff9a82b5f7a5a98202d19397e89ce81e73d1cc47d0aa39e27057"
+        }
+      },
+      "superseded": {
+        "378f8504837e5e75b005af234f847718d0a4af96": "run 50212378614 success, lacks the HIF thumbnail fix; do not use"
+      }
+    }
   }
 }

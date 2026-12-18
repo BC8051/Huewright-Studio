@@ -1,5 +1,7 @@
 # Resume ToneRelay Studio 2.4.0-beta.3 · Build 20402 (integration/studio-2.4)
 
+Current Beta: [run 50215358370](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50215358370) from `e32687f` — all four test runners and the three native build → download → verify jobs passed; artifacts expire 2027-01-17. Run 50212378614 (`378f850`) lacks the HIF thumbnail fix: do not hand it out.
+
 **Lens Blur is experimental and below Lightroom quality** (owner trial of beta.1, 2026-12-18). Keep the in-app "實驗性" notice; never describe it as Lightroom-level. The next rounds keep strengthening Lens Blur toward Lightroom; see [LENS-BLUR-STATUS.md](docs/studio/LENS-BLUR-STATUS.md).
 
 beta.3 = beta.2 plus edge arrows (left/right/film strip, F7/F8/F6), quick look from the embedded preview while decoding, neighbour prefetch, parallel thumbnails with background fill and the on-disk thumbnail cache (`tone_relay/thumbnail_cache.py`, app data `thumbnails/`). beta.2 (`1cb6428`, run 50209234158) was an intermediate build, not delivered. beta.2 = beta.1 plus the owner's UI round: hideable folder panel (◧ / F7, drag-collapse) and adjustment panel (◨ / F8), reference/LUT block moved into 參考追色, 細部調色 rebuilt in Lightroom Develop order (`tone_relay/panel_widgets.py` Fold/SubHead/Segmented), profile/LUT picker in 基本, quieter style layer in `workspace_style.py`.
