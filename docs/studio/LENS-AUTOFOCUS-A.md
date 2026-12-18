@@ -91,3 +91,32 @@ Frozen set, run once with the pre-registered metrics (`tools/frozen_validation.p
 | M6 background ≥ 70 % of 2.4.0 | **FAIL**: DSCF0013-fountain keeps 22 % vs 91 % (ratio .24) |
 
 **Decision (pre-registered rule): v2 stays opt-in, default 1.** The fountain photo's interval reaches .32, below the owner's manual .45, so most of the background stays sharp. The frozen photos are now spent for tuning purposes. The cause has to be found on other photos (or new owner photos), and the fix validated on a fresh frozen set, not on these four.
+
+## A-5 Owner feedback on v2 and a new candidate (2026-12-18 20:2x, research only)
+
+**Owner** (turned v2 on for DSCF0393 / 0411 / 0422 / 0425 in build gpu.3, then adjusted by hand):
+- 0411 (umbrella): odd transition between the clothes and the background. This is a rendering problem at sheer fabric and the transparent umbrella, not the focus range.
+- 0422: the hat and the outstretched right hand are blurred while the body is sharp.
+- 0425: the foreground objects and the person were treated as one plane; the owner separated them by hand.
+
+**New measurements** (DSCF0007 and DSCF0027, owner originals with manual ranges; measured, then used for diagnosis, so they now belong to the tuning side):
+
+| Photo | Manual | 2.4.0 | v2 |
+|---|---|---|---|
+| DSCF0007 | .562–.770 | .550–.771 | .404–.808 |
+| DSCF0027 | .543–1.0 | .636–1.0 | .314–1.0 |
+
+**Cause** (overlays): the U²-Net-P mask is tight, but pixels on its rim (hair strands, sheer fabric, hem) carry the background's depth. v2 takes the 3 % depth quantile over the whole mask, so it reaches the background. The same mechanism explains the fountain M6 failure.
+
+**Candidate C6**:
+- Erode the kept components by 2 % of the short side; take the subject³-weighted depth from 10 % to 99.5 % of this core, ±.04.
+- Union with the 2.4.0 interval and the inner-face 10–90 % depth. No head proxy.
+
+Results on the 8 photos with saved planes:
+- Faces: 0 % blurred everywhere.
+- Background blur: close to 2.4.0.
+- Mean |low error| on the 5 manual photos: 2.4.0 .172, v2 .080, **C6 .057**.
+- DSCF0007 −.012, DSCF0027 +.093: C6 equals 2.4.0 on these two.
+- DSCF0013-bunny is unchanged from 2.4.0 (9 % of the subject blurred).
+
+**Validation set**: DSCF0393, 0411, 0422 and 0425. Their depth has not been analysed; the originals have been requested. Disclosure: the owner's descriptions of these four have been read.
