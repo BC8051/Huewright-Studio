@@ -168,6 +168,9 @@ def fetch_models(keys, progress=None, cancelled=lambda: False):
     from urllib.request import Request, urlopen
     from .model_store import store
     from .portrait_v2 import models
+    from .portrait_v2.studio import research_enabled
+    if not research_enabled():
+        raise RuntimeError('Portrait V2 research models are not available in this release.')
     folder = models.model_dir()
     folder.mkdir(parents=True, exist_ok=True)
     try:

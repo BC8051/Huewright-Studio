@@ -1748,6 +1748,10 @@ class MainWindow(QMainWindow):
         skin, face, body, brush, v2_page = groups
         self.portrait_v2_panel = PortraitV2Panel(self)
         v2_page.addWidget(self.portrait_v2_panel)
+        if not portrait_v2.research_enabled():       # public release: research models are personal, non-commercial
+            self.portrait_tabs.button(4).setVisible(False)
+            self.portrait_blocks[4].setVisible(False)
+            self.portrait_tabs.button(4).setEnabled(False)
         self.retouch_knobs = {}
         self.shape_knobs = {}
 

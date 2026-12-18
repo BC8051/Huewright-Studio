@@ -1,6 +1,6 @@
 # ToneRelay Studio 2.4.0 · Build 20410 (release/2.4.0) — release in progress (2026-12-18)
 
-Owner accepted 2.4 on 2026-12-18 and asked for the official release: content = 2.4.0-beta.3 (`e32687f` + docs), only the version identity changes (2.4.0, Build 20410). Lens Blur stays experimental. Flow: branch `release/2.4.0` → `.github/workflows/release-24.yml` (test, build, clean-download verify on three platforms, then a DRAFT release only) → owner checks the draft → merge to `main`, tag `v2.4.0`, publish. GPU Lens Blur work goes to 2.4.1 (see project doc `ToneRelay_待辦指令_LensBlur_GPU加速`).
+Owner accepted 2.4 on 2026-12-18 and asked for the official release: content = 2.4.0-beta.3 (`e32687f` + docs), only the version identity changes (2.4.0, Build 20410). Lens Blur stays experimental. **Portrait V2 is gated off in the public release** (owner decision 2026-12-18; research models are non-commercial): `TONERELAY_PORTRAIT_V2_RESEARCH=1` re-enables it in the owner's own builds; the Source ZIP still contains the research code. Flow: branch `release/2.4.0` → `.github/workflows/release-24.yml` (test, build, clean-download verify on three platforms, then a DRAFT release only) → owner checks the draft → merge to `main`, tag `v2.4.0`, publish. GPU Lens Blur work goes to 2.4.1 (see project doc `ToneRelay_待辦指令_LensBlur_GPU加速`).
 
 # Resume ToneRelay Studio 2.4.0-beta.3 · Build 20402 (integration/studio-2.4)
 

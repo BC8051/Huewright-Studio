@@ -14,6 +14,7 @@ from __future__ import annotations
 from copy import copy
 from dataclasses import dataclass, replace
 import logging
+import os
 import threading
 
 import numpy as np
@@ -25,6 +26,13 @@ SKIN = (('smooth', '磨皮'), ('even', '均勻膚色'), ('unify', '膚色統一�
 BODY = (('upper_arms', '手臂'), ('forearms', '前臂'), ('chest', '胸部'), ('waist', '腰部'), ('hips', '臀部'),
         ('torso', '軀幹寬度'), ('thighs', '大腿'), ('calves', '小腿'), ('head_size', '頭部大小'), ('shoulders', '肩寬'),
         ('neck', '頸部'), ('leg_length', '腿長'), ('height', '身高'))
+
+
+def research_enabled():
+    """Portrait V2 uses research models licensed for personal, non-commercial use. The public release does not
+    offer it (owner decision 2026-12-18): the tab, the model download and the processing are off unless the
+    owner's own build sets TONERELAY_PORTRAIT_V2_RESEARCH=1."""
+    return os.environ.get('TONERELAY_PORTRAIT_V2_RESEARCH') == '1'
 
 
 def face_controls():
@@ -41,7 +49,7 @@ class PortraitV2:
 
     @property
     def active(self):
-        return bool(self.enabled and any(v for _, v in self.values))
+        return bool(research_enabled() and self.enabled and any(v for _, v in self.values))
 
     def get(self, name, default=0.):
         return dict(self.values).get(name, default)

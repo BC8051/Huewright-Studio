@@ -339,7 +339,12 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view v2.4.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "v2.4.0 already exists; refusing to modify it"; exit 1
+            # A superseded DRAFT from an earlier run of this workflow may be replaced; a published release never.
+            if [ "$(gh release view v2.4.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+              gh release delete v2.4.0 --repo "$GITHUB_REPOSITORY" --yes
+            else
+              echo "v2.4.0 is already published; refusing to modify it"; exit 1
+            fi
           fi
           {
             sed '1d' docs/studio/RELEASE-2.4.0.md

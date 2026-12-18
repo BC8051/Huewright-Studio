@@ -4,6 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
+
+os.environ.setdefault('TONERELAY_PORTRAIT_V2_RESEARCH', '1')   # public builds keep Portrait V2 off
 from unittest.mock import patch
 
 import numpy as np
