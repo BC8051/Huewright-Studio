@@ -88,3 +88,22 @@ Raw: `benchmarks/results/lens-gpu-241/results-lensgpu-windows-amd64-20261218T090
 ### Apple M4
 
 Pending (owner running the kit).
+
+### Apple M4 (owner, 2026-12-18 09:16 UTC, build 2.4.1-gpu.1 / `c3f0ac1`)
+
+Raw: `benchmarks/results/lens-gpu-241/results-lensgpu-mac-arm64-20261218T091553Z.json`. Machine: Mac16,1 (Apple M4, 10 cores, 24 GB), macOS 27.3; native core NEON, 8 threads.
+
+- **GPU rows not-run**: wgpu could not start (`No module named 'rubicon'`). wgpu 0.33 imports Rubicon-ObjC on macOS, and the Mac runtime seed (1.8.1 archive, `scripts/runtime-lock.json`) never contained it, although 第三方來源.txt lists it. So in every packaged Mac build so far, **all wgpu use fell back to the CPU, the 2.3.2 colour LUT included**. The packaged smoke test missed it because it switches the accelerator off on hosted runners. G1–G3 on the M4 are therefore still 未驗證.
+- **CPU baseline on the M4**: drag 0.035 s (p95 0.037), still 0.306 s, 40 MP 10.3 s, 61 MP 26.7 s; peak RAM 307 / 316 / 763 / 1,058 MiB. The CPU still preview is already at the 0.3 s GPU target.
+- **ONNX on both machines**: the owner's 後端狀態 tooltip shows why the GPU depth session never started:
+  - Core ML: *"Conflicting session configuration: explicitly added the CPU EP … but also disabled fallback to the CPU EP"*.
+  - DirectML: *"This session contains graph nodes that are assigned to the default CPU EP, but fallback to CPU EP has been explicitly disabled"*.
+  - Cause: `compute.inference_session` adds `session.disable_cpu_ep_fallback=1` for every GPU provider, and ONNX Runtime 1.23.2 / 1.24.4 refuses that combination for Depth Anything V2. So depth (and every other ONNX model using that helper) has always run on the CPU in practice.
+
+### Fixes in build 2.4.1-gpu.2 (Build 20412)
+
+1. The Mac runtime adds the pinned `rubicon_objc-0.6.0-py3-none-any.whl` (BSD-3-Clause, 64,366 bytes, SHA-256 `0b6f34a3…0c930422`, from files.pythonhosted.org). `tests/packaged_smoke.py` now imports `wgpu.backends.wgpu_native` in the packaged runtime.
+2. `inference_session(..., allow_cpu_nodes=True)` lets ONNX Runtime place unsupported nodes on the CPU. Depth uses it **only while the experimental Lens Blur GPU switch is on**; everything else keeps the 2.3 rule. The kit measures CPU vs GPU (strict) vs GPU (relaxed): time, Spearman and max difference. The pre-registered ONNX rule still decides any default.
+3. The kit records ONNX fallback reasons and GPU phase timings (pad / upload / run+readback / check).
+
+Other features with ONNX GPU sessions (BiRefNet, LaMa, …) belong to other owners and are unchanged. The finding is recorded here for them.

@@ -63,7 +63,12 @@ def inference_providers(ort, gpu):
     return (*tuple(provider for provider in (CUDA, native) if provider in available), CPU)
 
 
-def inference_session(ort, path, provider, *, threads=3, static_input=False):
+def inference_session(ort, path, provider, *, threads=3, static_input=False, allow_cpu_nodes=False):
+    """allow_cpu_nodes=False keeps the 2.3 rule (every node on the GPU provider or the session is refused).
+    With ONNX Runtime 1.23/1.24 that rule refuses Depth Anything V2 on both Core ML ("explicitly added the CPU
+    EP … but also disabled fallback") and DirectML ("graph nodes … assigned to the default CPU EP"), so those
+    sessions have always ended on the CPU. allow_cpu_nodes=True lets ONNX Runtime place unsupported nodes on
+    the CPU; it is used only behind the Lens Blur experimental GPU switch until physical results decide."""
     options = ort.SessionOptions()
     options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     options.intra_op_num_threads = threads
@@ -74,7 +79,7 @@ def inference_session(ort, path, provider, *, threads=3, static_input=False):
     elif provider == DIRECTML:
         options.enable_mem_pattern = False
         configuration = {'device_id': 0}
-    if provider != CPU:
+    if provider != CPU and not allow_cpu_nodes:
         options.add_session_config_entry('session.disable_cpu_ep_fallback', '1')
     trace = _TRACE.get()
     if trace is not None:

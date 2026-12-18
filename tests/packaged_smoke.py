@@ -96,7 +96,7 @@ def raw_roundtrip(out):
 
 
 def main():
-    assert (__version__, __release__, __build__) == ('2.4.1-gpu.1', '2.4.1-gpu.1', 20411)
+    assert (__version__, __release__, __build__) == ('2.4.1-gpu.2', '2.4.1-gpu.2', 20412)
     print(platform.platform(), platform.machine(), 'ONNX Runtime', onnxruntime.__version__, flush=True)
     assert rawpy.__version__ == '0.28.0', rawpy.__version__
     print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)
@@ -109,6 +109,9 @@ def main():
         runpy.run_path(str(test_dir / 'test_updates23.py'))['simulate_update_check']()
         window = MainWindow(settings=QSettings(str(root / 'prefs.ini'), QSettings.Format.IniFormat),
                             data_dir=root)
+        # wgpu's native backend must import (2.4.1: the Mac runtime lacked Rubicon-ObjC, so every wgpu path —
+        # colour LUT and Lens Blur GPU — silently fell back to the CPU). A device is not required here.
+        import wgpu.backends.wgpu_native  # noqa: F401
         # A hosted runner may have no usable hardware device.
         accelerator.set_enabled(False)
         for model in FULL_PACKAGE_MODELS:

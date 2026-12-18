@@ -153,6 +153,22 @@ def replace_seed_wheel(site_packages, wheel, distribution, old_version, version)
         shutil.copytree(unpacked, site_packages, dirs_exist_ok=True)
 
 
+def add_seed_wheel(site_packages, wheel, distribution, version):
+    """Add a pure-Python wheel that the seed runtime lacks (2.4.1: Rubicon-ObjC for wgpu on macOS)."""
+    if not site_packages.is_dir():
+        raise ValueError(f'Missing embedded site-packages: {site_packages}')
+    if any(site_packages.glob(f'{distribution}-*.dist-info')):
+        raise ValueError(f'{distribution} is already in the seed runtime')
+    with TemporaryDirectory(prefix='tonerelay-wheel-') as temporary:
+        unpacked = Path(temporary) / 'wheel'
+        extract_archive(wheel, unpacked)
+        if not (unpacked / f'{distribution}-{version}.dist-info' / 'METADATA').is_file():
+            raise ValueError(f'Unexpected metadata in {wheel.name}')
+        if any(unpacked.glob('*.data')):
+            raise ValueError(f'{wheel.name} is not a pure-Python wheel')
+        shutil.copytree(unpacked, site_packages, dirs_exist_ok=True)
+
+
 def write_archive(tree, out):
     temp = out.with_suffix('.partial')
     try:
@@ -265,6 +281,10 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         if 'heif_wheel' in lock:
             heif_wheel = locked_file(lock['heif_wheel'], seeds)
             replace_seed_wheel(site_packages, heif_wheel, 'pillow_heif', '1.2.0', '1.9.0')
+        if 'rubicon_wheel' in lock:
+            rubicon = locked_file(lock['rubicon_wheel'], seeds)
+            print(f"Adding {rubicon.name}, SHA-256 {lock['rubicon_wheel']['sha256']}", flush=True)
+            add_seed_wheel(site_packages, rubicon, 'rubicon_objc', '0.6.0')
         if 'rawpy_intel' in lock:
             rawpy_build = json.loads((seeds / 'rawpy-intel-wheel.json').read_text(encoding='utf-8'))
             if rawpy_build['sources'] != lock['rawpy_intel']:

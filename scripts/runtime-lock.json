@@ -24,6 +24,7 @@
       "pyside6_essentials-6.10.2",
       "rawpy-0.28.0",
       "rendercanvas-3.1.1",
+      "rubicon_objc-0.6.0",
       "shiboken6-6.10.2",
       "sympy-1.14.0",
       "tifffile-2025.12.20",
@@ -34,6 +35,14 @@
       "size": 4329195,
       "sha256": "200145e0b4c88e4a56ed941302d90d24575bdcbd591cd9c71d5ee0ee5c5adbd9",
       "url": "https://files.pythonhosted.org/packages/25/21/2fc3804b4833d5b60ff2df6e73727c5a3b8e46110a1b9dc9e659f90cd1d7/pillow_heif-1.9.0-cp312-cp312-macosx_11_0_arm64.whl"
+    },
+    "rubicon_wheel": {
+      "filename": "rubicon_objc-0.6.0-py3-none-any.whl",
+      "size": 64366,
+      "sha256": "0b6f34a3c057ba508644a38c397b5307080f9d9cf516dad6d875e4f44c930422",
+      "url": "https://files.pythonhosted.org/packages/24/4c/2874df767ccfc7eadfe424d332aa5a2b0fc18ff0d153eed2f6e264c77c16/rubicon_objc-0.6.0-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "reason": "wgpu 0.33 imports rubicon.objc on macOS; without it every wgpu path falls back to the CPU"
     }
   },
   "Mac_Intel": {
@@ -61,6 +70,7 @@
       "pyside6_essentials-6.10.2",
       "rawpy-0.28.0",
       "rendercanvas-3.1.1",
+      "rubicon_objc-0.6.0",
       "shiboken6-6.10.2",
       "sympy-1.14.0",
       "tifffile-2025.12.20",
@@ -102,6 +112,14 @@
           "directory": "jasper-4.2.9"
         }
       }
+    },
+    "rubicon_wheel": {
+      "filename": "rubicon_objc-0.6.0-py3-none-any.whl",
+      "size": 64366,
+      "sha256": "0b6f34a3c057ba508644a38c397b5307080f9d9cf516dad6d875e4f44c930422",
+      "url": "https://files.pythonhosted.org/packages/24/4c/2874df767ccfc7eadfe424d332aa5a2b0fc18ff0d153eed2f6e264c77c16/rubicon_objc-0.6.0-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "reason": "wgpu 0.33 imports rubicon.objc on macOS; without it every wgpu path falls back to the CPU"
     }
   },
   "Windows_x64": {

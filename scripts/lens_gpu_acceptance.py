@@ -192,29 +192,36 @@ def prepare(work, raws, report):
             continue
         sample = resize_photo(image, 1560)
         rows = {}
-        for gpu in (False, True):
+        from tone_relay.compute import clear_fallback
+        for mode in ('cpu', 'gpu', 'gpu_relaxed'):
+            gpu = mode != 'cpu'
+            set_gpu(mode == 'gpu_relaxed')            # the experimental switch also relaxes the ONNX session rule
             depth_module.clear_sessions()
+            clear_fallback('depth')
             times, plane, provider = [], None, None
             for _ in range(4):
                 t = perf_counter()
                 plane, provider = depth_module.depth_map(sample, gpu=gpu, cache=None)
                 times.append(perf_counter() - t)
-            rows['gpu' if gpu else 'cpu'] = dict(provider=provider, first_s=round(times[0], 3),
-                                                 p50_warm_s=round(float(np.median(times[1:])), 3), plane=plane)
-        from tone_relay.compute import fallbacks
-        rows['gpu']['fallback_reason'] = fallbacks().get('depth')     # why a GPU provider was not used
-        cpu, gpu = rows['cpu'].pop('plane'), rows['gpu'].pop('plane')
+            from tone_relay.compute import fallbacks
+            rows[mode] = dict(provider=provider, first_s=round(times[0], 3), fallback_reason=fallbacks().get('depth'),
+                              p50_warm_s=round(float(np.median(times[1:])), 3), plane=plane)
+        set_gpu(False)
+        cpu = rows['cpu'].pop('plane')
         rank = lambda a: np.argsort(np.argsort(a.ravel())).astype(np.float64)   # noqa: E731
-        spearman = float(np.corrcoef(rank(cpu), rank(gpu))[0, 1])
-        used_gpu = rows['gpu']['provider'] != 'CPU'
-        agree = spearman >= .999 and float(np.abs(cpu - gpu).max()) <= .01
-        faster = rows['gpu']['p50_warm_s'] < rows['cpu']['p50_warm_s']
-        report['onnx_depth'] = dict(**rows, spearman=round(spearman, 6), max_abs=round(float(np.abs(cpu - gpu).max()), 6),
-                                    verdict=('not-run (no GPU execution provider)' if not used_gpu else
-                                             'keep GPU provider' if agree and faster else
-                                             'prefer CPU (GPU provider slower)' if agree else
-                                             'prefer CPU (GPU provider disagrees)'))
-        log('onnx depth', report['onnx_depth']['verdict'])
+        for mode in ('gpu', 'gpu_relaxed'):
+            plane = rows[mode].pop('plane')
+            spearman = float(np.corrcoef(rank(cpu), rank(plane))[0, 1])
+            used_gpu = rows[mode]['provider'] != 'CPU'
+            agree = spearman >= .999 and float(np.abs(cpu - plane).max()) <= .01
+            faster = rows[mode]['p50_warm_s'] < rows['cpu']['p50_warm_s']
+            rows[mode].update(spearman=round(spearman, 6), max_abs=round(float(np.abs(cpu - plane).max()), 6),
+                              verdict=('not-run (GPU execution provider refused: see fallback_reason)' if not used_gpu else
+                                       'keep GPU provider' if agree and faster else
+                                       'prefer CPU (GPU provider slower)' if agree else
+                                       'prefer CPU (GPU provider disagrees)'))
+        report['onnx_depth'] = rows
+        log('onnx depth', rows['gpu']['verdict'], '| relaxed', rows['gpu_relaxed']['verdict'])
 
 
 def compare_modes(work, report, models, physical):
