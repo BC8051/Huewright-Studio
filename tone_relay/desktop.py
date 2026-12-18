@@ -68,6 +68,7 @@ from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .portrait_v2_panel import PortraitV2Panel
+from .panel_widgets import Fold, Segmented, SubHead, hue_track, track
 from .portrait_v2 import studio as portrait_v2
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
@@ -620,11 +621,17 @@ class MainWindow(QMainWindow):
         tabs = QHBoxLayout(workspaces)
         tabs.setContentsMargins(9, 4, 9, 4)
         tabs.setSpacing(3)
+        self.folder_toggle = button('◧', lambda shown: self._set_panel_preference('folders', shown), 'PanelToggle', True)
+        self.folder_toggle.setAccessibleName('顯示或隱藏照片資料夾')
+        tabs.addWidget(self.folder_toggle)
+        tabs.addSpacing(6)
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
         for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光學效果', 'AI 移除與修復', '鏡頭模糊',
                                        '創意光束')):
             tab = button(name, role='WorkspaceTab', checkable=True)
+            if index == 6:
+                set_tooltip(tab, '實驗性：尚未達到 Lightroom 散景水準，請謹慎使用。')
             self.nav.addButton(tab, index)
             tabs.addWidget(tab)
         self.nav.button(0).setChecked(True)
@@ -633,6 +640,9 @@ class MainWindow(QMainWindow):
         self.focus_button = button('專注檢視', self._set_focus_view, 'Quiet', checkable=True)
         set_tooltip(self.focus_button, '暫時收起側欄與縮圖，放大照片工作區。')
         tabs.addWidget(self.focus_button)
+        self.editor_toggle = button('◨', lambda shown: self._set_panel_preference('editor', shown), 'PanelToggle', True)
+        self.editor_toggle.setAccessibleName('顯示或隱藏調整面板')
+        tabs.addWidget(self.editor_toggle)
         layout.addWidget(workspaces)
 
         body = QHBoxLayout()
@@ -677,18 +687,6 @@ class MainWindow(QMainWindow):
         self.folder_model.directoryLoaded.connect(self._highlight_folder)
         rail.addWidget(self.folder_tree, 1)
         rail.addWidget(button('查看已加入照片', self._show_imported, 'Quiet'))
-        rail.addSpacing(4)
-        rail.addWidget(line())
-        rail.addWidget(section('參考照片'))
-        self.ref_image = label('選擇要模仿的色調', 'Muted', True)
-        self.ref_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.ref_image.setFixedHeight(117)
-        self.ref_image.setStyleSheet('background: #151719; border: 1px solid #34373a; border-radius: 6px;')
-        rail.addWidget(self.ref_image)
-        self.ref_name = label('照片或 sRGB 3D LUT', 'Meta', True)
-        rail.addWidget(self.ref_name)
-        rail.addWidget(button('選擇參考照或 LUT…', self.open_reference))
-        rail.addWidget(button('開啟示範照片', self.open_demo, 'Quiet'))
         self.workspace_splitter.addWidget(left)
 
         stage = QFrame()
@@ -866,7 +864,10 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self._optical_effects_panel())
         self.removal = RemovalPanel(self)
         self.pages.addWidget(self.removal)
-        lens_page, layout_lens = page('鏡頭模糊', '')
+        lens_page, layout_lens = page('鏡頭模糊（實驗性）', '')
+        notice = label('實驗性功能：散景效果尚未達到 Lightroom 的水準，人物髮絲與身體邊緣可能被誤模糊。'
+                       '請放大檢查後再匯出，必要時用清晰／模糊筆刷修正。', 'Notice', True)
+        layout_lens.addWidget(notice)
         self.lens_panel = LensPanel(self)
         layout_lens.addWidget(self.lens_panel)
         layout_lens.addStretch()
@@ -883,6 +884,10 @@ class MainWindow(QMainWindow):
         saved = self.settings.value('workspace/splitter')
         if isinstance(saved, QByteArray):
             self.workspace_splitter.restoreState(saved)
+        # Drag the folder list's edge all the way left to put it away; ◧ or F7 brings it back.
+        self.workspace_splitter.setCollapsible(0, True)
+        self.workspace_splitter.setCollapsible(2, True)
+        self.workspace_splitter.splitterMoved.connect(self._splitter_moved)
 
         footer = QFrame()
         footer.setObjectName('Footer')
@@ -939,6 +944,20 @@ class MainWindow(QMainWindow):
 
     def _match_panel(self):
         view, controls = page('參考追色', '選一張參考照片，追目前照片或套用整批。')
+        # Studio 2.4: the reference block lives on this page only (no longer under the folder list).
+        reference = Fold('參考照片', 'reference', self.settings)
+        self.ref_image = label('選擇要模仿的色調', 'Muted', True)
+        self.ref_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.ref_image.setFixedHeight(150)
+        self.ref_image.setStyleSheet('background: #151617; border: 1px solid #2f3134; border-radius: 4px;')
+        reference.addWidget(self.ref_image)
+        self.ref_name = label('照片或 sRGB 3D LUT', 'Meta', True)
+        reference.addWidget(self.ref_name)
+        ref_actions = QHBoxLayout()
+        ref_actions.addWidget(button('選擇參考照或 LUT…', self.open_reference), 1)
+        ref_actions.addWidget(button('示範照片', self.open_demo, 'Quiet'))
+        reference.addLayout(ref_actions)
+        controls.addWidget(reference)
         self.mode_combo = combo(MATCH_MODES)
         set_tooltip(self.mode_combo, '跨場景會保留來源物件的色相。整體色盤會把參考的色彩分布套到主體和背景。')
         self.mode_combo.currentIndexChanged.connect(self._match_mode_changed)
@@ -994,12 +1013,14 @@ class MainWindow(QMainWindow):
         return view
 
     def _fine_panel(self):
+        """細部調色, laid out like a Lightroom Develop panel: histogram, then 基本 (profile, white balance,
+        tone, presence), 色調曲線, 混色器, 顏色分級, 細節, 效果 and 遮罩 as collapsible sections."""
         view, controls = page('細部調色', '')
+        controls.setSpacing(4)
         self.scope_picker = combo([('RGB 直方圖', 'histogram'), ('亮度波形', 'waveform'),
                                    ('RGB 分列波形', 'parade'), ('向量色相圖', 'vector')])
         self.scopes = ColorScopes()
         self.scope_picker.currentIndexChanged.connect(lambda: self.scopes.set_mode(self.scope_picker.currentData()))
-        controls.addWidget(self.scope_picker)
         controls.addWidget(self.scopes)
         next_line = QHBoxLayout()
         self.clipping_toggle = QCheckBox('亮暗溢位')
@@ -1010,27 +1031,30 @@ class MainWindow(QMainWindow):
         next_line.addStretch()
         next_line.addWidget(self.clip_readout)
         controls.addLayout(next_line)
+        controls.addWidget(self.scope_picker)
+        controls.addSpacing(6)
 
+        # Logical state kept for the overlay and tool-search code (not shown): which group is "active".
         self.fine_tabs = QTabBar()
-        self.fine_tabs.setObjectName('FineTabs')
-        self.fine_tabs.setExpanding(True)
-        self.fine_tabs.setDrawBase(False)
-        controls.addWidget(self.fine_tabs)
-        self.fine_blocks = []
-        sections = []
+        self.color_tools = QTabBar()
         for title in ('光線', '曲線', '色彩', '效果', '遮罩'):
             self.fine_tabs.addTab(title)
-            block = QWidget()
-            group = QVBoxLayout(block)
-            group.setContentsMargins(0, 2, 0, 4)
-            group.setSpacing(8)
-            self.fine_blocks.append(block)
-            sections.append(group)
-            controls.addWidget(block)
-            block.setVisible(len(sections) == 1)
-        self.fine_tabs.currentChanged.connect(self._fine_tab_changed)
-        light, curve, color, effects, local = sections
+        for title in ('基礎', '混色', '色輪', '點色'):
+            self.color_tools.addTab(title)
+        self.fine_tabs.hide()
+        self.color_tools.hide()
+        self.fine_blocks = []
+        self.color_blocks = []
         self.grade_knobs = {}
+        self.fine_folds = {}
+
+        def fold(key, title, reset=None, expanded=True):
+            box = Fold(title, key, self.settings, expanded=expanded, reset=reset)
+            box.toggled.connect(lambda on, k=key: self._fine_fold_toggled(k, on))
+            self.fine_folds[key] = box
+            self.fine_blocks.append(box)
+            controls.addWidget(box)
+            return box
 
         def basic(group, items):
             for key, name, limit in items:
@@ -1039,10 +1063,61 @@ class MainWindow(QMainWindow):
                 self._bind_edit_knob(knob, self._grade_changed)
                 group.addWidget(knob)
 
-        basic(light, [('exposure', '曝光 EV', 500), ('contrast', '對比', 100),
-                      ('highlights', '高光', 100), ('shadows', '陰影', 100),
-                      ('whites', '白位', 100), ('blacks', '黑位', 100)])
+        # ---------------------------------------------------------------- 基本
+        base = fold('basic', '基本', reset=lambda: self._reset_grade_group('basic'))
+        self._profile_controls(base)
+        base.addWidget(SubHead('白平衡', reset=lambda: self._reset_grade_group('wb')))
+        self.neutral_button = button('白平衡選取工具', self._arm_neutral_picker, checkable=True)
+        neutral_row = QHBoxLayout()
+        set_tooltip(self.neutral_button, '在照片上點一下中性灰或白色；顯影後校色，不改寫 RAW Kelvin。')
+        neutral_row.addWidget(self.neutral_button, 1)
+        neutral_row.addWidget(button('原始設定', self._reset_neutral, 'Quiet'))
+        base.addLayout(neutral_row)
+        self.as_shot_temp = label('拍攝時色溫（As Shot）：—', 'Meta', wrap=True)
+        self.as_shot_source = label('載入 RAW 後顯示相機白平衡資料。', 'Meta', wrap=True)
+        base.addWidget(self.as_shot_temp)
+        base.addWidget(self.as_shot_source)
+        temperature_knob = RelativeWarmthKnob()
+        track(temperature_knob, '#4f7fd6', '#c9c9c9', '#e0b744')
+        self.grade_knobs['warmth'] = temperature_knob
+        self._bind_edit_knob(temperature_knob, self._grade_changed)
+        base.addWidget(temperature_knob)
+        self.kelvin_knob = Knob('色溫', 2000, 15000, 5600, suffix=' K')
+        track(self.kelvin_knob, '#4f7fd6', '#c9c9c9', '#e0b744')
+        self.kelvin_knob.box.setFixedWidth(70)
+        self.kelvin_knob.box.setSingleStep(50)
+        self.kelvin_knob.slider.setSingleStep(50)
+        self.kelvin_knob.slider.setPageStep(500)
+        set_tooltip(self.kelvin_knob.box, 'RAW 目標色溫；雙擊滑桿回到拍攝時白平衡。')
+        self._bind_edit_knob(self.kelvin_knob, self._kelvin_changed)
+        self.kelvin_knob.hide()
+        base.addWidget(self.kelvin_knob)
+        self.kelvin_note = label('', 'Meta', wrap=True)
+        base.addWidget(self.kelvin_note)
+        basic(base, [('tint', '色調', 100)])
+        track(self.grade_knobs['tint'], '#4fb55a', '#c9c9c9', '#c64fc0')
+        base.addWidget(SubHead('色調', reset=lambda: self._reset_grade_group('tone')))
+        basic(base, [('exposure', '曝光度', 500), ('contrast', '對比', 100),
+                     ('highlights', '亮部', 100), ('shadows', '陰影', 100),
+                     ('whites', '白色', 100), ('blacks', '黑色', 100)])
+        base.addWidget(SubHead('外觀', reset=lambda: self._reset_grade_group('presence')))
+        self.optical_knobs = {}
 
+        def optical(group, items):
+            for key, name, default, lo, hi in items:
+                knob = Knob(name, lo, hi, default, suffix='' if lo < 0 else '%')
+                self._bind_edit_knob(knob, self._grade_changed)
+                self.optical_knobs[key] = knob
+                group.addWidget(knob)
+
+        optical(base, [('texture', '紋理', 0, -100, 100), ('clarity', '清晰度', 0, -100, 100),
+                       ('dehaze', '去朦朧', 0, -100, 100)])
+        basic(base, [('vibrance', '細節飽和度', 100), ('saturation', '飽和度', 100)])
+        track(self.grade_knobs['vibrance'], '#7d7d7d', '#d1a24c')
+        track(self.grade_knobs['saturation'], '#7d7d7d', '#d8574f')
+
+        # ---------------------------------------------------------------- 色調曲線
+        curve = fold('curve', '色調曲線', reset=lambda: self._reset_grade_group('curve'), expanded=False)
         self.curve_channel = combo(list(zip(('亮度', 'RGB', '紅色', '綠色', '藍色'), CHANNELS)))
         self.curve_editor = CurveEditor()
         self.curve_channel.currentIndexChanged.connect(self._sync_curve)
@@ -1051,7 +1126,7 @@ class MainWindow(QMainWindow):
         curve.addWidget(self.curve_channel)
         curve.addWidget(self.curve_editor)
         curve.addWidget(button('重設目前曲線', lambda: self._set_curve(IDENTITY), 'Quiet'))
-        curve.addWidget(section('色階'))
+        curve.addWidget(SubHead('色階'))
         self.level_knobs = {}
         for key, name, lo, hi, default in (
                 ('black', '輸入黑點', 0, 99, 0), ('white', '輸入白點', 1, 100, 100),
@@ -1063,111 +1138,221 @@ class MainWindow(QMainWindow):
             curve.addWidget(control)
         curve.addWidget(button('重設目前色階', self._reset_levels, 'Quiet'))
 
-        self.color_tools = QTabBar()
-        self.color_tools.setObjectName('ColorTools')
-        self.color_tools.setAccessibleName('色彩調整工具')
-        self.color_tools.setExpanding(True)
-        self.color_tools.setDrawBase(False)
-        color.addWidget(self.color_tools)
-        self.color_blocks = []
-        tool_layouts = []
-        for title in ('基礎', '混色', '色輪', '點色'):
-            self.color_tools.addTab(title)
-            block = QWidget()
-            group = QVBoxLayout(block)
-            group.setContentsMargins(0, 2, 0, 0)
-            group.setSpacing(8)
-            self.color_blocks.append(block)
-            tool_layouts.append(group)
-            color.addWidget(block)
-            block.setVisible(len(tool_layouts) == 1)
-        base_color, mixer, wheels, point = tool_layouts
-        self.neutral_button = button('白平衡滴管', self._arm_neutral_picker, checkable=True)
-        neutral_row = QHBoxLayout()
-        set_tooltip(self.neutral_button, '顯影後的中性取樣校色；不改寫 RAW Kelvin。')
-        neutral_row.addWidget(self.neutral_button, 1)
-        neutral_row.addWidget(button('重設白平衡', self._reset_neutral, 'Quiet'))
-        base_color.addLayout(neutral_row)
-        self.as_shot_temp = label('拍攝時色溫（As Shot）：—', wrap=True)
-        self.as_shot_source = label('載入 RAW 後顯示相機白平衡資料。', 'Meta', wrap=True)
-        base_color.addWidget(self.as_shot_temp)
-        base_color.addWidget(self.as_shot_source)
-        temperature_knob = RelativeWarmthKnob()
-        self.grade_knobs['warmth'] = temperature_knob
-        self._bind_edit_knob(temperature_knob, self._grade_changed)
-        base_color.addWidget(temperature_knob)
-        self.kelvin_knob = Knob('色溫', 2000, 15000, 5600, suffix=' K')
-        self.kelvin_knob.box.setFixedWidth(88)
-        self.kelvin_knob.box.setSingleStep(50)
-        self.kelvin_knob.slider.setSingleStep(50)
-        self.kelvin_knob.slider.setPageStep(500)
-        set_tooltip(self.kelvin_knob.box, 'RAW 目標色溫；雙擊滑桿回到拍攝時白平衡。')
-        self._bind_edit_knob(self.kelvin_knob, self._kelvin_changed)
-        self.kelvin_knob.hide()
-        base_color.addWidget(self.kelvin_knob)
-        self.kelvin_note = label('', 'Meta', wrap=True)
-        base_color.addWidget(self.kelvin_note)
-        basic(base_color, [('tint', '色調', 100),
-                           ('saturation', '飽和度', 100), ('vibrance', '自然飽和', 100)])
-        self.wheel_picker = combo([(name, i) for i, name in enumerate(('陰影', '中間調', '高光', '全域'))])
+        # ---------------------------------------------------------------- 混色器 (HSL)
+        mixer = fold('mixer', '混色器', reset=lambda: self._reset_grade_group('mixer'), expanded=False)
+        self.mixer_mode = Segmented(('色相', '飽和度', '明亮度', '全部'), '混色器')
+        self.mixer_mode.changed.connect(self._show_mixer)
+        mixer.addWidget(self.mixer_mode)
+        self.mixer_knobs = {}
+        self.mixer_heads = []
+        for component, (title, lo, hi, suffix) in enumerate((('色相', -60, 60, '°'), ('飽和度', -100, 100, ''),
+                                                              ('明亮度', -100, 100, ''))):
+            head = SubHead(title)
+            self.mixer_heads.append(head)
+            mixer.addWidget(head)
+            for band, name in enumerate(HUES):
+                knob = Knob(name, lo, hi, suffix=suffix)
+                hue_track(knob, band, component)
+                self._bind_edit_knob(knob, self._grade_changed)
+                self.mixer_knobs[band, component] = knob
+                mixer.addWidget(knob)
+        # The earlier one-colour-at-a-time picker stays as state for code that reads it.
+        self.hue_picker = HueSwatches(HUES)
+        self.hue_picker.hide()
+        self.hue_label = section('')
+        self.hue_label.hide()
+        self.hsl_knobs = [self.mixer_knobs[0, c] for c in range(3)]
+        point_box = QWidget()
+        point = QVBoxLayout(point_box)
+        point.setContentsMargins(0, 8, 0, 0)
+        point.setSpacing(7)
+        self.color_blocks = [None, mixer, None, point_box]
+        mixer.addWidget(point_box)
+        self._point_controls(point)
+        self._show_mixer(0)
+
+        # ---------------------------------------------------------------- 顏色分級
+        grading = fold('grading', '顏色分級', reset=lambda: self._reset_grade_group('grading'), expanded=False)
+        self.wheel_picker = combo([(name, i) for i, name in enumerate(('陰影', '中間調', '亮部', '整體'))])
+        self.wheel_picker.hide()
         self.wheel_picker.currentIndexChanged.connect(self._sync_wheel)
+        self.wheel_mode = Segmented(('陰影', '中間調', '亮部', '整體'), '顏色分級')
+        self.wheel_mode.changed.connect(self.wheel_picker.setCurrentIndex)
+        grading.addWidget(self.wheel_mode)
         self.color_wheel = ColorWheel()
         self.color_wheel.changed.connect(self._wheel_dragged)
         self.color_wheel.finished.connect(self._finish_drag_edit)
-        wheels.addWidget(self.wheel_picker)
-        wheels.addWidget(self.color_wheel)
+        grading.addWidget(self.color_wheel)
         self.wheel_knobs = {}
         for key, name, minimum, maximum, suffix in (
                 ('hue', '色相', 0, 359, '°'), ('saturation', '飽和度', 0, 100, '%'),
-                ('luminance', '分區明度', -100, 100, '%')):
+                ('luminance', '明亮度', -100, 100, '%')):
             knob = Knob(name, minimum, maximum, suffix=suffix)
             self._bind_edit_knob(knob, self._wheel_adjusted)
             self.wheel_knobs[key] = knob
-            wheels.addWidget(knob)
+            grading.addWidget(knob)
         self.grading_knobs = {}
         for key, name, minimum, default in (('blending', '混合', 0, 50), ('balance', '平衡', -100, 0)):
             knob = Knob(name, minimum, 100, default, suffix='%')
             self._bind_edit_knob(knob, self._wheel_adjusted)
             self.grading_knobs[key] = knob
-            wheels.addWidget(knob)
+            grading.addWidget(knob)
 
-        self.hue_label = section('紅色')
-        mixer.addWidget(self.hue_label)
-        self.hue_picker = HueSwatches(HUES)
-        self.hue_picker.setAccessibleName('色彩混合器色票')
-        self.hue_picker.currentIndexChanged.connect(self._hue_selected)
-        mixer.addWidget(self.hue_picker)
-        self.hsl_knobs = [Knob('色相', -60, 60, suffix='°'), Knob('飽和度', -100, 100),
-                          Knob('明度', -100, 100)]
-        for knob in self.hsl_knobs:
-            self._bind_edit_knob(knob, self._grade_changed)
-            mixer.addWidget(knob)
-        self._point_controls(point)
+        # ---------------------------------------------------------------- 細節
+        detail = fold('detail', '細節', expanded=False)
+        detail.addWidget(SubHead('雜色減少'))
+        optical(detail, [('denoise', 'AI 降噪', 0, 0, 100)])
+        set_tooltip(self.optical_knobs['denoise'], 'FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
+        self.denoise_status = label('AI 降噪待使用', 'Meta')
+        detail.addWidget(self.denoise_status)
+        detail.addWidget(label('輸出銳利化在「匯出…」設定。', 'Meta', True))
 
-        self.optical_knobs = {}
-        for key, name, default, lo, hi in [
-            ('denoise', 'AI 降噪', 0, 0, 100),
-            ('texture', '紋理', 0, -100, 100), ('clarity', '清晰度', 0, -100, 100),
-            ('dehaze', '去朦朧', 0, -100, 100),
-            ('glow', '柔光', 0, 0, 100), ('halation', '暖色光暈', 0, 0, 100),
-            ('radius', '擴散半徑', 45, 0, 100), ('threshold', '高光門檻', 64, 10, 90),
-            ('vignette', '暈影', 0, -100, 100), ('vignette_midpoint', '暈影範圍', 50, 0, 100),
-            ('vignette_feather', '暈影羽化', 60, 0, 100),
-            ('grain', '顆粒', 0, 0, 100), ('grain_size', '顆粒大小', 40, 0, 100),
-        ]:
-            knob = Knob(name, lo, hi, default, suffix='%')
-            self._bind_edit_knob(knob, self._grade_changed)
-            self.optical_knobs[key] = knob
-            effects.addWidget(knob)
-            if key == 'denoise':
-                set_tooltip(knob, 'FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
-                self.denoise_status = label('AI 降噪待使用', 'Meta')
-                effects.addWidget(self.denoise_status)
-        self._light_mask_controls(local)
-        self.color_tools.currentChanged.connect(self._color_tool_changed)
+        # ---------------------------------------------------------------- 效果
+        effects = fold('effects', '效果', reset=lambda: self._reset_grade_group('effects'), expanded=False)
+        effects.addWidget(SubHead('裁切後暈影'))
+        optical(effects, [('vignette', '總量', 0, -100, 100), ('vignette_midpoint', '中點', 50, 0, 100),
+                          ('vignette_feather', '羽化', 60, 0, 100)])
+        effects.addWidget(SubHead('顆粒'))
+        optical(effects, [('grain', '總量', 0, 0, 100), ('grain_size', '大小', 40, 0, 100)])
+        for key, full in (('vignette', '暈影總量'), ('vignette_midpoint', '暈影中點'), ('vignette_feather', '暈影羽化'),
+                          ('grain', '顆粒總量'), ('grain_size', '顆粒大小')):
+            self.optical_knobs[key].name = full           # history / accessibility say which slider moved
+            self.optical_knobs[key].slider.setAccessibleName(full)
+            self.optical_knobs[key].box.setAccessibleName(full)
+        effects.addWidget(SubHead('柔光與光暈'))
+        optical(effects, [('glow', '柔光', 0, 0, 100), ('halation', '暖色光暈', 0, 0, 100),
+                          ('radius', '擴散半徑', 45, 0, 100), ('threshold', '高光門檻', 64, 10, 90)])
+
+        # ---------------------------------------------------------------- 遮罩
+        local = fold('mask', '遮罩', expanded=False)
+        self._light_mask_controls(local.layout_)
+        controls.addSpacing(8)
         controls.addWidget(button('重設細部調色', self._reset_grade, 'Quiet'))
         controls.addStretch()
+        self._update_active_group()
         return view
+
+    def _profile_controls(self, group):
+        """Lightroom-style 設定檔 row: the same looks as 底片模擬 (built-in films, imported .cube LUTs and
+        Lightroom/Camera Raw .xmp profiles), applied with an amount."""
+        row = QHBoxLayout()
+        row.setSpacing(6)
+        row.addWidget(label('設定檔'))
+        self.profile_picker = QComboBox()
+        self.profile_picker.setAccessibleName('設定檔')
+        self.profile_picker.setMinimumContentsLength(10)
+        self.profile_picker.activated.connect(self._profile_chosen)
+        row.addWidget(self.profile_picker, 1)
+        browse = button('瀏覽…', self._import_films, 'Quiet')
+        set_tooltip(browse, '匯入 sRGB 3D .cube LUT 或 Lightroom／Camera Raw .xmp 設定檔')
+        row.addWidget(browse)
+        group.addLayout(row)
+        self.profile_amount = Knob('總量', 0, 100, 100, suffix='%')
+        self._bind_edit_knob(self.profile_amount, lambda control: self._update_film('設定檔總量', control,
+                                                                                     amount=control.value / 100))
+        group.addWidget(self.profile_amount)
+
+    def _fill_profiles(self):
+        if not hasattr(self, 'profile_picker'):
+            return
+        presets = [*BUILTINS.values(), *self.user_films.values()]
+        keys = [None] + [p.key for p in presets]
+        if [self.profile_picker.itemData(i) for i in range(self.profile_picker.count())] != keys:
+            with QSignalBlocker(self.profile_picker):
+                self.profile_picker.clear()
+                self.profile_picker.addItem(tr('無（原始顯影）'), None)
+                for preset in presets:
+                    self.profile_picker.addItem(f'{preset.title} · {preset.category}', preset.key)
+        shot = self.current
+        film = shot.film if shot else Film()
+        with QSignalBlocker(self.profile_picker):
+            self.profile_picker.setCurrentIndex(max(0, self.profile_picker.findData(film.preset.key if film.preset else None)))
+        self.profile_picker.setEnabled(bool(shot and shot.photo))
+        self.profile_amount.setEnabled(bool(shot and shot.photo and film.preset))
+        self.profile_amount.set_value(film.amount * 100 if film.preset else 100)
+
+    def _profile_chosen(self, index):
+        shot = self.current
+        if shot is None or shot.photo is None or self.syncing:
+            return
+        key = self.profile_picker.itemData(index)
+        if key is None:
+            self._clear_film()
+            return
+        preset = next((p for p in (*BUILTINS.values(), *self.user_films.values()) if p.key == key), None)
+        if preset is None or (shot.film.preset is not None and shot.film.preset.key == key):
+            return
+        self._finish_drag_edit()
+        if self._change_photo(preset.title, film=Film.for_preset(preset)):
+            self._sync_film()
+            self._fill_profiles()
+            self._queue_preview(1)
+
+    def _fine_fold_toggled(self, key, on):
+        self._finish_drag_edit()
+        self._cancel_grade_tool()
+        self._update_active_group()
+        self._refresh_grade_overlay()
+
+    def _update_active_group(self):
+        """Keep the logical 'active group' used by overlays: the lowest open section wins."""
+        folds = self.fine_folds
+        if folds['mask'].expanded:
+            tab = 4
+        elif folds['mixer'].expanded:
+            tab = 2
+        elif folds['curve'].expanded:
+            tab = 1
+        else:
+            tab = 0
+        with QSignalBlocker(self.fine_tabs), QSignalBlocker(self.color_tools):
+            self.fine_tabs.setCurrentIndex(tab)
+            self.color_tools.setCurrentIndex(3 if folds['mixer'].expanded else 0)
+
+    def _show_mixer(self, mode):
+        for (band, component), knob in self.mixer_knobs.items():
+            knob.setVisible(mode == 3 or component == mode)
+        for component, head in enumerate(self.mixer_heads):
+            head.setVisible(mode == 3)
+
+    def _sync_mixer(self):
+        hsl = self.current.grade.hsl if self.current else ((0., 0., 0.),) * len(HUES)
+        for (band, component), knob in self.mixer_knobs.items():
+            knob.set_value(hsl[band][component] * (60, 100, 100)[component])
+
+    def _open_fine(self, key):
+        """Open one develop section (tool search) and scroll it into view."""
+        box = self.fine_folds[key]
+        box.set_expanded(True)
+        self._change_page(1)
+        self.pages.currentWidget().ensureWidgetVisible(box.header, 0, 10)
+
+    def _reset_grade_group(self, group):
+        shot = self.current
+        if shot is None or shot.photo is None:
+            return
+        self._finish_drag_edit()
+        grade, optics = shot.grade, shot.optics
+        default, plain = Color(), Optics()
+        fields = {
+            'wb': ('warmth', 'tint'),
+            'tone': ('exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'),
+            'presence': ('vibrance', 'saturation', 'texture', 'clarity', 'dehaze'),
+            'mixer': ('hsl',), 'curve': ('curves', 'levels'), 'grading': ('wheels', 'blending', 'balance'),
+            'effects': ('vignette', 'vignette_midpoint', 'vignette_feather', 'grain', 'grain_size', 'glow',
+                        'halation', 'radius', 'threshold'),
+        }
+        names = fields['wb'] + fields['tone'] + fields['presence'] if group == 'basic' else fields[group]
+        grade = replace(grade, **{n: getattr(default, n) for n in names if hasattr(default, n)})
+        optics = replace(optics, **{n: getattr(plain, n) for n in names if not hasattr(default, n) and hasattr(plain, n)})
+        changes = dict(grade=grade, optics=optics)
+        if group in ('wb', 'basic') and shot.raw.wb_kelvin:
+            changes['raw'] = replace(shot.raw, wb_kelvin=0)
+        titles = {'basic': '基本', 'wb': '白平衡', 'tone': '色調', 'presence': '外觀', 'mixer': '混色器',
+                  'curve': '色調曲線', 'grading': '顏色分級', 'effects': '效果'}
+        if self._change_photo(tr('重設') + tr(titles[group]), **changes):
+            self._sync()
+            self._queue_preview()
 
     def _point_controls(self, layout):
         layout.addWidget(section('點選顏色'))
@@ -1492,6 +1677,7 @@ class MainWindow(QMainWindow):
                 return
             presets, problems = result
             self.user_films.update(presets)
+            self._fill_profiles()
             if keep_copy and presets:
                 self.film_search.clear()
                 self.film_filter.setCurrentIndex(self.film_filter.findData('自訂'))
@@ -1696,6 +1882,8 @@ class MainWindow(QMainWindow):
         self.focus_action.triggered.connect(self._set_focus_view)
         self.folder_action = view_menu.addAction('顯示照片資料夾')
         self.editor_action = view_menu.addAction('顯示調整面板')
+        self.folder_action.setShortcut(QKeySequence('F7'))
+        self.editor_action.setShortcut(QKeySequence('F8'))
         for action, key in ((self.folder_action, 'folders'), (self.editor_action, 'editor')):
             action.setCheckable(True)
             action.setChecked(self.settings.value(f'workspace/{key}', True, type=bool))
@@ -1737,7 +1925,22 @@ class MainWindow(QMainWindow):
             + tr('照片與修飾在本機處理。')))
         help_menu.addAction(about)
 
+    def _splitter_moved(self, *_):
+        sizes = self.workspace_splitter.sizes()
+        for index, key, action in ((0, 'folders', self.folder_action), (2, 'editor', self.editor_action)):
+            if sizes[index] == 0 and action.isChecked() and not self.focus_mode:
+                self._set_panel_preference(key, False)
+
     def _set_panel_preference(self, panel, shown):
+        action = self.folder_action if panel == 'folders' else self.editor_action
+        action.setChecked(shown)
+        if shown:
+            index, width = (0, 210) if panel == 'folders' else (2, 362)
+            sizes = self.workspace_splitter.sizes()
+            if sizes[index] < 120:          # collapsed by dragging: reopen at a usable width
+                sizes[1] = max(300, sizes[1] - (width - sizes[index]))
+                sizes[index] = width
+                self.workspace_splitter.setSizes(sizes)
         self.settings.setValue(f'workspace/{panel}', shown)
         if shown and self.focus_mode:
             self._set_focus_view(False)
@@ -1753,6 +1956,13 @@ class MainWindow(QMainWindow):
     def _sync_workspace(self):
         self.folder_panel.setVisible(self.folder_action.isChecked() and not self.focus_mode)
         self.editor_panel.setVisible(self.editor_action.isChecked() and not self.focus_mode)
+        for toggle, action, key in ((self.folder_toggle, self.folder_action, 'F7'),
+                                    (self.editor_toggle, self.editor_action, 'F8')):
+            with QSignalBlocker(toggle):
+                toggle.setChecked(action.isChecked() and not self.focus_mode)
+            set_tooltip(toggle, tr('隱藏照片資料夾' if toggle is self.folder_toggle else '隱藏調整面板')
+                        + f'（{key}）' if toggle.isChecked() else
+                        tr('顯示照片資料夾' if toggle is self.folder_toggle else '顯示調整面板') + f'（{key}）')
         self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or not self.focus_mode))
         self.list.setVisible(bool(self.photos) and not self.focus_mode and not self.gallery_open)
         self.photo_controls.setVisible(self.current is not None and not self.gallery_open)
@@ -1795,12 +2005,9 @@ class MainWindow(QMainWindow):
             actions[key]()
             return
 
-        fine = {'exposure': 0, 'curve': 1, 'hsl': 2, 'denoise': 3, 'mask': 4}
+        fine = {'exposure': 'basic', 'curve': 'curve', 'hsl': 'mixer', 'denoise': 'detail', 'mask': 'mask'}
         if key in fine:
-            self._change_page(1)
-            self.fine_tabs.setCurrentIndex(fine[key])
-            if key == 'hsl':
-                self.color_tools.setCurrentIndex(1)
+            self._open_fine(fine[key])
         elif key in ('skin', 'hair', 'body'):
             self._change_page(2)
             self.portrait_tabs.button(2 if key == 'body' else 0).click()
@@ -2657,9 +2864,10 @@ class MainWindow(QMainWindow):
             for field_name, knob in self.retouch_knobs.items():
                 knob.set_value(getattr(shot.portrait, field_name) * 100)
             self.portrait_v2_panel.display(shot.portrait.v2)
-            self._hue_selected(self.hue_picker.currentIndex())
+            self._sync_mixer()
         for block in self.fine_blocks:
             block.setEnabled(ready)
+        self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
         self._sync_points()
@@ -3105,9 +3313,9 @@ class MainWindow(QMainWindow):
         values = {name:knob.value / 100 for name, knob in self.grade_knobs.items()}
         if self.current.photo and self.current.photo.as_shot_wb and self.current.photo.as_shot_wb.adjustable:
             values['warmth'] = self.current.grade.warmth
-        hsl = list(self.current.grade.hsl)
-        hsl[self.hsl_group] = tuple(knob.value / scale for knob, scale in zip(self.hsl_knobs,(60,100,100)))
-        grade = replace(self.current.grade, **values, hsl=tuple(hsl))
+        hsl = tuple(tuple(self.mixer_knobs[band, c].value / (60, 100, 100)[c] for c in range(3))
+                    for band in range(len(HUES)))
+        grade = replace(self.current.grade, **values, hsl=hsl)
         optics = replace(self.current.optics, **{name:control.value / 100 for name, control in self.optical_knobs.items()})
         if self._change_photo(knob.name, knob=knob, grade=grade, optics=optics):
             self._queue_preview()
@@ -3133,19 +3341,7 @@ class MainWindow(QMainWindow):
         active = self.current is not None and self.current.optics.denoise > 0
         set_text(self.denoise_status, f'AI 降噪 · {backend_label(accelerator.enabled)}' if active else 'AI 降噪待使用')
 
-    def _fine_tab_changed(self, index):
-        self._finish_drag_edit()
-        self._cancel_grade_tool()
-        for row, block in enumerate(self.fine_blocks):
-            block.setVisible(row == index)
-        self._refresh_grade_overlay()
 
-    def _color_tool_changed(self, index):
-        self._finish_drag_edit()
-        self._cancel_grade_tool()
-        for row, block in enumerate(self.color_blocks):
-            block.setVisible(row == index)
-        self._refresh_grade_overlay()
 
     def _sync_curve(self):
         channel = self.curve_channel.currentData()

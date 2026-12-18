@@ -320,9 +320,9 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "integration/studio-2.4",
     "base_sha": "548f3a01f5847440db6e342fce4bae31ca76a16e",
-    "release": "2.4.0-beta.1",
-    "build": 20400,
-    "status": "beta-built-and-hosted-verified",
+    "release": "2.4.0-beta.2",
+    "build": 20401,
+    "status": "beta.2 (UI round from owner trial) building in Actions artifacts; not released",
     "integrated": {
       "lens_native_f7": "product/lens-native-2.3.3 @ 300512d (PR #18)",
       "color_same_scene": "product/color-match-same-scene-2.3.3 @ d384d6a (PR #16), default off",
@@ -408,11 +408,25 @@
       }
     ],
     "physical_devices": "M4 and RTX 3080 not tested",
-    "next_action": "Owner trial of the Beta artifacts (run 50135173826). Then: findings, physical M4 / RTX 3080 acceptance, owner decision before any 2.4 release.",
+    "next_action": "Owner trial of beta.2 UI. Next development round: strengthen Lens Blur toward Lightroom quality (F9 subject protection, depth edges, transitions, Lightroom-referenced comparison). Physical M4 / RTX 3080 acceptance and owner decision before any 2.4 release.",
     "rollback": "v2.3.3 (548f3a0) with the pre-upgrade catalog backup; tests/upgrade24_smoke.py covers seed/upgrade/rollback.",
     "known_issues": [
+      "Lens Blur is experimental and below Lightroom quality (owner trial 2026-12-18): hair/body edges can be blurred, depth edges and focus transitions are not natural enough.",
       "PR #19 P4 style learning: unpaired k=3 parity 940 codes on hosted ubuntu/macOS runners (<=64 locally and on windows-2022); CPU/BLAS-dependent solve; engine not wired into the UI."
     ],
-    "beta_source_commit": "2b6beaebda2d1b8eee9a8b3ae1f44d9bfa0f6de3"
+    "beta_source_commit": "2b6beaebda2d1b8eee9a8b3ae1f44d9bfa0f6de3",
+    "owner_feedback": [
+      {
+        "date": "2026-12-18",
+        "build": "2.4.0-beta.1",
+        "summary": "All features acceptable except Lens Blur. Requested: hideable folder panel, reference/LUT only on 參考追色 and hideable, LUT/preset in 細部調色, more professional UI, 細部調色 in Lightroom layout; record Lens Blur as experimental."
+      }
+    ],
+    "lens_blur_status": {
+      "state": "experimental",
+      "below_lightroom_quality": true,
+      "note": "Effect is not as good as expected and has not reached Lightroom standard. Use with care. Next rounds keep strengthening Lens Blur toward Lightroom quality.",
+      "doc": "docs/studio/LENS-BLUR-STATUS.md"
+    }
   }
 }

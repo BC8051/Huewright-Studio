@@ -1,3 +1,15 @@
+## Studio 2.4.0-beta.2 · Build 20401 (2026-12-18, Beta in Actions artifacts — not a release)
+
+Owner trial of beta.1: everything acceptable except Lens Blur. This round is UI only, plus the Lens Blur status.
+
+- Lens Blur declared **experimental, below Lightroom quality**: notice in the 鏡頭模糊 page and tab tooltip, [LENS-BLUR-STATUS.md](docs/studio/LENS-BLUR-STATUS.md), Beta notes. Next step: keep strengthening Lens Blur toward Lightroom (F9 subject protection, depth edges, transitions, Lightroom-referenced comparisons).
+- Folder panel hides with ◧, 檢視 › 顯示照片資料夾 or F7, and can be dragged closed; adjustment panel with ◨ / F8. Persisted.
+- Reference photo / LUT block moved from the left rail into the 參考追色 page (collapsible).
+- 細部調色 follows Lightroom's Develop panel order and grouping: 基本 (設定檔, 白平衡, 色調, 外觀), 色調曲線, 混色器 (色相/飽和度/明亮度/全部), 顏色分級, 細節, 效果 (裁切後暈影, 顆粒), 遮罩. Collapsible groups with double-click reset. ToneRelay's own drawing; no Adobe artwork.
+- Profiles/LUTs/presets can be applied from 細部調色 › 基本 › 設定檔 with an amount slider.
+- Quieter professional style layer (flat tabs, thin sliders, visible check boxes, denser type).
+- Linux: 322 unit tests OK, Qt smoke OK.
+
 ## Studio 2.4.0-beta.1 · Build 20400 (2026-12-18, Beta in Actions artifacts — not a release)
 
 Branch `integration/studio-2.4` from v2.3.3 `548f3a0`. Owner request: integrate every line's latest product-ready work into 2.4 and deliver a trial build without publishing.

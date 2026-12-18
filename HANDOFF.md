@@ -1,4 +1,8 @@
-# Resume ToneRelay Studio 2.4.0-beta.1 · Build 20400 (integration/studio-2.4)
+# Resume ToneRelay Studio 2.4.0-beta.2 · Build 20401 (integration/studio-2.4)
+
+**Lens Blur is experimental and below Lightroom quality** (owner trial of beta.1, 2026-12-18). Keep the in-app "實驗性" notice; never describe it as Lightroom-level. The next rounds keep strengthening Lens Blur toward Lightroom; see [LENS-BLUR-STATUS.md](docs/studio/LENS-BLUR-STATUS.md).
+
+beta.2 = beta.1 plus the owner's UI round: hideable folder panel (◧ / F7, drag-collapse) and adjustment panel (◨ / F8), reference/LUT block moved into 參考追色, 細部調色 rebuilt in Lightroom Develop order (`tone_relay/panel_widgets.py` Fold/SubHead/Segmented), profile/LUT picker in 基本, quieter style layer in `workspace_style.py`.
 
 Not released. Beta ZIPs live only as GitHub Actions artifacts of `.github/workflows/beta-24.yml` (30 days). Current Beta: [run 50135173826](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50135173826) from `2b6beae`, all three native targets built and verified on hosted runners (artifacts expire 2027-01-16). Do not tag, publish or merge into a `studio/*` or `main` branch without the owner.
 
