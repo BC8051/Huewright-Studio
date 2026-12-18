@@ -523,7 +523,7 @@
     "ci": "gpu.1 run 50244292213 success; gpu.2 run 50265522871 cancelled (macOS arm64 runner capacity, superseded); gpu.3 run 50272059899 cancelled (superseded before artifacts); gpu.3 run 50272692512 from 09fef26 queued",
     "default": "GPU off. Windows: decided off by G2 failure. Mac: awaiting M4 results.",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "When run 50272692512 finishes: owner runs the kit on M4 and RTX 3080 (CPU speed vs gpu.1 CPU rows; Metal now importable; ONNX strict vs relaxed). Task A: find the fountain-photo cause on non-frozen photos. Task B: fair LR comparison (re-render TR auto v1/v2/manual from originals, equivalent blur, LR depth decode via legend, metrics with difference maps, offline blind A/B HTML).",
+    "next_action": "Owner reruns Run_LensGPU_Acceptance with gpu.3 on M4 and RTX 3080; compare CPU rows with gpu.1 (same machines). Then task B (LR comparison, owner photos, private).",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
@@ -570,6 +570,46 @@
     },
     "fixes_after_hardware": "gpu.2/gpu.3: pinned rubicon_objc 0.6.0 wheel in Mac runtime + packaged wgpu import smoke; relaxed depth ONNX session behind the experimental GPU switch; kit records ONNX fallback reasons and GPU phase timings",
     "cpu_round": "docs/studio/LENS-CPU-241.md: bit-identical rewrites (40 MP 0.81x, 61 MP 0.72x sequential, Linux 2 vCPU) + memory-aware parallel tiles (0.56x / 0.53x with 2 workers; owner chose dynamic default over the +10 % RAM gate)",
-    "task_a": "docs/studio/LENS-AUTOFOCUS-A.md: auto_focus 2 (C5) in product, opt-in per photo; frozen validation M1-M5 pass, M6 fail (fountain photo background 22 % vs 91 %) -> stays opt-in"
+    "task_a": "docs/studio/LENS-AUTOFOCUS-A.md: auto_focus 2 (C5) in product, opt-in per photo; frozen validation M1-M5 pass, M6 fail (fountain photo background 22 % vs 91 %) -> stays opt-in",
+    "acceptance_build_gpu3": {
+      "run": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512 (attempt 2; attempt 1 macOS arm64 test not acquired for runner capacity)",
+      "commit": "09fef26",
+      "expires": "2027-01-17",
+      "artifacts": [
+        {
+          "name": "ToneRelay-2.4.1-gpu.3-Mac_AppleSilicon",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17219444313",
+          "inner_zip": "ToneRelay_2.4.1-gpu.3_Mac_AppleSilicon.zip",
+          "inner_bytes": 967974801,
+          "inner_sha256": "f8316321ec4df7c30d23a41bed2f48b1804746b22399b2f28433cb83e22f5c28",
+          "status": "verified"
+        },
+        {
+          "name": "ToneRelay-2.4.1-gpu.3-Windows_x64",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17221076890",
+          "inner_zip": "ToneRelay_2.4.1-gpu.3_Windows_x64.zip",
+          "inner_bytes": 965014431,
+          "inner_sha256": "7fc74f11caf8feba23244a3be224cddac65c32871755d62eeba4e093a97d2394",
+          "status": "verified"
+        },
+        {
+          "name": "ToneRelay-2.4.1-gpu.3-Mac_Intel",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17222361269",
+          "inner_zip": "ToneRelay_2.4.1-gpu.3_Mac_Intel.zip",
+          "inner_bytes": null,
+          "inner_sha256": null,
+          "status": "verification still running at 11:35 UTC"
+        },
+        {
+          "name": "ToneRelay-2.4.1-gpu.3-Source",
+          "url": "https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17220462545",
+          "inner_zip": "ToneRelay_2.4.1-gpu.3_Source.zip",
+          "inner_bytes": 248319588,
+          "inner_sha256": "876ceb0c21ad029fa412347dc8c552c505cbc1bbe35106ea724748edf29a22fc",
+          "status": "built"
+        }
+      ],
+      "notes": "Mac AppleSilicon build log: Adding rubicon_objc-0.6.0 (SHA-256 0b6f34a3...); packaged smoke imports wgpu.backends.wgpu_native and passed"
+    }
   }
 }

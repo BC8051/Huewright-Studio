@@ -19,6 +19,15 @@ Status at `fc7448f`: opt-in GPU correlation (`tone_relay/lens_gpu.py`, menu 運�
 
 CI built, re-downloaded, hashed and smoke-tested each app; the kit launcher itself was not run in CI.
 
+**Acceptance build 2.4.1-gpu.3 (Actions run 50272692512, from `09fef26`, kept until 2027-01-17):**
+
+| Artifact | inner ZIP bytes | inner ZIP SHA-256 | status | URL |
+|---|---:|---|---|---|
+| ToneRelay-2.4.1-gpu.3-Mac_AppleSilicon | 967974801 | `f8316321ec4df7c30d23a41bed2f48b1804746b22399b2f28433cb83e22f5c28` | verified | https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17219444313 |
+| ToneRelay-2.4.1-gpu.3-Windows_x64 | 965014431 | `7fc74f11caf8feba23244a3be224cddac65c32871755d62eeba4e093a97d2394` | verified | https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17221076890 |
+| ToneRelay-2.4.1-gpu.3-Mac_Intel | – | `None` | verification still running at 11:35 UTC | https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17222361269 |
+| ToneRelay-2.4.1-gpu.3-Source | 248319588 | `876ceb0c21ad029fa412347dc8c552c505cbc1bbe35106ea724748edf29a22fc` | built | https://github.com/BC8051/ToneRelay-Studio/actions/runs/50272692512/artifacts/17220462545 |
+
 **Owner rule (2026-12-18):** Lens Blur depth testing (depth, auto focus, Lightroom comparison) uses the owner's own original photos. Those photos stay private: never in this public repository, Actions artifacts, public releases or public pages; only in the working environment, the private Claude project and files sent directly to the owner. The repository records methods, photo IDs and numbers only. Public RAW fixtures remain for GPU/CPU speed and correctness checks.
 
 Lightroom comparison pack (owner upload, private photos): inventoried in the working environment only; never commit those photos or outputs to this public repository.
