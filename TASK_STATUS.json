@@ -506,7 +506,7 @@
     "base_sha": "e8a00b9526f5b53db92d02f74493e2788012841f",
     "pr": "https://github.com/BC8051/ToneRelay-Studio/pull/21 (draft, into integration/studio-2.4.1, created at the same base)",
     "identity": "2.4.1-gpu.1 Build 20411 (acceptance build, not a release)",
-    "status": "in progress (2026-12-18 22:1x, edge round closed: falloff 2 rejected as default)",
+    "status": "in progress (2026-12-18 23:0x, subject-selection round: candidate 2 in owner blind test 3)",
     "diagnosis": "2.4.0 bokeh renderer is CPU-only (native C core / OpenCV); F7 WGSL never integrated. Depth: Core ML (Mac) / DirectML (Windows) then silent CPU fallback; U2-Net-P and MODNet CPU-only; drag-preview colour CPU. Native core: correlation 27 % (520 live), 40 % (1560), 19 % (40 MP); OpenCV path 70 / 79 %. See docs/studio/LENS-GPU-241.md and benchmarks/results/lens-gpu-241/.",
     "done": [
       "diagnosis + pre-registered gates G1-G3 (88d563a)",
@@ -524,7 +524,7 @@
     "ci": "gpu.1 run 50244292213 success; gpu.2 run 50265522871 cancelled (macOS arm64 runner capacity, superseded); gpu.3 run 50272059899 cancelled (superseded before artifacts); gpu.3 run 50272692512 from 09fef26 queued",
     "default": "GPU off and hidden. CPU parallel tiles on (memory-aware).",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "owner decides next round: subject selection (better mask model and mask+depth fusion) with pre-registered gates",
+    "next_action": "owner blind test 3 result + fresh photos for independent validation",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
@@ -622,6 +622,16 @@
       "next": "highlight spill from bright subject into background layer (DSCF0007); semi-transparent edges (0411 umbrella); foreground separation (0425)",
       "verdict": "falloff 2 not adopted (E2 and owner preference fail); kept opt-in default off",
       "diagnosis": "mask-only subject decision exposes U2Net-P errors (accessories missed, neighbours included, nearer feet); bottleneck is segmentation + mask/depth fusion"
+    },
+    "select_round": {
+      "doc": "docs/studio/LENS-SELECT-241.md",
+      "feature": "LensBlur.subject_select = 2 (BiRefNet Lite + drop mask components > .10 behind the focal plane + guided-matte edge protection), checkbox 主體選取 v2：精細遮罩＋邊緣保護（實驗性）, default 1",
+      "lightroom_proxy": "sharp-region IoU vs Lightroom does not track owner votes; reported only",
+      "candidate_1": "BiRefNet + behind drop: G-H fail (0027 +.054, 0007 +.051), edges exposed by correct interval",
+      "candidate_2_tuning": "edge 1.010/.993, leakage .034 (none worse), subject/face 1.0 -> pass",
+      "candidate_2_seen6": "0411/0422 edges better; 0027 edge .859 and 0007/0027 leakage worse (informative only)",
+      "blind_test_3": "sent privately 23:0x: 50 Lightroom vs candidate 2, 29 current vs candidate 2 (seen photos, strength-matched)",
+      "needs": "fresh owner photos (never used) for the deciding validation"
     }
   }
 }
