@@ -559,7 +559,9 @@ class MainWindow(QMainWindow):
         self.detail_failed = False
         self.redraw_light_index = None
         accelerator.set_enabled(self.settings.value('color_compute', 'auto') != 'cpu')
-        lens_gpu.set_enabled(self.settings.value('lens_gpu', False, type=bool))
+        # 2026-12-18 owner decision: the Lens Blur GPU option is shelved (RTX 3080 and M4 both slower than
+        # the CPU). Always off, whatever an earlier test build stored; TONERELAY_LENS_GPU=1 still works for development.
+        lens_gpu.set_enabled(False)
         from . import lens_blur as _lens_blur
         _lens_blur.PARALLEL_TILES[0] = self.settings.value('lens_parallel', True, type=bool)
         self.auto_demo_path = None
@@ -1927,12 +1929,6 @@ class MainWindow(QMainWindow):
             action.triggered.connect(lambda _checked, value=key: self._set_compute_mode(value))
             compute.addAction(action)
         compute.addSeparator()
-        self.lens_gpu_action = compute.addAction('鏡頭模糊 GPU 加速（實驗性）')
-        self.lens_gpu_action.setCheckable(True)
-        self.lens_gpu_action.setChecked(self.settings.value('lens_gpu', False, type=bool))
-        self.lens_gpu_action.setToolTip('光圈卷積改用 GPU（Metal／D3D12／Vulkan）。預設關閉，實機驗收通過前僅供測試；'
-                                        '失敗時自動改用 CPU，原因顯示在鏡頭模糊的「後端狀態」。')
-        self.lens_gpu_action.triggered.connect(self._set_lens_gpu)
         self.lens_parallel_action = compute.addAction('鏡頭模糊平行處理（依可用記憶體自動調整）')
         self.lens_parallel_action.setCheckable(True)
         self.lens_parallel_action.setChecked(self.settings.value('lens_parallel', True, type=bool))
@@ -3466,13 +3462,6 @@ class MainWindow(QMainWindow):
         _lens_blur.PARALLEL_TILES[0] = bool(on)
         if getattr(self, 'lens_panel', None) is not None:
             self.lens_panel.refresh_backend()
-
-    def _set_lens_gpu(self, on):
-        self.settings.setValue('lens_gpu', bool(on))
-        lens_gpu.reset(enabled_setting=bool(on))
-        if getattr(self, 'lens_panel', None) is not None:
-            self.lens_panel.refresh_backend()
-        self._queue_preview(1)
 
     def _sync_engine_status(self):
         provider = self.display_ai_mattes.get('_relight_backend')

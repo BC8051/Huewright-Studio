@@ -107,3 +107,32 @@ Raw: `benchmarks/results/lens-gpu-241/results-lensgpu-mac-arm64-20261218T091553Z
 3. The kit records ONNX fallback reasons and GPU phase timings (pad / upload / run+readback / check).
 
 Other features with ONNX GPU sessions (BiRefNet, LaMa, …) belong to other owners and are unchanged. The finding is recorded here for them.
+
+### Apple M4, build 2.4.1-gpu.3 (owner, 2026-12-18 12:08 UTC)
+
+Raw: `benchmarks/results/lens-gpu-241/results-lensgpu-mac-arm64-20261218T120816Z.json`. wgpu now starts: **Metal · Apple M4** (integrated), self test 1.9 × 10⁻⁷.
+
+| Render | CPU (gpu.3) | GPU Metal | GPU/CPU | G1 |
+|---|---:|---:|---:|---|
+| 520 live | 0.032 s | 0.036 s | 1.13 | max 1 |
+| 1560 still | 0.151 s | 0.235 s | 1.56 | max 1 |
+| 40 MP | 3.83 s | 4.86 s | 1.27 | max 1 |
+| 61 MP | 10.48 s | 14.29 s | 1.36 | max 1 |
+
+- **G1 fail**, narrowly: 2 of 15 matrix settings (Amount .9) had a mean of 0.0237 codes against the 0.02 limit; max 1 everywhere.
+- **G2 fail**: slower everywhere. Of 18.2 s GPU time at 61 MP, run + readback was 91 %.
+- **G3 pass**.
+- **ONNX**: Core ML still not used. With the strict rule, ONNX Runtime refuses the session; with the relaxed rule, the session starts but does not put Core ML first (`無法使用 CoreMLExecutionProvider`).
+
+### Decision (owner, 2026-12-18 20:17): the GPU option is shelved
+
+Both physical platforms are slower on the GPU than on the CPU. The 運算 menu item is removed. The app forces `lens_gpu` off at start-up, even if an earlier test build stored it on. The code, the kit and `TONERELAY_LENS_GPU=1` stay for development. A future GPU attempt would have to move the whole per-tile composite onto the device (§1), not just the convolution.
+
+### CPU result on the owner's M4 (same machine: gpu.1 = 2.4.0 CPU code, gpu.3 = 2.4.1 CPU round)
+
+| Render | 2.4.0 | 2.4.1 | Speed-up | Peak RAM |
+|---|---:|---:|---:|---|
+| Drag 520 | 0.035 s | 0.032 s | 1.1× | 307 → 307 MiB |
+| Still 1560 | 0.306 s | 0.151 s | **2.0×** | 316 → 336 MiB |
+| 40 MP | 10.30 s | 3.83 s | **2.7×** | 763 → 1,147 MiB |
+| 61 MP | 26.67 s | 10.48 s | **2.5×** | 1,058 → 1,662 MiB |

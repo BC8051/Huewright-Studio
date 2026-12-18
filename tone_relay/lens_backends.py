@@ -14,7 +14,7 @@ def _bokeh():
     simd = 'AVX2' if 'built-AVX2' in features else 'NEON' if 'NEON' in features else 'SSE2'
     cpu = f"原生 CPU · {simd} · {native['threads']} 執行緒" if native['active'] else 'CPU · OpenCV'
     if not gpu['enabled']:
-        return cpu, 'GPU 加速未開啟（選單「運算 › 鏡頭模糊 GPU 加速（實驗性）」）'
+        return cpu, ''
     if gpu['active']:
         label = f"GPU · {gpu['backend']} · {gpu['adapter']}"
         if gpu['adapter_type'] in ('CPU', 'Unknown'):

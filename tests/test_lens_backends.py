@@ -41,7 +41,7 @@ class BackendRows(unittest.TestCase):
     def test_gpu_off(self):
         with mock.patch.dict(os.environ, {'TONERELAY_LENS_GPU': '0'}):
             backend, note = {n: (b, t) for n, b, t in lens_backends.rows()}['光圈卷積']
-            self.assertIn('未開啟', note)
+            self.assertNotIn('GPU', backend + note)
 
 
 class SessionRule(unittest.TestCase):

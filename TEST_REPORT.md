@@ -10,6 +10,7 @@
 | Hosted CI run 50244292213 | success: 4 test runners (attempt 2 after a fixture download timeout on macos-15-intel) and 3 native build → re-download → verify jobs; artifacts listed in HANDOFF.md |
 | Physical RTX 3080 (owner, D3D12) | G1 pass (max 1 code, all sizes and 15 settings); G3 pass; **G2 fail**: GPU/CPU p50 1.01 (520 live), 1.07 (1560), 1.13 (40 MP), 1.12 (61 MP), peak RAM +26–54 % → GPU stays off on Windows. DirectML depth fell back to CPU. Raw JSON in `benchmarks/results/lens-gpu-241/` |
 | Hosted CI run 50272692512 (gpu.3) | 4 test runners pass (attempt 2 after macOS arm64 capacity); Windows and Apple Silicon build → re-download → verify pass; Mac Intel verifying at 11:35 UTC; packaged smoke imports wgpu native backend |
+| Physical Apple M4 (gpu.3) | Metal works; G1 fail (2/15 settings mean .0237 > .02), G2 fail (GPU slower 1.13-1.56x), G3 pass. CPU 2.4.1 vs 2.4.0: still 2.0x, 40 MP 2.7x, 61 MP 2.5x faster, peak RAM +50-57 %. GPU option shelved by owner |
 | Physical Apple M4 (gpu.1) | GPU not-run: wgpu import failed (Rubicon-ObjC missing). CPU: drag 0.035 s, still 0.306 s, 40 MP 10.3 s, 61 MP 26.7 s |
 | CPU round (Linux 2 vCPU) | bit-identical everywhere; sequential 40 MP 0.81x, 61 MP 0.72x; 2 parallel tiles 0.56x / 0.53x, +21-27 % peak RSS (owner accepted, dynamic by free memory). `tests/test_lens_cpu241.py` 9 OK |
 | Task A frozen validation (once) | M1-M5 pass, M6 fail on one photo -> auto_focus 2 stays opt-in. `tests/test_lens_autofocus.py` 5 OK |

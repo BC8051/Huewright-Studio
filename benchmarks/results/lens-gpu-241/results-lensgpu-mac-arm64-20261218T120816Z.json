@@ -1,0 +1,853 @@
+{
+ "schema": 1,
+ "kind": "lens-gpu-acceptance",
+ "utc_started": "2026-12-18T12:08:16.726941+00:00",
+ "gates": {
+  "max_code": 2,
+  "mean_code": 0.02,
+  "within_1": 0.9999,
+  "note": "pre-registered in docs/studio/LENS-GPU-241.md"
+ },
+ "inputs": {
+  "xt5": {
+   "file": "X-T5.RAF",
+   "shape": [
+    5178,
+    7752,
+    3
+   ],
+   "backends": [
+    "CPU",
+    "CPU",
+    null
+   ]
+  },
+  "a7rv": {
+   "file": "a7RV-lossless-large.ARW",
+   "shape": [
+    6374,
+    9566,
+    3
+   ],
+   "backends": [
+    "CPU",
+    "CPU",
+    null
+   ]
+  }
+ },
+ "environment": {
+  "version": "2.4.1-gpu.3",
+  "build": 20413,
+  "python": "3.12.16",
+  "hardware": {
+   "system": "Darwin",
+   "os_release": "27.3.0",
+   "machine": "arm64",
+   "cpu": "Apple M4",
+   "logical_cpus": 10,
+   "memory_bytes": 25769803776,
+   "nvidia": [],
+   "display_adapters": [
+    {
+     "name": "Apple M4",
+     "metal_support": null,
+     "dedicated_memory": null
+    }
+   ],
+   "mac_model": "Mac16,1"
+  },
+  "lens_native": {
+   "enabled": true,
+   "active": true,
+   "variant": "lens_core.dylib",
+   "features": [
+    "NEON"
+   ],
+   "threads": 8,
+   "self_test": true,
+   "error": null,
+   "machine": "arm64",
+   "system": "Darwin"
+  },
+  "commit": "09fef26ab3c22f9991fa5cf0765889045969baf4",
+  "wgpu": {
+   "version": "0.33.0",
+   "adapters": [
+    {
+     "backend_type": "Metal",
+     "adapter_type": "IntegratedGPU",
+     "device": "Apple M4",
+     "vendor": "",
+     "driver": null
+    }
+   ]
+  },
+  "onnxruntime": {
+   "version": "1.23.2",
+   "providers": [
+    "CoreMLExecutionProvider",
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+   ]
+  },
+  "lens_gpu_probe": {
+   "enabled": true,
+   "forced": true,
+   "active": true,
+   "backend": "Metal",
+   "adapter": "Apple M4",
+   "adapter_type": "IntegratedGPU",
+   "self_test": true,
+   "self_test_error": 1.8998980522155762e-07,
+   "error": null,
+   "last_fallback": null,
+   "calls": 0,
+   "bands": 5,
+   "skipped_small": 0,
+   "fallbacks": 0,
+   "gpu_seconds": 0.0,
+   "phase_seconds": {
+    "pad": 0.0001,
+    "upload": 0.0002,
+    "run_readback": 0.0618,
+    "check": 0.0001
+   },
+   "buffer_budget_mib": 256.0,
+   "buffers_mib": 0.3,
+   "peak_buffers_mib": 0.3
+  }
+ },
+ "physical_gpu": true,
+ "software_adapter_run": false,
+ "onnx_depth": {
+  "cpu": {
+   "provider": "CPU",
+   "first_s": 0.307,
+   "fallback_reason": null,
+   "p50_warm_s": 0.264
+  },
+  "gpu": {
+   "provider": "CPU",
+   "first_s": 0.318,
+   "fallback_reason": [
+    "Core ML · CPU/GPU",
+    "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Conflicting session configuration: explicitly added the CPU EP to the session, but also disabled fallback to the CPU EP via session configuration options."
+   ],
+   "p50_warm_s": 0.267,
+   "spearman": 1.0,
+   "max_abs": 0.0,
+   "verdict": "not-run (GPU execution provider refused: see fallback_reason)"
+  },
+  "gpu_relaxed": {
+   "provider": "CPU",
+   "first_s": 0.341,
+   "fallback_reason": [
+    "Core ML · CPU/GPU",
+    "無法使用 CoreMLExecutionProvider"
+   ],
+   "p50_warm_s": 0.266,
+   "spearman": 1.0,
+   "max_abs": 0.0,
+   "verdict": "not-run (GPU execution provider refused: see fallback_reason)"
+  }
+ },
+ "renders": [
+  {
+   "name": "xt5",
+   "side": 520,
+   "live": true,
+   "cpu": {
+    "name": "xt5",
+    "side": 520,
+    "mode": "cpu",
+    "live": true,
+    "runs": 35,
+    "shape": [
+     347,
+     520,
+     3
+    ],
+    "p50_s": 0.032,
+    "p95_s": 0.0342,
+    "min_s": 0.0239,
+    "peak_rss_mib": 307.1,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "phase_seconds": {
+      "pad": 0.0,
+      "upload": 0.0,
+      "run_readback": 0.0,
+      "check": 0.0
+     },
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 520,
+    "mode": "gpu",
+    "live": true,
+    "runs": 35,
+    "shape": [
+     347,
+     520,
+     3
+    ],
+    "p50_s": 0.0363,
+    "p95_s": 0.0445,
+    "min_s": 0.0241,
+    "peak_rss_mib": 307.1,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "Metal",
+     "adapter": "Apple M4",
+     "adapter_type": "IntegratedGPU",
+     "self_test": true,
+     "self_test_error": 1.8998980522155762e-07,
+     "error": null,
+     "last_fallback": null,
+     "calls": 30,
+     "bands": 35,
+     "skipped_small": 108,
+     "fallbacks": 0,
+     "gpu_seconds": 0.2041,
+     "phase_seconds": {
+      "pad": 0.0046,
+      "upload": 0.0069,
+      "run_readback": 0.2476,
+      "check": 0.0035
+     },
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 5.5,
+     "peak_buffers_mib": 5.5
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.00399,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "xt5",
+   "side": 1560,
+   "live": false,
+   "cpu": {
+    "name": "xt5",
+    "side": 1560,
+    "mode": "cpu",
+    "live": false,
+    "runs": 5,
+    "shape": [
+     1042,
+     1560,
+     3
+    ],
+    "p50_s": 0.1507,
+    "p95_s": 0.1518,
+    "min_s": 0.1456,
+    "peak_rss_mib": 335.5,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "phase_seconds": {
+      "pad": 0.0,
+      "upload": 0.0,
+      "run_readback": 0.0,
+      "check": 0.0
+     },
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 1560,
+    "mode": "gpu",
+    "live": false,
+    "runs": 5,
+    "shape": [
+     1042,
+     1560,
+     3
+    ],
+    "p50_s": 0.235,
+    "p95_s": 0.2526,
+    "min_s": 0.2304,
+    "peak_rss_mib": 370.4,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "Metal",
+     "adapter": "Apple M4",
+     "adapter_type": "IntegratedGPU",
+     "self_test": true,
+     "self_test_error": 1.8998980522155762e-07,
+     "error": null,
+     "last_fallback": null,
+     "calls": 90,
+     "bands": 95,
+     "skipped_small": 108,
+     "fallbacks": 0,
+     "gpu_seconds": 1.0164,
+     "phase_seconds": {
+      "pad": 0.0564,
+      "upload": 0.0697,
+      "run_readback": 0.9022,
+      "check": 0.0302
+     },
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 25.6,
+     "peak_buffers_mib": 25.6
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.00688,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "xt5",
+   "side": "full",
+   "live": false,
+   "cpu": {
+    "name": "xt5",
+    "side": 0,
+    "mode": "cpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     5178,
+     7752,
+     3
+    ],
+    "p50_s": 3.8324,
+    "p95_s": 3.8324,
+    "min_s": 3.8324,
+    "peak_rss_mib": 1146.7,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "phase_seconds": {
+      "pad": 0.0,
+      "upload": 0.0,
+      "run_readback": 0.0,
+      "check": 0.0
+     },
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "gpu": {
+    "name": "xt5",
+    "side": 0,
+    "mode": "gpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     5178,
+     7752,
+     3
+    ],
+    "p50_s": 4.8584,
+    "p95_s": 4.8584,
+    "min_s": 4.8584,
+    "peak_rss_mib": 1196.3,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "Metal",
+     "adapter": "Apple M4",
+     "adapter_type": "IntegratedGPU",
+     "self_test": true,
+     "self_test_error": 1.8998980522155762e-07,
+     "error": null,
+     "last_fallback": null,
+     "calls": 570,
+     "bands": 575,
+     "skipped_small": 266,
+     "fallbacks": 0,
+     "gpu_seconds": 6.2577,
+     "phase_seconds": {
+      "pad": 0.3915,
+      "upload": 0.464,
+      "run_readback": 5.0374,
+      "check": 0.2138
+     },
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 56.2,
+     "peak_buffers_mib": 56.2
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.00279,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  },
+  {
+   "name": "a7rv",
+   "side": "full",
+   "live": false,
+   "cpu": {
+    "name": "a7rv",
+    "side": 0,
+    "mode": "cpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     6374,
+     9566,
+     3
+    ],
+    "p50_s": 10.4758,
+    "p95_s": 10.4758,
+    "min_s": 10.4758,
+    "peak_rss_mib": 1661.7,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": false,
+     "forced": false,
+     "active": false,
+     "backend": null,
+     "adapter": null,
+     "adapter_type": null,
+     "self_test": false,
+     "self_test_error": null,
+     "error": null,
+     "last_fallback": null,
+     "calls": 0,
+     "bands": 0,
+     "skipped_small": 0,
+     "fallbacks": 0,
+     "gpu_seconds": 0.0,
+     "phase_seconds": {
+      "pad": 0.0,
+      "upload": 0.0,
+      "run_readback": 0.0,
+      "check": 0.0
+     },
+     "buffer_budget_mib": 0.0,
+     "buffers_mib": 0.0,
+     "peak_buffers_mib": 0.0
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "gpu": {
+    "name": "a7rv",
+    "side": 0,
+    "mode": "gpu",
+    "live": false,
+    "runs": 1,
+    "shape": [
+     6374,
+     9566,
+     3
+    ],
+    "p50_s": 14.291,
+    "p95_s": 14.291,
+    "min_s": 14.291,
+    "peak_rss_mib": 1611.8,
+    "nvidia_after": [],
+    "lens_gpu": {
+     "enabled": true,
+     "forced": true,
+     "active": true,
+     "backend": "Metal",
+     "adapter": "Apple M4",
+     "adapter_type": "IntegratedGPU",
+     "self_test": true,
+     "self_test_error": 1.8998980522155762e-07,
+     "error": null,
+     "last_fallback": null,
+     "calls": 1142,
+     "bands": 1147,
+     "skipped_small": 686,
+     "fallbacks": 0,
+     "gpu_seconds": 23.5898,
+     "phase_seconds": {
+      "pad": 2.0192,
+      "upload": 1.8878,
+      "run_readback": 18.2174,
+      "check": 1.054
+     },
+     "buffer_budget_mib": 256.0,
+     "buffers_mib": 70.2,
+     "peak_buffers_mib": 70.2
+    },
+    "lens_native": {
+     "enabled": true,
+     "active": true,
+     "variant": "lens_core.dylib",
+     "features": [
+      "NEON"
+     ],
+     "threads": 8,
+     "self_test": true,
+     "error": null,
+     "machine": "arm64",
+     "system": "Darwin"
+    }
+   },
+   "g1": {
+    "max_code": 1,
+    "mean_code": 0.00255,
+    "within_1": 1.0,
+    "pass": true
+   },
+   "gpu_used": true
+  }
+ ],
+ "settings_matrix": [
+  {
+   "settings": {
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00158,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00688,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.02369,
+   "within_1": 1.0,
+   "pass": false
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00117,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00639,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "five",
+    "boost": 0.8,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.01546,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00207,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00398,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "cat_eye": 0.6,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.00516,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00362,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00172,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "shape": "bubble",
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.00252,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.3
+   },
+   "max_code": 1,
+   "mean_code": 0.00158,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.65
+   },
+   "max_code": 1,
+   "mean_code": 0.00687,
+   "within_1": 1.0,
+   "pass": true
+  },
+  {
+   "settings": {
+    "boost": 0.0,
+    "amount": 0.9
+   },
+   "max_code": 1,
+   "mean_code": 0.02369,
+   "within_1": 1.0,
+   "pass": false
+  }
+ ],
+ "settings_matrix_gpu_calls": 785,
+ "stability": {
+  "cancel": {
+   "cancelled": true,
+   "finished": true,
+   "rerender_ok": true
+  },
+  "banding_16mb": {
+   "identical": true,
+   "bands": 822
+  },
+  "switching": {
+   "renders": 50,
+   "results_differing_from_first": 0,
+   "rss_mib_every_10": [
+    882.6,
+    884.0,
+    884.1,
+    884.2,
+    884.2
+   ],
+   "rss_growth_mib": 1.6
+  },
+  "device_loss": {
+   "cpu_result_identical": true,
+   "reason_visible": true,
+   "active_after": false
+  }
+ },
+ "verdict": {
+  "G1": "fail",
+  "G2_checks": {
+   "drag_p50_not_slower": false,
+   "drag_p95_not_slower": false,
+   "drag_p50_le_100ms": true,
+   "still_le_085": false,
+   "export40_le_085": false,
+   "export61_le_085": false,
+   "ram_le_cpu_plus_10pct": true,
+   "gpu_actually_used": true
+  },
+  "G2": "fail",
+  "G3": "pass",
+  "default_gpu": false,
+  "still_target_0_3s": 0.235
+ },
+ "status": "complete",
+ "utc_finished": "2026-12-18T12:10:40.721495+00:00"
+}

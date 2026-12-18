@@ -81,27 +81,17 @@ class LensPanelTests(unittest.TestCase):
             panel.focus_v2.click()
             self.assertEqual(self.w.current.optics.lens.auto_focus, 1)
 
-    def test_backend_status_and_gpu_opt_in(self):
-        """2.4.1: the panel shows what each stage ran on; the GPU switch is off by default and persists."""
+    def test_backend_status_and_gpu_shelved(self):
+        """2.4.1: the panel shows what each stage ran on; the GPU option is shelved and forced off."""
         from tone_relay import lens_gpu
-        self.addCleanup(lens_gpu.reset, False)
+        self.assertFalse(hasattr(self.w, 'lens_gpu_action'))
         with patch.dict(os.environ, {'TONERELAY_LENS_GPU': ''}):
-            self.assertFalse(self.w.lens_gpu_action.isChecked())
             self.assertFalse(lens_gpu.enabled())
             self.w._open_tool('lens')
             self.w.lens_panel.show_maps(self.w.lens_panel.maps)
             text = self.w.lens_panel.backend.text()
             self.assertIn('光圈卷積', text)
-            self.assertNotIn('Bokeh CPU', text)
-            with patch.object(lens_gpu, '_adapters', return_value=[]):
-                self.w.lens_gpu_action.trigger()
-                self.assertTrue(lens_gpu.enabled())
-                self.assertTrue(self.w.settings.value('lens_gpu', False, type=bool))
-                lens_gpu.status(probe=True)
-                self.w.lens_panel.refresh_backend()
-                self.assertIn('GPU 未使用', self.w.lens_panel.backend.toolTip())
-            self.w.lens_gpu_action.trigger()
-            self.assertFalse(lens_gpu.enabled())
+            self.assertNotIn('GPU', text)
 
     def test_controls_and_history(self):
         w, p = self.w, self.p

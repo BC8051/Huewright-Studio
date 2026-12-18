@@ -518,12 +518,13 @@
     "evidence_software_adapter": "llvmpipe (OpenGL, CPU): G1 vs CPU max 1 code at 520 live, 1560 and 40 MP; correctness only, timings meaningless (GPU 0.24 / 9.4 / 181 s vs CPU 0.046 / 0.62 / 19.6 s on llvmpipe).",
     "physical_devices": {
       "apple_m4": "run 2026-12-18 09:16 UTC on build gpu.1: wgpu never started (Rubicon-ObjC missing from the Mac runtime) -> GPU rows not-run; CPU baseline drag 0.035 s, still 0.306 s, 40 MP 10.3 s, 61 MP 26.7 s. Core ML depth refused by the strict CPU-node session rule.",
-      "rtx_3080": "run 2026-12-18 09:01 UTC on D3D12 RTX 3080: G1 pass (max 1 code), G3 pass, G2 FAIL (GPU 1-13 % slower, +26-54 % RAM) -> GPU stays off on Windows. DirectML depth session fell back to CPU (reason not captured by that kit version). Raw: benchmarks/results/lens-gpu-241/results-lensgpu-windows-amd64-20261218T090059Z.json"
+      "rtx_3080": "run 2026-12-18 09:01 UTC on D3D12 RTX 3080: G1 pass (max 1 code), G3 pass, G2 FAIL (GPU 1-13 % slower, +26-54 % RAM) -> GPU stays off on Windows. DirectML depth session fell back to CPU (reason not captured by that kit version). Raw: benchmarks/results/lens-gpu-241/results-lensgpu-windows-amd64-20261218T090059Z.json",
+      "apple_m4_gpu3": "2026-12-18 12:08 UTC: Metal starts; G1 fail (2/15 mean .0237), G2 fail (GPU 1.13-1.56x slower), G3 pass; Core ML still unused. CPU vs gpu.1: still 2.0x, 40 MP 2.7x, 61 MP 2.5x faster; peak RAM +50-57 %."
     },
     "ci": "gpu.1 run 50244292213 success; gpu.2 run 50265522871 cancelled (macOS arm64 runner capacity, superseded); gpu.3 run 50272059899 cancelled (superseded before artifacts); gpu.3 run 50272692512 from 09fef26 queued",
-    "default": "GPU off. Windows: decided off by G2 failure. Mac: awaiting M4 results.",
+    "default": "GPU off and hidden. CPU parallel tiles on (memory-aware).",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "Owner reruns Run_LensGPU_Acceptance with gpu.3 on M4 and RTX 3080; compare CPU rows with gpu.1 (same machines). Then task B (LR comparison, owner photos, private).",
+    "next_action": "Windows gpu.3 kit result (CPU speed) still welcome. Task A: owner turned on auto_focus 2 for DSCF0393/0411/0422/0425 and then adjusted manually -> need those originals to measure v2 auto vs manual (fresh, never tuned on). Task B: LR comparison on the 10-photo pack.",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
@@ -610,6 +611,7 @@
         }
       ],
       "notes": "Mac AppleSilicon build log: Adding rubicon_objc-0.6.0 (SHA-256 0b6f34a3...); packaged smoke imports wgpu.backends.wgpu_native and passed"
-    }
+    },
+    "gpu_decision": "Owner 2026-12-18 20:17: GPU option shelved (menu removed, forced off at start-up; env var kept for development)."
   }
 }
