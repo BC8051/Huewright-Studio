@@ -6,7 +6,8 @@ from dataclasses import replace
 import threading
 
 from PySide6.QtCore import QObject, QTimer, Signal
-from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout,
+                               QWidget)
 
 from .i18n import set_text, tr
 from .portrait_v2 import studio as pv2
@@ -137,6 +138,8 @@ class PortraitV2Panel(QWidget):
         need = pv2.missing()
         if not need:
             return
+        if not self._confirm_licences(need):
+            return
         self.download.setEnabled(False)
         cancel = threading.Event()
         self.downloading = cancel
@@ -148,6 +151,24 @@ class PortraitV2Panel(QWidget):
             except Exception as error:      # noqa: BLE001 - reported to the user
                 self.bridge.done.emit(f'{type(error).__name__}: {error}')
         threading.Thread(target=work, daemon=True).start()
+
+    def _confirm_licences(self, need):
+        """The research models are not part of ToneRelay and have their own terms. Show them before any download."""
+        from .portrait_v2 import models
+        lines = '\n'.join(f'• {models.REGISTRY[key].file}\n  {models.REGISTRY[key].license}\n  {models.REGISTRY[key].url.split("/resolve/")[0]}'
+                          for key in need)
+        text = tr('人像 V2 使用下列研究模型。它們不屬於 ToneRelay，各有自己的授權條款，其中部分只允許非商業研究或評估用途。'
+                  '下載與使用由你自行負責，請先閱讀各來源頁面的條款。ToneRelay 不隨安裝包提供這些模型，也不保證它們適合你的用途。\n\n'
+                  '{lines}\n\n只供個人、非商業使用。要下載嗎？').format(lines=lines)
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(tr('人像 V2 研究模型授權'))
+        box.setText(text)
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        box.button(QMessageBox.StandardButton.Yes).setText(tr('我已閱讀，同意下載'))
+        box.button(QMessageBox.StandardButton.No).setText(tr('取消'))
+        return box.exec() == QMessageBox.StandardButton.Yes
 
     def _downloaded(self, error):
         self.downloading = None

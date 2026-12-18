@@ -36,7 +36,7 @@ REGISTRY = {m.key: m for m in (
     Model('parsing_b2', 'segformer_b2_clothes.onnx',
           '12aee5578c95cd43706062d9a37e7359b320c147c92c437681c730a580716ef4', 110039291,
           HF + 'Xenova/segformer_b2_clothes/resolve/cb6ac44e641faa309f29561c1afe08d87ef52631/onnx/model.onnx',
-          'MIT (model card of mattmdjaga/segformer_b2_clothes); backbone NVIDIA SegFormer licence and ATR dataset terms unverified'),
+          'Hugging Face lists licence "other" and points to the NVIDIA Source Code License of SegFormer, which is described as limiting use to non-commercial research or evaluation; fine-tuned on the ATR dataset (no formal terms). Not cleared for a public release'),
     # The same pinned file ToneRelay's model library offers as "BiRefNet Lite" (tone_relay/model_store.py).
     Model('matte_birefnet', 'birefnet-lite-1024.onnx',
           '50a57872cc739192446da2a934159f957c81af8b5a161dfda8e3daa51660ca67', 199681624,
