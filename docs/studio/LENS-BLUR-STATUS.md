@@ -59,3 +59,24 @@
 - 色調只做亮度對齊。
 - LR 深度截圖尚未反解。
 - 盲測頁已交給擁有者（離線 HTML，50 組），結果待回傳。「實驗性」標示不變。
+
+### Owner's blind A/B result (2026-12-18 21:06; 50 pairs, Lightroom vs ToneRelay v2 at matched strength)
+
+Overall: Lightroom better 19, ToneRelay better 12, no difference 19.
+
+| Location | Lightroom | ToneRelay | Tie |
+|---|---:|---:|---:|
+| Subject edge (hair / contour) | **6** | 2 | 2 |
+| Background next to the subject (transition) | **6** | 4 | 0 |
+| Whole frame | 4 | 2 | 4 |
+| Face | 1 | **3** | 6 |
+| Far background (bokeh) | 2 | 1 | **7** |
+
+Owner notes, summarised:
+- ToneRelay's hair and contour transitions look odd or "eaten" (the top of the head, the lower-left hair, the hair ends).
+- At one edge, ToneRelay is too soft where Lightroom is too hard; the owner suggests "something in between".
+- One ToneRelay transition crop looks over-sharpened, "like a cheap dash-cam's interpolation". One Lightroom whole frame got the same comment.
+- ToneRelay faces keep more hair detail.
+- One Lightroom face shows colour banding.
+
+**Conclusion:** faces and far bokeh are on par or better. The gap is the **subject edge**, then the **transition right behind the subject**, in agreement with the metrics (edge retention .97 vs 1.03; ToneRelay's sharp plateau then abrupt fall-off). Raw answers stay in the private working folder. The 「實驗性」 label stays.
