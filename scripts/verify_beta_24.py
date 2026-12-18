@@ -27,8 +27,8 @@ PREVIOUS_RELEASE = ('2.3.3', 20303, '548f3a01f5847440db6e342fce4bae31ca76a16e')
 def verify_native(target, downloads, manifest, previous, previous_digest, commit):
     if platform_id() != target:
         raise ValueError(f'{platform.system()} {platform.machine()} cannot validate {target}')
-    if (VERSION, RELEASE_ID, BUILD) != ('2.4.1-gpu.2', '2.4.1-gpu.2', 20412):
-        raise ValueError('Expected ToneRelay 2.4.1-gpu.2 Build 20412 (Lens Blur GPU acceptance build)')
+    if (VERSION, RELEASE_ID, BUILD) != ('2.4.1-gpu.3', '2.4.1-gpu.3', 20413):
+        raise ValueError('Expected ToneRelay 2.4.1-gpu.3 Build 20413 (Lens Blur GPU acceptance build)')
     names = [f'ToneRelay_{VERSION}_{target}.zip']
     if target == 'Mac_AppleSilicon':
         names.append(f'ToneRelay_{VERSION}_Source.zip')
