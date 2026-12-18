@@ -126,3 +126,24 @@ Owner notes to follow up:
 - 0027 「沒模糊好」 and 「比較接近真實光斑」 on the current side.
 
 Status: candidate 2 stays **opt-in**. It is not the default for new edits until part T on fresh, never-used owner photos passes.
+
+## Fresh-photo validation (owner photos sent 2026-12-19 00:09, never used before)
+
+4 photos: DSC05518 and DSC05532 at full size (9504 × 6336); DSC08736 and DSC08767 as received at 2576 × 1717 (the chat app downscaled the owner's originals). Measured at 2048 px, Amount .50, same reference regions. No constant was changed after seeing them.
+
+| gate | current | candidate 2 | result |
+|---|---|---|---|
+| E1 edge median / min | .967 / .939 | 1.010 / 1.000 | pass |
+| G-S subject / face / face min | 1.0 / 1.0 / 1.0 (08767 subject .984) | 1.0 / 1.0 / 1.0 | pass |
+| G-H halo | measurable only on 08736 for current (.059) | not measurable on any of the 4 | **not testable** (no clean background band) |
+| G-B σ ratio | – | 05518 .14, 08736 .48, 08767 1.45, 05532 1.00 | out on 3 of 4 |
+
+Finding (diagnosis only, not used to change the candidate):
+- On DSC05518, BiRefNet includes an overhead **cable** that touches the subject's head and runs to the ceiling.
+  - Being connected, it is part of the main component, so the behind-drop rule cannot remove it.
+  - The v2 interval stretches to .11–1.0 (the app shows 「主體深度跨度很大」), so almost nothing is blurred: σ .66 → .09.
+- On DSC08736 the interval extends to the wall the subject leans on (.30–.53 → .30–.76), halving the blur.
+- Under-blurring of this kind matches the owner's 0027 note 「沒模糊好」.
+- A fix would need thin-structure pruning inside the main component. It belongs to a later round with its own fresh photos.
+
+Decision blind test (part T, as registered): current vs candidate 2 on these 4 photos, strength-matched (Amounts 05518 1.0 — cannot reach parity, 08736 1.0, 08767 .344, 05532 .50), full size where available. The page does not tell the owner which photo could not be matched; that is explained only after the reveal.
