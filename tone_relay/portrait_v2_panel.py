@@ -61,9 +61,13 @@ class PortraitV2Panel(QWidget):
                 k.slider.sliderReleased.connect(editor._finish_drag_edit)
                 self.knobs[key] = k
                 v.addWidget(k)
+        off = QPushButton('關閉人像 V2（研究）')
+        off.setToolTip(tr('撤回同意並把分頁變回灰色。已下載的模型留在 App 資料夾，可自行刪除。'))
+        off.clicked.connect(editor._toggle_portrait_v2_research)
         reset = QPushButton('重設人像 V2')
         reset.clicked.connect(lambda: self._commit(replace(self.edit, values=()), '重設人像 V2'))
         v.addWidget(reset)
+        v.addWidget(off)
         v.addWidget(label('已知限制：緊貼的兩人可能被當成一人；側臉、遮臉或太小的臉沒有臉部網格；'
                           '腿長與身高是整列拉伸，同高度的旁人與背景會一起變長。', 'Meta', True))
         self.timer = QTimer(self)
@@ -136,9 +140,7 @@ class PortraitV2Panel(QWidget):
         if self.downloading is not None:
             return
         need = pv2.missing()
-        if not need:
-            return
-        if not self._confirm_licences(need):
+        if not need or not pv2.research_enabled():
             return
         self.download.setEnabled(False)
         cancel = threading.Event()
@@ -152,23 +154,29 @@ class PortraitV2Panel(QWidget):
                 self.bridge.done.emit(f'{type(error).__name__}: {error}')
         threading.Thread(target=work, daemon=True).start()
 
-    def _confirm_licences(self, need):
-        """The research models are not part of ToneRelay and have their own terms. Show them before any download."""
+    def request_consent(self):
+        """Show every research model's terms before Portrait V2 is used. Returns True only on explicit agreement."""
         from .portrait_v2 import models
-        lines = '\n'.join(f'• {models.REGISTRY[key].file}\n  {models.REGISTRY[key].license}\n  {models.REGISTRY[key].url.split("/resolve/")[0]}'
-                          for key in need)
-        text = tr('人像 V2 使用下列研究模型。它們不屬於 ToneRelay，各有自己的授權條款，其中部分只允許非商業研究或評估用途。'
-                  '下載與使用由你自行負責，請先閱讀各來源頁面的條款。ToneRelay 不隨安裝包提供這些模型，也不保證它們適合你的用途。\n\n'
-                  '{lines}\n\n只供個人、非商業使用。要下載嗎？').format(lines=lines)
+        lines = '\n'.join(f'• {models.REGISTRY[key].file}\n  {models.REGISTRY[key].license}\n'
+                          f'  {models.REGISTRY[key].url.split("/resolve/")[0]}' for key in pv2.REQUIRED)
+        text = tr('人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 ToneRelay，各有自己的授權條款；'
+                  '其中部分只允許個人、非商業的研究或評估用途，修圖使用不一定在允許範圍內。\n\n'
+                  '同意後會從下列來源下載模型到你的電腦（不隨安裝包提供）。是否符合條款由你自行判斷並負責；'
+                  'ToneRelay 不保證這些模型適合你的用途。請先閱讀各來源頁面的條款。\n\n{lines}').format(lines=lines)
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setWindowTitle(tr('人像 V2 研究模型授權'))
+        box.setWindowTitle(tr('人像 V2（研究）模型授權'))
         box.setText(text)
         box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         box.setDefaultButton(QMessageBox.StandardButton.No)
-        box.button(QMessageBox.StandardButton.Yes).setText(tr('我已閱讀，同意下載'))
+        box.button(QMessageBox.StandardButton.Yes).setText(tr('我已閱讀，同意並下載'))
         box.button(QMessageBox.StandardButton.No).setText(tr('取消'))
         return box.exec() == QMessageBox.StandardButton.Yes
+
+    def start_download(self):
+        """Called right after the user agreed: fetch whatever is still missing."""
+        self.refresh()
+        self._download()
 
     def _downloaded(self, error):
         self.downloading = None

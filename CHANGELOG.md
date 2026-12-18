@@ -3,7 +3,7 @@
 - Added Creative Rays (seven light modes, up to four lights, per-light colour temperature and colour wheel), optional AI colour matching (off by default) and the Lens Blur native CPU core with foreground/background blur and in/out-of-focus transition controls.
 - Lens Blur is experimental in this release. It is not at Lightroom quality; hair and body edges can be blurred by mistake. Check edges at 100% before exporting.
 - Collapsible folder, edit and filmstrip panels; Lightroom-style Develop panel order; much faster thumbnails for camera HEIF files.
-- Portrait V2 (research) is not part of this release: it uses research models that are only for personal, non-commercial use. The tab, the model download and the processing are off.
+- Portrait V2 (research) is opt-in: its tab is greyed until the user reads the research models' terms and agrees; only then are the models (about 216 MB, not in the installer) downloaded. Some of these models are limited to non-commercial research or evaluation (SegFormer-B2 clothes under the NVIDIA SegFormer licence); a later release will switch to clearly licensed models.
 - Same content as 2.4.0-beta.3 (Build 20402); only the version identity changed.
 
 ## 2.3.3 · Build 20303
