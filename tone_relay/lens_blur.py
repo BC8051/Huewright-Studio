@@ -71,6 +71,9 @@ class LensBlur:
     # Hair round (docs/studio/LENS-HAIR-241.md): 2 = tighter edge-protection window, so hair ends that sit in the
     # soft part of the protection are held fully sharp. Only with subject_select 2/3/4.
     hair: int = 1
+    # Grain round (docs/studio/LENS-GRAIN-241.md): 2 = put the original's luminance grain back into blurred areas,
+    # as a real lens blur happens before the sensor adds its noise.
+    grain: int = 1
 
     @property
     def active(self):
@@ -117,6 +120,7 @@ def decode_lens(data):
                     falloff=2 if data.get('falloff') == 2 else 1,
                     subject_select=data.get('subject_select') if data.get('subject_select') in (2, 3, 4) else 1,
                     hair=2 if data.get('hair') == 2 else 1,
+                    grain=2 if data.get('grain') == 2 else 1,
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
 
@@ -416,6 +420,67 @@ def _linear16():
     return _LINEAR16[0]
 
 
+GRAIN_CROP = 96
+GRAIN_BINS = 8
+GRAIN_FULL_RADIUS = 1.5     # blur radius in pixels at which the grain is fully restored
+
+
+def _grain_level(y):
+    """Median |Y - Gaussian σ1(Y)| per pixel, the grain measure used everywhere in the grain round."""
+    return np.abs(y - cv2.GaussianBlur(y, (0, 0), 1.))
+
+
+_GRAIN_GAIN = None
+
+
+def _grain_gain():
+    """Measured level of unit Gaussian noise through _grain_level (fixed calibration, computed once)."""
+    global _GRAIN_GAIN
+    if _GRAIN_GAIN is None:
+        noise = np.random.default_rng(1).standard_normal((512, 512)).astype(np.float32)
+        _GRAIN_GAIN = float(np.median(_grain_level(noise)))
+    return _GRAIN_GAIN
+
+
+def grain_curve(image):
+    """Estimate the luminance grain σ (in the image's own sRGB-encoded units, 0..1) per brightness bin.
+    Returns (bin centres, σ). Flat crops dominate through the 25th percentile."""
+    h, w = image.shape[:2]
+    scale = 65535. if image.dtype == np.uint16 else 1.
+    centres = (np.arange(GRAIN_BINS) + .5) / GRAIN_BINS
+    if h < GRAIN_CROP or w < GRAIN_CROP:
+        return centres, np.zeros(GRAIN_BINS, np.float32)
+    step = max(GRAIN_CROP, int(math.sqrt(h * w / 400)))
+    levels = [[] for _ in range(GRAIN_BINS)]
+    for y in range(0, h - GRAIN_CROP + 1, step):
+        for x in range(0, w - GRAIN_CROP + 1, step):
+            crop = image[y:y + GRAIN_CROP, x:x + GRAIN_CROP].astype(np.float32) / scale
+            luma = crop @ np.array([.299, .587, .114], np.float32) if crop.ndim == 3 else crop
+            mean = float(luma.mean())
+            levels[min(GRAIN_BINS - 1, int(mean * GRAIN_BINS))].append(float(np.median(_grain_level(luma))))
+    sigma = np.array([np.percentile(v, 25) / _grain_gain() if len(v) >= 3 else np.nan for v in levels], np.float32)
+    if np.isnan(sigma).all():
+        return centres, np.zeros(GRAIN_BINS, np.float32)
+    known = ~np.isnan(sigma)
+    sigma = np.interp(centres, centres[known], sigma[known]).astype(np.float32)
+    return centres, sigma
+
+
+def add_grain(output, blur_radius, curve, seed):
+    """Add luminance grain to an sRGB tile (uint16 or float) where it is blurred; untouched where radius is 0."""
+    weight = np.clip(np.abs(blur_radius) / GRAIN_FULL_RADIUS, 0., 1.).astype(np.float32)
+    if not weight.any():
+        return output
+    scale = 65535. if output.dtype == np.uint16 else 1.
+    rgb = output.astype(np.float32) / scale
+    luma = rgb @ np.array([.299, .587, .114], np.float32)
+    sigma = np.interp(luma, *curve).astype(np.float32)
+    noise = np.random.default_rng(seed).standard_normal(luma.shape).astype(np.float32)
+    rgb += (noise * sigma * weight)[..., None]
+    rgb = np.clip(rgb, 0., 1.)
+    return to_u16(rgb) if output.dtype == np.uint16 else rgb.astype(output.dtype)
+
+
 def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
                 progress=None, visualize=False, refine=None, confidence=None, faces=()):
     """Render RGB16 or float sRGB without changing input. No Qt or model dependency."""
@@ -446,6 +511,7 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
     pad = math.ceil(max_node + 3 * scale + 34)
     out = np.empty_like(image, dtype=np.uint16 if visualize else image.dtype)
     total = math.ceil(h / tile) * math.ceil(w / tile)
+    curve = grain_curve(image) if getattr(settings, 'grain', 1) == 2 and not visualize else None
 
     def one(y, x):
         from .lens_native import LensCancelled, _cancelled
@@ -517,6 +583,8 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             output = linear_to_srgb(linear[core])
             if image.dtype == np.uint16:
                 output = to_u16(output)
+            if curve is not None:
+                output = add_grain(output, coc[core] * radius, curve, (20261220, y, x))
         out[y:bottom, x:right] = output
 
     tiles = [(y, x) for y in range(0, h, tile) for x in range(0, w, tile)]

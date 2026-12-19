@@ -490,6 +490,8 @@ class MainWindow(QMainWindow):
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
+        from .lens_analysis import configure_analysis_cache
+        configure_analysis_cache(data_path / 'lens-analysis')
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'

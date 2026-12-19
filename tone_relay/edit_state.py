@@ -223,13 +223,14 @@ def _load_grade(data):
 # Feature levels this build understands, written into an edit only when it uses something newer than 2.4.0,
 # so edits that do not are encoded exactly as before. 2.4.0 ignores the key (it cannot be changed any more);
 # later builds read it and tell the user when an edit came from a newer ToneRelay.
-FEATURES = {'lens': 2}   # lens 2: auto_focus / falloff / subject_select / hair (2.4.1 development)
+FEATURES = {'lens': 2}   # lens 2: auto_focus / falloff / subject_select / hair / grain (2.4.1 development)
 
 
 def feature_levels(state):
     lens = state.optics.lens
     newer = (getattr(lens, 'auto_focus', 1) != 1 or getattr(lens, 'falloff', 1) != 1
-             or getattr(lens, 'subject_select', 1) != 1 or getattr(lens, 'hair', 1) != 1)
+             or getattr(lens, 'subject_select', 1) != 1 or getattr(lens, 'hair', 1) != 1
+             or getattr(lens, 'grain', 1) != 1)
     return {'lens': 2} if newer else {}
 
 

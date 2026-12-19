@@ -238,3 +238,46 @@ class HairWindow(unittest.TestCase):
         a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject'), subject=subject)
         b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', hair=2), subject=subject)
         np.testing.assert_array_equal(a, b)
+
+
+class GrainMatch(unittest.TestCase):
+    def noisy(self, sigma, size=384):
+        rng = np.random.default_rng(3)
+        ramp = np.linspace(.25, .75, size, dtype=np.float32)[None, :].repeat(size, 0)
+        img = np.clip(ramp[..., None] + rng.normal(0, sigma, (size, size, 1)), 0, 1).repeat(3, 2)
+        return np.rint(img * 65535).astype(np.uint16)
+
+    def test_estimate_within_20_percent(self):          # N3
+        from tone_relay.lens_blur import grain_curve
+        for sigma in (1 / 255, 3 / 255, 6 / 255):
+            centres, est = grain_curve(self.noisy(sigma))
+            mid = est[(centres > .3) & (centres < .7)]
+            self.assertTrue(np.all(np.abs(mid / sigma - 1) < .2), (sigma, mid))
+
+    def test_added_grain_matches_estimate(self):         # N3
+        from tone_relay.lens_blur import _grain_gain, _grain_level, add_grain, grain_curve
+        curve = grain_curve(self.noisy(3 / 255))
+        flat = np.full((256, 256, 3), 32768, np.uint16)
+        out = add_grain(flat, np.full((256, 256), 5., np.float32), curve, 7)
+        y = out.astype(np.float32).mean(2) / 65535
+        measured = float(np.median(_grain_level(y))) / _grain_gain()
+        expected = float(np.interp(.5, *curve))
+        self.assertLess(abs(measured / expected - 1), .2)
+        np.testing.assert_array_equal(out, add_grain(flat, np.full((256, 256), 5., np.float32), curve, 7))
+
+    def test_sharp_pixels_untouched(self):               # N2
+        _, depth, subject = scene(384)
+        rgb = self.noisy(4 / 255, 384)
+        base = LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2)
+        a = render_lens(rgb, depth, base, subject=subject)
+        b = render_lens(rgb, depth, replace(base, grain=2), subject=subject)
+        import cv2
+        core = cv2.erode((subject > .5).astype(np.uint8), np.ones((25, 25), np.uint8)) > 0   # protected: zero CoC
+        self.assertTrue(core.any())
+        np.testing.assert_array_equal(a[core], b[core])
+        np.testing.assert_array_equal(b[core], rgb[core])
+        self.assertFalse(np.array_equal(a, b))
+
+    def test_decode(self):
+        self.assertEqual(decode_lens({'grain': 2}).grain, 2)
+        self.assertEqual(decode_lens({'grain': 9}).grain, 1)

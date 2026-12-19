@@ -57,6 +57,8 @@ class Workflow(unittest.TestCase):
             self.assertEqual(digest, sha256(path.read_bytes()).digest())
 
     def test_cache_and_failure_recovery(self):
+        from tone_relay.lens_analysis import configure_analysis_cache
+        configure_analysis_cache(None)       # counts model calls: the app's disk cache would answer instead
         def select(family, version):
             return (DEPTH_FP32 if family == 'depth' else SUBJECT), version
         with patch('tone_relay.lens_analysis._registered', side_effect=select), \
