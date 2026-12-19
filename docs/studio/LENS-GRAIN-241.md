@@ -65,6 +65,6 @@ Examples of r, band / far:
 - Subject 1.0, face 1.0, face min .996.
 - Pass.
 
-**Verdict: all gates pass.  ships opt-in** as 「顆粒匹配：模糊區補回原本的顆粒（實驗性）」. Default unchanged.
+**Verdict: all gates pass. `grain = 2` ships opt-in** as 「顆粒匹配：模糊區補回原本的顆粒（實驗性）」. Default unchanged.
 
 How much grain looks right is a taste question; Lightroom adds less. It goes into the owner's next blind test.
