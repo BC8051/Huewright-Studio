@@ -1,0 +1,6326 @@
+[
+ {
+  "index": 0,
+  "name": "色溫",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   2000,
+   12000
+  ],
+  "start": 5600,
+  "target": 9440,
+  "runs": []
+ },
+ {
+  "index": 1,
+  "name": "強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -400,
+   400
+  ],
+  "start": -400,
+  "target": 80,
+  "runs": []
+ },
+ {
+  "index": 2,
+  "name": "水平位置",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -200,
+   300
+  ],
+  "start": -200,
+  "target": 100,
+  "runs": []
+ },
+ {
+  "index": 3,
+  "name": "垂直位置",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -200,
+   300
+  ],
+  "start": -200,
+  "target": 100,
+  "runs": []
+ },
+ {
+  "index": 4,
+  "name": "散射密度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   400
+  ],
+  "start": 0,
+  "target": 240,
+  "runs": []
+ },
+ {
+  "index": 5,
+  "name": "霧氣",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   400
+  ],
+  "start": 0,
+  "target": 240,
+  "runs": []
+ },
+ {
+  "index": 6,
+  "name": "光線衰減",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   400
+  ],
+  "start": 0,
+  "target": 240,
+  "runs": []
+ },
+ {
+  "index": 7,
+  "name": "前向散射",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -20,
+   95
+  ],
+  "start": -20,
+  "target": 49,
+  "runs": []
+ },
+ {
+  "index": 8,
+  "name": "光束柔度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 9,
+  "name": "半影柔邊",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   300
+  ],
+  "start": 0,
+  "target": 180,
+  "runs": []
+ },
+ {
+  "index": 10,
+  "name": "光源尺寸",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   50
+  ],
+  "start": 0,
+  "target": 30,
+  "runs": []
+ },
+ {
+  "index": 11,
+  "name": "光源角徑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   200
+  ],
+  "start": 0,
+  "target": 120,
+  "runs": []
+ },
+ {
+  "index": 12,
+  "name": "光束數量",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   96
+  ],
+  "start": 0,
+  "target": 57,
+  "runs": []
+ },
+ {
+  "index": 13,
+  "name": "光束寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 14,
+  "name": "光束覆蓋角",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   2,
+   360
+  ],
+  "start": 2,
+  "target": 216,
+  "runs": []
+ },
+ {
+  "index": 15,
+  "name": "光束方向",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -180,
+   180
+  ],
+  "start": -180,
+  "target": 36,
+  "runs": []
+ },
+ {
+  "index": 16,
+  "name": "光束長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 17,
+  "name": "朝向鏡頭",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": -100,
+  "target": 20,
+  "runs": []
+ },
+ {
+  "index": 18,
+  "name": "主體受光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 19,
+  "name": "主體保護",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 20,
+  "name": "場景色彩保護",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 21,
+  "name": "深度遮擋",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 22,
+  "name": "整體強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 23,
+  "name": "模糊量",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 50,
+  "target": 80,
+  "runs": [
+   {
+    "live_s": 0.037,
+    "settled_s": 0.056,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.026,
+    "settled_s": 0.044,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 24,
+  "name": "貓眼強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.04,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.031,
+    "settled_s": 0.036,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 25,
+  "name": "亮點增強",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 20,
+  "target": 68,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.046,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.033,
+    "settled_s": 0.039,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 26,
+  "name": "前景模糊",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.051,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.038,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 27,
+  "name": "背景模糊",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.047,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 28,
+  "name": "焦內焦外過渡",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.018,
+    "settled_s": 0.037,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.028,
+    "settled_s": 0.032,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 29,
+  "name": "筆刷大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   1,
+   100
+  ],
+  "start": 6,
+  "target": 62,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 30,
+  "name": "羽化",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 60,
+  "target": 24,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 31,
+  "name": "流量",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 32,
+  "name": "修正量",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 33,
+  "name": "筆刷半徑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   1,
+   130
+  ],
+  "start": 15,
+  "target": 84,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 34,
+  "name": "修復強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   1,
+   100
+  ],
+  "start": 100,
+  "target": 41,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 35,
+  "name": "擴張／收縮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -20,
+   20
+  ],
+  "start": 2,
+  "target": -11,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 36,
+  "name": "向內羽化",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   16
+  ],
+  "start": 2,
+  "target": 10,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 37,
+  "name": "遮罩透明度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 43,
+  "target": 77,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 38,
+  "name": "多尺度輝光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.208,
+    "settled_s": 0.554,
+    "mean_abs_pct": 1.3497,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.181,
+    "settled_s": 0.471,
+    "mean_abs_pct": 1.3497,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 39,
+  "name": "高光門檻",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   1,
+   95
+  ],
+  "start": 42,
+  "target": 73,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.059,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.031,
+    "settled_s": 0.037,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 40,
+  "name": "輝光柔化區間",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 35,
+  "target": 74,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.044,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.032,
+    "settled_s": 0.038,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 41,
+  "name": "擴散半徑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 45,
+  "target": 78,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.05,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.065,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 42,
+  "name": "擴散強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.176,
+    "settled_s": 0.35,
+    "mean_abs_pct": 0.8873,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.131,
+    "settled_s": 0.223,
+    "mean_abs_pct": 0.8873,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 43,
+  "name": "擴散半徑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 35,
+  "target": 74,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.042,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.026,
+    "settled_s": 0.04,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 44,
+  "name": "套用強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": []
+ },
+ {
+  "index": 45,
+  "name": "底片曝光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -200,
+   200
+  ],
+  "start": 0,
+  "target": 120,
+  "runs": []
+ },
+ {
+  "index": 46,
+  "name": "青色濾光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 47,
+  "name": "洋紅濾光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 48,
+  "name": "黃色濾光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 49,
+  "name": "紅色光暈",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 50,
+  "name": "底片顆粒",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 51,
+  "name": "顆粒尺寸",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 40,
+  "target": 76,
+  "runs": []
+ },
+ {
+  "index": 52,
+  "name": "暗角",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 53,
+  "name": "紋理磨皮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 1.91,
+    "settled_s": 0.195,
+    "mean_abs_pct": 0.0029,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.022,
+    "settled_s": 0.236,
+    "mean_abs_pct": 0.0029,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 54,
+  "name": "均勻明暗",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.169,
+    "settled_s": 0.29,
+    "mean_abs_pct": 0.0009,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.228,
+    "mean_abs_pct": 0.0009,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 55,
+  "name": "皮膚立體",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.139,
+    "settled_s": 0.243,
+    "mean_abs_pct": 0.0006,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.035,
+    "settled_s": 0.224,
+    "mean_abs_pct": 0.0006,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 56,
+  "name": "AI 局部加亮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.107,
+    "settled_s": 0.192,
+    "mean_abs_pct": 0.0042,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.183,
+    "mean_abs_pct": 0.0042,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 57,
+  "name": "AI 局部壓暗",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.111,
+    "settled_s": 0.193,
+    "mean_abs_pct": 0.0078,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.019,
+    "settled_s": 0.192,
+    "mean_abs_pct": 0.0078,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 58,
+  "name": "冷白皮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.114,
+    "settled_s": 0.181,
+    "mean_abs_pct": 0.018,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.025,
+    "settled_s": 0.236,
+    "mean_abs_pct": 0.018,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 59,
+  "name": "退紅斑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.118,
+    "settled_s": 0.237,
+    "mean_abs_pct": 0.0022,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.037,
+    "settled_s": 0.195,
+    "mean_abs_pct": 0.0022,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 60,
+  "name": "修痘",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.155,
+    "settled_s": 0.246,
+    "mean_abs_pct": 0.0033,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.023,
+    "settled_s": 0.203,
+    "mean_abs_pct": 0.0033,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 61,
+  "name": "壓油光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.127,
+    "settled_s": 0.202,
+    "mean_abs_pct": 0.0119,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.189,
+    "mean_abs_pct": 0.0119,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 62,
+  "name": "手部柔膚",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.515,
+    "settled_s": 0.22,
+    "mean_abs_pct": 0.0004,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.174,
+    "mean_abs_pct": 0.0004,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 63,
+  "name": "棚拍清斑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.165,
+    "settled_s": 0.25,
+    "mean_abs_pct": 0.0203,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.024,
+    "settled_s": 0.263,
+    "mean_abs_pct": 0.0203,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 64,
+  "name": "AI 去雜毛",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.473,
+    "settled_s": 60.668,
+    "mean_abs_pct": 0.2271,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 42.003,
+    "mean_abs_pct": 0.2271,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 65,
+  "name": "偵測範圍",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.047,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.039,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 66,
+  "name": "髮型保護",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.042,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.033,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 67,
+  "name": "背景融合",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.018,
+    "settled_s": 0.035,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.026,
+    "settled_s": 0.029,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 68,
+  "name": "顆粒補償",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.036,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.042,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 69,
+  "name": "頭髮增亮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.105,
+    "settled_s": 0.136,
+    "mean_abs_pct": 0.0005,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.173,
+    "mean_abs_pct": 0.0005,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 70,
+  "name": "臉部寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.039,
+    "settled_s": 0.064,
+    "mean_abs_pct": 0.0213,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.067,
+    "mean_abs_pct": 0.0213,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 71,
+  "name": "臉部長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.038,
+    "settled_s": 0.066,
+    "mean_abs_pct": 0.0255,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.051,
+    "mean_abs_pct": 0.0255,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 72,
+  "name": "顴骨寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.038,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0051,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.067,
+    "mean_abs_pct": 0.0051,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 73,
+  "name": "下顎寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.04,
+    "settled_s": 0.061,
+    "mean_abs_pct": 0.008,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.032,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.008,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 74,
+  "name": "下巴長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.04,
+    "settled_s": 0.06,
+    "mean_abs_pct": 0.0089,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.025,
+    "settled_s": 0.056,
+    "mean_abs_pct": 0.0089,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 75,
+  "name": "眼睛大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.038,
+    "settled_s": 0.059,
+    "mean_abs_pct": 0.002,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.026,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.002,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 76,
+  "name": "眼距",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.041,
+    "settled_s": 0.067,
+    "mean_abs_pct": 0.0005,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.059,
+    "mean_abs_pct": 0.0005,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 77,
+  "name": "鼻翼寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.04,
+    "settled_s": 0.06,
+    "mean_abs_pct": 0.0014,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.036,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0014,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 78,
+  "name": "鼻子長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.038,
+    "settled_s": 0.065,
+    "mean_abs_pct": 0.0011,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.032,
+    "settled_s": 0.053,
+    "mean_abs_pct": 0.0011,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 79,
+  "name": "嘴巴大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.041,
+    "settled_s": 0.063,
+    "mean_abs_pct": 0.0019,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0019,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 80,
+  "name": "嘴角高度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.036,
+    "settled_s": 0.067,
+    "mean_abs_pct": 0.0019,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.032,
+    "settled_s": 0.057,
+    "mean_abs_pct": 0.0019,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 81,
+  "name": "提亮雙眼",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.077,
+    "settled_s": 0.127,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.023,
+    "settled_s": 0.145,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 82,
+  "name": "眼睛清晰",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.094,
+    "settled_s": 0.128,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.141,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 83,
+  "name": "淡眼白紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.08,
+    "settled_s": 0.15,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.033,
+    "settled_s": 0.146,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 84,
+  "name": "淡黑眼圈",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.097,
+    "settled_s": 0.172,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.022,
+    "settled_s": 0.156,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 85,
+  "name": "淡眼袋",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.092,
+    "settled_s": 0.135,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.025,
+    "settled_s": 0.16,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 86,
+  "name": "去紅瞳",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.084,
+    "settled_s": 0.136,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.166,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 87,
+  "name": "牙齒美白",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.103,
+    "settled_s": 0.184,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.16,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 88,
+  "name": "唇色",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.111,
+    "settled_s": 0.208,
+    "mean_abs_pct": 0.0003,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.022,
+    "settled_s": 0.204,
+    "mean_abs_pct": 0.0003,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 89,
+  "name": "腮紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.12,
+    "settled_s": 0.206,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.025,
+    "settled_s": 0.184,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 90,
+  "name": "眼妝",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.118,
+    "settled_s": 0.199,
+    "mean_abs_pct": 0.0009,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.023,
+    "settled_s": 0.21,
+    "mean_abs_pct": 0.0009,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 91,
+  "name": "胸圍寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.073,
+    "settled_s": 0.085,
+    "mean_abs_pct": 0.0246,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.073,
+    "mean_abs_pct": 0.0246,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 92,
+  "name": "胸部豐盈",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.057,
+    "settled_s": 0.081,
+    "mean_abs_pct": 0.0106,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.021,
+    "settled_s": 0.066,
+    "mean_abs_pct": 0.0106,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 93,
+  "name": "整體身形",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.062,
+    "settled_s": 0.074,
+    "mean_abs_pct": 0.0655,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.073,
+    "mean_abs_pct": 0.0655,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 94,
+  "name": "頭部大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.04,
+    "settled_s": 0.061,
+    "mean_abs_pct": 0.0678,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.057,
+    "mean_abs_pct": 0.0678,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 95,
+  "name": "身高",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.045,
+    "settled_s": 0.065,
+    "mean_abs_pct": 3.2307,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.025,
+    "settled_s": 0.056,
+    "mean_abs_pct": 3.2307,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 96,
+  "name": "上身長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.041,
+    "settled_s": 0.06,
+    "mean_abs_pct": 0.1873,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.066,
+    "mean_abs_pct": 0.1873,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 97,
+  "name": "身形線條",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.045,
+    "settled_s": 0.078,
+    "mean_abs_pct": 0.0004,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.066,
+    "mean_abs_pct": 0.0004,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 98,
+  "name": "脖子寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.046,
+    "settled_s": 0.075,
+    "mean_abs_pct": 0.0005,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.074,
+    "mean_abs_pct": 0.0005,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 99,
+  "name": "脖子長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.044,
+    "settled_s": 0.071,
+    "mean_abs_pct": 0.0004,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.061,
+    "mean_abs_pct": 0.0004,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 100,
+  "name": "肩寬",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.043,
+    "settled_s": 0.073,
+    "mean_abs_pct": 0.0014,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.032,
+    "settled_s": 0.077,
+    "mean_abs_pct": 0.0014,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 101,
+  "name": "肩線高度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.066,
+    "settled_s": 0.086,
+    "mean_abs_pct": 0.002,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.072,
+    "mean_abs_pct": 0.002,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 102,
+  "name": "手臂寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.051,
+    "settled_s": 0.077,
+    "mean_abs_pct": 0.0076,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.028,
+    "settled_s": 0.071,
+    "mean_abs_pct": 0.0076,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 103,
+  "name": "腰部寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.045,
+    "settled_s": 0.085,
+    "mean_abs_pct": 0.0141,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.076,
+    "mean_abs_pct": 0.0141,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 104,
+  "name": "腰部長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.047,
+    "settled_s": 0.076,
+    "mean_abs_pct": 0.0294,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.028,
+    "settled_s": 0.065,
+    "mean_abs_pct": 0.0294,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 105,
+  "name": "鎖骨提亮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.084,
+    "settled_s": 0.21,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.145,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 106,
+  "name": "臀部大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.061,
+    "settled_s": 0.072,
+    "mean_abs_pct": 0.0438,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.021,
+    "settled_s": 0.066,
+    "mean_abs_pct": 0.0438,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 107,
+  "name": "臀線高度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.044,
+    "settled_s": 0.07,
+    "mean_abs_pct": 0.1458,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.076,
+    "mean_abs_pct": 0.1458,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 108,
+  "name": "大腿寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.069,
+    "settled_s": 0.099,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.097,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 109,
+  "name": "小腿寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.064,
+    "settled_s": 0.087,
+    "mean_abs_pct": 0.0007,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.077,
+    "mean_abs_pct": 0.0007,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 110,
+  "name": "腿長",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.054,
+    "settled_s": 0.076,
+    "mean_abs_pct": 0.199,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.069,
+    "mean_abs_pct": 0.199,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 111,
+  "name": "筆刷半徑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   1,
+   130
+  ],
+  "start": 12,
+  "target": 82,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 112,
+  "name": "筆刷強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   1,
+   100
+  ],
+  "start": 90,
+  "target": 37,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 113,
+  "name": "磨皮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.028,
+    "settled_s": 0.089,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.041,
+    "settled_s": 0.053,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 114,
+  "name": "均勻膚色",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.039,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 115,
+  "name": "膚色統一度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.06,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 116,
+  "name": "去雜毛",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.031,
+    "settled_s": 0.062,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 117,
+  "name": "臉寬",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.023,
+    "settled_s": 0.047,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.034,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 118,
+  "name": "顴骨",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.049,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.034,
+    "settled_s": 0.045,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 119,
+  "name": "下頜",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.045,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.047,
+    "settled_s": 0.051,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 120,
+  "name": "V 臉",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.041,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 121,
+  "name": "下巴長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.024,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.021,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 122,
+  "name": "下巴寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.05,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.036,
+    "settled_s": 0.046,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 123,
+  "name": "眉毛高度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.049,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.051,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 124,
+  "name": "眉毛傾斜",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.051,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.028,
+    "settled_s": 0.065,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 125,
+  "name": "眉距",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.026,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.028,
+    "settled_s": 0.037,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 126,
+  "name": "眉毛粗細",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.018,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.026,
+    "settled_s": 0.062,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 127,
+  "name": "眼睛大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.037,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 128,
+  "name": "眼寬",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.039,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.052,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 129,
+  "name": "眼高",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.018,
+    "settled_s": 0.054,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.024,
+    "settled_s": 0.062,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 130,
+  "name": "眼距",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.044,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.035,
+    "settled_s": 0.036,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 131,
+  "name": "眼睛傾斜",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.024,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.022,
+    "settled_s": 0.057,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 132,
+  "name": "眼睛上下",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.025,
+    "settled_s": 0.073,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.036,
+    "settled_s": 0.064,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 133,
+  "name": "鼻子大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.032,
+    "settled_s": 0.092,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.024,
+    "settled_s": 0.039,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 134,
+  "name": "鼻翼寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.057,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.034,
+    "settled_s": 0.035,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 135,
+  "name": "鼻樑寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.042,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.024,
+    "settled_s": 0.051,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 136,
+  "name": "鼻子長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.064,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.036,
+    "settled_s": 0.041,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 137,
+  "name": "鼻尖位置",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.054,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.028,
+    "settled_s": 0.057,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 138,
+  "name": "嘴巴大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.023,
+    "settled_s": 0.05,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 139,
+  "name": "嘴寬",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.024,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 140,
+  "name": "嘴高",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.049,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.018,
+    "settled_s": 0.047,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 141,
+  "name": "上唇厚度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.023,
+    "settled_s": 0.064,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.044,
+    "settled_s": 0.045,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 142,
+  "name": "下唇厚度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.023,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.033,
+    "settled_s": 0.052,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 143,
+  "name": "嘴角上揚",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.024,
+    "settled_s": 0.047,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.038,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 144,
+  "name": "人中長度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.058,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.031,
+    "settled_s": 0.04,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 145,
+  "name": "手臂",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.027,
+    "settled_s": 0.047,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.033,
+    "settled_s": 0.041,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 146,
+  "name": "前臂",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.05,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.031,
+    "settled_s": 0.049,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 147,
+  "name": "胸部",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.057,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.021,
+    "settled_s": 0.059,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 148,
+  "name": "腰部",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.06,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.031,
+    "settled_s": 0.042,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 149,
+  "name": "臀部",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.024,
+    "settled_s": 0.047,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.048,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 150,
+  "name": "軀幹寬度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.048,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.037,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 151,
+  "name": "大腿",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.066,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.034,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 152,
+  "name": "小腿",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.052,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.049,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 153,
+  "name": "頭部大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.034,
+    "settled_s": 0.033,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 154,
+  "name": "肩寬",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.038,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.021,
+    "settled_s": 0.073,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 155,
+  "name": "頸部",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.018,
+    "settled_s": 0.048,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.023,
+    "settled_s": 0.054,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 156,
+  "name": "腿長",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.044,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.039,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 157,
+  "name": "身高",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.024,
+    "settled_s": 0.046,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.03,
+    "settled_s": 0.044,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 158,
+  "name": "總量",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": []
+ },
+ {
+  "index": 159,
+  "name": "暖度偏移",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100000,
+   100000
+  ],
+  "start": 0,
+  "target": 60000,
+  "runs": [
+   {
+    "live_s": 0.067,
+    "settled_s": 0.962,
+    "mean_abs_pct": 4.8121,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.059,
+    "settled_s": 0.158,
+    "mean_abs_pct": 4.8121,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 160,
+  "name": "色溫",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   2000,
+   15000
+  ],
+  "start": 5600,
+  "target": 11240,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 161,
+  "name": "色調",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.06,
+    "settled_s": 0.159,
+    "mean_abs_pct": 2.9198,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.082,
+    "settled_s": 0.171,
+    "mean_abs_pct": 2.9198,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 162,
+  "name": "曝光度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -500,
+   500
+  ],
+  "start": 0,
+  "target": 300,
+  "runs": [
+   {
+    "live_s": 0.075,
+    "settled_s": 0.204,
+    "mean_abs_pct": 23.4745,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.082,
+    "settled_s": 0.198,
+    "mean_abs_pct": 23.4745,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 163,
+  "name": "對比",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.074,
+    "settled_s": 0.159,
+    "mean_abs_pct": 7.4233,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.085,
+    "settled_s": 0.178,
+    "mean_abs_pct": 7.4233,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 164,
+  "name": "亮部",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.076,
+    "settled_s": 0.173,
+    "mean_abs_pct": 1.6806,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.057,
+    "settled_s": 0.138,
+    "mean_abs_pct": 1.6806,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 165,
+  "name": "陰影",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.053,
+    "settled_s": 0.117,
+    "mean_abs_pct": 1.3881,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.081,
+    "settled_s": 0.159,
+    "mean_abs_pct": 1.3881,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 166,
+  "name": "白色",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.073,
+    "settled_s": 0.176,
+    "mean_abs_pct": 3.2892,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.079,
+    "settled_s": 0.173,
+    "mean_abs_pct": 3.2892,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 167,
+  "name": "黑色",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.071,
+    "settled_s": 0.161,
+    "mean_abs_pct": 1.2961,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.08,
+    "settled_s": 0.171,
+    "mean_abs_pct": 1.2961,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 168,
+  "name": "紋理",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.029,
+    "settled_s": 0.072,
+    "mean_abs_pct": 0.8833,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.036,
+    "settled_s": 0.065,
+    "mean_abs_pct": 0.8833,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 169,
+  "name": "清晰度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.077,
+    "settled_s": 0.133,
+    "mean_abs_pct": 2.6118,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.087,
+    "settled_s": 0.171,
+    "mean_abs_pct": 2.6118,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 170,
+  "name": "去朦朧",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.12,
+    "settled_s": 0.225,
+    "mean_abs_pct": 4.969,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.109,
+    "settled_s": 0.22,
+    "mean_abs_pct": 4.969,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 171,
+  "name": "細節飽和度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.074,
+    "settled_s": 0.172,
+    "mean_abs_pct": 2.1281,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.079,
+    "settled_s": 0.174,
+    "mean_abs_pct": 2.1281,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 172,
+  "name": "飽和度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.081,
+    "settled_s": 0.146,
+    "mean_abs_pct": 3.8921,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.074,
+    "settled_s": 0.141,
+    "mean_abs_pct": 3.8921,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 173,
+  "name": "輸入黑點",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   99
+  ],
+  "start": 0,
+  "target": 59,
+  "runs": [
+   {
+    "live_s": 0.067,
+    "settled_s": 0.559,
+    "mean_abs_pct": 25.9335,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.064,
+    "settled_s": 0.585,
+    "mean_abs_pct": 25.9335,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 174,
+  "name": "輸入白點",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   1,
+   100
+  ],
+  "start": 100,
+  "target": 41,
+  "runs": [
+   {
+    "live_s": 0.059,
+    "settled_s": 0.425,
+    "mean_abs_pct": 38.0418,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.066,
+    "settled_s": 0.376,
+    "mean_abs_pct": 38.0418,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 175,
+  "name": "中間調",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   10,
+   350
+  ],
+  "start": 100,
+  "target": 250,
+  "runs": [
+   {
+    "live_s": 0.055,
+    "settled_s": 0.282,
+    "mean_abs_pct": 23.0909,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.063,
+    "settled_s": 0.291,
+    "mean_abs_pct": 23.0909,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 176,
+  "name": "輸出黑點",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.057,
+    "settled_s": 0.296,
+    "mean_abs_pct": 29.3973,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.058,
+    "settled_s": 0.296,
+    "mean_abs_pct": 29.3973,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 177,
+  "name": "輸出白點",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": [
+   {
+    "live_s": 0.063,
+    "settled_s": 0.409,
+    "mean_abs_pct": 35.5938,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.061,
+    "settled_s": 0.415,
+    "mean_abs_pct": 35.5938,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 178,
+  "name": "紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.065,
+    "settled_s": 0.136,
+    "mean_abs_pct": 0.0847,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.059,
+    "settled_s": 0.147,
+    "mean_abs_pct": 0.0847,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 179,
+  "name": "橘",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.056,
+    "settled_s": 0.141,
+    "mean_abs_pct": 0.1687,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.062,
+    "settled_s": 0.136,
+    "mean_abs_pct": 0.1687,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 180,
+  "name": "黃",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.065,
+    "settled_s": 0.16,
+    "mean_abs_pct": 0.6184,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.069,
+    "settled_s": 0.143,
+    "mean_abs_pct": 0.6184,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 181,
+  "name": "綠",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.062,
+    "settled_s": 0.14,
+    "mean_abs_pct": 2.8632,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.064,
+    "settled_s": 0.162,
+    "mean_abs_pct": 2.8632,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 182,
+  "name": "青",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.055,
+    "settled_s": 0.121,
+    "mean_abs_pct": 0.0967,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.064,
+    "settled_s": 0.118,
+    "mean_abs_pct": 0.0967,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 183,
+  "name": "藍",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.055,
+    "settled_s": 0.122,
+    "mean_abs_pct": 0.0451,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.064,
+    "settled_s": 0.128,
+    "mean_abs_pct": 0.0451,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 184,
+  "name": "紫",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.056,
+    "settled_s": 0.138,
+    "mean_abs_pct": 0.0221,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.055,
+    "settled_s": 0.124,
+    "mean_abs_pct": 0.0221,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 185,
+  "name": "洋紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -60,
+   60
+  ],
+  "start": 0,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": 0.056,
+    "settled_s": 0.134,
+    "mean_abs_pct": 0.008,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.056,
+    "settled_s": 0.144,
+    "mean_abs_pct": 0.008,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 186,
+  "name": "紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.057,
+    "settled_s": 0.132,
+    "mean_abs_pct": 0.1105,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.07,
+    "settled_s": 0.161,
+    "mean_abs_pct": 0.1105,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 187,
+  "name": "橘",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.063,
+    "settled_s": 0.152,
+    "mean_abs_pct": 0.2267,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.062,
+    "settled_s": 0.136,
+    "mean_abs_pct": 0.2267,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 188,
+  "name": "黃",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.059,
+    "settled_s": 0.185,
+    "mean_abs_pct": 0.4451,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.054,
+    "settled_s": 0.165,
+    "mean_abs_pct": 0.4451,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 189,
+  "name": "綠",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.062,
+    "settled_s": 0.161,
+    "mean_abs_pct": 1.9254,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.077,
+    "settled_s": 0.163,
+    "mean_abs_pct": 1.9254,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 190,
+  "name": "青",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.071,
+    "settled_s": 0.193,
+    "mean_abs_pct": 0.0842,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.076,
+    "settled_s": 0.152,
+    "mean_abs_pct": 0.0842,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 191,
+  "name": "藍",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.073,
+    "settled_s": 0.164,
+    "mean_abs_pct": 0.0429,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.062,
+    "settled_s": 0.155,
+    "mean_abs_pct": 0.0429,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 192,
+  "name": "紫",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.066,
+    "settled_s": 0.171,
+    "mean_abs_pct": 0.0155,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.06,
+    "settled_s": 0.207,
+    "mean_abs_pct": 0.0155,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 193,
+  "name": "洋紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.076,
+    "settled_s": 0.182,
+    "mean_abs_pct": 0.0082,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.07,
+    "settled_s": 0.174,
+    "mean_abs_pct": 0.0082,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 194,
+  "name": "紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.076,
+    "settled_s": 0.134,
+    "mean_abs_pct": 0.2674,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.062,
+    "settled_s": 0.153,
+    "mean_abs_pct": 0.2674,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 195,
+  "name": "橘",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.078,
+    "settled_s": 0.182,
+    "mean_abs_pct": 0.5114,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.081,
+    "settled_s": 0.211,
+    "mean_abs_pct": 0.5114,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 196,
+  "name": "黃",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.063,
+    "settled_s": 0.201,
+    "mean_abs_pct": 0.9819,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.108,
+    "settled_s": 0.195,
+    "mean_abs_pct": 0.9819,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 197,
+  "name": "綠",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.092,
+    "settled_s": 0.182,
+    "mean_abs_pct": 4.6416,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.08,
+    "settled_s": 0.208,
+    "mean_abs_pct": 4.6416,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 198,
+  "name": "青",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.077,
+    "settled_s": 0.188,
+    "mean_abs_pct": 0.2031,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.072,
+    "settled_s": 0.156,
+    "mean_abs_pct": 0.2031,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 199,
+  "name": "藍",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.057,
+    "settled_s": 0.169,
+    "mean_abs_pct": 0.1692,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.064,
+    "settled_s": 0.2,
+    "mean_abs_pct": 0.1692,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 200,
+  "name": "紫",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.074,
+    "settled_s": 0.179,
+    "mean_abs_pct": 0.0825,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.084,
+    "settled_s": 0.21,
+    "mean_abs_pct": 0.0825,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 201,
+  "name": "洋紅",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.096,
+    "settled_s": 0.167,
+    "mean_abs_pct": 0.0331,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.083,
+    "settled_s": 0.176,
+    "mean_abs_pct": 0.0331,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 202,
+  "name": "色相偏移",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -90,
+   90
+  ],
+  "start": 0,
+  "target": 54,
+  "runs": []
+ },
+ {
+  "index": 203,
+  "name": "飽和度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 204,
+  "name": "明度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 205,
+  "name": "色相範圍",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   6,
+   100
+  ],
+  "start": 35,
+  "target": 74,
+  "runs": []
+ },
+ {
+  "index": 206,
+  "name": "色度範圍",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   2,
+   32
+  ],
+  "start": 12,
+  "target": 24,
+  "runs": []
+ },
+ {
+  "index": 207,
+  "name": "明度範圍",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   6,
+   65
+  ],
+  "start": 24,
+  "target": 48,
+  "runs": []
+ },
+ {
+  "index": 208,
+  "name": "色相",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   359
+  ],
+  "start": 0,
+  "target": 215,
+  "runs": [
+   {
+    "live_s": 0.077,
+    "settled_s": 0.173,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.073,
+    "settled_s": 0.145,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 209,
+  "name": "飽和度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.063,
+    "settled_s": 0.13,
+    "mean_abs_pct": 3.6775,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.069,
+    "settled_s": 0.149,
+    "mean_abs_pct": 3.6775,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 210,
+  "name": "明亮度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.068,
+    "settled_s": 0.131,
+    "mean_abs_pct": 3.9659,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.078,
+    "settled_s": 0.162,
+    "mean_abs_pct": 3.9659,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 211,
+  "name": "混合",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 50,
+  "target": 80,
+  "runs": [
+   {
+    "live_s": 0.073,
+    "settled_s": 0.141,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.076,
+    "settled_s": 0.168,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 212,
+  "name": "平衡",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.065,
+    "settled_s": 0.136,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.066,
+    "settled_s": 0.12,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 213,
+  "name": "AI 降噪",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 3.128,
+    "mean_abs_pct": 1.9522,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.021,
+    "settled_s": 3.413,
+    "mean_abs_pct": 1.9522,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 214,
+  "name": "暈影總量",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.03,
+    "settled_s": 0.089,
+    "mean_abs_pct": 2.8888,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.067,
+    "mean_abs_pct": 2.8888,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 215,
+  "name": "暈影中點",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 50,
+  "target": 80,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.045,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.031,
+    "settled_s": 0.04,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 216,
+  "name": "暈影羽化",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 60,
+  "target": 24,
+  "runs": [
+   {
+    "live_s": 0.021,
+    "settled_s": 0.048,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.028,
+    "settled_s": 0.046,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 217,
+  "name": "顆粒總量",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.062,
+    "settled_s": 0.1,
+    "mean_abs_pct": 0.5538,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.049,
+    "settled_s": 0.092,
+    "mean_abs_pct": 0.5538,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 218,
+  "name": "顆粒大小",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 40,
+  "target": 76,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.026,
+    "settled_s": 0.044,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 219,
+  "name": "柔光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.108,
+    "settled_s": 0.198,
+    "mean_abs_pct": 1.3674,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.108,
+    "settled_s": 0.206,
+    "mean_abs_pct": 1.3674,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 220,
+  "name": "暖色光暈",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": 0.084,
+    "settled_s": 0.201,
+    "mean_abs_pct": 0.7138,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.131,
+    "settled_s": 0.171,
+    "mean_abs_pct": 0.7138,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 221,
+  "name": "擴散半徑",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 45,
+  "target": 78,
+  "runs": [
+   {
+    "live_s": 0.019,
+    "settled_s": 0.049,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.029,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 222,
+  "name": "高光門檻",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   10,
+   90
+  ],
+  "start": 64,
+  "target": 32,
+  "runs": [
+   {
+    "live_s": 0.028,
+    "settled_s": 0.054,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.02,
+    "settled_s": 0.043,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 223,
+  "name": "曝光 EV",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -400,
+   400
+  ],
+  "start": 50,
+  "target": -220,
+  "runs": []
+ },
+ {
+  "index": 224,
+  "name": "對比",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 225,
+  "name": "高光",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 226,
+  "name": "陰影",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 227,
+  "name": "飽和度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 228,
+  "name": "色溫",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 229,
+  "name": "色調",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   -100,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": []
+ },
+ {
+  "index": 230,
+  "name": "羽化",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": false,
+  "range": [
+   0,
+   100
+  ],
+  "start": 70,
+  "target": 28,
+  "runs": []
+ },
+ {
+  "index": 231,
+  "name": "全局追色強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 75,
+  "target": 30,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 232,
+  "name": "區域保護強度",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 100,
+  "target": 40,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 233,
+  "name": "人物及膚色",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 90,
+  "target": 36,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 234,
+  "name": "頭髮",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 50,
+  "target": 80,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 235,
+  "name": "衣物",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 50,
+  "target": 80,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 236,
+  "name": "天空",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 50,
+  "target": 80,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 237,
+  "name": "植被",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 40,
+  "target": 76,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.001,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 238,
+  "name": "中性灰",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 239,
+  "name": "深色",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 240,
+  "name": "高飽和材質",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 0,
+  "target": 60,
+  "runs": [
+   {
+    "live_s": null,
+    "settled_s": 0.0,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   },
+   {
+    "live_s": null,
+    "settled_s": 0.001,
+    "mean_abs_pct": 0.0,
+    "history": false,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 241,
+  "name": "亮度匹配",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 65,
+  "target": 26,
+  "runs": [
+   {
+    "live_s": 0.022,
+    "settled_s": 0.055,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.027,
+    "settled_s": 0.032,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 242,
+  "name": "色彩匹配",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 85,
+  "target": 34,
+  "runs": [
+   {
+    "live_s": 0.02,
+    "settled_s": 0.042,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.025,
+    "settled_s": 0.038,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ },
+ {
+  "index": 243,
+  "name": "保護膚色",
+  "owner": "Shell/Side/qt_scrollarea_viewport",
+  "enabled": true,
+  "range": [
+   0,
+   100
+  ],
+  "start": 40,
+  "target": 76,
+  "runs": [
+   {
+    "live_s": 0.018,
+    "settled_s": 0.039,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   },
+   {
+    "live_s": 0.025,
+    "settled_s": 0.031,
+    "mean_abs_pct": 0.0,
+    "history": true,
+    "live_stage": true
+   }
+  ],
+  "errors": []
+ }
+]

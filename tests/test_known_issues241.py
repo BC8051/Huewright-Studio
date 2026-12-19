@@ -141,10 +141,6 @@ class GuardPlanIdentity(unittest.TestCase):
         self.assertIs(calls[-1], renderer.adjusted)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class PortraitV2CacheSeparation(unittest.TestCase):
     def test_live_and_settled_renders_keep_separate_contexts(self):
         frame = np.zeros((300, 400, 3), np.uint16)
@@ -259,3 +255,61 @@ class ClothesHeldLegs(unittest.TestCase):
         free = retouch_warp(image.shape[:2], Retouch(shape=Reshape(thighs=.6, protect_clothes=False)), (), analysis)
         self.assertIsNone(protected)                              # nothing moves while protected
         self.assertIsNotNone(free)
+
+
+class PortraitV2ParserSwitch(unittest.TestCase):
+    """SegFormer-B2 (non-commercial terms) can be replaced by the bundled MediaPipe model; not the default yet."""
+
+    def setUp(self):
+        self.saved = os.environ.get('TONERELAY_PORTRAIT_V2_PARSER')
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        if self.saved is None:
+            os.environ.pop('TONERELAY_PORTRAIT_V2_PARSER', None)
+        else:
+            os.environ['TONERELAY_PORTRAIT_V2_PARSER'] = self.saved
+
+    def test_default_is_unchanged_and_mediapipe_needs_no_segformer_download(self):
+        from tone_relay.portrait_v2 import parsing
+        os.environ.pop('TONERELAY_PORTRAIT_V2_PARSER', None)
+        self.assertEqual(parsing.backend(), 'segformer')
+        self.assertIn('parsing_b2', pv2.required())
+        os.environ['TONERELAY_PORTRAIT_V2_PARSER'] = 'mediapipe'
+        self.assertEqual(parsing.backend(), 'mediapipe')
+        self.assertNotIn('parsing_b2', pv2.required())
+        self.assertNotIn('segformer', ' '.join(f for f, _ in pv2.licences()))
+        os.environ['TONERELAY_PORTRAIT_V2_PARSER'] = 'unknown'
+        self.assertEqual(parsing.backend(), 'segformer')
+
+    @unittest.skipUnless((ASSETS / 'portrait.onnx').is_file() and (ASSETS / 'demo_source.jpg').is_file(),
+                         'bundled portrait model or the demo photo are not staged')
+    def test_mediapipe_labels_follow_the_keypoints(self):
+        from tone_relay.portrait_v2 import parsing, models
+        from tone_relay.portrait_v2.parsing import INDEX
+        from tone_relay.imaging import load_photo
+        os.environ['TONERELAY_PORTRAIT_V2_PARSER'] = 'mediapipe'
+        models.release()                                              # sessions are process-wide
+        rgb = (load_photo(ASSETS / 'demo_source.jpg').image >> 8).astype(np.uint8)
+        h, w = rgb.shape[:2]
+        box = np.array((40, 20, w - 40, h - 1), np.float32)
+        points = np.zeros((133, 2), np.float32)
+        scores = np.zeros(133, np.float32)
+        # Head and shoulders of the astronaut (512 px demo photo); no hips or knees in view.
+        for index, (x, y) in {0: (250, 170), 1: (272, 150), 2: (228, 150), 3: (300, 155), 4: (200, 155),
+                              5: (370, 330), 6: (130, 330)}.items():
+            points[index] = (x, y)
+            scores[index] = .9
+        labels, conf, origin = parsing.parse(rgb, box, keypoints=points, scores=scores)
+        x0, y0 = origin
+        self.assertEqual(labels.shape, conf.shape)
+        self.assertLess(int(labels.max()), len(parsing.LABELS))
+        present = {parsing.LABELS[i] for i in np.unique(labels)}
+        self.assertTrue({'face', 'hair', 'upper_clothes'} <= present, present)
+        self.assertFalse({'pants', 'skirt'} & present)                    # no knee in view: no lower garment
+        self.assertEqual(labels[160 - y0, 250 - x0], INDEX['face'])
+        self.assertNotIn('parsing_b2', models._SESSIONS)
+
+
+if __name__ == '__main__':
+    unittest.main()

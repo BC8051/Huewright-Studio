@@ -1,3 +1,13 @@
+# 2.4.1 known issues (fix/2.4.1-known-issues) — review candidate, 2026-12-20
+
+Owner: Claude (known issues). Base `66fde5a` (v2.4.0). Lens Blur is out of scope (another chat owns `feature/lens-blur-gpu-2.4`).
+
+1. `git fetch origin fix/2.4.1-known-issues`; read `docs/studio/KNOWN-ISSUES-2.4.1.md` and `docs/studio/PORTRAIT-V2-PARSER-2.4.1.md`; ledger `TASK_STATUS.json` → `known_issues_241`.
+2. Assets from the v2.4.0 Source.zip (SHA-256 `a5874a84…4784147`), fixtures `python scripts/fetch_raw_qa.py ../fixtures`, optional Portrait V2 research models in `TONERELAY_PORTRAIT_V2_MODELS`.
+3. Tests: `PYTHONPATH=. QT_QPA_PLATFORM=offscreen TR_RAW_QA=../fixtures python -m unittest discover -s tests -p 'test_*.py'` (new: `tests/test_known_issues241.py`), `tests/qt_smoke.py`, `tests/color22_smoke.py`. Measurements: `benchmarks/known241_*.py`, raw results in `benchmarks/results/known-issues-2.4.1/`.
+4. Open: owner examples for the colour-match negative and for which sliders lag; owner photos for the MediaPipe parser; physical M4 / RTX 3080. Merge only through a reviewed PR into the 2.4.1 integration line.
+5. Rollback: revert the branch commits or stay on v2.4.0. No catalog/settings schema change; AI Person masks and eye/mouth effects render differently after the fix.
+
 # ToneRelay Studio 2.4.0 · Build 20410 (release/2.4.0) — release in progress (2026-12-18)
 
 Owner accepted 2.4 on 2026-12-18 and asked for the official release: content = 2.4.0-beta.3 (`e32687f` + docs), only the version identity changes (2.4.0, Build 20410). Lens Blur stays experimental. **Portrait V2 is opt-in in the public release** (owner decision 2026-12-18; some research models are non-commercial research/evaluation only): the tab is shown greyed (「人像 V2（研究・需同意授權）」); clicking it shows every model's terms and source (`PortraitV2Panel.request_consent`); only 「我已閱讀，同意並下載」 writes the `portrait_v2_research.on` flag in the app data folder and starts the download. 「關閉人像 V2（研究）」 or the owner shortcut Ctrl+Alt+Shift+P (Cmd+Option+Shift+P) withdraws it; `TONERELAY_PORTRAIT_V2_RESEARCH=1` also enables it. Next: replace SegFormer-B2 clothes with a clearly licensed parser (project doc `ToneRelay_Portrait_V2_公開版_模型授權與替換計畫`); the Source ZIP still contains the research code. Flow: branch `release/2.4.0` → `.github/workflows/release-24.yml` (test, build, clean-download verify on three platforms, then a DRAFT release only) → owner checks the draft → merge to `main`, tag `v2.4.0`, publish. GPU Lens Blur work goes to 2.4.1 (see project doc `ToneRelay_待辦指令_LensBlur_GPU加速`).

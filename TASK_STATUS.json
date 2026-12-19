@@ -497,5 +497,41 @@
         "378f8504837e5e75b005af234f847718d0a4af96": "run 50212378614 success, lacks the HIF thumbnail fix; do not use"
       }
     }
+  },
+  "known_issues_241": {
+    "task": "Re-verify and fix the owner's known-issue list on 2.4 (colour match negative, eye/mouth masks, distant people, slider lag, cross-photo pollution, body sliders, Portrait V2 SegFormer licence)",
+    "owner": "Claude (known issues, 2026-12-20)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "fix/2.4.1-known-issues",
+    "base_sha": "66fde5aafc57688328132c1d62e81d44c7e67563",
+    "status": "research / ready-for-review; not merged, not released, version unchanged",
+    "record": "docs/studio/KNOWN-ISSUES-2.4.1.md, docs/studio/PORTRAIT-V2-PARSER-2.4.1.md",
+    "results": {
+      "colour_match_negative": "not reproduced (23 editor steps, CPU and GPU LUT path; batch x2); regression tests added",
+      "eye_mouth_masks": "reproduced and fixed: Face Mesh contours / roll-aware ellipses; IoU eyes 0.133->0.699, mouth 0.356->0.666 (reference = upright Face Mesh, biased to the fix)",
+      "distant_people": "reproduced and fixed: tiled AI Person; recall 110 px 0.15->0.92, 60 px 0->0.65; spill 1.2->1.5 %",
+      "slider_lag": "Portrait V2 new-slider 10-11 s -> 0.2 s (live/settled cache thrash); RAW Kelvin 4 s, AI denoise 10 s, stray hair 12-60 s recorded, unchanged",
+      "pollution": "reproduced in Portrait V2 drag preview (1.05 % -> 0.12 %) and fixed; general settings isolated (B identical to fresh window)",
+      "body_sliders": "reproduced: clothes protection freezes covered thighs/calves silently; panel now names held sliders",
+      "segformer_licence": "MediaPipe parser using the bundled Apache-2.0 portrait.onnx behind TONERELAY_PORTRAIT_V2_PARSER=mediapipe; agreement good on single portraits, poor on small/multi-person; default unchanged"
+    },
+    "tests": {
+      "passed": [
+        "unittest discover: 349 tests, 0 failures, 0 skipped (V2 models, RAW + COCO fixtures)",
+        "tests/qt_smoke.py",
+        "tests/color22_smoke.py"
+      ],
+      "baseline": "same environment on 66fde5a: 337 tests OK",
+      "not_run": [
+        "physical Apple M4",
+        "RTX 3080",
+        "native Windows / macOS",
+        "owner photos",
+        "Portrait Lab evaluation set (OCHuman, 300W, private 40 MP)"
+      ]
+    },
+    "artifacts": "benchmarks/known241_*.py, benchmarks/results/known-issues-2.4.1/",
+    "next_action": "Owner: say which sliders lag and send a photo where the second colour match turns negative; try TONERELAY_PORTRAIT_V2_PARSER=mediapipe on own photos; decide whether to send the SCHP licence email; review/merge into the 2.4.1 integration line.",
+    "rollback": "Revert the branch commits relative to 66fde5a or stay on v2.4.0; no catalog or settings schema change."
   }
 }

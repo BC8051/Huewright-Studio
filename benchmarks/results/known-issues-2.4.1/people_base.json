@@ -1,0 +1,107 @@
+[
+ {
+  "background": 0,
+  "height": 420,
+  "people": 3,
+  "recall": 0.604,
+  "spill_pct": 0.016
+ },
+ {
+  "background": 0,
+  "height": 220,
+  "people": 3,
+  "recall": 0.251,
+  "spill_pct": 0.001
+ },
+ {
+  "background": 0,
+  "height": 110,
+  "people": 4,
+  "recall": 0.277,
+  "spill_pct": 0.125
+ },
+ {
+  "background": 0,
+  "height": 60,
+  "people": 4,
+  "recall": 0.0,
+  "spill_pct": 0.186
+ },
+ {
+  "background": 0,
+  "height": 34,
+  "people": 4,
+  "recall": 0.0,
+  "spill_pct": 0.225
+ },
+ {
+  "background": 1,
+  "height": 420,
+  "people": 2,
+  "recall": 0.958,
+  "spill_pct": 0.003
+ },
+ {
+  "background": 1,
+  "height": 220,
+  "people": 3,
+  "recall": 0.424,
+  "spill_pct": 0.002
+ },
+ {
+  "background": 1,
+  "height": 110,
+  "people": 3,
+  "recall": 0.176,
+  "spill_pct": 0.0
+ },
+ {
+  "background": 1,
+  "height": 60,
+  "people": 4,
+  "recall": 0.0,
+  "spill_pct": 0.0
+ },
+ {
+  "background": 1,
+  "height": 34,
+  "people": 4,
+  "recall": 0.0,
+  "spill_pct": 0.0
+ },
+ {
+  "background": 2,
+  "height": 420,
+  "people": 3,
+  "recall": 0.736,
+  "spill_pct": 2.735
+ },
+ {
+  "background": 2,
+  "height": 220,
+  "people": 4,
+  "recall": 0.078,
+  "spill_pct": 2.389
+ },
+ {
+  "background": 2,
+  "height": 110,
+  "people": 4,
+  "recall": 0.0,
+  "spill_pct": 3.391
+ },
+ {
+  "background": 2,
+  "height": 60,
+  "people": 4,
+  "recall": 0.0,
+  "spill_pct": 3.435
+ },
+ {
+  "background": 2,
+  "height": 34,
+  "people": 4,
+  "recall": 0.0,
+  "spill_pct": 3.406
+ }
+]

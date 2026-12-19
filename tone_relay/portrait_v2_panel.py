@@ -158,7 +158,7 @@ class PortraitV2Panel(QWidget):
         """Show every research model's terms before Portrait V2 is used. Returns True only on explicit agreement."""
         from .portrait_v2 import models
         lines = '\n'.join(f'• {models.REGISTRY[key].file}\n  {models.REGISTRY[key].license}\n'
-                          f'  {models.REGISTRY[key].url.split("/resolve/")[0]}' for key in pv2.REQUIRED)
+                          f'  {models.REGISTRY[key].url.split("/resolve/")[0]}' for key in pv2.required())
         text = tr('人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 ToneRelay，各有自己的授權條款；'
                   '其中部分只允許個人、非商業的研究或評估用途，修圖使用不一定在允許範圍內。\n\n'
                   '同意後會從下列來源下載模型到你的電腦（不隨安裝包提供）。是否符合條款由你自行判斷並負責；'

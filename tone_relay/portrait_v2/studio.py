@@ -114,7 +114,14 @@ def decode(data):
 
 
 # ---------------------------------------------------------------------------------------------- models
-REQUIRED = ('person_ins_s', 'wholebody_m', 'parsing_b2', 'matte_birefnet')
+REQUIRED = ('person_ins_s', 'wholebody_m', 'parsing_b2', 'matte_birefnet')     # with the SegFormer parser
+
+
+def required():
+    """Research downloads the chosen human parser needs. The MediaPipe parser uses the bundled Apache-2.0
+    portrait.onnx, so SegFormer-B2 (non-commercial terms) is neither required nor offered for download."""
+    from .parsing import backend
+    return REQUIRED if backend() == 'segformer' else tuple(k for k in REQUIRED if k != 'parsing_b2')
 
 
 def configure_models(data_dir):
@@ -129,7 +136,7 @@ def configure_models(data_dir):
 
 def missing():
     from . import models
-    return [k for k in REQUIRED if not models.available(k)]
+    return [k for k in required() if not models.available(k)]
 
 
 def download_size(keys):
@@ -139,7 +146,7 @@ def download_size(keys):
 
 def licences():
     from . import models
-    return [(models.REGISTRY[k].file, models.REGISTRY[k].license) for k in REQUIRED]
+    return [(models.REGISTRY[k].file, models.REGISTRY[k].license) for k in required()]
 
 
 # ---------------------------------------------------------------------------------------------- analysis
