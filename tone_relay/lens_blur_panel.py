@@ -231,6 +231,7 @@ class LensPanel(QWidget):
                                   '只影響這張照片。')
         self.hair_full.clicked.connect(lambda on: self.change(hair=2 if on else 1, mode='subject', enabled=True))
         v.addWidget(self.hair_full)
+        self.hair_full.setVisible(False)    # regression gate failed (LENS-HAIR-241.md); owner to decide
         self.focus_note = label('', 'Meta', True)
         v.addWidget(self.focus_note)
         self.viz = QCheckBox('深度視覺化')
@@ -320,6 +321,7 @@ class LensPanel(QWidget):
         self.select_thin.setEnabled(getattr(settings, 'subject_select', 1) in (2, 4))
         self.hair_full.setChecked(getattr(settings, 'hair', 1) == 2)
         self.hair_full.setEnabled(getattr(settings, 'subject_select', 1) in (2, 3, 4))
+        self.hair_full.setVisible(getattr(settings, 'hair', 1) == 2)
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.conf.setEnabled(settings.enabled)
