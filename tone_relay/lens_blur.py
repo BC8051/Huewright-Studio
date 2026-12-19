@@ -66,6 +66,7 @@ class LensBlur:
     # with mask components lying clearly behind the main subject dropped (docs/studio/LENS-SELECT-241.md);
     # 3 = 2 plus thin-structure pruning and an interval from the mask core (docs/studio/LENS-SELECT2-241.md):
     # failed its gates (hair recall, edge regression), not offered in the UI; kept for the next round.
+    # 4 = 2 with the thin-structure pruning used only to estimate the focus interval (LENS-SELECT3-241.md).
     subject_select: int = 1
 
     @property
@@ -111,7 +112,7 @@ def decode_lens(data):
                     transition=unit(data.get('transition', 0.)),
                     auto_focus=2 if data.get('auto_focus') == 2 else 1,
                     falloff=2 if data.get('falloff') == 2 else 1,
-                    subject_select=data.get('subject_select') if data.get('subject_select') in (2, 3) else 1,
+                    subject_select=data.get('subject_select') if data.get('subject_select') in (2, 3, 4) else 1,
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
 
@@ -146,6 +147,8 @@ def subject_focus_v2(depth, settings, subject, faces=()):
     Returns (interval, note); note says why the result is uncertain, or ''."""
     if getattr(settings, 'subject_select', 1) == 3:
         subject = subject_core(subject)
+    elif getattr(settings, 'subject_select', 1) == 4 and subject is not None:
+        subject = prune_thin(subject)
     base = focus_range(depth, replace(settings, auto_focus=1), subject)
     h, w = depth.shape
     weights = cv2.resize(subject, (w, h))
@@ -423,7 +426,7 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
         plane = focus_plane(depth, subject, faces)
     # Subject selection v2 (candidate 2): the selected subject is held sharp through the same guided soft
     # matte, so edge pixels whose depth bled toward the background are not blurred (falloff 1 only).
-    protect = (plane is None and getattr(settings, 'subject_select', 1) in (2, 3) and settings.mode == 'subject'
+    protect = (plane is None and getattr(settings, 'subject_select', 1) in (2, 3, 4) and settings.mode == 'subject'
                and subject is not None)
     if not visualize and not settings.strokes and interval[0] <= depth.min() and interval[1] >= depth.max():
         return image

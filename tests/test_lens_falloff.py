@@ -186,3 +186,26 @@ class Candidate3(unittest.TestCase):
                                  prune_thin(prob))[0]
         self.assertLess(two[0], .7)
         self.assertGreater(three[0], .7)
+
+
+class Candidate4(unittest.TestCase):
+    def test_decode_4(self):
+        self.assertEqual(decode_lens({'subject_select': 4}).subject_select, 4)
+
+    def test_interval_ignores_cable_but_mask_is_kept(self):
+        from tone_relay.lens_blur import subject_focus_v2
+        prob = Candidate3.figure(self)
+        depth = np.full((200, 200), .2, np.float32)
+        depth[prob > .5] = .8
+        prob[0:53, 99:101] = 1.
+        depth[0:53, 99:101] = np.linspace(.05, .8, 53)[:, None]
+        before = prob.copy()
+        four = subject_focus_v2(depth, LensBlur(enabled=True, mode='subject', auto_focus=2, subject_select=4), prob)[0]
+        self.assertGreater(four[0], .7)
+        np.testing.assert_array_equal(prob, before)
+
+    def test_render_protects_like_2(self):
+        rgb, depth, subject = scene()
+        a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2), subject=subject)
+        b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=4), subject=subject)
+        np.testing.assert_array_equal(a, b)

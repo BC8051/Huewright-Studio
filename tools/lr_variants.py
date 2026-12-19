@@ -32,6 +32,7 @@ VARIANTS = {
     'sel': {'select': 2},   # candidate 1 (rendered before edge protection existed; file kept)
     'sel2': {'select': 2},  # candidate 2 = product code with edge protection
     'sel3': {'select': 3},  # round 2 candidate 3 (thin pruning + interval from core)
+    'sel4': {'select': 4},  # round 3 candidate 4 (pruning for the interval estimate only)
 }
 
 if __name__ == '__main__':

@@ -1,7 +1,8 @@
 """Precompute analysis planes on a fixed random subset of P3M-500-NP (public, MIT; kept in the workspace only).
 For each image: DA V2 depth (relative), raw BiRefNet Lite probability, raw U2Net-P probability, YuNet faces,
 and the ground-truth alpha, all at the analysis resolution. Subset: 200 images, random.Random(20261219).
-usage: p3m_planes.py REPO MODELS ASSETS P3M_DIR OUT_DIR
+usage: p3m_planes.py REPO MODELS ASSETS P3M_DIR OUT_DIR [rest]
+"rest" (round 3): the 300 images not in round 2's subset, listed in OUT_DIR/rest.txt.
 """
 import random
 import sys
@@ -24,6 +25,9 @@ names = sorted(p.stem for p in (p3m / 'image').glob('*.jpg'))
 subset = sorted(random.Random(20261219).sample(names, 200))
 out.mkdir(parents=True, exist_ok=True)
 (out / 'subset.txt').write_text('\n'.join(subset) + '\n')
+if len(sys.argv) > 6 and sys.argv[6] == 'rest':
+    subset = sorted(set(names) - set(subset))
+    (out / 'rest.txt').write_text('\n'.join(subset) + '\n')
 for name in subset:
     target = out / f'{name}.npz'
     if target.is_file():

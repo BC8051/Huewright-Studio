@@ -44,3 +44,9 @@ Identical to candidate 2 (BiRefNet Lite, behind-component drop, guided-matte edg
 - No photo's leakage more than .03 worse than candidate 2.
 
 **Decision:** all pass → candidate 4 ships opt-in (a checkbox under 主體選取 v2), and the default stays candidate 2 until a fresh-photo blind test. Any failure is recorded, and nothing is retuned on these data.
+
+## Regression result (owner's 20 photos, 2048 px) — measured 2026-12-19
+
+- **Pass.** Median inner edge 1.010. The largest drop vs candidate 2 is .003 (0376); the worst leakage change is +.001 (0027). Subject, face and face min are all 1.0.
+- Only 05518 and 0376 change. On 05518, σ goes .09 → .59: the cable no longer stretches the interval. The other 18 photos render identically to candidate 2.
+- P3M Q0–Q3 on the 300 unseen images: pending.
