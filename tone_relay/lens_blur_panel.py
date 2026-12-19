@@ -232,6 +232,11 @@ class LensPanel(QWidget):
         self.hair_full.clicked.connect(lambda on: self.change(hair=2 if on else 1, mode='subject', enabled=True))
         v.addWidget(self.hair_full)
         self.hair_full.setVisible(False)    # regression gate failed (LENS-HAIR-241.md); owner to decide
+        self.grain_match = QCheckBox('顆粒匹配：模糊區補回原本的顆粒（實驗性）')
+        self.grain_match.setToolTip('真實鏡頭的模糊發生在感光元件加入雜訊之前，所以背景也有和主體一樣的顆粒。'
+                                    '開啟後依原圖的顆粒程度補回模糊區，避免清晰主體旁出現過度平滑的背景。只影響這張照片。')
+        self.grain_match.clicked.connect(lambda on: self.change(grain=2 if on else 1, enabled=True))
+        v.addWidget(self.grain_match)
         self.focus_note = label('', 'Meta', True)
         v.addWidget(self.focus_note)
         self.viz = QCheckBox('深度視覺化')
@@ -322,6 +327,7 @@ class LensPanel(QWidget):
         self.hair_full.setChecked(getattr(settings, 'hair', 1) == 2)
         self.hair_full.setEnabled(getattr(settings, 'subject_select', 1) in (2, 3, 4))
         self.hair_full.setVisible(getattr(settings, 'hair', 1) == 2)
+        self.grain_match.setChecked(getattr(settings, 'grain', 1) == 2)
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.conf.setEnabled(settings.enabled)

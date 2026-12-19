@@ -38,3 +38,33 @@ Fine grain was measured as the median |Y − Gaussian σ1(Y)| in 8-bit units on 
   - Leakage not worse by more than .03 on any photo.
 
 **Decision:** all pass → `grain = 2` ships opt-in as 「＋顆粒匹配（實驗性）」. Default unchanged. Whether the owner prefers full physical grain or Lightroom's lighter grain is a taste question for the next blind test.
+
+## Results (2026-12-20)
+
+**N1, the owner's 20 photos at full size.** r = grain(region) / grain(subject); the error is measured against the original.
+
+| region | median error, grain = 1 | median error, grain = 2 | ratio | gate (≤ .5) |
+|---|---:|---:|---:|---|
+| transition band | .628 | .153 | .24 | pass |
+| far background | 1.095 | .237 | .22 | pass |
+
+Examples of r, band / far:
+
+| photo | original | grain = 1 | grain = 2 |
+|---|---|---|---|
+| DSCF0349 | 0.90 / 0.81 | 0.02 / 0.00 | 0.84 / 0.78 |
+| DSCF0376 | 1.06 / 1.02 | 0.08 / 0.07 | 1.05 / 1.00 |
+| DSC01498 | 1.34 / 1.26 | 0.21 / 0.04 | 1.33 / 1.21 |
+| DSCF0013-bunny | 0.01 / 0.48 | 0.00 / 0.01 | 0.00 / 0.18 |
+| DSC05518 | 0.94 / 0.43 | 0.77 / 0.25 | 0.86 / 0.37 |
+
+**N2** (zero-CoC pixels bit-identical) and **N3** (σ estimate and the added grain within ±20 % for σ = 1, 3, 6 / 255): unit tests pass.
+
+**N4, regression at 2048 px.** Both full-size renders were downsampled the same way.
+- Median inner edge .999. The largest drop vs grain = 1 is .001 (0425); leakage is unchanged (≤ .000).
+- Subject 1.0, face 1.0, face min .996.
+- Pass.
+
+**Verdict: all gates pass.  ships opt-in** as 「顆粒匹配：模糊區補回原本的顆粒（實驗性）」. Default unchanged.
+
+How much grain looks right is a taste question; Lightroom adds less. It goes into the owner's next blind test.
