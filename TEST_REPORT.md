@@ -1,5 +1,7 @@
 # Lens Blur GPU 2.4.1 round — test record (2026-12-18)
 
+- 2026-12-19 Lens subject selection round 3: Candidate4 tests (3), panel test_thin_interval_checkbox; lens suites 95 OK; full discover 387 run, 1 known error (test_engine2 CI-only fixture), 16 skipped; qt_smoke passed.
+
 - 2026-12-19 Lens subject selection round 2: Candidate3 tests (3) for the unexposed engine path; lens suites 91 OK; qt_smoke passed.
 
 - 2026-12-18 Lens subject-selection round: `tests/test_lens_falloff.py` now 11 (selection, protection), `test_lens_panel.test_subject_select_v2_checkbox`; lens suites 82 OK; qt_smoke passed. 2026-12-19: + NewEditDefault (3); lens suites 88 OK; full discover 380 run, 1 known error (test_engine2 CI-only fixture), 16 skipped; qt_smoke passed.

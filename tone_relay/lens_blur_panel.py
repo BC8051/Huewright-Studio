@@ -220,6 +220,11 @@ class LensPanel(QWidget):
                                   '首次分析較慢。只影響這張照片。')
         self.select_v2.clicked.connect(lambda on: self.change(subject_select=2 if on else 1, mode='subject', enabled=True))
         v.addWidget(self.select_v2)
+        self.select_thin = QCheckBox('　＋對焦不受細長物影響（實驗性）')
+        self.select_thin.setToolTip('從人物延伸出去的電線、桿子等細長物不再撐大對焦範圍（例如連到天花板的電線讓背景'
+                                    '幾乎不模糊的情況）。遮罩與髮絲不受影響。只影響這張照片。')
+        self.select_thin.clicked.connect(lambda on: self.change(subject_select=4 if on else 2, mode='subject', enabled=True))
+        v.addWidget(self.select_thin)
         self.focus_note = label('', 'Meta', True)
         v.addWidget(self.focus_note)
         self.viz = QCheckBox('深度視覺化')
@@ -304,6 +309,8 @@ class LensPanel(QWidget):
         self.focus_v2.setChecked(settings.auto_focus == 2)
         self.falloff_v2.setChecked(getattr(settings, 'falloff', 1) == 2)
         self.select_v2.setChecked(getattr(settings, 'subject_select', 1) in (2, 3, 4))
+        self.select_thin.setChecked(getattr(settings, 'subject_select', 1) == 4)
+        self.select_thin.setEnabled(getattr(settings, 'subject_select', 1) in (2, 4))
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.conf.setEnabled(settings.enabled)

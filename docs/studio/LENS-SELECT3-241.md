@@ -49,4 +49,25 @@ Identical to candidate 2 (BiRefNet Lite, behind-component drop, guided-matte edg
 
 - **Pass.** Median inner edge 1.010. The largest drop vs candidate 2 is .003 (0376); the worst leakage change is +.001 (0027). Subject, face and face min are all 1.0.
 - Only 05518 and 0376 change. On 05518, σ goes .09 → .59: the cable no longer stretches the interval. The other 18 photos render identically to candidate 2.
-- P3M Q0–Q3 on the 300 unseen images: pending.
+
+## P3M result (300 unseen P3M-500-NP images)
+
+| gate | candidate 2 | candidate 4 | result |
+|---|---|---|---|
+| Q0 mask identical | – | 300 / 300 | pass |
+| Q1 fringe sharp, median / mean | .9996 / .9978 | .9996 / .9978 | pass |
+| Q2 core sharp, median | 1.0 | 1.0 | pass |
+| Q2 background kept sharp, median | .0036 | .0035 | pass |
+| Q3 synthetic cable, shift ≤ .03 | 51.5 % (241 images) | **96.3 %** | pass (≥ 95 %) |
+
+Mask IoU (.9929) and thin-structure recall (.8745 median) are unchanged, as expected by construction.
+
+**Verdict: all gates pass. Candidate 4 ships opt-in.**
+- It appears as the checkbox 「＋對焦不受細長物影響（實驗性）」 under 主體選取 v2 and stores `subject_select = 4`.
+- New edits still start with candidate 2 until a blind test on fresh owner photos.
+
+Still open:
+- Hair fringe that BiRefNet Lite does not resolve. P3M thin-structure recall is .87, against .93 for U²-Net-P; owner notes on 0393 and 0376.
+- Transition noise (0349).
+- Railing depth (0047).
+- Speed on the owner's hardware (未驗證).

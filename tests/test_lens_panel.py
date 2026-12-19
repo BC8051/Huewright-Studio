@@ -105,6 +105,20 @@ class LensPanelTests(unittest.TestCase):
             panel.select_v2.click()
             self.assertEqual(self.w.current.optics.lens.subject_select, 1)
 
+    def test_thin_interval_checkbox(self):
+        """Round 3: candidate 4 is opt-in under 主體選取 v2 and toggles between 4 and 2."""
+        self.w._open_tool('lens')
+        panel = self.w.lens_panel
+        self.assertFalse(panel.select_thin.isChecked())
+        panel.select_v2.click()
+        if self.w.current is not None and self.w.current.photo is not None:
+            self.assertTrue(panel.select_thin.isEnabled())
+            panel.select_thin.click()
+            self.assertEqual(self.w.current.optics.lens.subject_select, 4)
+            self.assertTrue(panel.select_v2.isChecked())
+            panel.select_thin.click()
+            self.assertEqual(self.w.current.optics.lens.subject_select, 2)
+
     def test_backend_status_and_gpu_shelved(self):
         """2.4.1: the panel shows what each stage ran on; the GPU option is shelved and forced off."""
         from tone_relay import lens_gpu

@@ -1,5 +1,7 @@
 ## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)
 
+- 2026-12-19 Lens Blur subject selection round 3: candidate 4 (interval ignores thin structures) passes P3M (300 unseen) and regression; opt-in checkbox; default unchanged.
+
 - 2026-12-19 Lens Blur subject selection round 2 (P3M + synthetic + regression): candidate 3 failed P1 and regression, not shipped; default stays candidate 2. See docs/studio/LENS-SELECT2-241.md.
 
 - 2026-12-18 Lens Blur subject-selection round: `subject_select = 2` opt-in. Candidate 1 failed G-H; candidate 2 passes tuning gates. Blind test 3: vs Lightroom 9/8/33 (edges 4–2), registered wins clause fails; vs current 7/8/14. Fresh-photo blind test 4: 8 / 1 / 11, so new edits default to subject_select 2 (BiRefNet ready); existing edits unchanged. See docs/studio/LENS-SELECT-241.md.
