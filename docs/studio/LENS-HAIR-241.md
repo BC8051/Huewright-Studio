@@ -1,0 +1,41 @@
+# Lens Blur · hair fringe round (2026-12-20, unattended)
+
+Item 1 of the owner's follow-up list. The owner is away, so everything here is measured objectively and ships opt-in. The default for new edits stays candidate 2.
+
+## Diagnosis (exploration on 20 images of the round-2 P3M tuning subset)
+
+- Round 2's thin-structure recall (.87 for BiRefNet) was measured on the binary mask at the 518 px analysis resolution. That understates what the render protects.
+- Measured at 1024 px through the render's own protection (guided filter of the subject probability, then the `MATTE_PROTECT` smoothstep):
+  - BiRefNet already protects 98 % of GT thin hair and 97 % of semi-transparent hair at least halfway (keep ≥ .5).
+  - Only 92 % (mean) of GT hair is **fully** protected (keep ≥ .95). The rest sits in the smoothstep's soft part and is partly blurred. That matches the owner's notes on hair ends.
+- Fusing U²-Net-P or MODNet into the fringe raises hair coverage but triples to eightfold the background held sharp next to the subject (bg_prot .011 → .029–.093). That is the "frizzy edge" failure, so fusion is not pursued.
+- Tightening the protection window (e.g. `(.05, .20)` instead of `(.02, .35)`) raises full hair protection to .973 (mean) for bg_prot .011 → .018, with no extra model and no extra time.
+
+## Candidate (`LensBlur.hair = 2`, opt-in)
+
+The same mask and pipeline as the edit's subject selection (2, 3 or 4); only the protection window is tighter. The window is chosen on the 200-image tuning subset by the rule below.
+
+## Pre-registered rule and gates (written before the 200-image grid and before any validation run)
+
+**Choice, on the 200 tuning images** (round 2's P3M-500-NP subset):
+- Grid: lo ∈ {.02, .05, .10} × hi ∈ {.12, .16, .20, .25}.
+- Pick the window with the highest mean `hair_full`, subject to mean `bg_prot` ≤ baseline + .010 **and** mean `bg_full` ≤ baseline + .007.
+- Baseline is the current window (.02, .35).
+- Ties go to the larger hi (softer).
+
+**Validation:** P3M-500-NP's 300 images not in the tuning subset, and 200 images of P3M-500-P (face-blurred split, never used). Gates, on **each** set:
+- **H1:** mean `hair_full` ≥ baseline + .03, and median ≥ baseline.
+- **H2:** mean `bg_prot` ≤ baseline + .012, and mean `bg_full` ≤ baseline + .009 (tuning limits plus a small allowance for set differences).
+- **H3:** mean IoU of protected vs GT > .5 ≥ baseline − .01.
+
+**Regression on the owner's 20 photos at 2048 px** (same reference regions as LENS-SELECT-241.md; `subject_select = 2` with and without `hair = 2`):
+- Median inner edge ≥ .99.
+- No photo's inner edge more than .03 below `hair = 1`.
+- No photo's leakage more than .03 worse.
+- Subject, face and face min as before.
+
+**Decision:** all pass → `hair = 2` ships opt-in as 「＋髮絲完整保護（實驗性）」. Default unchanged. Any failure is recorded, and nothing is retuned on validation data.
+
+Metrics (`tools/hair_eval.py`, 1024 px long side):
+- `hair_full`: share of GT thin (GT > .5 minus opening, disk 1.2 % of the short side) or semi-transparent (.25 < GT < .95) pixels with keep ≥ .95.
+- `bg_prot` / `bg_full`: share of GT background (GT < .02) within 3 % of the short side outside the subject with keep ≥ .5 / ≥ .95.
