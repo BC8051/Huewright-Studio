@@ -1,5 +1,7 @@
 ## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)
 
+- 2026-12-20 Lens Blur unattended follow-up: release prep (hidden failed option, edit feature marker); grain matching opt-in (passes); hair window hidden (gate fail); front objects measured, no automatic change; on-disk analysis cache; blind test 5 sent.
+
 - 2026-12-19 Lens Blur subject selection round 3: candidate 4 (interval ignores thin structures) passes P3M (300 unseen) and regression; opt-in checkbox; default unchanged.
 
 - 2026-12-19 Lens Blur subject selection round 2 (P3M + synthetic + regression): candidate 3 failed P1 and regression, not shipped; default stays candidate 2. See docs/studio/LENS-SELECT2-241.md.

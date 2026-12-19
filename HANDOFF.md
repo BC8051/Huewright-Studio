@@ -2,6 +2,14 @@
 
 Owner: Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; review by draft PR into `integration/studio-2.4.1` (new, from the same commit). Does not touch the 2.4.0 release, its tag or other chats' branches.
 
+**Unattended follow-up (2026-12-20).** The owner asked for the six follow-ups to be done while away. Defaults are unchanged.
+- **Release prep:** the failed falloff option is hidden, and edits that use new lens fields carry `features.lens = 2` and trigger a newer-version notice. The version number waits for the owner's 2.4.1 / 2.5 decision.
+- **Grain matching (`grain = 2`):** passes N1–N4 and ships opt-in ([LENS-GRAIN-241.md](docs/studio/LENS-GRAIN-241.md)).
+- **Hair protection (`hair = 2`):** narrowly fails one validation gate and the per-photo regression gate, so it is hidden ([LENS-HAIR-241.md](docs/studio/LENS-HAIR-241.md)).
+- **Objects in front / railings:** no safe automatic rule, recommendation only ([LENS-FRONT-241.md](docs/studio/LENS-FRONT-241.md)).
+- **Analysis disk cache:** export and later sessions skip the models ([LENS-OPS-241.md](docs/studio/LENS-OPS-241.md)).
+- **Blind test 5** (grain, hair, thin structures) was sent privately.
+
 **Subject-selection round 3 (2026-12-19, [LENS-SELECT3-241.md](docs/studio/LENS-SELECT3-241.md)):** candidate 4 uses thin-structure pruning only for the focus interval and leaves the mask untouched. All gates pass:
 - 300 unseen P3M images: masks identical, fringe unchanged, synthetic cable 96.3 % vs 51.5 %.
 - Owner-photo regression: edge drop ≤ .003, and 05518 blur is restored.

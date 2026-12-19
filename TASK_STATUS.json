@@ -506,7 +506,7 @@
     "base_sha": "e8a00b9526f5b53db92d02f74493e2788012841f",
     "pr": "https://github.com/BC8051/ToneRelay-Studio/pull/21 (draft, into integration/studio-2.4.1, created at the same base)",
     "identity": "2.4.1-gpu.1 Build 20411 (acceptance build, not a release)",
-    "status": "in progress (2026-12-19, round 3: candidate 4 passes, opt-in; default stays candidate 2)",
+    "status": "in progress (2026-12-20, unattended follow-up list done; blind test 5 sent; version decision pending)",
     "diagnosis": "2.4.0 bokeh renderer is CPU-only (native C core / OpenCV); F7 WGSL never integrated. Depth: Core ML (Mac) / DirectML (Windows) then silent CPU fallback; U2-Net-P and MODNet CPU-only; drag-preview colour CPU. Native core: correlation 27 % (520 live), 40 % (1560), 19 % (40 MP); OpenCV path 70 / 79 %. See docs/studio/LENS-GPU-241.md and benchmarks/results/lens-gpu-241/.",
     "done": [
       "diagnosis + pre-registered gates G1-G3 (88d563a)",
@@ -524,7 +524,7 @@
     "ci": "gpu.1 run 50244292213 success; gpu.2 run 50265522871 cancelled (macOS arm64 runner capacity, superseded); gpu.3 run 50272059899 cancelled (superseded before artifacts); gpu.3 run 50272692512 from 09fef26 queued",
     "default": "GPU off and hidden. CPU parallel tiles on (memory-aware).",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "owner tries 對焦不受細長物影響 in the app; fresh photos later decide the default; open: hair fringe recall, transition noise, railing depth, speed 未驗證",
+    "next_action": "owner: blind test 5 result, 2.4.1 vs 2.5 decision, run branch cleanup script; then release prep (version, merge v2.4.0 tail, CI, hardware check)",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
@@ -651,6 +651,15 @@
       "p3m_300_unseen": "Q0 300/300 identical masks; Q1 fringe .9996 = .9996; Q2 background .0035 <= .0036; Q3 cable 96.3% (candidate 2 51.5%) -> pass",
       "regression_20": "edge drop <= .003, leakage <= +.001; 05518 sigma .09 -> .59 -> pass",
       "shipping": "opt-in checkbox ＋對焦不受細長物影響（實驗性）; default for new edits stays subject_select 2 until a fresh-photo blind test"
+    },
+    "followup_20261220": {
+      "release_prep": "falloff 2 checkbox hidden; features.lens = 2 marker in edits using new lens fields; newer-edit notice; version number left for the owner (2.4.1 vs 2.5)",
+      "hair": "hair = 2 (protection window .02-.25): NP-300 pass, P3M-500-P H1 narrowly fails (+.0286 < .03), owner-photo edge regression gate fails -> hidden, docs/studio/LENS-HAIR-241.md",
+      "grain": "grain = 2 grain matching: N1-N4 pass (ratio error 24 % / 22 % of default) -> opt-in checkbox 顆粒匹配, docs/studio/LENS-GRAIN-241.md",
+      "front_objects_railings": "measured: props/railings joined to the subject in the mask and body parts nearer than the face -> no safe automatic rule; existing click-to-focus and edge-aware brushes; proposal: click-an-object selector with a promptable segmentation model, docs/studio/LENS-FRONT-241.md",
+      "ops": "on-disk analysis cache (800 MB LRU) so export and later sessions skip the models; BiRefNet Core ML / DirectML not shipped unmeasured, docs/studio/LENS-OPS-241.md",
+      "blind_test_5": "sent privately: 40 grain, 39 hair, 6 thin-structure pairs",
+      "defaults": "unchanged: new edits subject_select 2; grain, thin, hair off"
     }
   }
 }
