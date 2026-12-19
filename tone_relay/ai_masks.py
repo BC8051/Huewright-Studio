@@ -49,6 +49,47 @@ def person_probability(image):
     return _person.net.forward()[0, 1].astype(np.float32)
 
 
+PERSON_WORK_SIDE = 1560
+PERSON_TILE_GRIDS = (3, 6)
+
+
+def person_matte(image):
+    """'AI 人物' selection: the whole-frame PP-HumanSeg pass plus overlapping tiles for small, distant people.
+
+    2.4.0 ran one 192 x 192 pass over the whole frame, so a person shorter than about a tenth of the frame was
+    lost (owner report: distant people missed). Measured on people pasted into the three RAW fixtures
+    (docs/studio/KNOWN-ISSUES-2.4.1.md): recall at 110 px tall 0.15 -> 0.92, at 60 px 0 -> 0.65. Tile-only
+    regions are kept only when they are upright, person-like blobs, which removes the puddle and road-mark
+    false positives that plain tiling adds. Same model file, no new weights."""
+    h, w = image.shape[:2]
+    scale = min(1., PERSON_WORK_SIDE / max(h, w))
+    work = (cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+            if scale < 1 else image)
+    height, width = work.shape[:2]
+    base = cv2.resize(person_probability(work), (width, height), interpolation=cv2.INTER_LINEAR)
+    extra = np.zeros_like(base)
+    for grid in PERSON_TILE_GRIDS:
+        th, tw = min(height, int(np.ceil(height / grid * 1.3))), min(width, int(np.ceil(width / grid * 1.3)))
+        if min(th, tw) < 48:
+            continue
+        for row in range(grid):
+            for column in range(grid):
+                y0 = min(max(0, int(row * height / grid - (th - height / grid) / 2)), height - th)
+                x0 = min(max(0, int(column * width / grid - (tw - width / grid) / 2)), width - tw)
+                tile = work[y0:y0 + th, x0:x0 + tw]
+                found = cv2.resize(person_probability(tile), (tw, th), interpolation=cv2.INTER_LINEAR)
+                np.maximum(extra[y0:y0 + th, x0:x0 + tw], found, out=extra[y0:y0 + th, x0:x0 + tw])
+    added = ((extra > .5) & (base < .5)).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(added)
+    keep = np.zeros(count, bool)
+    for index in range(1, count):
+        _, _, bw, bh, area = stats[index]
+        keep[index] = bh >= 1.15 * bw and area >= 24 and area >= .30 * bw * bh
+    allowed = keep[labels] | (base >= .5)
+    allowed = cv2.dilate(allowed.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    return np.where(allowed, np.maximum(base, extra), base).astype(np.float32)
+
+
 def _u2net(image, kind, path=None):
     if path is None:
         path = ASSETS / _MODELS[kind]
@@ -210,7 +251,7 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
                 if base == 'depth_near':
                     probability = near_matte(image, gpu, known)
                 else:
-                    probability = person_probability(image) if base == 'person' else _u2net(image, base)
+                    probability = person_matte(image) if base == 'person' else _u2net(image, base)
                 known[base] = _refine_edges(image, probability)
         result[kind] = 1 - known[base] if kind in ('background', 'depth_far') else known[base]
     return result

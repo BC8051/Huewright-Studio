@@ -156,3 +156,106 @@ class PortraitV2CacheSeparation(unittest.TestCase):
         self.assertIs(pv2._context(analysis, frame, live=True), live)
 
 
+ASSETS = Path(__file__).resolve().parents[1] / 'tone_relay' / 'assets'
+FIXTURES = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
+
+
+@unittest.skipUnless((ASSETS / 'face.onnx').is_file() and (ASSETS / 'face_mesh_v2.onnx').is_file()
+                     and (ASSETS / 'demo_source.jpg').is_file() and (ASSETS / 'portrait.onnx').is_file(),
+                     'bundled face models or the demo photo are not staged')
+class FeatureMaskPlacement(unittest.TestCase):
+    """Owner report: mouth and eye masks in the wrong place. Eye and mouth effects now follow the Face Mesh
+    contours (already computed for skin protection) and the head roll."""
+
+    def test_masks_follow_a_tilted_face(self):
+        from tone_relay.imaging import load_photo
+        from tone_relay import retouch
+        image = load_photo(ASSETS / 'demo_source.jpg').image
+        upright = retouch.analyze(image)
+        h, w = image.shape[:2]
+        turn = cv2.getRotationMatrix2D((w / 2, h / 2), 25, 1.)
+        tilted = cv2.warpAffine(image, turn, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        analysis = retouch.analyze(tilted)
+        self.assertEqual(len(analysis.faces), 1)
+        masks = retouch.feature_masks(tilted.shape[:2], analysis)
+
+        def reference(outlines):
+            mask = np.zeros((h, w), np.uint8)
+            for outline in outlines:
+                if outline is not None:
+                    points = cv2.transform((outline * (w, h))[None].astype(np.float32), turn)[0]
+                    cv2.fillPoly(mask, [np.round(points).astype(np.int32)], 1)
+            return mask.astype(bool)
+
+        def iou(a, b):
+            return (a & b).sum() / max(1, (a | b).sum())
+        eyes = reference([o for pair in upright.eyes for o in pair])
+        lips = reference(upright.lips)
+        self.assertGreater(iou(masks.eyes > .5, eyes), .45)
+        self.assertGreater(iou(masks.mouth > .5, lips), .5)
+        # 2.4.0 placed the upright eye ellipses beside the tilted eyes.
+        _, old_eyes, _ = retouch.make_masks(tilted.shape[:2], analysis.faces)
+        self.assertLess(iou(old_eyes > .5, eyes), .2)
+
+    def test_rotated_ellipse_fallback_without_contours(self):
+        from dataclasses import replace
+        from tone_relay import retouch
+        face = np.zeros(15, np.float32)
+        face[:4] = (.3, .3, .4, .4)
+        # Eyes on a 30 degree line; mouth corners parallel to it.
+        c, s = np.cos(np.radians(30)), np.sin(np.radians(30))
+        face[4:8] = (.4, .42, .4 + .2 * c, .42 + .2 * s)
+        face[10:14] = (.4 - .05, .6, .4 - .05 + .14 * c, .6 + .14 * s)
+        analysis = retouch.Analysis(np.array([face]), None)
+        masks = retouch.feature_masks((400, 400), analysis)
+        ys, xs = np.nonzero(masks.mouth > .5)
+        slope = np.polyfit(xs, ys, 1)[0]
+        self.assertAlmostEqual(np.degrees(np.arctan(slope)), 30, delta=8)
+
+
+@unittest.skipUnless((ASSETS / 'person.onnx').is_file() and (FIXTURES / '000000000872.jpg').is_file(),
+                     'bundled person model or the COCO fixture are not staged')
+class SmallPeople(unittest.TestCase):
+    def test_distant_people_are_selected(self):
+        from tone_relay.ai_masks import person_matte, person_probability
+        from tone_relay.imaging import load_photo
+        people = load_photo(FIXTURES / '000000000872.jpg').image
+        alpha = cv2.resize(person_probability(people), people.shape[1::-1]) > .5
+        ys, xs = np.nonzero(alpha)
+        crop, cut = people[ys.min():ys.max(), xs.min():xs.max()], alpha[ys.min():ys.max(), xs.min():xs.max()]
+        canvas = np.full((1040, 1560, 3), 30000, np.uint16)
+        canvas[:520] = 52000                                     # a plain sky above a plain ground
+        truth = np.zeros(canvas.shape[:2], bool)
+        scale = 110 / crop.shape[0]                               # about a tenth of the frame height
+        small = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        mask = cv2.resize(cut.astype(np.uint8), small.shape[1::-1], interpolation=cv2.INTER_NEAREST).astype(bool)
+        for x in (200, 900):
+            region = np.s_[700:700 + small.shape[0], x:x + small.shape[1]]
+            canvas[region][mask] = small[mask]
+            truth[region] |= mask
+        old = cv2.resize(person_probability(canvas), canvas.shape[1::-1]) > .5
+        new = person_matte(canvas) > .5
+        recall = lambda found: (found & truth).sum() / truth.sum()
+        self.assertGreater(recall(new), .6)
+        self.assertGreater(recall(new), recall(old) + .3)
+        self.assertLess((new & ~cv2.dilate(truth.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)).mean(), .01)
+
+
+@unittest.skipUnless((ASSETS / 'pose_estimation_mediapipe_2023mar.onnx').is_file()
+                     and (FIXTURES / '000000000872.jpg').is_file(), 'pose model or the COCO fixture are not staged')
+class ClothesHeldLegs(unittest.TestCase):
+    """Owner report: body sliders sometimes do nothing. With clothes protection on, covered thighs and calves are
+    frozen by design; the editor now names those sliders instead of failing silently."""
+
+    def test_covered_legs_are_reported(self):
+        from tone_relay.imaging import load_photo
+        from tone_relay.reshape import Reshape, clothes_held
+        from tone_relay.retouch import Retouch, analyze, analyze_pose, retouch_warp
+        image = load_photo(FIXTURES / '000000000872.jpg').image
+        analysis = analyze_pose(image, analyze(image))
+        held = clothes_held(image.shape[:2], analysis.pose, analysis.segments)
+        self.assertIn('thighs', held)
+        protected = retouch_warp(image.shape[:2], Retouch(shape=Reshape(thighs=.6)), (), analysis)
+        free = retouch_warp(image.shape[:2], Retouch(shape=Reshape(thighs=.6, protect_clothes=False)), (), analysis)
+        self.assertIsNone(protected)                              # nothing moves while protected
+        self.assertIsNotNone(free)

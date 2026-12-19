@@ -116,13 +116,87 @@ def analyze_pose(image, analysis):
     pose = primary_pose(image, person=analysis.person, faces=analysis.faces)
     return replace(analysis, pose=pose, pose_checked=True)
 
-def _ellipse(mask, center, axes, value=1.):
+def _ellipse(mask, center, axes, value=1., angle=0.):
     x, y = center
     xrad, yrad = axes
     if min(xrad, yrad) < 1:
         return
     cv2.ellipse(mask, (round(x), round(y)), (max(1, round(xrad)), max(1, round(yrad))),
-                0, 0, 360, value, -1, lineType=cv2.LINE_8)
+                float(angle), 0, 360, value, -1, lineType=cv2.LINE_8)
+
+
+def _face_frame(face, width, height):
+    """Head roll from the detector's eye centres: (angle in degrees, unit vector along the eyes, unit vector
+    down the face). 2.4.0 drew every feature ellipse upright, so tilted heads got eye and mouth masks beside the
+    features (owner report: mouth and eye masks in the wrong place)."""
+    ex1, ey1, ex2, ey2 = face[4:8] * (width, height, width, height)
+    along = np.array((ex2 - ex1, ey2 - ey1), np.float32)
+    if along[0] < 0:
+        along = -along
+    norm = float(np.hypot(*along))
+    if norm < 1:
+        return 0., np.array((1., 0.), np.float32), np.array((0., 1.), np.float32)
+    along /= norm
+    return float(np.degrees(np.arctan2(along[1], along[0]))), along, np.array((-along[1], along[0]), np.float32)
+
+
+@dataclass(frozen=True)
+class FeatureMasks:
+    eyes: np.ndarray
+    pupils: np.ndarray
+    mouth: np.ndarray
+
+
+def _fill_outline(mask, outline, width, height, grow):
+    points = np.round(np.asarray(outline, np.float32) * (width, height)).astype(np.int32)
+    if len(points) < 3 or cv2.contourArea(points.astype(np.float32)) < 2:
+        return False
+    local = np.zeros_like(mask)
+    cv2.fillPoly(local, [points], 1., lineType=cv2.LINE_AA)
+    if grow >= 1:
+        side = 2 * int(round(grow)) + 1
+        local = cv2.dilate(local, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side)))
+    np.maximum(mask, local, out=mask)
+    return True
+
+
+def feature_masks(shape, analysis):
+    """Eye openings, pupils and mouth for the feature effects (eye whites, red-eye, eye detail, teeth, lip
+    colour). Face Mesh contours when the analysis has them, else ellipses turned with the head roll."""
+    h, w = shape
+    eyes = np.zeros(shape, np.float32)
+    pupils = np.zeros_like(eyes)
+    mouth = np.zeros_like(eyes)
+    for index, face in enumerate(analysis.faces):
+        angle, along, down = _face_frame(face, w, h)
+        ex1, ey1, ex2, ey2, _, _, mx1, my1, mx2, my2 = face[4:14] * np.tile((w, h), 5)
+        fh = face[3] * h
+        eye_distance = max(1., np.hypot(ex1 - ex2, ey1 - ey2))
+        eye_size = max(1., eye_distance * .14)
+        openings = analysis.eyes[index] if index < len(analysis.eyes) else (None, None)
+        for (ex, ey), opening in zip(((ex1, ey1), (ex2, ey2)), openings):
+            region = np.zeros_like(eyes)
+            if opening is None or not _fill_outline(region, opening, w, h, eye_size * .12):
+                _ellipse(region, (ex, ey), (eye_size, eye_size * .53), angle=angle)
+            np.maximum(eyes, region, out=eyes)
+            pupil = np.zeros_like(eyes)
+            _ellipse(pupil, (ex, ey), (eye_size * .67, eye_size * .62), angle=angle)
+            if opening is not None:
+                # Keep the pupil gate inside the visible opening (no red-eye edits on the lids).
+                pupil *= cv2.dilate(region, np.ones((3, 3), np.uint8))
+            np.maximum(pupils, pupil, out=pupils)
+        outline = analysis.lips[index] if index < len(analysis.lips) else None
+        if outline is None or not _fill_outline(mouth, outline, w, h, eye_size * .10):
+            centre = np.array(((mx1 + mx2) / 2, (my1 + my2) / 2), np.float32) + down * fh * .009
+            span = np.hypot(mx1 - mx2, my1 - my2)
+            mouth_angle = angle
+            if span > 1:
+                corners = np.array((mx2 - mx1, my2 - my1), np.float32)
+                if corners[0] < 0:
+                    corners = -corners
+                mouth_angle = float(np.degrees(np.arctan2(corners[1], corners[0])))
+            _ellipse(mouth, centre, (max(face[2] * w * .07, span * .55), fh * .065), angle=mouth_angle)
+    return FeatureMasks(cv2.GaussianBlur(eyes, (0, 0), .95), cv2.GaussianBlur(pupils, (0, 0), .8), mouth)
 
 def make_masks(shape, faces):
     h, w = shape
@@ -367,17 +441,17 @@ def _feature_effects(rgb, light, skin, eyes, analysis, cfg):
         lift = .10 * cfg.hair_light * hair * smoothstep(.05, .46, light)
         layer += (1 - rgb) * lift[..., None]
     if cfg.teeth_white or cfg.lips or cfg.blush or cfg.eye_makeup:
-        mouth, cheeks, eye_shadow = (np.zeros_like(light) for _ in range(3))
+        cheeks, eye_shadow = (np.zeros_like(light) for _ in range(2))
         for face in analysis.faces:
-            ex, ey, fx, fy, _, _, mx, my, nx, ny = face[4:14] * np.tile((width, height), 5)
+            ex, ey, fx, fy = face[4:8] * (width, height, width, height)
             fw, fh = face[2:4] * [width, height]
-            m = ((mx + nx) / 2, (my + ny) / 2 + fh * .009)
-            _ellipse(mouth, m, (max(fw * .07, np.hypot(mx-nx, my-ny) * .55), fh * .065))
-            for x, y in ((ex, ey), (fx, fy)):
-                cheek_x = x + (-.060 if x < (ex + fx) / 2 else .060) * fw
-                _ellipse(cheeks, (cheek_x, y + fh * .23), (fw * .16, fh * .11))
-                _ellipse(eye_shadow, (x, y - fh * .053), (fw * .135, fh * .052))
-        mouth = cv2.GaussianBlur(mouth, (0, 0), max(.65, min(light.shape) / 780))
+            angle, along, down = _face_frame(face, width, height)
+            middle = np.array(((ex + fx) / 2, (ey + fy) / 2), np.float32)
+            for eye in (np.array((ex, ey), np.float32), np.array((fx, fy), np.float32)):
+                outward = -.060 if float((eye - middle) @ along) < 0 else .060
+                _ellipse(cheeks, eye + along * outward * fw + down * fh * .23, (fw * .16, fh * .11), angle=angle)
+                _ellipse(eye_shadow, eye - down * fh * .053, (fw * .135, fh * .052), angle=angle)
+        mouth = cv2.GaussianBlur(feature_masks(light.shape, analysis).mouth, (0, 0), max(.65, min(light.shape) / 780))
         teeth = mouth * smoothstep(.50, .77, light) * (1 - smoothstep(.07, .20, np.maximum(red-green, green-blue)))
         layer += cfg.teeth_white * teeth[..., None] * (.32 * (light[..., None] - rgb) + .16 * (1 - rgb))
         lips = cfg.lips * mouth * smoothstep(.025, .145, red - green) * (1 - smoothstep(.64, .86, light))
@@ -415,7 +489,8 @@ def _adjustment_maps(small, analysis, cfg):
     shape = small.shape[:2]
     rgb = as_float(small)
     luma = np.sum(rgb * LUMA, axis=-1)
-    _, eyes, pupils = make_masks(shape, analysis.faces)
+    features = feature_masks(shape, analysis)
+    eyes, pupils = features.eyes, features.pupils
     skin = skin_selection(shape, analysis)
     safe_skin = skin * smoothstep(.095, .24, luma) * (1 - smoothstep(.87, .98, luma))
     if analysis.person is not None and np.any(analysis.person > .65):

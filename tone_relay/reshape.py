@@ -449,6 +449,32 @@ def _body_geometry(grid, pose, cfg, segments):
     grid.dy *= feather
 
 
+CLOTHES_HELD = ('thighs', 'calves', 'legs')
+
+
+def clothes_held(shape, pose, segments, fields=CLOTHES_HELD, *, ratio=.15):
+    """Leg controls that garment protection keeps (almost) still on this photo.
+
+    With protection on, a thigh covered by trousers or a skirt is frozen by design, so 2.4.0's 大腿寬度 and
+    小腿寬度 sliders simply did nothing on covered legs (owner report: body sliders sometimes have no effect).
+    The editor uses this to say so next to the sliders. Each field is probed at +50 % on a small grid, with and
+    without protection; a field is 'held' when the protected movement is under `ratio` of the unprotected one."""
+    if pose is None:
+        return ()
+    held = []
+    scale = min(1., 192 / max(shape))
+    small = tuple(max(24, round(side * scale)) for side in shape)
+    for name in fields:
+        moved = []
+        for protect in (True, False):
+            grid = _Deformation(*small)
+            _body_geometry(grid, pose, Reshape(**{name: .5}, protect_clothes=protect), segments)
+            moved.append(float(np.hypot(grid.dx, grid.dy).sum()))
+        if moved[1] > 1e-3 * small[0] * small[1] and moved[0] < ratio * moved[1]:
+            held.append(name)
+    return tuple(held)
+
+
 def _smooth_torso_edges(grid, mask, shoulder, hip, span, amount):
     rows = np.arange(len(grid.y), dtype=np.float32)
     t = (rows - shoulder[1]) / max(1., hip[1] - shoulder[1])

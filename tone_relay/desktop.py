@@ -60,7 +60,7 @@ from .preview import PreviewProgress, PreviewRenderer
 from .raw_engine import LEGACY, RawOptions
 from .removal import spot_selection
 from .removal_panel import RemovalPanel
-from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, length_legs,
+from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, length_legs,
                       pose_guides, protected_clothing)
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
@@ -84,6 +84,8 @@ GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保�
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
 LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', **AI_MASK_LABELS}
 RESET_PHOTO_TITLE = '還原原始設定'
+CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
+CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
 IMAGE_GLOBS = ' '.join(f'*{x}' for x in sorted(PHOTO_EXTS)) + ' *.HIF'
 FILTER = f'影像檔案 ({IMAGE_GLOBS});;所有檔案 (*)'
 REFERENCE_FILTER = f'參考照片或 LUT ({IMAGE_GLOBS} *.cube *.CUBE);;全部 (*)'
@@ -1817,6 +1819,9 @@ class MainWindow(QMainWindow):
         self.clothes_protection.setChecked(True)
         self.clothes_protection.toggled.connect(self._protection_changed)
         body.addWidget(self.clothes_protection)
+        self.clothes_note = label('', 'Meta', True)
+        self.clothes_note.hide()
+        body.addWidget(self.clothes_note)
         reshape_controls(body, tuple(controls_by_name[name] for name in ('hips', 'hip_lift', 'thighs', 'calves', 'legs')))
         body.addWidget(button('重設身形', lambda: self._reset_shape(BODY_CONTROLS), 'Quiet'))
 
@@ -3125,12 +3130,32 @@ class MainWindow(QMainWindow):
             'thighs': pose is not None and any(pose.visible(*pair) for pair in ((23,25),(24,26))),
             'calves': bool(lower),
         }
+        protect = shot.portrait.shape.protect_clothes if shot else True
+        held = self._clothes_held(shot, analysis) if protect else ()
         for name, knob in self.shape_knobs.items():
             knob.setEnabled(availability[name])
             knob.set_value(getattr(shot.portrait.shape, name) * 100 if shot else 0)
+            set_tooltip(knob, CLOTHES_HELD_TIP if name in held else '')
         self.clothes_protection.setEnabled(shot is not None)
-        self.clothes_protection.setChecked(shot.portrait.shape.protect_clothes if shot else True)
+        self.clothes_protection.setChecked(protect)
+        names = [title for name, title in BODY_CONTROLS if name in held and availability.get(name)]
+        set_text(self.clothes_note, CLOTHES_HELD_NOTE.format(names='、'.join(tr(name) for name in names)) if names else '')
+        self.clothes_note.setVisible(bool(names))
         return lower, length
+
+    def _clothes_held(self, shot, analysis):
+        """Leg sliders the garment protection freezes on this photo (cached per analysis)."""
+        if shot is None or analysis is None or analysis.pose is None or shot.photo is None:
+            return ()
+        cached = getattr(self, '_held_cache', None)
+        if cached is not None and cached[0] is analysis:
+            return cached[1]
+        try:
+            held = clothes_held(shot.photo.image.shape[:2], analysis.pose, analysis.segments)
+        except Exception:                   # noqa: BLE001 - a hint only; never block editing
+            held = ()
+        self._held_cache = analysis, held
+        return held
 
     def _set_view(self, index):
         self.canvas.mode = ('before', 'split', 'after')[index]
