@@ -39,3 +39,29 @@ The same mask and pipeline as the edit's subject selection (2, 3 or 4); only the
 Metrics (`tools/hair_eval.py`, 1024 px long side):
 - `hair_full`: share of GT thin (GT > .5 minus opening, disk 1.2 % of the short side) or semi-transparent (.25 < GT < .95) pixels with keep ≥ .95.
 - `bg_prot` / `bg_full`: share of GT background (GT < .02) within 3 % of the short side outside the subject with keep ≥ .5 / ≥ .95.
+
+## Choice on the 200 tuning images
+
+The baseline (.02, .35) has hair_full .931 (mean), bg_prot .0153 and bg_full .0072, so the limits are bg_prot ≤ .0253 and bg_full ≤ .0142.
+
+| window | hair_full mean | bg_prot mean | bg_full mean | within limits |
+|---|---:|---:|---:|---|
+| (.02, .25) | **.967** | .0225 | .0122 | yes → **chosen** |
+| (.05, .25) | .966 | .0199 | .0118 | yes |
+| (.10, .25) | .964 | .0165 | .0113 | yes |
+| (.10, .20) | .976 | .0199 | .0152 | no (bg_full) |
+| (.05, .20) | .977 | .0245 | .0159 | no (bg_full) |
+| (.02, .20) and tighter | .978–.987 | .028–.043 | .016–.029 | no |
+
+`HAIR_PROTECT = (.02, .25)`.
+
+## Validation 1: the 300 P3M-500-NP images not in the tuning subset
+
+| | baseline | hair = 2 | gate |
+|---|---|---|---|
+| hair_full median / mean | .944 / .929 | .979 / .966 | H1 pass (+.037) |
+| bg_prot mean | .0155 | .0225 | H2 pass (+.007) |
+| bg_full mean | .0076 | .0124 | H2 pass (+.005) |
+| IoU mean | .979 | .975 | H3 pass (−.004) |
+
+Validation 2 (P3M-500-P, 200 images) and the owner-photo regression are pending.

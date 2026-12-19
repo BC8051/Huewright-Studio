@@ -209,3 +209,32 @@ class Candidate4(unittest.TestCase):
         a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2), subject=subject)
         b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=4), subject=subject)
         np.testing.assert_array_equal(a, b)
+
+
+class HairWindow(unittest.TestCase):
+    def test_decode(self):
+        self.assertEqual(decode_lens({}).hair, 1)
+        self.assertEqual(decode_lens({'hair': 2}).hair, 2)
+        self.assertEqual(decode_lens({'hair': 5}).hair, 1)
+
+    def test_soft_fringe_held_sharper_with_hair_2(self):
+        rgb, depth, subject = scene()
+        soft = subject.copy()
+        import cv2
+        inner = cv2.erode((subject > .5).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+        ring = (subject > .5) & ~inner
+        self.assertGreater(int(ring.sum()), 50)
+        soft[ring] = .3                     # a soft, partly selected fringe (hair ends)
+        depth = depth.copy()
+        depth[ring] = .3                    # whose depth bled to the background
+        base = LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2)
+        a = render_lens(rgb, depth, base, subject=soft)
+        b = render_lens(rgb, depth, replace(base, hair=2), subject=soft)
+        err = lambda out: float(np.abs(out[ring].astype(int) - rgb[ring].astype(int)).mean())  # noqa: E731
+        self.assertLess(err(b), err(a))
+
+    def test_hair_ignored_without_subject_selection(self):
+        rgb, depth, subject = scene()
+        a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject'), subject=subject)
+        b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', hair=2), subject=subject)
+        np.testing.assert_array_equal(a, b)

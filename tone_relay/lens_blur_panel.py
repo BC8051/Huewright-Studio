@@ -226,6 +226,11 @@ class LensPanel(QWidget):
                                     '幾乎不模糊的情況）。遮罩與髮絲不受影響。只影響這張照片。')
         self.select_thin.clicked.connect(lambda on: self.change(subject_select=4 if on else 2, mode='subject', enabled=True))
         v.addWidget(self.select_thin)
+        self.hair_full = QCheckBox('　＋髮絲完整保護（實驗性）')
+        self.hair_full.setToolTip('髮梢與半透明髮絲完整保持清晰，不再半糊；主體旁的背景可能多保留一點清晰。'
+                                  '只影響這張照片。')
+        self.hair_full.clicked.connect(lambda on: self.change(hair=2 if on else 1, mode='subject', enabled=True))
+        v.addWidget(self.hair_full)
         self.focus_note = label('', 'Meta', True)
         v.addWidget(self.focus_note)
         self.viz = QCheckBox('深度視覺化')
@@ -313,6 +318,8 @@ class LensPanel(QWidget):
         self.select_v2.setChecked(getattr(settings, 'subject_select', 1) in (2, 3, 4))
         self.select_thin.setChecked(getattr(settings, 'subject_select', 1) == 4)
         self.select_thin.setEnabled(getattr(settings, 'subject_select', 1) in (2, 4))
+        self.hair_full.setChecked(getattr(settings, 'hair', 1) == 2)
+        self.hair_full.setEnabled(getattr(settings, 'subject_select', 1) in (2, 3, 4))
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)
         self.conf.setEnabled(settings.enabled)

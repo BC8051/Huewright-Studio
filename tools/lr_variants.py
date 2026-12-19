@@ -33,6 +33,7 @@ VARIANTS = {
     'sel2': {'select': 2},  # candidate 2 = product code with edge protection
     'sel3': {'select': 3},  # round 2 candidate 3 (thin pruning + interval from core)
     'sel4': {'select': 4},  # round 3 candidate 4 (pruning for the interval estimate only)
+    'hair2': {'select': 2, 'hair': 2},  # hair round: tighter protection window
 }
 
 if __name__ == '__main__':
@@ -76,7 +77,7 @@ if __name__ == '__main__':
             else:
                 base_amount = base.amount
             s = replace(base, amount=base_amount, transition=spec.get('transition', 0.), falloff=spec.get('falloff', 1),
-                        subject_select=spec.get('select', 1), alpha_model=MODNET.version if spec.get('alpha') else '')
+                        subject_select=spec.get('select', 1), hair=spec.get('hair', 1), alpha_model=MODNET.version if spec.get('alpha') else '')
             cache = caches.setdefault(bool(spec.get('alpha')), {})
             maps = analyze(image, s, cache=cache, gpu=False)
             if spec.get('alpha') and not (folder / 'alpha.npy').is_file() and maps.alpha is not None:
