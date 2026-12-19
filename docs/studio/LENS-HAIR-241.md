@@ -65,3 +65,26 @@ The baseline (.02, .35) has hair_full .931 (mean), bg_prot .0153 and bg_full .00
 | IoU mean | .979 | .975 | H3 pass (−.004) |
 
 Validation 2 (P3M-500-P, 200 images) and the owner-photo regression are pending.
+
+## Validation 2: P3M-500-P, 200 images (face-blurred split, never used)
+
+| | baseline | hair = 2 | gate |
+|---|---|---|---|
+| hair_full median / mean | .958 / .942 | .986 / .971 | **H1 FAIL**: mean +.0286 < +.03 (median passes) |
+| bg_prot mean | .0176 | .0275 | H2 pass (+.0099) |
+| bg_full mean | .0067 | .0133 | H2 pass (+.0066) |
+| IoU mean | .981 | .977 | H3 pass (−.0035) |
+
+## Regression on the owner's 20 photos (2048 px, subject_select 2 with and without hair = 2)
+
+- Median inner edge 1.001 and leakage worst +.021 (0027) both pass. Subject, face and face min are 1.0.
+- **Fail:** "no photo's inner edge more than .03 below hair = 1". The bunny photo drops 1.065 → 1.008 (−.057).
+  - Values above 1 mean more edge contrast than the original has, and every photo moves toward 1.0 with hair = 2. So this looks like a gate-design weakness.
+  - The gate was written before measuring and is recorded as failed.
+
+## Verdict
+
+**hair = 2 does not ship.**
+- It narrowly fails H1 on P3M-500-P and fails the per-photo edge regression gate.
+- The checkbox is hidden; it is shown only on an edit that already uses it. The engine path stays for the owner to judge in blind test 5.
+- Default unchanged.
