@@ -220,12 +220,36 @@ def _load_grade(data):
                  wheels=wheels if len(wheels) == 4 else default.wheels, points=tuple(points))
 
 
+# Feature levels this build understands, written into an edit only when it uses something newer than 2.4.0,
+# so edits that do not are encoded exactly as before. 2.4.0 ignores the key (it cannot be changed any more);
+# later builds read it and tell the user when an edit came from a newer ToneRelay.
+FEATURES = {'lens': 2}   # lens 2: auto_focus / falloff / subject_select (2.4.1 development)
+
+
+def feature_levels(state):
+    lens = state.optics.lens
+    newer = (getattr(lens, 'auto_focus', 1) != 1 or getattr(lens, 'falloff', 1) != 1
+             or getattr(lens, 'subject_select', 1) != 1)
+    return {'lens': 2} if newer else {}
+
+
+def newer_features(data):
+    """Features in decoded settings that this build does not know, e.g. {'lens': 3}."""
+    features = data.get('features', {}) if isinstance(data, dict) else {}
+    if not isinstance(features, dict):
+        return {}
+    return {k: v for k, v in features.items() if isinstance(v, int) and v > FEATURES.get(k, 0)}
+
+
 def encode_state(state):
     settings = state.changes()
     settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
                     film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
                     match_guard=encode_guard(state.match_guard))
+    levels = feature_levels(state)
+    if levels:
+        settings['features'] = levels
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
@@ -236,7 +260,8 @@ def _decode_kelvin(value):
     return k if 1667 <= k <= 25000 else 0
 
 
-def decode_state(encoded):
+def decode_state(encoded, notes=None):
+    """notes, when given, collects features this build does not understand (see FEATURES)."""
     unpacker = zlib.decompressobj()
     payload = unpacker.decompress(encoded, MAX_STATE)
     if not unpacker.eof or unpacker.unused_data or unpacker.unconsumed_tail:
@@ -245,6 +270,8 @@ def decode_state(encoded):
     if raw.get('version') != 1:
         raise ValueError('這個 ToneRelay 設定版本不受支援。')
     data = raw['settings']
+    if notes is not None:
+        notes.update(newer_features(data))
     optics = data.get('optics', {})
     masks = tuple(LightMask(m['kind'], _pair(m['start']), _pair(m['end']), _number(m['exposure'], -4, 4),
                             _number(m['feather'], 0, 1), bool(m['inverted']),
@@ -342,6 +369,7 @@ class EditStore:
 
     def read_many(self, paths):
         loaded = {}
+        self.newer = {}
         keys = {str(path): path for path in paths}
         with closing(self.connect()) as db:
             names = tuple(keys)
@@ -353,7 +381,10 @@ class EditStore:
                     path = keys[name]
                     try:
                         if file_signature(path) == (size, modified):
-                            loaded[path] = decode_state(payload)
+                            notes = {}
+                            loaded[path] = decode_state(payload, notes)
+                            if notes:
+                                self.newer[path] = notes
                     except (TypeError, ValueError, OSError, KeyError, zlib.error):
                         continue
         return loaded

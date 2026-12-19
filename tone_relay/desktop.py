@@ -2151,9 +2151,14 @@ class MainWindow(QMainWindow):
             return {}, {}
         candidates = tuple(path for path in paths if path not in self.photo_index)
         try:
-            return self.catalog.read_many(candidates), self.catalog.read_marks(candidates)
+            stored = self.catalog.read_many(candidates), self.catalog.read_marks(candidates)
         except sqlite3.Error:
             return {}, {}
+        newer = getattr(self.catalog, 'newer', {})
+        if newer and hasattr(self, 'status'):
+            set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 ToneRelay，'
+                                  '部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。')
+        return stored
 
     def _register_photos(self, paths, stored, marks):
         for path in paths:

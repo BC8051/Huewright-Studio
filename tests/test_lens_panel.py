@@ -86,6 +86,7 @@ class LensPanelTests(unittest.TestCase):
         self.w._open_tool('lens')
         panel = self.w.lens_panel
         self.assertFalse(panel.falloff_v2.isChecked())
+        self.assertTrue(panel.falloff_v2.isHidden())   # failed blind test 2: hidden unless an edit uses it
         self.assertEqual(panel.settings.falloff, 1)
         panel.falloff_v2.click()
         if self.w.current is not None and self.w.current.photo is not None:
