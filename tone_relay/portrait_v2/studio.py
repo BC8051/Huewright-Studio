@@ -211,16 +211,19 @@ def analysis_for(source, *, compute=True, progress=None, cancelled=lambda: False
     return result
 
 
-def cached_for(frame):
-    """The analysis of the frame this (smaller or larger) frame was derived from, if any is cached: matched by
-    aspect ratio of the most recent analyses (the live preview frame is a resize of the settled source)."""
+def cached_for(frame, source):
+    """The settled analysis of `source` (the editor frame this live frame was resized from), or None.
+
+    2.4.1: matched by identity of the source frame only. 2.4.0 matched any recent analysis with the same aspect
+    ratio, so a drag on a new photo from the same camera could warp it with the previous photo's people."""
+    if source is None:
+        return None
+    found = analysis_for(source, compute=False)
+    if found is None:
+        return None
     h, w = frame.shape[:2]
-    with _LOCK:
-        for source, result in _ANALYSES:
-            sh, sw = source.shape[:2]
-            if abs(sw / sh - w / h) < 2e-3:
-                return result
-    return None
+    sh, sw = source.shape[:2]
+    return found if abs(sw / sh - w / h) < 2e-3 else None
 
 
 def clear():
@@ -235,17 +238,22 @@ class _Context:
     def __init__(self, analysis, image):
         self.analysis = analysis
         self.shape = image.shape
+        self.live = False
         self.lines, self.strands, self.plates, self.mattes = {}, {}, {}, {}
 
 
 _CONTEXTS = []
 
 
-def _context(analysis, image):
+def _context(analysis, image, live=False):
+    # Live (drag) and settled renders keep separate caches. They used to share one when the drag frame had the
+    # settled frame's size (photos up to 520 px): the drag's coarse matte changed the plate key, which cleared the
+    # repaired background windows, so every newly touched slider re-ran LaMa on release (about 10 s on 2 cores).
     for ctx in _CONTEXTS:
-        if ctx.analysis is analysis and ctx.shape == image.shape:
+        if ctx.analysis is analysis and ctx.shape == image.shape and ctx.live == live:
             return ctx
     ctx = _Context(analysis, image)
+    ctx.live = live
     _CONTEXTS.insert(0, ctx)
     del _CONTEXTS[4:]
     return ctx
@@ -330,7 +338,7 @@ def apply(image, edit, analysis, *, live=False):
     from . import engine, flyaway, layer, matting, skin, warp
     k = analysis.photo.scale * image.shape[1] / analysis.width
     photo = _people(analysis, edit, k)
-    ctx = _context(analysis, image)
+    ctx = _context(analysis, image, live)
     rgb = engine.to_rgb8(image)
     result = image
     for person in photo.people:

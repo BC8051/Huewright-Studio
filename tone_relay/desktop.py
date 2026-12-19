@@ -4388,7 +4388,7 @@ class MainWindow(QMainWindow):
             if temperatures is not None:
                 source = quick_kelvin_preview(snapshot[0], *temperatures)
                 return renderer.render(source, *snapshot[1:], cached_ai=cached_ai, frame_shape=frame_shape,
-                                       lens_view=lens_view)
+                                       lens_view=lens_view, origin=snapshot[0])
             return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape, lens_view=lens_view)
 
         def complete(output, error):

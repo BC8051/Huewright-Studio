@@ -25,6 +25,7 @@ class PreviewRenderer:
         self.live = live
         self.scopes = scopes and not live
         self.source = None
+        self.origin = None
         self.working = None
         self.color_settings = None
         self.film = None
@@ -63,7 +64,7 @@ class PreviewRenderer:
                 report('人像 V2 · 請先下載模型')
                 return self.adjusted
             if self.live:
-                found = pv2.cached_for(self.working)
+                found = pv2.cached_for(self.working, self.origin)
             else:
                 report('人像 V2 · 分析人物…')
                 found = pv2.analysis_for(self.working)
@@ -76,12 +77,15 @@ class PreviewRenderer:
             return self.adjusted
 
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
-               frame_shape=None, progress=None, lens_view=False, lens_path=None):
+               frame_shape=None, progress=None, lens_view=False, lens_path=None, origin=None):
+        """`origin`: the editor's decoded frame when `source` is a derived copy (live Kelvin preview); settled
+        per-photo analyses (Portrait V2) are looked up by that frame, never by shape."""
         def report(stage, completed=0, total=0):
             if progress is not None:
                 progress(PreviewProgress(stage, completed, total))
 
         report('準備渲染…')
+        self.origin = source if origin is None else origin
         if self.source is not source:
             self.source = source
             self.working = resize_photo(source, 520) if self.live else source
@@ -186,12 +190,14 @@ class PreviewRenderer:
         guard_plan = None
         if self.base_cube is not None:
             guard = self.color_settings[5]
-            key = id(adjusted), guard.spatial_key()
-            if self.guard_plan is None or self.guard_plan[0] != key:
+            # Keyed by the frame object itself (held here), not id(): a freed frame's id can be reused by the next
+            # photo, which then inherited the previous photo's protected regions (2.4.0).
+            key = guard.spatial_key()
+            if self.guard_plan is None or self.guard_plan[0] is not adjusted or self.guard_plan[1] != key:
                 if guard.spatial:
                     report('分析內容保護區域…')
-                self.guard_plan = key, content_guard.plan(adjusted, guard, self.base_cube)
-            guard_plan = self.guard_plan[1]
+                self.guard_plan = adjusted, key, content_guard.plan(adjusted, guard, self.base_cube)
+            guard_plan = self.guard_plan[2]
         report('渲染照片…')
         pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes, guard=guard_plan,
                               depth=depth, frame_shape=frame_shape or source.shape[:2],

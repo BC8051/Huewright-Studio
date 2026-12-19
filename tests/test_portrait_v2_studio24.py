@@ -113,7 +113,7 @@ class PortraitV2Render(unittest.TestCase):
         self.assertEqual(out.dtype, image.dtype)
         self.assertGreater((out != image).any(-1).mean(), .001)
         small = resize_photo(image, 320)
-        self.assertIs(pv2.cached_for(small), found)
+        self.assertIs(pv2.cached_for(small, image), found)
         live = pv2.apply(small, edit, found, live=True)
         self.assertEqual(live.shape, small.shape)
 
