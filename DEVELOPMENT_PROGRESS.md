@@ -6,6 +6,14 @@ Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record:
 - Run 50598172252: all 7 jobs pass, including the never-before-run Creative Rays package smoke and 20303 → 20490 → 20303 upgrade/rollback. First Lens Blur analysis: 9.5 s / 16.7 s / 17.8 s (Apple Silicon / Mac Intel / Windows).
 - Not tested: physical M4, RTX 3080.
 
+## 2.5 workspaces and preset browser — feature/workspaces-presets-2.5 (2026-12-21, Claude)
+
+- Base `fix/2.5-lens-ui-hang` @ `3f83f27`. Record: [WORKSPACES-PRESETS-2.5.md](docs/studio/WORKSPACES-PRESETS-2.5.md).
+- Done: simple / classic workspaces with a stored choice; tool and source rails with own icons; header view switch; header that fits 1030 px in three languages; preset browser with previews on the current photo, source switch, folder import, drag and drop; `.xmp` presets expand to sliders in one undo step; English and Simplified Chinese for every new text.
+- Local: 460 unit tests / 55 modules passed, none skipped; qt, colour and removal smokes passed; packaged workspace exercise passed from source in both workspaces; source audit passed.
+- Hosted: pending (`beta-24.yml` on the branch).
+- Open: owner trial on the M4; real-display appearance; PR shape into `integration/studio-2.5`.
+
 ## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)
 
 - 2026-12-20 Lens Blur unattended follow-up: release prep (hidden failed option, edit feature marker); grain matching opt-in (passes); hair window hidden (gate fail); front objects measured, no automatic change; on-disk analysis cache; blind test 5 sent.

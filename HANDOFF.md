@@ -1,3 +1,12 @@
+# 2.5 workspaces and preset browser (feature/workspaces-presets-2.5) — review candidate, 2026-12-21
+
+- Branch `feature/workspaces-presets-2.5` from `fix/2.5-lens-ui-hang` @ `3f83f27`; see `TASK_STATUS.json` → `workspaces_presets_25` and [WORKSPACES-PRESETS-2.5.md](docs/studio/WORKSPACES-PRESETS-2.5.md).
+- What: two switchable workspaces (simple = default, classic = the 2.4 layout; 檢視 › 工作區, `Ctrl+Alt+1/2`), and page 3 rebuilt as a profile / preset browser (preview grid on the current photo, folder import, drag and drop, `.xmp` presets expand to sliders).
+- Reproduce: `python -m unittest tests.test_workspaces25 tests.test_ui24_beta2`, `python tests/qt_smoke.py`; packages by dispatching `beta-24.yml` on the branch (artifacts only).
+- Tests that assume the 2.4 layout must start in the classic workspace (`settings.setValue('workspace/mode', 'classic')`), as `tests/test_ui24_beta2.py` does. `nav.button(n).click()` works in both.
+- Integrate: PR into `integration/studio-2.5`. The branch contains `feature/smooth-drag-2.5`, `fix/2.5-package-smoke` and `fix/2.5-lens-ui-hang`.
+- No uncommitted changes. Rollback: revert the branch commits; no format or settings migration.
+
 # 2.5 package verification (fix/2.5-package-smoke) — review candidate, 2026-12-20
 
 - Branch `fix/2.5-package-smoke` from `integration/studio-2.5` @ `f2b1f62`; see `TASK_STATUS.json` → `package_smoke_25` and [PACKAGE-SMOKE-2.5.md](docs/studio/PACKAGE-SMOKE-2.5.md).

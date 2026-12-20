@@ -6,6 +6,21 @@ from tone_relay.tool_search import ToolSearch, matching_tools
 
 
 def exercise_workspace(app, window):
+    """Both workspaces of 2.5 offer the same controls: classic (the 2.4 layout) and simple (the default)."""
+    chosen = window.workspace_mode
+    assert chosen == 'simple', chosen                    # a first start opens the simple workspace
+    for mode in ('classic', 'simple'):
+        window._set_workspace_mode(mode)
+        app.processEvents()
+        assert window.workspace_tabs.isVisible() == (mode == 'classic')
+        assert window.tool_rail.isVisible() == window.left_rail.isVisible() == (mode == 'simple')
+        _exercise(app, window, mode)
+    assert window.settings.value('workspace/mode') == 'simple'
+    print('Tool search, keyboard activation, three languages and resizable workspace controls verified '
+          'in the classic and simple workspaces', flush=True)
+
+
+def _exercise(app, window, mode):
     shot = window.current
     before = window.preview_pixels
     history = tuple(window.undo_history)
@@ -32,8 +47,19 @@ def exercise_workspace(app, window):
         window.resize(window.minimumSize())
         window._select_language(language)
         app.processEvents()
+        for _ in range(4):
+            app.processEvents()
         assert window.width() == window.minimumWidth()
-        assert window.focus_button.geometry().right() < window.focus_button.parentWidget().width()
+        # Nothing in the header or the tab row is pushed off the window or squeezed at the minimum width.
+        rows = [window.header] + ([window.workspace_tabs] if mode == 'classic' else [])
+        for row in rows:
+            for item in row.children():
+                if item.isWidgetType() and item.isVisible():
+                    assert 0 <= item.x() and item.geometry().right() < row.width(), (mode, language, item.objectName())
+                    assert item.width() >= item.minimumSizeHint().width(), (mode, language, item.objectName())
+        if mode == 'simple':
+            rail = window.tool_rail
+            assert all(item.geometry().bottom() < rail.height() for item in rail.buttons.values()), (mode, language)
         search_for(term, {5: 'background', 4: 'optical', 1: 'curve'}[expected_page])
         assert window.pages.currentIndex() == expected_page
         assert window.nav.checkedId() == expected_page
@@ -41,20 +67,23 @@ def exercise_workspace(app, window):
     window._select_language('zh-Hant')
     app.processEvents()
     normal_width = window.canvas.width()
-    window.focus_button.click()
+    folders = window.folder_panel.isVisible()
+    assert folders == (mode == 'classic')                # simple keeps the folders behind its left rail
+    focus = window.focus_button.click if mode == 'classic' else window.focus_action.trigger
+    focus()
     app.processEvents()
     assert window.canvas.width() > normal_width
     assert not window.editor_panel.isVisible() and not window.folder_panel.isVisible()
     assert window.current is shot and window.preview_pixels is before
-    window.focus_button.click()
+    focus()
     app.processEvents()
-    assert window.editor_panel.isVisible() and window.folder_panel.isVisible()
+    assert window.editor_panel.isVisible() and window.folder_panel.isVisible() == folders
     assert tuple(window.undo_history) == history
 
     window.folder_action.trigger()
-    assert not window.folder_panel.isVisible()
-    assert not window.settings.value('workspace/folders', type=bool)
+    assert window.folder_panel.isVisible() != folders
+    assert window.settings.value('workspace/folders', type=bool) != folders
     window.folder_action.trigger()
-    assert window.settings.value('workspace/folders', type=bool)
+    assert window.folder_panel.isVisible() == folders
+    assert window.settings.value('workspace/folders', type=bool) == folders
     assert not matching_tools('no-such-tool-30229')
-    print('Tool search, keyboard activation, three languages and resizable workspace controls verified', flush=True)

@@ -33,8 +33,10 @@ class Beta2InterfaceTests(unittest.TestCase):
         self.wait(lambda: self.w.preview_revision == self.w.last_preview and not self.w.preview_running)
 
     def open_window(self):
-        self.w = MainWindow(settings=QSettings(str(self.root / 'preferences.ini'), QSettings.Format.IniFormat),
-                            data_dir=str(self.root))
+        settings = QSettings(str(self.root / 'preferences.ini'), QSettings.Format.IniFormat)
+        if not settings.contains('workspace/mode'):
+            settings.setValue('workspace/mode', 'classic')      # the 2.4 layout these tests describe (2.5: "classic")
+        self.w = MainWindow(settings=settings, data_dir=str(self.root))
         self.w.resize(1400, 900)
         self.w.show()
         self.app.processEvents()

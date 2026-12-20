@@ -859,5 +859,53 @@
     ],
     "next_action": "owner trial; then one PR of this branch into integration/studio-2.5 replaces PR #22 and the unopened package-smoke PR (it contains both)",
     "rollback": "revert the branch; no catalog, settings or export change"
+  },
+  "workspaces_presets_25": {
+    "task": "Owner request 2026-12-21: interface arranged like the cloud edition of Lightroom, switchable with the classic arrangement; profile / preset browser for .xmp and .cube organised like Lightroom's panel. Owner decisions: direction approved, default workspace simple, .xmp presets expand to sliders",
+    "owner": "Claude (2026-12-21)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "feature/workspaces-presets-2.5",
+    "base": "fix/2.5-lens-ui-hang @ 3f83f27",
+    "status": "implemented and locally verified; hosted package verification pending; not merged, not released, version unchanged",
+    "record": "docs/studio/WORKSPACES-PRESETS-2.5.md",
+    "boundary": "ToneRelay's own drawing (icons, colours, wording); same arrangement and workflow, not a copy of Lightroom's appearance or assets",
+    "new_files": [
+      "tone_relay/workspace.py",
+      "tone_relay/presets.py",
+      "tests/test_workspaces25.py",
+      "docs/studio/WORKSPACES-PRESETS-2.5.md"
+    ],
+    "changed_files": [
+      "tone_relay/desktop.py",
+      "tone_relay/film.py",
+      "tone_relay/tool_search.py",
+      "tone_relay/ui_strings.json",
+      "tests/test_ui24_beta2.py",
+      "tests/workspace23_smoke.py"
+    ],
+    "settings_added": [
+      "workspace/mode (simple | classic, default simple)",
+      "workspace/simple/folders",
+      "workspace/classic/folders"
+    ],
+    "format_changes": "none (catalogue, edit format and exports unchanged; FilmPreset.settings is in memory only)",
+    "tests_local": {
+      "unit": "460 tests / 55 modules passed, none skipped (2 cores, one module per process)",
+      "smokes": "qt_smoke, color22_smoke, removal23_smoke passed; workspace23 exercise passed from source in both workspaces, with and without the application style",
+      "audit_sources": "passed"
+    },
+    "tests_hosted": "pending",
+    "limits": [
+      ".xmp values are mapped by ToneRelay's own translation; the result is not identical to Lightroom's rendering of the same preset",
+      "masks, local adjustments, lens corrections, calibration, sharpening / noise reduction and camera-specific profiles in an .xmp are ignored",
+      ".xmp referring to an external colour table is refused; .dcp is not supported",
+      "appearance checked on the offscreen Linux renderer only; not on a real Mac or Windows display"
+    ],
+    "open_questions": [
+      "owner trial of both workspaces on the M4",
+      "whether the classic workspace should also get the header view switch",
+      "one PR from this branch into integration/studio-2.5 (contains smooth drag, package verification and the hang work) or separate PRs"
+    ],
+    "next_step": "dispatch beta-24.yml on the branch, verify the three packages, record the run here"
   }
 }

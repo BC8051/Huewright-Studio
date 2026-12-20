@@ -43,6 +43,13 @@ class FilmPreset:
     grain_size: float = .40
     halation: float = 0.
     vignette: float = 0.
+    # An imported .xmp whose content is slider settings only (no colour table): the translated settings, so the
+    # preset can also be applied as editable sliders ("展開成滑桿") in place of one fixed look.
+    settings: Color | None = None
+
+    @property
+    def expandable(self):
+        return self.settings is not None
 
     @property
     def papers(self):
@@ -243,12 +250,29 @@ def import_preset(path):
         grain = vignette = 0.
         size = .40
     elif path.suffix.lower() == '.xmp':
-        look, grain, size, vignette = _read_xmp(path)
-        title, credit = look.name, '自訂 · XMP 色調轉譯'
+        look, grain, size, vignette, settings = _read_xmp(path)
+        title = look.name
+        credit = '自訂 · XMP 預設集（可展開成滑桿）' if settings is not None else '自訂 · XMP 色調轉譯'
     else:
         raise ValueError('請選擇 sRGB 3D .cube 或 Lightroom／Camera Raw 的 .xmp。')
     return FilmPreset('user-' + fingerprint, title[:128], CATEGORIES[-1], credit, look=look,
-                      grain=grain, grain_size=size, vignette=vignette)
+                      grain=grain, grain_size=size, vignette=vignette,
+                      settings=settings if path.suffix.lower() == '.xmp' else None)
+
+
+def preset_files(paths):
+    """The .cube and .xmp files among `paths`; folders are searched (sorted, at most 2000 files)."""
+    found = []
+    for path in map(Path, paths):
+        try:
+            if path.is_dir():
+                found.extend(sorted(item for item in path.rglob('*')
+                                    if item.suffix.lower() in ('.cube', '.xmp') and item.is_file()))
+            elif path.suffix.lower() in ('.cube', '.xmp') and path.is_file():
+                found.append(path)
+        except OSError:
+            continue
+    return tuple(dict.fromkeys(found))[:2000]
 
 
 def _table_from_xmp(value, name):
@@ -344,7 +368,9 @@ def _read_xmp(path, *, balance_exposure=False):
     vignette = -number('PostCropVignetteAmount', -100, 0)/100
     if look is None and grade == Color() and not (grain or vignette):
         raise ValueError('此 XMP 沒有可轉譯的色調設定或內嵌 sRGB 色表。')
+    # Slider settings without an embedded table can be handed over as sliders; with a table the file stays one look.
+    settings = grade if look is None and grade != Color() else None
     if look is None or grade != Color():
         table = build_cube(Match(lut=look) if look else None, 1., 1., 0., grade)
         look = _cube(name, table)
-    return look, grain, size, vignette
+    return look, grain, size, vignette, settings

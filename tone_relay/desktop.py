@@ -16,7 +16,8 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
 import cv2
 import numpy as np
 from PIL import ImageCms
-from PySide6.QtCore import (QByteArray, QDir, QItemSelectionModel, QObject, QRunnable, QSettings, QSignalBlocker, QSize,
+from PySide6.QtCore import (QByteArray, QDir, QEvent, QItemSelectionModel, QObject, QPoint, QRunnable, QSettings, QSignalBlocker,
+                            QSize,
                             QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot)
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QDesktopServices, QIcon, QImage,
                            QKeySequence, QPixmap)
@@ -42,7 +43,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, file_signature
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
-from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset
+from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor
@@ -80,6 +81,8 @@ from .update_center import UpdateCenter
 from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, label, photo_image, photo_pixmap,
                       reduced_image)
 from .workspace_style import WORKSPACE_STYLE
+from .workspace import DEFAULT_MODE, MODES, Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
+from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
 
 ASSETS = Path(__file__).with_name('assets')
 PREVIEW = 1560
@@ -474,6 +477,10 @@ class MainWindow(QMainWindow):
         self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
         self.updates = UpdateCenter(self, automatic=settings is None)
         self.focus_mode = False
+        mode = self.settings.value('workspace/mode', DEFAULT_MODE)
+        self.workspace_mode = mode if mode in MODES else DEFAULT_MODE      # 'simple' | 'classic' (workspace.py)
+        self.filter_shown = False           # simple workspace: rating and tag filter row above the photo strip
+        self.rail_tool = 'edit'             # the tool of the right rail that is open
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(2)
         self.preview_pool = QThreadPool(self)
@@ -604,6 +611,11 @@ class MainWindow(QMainWindow):
         self.detail_timer.timeout.connect(self._start_detail)
         self._build()
         self._menu()
+        if self.workspace_mode == 'simple':
+            # The simple workspace opens on the edit tools, with the folder panel put away unless it was left open.
+            self.folder_action.setChecked(self.settings.value('workspace/simple/folders', False, type=bool))
+            self._change_page(1)
+        self._apply_workspace_mode()
         self._sync()
         localize(self)
 
@@ -625,16 +637,45 @@ class MainWindow(QMainWindow):
         logo.setPixmap(pix.scaled(31, 31, Qt.AspectRatioMode.KeepAspectRatio,
                                   Qt.TransformationMode.SmoothTransformation))
         top.addWidget(logo)
-        top.addWidget(label('拾色 RAW', 'Brand'))
+        self.header, self.brand_label = header, label('拾色 RAW', 'Brand')
+        header.installEventFilter(self)                  # refit when its contents change size (language, workspace)
+        top.addWidget(self.brand_label)
         top.addSpacing(8)
         self.search_button = button('搜尋工具…', self._search_tools)
         self.search_button.setObjectName('ToolSearchButton')
         top.addWidget(self.search_button)
+
+        def segmented(entries, role, chosen):
+            frame = QFrame()
+            frame.setObjectName('Segmented')
+            row = QHBoxLayout(frame)
+            row.setContentsMargins(3, 3, 3, 3)
+            row.setSpacing(2)
+            group = QButtonGroup(self)
+            group.setExclusive(True)
+            for index, text in enumerate(entries):
+                item = button(text, role=role, checkable=True)
+                group.addButton(item, index)
+                row.addWidget(item)
+            group.idClicked.connect(chosen)
+            return frame, group
+
+        # Simple workspace: grid / one photo / compare sit in the header (the classic workspace keeps them under
+        # the photo).
+        self.view_switch, self.view_group = segmented(('格狀', '單張', '比較'), 'ViewSegment', self._view_chosen)
+        top.addSpacing(10)
+        top.addWidget(self.view_switch)
         top.addStretch(1)
         self.toolbar_undo = button('復原', self._undo, 'Quiet')
         self.toolbar_redo = button('重做', self._redo, 'Quiet')
         top.addWidget(self.toolbar_undo)
         top.addWidget(self.toolbar_redo)
+        self.mode_caption = label('工作區', 'Meta')
+        top.addWidget(self.mode_caption)
+        self.mode_switch, self.mode_group = segmented(('簡潔', '經典'), 'ModeSegment',
+                                                      lambda index: self._set_workspace_mode(MODES[index]))
+        set_tooltip(self.mode_switch, '簡潔：工具在右緣，一次開一個面板。經典：左側資料夾、上方工具分頁。兩者功能相同。')
+        top.addWidget(self.mode_switch)
         self.model_library_button = button('模型庫', self._model_center)
         self.model_library_button.setObjectName('ModelLibraryButton')
         top.addWidget(self.model_library_button)
@@ -656,7 +697,7 @@ class MainWindow(QMainWindow):
         tabs.addSpacing(6)
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
-        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '底片模擬', '光學效果', 'AI 移除與修復', '鏡頭模糊',
+        for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '預設集', '光學效果', 'AI 移除與修復', '鏡頭模糊',
                                        '創意光束')):
             tab = button(name, role='WorkspaceTab', checkable=True)
             if index == 6:
@@ -672,6 +713,7 @@ class MainWindow(QMainWindow):
         self.editor_toggle = button('◨', lambda shown: self._set_panel_preference('editor', shown), 'PanelToggle', True)
         self.editor_toggle.setAccessibleName('顯示或隱藏調整面板')
         tabs.addWidget(self.editor_toggle)
+        self.workspace_tabs = workspaces
         layout.addWidget(workspaces)
 
         body = QHBoxLayout()
@@ -681,7 +723,30 @@ class MainWindow(QMainWindow):
         self.workspace_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.workspace_splitter.setChildrenCollapsible(False)
         self.workspace_splitter.setHandleWidth(8)
-        body.addWidget(self.workspace_splitter)
+        # Simple workspace: photo sources on the left edge, tools on the right edge (tone_relay.workspace).
+        self.left_rail = Rail(SOURCES)
+        self.left_rail.buttons['photos'].clicked.connect(self._set_gallery)
+        self.left_rail.buttons['folders'].clicked.connect(lambda shown: self._set_panel_preference('folders', shown))
+        self.left_rail.buttons['filter'].clicked.connect(self._set_filter_shown)
+        self.left_rail.buttons['models'].setCheckable(False)
+        self.left_rail.buttons['models'].clicked.connect(lambda: self._model_center())
+        for key, hint in (('photos', '所有已加入照片的格狀檢視'), ('folders', '顯示或隱藏照片資料夾（F7）'),
+                          ('filter', '顯示或隱藏星等與標籤篩選'), ('models', '模型庫')):
+            set_tooltip(self.left_rail.buttons[key], hint)
+        body.addWidget(self.left_rail)
+        body.addWidget(self.workspace_splitter, 1)
+        self.tool_rail = Rail(TOOLS)
+        self.rail_group = QButtonGroup(self)
+        self.rail_group.setExclusive(True)
+        for key, _, _ in TOOLS:
+            self.rail_group.addButton(self.tool_rail.buttons[key])
+            self.tool_rail.buttons[key].clicked.connect(lambda _=False, name=key: self._rail_tool(name))
+        # The short rail names are the classic tabs' tools; the tip gives the full name.
+        for key, hint in (('edit', '細部調色'), ('presets', '設定檔與預設集'), ('match', '參考追色'), ('portrait', '人像修飾'),
+                          ('remove', 'AI 移除與修復'), ('mask', 'AI 遮罩'), ('optics', '光學效果'), ('rays', '創意光束')):
+            set_tooltip(self.tool_rail.buttons[key], hint)
+        set_tooltip(self.tool_rail.buttons['blur'], '鏡頭模糊（實驗性）：尚未達到 Lightroom 散景水準，請謹慎使用。')
+        body.addWidget(self.tool_rail)
 
         left = QFrame()
         self.folder_panel = left
@@ -1281,7 +1346,7 @@ class MainWindow(QMainWindow):
         return view
 
     def _profile_controls(self, group):
-        """Lightroom-style 設定檔 row: the same looks as 底片模擬 (built-in films, imported .cube LUTs and
+        """設定檔 row: the same looks as the preset page (built-in films, imported .cube LUTs and
         Lightroom/Camera Raw .xmp profiles), applied with an amount."""
         row = QHBoxLayout()
         row.setSpacing(6)
@@ -1476,24 +1541,71 @@ class MainWindow(QMainWindow):
             layout.addWidget(control)
 
     def _film_panel(self):
-        view, controls = page('底片模擬', '')
+        view, controls = page('設定檔與預設集', '')
+        # Built-in film looks, imported .cube LUTs and imported .xmp profiles and presets in one browser, each
+        # with a small preview of the current photo. Files and folders can be dropped anywhere on this page.
+        self.film_page = view
+        view.setAcceptDrops(True)
+        view.dragEnterEvent = self._preset_drag
+        view.dragMoveEvent = self._preset_drag
+        view.dropEvent = self._preset_drop
+        source_frame = QFrame()
+        source_frame.setObjectName('Segmented')
+        source_row = QHBoxLayout(source_frame)
+        source_row.setContentsMargins(3, 3, 3, 3)
+        source_row.setSpacing(2)
+        self.film_source = QButtonGroup(self)
+        self.film_source.setExclusive(True)
+        for index, text in enumerate(('全部', '內建底片', '我的匯入')):
+            item = button(text, role='ViewSegment', checkable=True)
+            self.film_source.addButton(item, index)
+            source_row.addWidget(item, 1)
+        self.film_source.button(0).setChecked(True)
+        self.film_source.idClicked.connect(self._filter_films)
+        controls.addWidget(source_frame)
         self.film_search = QLineEdit()
         self.film_search.setPlaceholderText('搜尋底片、品牌或編號')
         self.film_filter = combo([('所有預設', ''), ('★ 收藏', 'favorites'),
                                   *((category, category) for category in CATEGORIES)])
         controls.addWidget(self.film_search)
         controls.addWidget(self.film_filter)
+        import_row = QHBoxLayout()
+        import_row.addWidget(button('匯入檔案…', self._import_films, 'Primary'), 1)
+        import_row.addWidget(button('匯入資料夾…', self._import_film_folder), 1)
+        controls.addLayout(import_row)
+        controls.addWidget(label('支援 .cube（3D LUT）與 .xmp（設定檔、預設集）。也可以把檔案或資料夾拖進這裡。', 'Meta', True))
         self.film_list = QListWidget()
+        self.film_list.setObjectName('PresetGrid')
         self.film_list.setAccessibleName('底片預設')
+        self.film_list.setViewMode(QListView.ViewMode.IconMode)
+        self.film_list.setMovement(QListView.Movement.Static)
+        self.film_list.setResizeMode(QListView.ResizeMode.Adjust)
+        self.film_list.setWrapping(True)
+        self.film_list.setWordWrap(True)
+        self.film_list.setIconSize(QSize(*PRESET_THUMB))
+        self.film_list.setGridSize(QSize(PRESET_THUMB[0] + 12, PRESET_THUMB[1] + 40))
+        self.film_list.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.film_list.setUniformItemSizes(True)
-        self.film_list.setFixedHeight(160)
+        self.film_list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.film_list.setFixedHeight(3 * (PRESET_THUMB[1] + 40) + 10)
+        self.film_list.verticalScrollBar().valueChanged.connect(lambda *_: self.film_thumb_timer.start())
         controls.addWidget(self.film_list)
+        self.film_thumbs = {}               # preset key -> QIcon for the photo in film_thumb_photo
+        self.film_thumb_photo = None
+        self.film_thumb_job = None
+        self.film_thumb_timer = QTimer(self)
+        self.film_thumb_timer.setSingleShot(True)
+        self.film_thumb_timer.setInterval(120)
+        self.film_thumb_timer.timeout.connect(self._start_film_thumbs)
         self.film_credit = label('', 'Meta', True)
         controls.addWidget(self.film_credit)
         library_actions = QHBoxLayout()
         self.film_favorite = button('收藏', self._toggle_film_favorite)
         library_actions.addWidget(self.film_favorite)
-        library_actions.addWidget(button('匯入 LUT／XMP…', self._import_films), 1)
+        self.film_expand = button('展開成滑桿', self._expand_preset)
+        set_tooltip(self.film_expand, '把這份 .xmp 預設集的數值套到細部調色的滑桿，之後每一項都能再調。'
+                                      '內含色表的 .xmp、.cube 與內建底片只能當固定外觀。')
+        library_actions.addWidget(self.film_expand, 1)
         controls.addLayout(library_actions)
         self.film_trial = QCheckBox('選取時在目前照片試看')
         controls.addWidget(self.film_trial)
@@ -1553,6 +1665,7 @@ class MainWindow(QMainWindow):
         previous = self._selected_film()
         query = self.film_search.text().casefold().replace('24-60', '2460').split()
         group = self.film_filter.currentData()
+        source = self.film_source.checkedId()          # 0 all, 1 built-in, 2 imported
         select = None
         with QSignalBlocker(self.film_list):
             self.film_list.clear()
@@ -1560,17 +1673,131 @@ class MainWindow(QMainWindow):
                 favorite = preset.key in self.film_favorites
                 if group and (not favorite if group == 'favorites' else preset.category != group):
                     continue
+                if source and (source == 2) != preset.key.startswith('user-'):
+                    continue
                 fields = f'{preset.title} {preset.category} {preset.credit}'.casefold()
                 if not all(term in fields for term in query):
                     continue
                 item = QListWidgetItem(('★ ' if favorite else '') + preset.title)
                 set_tooltip(item, f'{preset.title}\n{preset.category} · {preset.credit}')
                 item.setData(Qt.ItemDataRole.UserRole, preset)
+                item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+                item.setIcon(self.film_thumbs.get(preset.key) or self._blank_preset_icon())
                 self.film_list.addItem(item)
                 if previous is not None and previous.key == preset.key:
                     select = item
             self.film_list.setCurrentItem(select or self.film_list.item(0))
         self._film_browsed()
+        self.film_thumb_timer.start()
+
+    # ------------------------------------------------------------------ preset browser: previews, import, sliders
+    def _blank_preset_icon(self):
+        icon = getattr(self, '_preset_blank', None)
+        if icon is None:
+            pixmap = QPixmap(*PRESET_THUMB)
+            pixmap.fill(QColor('#232427'))
+            icon = self._preset_blank = self._preset_icon(pixmap)
+        return icon
+
+    @staticmethod
+    def _preset_icon(pixmap):
+        icon = QIcon(pixmap)
+        icon.addPixmap(pixmap, QIcon.Mode.Selected)      # the selected preview keeps its colours (no highlight tint)
+        return icon
+
+    def _film_thumb_source(self):
+        """(token, small sRGB16 image) the previews are made from: the current photo, else a neutral chart."""
+        shot = self.current
+        if shot is not None and shot.photo is not None:
+            return shot.photo, shot.photo.image
+        return None, None
+
+    def _start_film_thumbs(self):
+        """Fill in previews for the presets in view, a batch at a time, on a worker."""
+        if self.film_thumb_job is not None or self.pages.currentIndex() != 3 or self.closing:
+            return
+        token, image = self._film_thumb_source()
+        if token is not self.film_thumb_photo:
+            self.film_thumb_photo = token
+            self.film_thumbs.clear()
+            blank = self._blank_preset_icon()
+            for row in range(self.film_list.count()):
+                self.film_list.item(row).setIcon(blank)
+        grid = self.film_list.gridSize()
+        first = max(0, self.film_list.indexAt(QPoint(grid.width() // 2, grid.height() // 2)).row())
+        rows = [*range(first, self.film_list.count()), *range(first)]
+        wanted = []
+        for row in rows:
+            preset = self.film_list.item(row).data(Qt.ItemDataRole.UserRole)
+            if preset.key not in self.film_thumbs:
+                wanted.append(preset)
+                if len(wanted) == 24:
+                    break
+        if not wanted:
+            return
+
+        def work(_):
+            sample = preset_sample(image)
+            return [(preset.key, preset_preview(sample, preset)) for preset in wanted]
+
+        def done(result, error):
+            self.film_thumb_job = None
+            if error or self.closing:
+                return
+            if token is self._film_thumb_source()[0]:
+                for key, picture in result:
+                    self.film_thumbs[key] = self._preset_icon(QPixmap.fromImage(picture))
+                for row in range(self.film_list.count()):
+                    item = self.film_list.item(row)
+                    icon = self.film_thumbs.get(item.data(Qt.ItemDataRole.UserRole).key)
+                    if icon is not None:
+                        item.setIcon(icon)
+            self.film_thumb_timer.start()
+
+        self.film_thumb_job = self._job(work, done, busy=False)
+
+    def _import_film_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, tr('匯入資料夾內的 LUT／XMP'))
+        if folder:
+            self._import_preset_paths((Path(folder),))
+
+    def _import_preset_paths(self, paths):
+        files = preset_files(paths)
+        if files:
+            self._load_film_files(files, keep_copy=True)
+        else:
+            self._message('沒有找到 .cube 或 .xmp 檔案')
+
+    def _preset_drag(self, event):
+        if event.mimeData().hasUrls() and any(url.isLocalFile() for url in event.mimeData().urls()):
+            event.acceptProposedAction()
+
+    def _preset_drop(self, event):
+        paths = tuple(Path(url.toLocalFile()) for url in event.mimeData().urls() if url.isLocalFile())
+        if paths:
+            event.acceptProposedAction()
+            self._import_preset_paths(paths)
+
+    def _expand_preset(self):
+        """Apply an imported .xmp preset as slider values (細部調色) in place of one fixed look."""
+        preset = self._selected_film()
+        shot = self.current
+        if preset is None or not preset.expandable or shot is None or shot.photo is None:
+            return
+        self._finish_drag_edit()
+        grade, optics = expand_preset(preset, shot.grade, shot.optics)
+        # The same file applied as a fixed look as well would count twice.
+        film = Film() if shot.film.preset is not None and shot.film.preset.key == preset.key else shot.film
+        if self._change_photo(f'{preset.title}（滑桿）', grade=grade, optics=optics, film=film):
+            with QSignalBlocker(self.film_trial):
+                self.film_trial.setChecked(False)
+            self.film_draft = None
+            self._cancel_grade_tool()
+            self._sync()
+            self._queue_preview(1)
+            self._message(f'已把「{preset.title}」展開成滑桿，可在細部調色繼續調整')
+        else:
+            self._message('這份預設集的數值已經套用在滑桿上')
 
     def _toggle_film_favorite(self):
         preset = self._selected_film()
@@ -1603,6 +1830,7 @@ class MainWindow(QMainWindow):
         preset = self._selected_film()
         idle = self.batch_job is None and self.export_job is None
         self.film_favorite.setEnabled(preset is not None)
+        self.film_expand.setEnabled(bool(preset and preset.expandable and self.current and self.current.photo and idle))
         set_text(self.film_favorite, '取消收藏' if preset and preset.key in self.film_favorites else '收藏')
         self.film_apply.setEnabled(bool(preset and self.current and self.current.photo and idle))
         self.film_apply_batch.setEnabled(bool(preset and idle and self._selected_photos()))
@@ -1631,6 +1859,8 @@ class MainWindow(QMainWindow):
         for key, knob in self.film_knobs.items():
             knob.default = round(getattr(Film.for_preset(preset), key) * 100) if preset else knob.default
             knob.set_value(getattr(state, key) * 100)
+        if self._film_thumb_source()[0] is not self.film_thumb_photo:
+            self.film_thumb_timer.start()          # another photo: the previews are of the old one
 
     def _edit_film(self, knob, prop):
         self._update_film(knob.name, knob, **{prop: knob.value / 100})
@@ -1728,7 +1958,8 @@ class MainWindow(QMainWindow):
             self._fill_profiles()
             if keep_copy and presets:
                 self.film_search.clear()
-                self.film_filter.setCurrentIndex(self.film_filter.findData('自訂'))
+                self.film_filter.setCurrentIndex(0)
+                self.film_source.button(2).setChecked(True)
                 self._message(f'已匯入 {len(presets)} 款預設')
             self._filter_films()
             if keep_copy and problems:
@@ -1933,6 +2164,15 @@ class MainWindow(QMainWindow):
                        self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
             photos.addAction(action)
         view_menu = self.menuBar().addMenu('檢視')
+        modes_menu = view_menu.addMenu('工作區')
+        self.mode_actions = {}
+        for mode, text, keys in (('simple', '簡潔', 'Ctrl+Alt+1'), ('classic', '經典', 'Ctrl+Alt+2')):
+            action = modes_menu.addAction(text)
+            action.setCheckable(True)
+            action.setShortcut(QKeySequence(keys))
+            action.triggered.connect(lambda _=False, name=mode: self._set_workspace_mode(name))
+            self.mode_actions[mode] = action
+        view_menu.addSeparator()
         self.focus_action = view_menu.addAction('專注檢視')
         self.focus_action.setCheckable(True)
         self.focus_action.setShortcut(QKeySequence('Ctrl+Alt+F'))
@@ -2015,6 +2255,106 @@ class MainWindow(QMainWindow):
         else:
             self._sync_workspace()
 
+    # ------------------------------------------------------------------ workspaces (tone_relay.workspace)
+    def _set_workspace_mode(self, mode):
+        """Switch between the simple and the classic arrangement; the same pages and controls serve both."""
+        if mode not in MODES:
+            return
+        if mode != self.workspace_mode:
+            # Each arrangement remembers whether its folder panel was open (simple starts with it put away).
+            self.settings.setValue(f'workspace/{self.workspace_mode}/folders', self.folder_action.isChecked())
+            self.workspace_mode = mode
+            self.settings.setValue('workspace/mode', mode)
+            self._set_panel_preference('folders', self.settings.value(f'workspace/{mode}/folders',
+                                                                       mode == 'classic', type=bool))
+        self._apply_workspace_mode()
+
+    def _apply_workspace_mode(self):
+        simple = self.workspace_mode == 'simple'
+        self.workspace_tabs.setVisible(not simple)
+        self.left_rail.setVisible(simple)
+        self.tool_rail.setVisible(simple)
+        self.view_switch.setVisible(simple)
+        self.gallery_toggle.setVisible(not simple)
+        self.model_library_button.setVisible(not simple)
+        for index, mode in enumerate(MODES):
+            with QSignalBlocker(self.mode_group.button(index)):
+                self.mode_group.button(index).setChecked(mode == self.workspace_mode)
+            self.mode_actions[mode].setChecked(mode == self.workspace_mode)
+        self._sync_rail()
+        self._sync_workspace()
+        self._fit_header()
+
+    def _fit_header(self):
+        """A narrow window drops the workspace caption, then the name beside the logo, before a control is squeezed
+        (English needs about 200 px more than Chinese)."""
+        optional = (self.mode_caption, self.brand_label)
+        row = self.header.layout()
+        row.invalidate()
+        cost = [item.sizeHint().width() + row.spacing() for item in optional]
+        need = row.minimumSize().width() + sum(c for item, c in zip(optional, cost) if item.isHidden())
+        for item, width in zip(optional, cost):
+            shown = need <= self.width()            # the header spans the window; its own width lags a resize
+            if not shown:
+                need -= width
+            if item.isHidden() == shown:
+                item.setVisible(shown)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_header()
+
+    def eventFilter(self, watched, event):
+        if (event.type() == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
+                and hasattr(self, 'mode_caption')):
+            self._fit_header()
+        return super().eventFilter(watched, event)
+
+    def _set_filter_shown(self, shown):
+        self.filter_shown = bool(shown)
+        self._sync_workspace()
+
+    def _rail_tool(self, key):
+        """A tool of the right rail: open its page. The open tool's button puts the panel away and back."""
+        index = next(page for name, _, page in TOOLS if name == key)
+        again = key == self.rail_tool and self.pages.currentIndex() == index
+        self.rail_tool = key
+        if again:
+            self._set_panel_preference('editor', not self.editor_action.isChecked())
+        else:
+            if not self.editor_action.isChecked():
+                self._set_panel_preference('editor', True)
+            self._change_page(index)
+            if key == 'mask':
+                self.fine_folds['mask'].set_expanded(True)
+                self.pages.currentWidget().ensureWidgetVisible(self.fine_folds['mask'].header, 0, 10)
+        self._sync_rail()
+
+    def _sync_rail(self):
+        index = self.pages.currentIndex()
+        if next(page for name, _, page in TOOLS if name == self.rail_tool) != index:
+            self.rail_tool = next(name for name, _, page in TOOLS if page == index)
+        with QSignalBlocker(self.rail_group):
+            self.tool_rail.buttons[self.rail_tool].setChecked(True)
+
+    def _view_chosen(self, index):
+        """Header switch of the simple workspace: 0 grid, 1 one photo (edited), 2 compare."""
+        if index == 0:
+            self._set_gallery(True)
+            return
+        self._set_gallery(False)
+        if (self.canvas.mode == 'split') != (index == 2):
+            self.modes.button(1 if index == 2 else 2).click()
+        self._sync_view_switch()
+
+    def _sync_view_switch(self):
+        chosen = 0 if self.gallery_open else 2 if self.canvas.mode == 'split' else 1
+        with QSignalBlocker(self.view_group):
+            self.view_group.button(chosen).setChecked(True)
+        for index in (1, 2):
+            self.view_group.button(index).setEnabled(self.current is not None)
+        self.view_group.button(0).setEnabled(bool(self.photos) or self.gallery_open)
+
     def _set_focus_view(self, enabled):
         self.focus_mode = enabled
         self.focus_button.setChecked(enabled)
@@ -2032,7 +2372,15 @@ class MainWindow(QMainWindow):
                         + f'（{key}）' if toggle.isChecked() else
                         tr('顯示照片資料夾' if toggle is self.folder_toggle else '顯示調整面板') + f'（{key}）')
         strip = self.filmstrip_action.isChecked()
-        self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or (strip and not self.focus_mode)))
+        simple = self.workspace_mode == 'simple'
+        self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or (strip and not self.focus_mode))
+                                    and (not simple or self.filter_shown or self.gallery_open))
+        for key, on in (('photos', self.gallery_open), ('folders', self.folder_panel.isVisibleTo(self)),
+                        ('filter', self.filter_shown)):
+            with QSignalBlocker(self.left_rail.buttons[key]):
+                self.left_rail.buttons[key].setChecked(bool(on))
+        self.left_rail.buttons['photos'].setEnabled(bool(self.photos) or self.gallery_open)
+        self._sync_view_switch()
         self.list.setVisible(bool(self.photos) and strip and not self.focus_mode and not self.gallery_open)
         self.edge_left.set_open(self.folder_panel.isVisibleTo(self))
         self.edge_right.set_open(self.editor_panel.isVisibleTo(self))
@@ -2048,13 +2396,15 @@ class MainWindow(QMainWindow):
     def _quick_start(self):
         dialog = QDialog(self)
         dialog.setWindowTitle('快速上手')
-        dialog.resize(500, 310)
+        dialog.resize(520, 440)
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(10)
         for title, hint in (
                 ('開啟照片', '拖曳 RAW 或其他影像到視窗。使用格狀檢視瀏覽資料夾，雙擊一張照片開始修圖。'),
                 ('找到工具', '點擊上方的搜尋工具，可直接跳到丁達爾、去背、人物移除或曲線。'),
+                ('選擇工作區', '右上角可在「簡潔」與「經典」之間切換：簡潔把工具放在右緣、一次開一個面板；經典保留左側資料夾與上方工具分頁。'),
+                ('套用預設集', '在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。'),
                 ('查看與復原', '使用原圖、比較與效果檢查變更。雙擊滑桿恢復預設值，使用上方復原與重做逐步調整。'),
                 ('匯出複本', '在匯出面板設定畫質、大小與浮水印。ToneRelay 將編輯儲存在目錄中，來源照片保持原樣。')):
             layout.addWidget(label(title, 'Section'))
@@ -3109,10 +3459,13 @@ class MainWindow(QMainWindow):
         if index != 7:
             self.rays_panel.leave()
         self.pages.setCurrentIndex(index)
+        self._sync_rail()
         self._portrait_page_changed(self.portrait_tabs.checkedId())
         self.removal.sync()
         self.canvas.update()
         self._refresh_grade_overlay()
+        if index == 3:
+            self.film_thumb_timer.start()
         if index == 3 and not self.film_dir_loaded:
             self.film_dir_loaded = True
             if self.film_dir.is_dir():
@@ -3210,6 +3563,7 @@ class MainWindow(QMainWindow):
     def _set_view(self, index):
         self.canvas.mode = ('before', 'split', 'after')[index]
         self.canvas.update()
+        self._sync_view_switch()
 
     def _zoom_changed(self, scale):
         if not hasattr(self, 'zoom_text'):
@@ -5084,7 +5438,7 @@ def main():
     app.setApplicationVersion(__version__)
     app.setOrganizationName('ToneRelay')
     app.setStyle('Fusion')
-    app.setStyleSheet(STYLE + WORKSPACE_STYLE)
+    app.setStyleSheet(STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE)
     app.setWindowIcon(QIcon(str(ASSETS / 'icon.png')))
     check_dir = os.environ.get('TONERELAY_STARTUP_CHECK')
     if check_dir:
