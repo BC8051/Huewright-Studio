@@ -56,6 +56,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ] && ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
           python scripts/build_lens_native.py --check
           python scripts/build_rays_native.py --check
+          python scripts/build_color_native.py --check
       - name: Fetch the pinned subject fixture for the clean-checkout tests
         shell: bash
         run: |

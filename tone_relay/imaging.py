@@ -298,18 +298,12 @@ def _raw_wb_settings(raw, path, options, camera_raw):
     return wb, gains
 
 
-def quick_kelvin_preview(image, from_kelvin, to_kelvin):
-    """Approximate a RAW WB change on a small cached display RGB image.
-
-    Only used by the drag preview. Settled previews and exports still use the
-    camera-space gains and RAW decoder. Display clipping/tone mapping cannot
-    be reversed here, so the result is deliberately provisional.
-    """
-    small = resize_photo(image, 520)
+def kelvin_matrix(from_kelvin, to_kelvin):
+    """Linear sRGB matrix of the provisional white-balance change, or None when there is nothing to preview."""
     if from_kelvin == to_kelvin:
-        return small
+        return None
     if not (1667 <= from_kelvin <= 25000 and 1667 <= to_kelvin <= 25000):
-        return small
+        return None
     # Bradford chromatic adaptation, target white -> previous white.
     xyz = np.array([[.4124564, .3575761, .1804375],
                     [.2126729, .7151522, .0721750],
@@ -322,8 +316,22 @@ def quick_kelvin_preview(image, from_kelvin, to_kelvin):
         return bradford @ np.array([x/y, 1., (1.-x-y)/y])
     transform = (np.linalg.inv(xyz) @ np.linalg.inv(bradford)
                  @ np.diag(cone(from_kelvin)/cone(to_kelvin)) @ bradford @ xyz)
+    return transform.astype(np.float32)
+
+
+def quick_kelvin_preview(image, from_kelvin, to_kelvin):
+    """Approximate a RAW WB change on a small cached display RGB image.
+
+    Only used by the drag preview. Settled previews and exports still use the
+    camera-space gains and RAW decoder. Display clipping/tone mapping cannot
+    be reversed here, so the result is deliberately provisional.
+    """
+    small = resize_photo(image, 520)
+    transform = kelvin_matrix(from_kelvin, to_kelvin)
+    if transform is None:
+        return small
     linear = srgb_to_linear(as_float(small))
-    return to_u16(linear_to_srgb(linear @ transform.astype(np.float32).T))
+    return to_u16(linear_to_srgb(linear @ transform.T))
 
 
 @dataclass
@@ -1050,6 +1058,17 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         optics = replace(optics, lens=LensBlur())
     if identity and not optics.active and image.dtype == np.uint16:
         return image
+    if (not optics.active and guard is None and image.dtype == np.uint16
+            and (not use_gpu or not accelerator.enabled or (accelerator.attempted and accelerator.mapper is None))):
+        # Only the cube, on the CPU: the native core writes to_u16(apply_cube()) in one pass over all cores,
+        # bit for bit what the tile loop below produces (2.4.1; 40 MP in about 0.3 s instead of 4 s).
+        from . import color_native
+        direct = color_native.lut(image, cube, 'u16')
+        if direct is not None:
+            if progress:
+                progress(0, 1)
+                progress(1, 1)
+            return direct
     mapper = accelerator.apply if use_gpu else apply_cube
     enabled_masks = tuple(mask for mask in optics.masks if mask.active)
     if ai_mattes is None:

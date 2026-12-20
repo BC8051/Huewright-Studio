@@ -1,4 +1,6 @@
 """Reference fitting and reusable 3D color transforms."""
+from concurrent.futures import ThreadPoolExecutor
+import os
 from dataclasses import dataclass, field, replace
 from colorsys import hsv_to_rgb
 from typing import TYPE_CHECKING
@@ -371,6 +373,40 @@ def build_cube(match=None, tone=0.65, chroma=0.85, protect=0.4, fine=None, size=
     if not (match_active or fine_active or film_active):
         return rgb
     flat = rgb.reshape(-1, 3)
+
+    def points(chunk):
+        return _cube_points(chunk, match, lut, tone, chroma, protect, film, fine,
+                            match_active, film_active, fine_active)
+    return _map_points(flat, points).reshape(rgb.shape)
+
+
+_CUBE_CHUNK = 16384          # lattice points per task; a multiple of 64 keeps SIMD blocks aligned with one pass
+_cube_pool = None
+
+
+def _map_points(flat, evaluate):
+    """evaluate() over fixed-size runs of lattice points, on a small thread pool when there are several.
+
+    Every stage of the colour pipeline acts on one colour at a time, so the result equals one pass over the
+    whole lattice (tests/test_smooth_drag241.py compares them bit for bit); the fixed run length makes it
+    independent of the number of threads. A 64-division cube during a curve drag drops from one core to all."""
+    global _cube_pool
+    count = len(flat)
+    if count <= _CUBE_CHUNK:
+        return evaluate(flat)
+    spans = [(i, min(count, i + _CUBE_CHUNK)) for i in range(0, count, _CUBE_CHUNK)]
+    workers = min(8, os.cpu_count() or 1)
+    if workers <= 1:
+        parts = [evaluate(flat[a:b]) for a, b in spans]
+    else:
+        if _cube_pool is None:
+            _cube_pool = ThreadPoolExecutor(workers, thread_name_prefix='cube')
+        parts = list(_cube_pool.map(lambda span: evaluate(flat[span[0]:span[1]]), spans))
+    return np.concatenate(parts, axis=0)
+
+
+def _cube_points(flat, match, lut, tone, chroma, protect, film, fine, match_active, film_active, fine_active):
+    """The colour pipeline of build_cube for an (N, 3) run of sRGB lattice points."""
     lab = rgb_to_lab(flat)
     source_colors = lab.copy() if fine and fine.points else None
     if match_active:
@@ -391,7 +427,7 @@ def build_cube(match=None, tone=0.65, chroma=0.85, protect=0.4, fine=None, size=
     if film_active:
         mapped = film.transform(lab_to_rgb(lab) if match_active else flat)
         if not fine_active:
-            return mapped.reshape(rgb.shape)
+            return mapped
         lab = rgb_to_lab(mapped)
     if fine is not None:
         if fine.neutral_balance != (1., 1., 1.):
@@ -445,9 +481,20 @@ def build_cube(match=None, tone=0.65, chroma=0.85, protect=0.4, fine=None, size=
             result[:, index] = evaluate_curve(curve, evaluate_levels(levels, result[:, index]))
     if not np.isfinite(result).all():
         raise ValueError('調色計算產生無效色彩。')
-    return result.reshape(rgb.shape)
+    return result
+
 
 def apply_cube(image, cube):
+    if getattr(image, 'dtype', None) == np.uint16:
+        # Same float32 result from the native core (self-tested against the code below when it loads).
+        from . import color_native
+        mapped = color_native.lut(image, cube, 'float')
+        if mapped is not None:
+            return mapped
+    return _apply_cube(image, cube)
+
+
+def _apply_cube(image, cube):
     shape = image.shape
     n = len(cube)
     table = cube.reshape(-1, 3)

@@ -14,6 +14,24 @@ from .retouch import has_retouch, plan_hair, render_retouch, retouch_warp
 
 
 @dataclass(frozen=True)
+class BaseFrame:
+    """The frame a settled render handed to render_color (after retouch, Portrait V2 and denoise) and what it
+    was made from. A drag that changes none of these reuses `image` at its full size instead of redoing the
+    retouch on a 520 px copy, so the drag preview keeps the settled preview's resolution (2.4.1)."""
+    source: object
+    portrait: object
+    strokes: tuple
+    analysis: object
+    denoise: float
+    image: object
+    warp: object = None
+
+    def matches(self, source, portrait, strokes, analysis, denoise):
+        return (self.source is source and self.analysis is analysis and self.denoise == denoise
+                and self.portrait == portrait and self.strokes == strokes)
+
+
+@dataclass(frozen=True)
 class PreviewProgress:
     stage: str
     completed: int = 0
@@ -28,6 +46,7 @@ class PreviewRenderer:
         self.origin = None
         self.working = None
         self.color_settings = None
+        self.cube_key = None
         self.film = None
         self.cube = None
         self.base_cube = None
@@ -42,6 +61,8 @@ class PreviewRenderer:
         self.lens_cache = []
         self.denoise_settings = None
         self.denoised = None
+        self.base = None            # BaseFrame of the last completed settled render (read by the GUI thread)
+        self.live_base = None       # (BaseFrame, side, resized image) used by the drag preview
 
     def _lens_cache(self, alignment):
         # Bound the working set independently of the editor's thumbnail cache.
@@ -77,33 +98,59 @@ class PreviewRenderer:
             return self.adjusted
 
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
-               frame_shape=None, progress=None, lens_view=False, lens_path=None, origin=None):
+               frame_shape=None, progress=None, lens_view=False, lens_path=None, origin=None,
+               base=None, side=None, workers=1, pre=None):
         """`origin`: the editor's decoded frame when `source` is a derived copy (live Kelvin preview); settled
-        per-photo analyses (Portrait V2) are looked up by that frame, never by shape."""
+        per-photo analyses (Portrait V2) are looked up by that frame, never by shape.
+
+        Drag preview only: `base` is the settled render's BaseFrame when the drag leaves retouch, analysis and
+        denoise untouched; the frame is then that image scaled to `side` px (None = its own size) and coloured
+        with the settled cube size, so a drag frame at full size equals the settled frame. `pre` is an optional
+        colour transform of that frame (the provisional RAW white-balance preview)."""
         def report(stage, completed=0, total=0):
             if progress is not None:
                 progress(PreviewProgress(stage, completed, total))
 
         report('準備渲染…')
         self.origin = source if origin is None else origin
+        based = self.live and base is not None
         if self.source is not source:
             self.source = source
-            self.working = resize_photo(source, 520) if self.live else source
+            self.working = (None if based else resize_photo(source, 520)) if self.live else source
             self.portrait_settings = None
             self.hair_analysis = None
             self.hair_plan = None
+        elif self.live and not based and self.working is None:
+            self.working = resize_photo(source, 520)
+            self.portrait_settings = None
+        cube_size = None if based or not self.live else 17
+        cube_key = cube_size
         if (self.color_settings is None or self.color_settings[0] is not color[0]
-                or self.color_settings[1:] != color[1:] or film != self.film):
-            self.cube = build_cube(*color[:5], size=17 if self.live else None, film=film)
+                or self.color_settings[1:] != color[1:] or film != self.film or self.cube_key != cube_key):
+            self.cube = build_cube(*color[:5], size=cube_size, film=film)
             guard = color[5] if len(color) > 5 else None
             # Content guard: the same edit without the reference match is what protected pixels get.
-            self.base_cube = (build_cube(None, *color[1:5], size=17 if self.live else None, film=film)
+            self.base_cube = (build_cube(None, *color[1:5], size=cube_size, film=film)
                               if guard is not None and color[0] is not None else None)
             self.color_settings = color
             self.film = film
+            self.cube_key = cube_key
             self.guard_plan = None
         settings = (portrait, strokes, analysis)
-        if (self.portrait_settings is None or self.portrait_settings[:2] != settings[:2]
+        if based:
+            held = self.live_base
+            if held is None or held[0] is not base or held[1] != side:
+                image = base.image
+                if side is not None and side < max(image.shape[:2]):
+                    image = resize_photo(image, side)
+                self.live_base = held = (base, side, image)
+                self.ai_cache.clear()
+            self.adjusted = held[2] if pre is None else pre.apply(held[2])
+            self.warp = base.warp
+            if pre is not None:
+                self.ai_cache.clear()
+            self.portrait_settings = None           # a later drag without a base redoes the 520 px retouch
+        elif (self.portrait_settings is None or self.portrait_settings[:2] != settings[:2]
                 or self.portrait_settings[2] is not analysis):
             hair_geometry = (*portrait.hair_geometry, tuple(stroke for stroke in strokes if stroke.kind == 'hair_keep'))
             if self.hair_analysis is not analysis or self.hair_geometry != hair_geometry:
@@ -140,6 +187,10 @@ class PreviewRenderer:
         elif not effective.denoise:
             self.denoise_settings = None
             self.denoised = None
+        if not self.live:
+            # Published as one attribute write; the GUI thread only ever sees a complete record.
+            self.base = BaseFrame(source, portrait, tuple(strokes), analysis, float(effective.denoise), adjusted,
+                                  self.warp)
         effective = replace(effective, denoise=0.) if effective.denoise else effective
         if self.live:
             mattes = dict(cached_ai or {})
@@ -199,7 +250,8 @@ class PreviewRenderer:
                 self.guard_plan = adjusted, key, content_guard.plan(adjusted, guard, self.base_cube)
             guard_plan = self.guard_plan[2]
         report('渲染照片…')
-        pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, ai_mattes=mattes, guard=guard_plan,
+        pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, workers=workers,
+                              ai_mattes=mattes, guard=guard_plan,
                               depth=depth, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),

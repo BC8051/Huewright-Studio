@@ -1,0 +1,80 @@
+{
+ "photo": "X-T5.RAF",
+ "native": [
+  7752,
+  5178
+ ],
+ "preview": [
+  1560,
+  1042
+ ],
+ "machine": "x86_64",
+ "system": "Linux",
+ "cpus": 2,
+ "core": {
+  "enabled": true,
+  "active": true,
+  "threads": 2,
+  "self_test": true,
+  "error": null,
+  "machine": "x86_64",
+  "system": "Linux"
+ },
+ "stages": {
+  "cube_preview": {
+   "numpy_ms": 202.28,
+   "native_ms": 13.14,
+   "identical": true
+  },
+  "render_color_preview": {
+   "numpy_ms": 162.0,
+   "native_ms": 17.27,
+   "identical": true
+  },
+  "cube_full": {
+   "numpy_ms": 6415.77,
+   "native_ms": 328.32,
+   "identical": true
+  },
+  "render_color_full": {
+   "numpy_ms": 4817.34,
+   "native_ms": 405.12,
+   "identical": true
+  },
+  "screen_image_preview": {
+   "numpy_ms": 8.83,
+   "native_ms": 1.53,
+   "identical": true
+  },
+  "build_cube_basic_33": {
+   "ms": 22.91
+  },
+  "build_cube_identity_33": {
+   "ms": 0.12
+  },
+  "effect_texture_preview": {
+   "ms": 42.72
+  },
+  "effect_clarity_preview": {
+   "ms": 74.32
+  },
+  "effect_dehaze_preview": {
+   "ms": 150.75
+  },
+  "effect_vignette_preview": {
+   "ms": 86.05
+  },
+  "effect_grain_preview": {
+   "ms": 50.87
+  },
+  "effect_glow_preview": {
+   "ms": 168.48
+  },
+  "effect_halation_preview": {
+   "ms": 176.34
+  },
+  "effect_bloom_preview": {
+   "ms": 1293.96
+  }
+ }
+}
