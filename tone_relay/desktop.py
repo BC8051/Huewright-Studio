@@ -2293,8 +2293,15 @@ class MainWindow(QMainWindow):
                     (self.batch_export_button,), (self.search_button,))
         row = self.header.layout()
         row.invalidate()
-        cost = [sum(item.sizeHint().width() + row.spacing() for item in group) for group in optional]
+        def room(item):                     # a style's min-width lets a layout shrink a button below its text
+            return max(item.sizeHint().width(), item.minimumSizeHint().width(), item.minimumWidth())
+
+        cost = [sum(room(item) + row.spacing() for item in group) for group in optional]
         need = row.minimumSize().width() + sum(c for group, c in zip(optional, cost) if group[0].isHidden())
+        for index in range(row.count()):
+            item = row.itemAt(index)
+            if item.widget() is not None and not item.widget().isHidden():
+                need += max(0, room(item.widget()) - item.minimumSize().width())
         for group, width in zip(optional, cost):
             shown = need <= self.width()            # the header spans the window; its own width lags a resize
             if not shown:

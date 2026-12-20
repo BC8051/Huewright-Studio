@@ -238,7 +238,10 @@ class Editor(unittest.TestCase):
         before = self.app.styleSheet()
         wide = ('QPushButton, QPushButton#Quiet, QPushButton#Primary, QPushButton#ToolSearchButton, '
                 'QPushButton#ViewSegment, QPushButton#ModeSegment { font-size: 19px; }')
-        for wider in ('', wide):
+        # Windows (runs 50658833670, 50660007739): the search button's text is wider than its style's minimum
+        # width, and a layout lets a widget with a minimum width shrink to it whatever its text needs.
+        tight = 'QPushButton#ToolSearchButton { min-width: 30px; font-size: 20px; }'
+        for wider in ('', wide, tight):
             with TemporaryDirectory() as folder:
                 os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder
                 self.app.setStyleSheet(style + wider)
@@ -274,7 +277,7 @@ class Editor(unittest.TestCase):
                                         font.setPixelSize(11)
                                         self.assertLessEqual(QFontMetrics(font).horizontalAdvance(item.text()),
                                                              item.width() - 2, (*where, item.text()))
-                    if wider:
+                    if wider == wide:
                         self.assertIn(win.toolbar_undo, dropped)      # the later stages are exercised too
                     # Room again: everything comes back.
                     win.resize(1700, 950)
