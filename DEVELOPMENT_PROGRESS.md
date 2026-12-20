@@ -1,3 +1,11 @@
+## 2.5 package verification · fix/2.5-package-smoke (2026-12-20, review candidate — not merged, not released)
+
+Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record: [PACKAGE-SMOKE-2.5.md](docs/studio/PACKAGE-SMOKE-2.5.md).
+- Package verification stopped in the Lens Blur package smoke on every platform (run 50586018330). Line 68 still expected the 2.4 subject model; the Mac Intel timeout was a product issue: BiRefNet Lite first compiled a Core ML session the strict rule always refuses (67 s Apple Silicon, 205 s Mac Intel).
+- BiRefNet now skips Core ML/DirectML unless the experimental Lens Blur GPU switch is on (output unchanged; CUDA still tried). Smoke test checks the 2.5 new-edit defaults and records first analysis time.
+- Run 50598172252: all 7 jobs pass, including the never-before-run Creative Rays package smoke and 20303 → 20490 → 20303 upgrade/rollback. First Lens Blur analysis: 9.5 s / 16.7 s / 17.8 s (Apple Silicon / Mac Intel / Windows).
+- Not tested: physical M4, RTX 3080.
+
 ## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)
 
 - 2026-12-20 Lens Blur unattended follow-up: release prep (hidden failed option, edit feature marker); grain matching opt-in (passes); hair window hidden (gate fail); front objects measured, no automatic change; on-disk analysis cache; blind test 5 sent.
