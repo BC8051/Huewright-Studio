@@ -74,7 +74,7 @@ def verify_native(target, downloads, manifest, previous, previous_digest, commit
         lens = json.loads(lens_result.read_text(encoding='utf-8'))
         studio = json.loads(studio_result.read_text(encoding='utf-8'))
     return {'target': target, 'commit': commit, 'release': RELEASE_ID, 'build': BUILD,
-            'native_cores': {k: build_info.get(k) for k in ('lens_native', 'rays_native')},
+            'native_cores': {k: build_info.get(k) for k in ('lens_native', 'rays_native', 'color_native')},
             'lens_blur': lens, 'studio24': studio, 'files': files,
             'previous': {'release': PREVIOUS_RELEASE[0], 'sha256': previous_digest},
             'run_attempt': int(os.environ.get('GITHUB_RUN_ATTEMPT', '0')),

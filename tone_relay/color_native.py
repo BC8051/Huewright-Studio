@@ -127,6 +127,42 @@ def run_bands(height, job, *, minimum=24):
         future.result()
 
 
+def _as_float(image):
+    if image.dtype.kind == 'u':
+        return image.astype(np.float32) / np.iinfo(image.dtype).max
+    return np.asarray(image, dtype=np.float32)
+
+
+def _to_u16(image):
+    return np.rint(np.clip(image, 0, 1) * 65535).astype(np.uint16)
+
+
+def reference_lookup(image, cube):
+    """The NumPy tetrahedral lookup (color.apply_cube without the native core): what every native mode must
+    equal. Kept in this module so the self test needs NumPy only (the packaging host has no Pillow)."""
+    shape = image.shape
+    n = len(cube)
+    table = cube.reshape(-1, 3)
+    values = _as_float(image).reshape(-1, 3).clip(0, 1) * (n - 1)
+    idx = np.minimum(values.astype(np.int32), n - 2)
+    fractions = values - idx.astype(np.float32)
+    r, g, b = fractions.T
+    origin = (idx[:, 0] * n + idx[:, 1]) * n + idx[:, 2]
+    nr = n * n
+    largest = np.where((r >= g) & (r >= b), nr, np.where(g >= b, n, 1))
+    smallest = np.where((b <= g) & (b <= r), 1, np.where(g <= r, n, nr))
+    # Tie-breaking uses opposite channel order for the minimum and maximum.
+    mid = nr + n + 1 - largest - smallest
+    hi = np.maximum(np.maximum(r, g), b)
+    low = np.minimum(np.minimum(r, g), b)
+    middle = r + g + b - hi - low
+    mapped = table[origin] * (1 - hi[:, None])
+    mapped += table[origin + largest] * (hi - middle)[:, None]
+    mapped += table[origin + largest + mid] * (middle - low)[:, None]
+    mapped += table[origin + nr + n + 1] * low[:, None]
+    return mapped.reshape(shape)
+
+
 @lru_cache(maxsize=8)
 def _tables(n):
     """Lattice cell and fraction for every 16-bit code, computed exactly as color.apply_cube does."""
@@ -227,7 +263,7 @@ def linear_matrix(image, matrix):
 
 
 def _self_test(lib):
-    from .color import _apply_cube as apply_cube, to_u16
+    apply_cube, to_u16 = reference_lookup, _to_u16
     rng = np.random.default_rng(20241)
     image = rng.integers(0, 65536, (37, 53, 3), dtype=np.uint16)
     image[0, :4] = ((0, 0, 0), (65535, 65535, 65535), (65535, 0, 30000), (1, 65534, 65535))
@@ -245,7 +281,10 @@ def _self_test(lib):
         got = _run(lib, image, cube, np.empty((*image.shape[:2], 4), np.uint16), 'rgbx', threaded=False)
         if not (np.array_equal(got[..., :3], codes) and (got[..., 3] == 65535).all()):
             raise OSError(f'self test: RGBX16 output differs from NumPy (n={n})')
-    to_linear, to_code = _transfer_tables()
+    # Any pair of tables exercises the kernel; these need no other module (the editor's come from color.py).
+    ramp = np.arange(65536, dtype=np.float64) / 65535
+    to_linear = (ramp ** 2.2).astype(np.float32)
+    to_code = np.rint(ramp ** (1 / 2.2) * 65535).astype(np.uint16)
     matrix = np.array(((1.2, -.1, 0.), (.05, .9, .02), (-.03, .1, 1.4)), np.float32)
     out = np.empty(image.shape, np.uint16)
     lib.cc_matrix_rows(image.ctypes.data_as(ctypes.c_void_p), image.strides[0], image.shape[1], 0, image.shape[0],

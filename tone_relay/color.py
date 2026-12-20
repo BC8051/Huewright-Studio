@@ -506,24 +506,6 @@ def apply_cube(image, cube):
 
 
 def _apply_cube(image, cube):
-    shape = image.shape
-    n = len(cube)
-    table = cube.reshape(-1, 3)
-    values = as_float(image).reshape(-1, 3).clip(0, 1) * (n - 1)
-    idx = np.minimum(values.astype(np.int32), n - 2)
-    fractions = values - idx.astype(np.float32)
-    r, g, b = fractions.T
-    origin = (idx[:, 0] * n + idx[:, 1]) * n + idx[:, 2]
-    nr = n * n
-    largest = np.where((r >= g) & (r >= b), nr, np.where(g >= b, n, 1))
-    smallest = np.where((b <= g) & (b <= r), 1, np.where(g <= r, n, nr))
-    # Tie-breaking uses opposite channel order for the minimum and maximum.
-    mid = nr + n + 1 - largest - smallest
-    hi = np.maximum(np.maximum(r, g), b)
-    low = np.minimum(np.minimum(r, g), b)
-    middle = r + g + b - hi - low
-    mapped = table[origin] * (1 - hi[:, None])
-    mapped += table[origin + largest] * (hi - middle)[:, None]
-    mapped += table[origin + largest + mid] * (middle - low)[:, None]
-    mapped += table[origin + nr + n + 1] * low[:, None]
-    return mapped.reshape(shape)
+    """The NumPy lookup. It lives beside the native core, whose self test must not need this module."""
+    from . import color_native
+    return color_native.reference_lookup(image, cube)

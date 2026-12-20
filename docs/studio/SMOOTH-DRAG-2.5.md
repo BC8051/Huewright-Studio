@@ -1,8 +1,8 @@
 # Smooth slider drag · Studio 2.5
 
 Branch `feature/smooth-drag-2.5`, base `integration/studio-2.5` @ `f2b1f62`. Owner: Claude (smooth drag, 2026-12-20).
-Status: ready for review. Not merged, not released. Measured on Linux x86-64 (2 vCPU, no GPU) only; **M4 and
-RTX 3080 not verified.**
+Status: ready for review. Not merged, not released. Measured on a Linux x86-64 development machine (2 vCPU, no
+GPU) and on GitHub-hosted runners (run 50583613224); **physical M4 and RTX 3080 not verified.**
 
 ## Owner report (2026-12-20)
 
@@ -87,6 +87,42 @@ Stage times (`benchmarks/smooth_drag25_stages.py`, `stages-linux-2vcpu.json`):
 | Screen image (RGBX), 1560 px | 8.8 ms | 1.5 ms | yes |
 | RAW decode 70D 20 MP / X-T5 40 MP (`channel_min/max`) | 5.2 s / 25.4 s | 2.8 s / 21.9 s | yes (SHA-256 of the decoded frame) |
 
+## Hosted runners (GitHub Actions, 2026-12-20)
+
+Workflow `beta-24.yml` by `workflow_dispatch` on this branch (public repository, standard runners, no release
+permission). Raw numbers: `benchmarks/results/smooth-drag-2.5/hosted-run-50583613224.json`.
+
+- Run 50582377714 @ `993d78b`: 440 tests per runner; failures on all four. They were test expectations, not
+  rendering faults: (1) macOS runners use the GPU cube for the settled frame, which `color_gpu` accepts to 3e-6 of
+  the CPU cube, so "drag frame == settled frame" holds to one 16-bit code there, not bit for bit; (2) on the Linux
+  and Windows runners a region differed from the full render in a few values for clarity and masks (bit-identical
+  on the AVX-512 development machine); (3) a Lens Blur catalog test left a sqlite connection open, which Windows
+  refuses to delete. Tests corrected in `d435ac0`: identity on the CPU cube, one-code bounds for the GPU cube and
+  for regions, explicit close.
+- Run 50583613224 @ `d435ac0`: **440 tests passed on ubuntu-24.04, macos-15 (Apple silicon), macos-15-intel and
+  windows-2022**; `color_core` built and passed its bit-identity self test with clang (both Macs) and on Windows;
+  `qt_smoke` and `color22_smoke` passed.
+
+Drag on the hosted runners (X-T5 40 MP; frames per second, all at 1.0 source px per screen px and one canvas size
+unless noted):
+
+| View | Slider | Linux 4 vCPU | Mac Apple silicon 3 vCPU | Windows 4 vCPU |
+|---|---|---|---|---|
+| Fit 1× | Exposure | 26 | 24 | 20 |
+| Fit 1× | Texture | 51 | 29 | 19 |
+| Fit 2× | Exposure | 23 | 32 | 20 |
+| Fit 2× | Texture | 44 | 17 | 15 |
+| Fit 2× | Clarity | 15 | 13 (softer frame, 0.65) | 8 |
+| 100 % 1× | Exposure | 36 | 48 | 29 |
+| 100 % 1× | Texture | 38 | 31 | 16 |
+| 100 % 2× | Exposure | 20 | 30 | 18 |
+| 100 % 2× | Texture | 23 | 13 | 10 |
+| 100 % 2× | Clarity | 12 | 10 | 12 (softer frame, 0.15) |
+
+Cube lookup at 1560 px: 184 → 12 ms (Linux), 191 → 10 ms (Mac), 378 → 13 ms (Windows), identical each time.
+These machines are small virtual CPUs without a display; they show that the path builds, is identical and scales
+with cores, not how an M4 feels.
+
 ## Survey: what else is worth moving to C
 
 | Stage | Time (1560 px, here) | Finding |
@@ -104,7 +140,7 @@ Stage times (`benchmarks/smooth_drag25_stages.py`, `stages-linux-2vcpu.json`):
 
 ## Tests
 
-- `tests/test_smooth_drag25.py`, 20 tests: native core bit-exact in every mode, threads, strides, fallback;
+- `tests/test_smooth_drag25.py`, 21 tests: native core bit-exact in every mode, threads, strides, fallback;
   threaded cube; drag frame equals settled frame; region equals the same pixels of the full render for every
   effect; pacing; device-pixel tiles at 1× and 2×; real `MainWindow` drags in fit view and at 100 %
   (constant canvas size, full-resolution frames, screen grab identical before and after release, one undo step).
@@ -123,8 +159,10 @@ PYTHONPATH=. python benchmarks/smooth_drag25_stages.py PHOTO out.json
 
 ## Limits and open points
 
-- Linux x86-64 with 2 cores only. No M4, no RTX 3080, no Windows or macOS build of `color_core` was run; the three
-  workflows and `scripts/build_desktop.py` build and self-test it, but no workflow was triggered.
+- No physical M4 and no RTX 3080. macOS and Windows are covered by hosted runners only (tests and packaged
+  builds from run 50583613224).
+- With a GPU cube in the settled path (macOS), the settled frame is within one 16-bit code of the drag frame,
+  not bit-identical. A region frame is within one 16-bit code of the full render on some CPUs.
 - Without the built library everything works on the NumPy path at the old speed.
 - HiDPI fit view: the drag frame is averaged to device pixels before the cube, the settled frame after it.
   Measured change at release 0.003 / 255 mean; it can be larger where neighbouring pixels straddle a clipping
