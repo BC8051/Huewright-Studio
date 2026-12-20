@@ -103,7 +103,7 @@ def _build_person(work, inst, cfg, detail=True):
     if not detail:
         return Person(0, box.astype(np.float32), inst.score, window, prob, pts, scores, background=True,
                       notes=['background person: pose only; select and re-detect for clothing and face detail'])
-    labels, conf, origin = parsing.parse(work, box, side=cfg['parse_side'])
+    labels, conf, origin = parsing.parse(work, box, side=cfg['parse_side'], keypoints=pts, scores=scores)
     assert origin == window[:2] and labels.shape == prob.shape, (origin, window, labels.shape, prob.shape)
     return Person(0, box.astype(np.float32), inst.score, window, prob, pts, scores, parsing=labels, parsing_confidence=conf)
 
@@ -295,7 +295,12 @@ def analyze(image, *, quality='balanced', progress=None, cancelled=lambda: False
     for i, person in enumerate(people, 1):
         person.id = i
     timings['total'] = time.perf_counter() - t0
-    used = {key: models.REGISTRY[key].sha256 for key in ('person_ins_s', cfg['pose'], 'parsing_b2')}
+    used = {key: models.REGISTRY[key].sha256 for key in ('person_ins_s', cfg['pose'])}
+    if parsing.backend() == 'segformer':
+        used['parsing_b2'] = models.REGISTRY['parsing_b2'].sha256
+    else:
+        from ..builtin_models import FILES
+        used['parsing_mediapipe'] = FILES['portrait.onnx']['sha256']
     step('done', 1.)
     return Photo((w, h), people, quality, used, timings, models.backend('person_ins_s'), image_sha256,
                  scale=float(scale), work_size=(ww, wh),
@@ -314,7 +319,7 @@ def redetect_person(photo, image, person, box=None):
     outside = (pts[:, 0] < 2) | (pts[:, 1] < 2) | (pts[:, 0] > w - 3) | (pts[:, 1] > h - 3)
     scores = np.where(outside, np.minimum(scores, .1), scores).astype(np.float32)
     window = _window(box, (h, w))
-    labels, conf, _ = parsing.parse(work, box, side=cfg['parse_side'])
+    labels, conf, _ = parsing.parse(work, box, side=cfg['parse_side'], keypoints=pts, scores=scores)
     old = person.full_mask((h, w)) if person.mask is not None else np.zeros((h, w), np.float32)
     x0, y0, x1, y1 = window
     prior = old[y0:y1, x0:x1]

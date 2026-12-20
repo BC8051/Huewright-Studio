@@ -61,7 +61,7 @@ from .preview import PreviewProgress, PreviewRenderer
 from .raw_engine import LEGACY, RawOptions
 from .removal import spot_selection
 from .removal_panel import RemovalPanel
-from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, length_legs,
+from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, length_legs,
                       pose_guides, protected_clothing)
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
@@ -85,6 +85,8 @@ GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保�
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
 LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', **AI_MASK_LABELS}
 RESET_PHOTO_TITLE = '還原原始設定'
+CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
+CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
 IMAGE_GLOBS = ' '.join(f'*{x}' for x in sorted(PHOTO_EXTS)) + ' *.HIF'
 FILTER = f'影像檔案 ({IMAGE_GLOBS});;所有檔案 (*)'
 REFERENCE_FILTER = f'參考照片或 LUT ({IMAGE_GLOBS} *.cube *.CUBE);;全部 (*)'
@@ -1756,6 +1758,12 @@ class MainWindow(QMainWindow):
         skin, face, body, brush, v2_page = groups
         self.portrait_v2_panel = PortraitV2Panel(self)
         v2_page.addWidget(self.portrait_v2_panel)
+        self._portrait_last_page = 0
+        self._style_portrait_v2_tab()                 # grey until the user has read and accepted the model terms
+        self.portrait_v2_switch = QAction(self)       # owner shortcut, not in any menu
+        self.portrait_v2_switch.setShortcut(QKeySequence('Ctrl+Alt+Shift+P'))
+        self.portrait_v2_switch.triggered.connect(self._toggle_portrait_v2_research)
+        self.addAction(self.portrait_v2_switch)
         self.retouch_knobs = {}
         self.shape_knobs = {}
 
@@ -1819,6 +1827,9 @@ class MainWindow(QMainWindow):
         self.clothes_protection.setChecked(True)
         self.clothes_protection.toggled.connect(self._protection_changed)
         body.addWidget(self.clothes_protection)
+        self.clothes_note = label('', 'Meta', True)
+        self.clothes_note.hide()
+        body.addWidget(self.clothes_note)
         reshape_controls(body, tuple(controls_by_name[name] for name in ('hips', 'hip_lift', 'thighs', 'calves', 'legs')))
         body.addWidget(button('重設身形', lambda: self._reset_shape(BODY_CONTROLS), 'Quiet'))
 
@@ -3079,7 +3090,33 @@ class MainWindow(QMainWindow):
         if index == 3 or film_was_visible:
             self._queue_preview(1)
 
+    def _style_portrait_v2_tab(self):
+        """Portrait V2 is an opt-in research feature: its tab stays visible but greyed until the user accepts the
+        research models' terms (owner decision 2026-12-18). Clicking the grey tab opens those terms."""
+        button = self.portrait_tabs.button(4)
+        on = portrait_v2.research_enabled()
+        set_text(button, '人像 V2（研究）' if on else '人像 V2（研究・需同意授權）')
+        button.setStyleSheet('' if on else 'color: palette(mid);')
+        button.setToolTip(tr('研究功能：已同意模型授權。') if on else
+                          tr('研究功能，預設關閉。點選後會先顯示研究模型的授權；同意後才下載並啟用。'))
+
+    def _toggle_portrait_v2_research(self):
+        """Owner shortcut and the panel's "turn off" button: switch the research feature without the dialog."""
+        on = portrait_v2.set_research_flag(not portrait_v2.research_enabled())
+        self._style_portrait_v2_tab()
+        if not on and self.portrait_tabs.checkedId() == 4:
+            self.portrait_tabs.button(0).click()
+        set_text(self.status, '人像 V2（研究）已啟用：人像修飾 › 人像 V2。' if on else '人像 V2（研究）已關閉。')
+
     def _portrait_page_changed(self, index):
+        if index == 4 and not portrait_v2.research_enabled():
+            if not self.portrait_v2_panel.request_consent():
+                self.portrait_tabs.button(self._portrait_last_page).setChecked(True)
+                return
+            portrait_v2.set_research_flag(True)
+            self._style_portrait_v2_tab()
+            QTimer.singleShot(0, self.portrait_v2_panel.start_download)
+        self._portrait_last_page = index
         for row, block in enumerate(self.portrait_blocks):
             block.setVisible(row == index)
         self._brush_selected()
@@ -3113,12 +3150,32 @@ class MainWindow(QMainWindow):
             'thighs': pose is not None and any(pose.visible(*pair) for pair in ((23,25),(24,26))),
             'calves': bool(lower),
         }
+        protect = shot.portrait.shape.protect_clothes if shot else True
+        held = self._clothes_held(shot, analysis) if protect else ()
         for name, knob in self.shape_knobs.items():
             knob.setEnabled(availability[name])
             knob.set_value(getattr(shot.portrait.shape, name) * 100 if shot else 0)
+            set_tooltip(knob, CLOTHES_HELD_TIP if name in held else '')
         self.clothes_protection.setEnabled(shot is not None)
-        self.clothes_protection.setChecked(shot.portrait.shape.protect_clothes if shot else True)
+        self.clothes_protection.setChecked(protect)
+        names = [title for name, title in BODY_CONTROLS if name in held and availability.get(name)]
+        set_text(self.clothes_note, CLOTHES_HELD_NOTE.format(names='、'.join(tr(name) for name in names)) if names else '')
+        self.clothes_note.setVisible(bool(names))
         return lower, length
+
+    def _clothes_held(self, shot, analysis):
+        """Leg sliders the garment protection freezes on this photo (cached per analysis)."""
+        if shot is None or analysis is None or analysis.pose is None or shot.photo is None:
+            return ()
+        cached = getattr(self, '_held_cache', None)
+        if cached is not None and cached[0] is analysis:
+            return cached[1]
+        try:
+            held = clothes_held(shot.photo.image.shape[:2], analysis.pose, analysis.segments)
+        except Exception:                   # noqa: BLE001 - a hint only; never block editing
+            held = ()
+        self._held_cache = analysis, held
+        return held
 
     def _set_view(self, index):
         self.canvas.mode = ('before', 'split', 'after')[index]
@@ -4383,7 +4440,7 @@ class MainWindow(QMainWindow):
             if temperatures is not None:
                 source = quick_kelvin_preview(snapshot[0], *temperatures)
                 return renderer.render(source, *snapshot[1:], cached_ai=cached_ai, frame_shape=frame_shape,
-                                       lens_view=lens_view)
+                                       lens_view=lens_view, origin=snapshot[0])
             return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape, lens_view=lens_view)
 
         def complete(output, error):

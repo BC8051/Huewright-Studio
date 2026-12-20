@@ -4,6 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
+
+os.environ.setdefault('TONERELAY_PORTRAIT_V2_RESEARCH', '1')   # public builds keep Portrait V2 off
 from unittest.mock import patch
 
 import numpy as np
@@ -111,7 +113,7 @@ class PortraitV2Render(unittest.TestCase):
         self.assertEqual(out.dtype, image.dtype)
         self.assertGreater((out != image).any(-1).mean(), .001)
         small = resize_photo(image, 320)
-        self.assertIs(pv2.cached_for(small), found)
+        self.assertIs(pv2.cached_for(small, image), found)
         live = pv2.apply(small, edit, found, live=True)
         self.assertEqual(live.shape, small.shape)
 

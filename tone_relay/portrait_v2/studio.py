@@ -14,6 +14,7 @@ from __future__ import annotations
 from copy import copy
 from dataclasses import dataclass, replace
 import logging
+import os
 import threading
 
 import numpy as np
@@ -25,6 +26,34 @@ SKIN = (('smooth', '磨皮'), ('even', '均勻膚色'), ('unify', '膚色統一�
 BODY = (('upper_arms', '手臂'), ('forearms', '前臂'), ('chest', '胸部'), ('waist', '腰部'), ('hips', '臀部'),
         ('torso', '軀幹寬度'), ('thighs', '大腿'), ('calves', '小腿'), ('head_size', '頭部大小'), ('shoulders', '肩寬'),
         ('neck', '頸部'), ('leg_length', '腿長'), ('height', '身高'))
+
+
+_FLAG = {'file': None, 'on': False}
+
+
+def research_enabled():
+    """Portrait V2 uses research models whose terms are unresolved for a public release (owner decision
+    2026-12-18). Off in the public release: no tab, no model download, no processing. The owner can switch it on
+    with the hidden shortcut Ctrl+Alt+Shift+P (Cmd+Option+Shift+P on Mac), which keeps a flag file in the app
+    data folder, or with TONERELAY_PORTRAIT_V2_RESEARCH=1. Anyone who switches it on is responsible for the
+    models' terms; the source is public, so this is not a secret, only a switch kept out of the interface."""
+    return os.environ.get('TONERELAY_PORTRAIT_V2_RESEARCH') == '1' or _FLAG['on']
+
+
+def set_research_flag(on):
+    """Persist the hidden switch in `portrait_v2_research.on` inside the app data folder. Returns the new state."""
+    path = _FLAG['file']
+    if path is not None:
+        try:
+            if on:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('Portrait V2 (research) switched on by the owner.\n', encoding='utf-8')
+            else:
+                path.unlink(missing_ok=True)
+        except OSError as error:
+            _LOG.warning('Portrait V2 switch not saved: %s', error)
+    _FLAG['on'] = bool(on)
+    return research_enabled()
 
 
 def face_controls():
@@ -41,7 +70,7 @@ class PortraitV2:
 
     @property
     def active(self):
-        return bool(self.enabled and any(v for _, v in self.values))
+        return bool(research_enabled() and self.enabled and any(v for _, v in self.values))
 
     def get(self, name, default=0.):
         return dict(self.values).get(name, default)
@@ -85,20 +114,29 @@ def decode(data):
 
 
 # ---------------------------------------------------------------------------------------------- models
-REQUIRED = ('person_ins_s', 'wholebody_m', 'parsing_b2', 'matte_birefnet')
+REQUIRED = ('person_ins_s', 'wholebody_m', 'parsing_b2', 'matte_birefnet')     # with the SegFormer parser
+
+
+def required():
+    """Research downloads the chosen human parser needs. The MediaPipe parser uses the bundled Apache-2.0
+    portrait.onnx, so SegFormer-B2 (non-commercial terms) is neither required nor offered for download."""
+    from .parsing import backend
+    return REQUIRED if backend() == 'segformer' else tuple(k for k in REQUIRED if k != 'parsing_b2')
 
 
 def configure_models(data_dir):
     """Keep the research weights in the user's data folder (never inside the app bundle)."""
     import os
     from pathlib import Path
+    _FLAG['file'] = Path(data_dir) / 'portrait_v2_research.on'
+    _FLAG['on'] = _FLAG['file'].is_file()
     if not os.environ.get('TONERELAY_PORTRAIT_V2_MODELS'):
         os.environ['TONERELAY_PORTRAIT_V2_MODELS'] = str(Path(data_dir) / 'models' / 'portrait_v2')
 
 
 def missing():
     from . import models
-    return [k for k in REQUIRED if not models.available(k)]
+    return [k for k in required() if not models.available(k)]
 
 
 def download_size(keys):
@@ -108,7 +146,7 @@ def download_size(keys):
 
 def licences():
     from . import models
-    return [(models.REGISTRY[k].file, models.REGISTRY[k].license) for k in REQUIRED]
+    return [(models.REGISTRY[k].file, models.REGISTRY[k].license) for k in required()]
 
 
 # ---------------------------------------------------------------------------------------------- analysis
@@ -180,16 +218,19 @@ def analysis_for(source, *, compute=True, progress=None, cancelled=lambda: False
     return result
 
 
-def cached_for(frame):
-    """The analysis of the frame this (smaller or larger) frame was derived from, if any is cached: matched by
-    aspect ratio of the most recent analyses (the live preview frame is a resize of the settled source)."""
+def cached_for(frame, source):
+    """The settled analysis of `source` (the editor frame this live frame was resized from), or None.
+
+    2.4.1: matched by identity of the source frame only. 2.4.0 matched any recent analysis with the same aspect
+    ratio, so a drag on a new photo from the same camera could warp it with the previous photo's people."""
+    if source is None:
+        return None
+    found = analysis_for(source, compute=False)
+    if found is None:
+        return None
     h, w = frame.shape[:2]
-    with _LOCK:
-        for source, result in _ANALYSES:
-            sh, sw = source.shape[:2]
-            if abs(sw / sh - w / h) < 2e-3:
-                return result
-    return None
+    sh, sw = source.shape[:2]
+    return found if abs(sw / sh - w / h) < 2e-3 else None
 
 
 def clear():
@@ -204,17 +245,22 @@ class _Context:
     def __init__(self, analysis, image):
         self.analysis = analysis
         self.shape = image.shape
+        self.live = False
         self.lines, self.strands, self.plates, self.mattes = {}, {}, {}, {}
 
 
 _CONTEXTS = []
 
 
-def _context(analysis, image):
+def _context(analysis, image, live=False):
+    # Live (drag) and settled renders keep separate caches. They used to share one when the drag frame had the
+    # settled frame's size (photos up to 520 px): the drag's coarse matte changed the plate key, which cleared the
+    # repaired background windows, so every newly touched slider re-ran LaMa on release (about 10 s on 2 cores).
     for ctx in _CONTEXTS:
-        if ctx.analysis is analysis and ctx.shape == image.shape:
+        if ctx.analysis is analysis and ctx.shape == image.shape and ctx.live == live:
             return ctx
     ctx = _Context(analysis, image)
+    ctx.live = live
     _CONTEXTS.insert(0, ctx)
     del _CONTEXTS[4:]
     return ctx
@@ -299,7 +345,7 @@ def apply(image, edit, analysis, *, live=False):
     from . import engine, flyaway, layer, matting, skin, warp
     k = analysis.photo.scale * image.shape[1] / analysis.width
     photo = _people(analysis, edit, k)
-    ctx = _context(analysis, image)
+    ctx = _context(analysis, image, live)
     rgb = engine.to_rgb8(image)
     result = image
     for person in photo.people:

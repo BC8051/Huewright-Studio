@@ -1,0 +1,163 @@
+[
+ {
+  "image": "000000004395.jpg",
+  "people": 1,
+  "t_segformer": 2.62,
+  "t_mediapipe": 1.07,
+  "iou": {
+   "hair": 0.89,
+   "face": 0.959,
+   "skin_all": 0.872,
+   "arms": 0.514,
+   "upper": 0.96,
+   "cloth_all": 0.96,
+   "rigid": 0.0,
+   "person": 0.95
+  },
+  "edits": {
+   "smooth": {
+    "change_seg": 0.1277,
+    "change_mp": 0.214,
+    "disagreement": 0.1
+   },
+   "flyaway": {
+    "change_seg": 0.0065,
+    "change_mp": 0.0083,
+    "disagreement": 0.002
+   },
+   "waist": {
+    "change_seg": 0.0,
+    "change_mp": 0.0,
+    "disagreement": 0.0
+   },
+   "legs": {
+    "change_seg": 0.0,
+    "change_mp": 0.0,
+    "disagreement": 0.0
+   },
+   "thighs": {
+    "change_seg": 0.0,
+    "change_mp": 0.0,
+    "disagreement": 0.0
+   },
+   "arms": {
+    "change_seg": 0.5088,
+    "change_mp": 0.0,
+    "disagreement": 0.5088
+   },
+   "face_width": {
+    "change_seg": 0.3419,
+    "change_mp": 0.3416,
+    "disagreement": 0.0018
+   }
+  }
+ },
+ {
+  "image": "demo_source.jpg",
+  "people": 1,
+  "t_segformer": 1.41,
+  "t_mediapipe": 1.13,
+  "iou": {
+   "hair": 0.97,
+   "face": 0.976,
+   "skin_all": 0.974,
+   "upper": 0.68,
+   "lower": 0.0,
+   "cloth_all": 0.809,
+   "rigid": 0.0,
+   "person": 0.899
+  },
+  "edits": {
+   "smooth": {
+    "change_seg": 0.0649,
+    "change_mp": 0.0659,
+    "disagreement": 0.0034
+   },
+   "flyaway": {
+    "change_seg": 0.0127,
+    "change_mp": 0.0166,
+    "disagreement": 0.0044
+   },
+   "waist": {
+    "change_seg": 0.8063,
+    "change_mp": 0.9774,
+    "disagreement": 0.4334
+   },
+   "legs": {
+    "change_seg": 0.0,
+    "change_mp": 0.0,
+    "disagreement": 0.0
+   },
+   "thighs": {
+    "change_seg": 0.0,
+    "change_mp": 0.0,
+    "disagreement": 0.0
+   },
+   "arms": {
+    "change_seg": 0.247,
+    "change_mp": 0.2547,
+    "disagreement": 0.0491
+   },
+   "face_width": {
+    "change_seg": 0.1656,
+    "change_mp": 0.1656,
+    "disagreement": 0.0005
+   }
+  }
+ },
+ {
+  "image": "000000003156.jpg",
+  "people": 1,
+  "t_segformer": 1.18,
+  "t_mediapipe": 1.16,
+  "iou": {
+   "hair": 0.922,
+   "face": 0.741,
+   "skin_all": 0.626,
+   "arms": 0.488,
+   "legs": 0.0,
+   "upper": 0.616,
+   "lower": 0.624,
+   "cloth_all": 0.873,
+   "rigid": 0.0,
+   "person": 0.875
+  },
+  "edits": {
+   "smooth": {
+    "change_seg": 0.0506,
+    "change_mp": 0.0372,
+    "disagreement": 0.0223
+   },
+   "flyaway": {
+    "change_seg": 0.0,
+    "change_mp": 0.0,
+    "disagreement": 0.0
+   },
+   "waist": {
+    "change_seg": 0.4917,
+    "change_mp": 0.4192,
+    "disagreement": 0.1461
+   },
+   "legs": {
+    "change_seg": 9.4676,
+    "change_mp": 9.4721,
+    "disagreement": 0.0131
+   },
+   "thighs": {
+    "change_seg": 0.0,
+    "change_mp": 0.0,
+    "disagreement": 0.0
+   },
+   "arms": {
+    "change_seg": 0.0589,
+    "change_mp": 0.06,
+    "disagreement": 0.0038
+   },
+   "face_width": {
+    "change_seg": 0.0611,
+    "change_mp": 0.0611,
+    "disagreement": 0.0001
+   }
+  }
+ }
+]

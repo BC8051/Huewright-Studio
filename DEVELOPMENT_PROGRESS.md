@@ -24,6 +24,19 @@ Owner Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; draft PR #21 int
 - CPU round ([LENS-CPU-241.md](docs/studio/LENS-CPU-241.md)): bit-identical rewrites, plus parallel tiles sized by free memory. On 2 vCPU, 40 MP goes from 22.6 s to 12.7 s; the owner accepted the memory trade-off.
 - Task A: auto_focus 2 is in the product (opt-in). Frozen validation passed M1–M5 and failed M6 on one photo, so it stays opt-in.
 
+## 2.4.1 known issues · fix/2.4.1-known-issues (2026-12-20, review candidate — not merged, not released)
+
+Base `release/2.4.0` = `66fde5a` (v2.4.0). Owner list re-checked on 2.4 and fixed where reproduced. Full record: [KNOWN-ISSUES-2.4.1.md](docs/studio/KNOWN-ISSUES-2.4.1.md); parser candidate: [PORTRAIT-V2-PARSER-2.4.1.md](docs/studio/PORTRAIT-V2-PARSER-2.4.1.md).
+
+- Colour match "second time turns negative": not reproduced (23 editor steps, CPU and GPU LUT path; batch twice). Regression tests pin repeat identity and a monotone neutral axis.
+- Eye/mouth masks: feature effects now use Face Mesh contours or roll-aware ellipses (eye IoU 0.133 → 0.699, mouth 0.356 → 0.666 under 0–35° roll).
+- Distant people: AI Person adds tiled passes of the same model (recall at 110 px 0.15 → 0.92, 60 px 0 → 0.65; spill 1.2 → 1.5 %).
+- Lag: Portrait V2 live/settled caches no longer clear each other (each new slider 10–11 s → 0.2 s). Other >1 s items recorded (RAW Kelvin 4 s, AI denoise 10 s, stray hair 12–60 s on 2 vCPU).
+- Pollution: Portrait V2 drag preview used the previous photo's analysis (matched by aspect ratio); now by frame identity. Content-guard plan no longer keyed by id().
+- Body sliders: covered thighs/calves are frozen by clothes protection; the panel now names the held sliders.
+- SegFormer licence: optional parser on the bundled Apache-2.0 MediaPipe model (`TONERELAY_PORTRAIT_V2_PARSER=mediapipe`); not good enough to become the default yet.
+- Linux 2 vCPU: 349 unit tests OK in two processes (2.4.0 baseline 337 OK in the same environment), qt_smoke, color22_smoke. No physical M4 / RTX 3080, no native Mac/Windows run.
+
 ## Studio 2.4.0-beta.3 · Build 20402 (2026-12-18, Beta in Actions artifacts — not a release)
 
 Hosted: [run 50215358370](https://github.com/BC8051/ToneRelay-Studio/actions/runs/50215358370) from `e32687f` succeeded — tests on ubuntu-24.04, windows-2022, macos-15, macos-15-intel; Apple Silicon, Intel Mac and Windows x64 ZIPs built, downloaded back and verified. No physical M4 / RTX 3080.

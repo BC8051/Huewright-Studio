@@ -7,6 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+os.environ.setdefault('TONERELAY_PORTRAIT_V2_RESEARCH', '1')   # public builds keep Portrait V2 off
+
 import cv2
 import numpy as np
 
