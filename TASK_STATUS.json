@@ -697,5 +697,39 @@
     "artifacts": "benchmarks/known241_*.py, benchmarks/results/known-issues-2.4.1/",
     "next_action": "Owner: say which sliders lag and send a photo where the second colour match turns negative; try TONERELAY_PORTRAIT_V2_PARSER=mediapipe on own photos; decide whether to send the SCHP licence email; review/merge into the 2.4.1 integration line.",
     "rollback": "Revert the branch commits relative to 66fde5a or stay on v2.4.0; no catalog or settings schema change."
+  },
+  "package_smoke_25": {
+    "owner": "Claude (package smoke)",
+    "branch": "fix/2.5-package-smoke",
+    "base": "integration/studio-2.5 @ f2b1f62",
+    "remote_sha": "3d15cb3254432bbfffb503f714a5a83b59834ff8 (before this ledger commit)",
+    "status": "review candidate; not merged, not released, version unchanged",
+    "changes": [
+      "ai_masks: BiRefNet Lite skips Core ML/DirectML unless the Lens Blur GPU switch is on (output unchanged)",
+      "lens_blur_package_smoke: 2.5 defaults (BiRefNet when ready, grain 2, subject_select), records first analysis time",
+      "CI-only: tool paths and Windows sqlite close, same bytes as feature/smooth-drag-2.5"
+    ],
+    "tests_run": [
+      "Actions run 50598172252: 4-platform tests pass; Mac_AppleSilicon, Mac_Intel, Windows_x64 package build and verification pass, including Lens Blur and Creative Rays package smoke and 20303->20490->20303 upgrade/rollback",
+      "local Linux: 52 modules, 50 pass; test_engine2 and test_lens_native fail identically on base f2b1f62 (sandbox lacks bundled model / native core)"
+    ],
+    "evidence": {
+      "first_lens_analysis_seconds": {
+        "Mac_AppleSilicon": 9.46,
+        "Mac_Intel": 16.7,
+        "Windows_x64": 17.8
+      },
+      "before": "Core ML compiled BiRefNet 67 s (Apple Silicon) / 205 s (Mac Intel) before refusing, run 50586018330"
+    },
+    "not_tested": [
+      "physical M4",
+      "physical RTX 3080",
+      "CUDA path on hardware"
+    ],
+    "open_questions": [
+      "owner: open PR into integration/studio-2.5?"
+    ],
+    "next_step": "PR into integration/studio-2.5; smooth-drag PR #22 carries identical CI-only bytes",
+    "record": "docs/studio/PACKAGE-SMOKE-2.5.md"
   }
 }

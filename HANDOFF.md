@@ -1,3 +1,10 @@
+# 2.5 package verification (fix/2.5-package-smoke) — review candidate, 2026-12-20
+
+- Branch `fix/2.5-package-smoke` from `integration/studio-2.5` @ `f2b1f62`; see `TASK_STATUS.json` → `package_smoke_25` and [PACKAGE-SMOKE-2.5.md](docs/studio/PACKAGE-SMOKE-2.5.md).
+- Reproduce: dispatch `beta-24.yml` on the branch (artifacts only). Run 50598172252 passed all 7 jobs.
+- Integrate: PR into `integration/studio-2.5`. `tools/hair_eval.py`, `tools/select_metrics.py`, `tests/test_edit_features.py` carry the same bytes as `feature/smooth-drag-2.5`, so either merge order is clean apart from the ledger files.
+- No uncommitted changes. Rollback: revert the branch commits; no format change.
+
 # Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4) — in progress (2026-12-18)
 
 Owner: Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; review by draft PR into `integration/studio-2.4.1` (new, from the same commit). Does not touch the 2.4.0 release, its tag or other chats' branches.
