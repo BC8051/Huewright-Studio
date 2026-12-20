@@ -112,7 +112,15 @@ permission). Raw numbers: `benchmarks/results/smooth-drag-2.5/hosted-run-5058361
   2.5 line made subject selection v2 (BiRefNet) the Lens Blur default and this packaged check still expects the
   2.4.0 pair. That check belongs to the Lens Blur work and is not changed here. Because verification stops there,
   the packaged Creative Rays smoke (which now also asserts that the colour core is active inside the package) and
-  the upgrade / rollback checks **did not run**. The Windows and Intel builds follow the same path.
+  the upgrade / rollback checks **did not run**.
+- Same run, final state (read from the job logs): all three packages were built and uploaded
+  (`ToneRelay-2.5.0-dev.1-Mac_AppleSilicon`, `-Windows_x64`, `-Mac_Intel`, `-Source`). All three verifications
+  stopped in `tests/lens_blur_package_smoke.py`, after hashes, launch and the Native RAW checks had passed:
+  Windows_x64 at line 68 like Apple silicon; Mac_Intel earlier, at line 62 (`wait(app, settled, w)`, 150 s) with
+  `TimeoutError` — the log shows the BiRefNet Lite session taking 3 min 25 s to be refused by CoreML on that
+  runner before the CPU fallback. On no platform did the packaged Creative Rays smoke run, so **the in-package
+  check of the colour core has not run anywhere**; what is established is that the core builds, passes its
+  self test at build time and is recorded in `BUILD_INFO.json`.
 
 Drag on the hosted runners (X-T5 40 MP; frames per second, all at 1.0 source px per screen px and one canvas size
 unless noted):

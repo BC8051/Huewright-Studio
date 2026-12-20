@@ -728,7 +728,7 @@
         "run 50583613224 @ d435ac0: packaging stopped, colour core self test imported Pillow -> 938e7b7"
       ],
       "failed_open": [
-        "run 50586018330 Mac_AppleSilicon package verification: tests/lens_blur_package_smoke.py line 68 expects the 2.4.0 depth/subject versions; the 2.5 line defaults to subject selection v2. Lens Blur chat to decide. Packaged Creative Rays smoke (with the in-package colour core assertion), upgrade and rollback did not run because of it."
+        "run 50586018330 package verification, all three targets stop in tests/lens_blur_package_smoke.py (Lens Blur chat to decide): Mac_AppleSilicon and Windows_x64 at line 68 (expects the 2.4.0 depth/subject versions; the 2.5 line defaults to subject selection v2); Mac_Intel at line 62, TimeoutError after 150 s (BiRefNet Lite session took 3 min 25 s to be refused by CoreML before the CPU fallback). Packaged Creative Rays smoke (with the in-package colour core assertion), upgrade and rollback did not run on any target."
       ],
       "not_run": [
         "physical M4",
@@ -741,10 +741,10 @@
       "benchmarks/smooth_drag25_stages.py",
       "benchmarks/results/smooth-drag-2.5/",
       "benchmarks/results/smooth-drag-2.5/hosted-run-50583613224.json",
-      "Actions artifact ToneRelay-2.5.0-dev.1-Mac_AppleSilicon from run 50586018330 (30 days)"
+      "Actions artifacts of run 50586018330 (30 days): ToneRelay-2.5.0-dev.1-Mac_AppleSilicon, -Windows_x64, -Mac_Intel, -Source"
     ],
     "open": [
-      "Lens Blur chat: update tests/lens_blur_package_smoke.py for the 2.5 default (subject selection v2) so package verification can finish",
+      "Lens Blur chat: tests/lens_blur_package_smoke.py line 68 (2.5 default is subject selection v2) and the 150 s wait at line 62 on Mac_Intel (BiRefNet session start), so package verification can finish",
       "Owner: try on the M4 whether dragging now feels right; frame rate there is not measured",
       "Owner decision: C ports that are not bit-reproducible (cube build, sRGB/Lab maths in effect tiles) could change exports by one 16-bit code",
       "GPU cube vs native core on machines with a GPU: unchanged, needs a measurement on real hardware",
