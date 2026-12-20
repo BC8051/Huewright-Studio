@@ -1,7 +1,7 @@
 """Drag smoothness in the real editor window (offscreen Qt): frame rate, displayed resolution, layout jitter and
 the jump on release. Works on 2.4.0 and on the smooth-drag branch.
 
-usage: drag_bench.py REPO PHOTO OUT.json [--knob 曝光] [--seconds 3] [--zoom fit|100] [--size 1600x1000]
+usage: smooth_drag25_bench.py REPO PHOTO OUT.json [--knob 曝光度 ...] [--seconds 3] [--zoom fit|100] [--size 1600x1000]
 Run with QT_SCALE_FACTOR=2 to emulate a Retina display.
 """
 import os, sys, json, shutil
@@ -124,7 +124,7 @@ report = dict(repo=Path(args.repo).name, photo=Path(args.photo).name, dpr=dpr, z
               canvas=[c.width(), c.height()], photo_box_device_px=[round(box.width() * dpr), round(box.height() * dpr)],
               native=[w.current.photo.size[0], w.current.photo.size[1]] if hasattr(w.current.photo, 'size') else None,
               needs_detail=c.needs_detail(), runs=[])
-for name in (args.knob or ['曝光度']):
+for name in (args.knob or ['曝光度', '對比', '紋理', '清晰度']):   # the default needs no non-ASCII arguments (CI)
     knob = knobs[name]
     s = knob.slider
     lo, hi, start = s.minimum(), s.maximum(), s.value()

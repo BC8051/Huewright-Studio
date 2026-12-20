@@ -12,6 +12,7 @@ Lightroom selection errors too, so the owner blind test stays the final check.
 
 usage: select_metrics.py WORK variants(comma) out.json [ids]
 """
+import os
 import json
 import sys
 from pathlib import Path
@@ -27,7 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lr_render import PHOTOS  # noqa: E402
 
 ids = sys.argv[4].split(',') if len(sys.argv) > 4 else list(PHOTOS)
-LR_ROOT = Path('/home/claude/lrdata')
+# Owner comparison data of the machine that runs this tool (scripts/audit_sources.py rejects a home path here).
+LR_ROOT = Path(os.environ.get('TONERELAY_LR_DATA', 'lrdata'))
 
 
 def load(path, size=None):
