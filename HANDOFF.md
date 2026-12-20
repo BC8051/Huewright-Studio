@@ -2,6 +2,12 @@
 
 Owner: Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; review by draft PR into `integration/studio-2.4.1` (new, from the same commit). Does not touch the 2.4.0 release, its tag or other chats' branches.
 
+**Studio 2.5 line (2026-12-20, [STUDIO-2.5-INTEGRATION.md](docs/studio/STUDIO-2.5-INTEGRATION.md)).**
+- Owner decisions after blind test 5: grain matching is the default for new edits; the hair window is removed; Lens Blur and the 2.4.1 known-issue fixes go to **2.5**.
+- `fix/2.4.1-known-issues` (`fee48b2`) is merged. `integration/studio-2.5` was created at `f2b1f62`.
+- Build identity: `2.5.0-dev.1 · Build 20490`.
+- Fixed in passing: new-edit defaults could not be turned off when no subject model was installed. They now apply only on the first activation from untouched settings.
+
 **Unattended follow-up (2026-12-20).** The owner asked for the six follow-ups to be done while away. Defaults are unchanged.
 - **Release prep:** the failed falloff option is hidden, and edits that use new lens fields carry `features.lens = 2` and trigger a newer-version notice. The version number waits for the owner's 2.4.1 / 2.5 decision.
 - **Grain matching (`grain = 2`):** passes N1–N4 and ships opt-in ([LENS-GRAIN-241.md](docs/studio/LENS-GRAIN-241.md)).

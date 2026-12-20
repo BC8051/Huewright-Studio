@@ -1,5 +1,7 @@
 # Lens Blur GPU 2.4.1 round — test record (2026-12-18)
 
+- 2026-12-20 2.5 line (merged tree f2b1f62): 420 tests in two processes, 1 known error (test_engine2 CI-only fixture), 21 skipped; qt_smoke, color22_smoke pass. New: pin_models first-activation tests (3), version-independent update fixture.
+
 - 2026-12-20 Unattended follow-up: + test_edit_features (5), test_lens_analysis_cache (4), HairWindow (3), GrainMatch (4), panel grain test; full discover 404 run, 1 known error (test_engine2 CI-only fixture), 16 skipped; qt_smoke passed.
 
 - 2026-12-19 Lens subject selection round 3: Candidate4 tests (3), panel test_thin_interval_checkbox; lens suites 95 OK; full discover 387 run, 1 known error (test_engine2 CI-only fixture), 16 skipped; qt_smoke passed.
