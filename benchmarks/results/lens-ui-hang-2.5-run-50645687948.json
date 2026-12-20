@@ -1,0 +1,295 @@
+{
+ "run": 50645687948,
+ "commit": "a2bd5f857316",
+ "branch": "fix/2.5-lens-ui-hang",
+ "note": "Parsed from the job logs of the three package verifications (GitHub-hosted runners; not a physical M4 or RTX 3080).",
+ "targets": {
+  "Mac_AppleSilicon": {
+   "sessions": [
+    [
+     "U2-Net subject",
+     "CPUExecutionProvider",
+     "0.03",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "U2-Net sky",
+     "CPUExecutionProvider",
+     "0.25",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "FFDNet denoise",
+     "CoreMLExecutionProvider",
+     "0.18",
+     "created on CoreMLExecutionProvider"
+    ],
+    [
+     "FFDNet denoise",
+     "CPUExecutionProvider",
+     "0.01",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "LaMa",
+     "CPUExecutionProvider",
+     "2.35",
+     "created on CPUExecutionProvider"
+    ]
+   ],
+   "stalls": [
+    {
+     "seconds": 0.79,
+     "before": "_start_preview.work | 來源照片已載入",
+     "after": "_start_preview.work | 來源照片已載入",
+     "script": "lens_blur_package_smoke.py"
+    }
+   ],
+   "first_use": {
+    "lens_switched_on_while_first_preview_rendered": true,
+    "seconds_to_lens_preview": 11.04,
+    "longest_interface_stall_seconds": 0.0,
+    "stalls": [],
+    "inference_backends": [
+     "CPU",
+     "CPU",
+     null
+    ],
+    "lens_models": [
+     "fp32-c3b67641",
+     "birefnet-lite-dc064531",
+     ""
+    ]
+   },
+   "lens_smoke_first_analysis_seconds": 11.55,
+   "color_native_in_package": {
+    "enabled": true,
+    "active": true,
+    "threads": 3,
+    "self_test": true,
+    "error": null,
+    "machine": "arm64",
+    "system": "Darwin"
+   }
+  },
+  "Windows_x64": {
+   "sessions": [
+    [
+     "U2-Net subject",
+     "CPUExecutionProvider",
+     "0.08",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "U2-Net sky",
+     "CPUExecutionProvider",
+     "0.17",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "FFDNet denoise",
+     "DmlExecutionProvider",
+     "0.01",
+     "refused: [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Conflicting session configuration: explicitly added the CPU EP to the session, but also disabled fallback to the CPU"
+    ],
+    [
+     "FFDNet denoise",
+     "CPUExecutionProvider",
+     "0.01",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "LaMa",
+     "CPUExecutionProvider",
+     "14.42",
+     "created on CPUExecutionProvider"
+    ]
+   ],
+   "stalls": [
+    {
+     "seconds": 1.19,
+     "before": "_start_preview.work | 來源照片已載入",
+     "after": "_start_preview.work | 來源照片已載入",
+     "script": "studio24_package_smoke.py"
+    },
+    {
+     "seconds": 1.12,
+     "before": "_start_preview.work | 來源照片已載入",
+     "after": "_start_preview.work | 來源照片已載入",
+     "script": "lens_first_use_package_smoke.py"
+    },
+    {
+     "seconds": 1.12,
+     "before": "_start_preview.work | 來源照片已載入",
+     "after": "_start_preview.work | 來源照片已載入",
+     "script": "lens_blur_package_smoke.py"
+    }
+   ],
+   "first_use": {
+    "lens_switched_on_while_first_preview_rendered": true,
+    "seconds_to_lens_preview": 17.84,
+    "longest_interface_stall_seconds": 1.12,
+    "stalls": [
+     [
+      1.12,
+      "_start_preview.work | 來源照片已載入",
+      "_start_preview.work | 來源照片已載入"
+     ]
+    ],
+    "inference_backends": [
+     "CPU",
+     "CPU",
+     null
+    ],
+    "lens_models": [
+     "fp32-c3b67641",
+     "birefnet-lite-dc064531",
+     ""
+    ]
+   },
+   "lens_smoke_first_analysis_seconds": 17.83,
+   "color_native_in_package": {
+    "enabled": true,
+    "active": true,
+    "threads": 4,
+    "self_test": true,
+    "error": null,
+    "machine": "AMD64",
+    "system": "Windows"
+   }
+  },
+  "Mac_Intel": {
+   "sessions": [
+    [
+     "U2-Net subject",
+     "CPUExecutionProvider",
+     "0.06",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "U2-Net sky",
+     "CPUExecutionProvider",
+     "0.4",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "FFDNet denoise",
+     "CoreMLExecutionProvider",
+     "0.93",
+     "created on CoreMLExecutionProvider"
+    ],
+    [
+     "FFDNet denoise",
+     "CPUExecutionProvider",
+     "0.01",
+     "created on CPUExecutionProvider"
+    ],
+    [
+     "LaMa",
+     "CPUExecutionProvider",
+     "6.11",
+     "created on CPUExecutionProvider"
+    ]
+   ],
+   "stalls": [
+    {
+     "seconds": 1.24,
+     "before": "_start_preview.work | 來源照片已載入",
+     "after": "_start_preview.work | 來源照片已載入",
+     "script": "studio24_package_smoke.py"
+    },
+    {
+     "seconds": 1.22,
+     "before": "",
+     "after": "_load_source.read, _show_quick_look.read | 解碼來源照片…",
+     "script": "studio24_package_smoke.py"
+    },
+    {
+     "seconds": 1.2,
+     "before": "_start_preview.work | 來源照片已載入",
+     "after": "_start_preview.work | 來源照片已載入",
+     "script": "lens_first_use_package_smoke.py"
+    },
+    {
+     "seconds": 1.16,
+     "before": "",
+     "after": "_load_source.read, _show_quick_look.read | 解碼來源照片…",
+     "script": "lens_blur_package_smoke.py"
+    },
+    {
+     "seconds": 1.16,
+     "before": "",
+     "after": "_load_source.read | Decoding source photo…",
+     "script": "upgrade24_smoke.py"
+    },
+    {
+     "seconds": 1.12,
+     "before": "",
+     "after": "_load_source.read, _show_quick_look.read | 解碼來源照片…",
+     "script": "lens_first_use_package_smoke.py"
+    },
+    {
+     "seconds": 1.08,
+     "before": "_start_preview.work | 來源照片已載入",
+     "after": "_start_preview.work | 來源照片已載入",
+     "script": "lens_blur_package_smoke.py"
+    },
+    {
+     "seconds": 0.77,
+     "before": "idle | 來源照片已載入",
+     "after": "idle | 來源照片已載入",
+     "script": "studio24_package_smoke.py"
+    },
+    {
+     "seconds": 0.76,
+     "before": "idle | 來源照片已載入",
+     "after": "idle | 來源照片已載入",
+     "script": "lens_first_use_package_smoke.py"
+    },
+    {
+     "seconds": 0.76,
+     "before": "idle | 來源照片已載入",
+     "after": "idle | 來源照片已載入",
+     "script": "lens_blur_package_smoke.py"
+    }
+   ],
+   "first_use": {
+    "lens_switched_on_while_first_preview_rendered": true,
+    "seconds_to_lens_preview": 15.29,
+    "longest_interface_stall_seconds": 1.2,
+    "stalls": [
+     [
+      0.76,
+      "idle | 來源照片已載入",
+      "idle | 來源照片已載入"
+     ],
+     [
+      1.2,
+      "_start_preview.work | 來源照片已載入",
+      "_start_preview.work | 來源照片已載入"
+     ]
+    ],
+    "inference_backends": [
+     "CPU",
+     "CPU",
+     null
+    ],
+    "lens_models": [
+     "fp32-c3b67641",
+     "birefnet-lite-dc064531",
+     ""
+    ]
+   },
+   "lens_smoke_first_analysis_seconds": 14.87,
+   "color_native_in_package": {
+    "enabled": true,
+    "active": true,
+    "threads": 4,
+    "self_test": true,
+    "error": null,
+    "machine": "x86_64",
+    "system": "Darwin"
+   }
+  }
+ }
+}

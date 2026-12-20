@@ -32,6 +32,15 @@ Owner Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; draft PR #21 int
 - CPU round ([LENS-CPU-241.md](docs/studio/LENS-CPU-241.md)): bit-identical rewrites, plus parallel tiles sized by free memory. On 2 vCPU, 40 MP goes from 22.6 s to 12.7 s; the owner accepted the memory trade-off.
 - Task A: auto_focus 2 is in the product (opt-in). Frozen validation passed M1–M5 and failed M6 on one photo, so it stays opt-in.
 
+## Interface hang when Lens Blur starts · fix/2.5-lens-ui-hang (2026-12-21, review candidate — not merged, not released)
+
+Owner Claude. Contains `feature/smooth-drag-2.5` (`d942c17`) and `fix/2.5-package-smoke` (`96d2205`). Verified commit `a2bd5f8`, Actions run 50645687948 (all 7 jobs passed). Record: [LENS-UI-HANG-2.5.md](docs/studio/LENS-UI-HANG-2.5.md).
+- Owner hang report (M4, 2026-12-20 23:06): Lens Blur switched on during the first preview; window unresponsive for more than 31 s. Spindump: main thread waiting for the global lock; worker in ONNX Runtime session creation → Core ML compile of BiRefNet Lite (the binding keeps the lock for the whole creation).
+- Fix: `50f0610` from the package-smoke branch (BiRefNet Lite no longer attempts Core ML / DirectML by default; output unchanged).
+- Sweep: stall watch in every editor window (`ui_watch.py`), the report's sequence as a packaged check, a probe of every model session the app creates by itself. Packaged results: report sequence stalls 0 / 1.1 / 1.2 s (Apple silicon / Windows / Intel) against a 67–205 s compile before.
+- Open findings: LaMa first use keeps the lock 2.4 / 14.4 / 6.1 s (same mechanism, not changed: owner decision); about one second during the first preview after start; the experimental Lens Blur GPU switch still compiles with the lock held.
+- Package verification completed on all three targets for the first time with the smooth-drag changes; the colour core is active inside each package. Not run: physical M4, RTX 3080.
+
 ## Smooth slider drag · feature/smooth-drag-2.5 (2026-12-20, review candidate — not merged, not released)
 
 Owner Claude (smooth drag). Base `integration/studio-2.5` @ `f2b1f62`; code checkpoint `938e7b7`. Record: [SMOOTH-DRAG-2.5.md](docs/studio/SMOOTH-DRAG-2.5.md).

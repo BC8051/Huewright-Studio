@@ -791,5 +791,73 @@
     ],
     "next_step": "PR into integration/studio-2.5; smooth-drag PR #22 carries identical CI-only bytes",
     "record": "docs/studio/PACKAGE-SMOKE-2.5.md"
+  },
+  "lens_ui_hang_25": {
+    "task": "Owner hang report 2026-12-20 23:06 (M4): window unresponsive for more than 31 s when Lens Blur is switched on; urgent fix, then a sweep of everything that can hold the interface the same way",
+    "owner": "Claude (2026-12-20/21)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "fix/2.5-lens-ui-hang",
+    "base": "feature/smooth-drag-2.5 @ d942c17 + merge of fix/2.5-package-smoke @ 96d2205",
+    "verified_commit": "a2bd5f857316 (Actions run 50645687948, 7 jobs passed)",
+    "status": "ready-for-review and owner trial; not merged, not released, version unchanged",
+    "record": "docs/studio/LENS-UI-HANG-2.5.md",
+    "cause": "ONNX Runtime's Python binding keeps the global lock during InferenceSession creation; BiRefNet Lite attempted Core ML, which compiles 48 partitions (67 s hosted Apple silicon, 205 s Mac Intel, more than 31 s on the M4) before the session is refused",
+    "fix": "50f0610 (fix/2.5-package-smoke): BiRefNet Lite skips Core ML / DirectML unless the experimental Lens Blur GPU switch is on; output unchanged",
+    "sweep_tools": [
+      "tone_relay/ui_watch.py",
+      "tests/lens_first_use_package_smoke.py",
+      "tests/model_session_probe.py",
+      "tests/test_ui_watch25.py",
+      "scripts/verify_beta_24.py (runs both, stalls in the receipt)"
+    ],
+    "results_run_50645687948": {
+      "report_sequence_longest_stall_s": {
+        "Mac_AppleSilicon": 0.0,
+        "Windows_x64": 1.12,
+        "Mac_Intel": 1.2
+      },
+      "report_sequence_seconds_to_lens_preview": {
+        "Mac_AppleSilicon": 11.04,
+        "Windows_x64": 17.84,
+        "Mac_Intel": 15.29
+      },
+      "lama_cpu_session_s": {
+        "Mac_AppleSilicon": 2.35,
+        "Windows_x64": 14.42,
+        "Mac_Intel": 6.11
+      },
+      "ffdnet_gpu_provider_s": {
+        "Mac_AppleSilicon": "0.18 Core ML accepted",
+        "Windows_x64": "0.01 DirectML refused",
+        "Mac_Intel": "0.93 Core ML accepted"
+      },
+      "color_core_active_in_package": "yes on all three targets (first time verified)"
+    },
+    "tests": {
+      "passed": [
+        "run 50645687948 @ a2bd5f8: 451 tests on four runners; three packages built; package verification completed on all three (first-use check, session probe, Lens Blur, Creative Rays + Lens Blur, upgrade and rollback)",
+        "development machine: 451 tests in per-module processes, qt_smoke"
+      ],
+      "failed_and_fixed": [
+        "run 50644434642 @ 2f54f5e: test_ui_watch25.test_stalls_are_written_when_asked in a single-process run -> a2bd5f8"
+      ],
+      "not_run": [
+        "physical M4",
+        "RTX 3080"
+      ]
+    },
+    "open": [
+      "Owner: try the Mac_AppleSilicon package of run 50645687948 on the M4 (Lens Blur during the first preview; slider drag)",
+      "LaMa first AI repair keeps the lock 2.4 s / 6.1 s / 14.4 s (hosted Apple silicon / Intel / Windows): needs the model outside the editor's interpreter; owner decision",
+      "About one second stall during the first preview after start (0.8-1.2 s), cause not isolated",
+      "Experimental Lens Blur GPU switch still attempts Core ML / DirectML (compile with the lock held): Lens Blur GPU work",
+      "Probe does not list Depth Anything V2 and BiRefNet Lite (no model store outside the editor); covered by the first-use check"
+    ],
+    "artifacts": [
+      "benchmarks/results/lens-ui-hang-2.5-run-50645687948.json",
+      "Actions artifacts of run 50645687948 (30 days): ToneRelay-2.5.0-dev.1-Mac_AppleSilicon, -Windows_x64, -Mac_Intel, -Source"
+    ],
+    "next_action": "owner trial; then one PR of this branch into integration/studio-2.5 replaces PR #22 and the unopened package-smoke PR (it contains both)",
+    "rollback": "revert the branch; no catalog, settings or export change"
   }
 }

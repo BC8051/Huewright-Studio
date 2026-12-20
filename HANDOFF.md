@@ -58,6 +58,17 @@ CI built, re-downloaded, hashed and smoke-tested each app; the kit launcher itse
 
 Lightroom comparison pack (owner upload, private photos): inventoried in the working environment only; never commit those photos or outputs to this public repository.
 
+# Interface hang when Lens Blur starts (fix/2.5-lens-ui-hang) — review candidate, 2026-12-21
+
+Owner: Claude. This branch contains `feature/smooth-drag-2.5` and `fix/2.5-package-smoke`; one PR of it into `integration/studio-2.5` covers all three.
+
+1. Read `docs/studio/LENS-UI-HANG-2.5.md`; ledger `TASK_STATUS.json` → `lens_ui_hang_25`.
+2. A hang report (spindump) with the main thread in `take_gil` means a worker keeps Python's global lock in a native call. ONNX Runtime does that for the whole of `InferenceSession` creation: never let a default path attempt a GPU provider that compiles first (Core ML) for a model it will refuse.
+3. `tone_relay/ui_watch.py` records every interface stall over 0.75 s with the running jobs (`window.ui_watch.stalls`, log `tone_relay.ui_watch`, `TONERELAY_UI_STALLS=<file>`). In a test run that keeps many windows in one process the file measures the test run, not the editor: use it with one fresh process per check.
+4. Package checks: `tests/lens_first_use_package_smoke.py` (the report's sequence), `tests/model_session_probe.py` (seconds per model session and provider); both run from `scripts/verify_beta_24.py`.
+5. Open: LaMa first use (2.4–14.4 s with the lock held), about one second during the first preview after start, the experimental Lens Blur GPU switch. Physical M4 / RTX 3080 not run.
+6. Rollback: revert the branch.
+
 # Smooth slider drag (feature/smooth-drag-2.5) — review candidate, 2026-12-20
 
 Owner: Claude (smooth drag). Base `integration/studio-2.5` @ `f2b1f62`. Lens Blur is out of scope.
