@@ -88,3 +88,8 @@ Validation 2 (P3M-500-P, 200 images) and the owner-photo regression are pending.
 - It narrowly fails H1 on P3M-500-P and fails the per-photo edge regression gate.
 - The checkbox is hidden; it is shown only on an edit that already uses it. The engine path stays for the owner to judge in blind test 5.
 - Default unchanged.
+
+## Owner blind test 5 (39 hair pairs)
+
+- Result: current 1 / hair = 2 0 / tie 38. The one decided pair was 0043 edge, where the hair = 2 side was 「相對於Ｂ沒切好邊緣」.
+- The owner sees no benefit, so hair = 2 stays hidden. It is a candidate for removal at release.

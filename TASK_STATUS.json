@@ -524,7 +524,7 @@
     "ci": "gpu.1 run 50244292213 success; gpu.2 run 50265522871 cancelled (macOS arm64 runner capacity, superseded); gpu.3 run 50272059899 cancelled (superseded before artifacts); gpu.3 run 50272692512 from 09fef26 queued",
     "default": "GPU off and hidden. CPU parallel tiles on (memory-aware).",
     "lightroom_pack": "inventoried privately (project doc ToneRelay_LensBlur_LR對照資料盤點_2026-12-18); never committed. Frozen: DSCF0013-fountain, DSCF0047, DSCF0359, DSCF0376.",
-    "next_action": "owner: blind test 5 result, 2.4.1 vs 2.5 decision, run branch cleanup script; then release prep (version, merge v2.4.0 tail, CI, hardware check)",
+    "next_action": "owner decisions: grain default?, remove hidden hair option?, 2.4.1 vs 2.5, combine with fix/2.4.1-known-issues (ledgers conflict only), branch cleanup script",
     "rollback": "menu 運算 › 鏡頭模糊 GPU 加速 off, or TONERELAY_LENS_GPU=0; CPU path unchanged",
     "acceptance_build": {
       "commit": "c3f0ac17366707a64147f1060a92bd531266d849",
@@ -658,7 +658,7 @@
       "grain": "grain = 2 grain matching: N1-N4 pass (ratio error 24 % / 22 % of default) -> opt-in checkbox 顆粒匹配, docs/studio/LENS-GRAIN-241.md",
       "front_objects_railings": "measured: props/railings joined to the subject in the mask and body parts nearer than the face -> no safe automatic rule; existing click-to-focus and edge-aware brushes; proposal: click-an-object selector with a promptable segmentation model, docs/studio/LENS-FRONT-241.md",
       "ops": "on-disk analysis cache (800 MB LRU) so export and later sessions skip the models; BiRefNet Core ML / DirectML not shipped unmeasured, docs/studio/LENS-OPS-241.md",
-      "blind_test_5": "sent privately: 40 grain, 39 hair, 6 thin-structure pairs",
+      "blind_test_5": "owner 09:33: grain 0/2/38 (no loss, 2 wins next to subject); hair 1/0/38 (no benefit); thin 1/1/4 (05518 better, 0376 abrupt transition)",
       "defaults": "unchanged: new edits subject_select 2; grain, thin, hair off"
     }
   }

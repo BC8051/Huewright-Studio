@@ -68,3 +68,19 @@ Examples of r, band / far:
 **Verdict: all gates pass. `grain = 2` ships opt-in** as 「顆粒匹配：模糊區補回原本的顆粒（實驗性）」. Default unchanged.
 
 How much grain looks right is a taste question; Lightroom adds less. It goes into the owner's next blind test.
+
+## Owner blind test 5 (2026-12-20 09:33, 40 grain pairs)
+
+| | current better | grain = 2 better | tie |
+|---|---:|---:|---:|
+| all | 0 | 2 | 38 |
+| background next to the subject | 0 | 2 | 18 |
+| far background | 0 | 0 | 20 |
+
+Owner notes, both on the grain side:
+- 0376: 「噪點讓過度看起來自然些」.
+- 0349: the other side 「主體有噪點但是背景沒有很奇怪」.
+
+No pair preferred the current default.
+- Reading: harmless and occasionally better, visible mostly next to the subject on high-ISO photos.
+- It stays opt-in. Whether it becomes the default is the owner's call.

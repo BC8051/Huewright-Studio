@@ -71,3 +71,13 @@ Still open:
 - Transition noise (0349).
 - Railing depth (0047).
 - Speed on the owner's hardware (未驗證).
+
+## Owner blind test 5 (6 thin-structure pairs, DSC05518 and DSCF0376)
+
+| photo | crop | result | owner note |
+|---|---|---|---|
+| DSC05518 | far background | candidate 4 better | the other side's outlines look sharpened |
+| DSCF0376 | next to the subject | candidate 2 better | candidate 4 「一下從清晰變很糊，很不自然」: its interval narrows there (.607 → .670) |
+| both | other 4 crops | tie | 0376: 「角色頭髮的圓圈都沒切好」 on both |
+
+The result is mixed (1–1–4), so candidate 4 stays opt-in. The 0376 note is a new open item: the abrupt sharp-to-blur step when the interval narrows on a photo without a cable.
