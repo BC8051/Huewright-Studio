@@ -92,9 +92,11 @@ class Watch(unittest.TestCase):
             self.pump(.2)
             sleep(1.)
             self.pump(.2)
-            row, = (json.loads(line) for line in open(target, encoding='utf-8'))
+            # Editor windows left over from earlier tests of the same process have their own watch and write too.
+            with open(target, encoding='utf-8') as handle:
+                rows = [json.loads(line) for line in handle]
+            row, = (row for row in rows if row['before'] == 'logged')
             self.assertGreater(row['seconds'], .8)
-            self.assertEqual(row['before'], 'logged')
 
 
 if __name__ == '__main__':
