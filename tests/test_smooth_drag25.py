@@ -5,6 +5,13 @@ is resized and visibly re-renders afterwards. Record: docs/studio/SMOOTH-DRAG-2.
 
 Procedural images only. The native library must be built (`python scripts/build_color_native.py`); the cases
 that need it fail, not skip, when it is missing, because a missing library silently means the slow path.
+
+What is exact and what is not (first hosted run, 2026-12-20):
+- The native cube lookup equals the NumPy lookup bit for bit on every platform.
+- A drag frame equals the settled frame bit for bit when both run on the CPU. With the GPU cube (macOS runners)
+  the settled frame is within one 16-bit code of it (color_gpu's own tolerance).
+- A region equals the same pixels of the full render bit for bit on the Linux development machine (AVX-512) and
+  within one 16-bit code elsewhere: BLAS and NumPy kernels treat the last elements of a run differently.
 """
 import os
 from dataclasses import replace
@@ -25,6 +32,25 @@ from tone_relay.curves import Curves
 from tone_relay.imaging import LightMask, Optics, kelvin_matrix, quick_kelvin_preview, render_color, resize_photo
 from tone_relay.preview import BaseFrame, PreviewRenderer
 from tone_relay.retouch import Retouch
+
+
+def codes_apart(a, b):
+    return int(np.abs(np.asarray(a).astype(np.int64) - np.asarray(b).astype(np.int64)).max())
+
+
+def gpu_cube_in_use():
+    from tone_relay.color_gpu import accelerator
+    return bool(accelerator.enabled and accelerator.mapper is not None)
+
+
+class CpuCube(unittest.TestCase):
+    """Settled frames on the CPU cube for the duration of a test (the GPU cube has its own tolerance test)."""
+
+    def setUp(self):
+        from tone_relay.color_gpu import accelerator
+        was = accelerator.enabled
+        accelerator.set_enabled(False)
+        self.addCleanup(accelerator.set_enabled, was)
 
 
 def scene(seed, shape=(300, 450)):
@@ -113,7 +139,24 @@ class ThreadedCube(unittest.TestCase):
                 np.testing.assert_array_equal(cube.reshape(-1, 3), whole)
 
 
-class DragFrames(unittest.TestCase):
+class GpuCube(unittest.TestCase):
+    def test_settled_frame_on_the_gpu_cube_is_within_one_code_of_the_drag_frame(self):
+        """Where a GPU is used for the settled frame (not on this project's Linux or Windows runners), the drag
+        frame from the native core differs by at most one 16-bit code: 1/257 of an 8-bit step."""
+        from tone_relay.color_gpu import accelerator
+        was = accelerator.enabled
+        accelerator.set_enabled(True)
+        self.addCleanup(accelerator.set_enabled, was)
+        image = scene(41, (420, 640))
+        for grade in GRADES:
+            renderer = PreviewRenderer()
+            pixels, *_ = renderer.render(image, (None, .65, .85, .4, grade, None), Optics(), Retouch(), (), None)
+            drag = color_native.lut(renderer.base.image, build_cube(None, .65, .85, .4, grade), 'u16')
+            self.assertIsNotNone(drag)
+            self.assertLessEqual(codes_apart(drag, pixels), 1, f'GPU cube in use: {gpu_cube_in_use()}')
+
+
+class DragFrames(CpuCube):
     """The drag frame is the settled frame: same input, same cube size, same arithmetic."""
 
     def settled(self, image, grade, optics=Optics()):
@@ -267,8 +310,9 @@ class Tiles(unittest.TestCase):
         self.assertFalse(tile.prepare(box.translated(-400, 0), visible, 1.))          # a tile cannot re-cut itself
 
 
-class Regions(unittest.TestCase):
-    """A zoomed-in drag frame is one region of the full-size frame and equals the settled full-size render there."""
+class Regions(CpuCube):
+    """A zoomed-in drag frame is one region of the full-size frame and equals the settled full-size render there
+    (to one 16-bit code: see the module text)."""
     MASKS = (LightMask('radial', (.3, .3), (.6, .7), exposure=.6, contrast=.3, saturation=.2, temperature=.3),
              LightMask('linear', (.1, .2), (.8, .9), exposure=-.4, highlights=.3, shadows=.2, tint=.2, inverted=True))
     EFFECTS = dict(texture=dict(texture=.6), soften=dict(texture=-.5), clarity=dict(clarity=.6),
@@ -292,7 +336,10 @@ class Regions(unittest.TestCase):
                     with self.subTest(effect=name, region=(x0, y0, x1, y1), workers=workers):
                         part = render_color(image, cube, optics, use_gpu=False, region=(x0, y0, x1, y1),
                                             workers=workers, maps_source=resize_photo(image, 1100))
-                        np.testing.assert_array_equal(part, full[y0:y1, x0:x1])
+                        self.assertEqual(part.shape, (y1 - y0, x1 - x0, 3))
+                        expected = full[y0:y1, x0:x1]
+                        self.assertLessEqual(codes_apart(part, expected), 1,
+                                             f'{int((part != expected).sum())} of {part.size} values differ')
         identity = build_cube(None, .65, .85, .4, Color())
         np.testing.assert_array_equal(render_color(image, identity, region=(5, 6, 70, 80)), image[6:80, 5:70])
 
@@ -314,7 +361,9 @@ class Regions(unittest.TestCase):
         for x0, y0, x1, y1 in ((200, 100, 900, 640), (0, 0, 1350, 900), (1001, 333, 1350, 900)):
             frame, *_ = live.render(image, colour, optics, Retouch(), (), None, base=settled.base,
                                     region=(x0, y0, x1, y1), workers=2)
-            np.testing.assert_array_equal(frame, pixels[y0:y1, x0:x1])
+            expected = pixels[y0:y1, x0:x1]
+            self.assertLessEqual(codes_apart(frame, expected), 1,
+                                 f'{int((frame != expected).sum())} of {frame.size} values differ')
         self.assertIs(live.live_maps[0], settled.base.image)          # the effect-map source is kept for the drag
 
     def test_pace_keeps_region_frames_while_they_fit(self):
@@ -335,6 +384,17 @@ class Regions(unittest.TestCase):
         for a in (values, values.reshape(-1, 3), values.astype(np.float64)):
             self.assertEqual(channel_min(a).tobytes(), a.min(axis=-1).tobytes())
             self.assertEqual(channel_max(a).tobytes(), a.max(axis=-1).tobytes())
+
+
+def same_picture(test, shown, dragged):
+    """Screen grabs (8 bit) before and after the settled frame arrives. On the CPU cube they are the same bytes.
+    With the GPU cube the frames are one 16-bit code apart at most, which can round a few values one 8-bit step
+    apart."""
+    if not gpu_cube_in_use():
+        np.testing.assert_array_equal(shown, dragged)
+        return
+    test.assertLessEqual(codes_apart(shown, dragged), 1)
+    test.assertLess(float((shown != dragged).mean()), .02)
 
 
 class Editor(unittest.TestCase):
@@ -412,7 +472,7 @@ class Editor(unittest.TestCase):
                 self.app.processEvents()
             self.assertIsNotNone(canvas.detail_after)
             self.assertTrue(canvas.detail_after.ready_for(*canvas.view()))
-            np.testing.assert_array_equal(shot(), dragged)              # the settled full-size frame: same picture
+            same_picture(self, shot(), dragged)                         # the settled full-size frame
             win._undo()
             self.wait(settled, 'undo')
             win._save_catalog()
@@ -482,12 +542,12 @@ class Editor(unittest.TestCase):
             self.assertEqual(sizes, {(size.width(), size.height())})
             self.assertEqual({h for _, h in rows}, {row})
             # ... and nothing on screen changes when the settled render arrives.
-            np.testing.assert_array_equal(shot(), dragged)
+            same_picture(self, shot(), dragged)
             # The settled preview itself (shown after the next view change) is the same pixels: both are coloured
             # at preview size and averaged to device pixels by widgets.reduced_image.
             canvas.live_after = None
             canvas.repaint()
-            np.testing.assert_array_equal(shot(), dragged)
+            same_picture(self, shot(), dragged)
             self.assertEqual(len(win.undo_history), history + 1)       # one undo step for the whole drag
             win._undo()
             self.wait(settled, 'undo')

@@ -37,7 +37,8 @@ offscreen Qt, X-T5 40 MP RAF, window 1600×1000):
    - *Spatial effects* (texture, clarity, dehaze, vignette, grain, glow, bloom, masks, lighting): the drag renderer
      runs on the base frame at full preview size. Zoomed in, `render_color(region=…)` renders the visible region of
      the full-size frame: effect maps from the whole frame, rows in the full frame's bands, columns cut to the
-     region, so the pixels equal the settled full-size render.
+     region, so the pixels equal the settled full-size render to within one 16-bit code (bit-identical on the
+     Linux development machine).
    - *Retouch, analysis or denoise changes, Lens Blur / Creative Rays / content guard zoomed in*: unchanged 2.4.0
      path.
    `live_view.Pace` steps the size down only when measured frames are slow, and keeps full-resolution region

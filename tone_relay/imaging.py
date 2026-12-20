@@ -1025,8 +1025,9 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                  rays_live=False, rays_progress=None, region=None, maps_source=None):
     # `region` (x0, y0, x1, y1): return only that part of the result (2.5 drag preview of a zoomed-in view).
     # The maps of the spatial effects still come from the whole frame and the rows are processed in the full
-    # frame's bands, so the part equals the same pixels of the full render. Not available with Lens Blur,
-    # Creative Rays or denoise, which work on the whole frame. `maps_source`: the caller's resize_photo(image, 1100), reused
+    # frame's bands, so the part equals the same pixels of the full render to within one 16-bit code (BLAS and
+    # NumPy kernels may round the last elements of a run differently; bit-identical on the development
+    # machine). Not available with Lens Blur, Creative Rays or denoise, which work on the whole frame. `maps_source`: the caller's resize_photo(image, 1100), reused
     # between frames.
     # `guard`: optional content_guard.GuardPlan. It withdraws only the reference match layer
     # inside protected regions; without it this function is unchanged.
