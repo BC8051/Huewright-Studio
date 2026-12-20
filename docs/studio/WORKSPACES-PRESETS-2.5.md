@@ -110,7 +110,33 @@ previously applied fixed look off.
 
 Hosted (`beta-24.yml`, artifacts only):
 
-Pending: see `TASK_STATUS.json` → `workspaces_presets_25` for the run once it has finished.
+Run 50662705361 on `65a58e6` — all 7 jobs passed.
+
+| | Apple silicon | Windows x64 | Mac Intel |
+|---|---|---|---|
+| Unit suite (460 tests, one process) | passed (`macos-15`) | passed (`windows-2022`) | passed (`macos-15-intel`) |
+| Package built, downloaded, verified in a fresh directory | passed | passed | passed |
+| Workspace exercise inside the package, classic and simple, three languages at the minimum window | passed | passed | passed |
+| Owner's hang sequence: longest interface stall / time to the Lens Blur preview | 0.0 s / 8.1 s | 0.78 s / 10.8 s | 0.91 s / 13.6 s |
+| Stalls over 0.75 s in all packaged checks | 0 | 3 | 8 |
+| LaMa first-use session creation (open finding of `LENS-UI-HANG-2.5.md`, unchanged) | 2.0 s | 9.1 s | 5.4 s |
+
+Also `ubuntu-24.04`: unit suite passed. Artifacts (30 days, to 2027-01-19): `ToneRelay-2.5.0-dev.1-Mac_AppleSilicon`,
+`-Windows_x64`, `-Mac_Intel`, `-Source`.
+
+Three earlier runs failed in `test (windows-2022)` only, each on the new minimum-window test; the build jobs did
+not start:
+
+| Run | Commit | Failure | Cause and fix |
+|---|---|---|---|
+| 50658833670 | `6bfd5fe` | search button 148 < 182 px, English, simple | header had two droppable items; now five |
+| 50660007739 | `0c7e657` | search button 162 < 182 px | a style `min-width` becomes the widget's minimum, and a layout shrinks a widget to it whatever its text needs; the fit now counts each visible item's text width |
+| 50660962155 | `bc5532f` | rail name "Presets" 77 > 56 px | that runner's offscreen renderer has no proportional font (every letter as wide as an M); rail names now shrink 11 → 9 px and then shorten |
+
+The Windows runner's font is not what a Windows user sees, so these runs say the layout holds with very wide text;
+they do not say what the header drops on a real Windows display. The rail-name test requires whole names at 11 px
+only where the font is proportional: checked on this workspace's Linux (three languages); the hosted logs do not
+print the line on success, so which hosted runners checked it is not recorded.
 
 Not verified: appearance on a real Mac or Windows display (the screenshots are from the offscreen Linux renderer);
 real M4 and RTX 3080 hardware.

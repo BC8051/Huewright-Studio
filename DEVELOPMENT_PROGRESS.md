@@ -11,7 +11,7 @@ Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record:
 - Base `fix/2.5-lens-ui-hang` @ `3f83f27`. Record: [WORKSPACES-PRESETS-2.5.md](docs/studio/WORKSPACES-PRESETS-2.5.md).
 - Done: simple / classic workspaces with a stored choice; tool and source rails with own icons; header view switch; header that fits 1030 px in three languages; preset browser with previews on the current photo, source switch, folder import, drag and drop; `.xmp` presets expand to sliders in one undo step; English and Simplified Chinese for every new text.
 - Local: 460 unit tests / 55 modules passed, none skipped; qt, colour and removal smokes passed; packaged workspace exercise passed from source in both workspaces; source audit passed.
-- Hosted: pending (`beta-24.yml` on the branch).
+- Hosted: run 50662705361 on `65a58e6`, 7 of 7 jobs passed (unit suite on four runners, three packages built and verified, workspace exercise passed inside each package). Three earlier runs failed on Windows in the new minimum-window test and were fixed (record has the table).
 - Open: owner trial on the M4; real-display appearance; PR shape into `integration/studio-2.5`.
 
 ## Lens Blur GPU · 2.4.1 round (feature/lens-blur-gpu-2.4, 2026-12-18, in progress)

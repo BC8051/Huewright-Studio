@@ -866,7 +866,7 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "feature/workspaces-presets-2.5",
     "base": "fix/2.5-lens-ui-hang @ 3f83f27",
-    "status": "implemented and locally verified; hosted package verification pending; not merged, not released, version unchanged",
+    "status": "ready-for-review and owner trial; not merged, not released, version unchanged",
     "record": "docs/studio/WORKSPACES-PRESETS-2.5.md",
     "boundary": "ToneRelay's own drawing (icons, colours, wording); same arrangement and workflow, not a copy of Lightroom's appearance or assets",
     "new_files": [
@@ -894,18 +894,57 @@
       "smokes": "qt_smoke, color22_smoke, removal23_smoke passed; workspace23 exercise passed from source in both workspaces, with and without the application style",
       "audit_sources": "passed"
     },
-    "tests_hosted": "pending",
+    "tests_hosted": {
+      "run": 50662705361,
+      "commit": "65a58e6",
+      "jobs": "7 of 7 passed (unit suite on ubuntu-24.04, macos-15, macos-15-intel, windows-2022; three packages built, downloaded and verified)",
+      "workspace_exercise_in_package": "passed in the classic and simple workspaces on all three packages",
+      "report_sequence_longest_stall_s": {
+        "Mac_AppleSilicon": 0.0,
+        "Windows_x64": 0.78,
+        "Mac_Intel": 0.91
+      },
+      "report_sequence_seconds_to_lens_preview": {
+        "Mac_AppleSilicon": 8.12,
+        "Windows_x64": 10.8,
+        "Mac_Intel": 13.62
+      },
+      "stalls_over_0.75s_in_packaged_checks": {
+        "Mac_AppleSilicon": 0,
+        "Windows_x64": 3,
+        "Mac_Intel": 8
+      },
+      "lama_cpu_session_s": {
+        "Mac_AppleSilicon": 2.01,
+        "Windows_x64": 9.13,
+        "Mac_Intel": 5.41
+      },
+      "artifacts": [
+        "ToneRelay-2.5.0-dev.1-Mac_AppleSilicon",
+        "ToneRelay-2.5.0-dev.1-Windows_x64",
+        "ToneRelay-2.5.0-dev.1-Mac_Intel",
+        "ToneRelay-2.5.0-dev.1-Source"
+      ],
+      "artifacts_expire": "2027-01-19",
+      "failed_runs_before": {
+        "50658833670": "6bfd5fe: test (windows-2022), header did not fit in English at the minimum window",
+        "50660007739": "0c7e657: same test, layout under-counted a button with a style min-width",
+        "50660962155": "bc5532f: same test, rail name wider than its button with the runner's non-proportional font"
+      }
+    },
     "limits": [
       ".xmp values are mapped by ToneRelay's own translation; the result is not identical to Lightroom's rendering of the same preset",
       "masks, local adjustments, lens corrections, calibration, sharpening / noise reduction and camera-specific profiles in an .xmp are ignored",
       ".xmp referring to an external colour table is refused; .dcp is not supported",
-      "appearance checked on the offscreen Linux renderer only; not on a real Mac or Windows display"
+      "appearance checked on the offscreen Linux renderer only; not on a real Mac or Windows display",
+      "the Windows runner's offscreen font is far wider than a real Windows font: the hosted runs show the layout holds with very wide text, not what a real Windows display drops from the header"
     ],
     "open_questions": [
       "owner trial of both workspaces on the M4",
       "whether the classic workspace should also get the header view switch",
       "one PR from this branch into integration/studio-2.5 (contains smooth drag, package verification and the hang work) or separate PRs"
     ],
-    "next_step": "dispatch beta-24.yml on the branch, verify the three packages, record the run here"
+    "next_step": "owner trial of the run 50662705361 packages; then a PR into integration/studio-2.5 on the owner's word",
+    "verified_commit": "65a58e6f17b4 (Actions run 50662705361, 7 jobs passed)"
   }
 }
