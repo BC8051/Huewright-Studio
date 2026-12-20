@@ -26,11 +26,14 @@ Owner Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; draft PR #21 int
 
 ## Smooth slider drag · feature/smooth-drag-2.5 (2026-12-20, review candidate — not merged, not released)
 
-Owner Claude (smooth drag). Base `integration/studio-2.5` @ `f2b1f62`; code checkpoint `77b70a3`. Record: [SMOOTH-DRAG-2.5.md](docs/studio/SMOOTH-DRAG-2.5.md).
+Owner Claude (smooth drag). Base `integration/studio-2.5` @ `f2b1f62`; code checkpoint `938e7b7`. Record: [SMOOTH-DRAG-2.5.md](docs/studio/SMOOTH-DRAG-2.5.md).
 - Owner report: dragging is not as smooth as Lightroom; the picture loses resolution, is resized and re-renders. Reproduced: 520 px / 17³ drag frames (0.59, 0.295 on 2×, 0.067 at 100 % source px per screen px), 3–16 / 255 change at release, progress row resizing the canvas.
 - Done: native colour core in C (cube lookup 202 → 13 ms at 1560 px, bit-identical); drag frames rendered from the settled base frame at device pixels (cube-only edits exact; effects at full preview size, zoomed in as a region of the full-size frame equal to the settled render); fixed progress-row height; device-pixel tiles; `channel_min/max` (RAW decode 70D 5.2 → 2.8 s, identical output).
 - Result on Linux 2 vCPU: resolution 1.0 in fit and 100 % views, change at release 0, one canvas size, release → sharp on a 2× display 5.3 → 1.0 s. Frame rate here is lower than before (exposure 34 → 20 fps) because frames are 3–200× larger; M4 not measured.
-- Tests: 440 in per-module processes, 0 failed, 0 skipped; qt and colour smokes. Not run: macOS / Windows builds, M4, RTX 3080, Actions.
+- Tests: 440 in per-module processes on the development machine. GitHub Actions run 50586018330 @ `938e7b7`: 440 tests passed on ubuntu-24.04, macos-15, macos-15-intel and windows-2022; `color_core` built and self-tested on each. Two earlier runs failed on test expectations and on a Pillow import in the packaging self test (both fixed; record in SMOOTH-DRAG-2.5.md).
+- Package: Mac_AppleSilicon artifact built (`ToneRelay-2.5.0-dev.1-Mac_AppleSilicon`). Verification stops in `tests/lens_blur_package_smoke.py` line 68 (expects the 2.4.0 depth / subject versions; 2.5 defaults to subject selection v2). Not changed here: Lens Blur chat. The checks after it did not run.
+- Outside this task, needed for CI: home paths in `tools/hair_eval.py` / `tools/select_metrics.py` moved to environment variables (source audit), sqlite connection closed in `tests/test_edit_features.py` (Windows).
+- Not run: physical M4, RTX 3080.
 - Open: owner trial on the M4; owner decision on C ports that are not bit-reproducible (cube build, sRGB / Lab maths); GPU cube vs native core on real hardware.
 
 ## 2.4.1 known issues · fix/2.4.1-known-issues (2026-12-20, review candidate — not merged, not released)

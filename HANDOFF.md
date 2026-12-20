@@ -60,8 +60,9 @@ Owner: Claude (smooth drag). Base `integration/studio-2.5` @ `f2b1f62`. Lens Blu
 3. Tests: `PYTHONPATH=. QT_QPA_PLATFORM=offscreen python -m unittest tests.test_smooth_drag25`; whole suite one module per process (one process runs out of memory on 8 GB); `tests/qt_smoke.py`, `tests/color22_smoke.py`.
 4. Measurements: `benchmarks/smooth_drag25_bench.py REPO PHOTO out.json --knob 曝光度 [--zoom 100]` (`QT_SCALE_FACTOR=2` for HiDPI), `benchmarks/smooth_drag25_stages.py`; raw results in `benchmarks/results/smooth-drag-2.5/`.
 5. Where things are: `tone_relay/native/color_core.c`, `color_native.py` (core); `live_view.py`, `desktop.py` `_live_plan` / `_start_live_preview` (which drag frame is made); `preview.py` `BaseFrame`, `render(base=, region=)`; `imaging.py` `render_color(region=)`; `widgets.py` `TileSpec`, `view_tile`, `DetailImage`, `reduced_image`.
-6. Open: M4 / RTX 3080 / macOS / Windows not run; owner decisions listed in the record. Integrate through the draft PR into `integration/studio-2.5`.
-7. Rollback: `TONERELAY_COLOR_NATIVE=0`, or do not merge. No catalog or settings change; exports are bit-identical.
+6. Hosted CI: dispatch `beta-24.yml` on the branch (`gh api -X POST repos/BC8051/ToneRelay-Studio/actions/workflows/beta-24.yml/dispatches -f ref=feature/smooth-drag-2.5`). Run 50586018330 @ `938e7b7`: tests pass on four runners; the Mac_AppleSilicon package is built; verification stops in `tests/lens_blur_package_smoke.py` line 68 (Lens Blur default changed on the 2.5 line; for the Lens Blur chat). Job logs are readable with `gh api repos/…/actions/jobs/ID/logs`.
+7. Open: physical M4 / RTX 3080; owner decisions listed in the record. Integrate through draft PR #22 into `integration/studio-2.5`.
+8. Rollback: `TONERELAY_COLOR_NATIVE=0`, or do not merge. No catalog or settings change; exports are bit-identical.
 
 # 2.4.1 known issues (fix/2.4.1-known-issues) — review candidate, 2026-12-20
 

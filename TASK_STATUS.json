@@ -704,8 +704,8 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "feature/smooth-drag-2.5",
     "base_sha": "f2b1f62 (integration/studio-2.5)",
-    "code_checkpoint": "77b70a37031a530214462a763442d4cbc767634f",
-    "status": "ready-for-review; not merged, not released, version unchanged; no workflow triggered",
+    "code_checkpoint": "938e7b71e4cb (built by Actions run 50586018330)",
+    "status": "ready-for-review; not merged, not released, version unchanged; hosted tests pass on four runners; package verification stops in a Lens Blur check (not this task)",
     "record": "docs/studio/SMOOTH-DRAG-2.5.md",
     "results_linux_2vcpu_xt5_40mp": {
       "source_px_per_screen_px_while_dragging": "fit 1x 0.59 -> 1.0; fit 2x 0.295 -> 1.0; 100 % 0.067 -> 1.0 (dehaze at 100 % on a 2x display falls back to 0.151 on this machine)",
@@ -718,33 +718,44 @@
     },
     "tests": {
       "passed": [
-        "per-module unittest processes: 440 tests, 0 failures, 0 skipped (V2 research models, RAW + COCO fixtures)",
-        "tests/test_smooth_drag25.py: 20 tests",
-        "tests/qt_smoke.py",
-        "tests/color22_smoke.py",
-        "tests.test_color22 + test_export22 + test_editor22 with TONERELAY_COLOR_NATIVE=0",
-        "scripts/build_color_native.py --check (gcc, Linux x86-64)"
+        "GitHub Actions run 50586018330 @ 938e7b7 (beta-24.yml, workflow_dispatch): 440 tests on ubuntu-24.04, macos-15 (arm64), macos-15-intel, windows-2022, all passed; qt_smoke and color22_smoke on each; color_core built and self-tested on each",
+        "development machine: per-module unittest processes, 440 tests, 0 failures, 0 skipped",
+        "tests/test_smooth_drag25.py: 21 tests",
+        "tests.test_color22 + test_export22 + test_editor22 with TONERELAY_COLOR_NATIVE=0"
+      ],
+      "failed_and_fixed": [
+        "run 50582377714 @ 993d78b: test expectations (GPU cube on macOS is within one 16-bit code, not bit-identical; region vs full render within one code on the hosted x86 runners; Windows temp-file error in tests/test_edit_features.py) -> d435ac0",
+        "run 50583613224 @ d435ac0: packaging stopped, colour core self test imported Pillow -> 938e7b7"
+      ],
+      "failed_open": [
+        "run 50586018330 Mac_AppleSilicon package verification: tests/lens_blur_package_smoke.py line 68 expects the 2.4.0 depth/subject versions; the 2.5 line defaults to subject selection v2. Lens Blur chat to decide. Packaged Creative Rays smoke (with the in-package colour core assertion), upgrade and rollback did not run because of it."
       ],
       "not_run": [
-        "macOS / Windows build of color_core",
-        "M4",
+        "physical M4",
         "RTX 3080",
-        "GitHub Actions (no workflow triggered)",
-        "packaged build"
+        "packaged-app check that the colour core is active (blocked by the Lens Blur check above)"
       ]
     },
     "artifacts": [
       "benchmarks/smooth_drag25_bench.py",
       "benchmarks/smooth_drag25_stages.py",
-      "benchmarks/results/smooth-drag-2.5/"
+      "benchmarks/results/smooth-drag-2.5/",
+      "benchmarks/results/smooth-drag-2.5/hosted-run-50583613224.json",
+      "Actions artifact ToneRelay-2.5.0-dev.1-Mac_AppleSilicon from run 50586018330 (30 days)"
     ],
     "open": [
+      "Lens Blur chat: update tests/lens_blur_package_smoke.py for the 2.5 default (subject selection v2) so package verification can finish",
       "Owner: try on the M4 whether dragging now feels right; frame rate there is not measured",
       "Owner decision: C ports that are not bit-reproducible (cube build, sRGB/Lab maths in effect tiles) could change exports by one 16-bit code",
       "GPU cube vs native core on machines with a GPU: unchanged, needs a measurement on real hardware",
       "Portrait / retouch / denoise / Lens Blur / Creative Rays drags still use the 2.4.0 drag path"
     ],
-    "next_action": "review the draft PR into integration/studio-2.5; build color_core on macOS and Windows through the existing workflows when the owner starts a build",
-    "rollback": "TONERELAY_COLOR_NATIVE=0 or delete tone_relay/native/color_core.*; or do not merge the branch"
+    "next_action": "owner tries the Mac_AppleSilicon artifact of run 50586018330 on the M4; Lens Blur chat fixes its packaged check; then rerun the workflow and review PR #22",
+    "rollback": "TONERELAY_COLOR_NATIVE=0 or delete tone_relay/native/color_core.*; or do not merge the branch",
+    "outside_this_task_changes": [
+      "tools/hair_eval.py, tools/select_metrics.py: hard-coded home paths -> TONERELAY_TOOLS_MODELS / TONERELAY_LR_DATA (scripts/audit_sources.py failed on them and stopped every hosted test job)",
+      "tests/test_edit_features.py CatalogNotice: sqlite connection closed explicitly (Windows)",
+      ".github/workflows/beta-24.yml: informational smooth-drag measurement step (continue-on-error)"
+    ]
   }
 }

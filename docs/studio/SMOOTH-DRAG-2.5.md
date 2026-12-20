@@ -103,6 +103,17 @@ permission). Raw numbers: `benchmarks/results/smooth-drag-2.5/hosted-run-5058361
   windows-2022**; `color_core` built and passed its bit-identity self test with clang (both Macs) and on Windows;
   `qt_smoke` and `color22_smoke` passed.
 
+- Run 50583613224, packaging: the Mac build stopped because the colour core's self test imported Pillow, which
+  the packaging host does not have. Fixed in `938e7b7` (self test needs NumPy only).
+- Run 50586018330 @ `938e7b7`: 440 tests passed on all four runners again. **Mac_AppleSilicon package built and
+  uploaded** (`ToneRelay-2.5.0-dev.1-Mac_AppleSilicon`, 968 MB, with `color_core.dylib` recorded in
+  `BUILD_INFO.json`). Its verification passed hashes, launch and the Native RAW checks, then stopped in
+  `tests/lens_blur_package_smoke.py` line 68 (`maps.versions[:2] == (DEPTH_FP32.version, SUBJECT.version)`): the
+  2.5 line made subject selection v2 (BiRefNet) the Lens Blur default and this packaged check still expects the
+  2.4.0 pair. That check belongs to the Lens Blur work and is not changed here. Because verification stops there,
+  the packaged Creative Rays smoke (which now also asserts that the colour core is active inside the package) and
+  the upgrade / rollback checks **did not run**. The Windows and Intel builds follow the same path.
+
 Drag on the hosted runners (X-T5 40 MP; frames per second, all at 1.0 source px per screen px and one canvas size
 unless noted):
 
