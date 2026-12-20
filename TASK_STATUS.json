@@ -697,5 +697,54 @@
     "artifacts": "benchmarks/known241_*.py, benchmarks/results/known-issues-2.4.1/",
     "next_action": "Owner: say which sliders lag and send a photo where the second colour match turns negative; try TONERELAY_PORTRAIT_V2_PARSER=mediapipe on own photos; decide whether to send the SCHP licence email; review/merge into the 2.4.1 integration line.",
     "rollback": "Revert the branch commits relative to 66fde5a or stay on v2.4.0; no catalog or settings schema change."
+  },
+  "smooth_drag_25": {
+    "task": "Slider drag as smooth as Lightroom: no resolution drop while dragging, no resizing, no visible re-render (owner report 2026-12-20); survey of what else should move to C",
+    "owner": "Claude (smooth drag, 2026-12-20)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "feature/smooth-drag-2.5",
+    "base_sha": "f2b1f62 (integration/studio-2.5)",
+    "code_checkpoint": "77b70a37031a530214462a763442d4cbc767634f",
+    "status": "ready-for-review; not merged, not released, version unchanged; no workflow triggered",
+    "record": "docs/studio/SMOOTH-DRAG-2.5.md",
+    "results_linux_2vcpu_xt5_40mp": {
+      "source_px_per_screen_px_while_dragging": "fit 1x 0.59 -> 1.0; fit 2x 0.295 -> 1.0; 100 % 0.067 -> 1.0 (dehaze at 100 % on a 2x display falls back to 0.151 on this machine)",
+      "change_at_release_mean_of_255": "fit 3-4 -> 0 (2x display 0.003); 100 % 12-16 -> 0",
+      "canvas_sizes_during_drag": "2 -> 1",
+      "release_to_sharp_frame_2x_exposure": "5.3 s -> 1.0 s",
+      "frames_per_second": "exposure fit 34 -> 20, texture fit 60 -> 32, exposure 100 % 34 -> 27 (lower on this 2-core machine: frames carry 3-200x the pixels)",
+      "cube_lookup": "1560 px 202 -> 13 ms, 40 MP 6.4 -> 0.33 s, bit-identical",
+      "raw_decode": "70D 5.2 -> 2.8 s, X-T5 25.4 -> 21.9 s, decoded frame identical (SHA-256)"
+    },
+    "tests": {
+      "passed": [
+        "per-module unittest processes: 440 tests, 0 failures, 0 skipped (V2 research models, RAW + COCO fixtures)",
+        "tests/test_smooth_drag25.py: 20 tests",
+        "tests/qt_smoke.py",
+        "tests/color22_smoke.py",
+        "tests.test_color22 + test_export22 + test_editor22 with TONERELAY_COLOR_NATIVE=0",
+        "scripts/build_color_native.py --check (gcc, Linux x86-64)"
+      ],
+      "not_run": [
+        "macOS / Windows build of color_core",
+        "M4",
+        "RTX 3080",
+        "GitHub Actions (no workflow triggered)",
+        "packaged build"
+      ]
+    },
+    "artifacts": [
+      "benchmarks/smooth_drag25_bench.py",
+      "benchmarks/smooth_drag25_stages.py",
+      "benchmarks/results/smooth-drag-2.5/"
+    ],
+    "open": [
+      "Owner: try on the M4 whether dragging now feels right; frame rate there is not measured",
+      "Owner decision: C ports that are not bit-reproducible (cube build, sRGB/Lab maths in effect tiles) could change exports by one 16-bit code",
+      "GPU cube vs native core on machines with a GPU: unchanged, needs a measurement on real hardware",
+      "Portrait / retouch / denoise / Lens Blur / Creative Rays drags still use the 2.4.0 drag path"
+    ],
+    "next_action": "review the draft PR into integration/studio-2.5; build color_core on macOS and Windows through the existing workflows when the owner starts a build",
+    "rollback": "TONERELAY_COLOR_NATIVE=0 or delete tone_relay/native/color_core.*; or do not merge the branch"
   }
 }

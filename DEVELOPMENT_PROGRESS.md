@@ -24,6 +24,15 @@ Owner Claude (Lens Blur GPU). Base `release/2.4.0` @ `e8a00b9`; draft PR #21 int
 - CPU round ([LENS-CPU-241.md](docs/studio/LENS-CPU-241.md)): bit-identical rewrites, plus parallel tiles sized by free memory. On 2 vCPU, 40 MP goes from 22.6 s to 12.7 s; the owner accepted the memory trade-off.
 - Task A: auto_focus 2 is in the product (opt-in). Frozen validation passed M1–M5 and failed M6 on one photo, so it stays opt-in.
 
+## Smooth slider drag · feature/smooth-drag-2.5 (2026-12-20, review candidate — not merged, not released)
+
+Owner Claude (smooth drag). Base `integration/studio-2.5` @ `f2b1f62`; code checkpoint `77b70a3`. Record: [SMOOTH-DRAG-2.5.md](docs/studio/SMOOTH-DRAG-2.5.md).
+- Owner report: dragging is not as smooth as Lightroom; the picture loses resolution, is resized and re-renders. Reproduced: 520 px / 17³ drag frames (0.59, 0.295 on 2×, 0.067 at 100 % source px per screen px), 3–16 / 255 change at release, progress row resizing the canvas.
+- Done: native colour core in C (cube lookup 202 → 13 ms at 1560 px, bit-identical); drag frames rendered from the settled base frame at device pixels (cube-only edits exact; effects at full preview size, zoomed in as a region of the full-size frame equal to the settled render); fixed progress-row height; device-pixel tiles; `channel_min/max` (RAW decode 70D 5.2 → 2.8 s, identical output).
+- Result on Linux 2 vCPU: resolution 1.0 in fit and 100 % views, change at release 0, one canvas size, release → sharp on a 2× display 5.3 → 1.0 s. Frame rate here is lower than before (exposure 34 → 20 fps) because frames are 3–200× larger; M4 not measured.
+- Tests: 440 in per-module processes, 0 failed, 0 skipped; qt and colour smokes. Not run: macOS / Windows builds, M4, RTX 3080, Actions.
+- Open: owner trial on the M4; owner decision on C ports that are not bit-reproducible (cube build, sRGB / Lab maths); GPU cube vs native core on real hardware.
+
 ## 2.4.1 known issues · fix/2.4.1-known-issues (2026-12-20, review candidate — not merged, not released)
 
 Base `release/2.4.0` = `66fde5a` (v2.4.0). Owner list re-checked on 2.4 and fixed where reproduced. Full record: [KNOWN-ISSUES-2.4.1.md](docs/studio/KNOWN-ISSUES-2.4.1.md); parser candidate: [PORTRAIT-V2-PARSER-2.4.1.md](docs/studio/PORTRAIT-V2-PARSER-2.4.1.md).
