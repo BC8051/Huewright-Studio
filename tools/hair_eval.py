@@ -14,6 +14,7 @@ Metrics per candidate:
 
 usage: hair_eval.py REPO P3M_DIR PLANES_DIR LIST OUT.json CANDIDATES(comma)
 """
+import os
 import json
 import sys
 from pathlib import Path
@@ -42,7 +43,8 @@ def modnet(name, rgb8):
     from tone_relay.lens_analysis import _registered
     from tone_relay.model_store import MODNET, configure_store
     from tone_relay.portrait_matte import portrait_alpha
-    configure_store(Path('/home/claude/models'))
+    # Model store of the machine that runs this tool (scripts/audit_sources.py rejects a home path here).
+    configure_store(Path(os.environ.get('TONERELAY_TOOLS_MODELS', 'models')))
     alpha, _ = portrait_alpha(rgb8.astype(np.uint16) * 257, weight=_registered('portrait_alpha', MODNET.version)[1])
     np.save(cache, alpha.astype(np.float16))
     return alpha.astype(np.float32)
