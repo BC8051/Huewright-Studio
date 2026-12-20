@@ -1,13 +1,16 @@
 """Qt desktop controls and an interactive original/edited photo view."""
+from dataclasses import dataclass
 import logging
 import math
 
+import cv2
 import numpy as np
-from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal, QSignalBlocker
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal, QSignalBlocker
 from PySide6.QtGui import QColor, QColorSpace, QCursor, QImage, QKeySequence, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QSizePolicy, QSlider,
                                QVBoxLayout, QWidget)
 
+from . import color_native
 from .buffers import owned_rgb16
 from .i18n import tr
 
@@ -99,12 +102,15 @@ def photo_image(values):
             values.dtype != np.dtype(np.uint16) or min(values.shape[:2]) < 1):
         raise ValueError('Invalid RGB16 preview buffer.')
     h, w = values.shape[:2]
-    rgba = np.empty((h, w, 4), dtype=np.uint16)
-    rgba[..., :3] = values
-    rgba[..., 3] = 65535
-    image = QImage(rgba.data, w, h, rgba.strides[0], QImage.Format.Format_RGBX64).copy()
+    image = QImage(w, h, QImage.Format.Format_RGBX64)
     if image.isNull():
         raise MemoryError("Could not allocate the preview image.")
+    stride = image.bytesPerLine()
+    rows = np.lib.stride_tricks.as_strided(np.frombuffer(image.bits(), np.uint16), (h, w, 4), (stride, 8, 2))
+    if color_native.pack_rgbx(values, rows) is None:       # native core missing: the same pixels with NumPy
+        rows[..., :3] = values
+        rows[..., 3] = 65535
+    del rows
     image.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
     return image
 
@@ -215,11 +221,17 @@ class Histogram(QWidget):
         self.setFixedHeight(76)
         self.counts = None
 
+    STRIDE = 4
+
     def set_values(self, rgb):
-        if rgb is None:
+        self.set_samples(None if rgb is None else rgb[::self.STRIDE, ::self.STRIDE])
+
+    def set_samples(self, samples):
+        """`samples`: the RGB16 pixels to count (set_values takes every 4th pixel of a frame)."""
+        if samples is None:
             self.counts = None
         else:
-            samples = rgb[::4, ::4].reshape(-1, 3)
+            samples = samples.reshape(-1, 3)
             bins = [np.bincount(samples[:, i] >> 10, minlength=64) for i in range(3)]
             self.counts = np.sqrt(np.asarray(bins, dtype=np.float32))
         self.update()
@@ -242,59 +254,180 @@ class Histogram(QWidget):
                     for x, y in enumerate(self.counts[index])]
             painter.drawPolyline(path)
 
+def _requested(shape, box, visible):
+    height, width = shape[:2]
+    if box.isEmpty() or visible.isEmpty():
+        return QRectF(), QRect()
+    sx, sy = width / box.width(), height / box.height()
+    area = QRectF((visible.x() - box.x()) * sx, (visible.y() - box.y()) * sy,
+                  visible.width() * sx, visible.height() * sy)
+    return area, area.toAlignedRect().adjusted(-2, -2, 2, 2).intersected(QRect(0, 0, width, height))
+
+
+def view_shrink(shape, box, dpr=1.):
+    """Frame pixels per device pixel when a `shape` (h, w) frame is drawn into `box`; <= 1.02 counts as 1."""
+    if box.isEmpty():
+        return 1.
+    shrink = max(shape[1] / box.width(), shape[0] / box.height()) / max(dpr, 1e-6)
+    return shrink if shrink > 1.02 else 1.
+
+
+def _device_box(box, dpr):
+    """`box` on the device pixel grid: (x, y, w, h) integers."""
+    return (round(box.x() * dpr), round(box.y() * dpr),
+            max(1, round(box.width() * dpr)), max(1, round(box.height() * dpr)))
+
+
+def _device_visible(box, visible, dpr, margin=0):
+    """The part of the device box that `visible` shows, relative to the box origin, grown by `margin`."""
+    bx, by, bw, bh = _device_box(box, dpr)
+    x0 = max(0, math.floor(visible.x() * dpr) - bx - margin)
+    y0 = max(0, math.floor(visible.y() * dpr) - by - margin)
+    x1 = min(bw, math.ceil(visible.right() * dpr) - bx + margin)
+    y1 = min(bh, math.ceil(visible.bottom() * dpr) - by + margin)
+    return (x0, y0, x1 - x0, y1 - y0), (bw, bh)
+
+
+@dataclass(frozen=True)
+class TileSpec:
+    """A piece of a frame for one view. `region` (x, y, w, h) in frame pixels fills a `size` (w, h) tile.
+
+    Zoomed in (`grid` None) the tile is the frame's own pixels and Qt scales it up. When the frame has more
+    pixels than the screen shows (fit view of a 40 MP photo, HiDPI included) the tile is area-averaged to
+    device pixels: `grid` is the photo's size on screen in device pixels and `rel` the tile's place in it, so
+    it is copied to the screen 1:1. 2.4.0 gave Qt the whole frame (a 320 MB image for 40 MP) to shrink on
+    every paint."""
+    region: tuple
+    size: tuple
+    grid: tuple | None = None
+    rel: tuple | None = None
+
+
+def view_tile(shape, box, visible, dpr=1., margin=48):
+    """TileSpec covering `visible` when a `shape` (h, w) frame is drawn into `box`, or None."""
+    height, width = shape[:2]
+    if box.isEmpty() or visible.isEmpty():
+        return None
+    if view_shrink(shape, box, dpr) > 1:
+        rel, grid = _device_visible(box, visible, dpr, margin)
+        rx, ry, rw, rh = rel
+        if rw < 1 or rh < 1:
+            return None
+        kx, ky = width / grid[0], height / grid[1]
+        x0, y0 = math.floor(rx * kx), math.floor(ry * ky)
+        x1, y1 = min(width, math.ceil((rx + rw) * kx)), min(height, math.ceil((ry + rh) * ky))
+        return TileSpec((x0, y0, x1 - x0, y1 - y0), (rw, rh), grid, rel)
+    _, region = _requested(shape, box, visible)
+    if region.isEmpty():
+        return None
+    region = region.adjusted(-margin, -margin, margin, margin).intersected(QRect(0, 0, width, height))
+    return TileSpec(region.getRect(), (region.width(), region.height()))
+
+
+def reduced_image(image, width, height):
+    """RGBX64 `image` area-averaged to width x height as a detached QImage, or None.
+
+    One function for the settled preview (Canvas._device_image) and for the drag frames of the fit view, so the
+    two are the same pixels."""
+    stride = image.bytesPerLine()
+    rows = np.lib.stride_tricks.as_strided(np.frombuffer(image.constBits(), np.uint16),
+                                           (image.height(), image.width(), 4), (stride, 8, 2))
+    try:
+        small = cv2.resize(rows, (width, height), interpolation=cv2.INTER_AREA)
+        reduced = QImage(small.data, width, height, small.strides[0], QImage.Format.Format_RGBX64).copy()
+    except (cv2.error, MemoryError, ValueError):
+        return None
+    if reduced.isNull():
+        return None
+    reduced.setColorSpace(image.colorSpace())
+    return reduced
+
+
+def tile_pixels(pixels, spec):
+    x, y, w, h = spec.region
+    crop = pixels[y:y + h, x:x + w]
+    if spec.size != (w, h):
+        crop = cv2.resize(crop, spec.size, interpolation=cv2.INTER_AREA)
+    return np.ascontiguousarray(crop)
+
+
 class DetailImage:
-    """Long-lived RGB16 pixels, with a detached Qt tile prepared outside paintEvent."""
+    """Long-lived RGB16 pixels, with a detached Qt tile prepared outside paintEvent.
+
+    `DetailImage.tile()` wraps a ready-made tile instead (the drag preview renders only what is visible); such
+    an image cannot prepare other regions and simply stops being `ready_for` a different view."""
 
     def __init__(self, pixels):
         self.pixels = owned_rgb16(pixels)
-        self.region = QRect()
+        self.shape = self.pixels.shape[:2]
+        self.spec = None
         self.image = QImage()
         self.failed = False
 
-    def _geometry(self, box, visible):
-        height, width = self.pixels.shape[:2]
-        if box.isEmpty() or visible.isEmpty():
-            return QRectF(), QRect()
-        sx, sy = width / box.width(), height / box.height()
-        area = QRectF((visible.x() - box.x()) * sx, (visible.y() - box.y()) * sy,
-                      visible.width() * sx, visible.height() * sy)
-        bounds = QRect(0, 0, width, height)
-        requested = area.toAlignedRect().adjusted(-2, -2, 2, 2).intersected(bounds)
-        return area, requested
+    @classmethod
+    def tile(cls, image, shape, spec):
+        self = cls.__new__(cls)
+        self.pixels = None
+        self.shape = tuple(shape[:2])
+        self.spec = spec
+        self.image = image
+        self.failed = False
+        return self
 
-    def ready_for(self, box, visible):
-        _, requested = self._geometry(box, visible)
-        return (not requested.isEmpty() and not self.image.isNull()
-                and self.region.contains(requested))
+    @property
+    def region(self):
+        return QRect(*self.spec.region) if self.spec is not None else QRect()
 
-    def prepare(self, box, visible):
-        """Return True only when a new, fully detached tile is published."""
-        if self.failed:
+    def ready_for(self, box, visible, dpr=1.):
+        spec = self.spec
+        if spec is None or self.image.isNull() or box.isEmpty() or visible.isEmpty():
             return False
-        _, requested = self._geometry(box, visible)
-        if requested.isEmpty() or self.ready_for(box, visible):
+        shrunk = view_shrink(self.shape, box, dpr) > 1
+        if shrunk != (spec.grid is not None):
+            return False                    # the view needs the other kind of tile (zoom crossed 100 %)
+        if shrunk:
+            rel, grid = _device_visible(box, visible, dpr)
+            return (grid == spec.grid and rel[0] >= spec.rel[0] and rel[1] >= spec.rel[1]
+                    and rel[0] + rel[2] <= spec.rel[0] + spec.rel[2]
+                    and rel[1] + rel[3] <= spec.rel[1] + spec.rel[3])
+        _, requested = _requested(self.shape, box, visible)
+        return not requested.isEmpty() and self.region.contains(requested)
+
+    def prepare(self, box, visible, dpr=1.):
+        """Return True only when a new, fully detached tile is published. Safe on a worker thread for an
+        image that is not yet shown."""
+        if self.failed or self.pixels is None:
             return False
-        height, width = self.pixels.shape[:2]
-        region = requested.adjusted(-48, -48, 48, 48).intersected(QRect(0, 0, width, height))
-        x, y, w, h = region.getRect()
-        if w < 1 or h < 1:
+        if self.ready_for(box, visible, dpr):
+            return False
+        spec = view_tile(self.shape, box, visible, dpr)
+        if spec is None:
             return False
         try:
-            image = photo_image(self.pixels[y:y+h, x:x+w])
-        except (ValueError, RuntimeError, MemoryError, OverflowError):
+            image = photo_image(tile_pixels(self.pixels, spec))
+        except (ValueError, RuntimeError, MemoryError, OverflowError, cv2.error):
             self.failed = True
             logging.exception('Full-resolution preview tile preparation failed')
             return False
         # Commit the geometry only after the image has been allocated successfully.
-        self.image, self.region = image, region
+        self.image, self.spec = image, spec
         return True
 
-    def draw(self, painter, box, visible):
+    def draw(self, painter, box, visible, dpr=1.):
         # No NumPy reads, writes or foreign-buffer wrapping from Qt paintEvent.
-        area, requested = self._geometry(box, visible)
-        if requested.isEmpty() or self.image.isNull() or not self.region.contains(requested):
+        if not self.ready_for(box, visible, dpr):
             return False
-        painter.drawImage(visible, self.image, area.translated(-self.region.x(), -self.region.y()))
+        spec = self.spec
+        if spec.grid is not None:
+            # One tile pixel per device pixel: a copy, not a resample.
+            bx, by, _, _ = _device_box(box, dpr)
+            painter.save()
+            painter.scale(1 / dpr, 1 / dpr)
+            painter.drawImage(QPoint(bx + spec.rel[0], by + spec.rel[1]), self.image)
+            painter.restore()
+            return True
+        area, _ = _requested(self.shape, box, visible)
+        painter.drawImage(visible, self.image, area.translated(-spec.region[0], -spec.region[1]))
         return True
 
 
@@ -317,6 +450,9 @@ class Canvas(QWidget):
         self.after = QImage()
         self.detail_before = None
         self.detail_after = None
+        self.live_after = None          # DetailImage.tile of the newest interactive frame (drag preview, 2.4.1)
+        self._tile_view = None
+        self._reduced = []              # device-pixel copies of the newest preview images (see _device_image)
         self._detail_tiles = QTimer(self)
         self._detail_tiles.setSingleShot(True)
         self._detail_tiles.timeout.connect(self._prepare_detail_tiles)
@@ -353,6 +489,7 @@ class Canvas(QWidget):
         self.after = after
         self.detail_before = None
         self.detail_after = None
+        self.live_after = None
         self.native_size = QSize(*native_size) if native_size else before.size()
         self.update()
 
@@ -456,25 +593,67 @@ class Canvas(QWidget):
         if visible.isEmpty():
             return
         changed = False
+        dpr = self.devicePixelRatioF()
         details = (self.detail_before, self.detail_after)
         for index, detail in enumerate(details):
             if detail is None or (index == 1 and detail is details[0]):
                 continue
-            changed = detail.prepare(box, visible) or changed
+            changed = detail.prepare(box, visible, dpr) or changed
         if changed:
             self.update()
 
-    @staticmethod
-    def _draw_visible(painter, image, box, visible):
+    def view(self):
+        """(photo box, visible part, device pixel ratio) of the current view: enough to cut a tile elsewhere."""
+        box = self.photo_rect()
+        return box, box.intersected(QRectF(self.rect())), self.devicePixelRatioF()
+
+    def live_tile(self, shape, margin=48):
+        """TileSpec for an interactive frame of a `shape` (h, w) base in the current view, or None."""
+        return view_tile(shape, *self.view(), margin=margin)
+
+    def _draw_visible(self, painter, image, box, visible):
         if isinstance(image, DetailImage):
-            image.draw(painter, box, visible)
+            image.draw(painter, box, visible, self.devicePixelRatioF())
             return
         if image.isNull() or box.isEmpty() or visible.isEmpty():
+            return
+        dpr = self.devicePixelRatioF()
+        reduced = self._device_image(image, box, dpr)
+        if reduced is not None:
+            # The preview has more pixels than the view: draw the cached device-pixel copy 1:1.
+            bx, by, _, _ = _device_box(box, dpr)
+            painter.save()
+            painter.scale(1 / dpr, 1 / dpr)
+            painter.drawImage(QPoint(bx, by), reduced)
+            painter.restore()
             return
         scale_x, scale_y = image.width() / box.width(), image.height() / box.height()
         area = QRectF((visible.x() - box.x()) * scale_x, (visible.y() - box.y()) * scale_y,
                       visible.width() * scale_x, visible.height() * scale_y)
         painter.drawImage(visible, image, area)
+
+    def _device_image(self, image, box, dpr):
+        """`image` area-averaged to the photo's size in device pixels, or None when it is not larger than that.
+
+        2.4.0 let the painter shrink the 1560 px preview on every paint (about 12 ms for a 16-bit image, and a
+        different filter from the one the interactive frames use). The copy is made once per image and view
+        with the same averaging as `tile_pixels`, then copied to the screen."""
+        if image.format() != QImage.Format.Format_RGBX64:
+            return None
+        _, _, bw, bh = _device_box(box, dpr)
+        if view_shrink((image.height(), image.width()), box, dpr) <= 1 or bw * bh > 40_000_000:
+            return None
+        key = image.cacheKey(), bw, bh
+        for index, (held, reduced) in enumerate(self._reduced):
+            if held == key:
+                if index:
+                    self._reduced.insert(0, self._reduced.pop(index))
+                return reduced
+        reduced = reduced_image(image, bw, bh)
+        if reduced is None:
+            return None
+        self._reduced = [(key, reduced)] + self._reduced[:2]
+        return reduced
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -497,22 +676,37 @@ class Canvas(QWidget):
         painter.setClipRect(outside)
         after = self.after if not self.after.isNull() else self.before
         original = self.before
+        dpr = self.devicePixelRatioF()
+        live = self.live_after if (self.live_after is not None
+                                   and self.live_after.ready_for(box, outside, dpr)) else None
         if self.needs_detail():
-            # During resize/pan keep the regular preview visible until the next
-            # event-loop turn has prepared the currently visible detail crop.
+            # During resize/pan keep the regular preview visible until the currently visible detail crop
+            # has been prepared.
             missing = False
             if self.detail_before is not None:
-                if self.detail_before.ready_for(box, outside):
+                if self.detail_before.ready_for(box, outside, dpr):
                     original = self.detail_before
                 elif not self.detail_before.failed:
                     missing = True
             if self.detail_after is not None:
-                if self.detail_after.ready_for(box, outside):
-                    after = self.detail_after
+                # A settled full-size frame is never older than the interactive tile (every new edit clears it).
+                if self.detail_after.ready_for(box, outside, dpr):
+                    after, live = self.detail_after, None
                 elif not self.detail_after.failed:
                     missing = True
-            if missing and not self._detail_tiles.isActive():
-                self._detail_tiles.start(0)
+            if missing:
+                # Frame pixels are cut on the next event-loop turn; an averaged tile (fit view of a large
+                # photo) waits until the view has been still for a moment, so zooming stays fluid.
+                view = (box, dpr)
+                moved, self._tile_view = view != self._tile_view, view
+                shape = self.native_size.height(), self.native_size.width()
+                if view_shrink(shape, box, dpr) > 1:
+                    if moved or not self._detail_tiles.isActive():
+                        self._detail_tiles.start(90)
+                elif not self._detail_tiles.isActive():
+                    self._detail_tiles.start(0)
+        if live is not None:
+            after = live
         if self.mode == 'before' or self.pick_color:
             self._draw_visible(painter, original, box, outside)
             if self.show_mask and not self.mask.isNull():

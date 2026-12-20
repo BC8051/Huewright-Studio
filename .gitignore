@@ -338,6 +338,12 @@ seeds/
 /tone_relay/native/lens_core*.dll
 /tone_relay/native/lens_core.json
 
+# Colour native core build products (scripts/build_color_native.py)
+/tone_relay/native/color_core.so
+/tone_relay/native/color_core.dylib
+/tone_relay/native/color_core.dll
+/tone_relay/native/color_core.json
+
 # Studio 2.4 Creative Rays native core (built per host by scripts/build_rays_native.py)
 /tone_relay/creative_rays/core/native/libcrays8-*
 /tone_relay/creative_rays/core/native/crays8.json

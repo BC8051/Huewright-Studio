@@ -1,4 +1,6 @@
 """Reference fitting and reusable 3D color transforms."""
+from concurrent.futures import ThreadPoolExecutor
+import os
 from dataclasses import dataclass, field, replace
 from colorsys import hsv_to_rgb
 from typing import TYPE_CHECKING
@@ -35,6 +37,17 @@ LAB_INV = np.array([
 ], dtype=np.float32)
 QUANTILES = np.array([0.02, 0.06, 0.15, 0.25, 0.38, 0.52, 0.67, 0.79, 0.89, 0.96, 0.99])
 HUE_CENTERS = (29, 53, 100, 142, 199, 263, 303, 340)
+
+def channel_min(rgb):
+    """rgb.min(axis=-1) for three channels: the same values, about ten times faster (NumPy reduces a length-3
+    axis one pixel at a time)."""
+    return np.minimum(np.minimum(rgb[..., 0], rgb[..., 1]), rgb[..., 2])
+
+
+def channel_max(rgb):
+    """rgb.max(axis=-1) for three channels (see channel_min)."""
+    return np.maximum(np.maximum(rgb[..., 0], rgb[..., 1]), rgb[..., 2])
+
 
 def srgb_to_linear(rgb):
     rgb = np.asarray(rgb, dtype=np.float32)
@@ -371,6 +384,40 @@ def build_cube(match=None, tone=0.65, chroma=0.85, protect=0.4, fine=None, size=
     if not (match_active or fine_active or film_active):
         return rgb
     flat = rgb.reshape(-1, 3)
+
+    def points(chunk):
+        return _cube_points(chunk, match, lut, tone, chroma, protect, film, fine,
+                            match_active, film_active, fine_active)
+    return _map_points(flat, points).reshape(rgb.shape)
+
+
+_CUBE_CHUNK = 16384          # lattice points per task; a multiple of 64 keeps SIMD blocks aligned with one pass
+_cube_pool = None
+
+
+def _map_points(flat, evaluate):
+    """evaluate() over fixed-size runs of lattice points, on a small thread pool when there are several.
+
+    Every stage of the colour pipeline acts on one colour at a time, so the result equals one pass over the
+    whole lattice (tests/test_smooth_drag241.py compares them bit for bit); the fixed run length makes it
+    independent of the number of threads. A 64-division cube during a curve drag drops from one core to all."""
+    global _cube_pool
+    count = len(flat)
+    if count <= _CUBE_CHUNK:
+        return evaluate(flat)
+    spans = [(i, min(count, i + _CUBE_CHUNK)) for i in range(0, count, _CUBE_CHUNK)]
+    workers = min(8, os.cpu_count() or 1)
+    if workers <= 1:
+        parts = [evaluate(flat[a:b]) for a, b in spans]
+    else:
+        if _cube_pool is None:
+            _cube_pool = ThreadPoolExecutor(workers, thread_name_prefix='cube')
+        parts = list(_cube_pool.map(lambda span: evaluate(flat[span[0]:span[1]]), spans))
+    return np.concatenate(parts, axis=0)
+
+
+def _cube_points(flat, match, lut, tone, chroma, protect, film, fine, match_active, film_active, fine_active):
+    """The colour pipeline of build_cube for an (N, 3) run of sRGB lattice points."""
     lab = rgb_to_lab(flat)
     source_colors = lab.copy() if fine and fine.points else None
     if match_active:
@@ -391,7 +438,7 @@ def build_cube(match=None, tone=0.65, chroma=0.85, protect=0.4, fine=None, size=
     if film_active:
         mapped = film.transform(lab_to_rgb(lab) if match_active else flat)
         if not fine_active:
-            return mapped.reshape(rgb.shape)
+            return mapped
         lab = rgb_to_lab(mapped)
     if fine is not None:
         if fine.neutral_balance != (1., 1., 1.):
@@ -445,27 +492,20 @@ def build_cube(match=None, tone=0.65, chroma=0.85, protect=0.4, fine=None, size=
             result[:, index] = evaluate_curve(curve, evaluate_levels(levels, result[:, index]))
     if not np.isfinite(result).all():
         raise ValueError('調色計算產生無效色彩。')
-    return result.reshape(rgb.shape)
+    return result
+
 
 def apply_cube(image, cube):
-    shape = image.shape
-    n = len(cube)
-    table = cube.reshape(-1, 3)
-    values = as_float(image).reshape(-1, 3).clip(0, 1) * (n - 1)
-    idx = np.minimum(values.astype(np.int32), n - 2)
-    fractions = values - idx.astype(np.float32)
-    r, g, b = fractions.T
-    origin = (idx[:, 0] * n + idx[:, 1]) * n + idx[:, 2]
-    nr = n * n
-    largest = np.where((r >= g) & (r >= b), nr, np.where(g >= b, n, 1))
-    smallest = np.where((b <= g) & (b <= r), 1, np.where(g <= r, n, nr))
-    # Tie-breaking uses opposite channel order for the minimum and maximum.
-    mid = nr + n + 1 - largest - smallest
-    hi = np.maximum(np.maximum(r, g), b)
-    low = np.minimum(np.minimum(r, g), b)
-    middle = r + g + b - hi - low
-    mapped = table[origin] * (1 - hi[:, None])
-    mapped += table[origin + largest] * (hi - middle)[:, None]
-    mapped += table[origin + largest + mid] * (middle - low)[:, None]
-    mapped += table[origin + nr + n + 1] * low[:, None]
-    return mapped.reshape(shape)
+    if getattr(image, 'dtype', None) == np.uint16:
+        # Same float32 result from the native core (self-tested against the code below when it loads).
+        from . import color_native
+        mapped = color_native.lut(image, cube, 'float')
+        if mapped is not None:
+            return mapped
+    return _apply_cube(image, cube)
+
+
+def _apply_cube(image, cube):
+    """The NumPy lookup. It lives beside the native core, whose self test must not need this module."""
+    from . import color_native
+    return color_native.reference_lookup(image, cube)

@@ -7,7 +7,7 @@ from PIL import Image, ImageCms
 import rawpy
 
 from .libraw_threads import deterministic
-from .color import linear_to_srgb, srgb_to_linear, to_u16
+from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
@@ -115,8 +115,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None):
         light = np.interp(old_y, x, y).astype(np.float32)
         chroma = linear * (light / np.maximum(old_y, 1.e-8))[..., None] - light[..., None]
         # Compress only colours outside the display gamut, along their hue direction.
-        low = light / np.maximum(-chroma.min(axis=-1), 1.e-8)
-        high = (1 - light) / np.maximum(chroma.max(axis=-1), 1.e-8)
+        low = light / np.maximum(-channel_min(chroma), 1.e-8)
+        high = (1 - light) / np.maximum(channel_max(chroma), 1.e-8)
         saturation = np.minimum(1., np.minimum(low, high))
         stripe[:] = to_u16(linear_to_srgb(light[..., None] + saturation[..., None] * chroma))
     return image

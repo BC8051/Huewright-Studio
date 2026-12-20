@@ -697,5 +697,65 @@
     "artifacts": "benchmarks/known241_*.py, benchmarks/results/known-issues-2.4.1/",
     "next_action": "Owner: say which sliders lag and send a photo where the second colour match turns negative; try TONERELAY_PORTRAIT_V2_PARSER=mediapipe on own photos; decide whether to send the SCHP licence email; review/merge into the 2.4.1 integration line.",
     "rollback": "Revert the branch commits relative to 66fde5a or stay on v2.4.0; no catalog or settings schema change."
+  },
+  "smooth_drag_25": {
+    "task": "Slider drag as smooth as Lightroom: no resolution drop while dragging, no resizing, no visible re-render (owner report 2026-12-20); survey of what else should move to C",
+    "owner": "Claude (smooth drag, 2026-12-20)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "feature/smooth-drag-2.5",
+    "base_sha": "f2b1f62 (integration/studio-2.5)",
+    "code_checkpoint": "938e7b71e4cb (built by Actions run 50586018330)",
+    "status": "ready-for-review; not merged, not released, version unchanged; hosted tests pass on four runners; package verification stops in a Lens Blur check (not this task)",
+    "record": "docs/studio/SMOOTH-DRAG-2.5.md",
+    "results_linux_2vcpu_xt5_40mp": {
+      "source_px_per_screen_px_while_dragging": "fit 1x 0.59 -> 1.0; fit 2x 0.295 -> 1.0; 100 % 0.067 -> 1.0 (dehaze at 100 % on a 2x display falls back to 0.151 on this machine)",
+      "change_at_release_mean_of_255": "fit 3-4 -> 0 (2x display 0.003); 100 % 12-16 -> 0",
+      "canvas_sizes_during_drag": "2 -> 1",
+      "release_to_sharp_frame_2x_exposure": "5.3 s -> 1.0 s",
+      "frames_per_second": "exposure fit 34 -> 20, texture fit 60 -> 32, exposure 100 % 34 -> 27 (lower on this 2-core machine: frames carry 3-200x the pixels)",
+      "cube_lookup": "1560 px 202 -> 13 ms, 40 MP 6.4 -> 0.33 s, bit-identical",
+      "raw_decode": "70D 5.2 -> 2.8 s, X-T5 25.4 -> 21.9 s, decoded frame identical (SHA-256)"
+    },
+    "tests": {
+      "passed": [
+        "GitHub Actions run 50586018330 @ 938e7b7 (beta-24.yml, workflow_dispatch): 440 tests on ubuntu-24.04, macos-15 (arm64), macos-15-intel, windows-2022, all passed; qt_smoke and color22_smoke on each; color_core built and self-tested on each",
+        "development machine: per-module unittest processes, 440 tests, 0 failures, 0 skipped",
+        "tests/test_smooth_drag25.py: 21 tests",
+        "tests.test_color22 + test_export22 + test_editor22 with TONERELAY_COLOR_NATIVE=0"
+      ],
+      "failed_and_fixed": [
+        "run 50582377714 @ 993d78b: test expectations (GPU cube on macOS is within one 16-bit code, not bit-identical; region vs full render within one code on the hosted x86 runners; Windows temp-file error in tests/test_edit_features.py) -> d435ac0",
+        "run 50583613224 @ d435ac0: packaging stopped, colour core self test imported Pillow -> 938e7b7"
+      ],
+      "failed_open": [
+        "run 50586018330 package verification, all three targets stop in tests/lens_blur_package_smoke.py (Lens Blur chat to decide): Mac_AppleSilicon and Windows_x64 at line 68 (expects the 2.4.0 depth/subject versions; the 2.5 line defaults to subject selection v2); Mac_Intel at line 62, TimeoutError after 150 s (BiRefNet Lite session took 3 min 25 s to be refused by CoreML before the CPU fallback). Packaged Creative Rays smoke (with the in-package colour core assertion), upgrade and rollback did not run on any target."
+      ],
+      "not_run": [
+        "physical M4",
+        "RTX 3080",
+        "packaged-app check that the colour core is active (blocked by the Lens Blur check above)"
+      ]
+    },
+    "artifacts": [
+      "benchmarks/smooth_drag25_bench.py",
+      "benchmarks/smooth_drag25_stages.py",
+      "benchmarks/results/smooth-drag-2.5/",
+      "benchmarks/results/smooth-drag-2.5/hosted-run-50583613224.json",
+      "Actions artifacts of run 50586018330 (30 days): ToneRelay-2.5.0-dev.1-Mac_AppleSilicon, -Windows_x64, -Mac_Intel, -Source"
+    ],
+    "open": [
+      "Lens Blur chat: tests/lens_blur_package_smoke.py line 68 (2.5 default is subject selection v2) and the 150 s wait at line 62 on Mac_Intel (BiRefNet session start), so package verification can finish",
+      "Owner: try on the M4 whether dragging now feels right; frame rate there is not measured",
+      "Owner decision: C ports that are not bit-reproducible (cube build, sRGB/Lab maths in effect tiles) could change exports by one 16-bit code",
+      "GPU cube vs native core on machines with a GPU: unchanged, needs a measurement on real hardware",
+      "Portrait / retouch / denoise / Lens Blur / Creative Rays drags still use the 2.4.0 drag path"
+    ],
+    "next_action": "owner tries the Mac_AppleSilicon artifact of run 50586018330 on the M4; Lens Blur chat fixes its packaged check; then rerun the workflow and review PR #22",
+    "rollback": "TONERELAY_COLOR_NATIVE=0 or delete tone_relay/native/color_core.*; or do not merge the branch",
+    "outside_this_task_changes": [
+      "tools/hair_eval.py, tools/select_metrics.py: hard-coded home paths -> TONERELAY_TOOLS_MODELS / TONERELAY_LR_DATA (scripts/audit_sources.py failed on them and stopped every hosted test job)",
+      "tests/test_edit_features.py CatalogNotice: sqlite connection closed explicitly (Windows)",
+      ".github/workflows/beta-24.yml: informational smooth-drag measurement step (continue-on-error)"
+    ]
   }
 }

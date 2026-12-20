@@ -674,7 +674,7 @@ def develop_scene(raw, path, settings, preview_side=None, *, progress=None, line
 def display_rgb(scene, shadows=0., *, reference=None, baseline_ev=None):
     """Map the linear working frame to a 16-bit sRGB display preview."""
     image = scene.rgb
-    from .color import srgb_to_linear
+    from .color import channel_max, channel_min, srgb_to_linear
     from .raw_develop import QUANTILES, _analysis_image
 
     aspect = None if reference is None else max(reference.shape[:2]) / min(reference.shape[:2])
@@ -706,8 +706,8 @@ def display_rgb(scene, shadows=0., *, reference=None, baseline_ev=None):
             display_light <= .64, display_light, .64 + .36 * -np.expm1(-np.maximum(display_light - .64, 0) / .36)))
         scaled = pixels * (target / np.maximum(light, 1e-7))[..., None]
         chroma = scaled - target[..., None]
-        low = target / np.maximum(-chroma.min(axis=-1), 1.e-6)
-        high = (1 - target) / np.maximum(chroma.max(axis=-1), 1.e-6)
+        low = target / np.maximum(-channel_min(chroma), 1.e-6)
+        high = (1 - target) / np.maximum(channel_max(chroma), 1.e-6)
         mix = np.minimum(1., np.minimum(low, high))
         pixels = target[..., None] + chroma * mix[..., None]
         pixels = np.clip(pixels, 0., 1.)

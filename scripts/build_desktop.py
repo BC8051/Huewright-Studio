@@ -298,6 +298,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             replace_seed_wheel(site_packages, rawpy_wheel, 'rawpy', '0.25.1', '0.28.0')
         lens_native = build_lens_native()
         rays_native = build_rays_native()
+        color_native = build_color_native()
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
         ensure_common_assets(resources, seeds)
@@ -308,7 +309,8 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / name, resources)
         (resources / 'BUILD_INFO.json').write_text(json.dumps(
             {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit,
-             'lens_native': lens_native, 'rays_native': rays_native}, indent=2) + '\n', encoding='utf-8')
+             'lens_native': lens_native, 'rays_native': rays_native, 'color_native': color_native},
+            indent=2) + '\n', encoding='utf-8')
         docs = stage if is_mac else platform
         if BUILD >= 20200:
             validations = resources / 'scripts'
@@ -452,6 +454,13 @@ def build_rays_native():
     return {k: manifest[k] for k in ('file', 'sha256', 'source_sha256', 'compiler', 'system', 'machine')}
 
 
+def build_color_native():
+    """Compile the colour core (interactive preview LUT) for this host and prove it equals NumPy."""
+    subprocess.run([sys.executable, str(ROOT / 'scripts/build_color_native.py'), '--check'], check=True, cwd=ROOT)
+    manifest = json.loads((ROOT / 'tone_relay/native/color_core.json').read_text(encoding='utf-8'))
+    return {k: manifest[k] for k in ('file', 'sha256', 'source_sha256', 'abi', 'compiler', 'system', 'machine')}
+
+
 def source(out, *, assets_from=ROOT, commit=None):
     release = out / f'ToneRelay_{VERSION}_Source.zip'
     assert_assets(assets_from)
@@ -469,7 +478,8 @@ def source(out, *, assets_from=ROOT, commit=None):
                 shutil.copytree(ROOT / name, project / name,
                                 ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models',
                                                               'lens_core*.so', 'lens_core*.dylib', 'lens_core*.dll',
-                                                              'lens_core.json'))
+                                                              'lens_core.json', 'color_core.so', 'color_core.dylib',
+                                                              'color_core.dll', 'color_core.json'))
             for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
                          'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
                          'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',

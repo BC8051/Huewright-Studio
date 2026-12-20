@@ -22,7 +22,7 @@ from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
-from .color import (apply_cube, as_float, exposure_luminance, linear_to_srgb,
+from .color import (apply_cube, as_float, channel_max, channel_min, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
 from .depth import depth_map, ready as depth_ready
@@ -298,18 +298,12 @@ def _raw_wb_settings(raw, path, options, camera_raw):
     return wb, gains
 
 
-def quick_kelvin_preview(image, from_kelvin, to_kelvin):
-    """Approximate a RAW WB change on a small cached display RGB image.
-
-    Only used by the drag preview. Settled previews and exports still use the
-    camera-space gains and RAW decoder. Display clipping/tone mapping cannot
-    be reversed here, so the result is deliberately provisional.
-    """
-    small = resize_photo(image, 520)
+def kelvin_matrix(from_kelvin, to_kelvin):
+    """Linear sRGB matrix of the provisional white-balance change, or None when there is nothing to preview."""
     if from_kelvin == to_kelvin:
-        return small
+        return None
     if not (1667 <= from_kelvin <= 25000 and 1667 <= to_kelvin <= 25000):
-        return small
+        return None
     # Bradford chromatic adaptation, target white -> previous white.
     xyz = np.array([[.4124564, .3575761, .1804375],
                     [.2126729, .7151522, .0721750],
@@ -322,8 +316,22 @@ def quick_kelvin_preview(image, from_kelvin, to_kelvin):
         return bradford @ np.array([x/y, 1., (1.-x-y)/y])
     transform = (np.linalg.inv(xyz) @ np.linalg.inv(bradford)
                  @ np.diag(cone(from_kelvin)/cone(to_kelvin)) @ bradford @ xyz)
+    return transform.astype(np.float32)
+
+
+def quick_kelvin_preview(image, from_kelvin, to_kelvin):
+    """Approximate a RAW WB change on a small cached display RGB image.
+
+    Only used by the drag preview. Settled previews and exports still use the
+    camera-space gains and RAW decoder. Display clipping/tone mapping cannot
+    be reversed here, so the result is deliberately provisional.
+    """
+    small = resize_photo(image, 520)
+    transform = kelvin_matrix(from_kelvin, to_kelvin)
+    if transform is None:
+        return small
     linear = srgb_to_linear(as_float(small))
-    return to_u16(linear_to_srgb(linear @ transform.astype(np.float32).T))
+    return to_u16(linear_to_srgb(linear @ transform.T))
 
 
 @dataclass
@@ -372,7 +380,9 @@ class LightMask:
         return (self.prepare_matte(mattes.get(self.kind)),
                 self.prepare_matte(mattes.get(self.operand)) if self.operation != 'none' else None)
 
-    def coverage(self, shape, y=0, stop=None, *, matte=None, operand=None):
+    def coverage(self, shape, y=0, stop=None, *, matte=None, operand=None, cols=None):
+        if cols is not None:
+            return self.coverage(shape, y, stop, matte=matte, operand=operand)[:, cols]
         result = self._coverage(shape, y, stop, matte)
         if operand is None:
             return result
@@ -916,22 +926,23 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
 
-def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop):
+def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None):
     if light is not None:
-        linear = apply_light(linear, scale_map(light, shape, y, stop), optics)
+        linear = apply_light(linear, scale_map(light, shape, y, stop, cols), optics)
     if studio is not None:
-        planes = tuple(scale_map(plane, shape, y, stop) for plane in studio)
+        planes = tuple(scale_map(plane, shape, y, stop, cols) for plane in studio)
         shafts = LightShafts() if rays is not None else optics.light_shafts
         linear = apply_studio_light(linear, planes, shafts)
     if rays is not None:
-        linear = apply_procedural_shafts(linear, scale_map(rays, shape, y, stop), optics.light_shafts)
+        linear = apply_procedural_shafts(linear, scale_map(rays, shape, y, stop, cols), optics.light_shafts)
     return linear
 
 
-def _spatial_maps(image, cube, optics, light, studio, rays):
+def _spatial_maps(image, cube, optics, light, studio, rays, small=None):
     glow = halation = clarity = haze = grain = bloom = diffusion = None
     if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom or optics.diffusion_amount:
-        small = resize_photo(image, 1100)
+        if small is None:
+            small = resize_photo(image, 1100)
         rgb = apply_cube(small, cube)
         lightness = rgb @ LUMA
         side = max(small.shape[:2])
@@ -958,7 +969,7 @@ def _spatial_maps(image, cube, optics, light, studio, rays):
             clarity = Image.fromarray(cv2.GaussianBlur(lightness, (0, 0), max(1., side * .011)))
         if optics.dehaze:
             kernel = max(3, (int(side * .015) // 2) * 2 + 1)
-            dark = cv2.erode(srgb_to_linear(rgb).min(axis=2), np.ones((kernel, kernel), np.uint8))
+            dark = cv2.erode(channel_min(srgb_to_linear(rgb)), np.ones((kernel, kernel), np.uint8))
             haze = Image.fromarray(cv2.GaussianBlur(dark, (0, 0), max(1., side * .009)))
     if optics.grain:
         h, w = image.shape[:2]
@@ -968,16 +979,19 @@ def _spatial_maps(image, cube, optics, light, studio, rays):
         grain = Image.fromarray(noise)
     return glow, halation, clarity, haze, grain, bloom, diffusion
 
-def scale_map(image, target_shape, y, stop):
+def scale_map(image, target_shape, y, stop, cols=None):
+    """Rows y..stop of `image` scaled to the frame; `cols` (a slice) keeps only those columns. The rows are
+    always resampled at full width, so a column window holds exactly the values of the full-width call."""
     h, w = target_shape
     step = image.height / h
-    return np.asarray(image.resize((w, stop - y), Image.Resampling.BILINEAR,
+    rows = np.asarray(image.resize((w, stop - y), Image.Resampling.BILINEAR,
                                    box=(0, step * y, image.width, min(image.height, step * stop))))
+    return rows if cols is None else rows[:, cols]
 
-def _local_grade(result, masks, shape, y, stop):
+def _local_grade(result, masks, shape, y, stop, cols=None):
     adjustments = {}
     for mask, (matte, operand) in masks:
-        coverage = mask.coverage(shape, y, stop, matte=matte, operand=operand)
+        coverage = mask.coverage(shape, y, stop, matte=matte, operand=operand, cols=cols)
         for field in MASK_GRADES:
             change = getattr(mask, field)
             if change:
@@ -990,7 +1004,7 @@ def _local_grade(result, masks, shape, y, stop):
                  + adjustments.get('shadows', 0.) * (1 - smoothstep(.15, .65, luma)) * 1.15)
     if not np.isscalar(stops):
         gain = np.exp2(np.clip(stops, -6, 6))
-        peak = np.clip(result.max(axis=2), 0, 1)
+        peak = np.clip(channel_max(result), 0, 1)
         mapped = exposure_luminance(peak, gain, knee=.58)
         result *= np.divide(mapped, peak, out=gain, where=peak > 1e-7)[..., None]
     if 'saturation' in adjustments:
@@ -1008,7 +1022,13 @@ def _local_grade(result, masks, shape, y, stop):
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
                  lens_view=False, lens_progress=None, guard=None, rays_inputs=None, rays_quality='final',
-                 rays_live=False, rays_progress=None):
+                 rays_live=False, rays_progress=None, region=None, maps_source=None):
+    # `region` (x0, y0, x1, y1): return only that part of the result (2.5 drag preview of a zoomed-in view).
+    # The maps of the spatial effects still come from the whole frame and the rows are processed in the full
+    # frame's bands, so the part equals the same pixels of the full render to within one 16-bit code (BLAS and
+    # NumPy kernels may round the last elements of a run differently; bit-identical on the development
+    # machine). Not available with Lens Blur, Creative Rays or denoise, which work on the whole frame. `maps_source`: the caller's resize_photo(image, 1100), reused
+    # between frames.
     # `guard`: optional content_guard.GuardPlan. It withdraws only the reference match layer
     # inside protected regions; without it this function is unchanged.
     # Match the settled preview. Derive independent masks and illumination
@@ -1020,6 +1040,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     # `rays_inputs` is (depth, subject) from creative_rays.analysis_inputs; None means "resolve here".
     rays_source = image
     rays_on = optics.rays.active and not lens_view
+    if region is not None and (rays_on or optics.lens.active or lens_view or optics.denoise):
+        raise ValueError('region rendering covers the colour and effect tiles only')
     if (optics.lens.active or rays_on) and not lens_view:
         # Masks and depth for the later stages come from the unprocessed frame, never the lit/blurred one.
         if ai_mattes is None:
@@ -1048,8 +1070,26 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         if lens_view:
             return image
         optics = replace(optics, lens=LensBlur())
+    if region is not None:
+        x0, y0, x1, y1 = region
+        if not (0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h):
+            raise ValueError('region outside the frame')
+    else:
+        x0, y0, x1, y1 = 0, 0, w, h
     if identity and not optics.active and image.dtype == np.uint16:
-        return image
+        return image if region is None else np.ascontiguousarray(image[y0:y1, x0:x1])
+    if (not optics.active and guard is None and image.dtype == np.uint16
+            and (not use_gpu or not accelerator.enabled or (accelerator.attempted and accelerator.mapper is None))):
+        # Only the cube, on the CPU: the native core writes to_u16(apply_cube()) in one pass over all cores,
+        # bit for bit what the tile loop below produces (2.4.1; 40 MP in about 0.3 s instead of 4 s).
+        from . import color_native
+        direct = color_native.lut(image if region is None else np.ascontiguousarray(image[y0:y1, x0:x1]),
+                                  cube, 'u16')
+        if direct is not None:
+            if progress:
+                progress(0, 1)
+                progress(1, 1)
+            return direct
     mapper = accelerator.apply if use_gpu else apply_cube
     enabled_masks = tuple(mask for mask in optics.masks if mask.active)
     if ai_mattes is None:
@@ -1070,7 +1110,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             shafts, shaft_grid(frame_shape or (h, w)),
             depth=depth if shaft_uses_depth(shafts) else None,
             subject=subject if shaft_uses_subject(shafts) else None))
-    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays)
+    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays,
+                                                                       small=maps_source)
     diffusion_mask = None
     if diffusion is not None and optics.diffusion_scope:
         selected = ai_mattes.get(optics.diffusion_scope)
@@ -1084,18 +1125,28 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     if optics.vignette:
         xx = ((np.arange(w, dtype=np.float32) + .5) / w * 2 - 1) ** 2
         yy = ((np.arange(h, dtype=np.float32) + .5) / h * 2 - 1) ** 2
-        inner = max(.025, .22 + (optics.vignette_midpoint - .5) * .70)
-        outer = inner + .30 + optics.vignette_feather * 2.
-    out = np.empty_like(image)
+        edge0 = max(.025, .22 + (optics.vignette_midpoint - .5) * .70)
+        edge1 = edge0 + .30 + optics.vignette_feather * 2.
+    if region is None:
+        cols = wide = inner = None
+        out = np.empty_like(image)
+    else:
+        cols = slice(x0, x1)
+        # Columns the texture blur needs around the region. The window starts and ends on a multiple of 32
+        # (plus one spare block) so that OpenCV's vector loops visit each kept pixel as in the full frame.
+        left = max(0, (x0 - padding) // 32 * 32) if padding else x0
+        right = min(w, -(-(x1 + padding) // 32) * 32 + 32) if padding else x1
+        wide, inner = slice(left, right), slice(x0 - left, x1 - left)
+        out = np.empty((y1 - y0, x1 - x0, 3), image.dtype)
     tile_height = max(1, min(96, 700000 // w))
     def render_tile(y):
         stop = min(h, y + tile_height)
         start = max(0, y - padding)
         crop = slice(y - start, stop - start)
-        pixels = image[start:min(h, stop + padding)]
+        pixels = image[start:min(h, stop + padding)] if wide is None else image[start:min(h, stop + padding), wide]
         result = as_float(pixels) if identity else mapper(pixels, cube)
         if guard is not None:
-            rows = (scale_map(guard.weight, (h, w), start, min(h, stop + padding))
+            rows = (scale_map(guard.weight, (h, w), start, min(h, stop + padding), wide)
                     if guard.weight is not None else None)
             result = guard.mix(as_float(pixels), result, mapper(pixels, guard.base_cube), rows)
         if padding:
@@ -1103,45 +1154,52 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             softened = cv2.GaussianBlur(lightness, (0, 0), texture_sigma)
             detail = (lightness[crop] - softened[crop]) * optics.texture * .74
             result = result[crop] + detail[..., None]
+            if inner is not None:
+                result = result[:, inner]
         if clarity is not None:
             lightness = np.clip(result @ LUMA, 0, 1)
-            base = scale_map(clarity, (h, w), y, stop)
+            base = scale_map(clarity, (h, w), y, stop, cols)
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
         if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
                 or light is not None or studio is not None or rays is not None or diffusion is not None):
             result = srgb_to_linear(result)
             if haze is not None:
-                veil = scale_map(haze, (h, w), y, stop)
+                veil = scale_map(haze, (h, w), y, stop, cols)
                 alpha = (veil * .72 + .045) * optics.dehaze
                 result = np.maximum((result - alpha[..., None] * .74) / (1 - alpha[..., None]), 0.)
             if masks:
-                result = _local_grade(result, masks, (h, w), y, stop)
-            result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop)
+                result = _local_grade(result, masks, (h, w), y, stop, cols)
+            result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop, cols)
             if glow is not None:
-                white = scale_map(glow, (h, w), y, stop)[..., None] * optics.glow * .32
-                warm = scale_map(halo, (h, w), y, stop)[..., None] * optics.halation
+                white = scale_map(glow, (h, w), y, stop, cols)[..., None] * optics.glow * .32
+                warm = scale_map(halo, (h, w), y, stop, cols)[..., None] * optics.halation
                 result += (1 - result) * (white + warm * np.array([.74, .19, .047], dtype=np.float32))
             if bloom is not None:
-                spread = np.stack([scale_map(channel, (h, w), y, stop) for channel in bloom], axis=-1)
+                spread = np.stack([scale_map(channel, (h, w), y, stop, cols) for channel in bloom], axis=-1)
                 # Linear-light screen blend gives a display-referred roll-off
                 # at white while retaining chroma transported by the blur.
                 result += np.maximum(0., 1. - result) * spread * optics.bloom
             if diffusion is not None:
-                field = np.stack([scale_map(channel, (h, w), y, stop) for channel in diffusion], axis=-1)
-                alpha = scale_map(diffusion_mask, (h, w), y, stop) if diffusion_mask is not None else None
+                field = np.stack([scale_map(channel, (h, w), y, stop, cols) for channel in diffusion], axis=-1)
+                alpha = scale_map(diffusion_mask, (h, w), y, stop, cols) if diffusion_mask is not None else None
                 result = apply_diffusion(result, field, optics.diffusion_mode, optics.diffusion_amount, mask=alpha)
             if optics.vignette:
-                falloff = smoothstep(inner, outer, xx[None, :] + yy[y:stop, None])
+                falloff = smoothstep(edge0, edge1, (xx if cols is None else xx[cols])[None, :] + yy[y:stop, None])
                 result *= 1 - falloff[..., None] * optics.vignette * .72
             result = linear_to_srgb(result)
         if grain is not None:
-            result = _apply_grain(result, grain, optics.grain, (h, w), y, stop)
-        out[y:stop] = to_u16(result)
-    tiles = range(0, h, tile_height)
+            result = _apply_grain(result, grain, optics.grain, (h, w), y, stop, cols)
+        if region is None:
+            out[y:stop] = to_u16(result)
+        else:
+            top, bottom = max(y, y0), min(stop, y1)
+            out[top - y0:bottom - y0] = to_u16(result[top - y:bottom - y])
+    # A region uses the full frame's bands (rows are resampled per band), cut to its own rows afterwards.
+    tiles = range(y0 // tile_height * tile_height, y1, tile_height)
     if progress:
         progress(0, len(tiles))
-    if workers > 1 and h*w >= 1_500_000 and len(tiles) > 1:
+    if workers > 1 and (y1 - y0) * (x1 - x0) >= 1_500_000 and len(tiles) > 1:
         with ThreadPoolExecutor(max_workers=min(int(workers), 4, len(tiles))) as pool:
             for done, _ in enumerate(pool.map(render_tile, tiles), 1):
                 if progress:
@@ -1154,10 +1212,10 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     return out
 
 
-def _apply_grain(result, grain, amount, shape, y, stop):
+def _apply_grain(result, grain, amount, shape, y, stop, cols=None):
     brightness = np.clip(result @ LUMA, 0, 1)
     weight = .2 + .8 * np.sin(np.pi * brightness)
-    texture = scale_map(grain, shape, y, stop) * weight * amount * .036
+    texture = scale_map(grain, shape, y, stop, cols) * weight * amount * .036
     return result + texture[..., None]
 
 

@@ -1281,7 +1281,8 @@
     "撤回同意並把分頁變回灰色。已下載的模型留在 App 資料夾，可自行刪除。": "Withdraws your agreement and greys the tab again. Downloaded models stay in the app data folder; you can delete them.",
     "人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 ToneRelay，各有自己的授權條款；其中部分只允許個人、非商業的研究或評估用途，修圖使用不一定在允許範圍內。\n\n同意後會從下列來源下載模型到你的電腦（不隨安裝包提供）。是否符合條款由你自行判斷並負責；ToneRelay 不保證這些模型適合你的用途。請先閱讀各來源頁面的條款。\n\n{lines}": "Portrait V2 is a research feature that uses the research models below. They are not part of ToneRelay and have their own terms; some allow only personal, non-commercial research or evaluation, and photo retouching may fall outside that.\n\nIf you agree, the models are downloaded from the sources below to your computer (they are not in the installer). Whether your use complies with their terms is your own decision and responsibility; ToneRelay does not warrant that the models suit your purpose. Please read the terms on each source page first.\n\n{lines}",
     "這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。": "The {names} in this photo are covered by clothing and stay unchanged while “Protect Hem and Clothing When Reshaping Legs” is on. Turn it off to adjust them.",
-    "衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。": "With clothing protection on, this part is covered by clothing in this photo, so the slider does not change it."
+    "衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。": "With clothing protection on, this part is covered by clothing in this photo, so the slider does not change it.",
+    "即時預覽": "Live preview"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2565,6 +2566,7 @@
     "撤回同意並把分頁變回灰色。已下載的模型留在 App 資料夾，可自行刪除。": "撤回同意并把分页变回灰色。已下载的模型留在 App 数据文件夹，可自行删除。",
     "人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 ToneRelay，各有自己的授權條款；其中部分只允許個人、非商業的研究或評估用途，修圖使用不一定在允許範圍內。\n\n同意後會從下列來源下載模型到你的電腦（不隨安裝包提供）。是否符合條款由你自行判斷並負責；ToneRelay 不保證這些模型適合你的用途。請先閱讀各來源頁面的條款。\n\n{lines}": "人像 V2 是研究功能，使用下列研究模型。这些模型不属于 ToneRelay，各有自己的授权条款；其中部分只允许个人、非商业的研究或评估用途，修图使用不一定在允许范围内。\n\n同意后会从下列来源下载模型到你的电脑（不随安装包提供）。是否符合条款由你自行判断并负责；ToneRelay 不保证这些模型适合你的用途。请先阅读各来源页面的条款。\n\n{lines}",
     "這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。": "这张照片的{names}被衣物覆盖：“腿部塑形时保护裙摆与衣物”开启时不会变形。要调整请先关闭这个选项。",
-    "衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。": "衣物保护开启时，这张照片的这个部位被衣物覆盖，滑杆不会改变画面。"
+    "衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。": "衣物保护开启时，这张照片的这个部位被衣物覆盖，滑杆不会改变画面。",
+    "即時預覽": "实时预览"
   }
 }

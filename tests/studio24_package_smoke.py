@@ -25,7 +25,7 @@ from tone_relay.creative_rays.core import native as rays_native
 from tone_relay.desktop import MainWindow
 from tone_relay.edit_state import EditSettings
 from tone_relay.exports import Formats, export_photo
-from tone_relay import lens_native
+from tone_relay import color_native, lens_native
 
 
 def wait(app, predicate, window, seconds=300):
@@ -49,6 +49,8 @@ def main(raw, receipt):
     info = rays_native.info()
     assert info['prebuilt'], f'Creative Rays core was not the packaged library: {info}'
     lens = lens_native.status()
+    colour = color_native.status()
+    assert colour['active'] and colour['self_test'], f'colour core is not active in the package: {colour}'
     accelerator.set_enabled(False)
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)
@@ -120,7 +122,7 @@ def main(raw, receipt):
         data = {
             'platform': platform.platform(), 'architecture': platform.machine(), 'release': __release__,
             'build': __build__, 'source_raw': before, 'tiff_sha256': digest(out), 'timings': timings,
-            'rays_native': info, 'lens_native': lens,
+            'rays_native': info, 'lens_native': lens, 'color_native': colour,
             'checks': ['RAW open', 'Creative Rays visible change', 'per-light CIE Kelvin', 'second light custom HEX colour',
                        'Lens Blur with background control on the same photo', 'undo/redo',
                        'catalog persistence of both tools', 'full-size RGB16 ICC TIFF with both tools',

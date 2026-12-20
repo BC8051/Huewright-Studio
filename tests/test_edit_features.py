@@ -56,9 +56,15 @@ class CatalogNotice(unittest.TestCase):
                              (new, file_signature(new), 1, with_lens(subject_select=2))])
             raw = json.loads(zlib.decompress(encode_state(with_lens(subject_select=2))))
             raw['settings']['features'] = {'lens': FEATURES['lens'] + 1}
-            with sqlite3.connect(store.location) as db:
-                db.execute('UPDATE edits SET state=? WHERE path=?',
-                           (zlib.compress(json.dumps(raw).encode()), str(new)))
+            # `with sqlite3.connect()` commits but leaves the connection open: on Windows the open file then
+            # cannot be removed with the temporary directory (first hosted 2.5 run, 2026-12-20).
+            db = sqlite3.connect(store.location)
+            try:
+                with db:
+                    db.execute('UPDATE edits SET state=? WHERE path=?',
+                               (zlib.compress(json.dumps(raw).encode()), str(new)))
+            finally:
+                db.close()
             loaded = store.read_many([old, new])
             self.assertEqual(set(loaded), {old, new})
             self.assertEqual(store.newer, {new: {'lens': FEATURES['lens'] + 1}})

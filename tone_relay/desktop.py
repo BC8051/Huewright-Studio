@@ -57,6 +57,7 @@ from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
 from .output_dialog import OutputFinishControls
 from .portrait_pose import lower_leg_segments
+from . import live_view
 from .preview import PreviewProgress, PreviewRenderer
 from .raw_engine import LEGACY, RawOptions
 from .removal import spot_selection
@@ -75,7 +76,8 @@ from .portrait_v2 import studio as portrait_v2
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
-from .widgets import Canvas, DetailImage, Histogram, Knob, Palette, STYLE, label, photo_image, photo_pixmap
+from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, label, photo_image, photo_pixmap,
+                      reduced_image)
 from .workspace_style import WORKSPACE_STYLE
 
 ASSETS = Path(__file__).with_name('assets')
@@ -582,6 +584,12 @@ class MainWindow(QMainWindow):
         self.drag_edit = None
         self.preview_renderer = PreviewRenderer()
         self.live_renderer = PreviewRenderer(live=True)
+        self.live_pace = live_view.Pace()
+        self.live_display = live_view.DisplaySource()
+        self.live_cube = None               # (settings key, cube) of the newest interactive frame
+        self.live_based = None              # (full-size base, tile, device-pixel base) for other stages
+        self.live_exact = False             # the interactive frame on screen is the settled result
+        self.detail_mattes = None           # (full-size BaseFrame, its AI mattes) from the last full-size render
         self.preview_timer = QTimer(self)
         self.preview_timer.setSingleShot(True)
         self.preview_timer.timeout.connect(self._start_preview)
@@ -831,6 +839,15 @@ class MainWindow(QMainWindow):
         activity.addWidget(self.stop_preview)
         activity.addWidget(self.retry_preview)
         workspace.addWidget(self.preview_activity)
+        # The row keeps one height and its place whether or not it (or its buttons) is shown. In 2.4.0 it grew by
+        # 8 px while a render could be cancelled and vanished between photos, so the photo above was re-fitted
+        # (visibly resized) at the start and end of every drag.
+        self.stop_preview.show()
+        self.preview_activity.setFixedHeight(self.preview_activity.sizeHint().height())
+        self.stop_preview.hide()
+        policy = self.preview_activity.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.preview_activity.setSizePolicy(policy)
         self.preview_activity.hide()
 
         self.list = QListWidget()
@@ -2743,6 +2760,9 @@ class MainWindow(QMainWindow):
         self.detail_revision = -1
         self.preview_failed = self.detail_failed = False
         self.preview_activity.hide()
+        self.canvas.live_after = None
+        self.live_cube = self.live_based = None
+        self.live_exact = False
         self._cancel_grade_tool()
         self.preview_pixels = None
         self.scopes.set_data(None)
@@ -3271,6 +3291,8 @@ class MainWindow(QMainWindow):
         renderer = self.detail_renderer or PreviewRenderer(scopes=False)
         self.detail_renderer = renderer
         abort = self.detail_abort = Event()
+        view = self.canvas.view()
+        make_before = self.canvas.detail_before is None
 
         def work(report):
             def stage(event):
@@ -3287,11 +3309,19 @@ class MainWindow(QMainWindow):
                 before = original
             else:
                 before = native if original_options == options else decode(original_options)
-            pixels, *_ = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
-                                         lens_view=lens_view, lens_path=shot.path)
+            pixels, _, _, _, mattes = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
+                                                      lens_view=lens_view, lens_path=shot.path)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
-            return native, before, pixels
+            # Cut the tiles for the view the job started with here, off the interface thread: the sharp frame
+            # then replaces the interactive one in a single paint instead of after a soft intermediate.
+            before_detail = DetailImage(before) if make_before else None
+            after_detail = before_detail if (pixels is before and before_detail is not None) else (
+                DetailImage(pixels) if pixels is not before else None)
+            for detail in (before_detail, after_detail):
+                if detail is not None:
+                    detail.prepare(*view)
+            return native, before_detail, after_detail, (renderer.base, mattes)
 
         def complete(output, error):
             self.detail_target = None
@@ -3299,11 +3329,11 @@ class MainWindow(QMainWindow):
             if (self.current is shot and not self.gallery_open
                     and revision == self.preview_revision and options == (shot.raw, shot.negative)):
                 if not error and not abort.is_set():
-                    self.detail_source, before, edited = output
-                    if self.canvas.detail_before is None:
-                        self.canvas.detail_before = DetailImage(before)
-                    self.canvas.detail_after = (self.canvas.detail_before if edited is before
-                                                else DetailImage(edited))
+                    self.detail_source, before, edited, self.detail_mattes = output
+                    if self.canvas.detail_before is None and before is not None:
+                        self.canvas.detail_before = before
+                    # `edited` None: the edit leaves the frame untouched, so both sides share one image.
+                    self.canvas.detail_after = edited if edited is not None else self.canvas.detail_before
                     self.canvas.update()
                 self.detail_revision = revision
                 self.detail_failed = bool(error)
@@ -4386,22 +4416,43 @@ class MainWindow(QMainWindow):
         self._cancel_running_preview()
         self.preview_revision += 1
         self.preview_failed = self.detail_failed = False
-        self.canvas.detail_after = None
         self.detail_timer.stop()
         if self.gallery_open or self.current is None or self.current.photo is None:
+            self.canvas.detail_after = None
             return
         if self.current in self.detecting:
+            self.canvas.detail_after = None
             self.preview_timer.stop()
             self.live_timer.stop()
             self._show_preview_progress(PreviewProgress('AI 偵測人物…'))
             return
-        if self.drag_edit is not None:
-            self._show_preview_progress(PreviewProgress('快速預覽 · 鬆開後處理'), active=False)
+        plan = self._live_plan(self.current)
+        exact = plan is not None and plan[0] == 'colour'
+        dragging = self.drag_edit is not None
+        # A device-pixel frame is about to replace what is on screen (within one frame time).
+        tiled = (plan is not None and plan[2] is not None
+                 and (dragging or self._live_after_release(plan)))
+        if not tiled:
+            # Nothing sharp is coming: drop the full-size frame now, as before. Otherwise it stays for the
+            # few milliseconds until the new frame lands, so a drag does not start with a soft flash.
+            self.canvas.detail_after = None
+            self.canvas.live_after = None
+        if not exact:
+            self.live_exact = False
+        if dragging:
+            self._show_preview_progress(PreviewProgress(
+                '即時預覽' if exact else '快速預覽 · 鬆開後處理'), active=False)
             self.preview_timer.stop()
             if not self.live_running and not self.live_timer.isActive():
-                self.live_timer.start(12)
+                self.live_timer.start(0 if plan is not None else 12)
         else:
-            self.live_timer.stop()
+            if plan is not None and self._live_after_release(plan):
+                # Not a drag (release, click, key, undo): the same frame first, the settled render (scopes,
+                # masks, full-size detail) right behind it.
+                if not self.live_running and not self.live_timer.isActive():
+                    self.live_timer.start(0)
+            else:
+                self.live_timer.stop()
             self._show_preview_progress(PreviewProgress('等待預覽渲染…'))
             self.preview_timer.start(delay)
 
@@ -4411,9 +4462,95 @@ class MainWindow(QMainWindow):
         film = self._trial_film(shot) or shot.film
         return shot.photo.image, color, shot.optics, portrait, tuple(shot.strokes), shot.analysis, film
 
+    def _kelvin_change(self, shot):
+        """(decoded Kelvin, wanted Kelvin) when only the RAW white balance differs from the decoded frame."""
+        wb = shot.photo.as_shot_wb
+        options = shot.raw, shot.negative
+        decoded = shot.decoded_options
+        if (wb is not None and wb.adjustable and decoded is not None
+                and options[1] == decoded[1] and options[1].mode == 'off'
+                and replace(decoded[0], wb_kelvin=options[0].wb_kelvin) == options[0]
+                and options[0].wb_kelvin != decoded[0].wb_kelvin):
+            return decoded[0].wb_kelvin or wb.kelvin, options[0].wb_kelvin or wb.kelvin
+        return None
+
+    def _live_plan(self, shot):
+        """How the next interactive frame can be made (2.4.1):
+
+        ('colour', base, tile, None)  only the colour cube follows the settled base frame: exact, native core, at the
+                                preview's size or, when the photo is drawn larger and the full-size frame is in
+                                memory, the visible part at device pixels (`tile` = (base, region, size));
+        ('based', base, tile, side)   other stages too: the drag renderer on the settled base frame, size by Pace
+                                (or on the whole photo at device pixels, `tile`, while frames stay fast);
+        None                    the drag changes retouch, analysis or denoise: 2.4.0's 520 px renderer."""
+        if shot is None or shot.photo is None or self.gallery_open or shot in self.detecting:
+            return None
+        base = self.preview_renderer.base
+        if base is None:
+            return None
+        _, color, optics, portrait, strokes, analysis, film = self._render_snapshot(shot)
+        effective = film.apply_optics(optics) if film is not None else optics
+        key = portrait, tuple(strokes), analysis, float(effective.denoise)
+        if not base.matches(shot.photo.image, *key):
+            return None
+        lens_view = self.lens_panel.view_mode()
+        guarded = color[5] is not None and color[0] is not None
+        exact = live_view.colour_only(optics, film, guarded, lens_view)
+        tile = None
+        if self.stage_stack.currentWidget() is self.canvas:
+            native = None
+            if self.canvas.needs_detail() and self.detail_renderer is not None and self.detail_source is not None:
+                native = self.detail_renderer.base
+                if native is not None and not native.matches(self.detail_source, *key):
+                    native = None
+            if native is not None:
+                spec = self.canvas.live_tile(native.image.shape)
+                # The cube works on any part of the frame. With other stages: the whole photo in view is
+                # rendered as a frame at device pixels; a part of it (zoomed in) is rendered as that region of
+                # the full-size frame, which the colour and effect tiles can do (not Lens Blur, Creative Rays,
+                # the content guard or the provisional white balance, which need the whole frame).
+                whole = live_view.whole_view(spec)
+                regional = (spec is not None and not whole and not guarded and not effective.lens.active
+                            and not effective.rays.active and self._kelvin_change(shot) is None
+                            and self.live_pace.fits(spec.region[2] * spec.region[3],
+                                                    self._pace_key(optics, film)))
+                if spec is not None and (exact or ((whole or regional) and not lens_view)):
+                    tile = native, spec
+            elif exact:
+                # Fit view of the preview: the frame is coloured whole and averaged to device pixels on the
+                # worker, by the function the canvas uses for the settled preview, so the two are the same
+                # pixels (averaging first would differ wherever neighbours straddle a clipping point).
+                spec = self.canvas.live_tile(base.image.shape, margin=0)
+                if spec is not None and spec.grid is not None and spec.rel == (0, 0, *spec.grid):
+                    tile = base, spec
+        side = None
+        if not exact:
+            side = self.live_pace.side(max(base.image.shape[:2]), self._pace_key(optics, film))
+            if side is not None and (tile is None or live_view.whole_view(tile[1])):
+                tile = None                  # frames are slow at full size: a smaller preview-based frame
+        return ('colour' if exact else 'based'), base, tile, side
+
+    @staticmethod
+    def _pace_key(optics, film):
+        """Which stages a drag frame runs, without their amounts: Pace keeps its size while one slider moves."""
+        effective = film.apply_optics(optics) if film is not None else optics
+        return tuple(bool(getattr(effective, name)) for name in (
+            'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom', 'relight',
+            'diffusion_amount')) + (effective.lens.active, effective.rays.active, len(effective.masks),
+                                    len(effective.studio_lights))
+
+    def _live_after_release(self, plan):
+        """Whether one more interactive frame should follow a change that is not a drag (release, key, undo):
+        always for the exact colour frame; for other stages only to bring a device-pixel frame that is already
+        on screen up to the final value."""
+        return plan[0] == 'colour' or (plan[2] is not None and self.canvas.live_after is not None)
+
     def _start_live_preview(self):
         shot, drag = self.current, self.drag_edit
-        if self.live_running or drag is None or shot is None or shot.photo is None:
+        if self.live_running or shot is None or shot.photo is None:
+            return
+        plan = self._live_plan(shot)
+        if drag is None and (plan is None or not self._live_after_release(plan)):
             return
         revision = self.preview_revision
         self.live_running = True
@@ -4423,34 +4560,112 @@ class MainWindow(QMainWindow):
         lens_view = self.lens_panel.view_mode()
         # Freeze all settings before dispatching the worker. The cached image
         # remains immutable until an exact source/frame is ready.
-        wb = shot.photo.as_shot_wb
-        options = shot.raw, shot.negative
-        decoded = shot.decoded_options
-        temperatures = None
-        if (wb is not None and wb.adjustable and decoded is not None
-                and options[1] == decoded[1] and options[1].mode == 'off'
-                and replace(decoded[0], wb_kelvin=options[0].wb_kelvin) == options[0]
-                and options[0].wb_kelvin != decoded[0].wb_kelvin):
-            temperatures = (decoded[0].wb_kelvin or wb.kelvin,
-                            options[0].wb_kelvin or wb.kelvin)
-
+        temperatures = self._kelvin_change(shot)
         renderer = self.live_renderer
+        kind = plan[0] if plan is not None else None
+        watch = live_view.Stopwatch()
 
-        def work(_):
-            if temperatures is not None:
-                source = quick_kelvin_preview(snapshot[0], *temperatures)
-                return renderer.render(source, *snapshot[1:], cached_ai=cached_ai, frame_shape=frame_shape,
-                                       lens_view=lens_view, origin=snapshot[0])
-            return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape, lens_view=lens_view)
+        if kind == 'colour':
+            _, base, tile, _ = plan
+            color, film = snapshot[1], snapshot[6]
+            held, display = self.live_cube, self.live_display
+            cube_key = (color[0], color[1:5], film)
+
+            def work(_):
+                if (held is not None and held[0][0] is cube_key[0] and held[0][1:] == cube_key[1:]):
+                    cube = held[1]
+                else:
+                    cube = build_cube(*color[:5], film=film)
+                pre = live_view.KelvinPreview.between(*temperatures) if temperatures else None
+                whole = tile is None or tile[0] is base
+                frame = base.image if whole else display.get(tile[0].image, tile[1])
+                sample = np.ascontiguousarray(base.image[::4, ::4])
+                if pre is not None:
+                    frame, sample = pre.apply(frame), pre.apply(sample)
+                image, pixels = live_view.colour_frame(frame, cube)
+                if whole and tile is not None:
+                    image = reduced_image(image, *tile[1].grid) or image
+                return cube, image, live_view.histogram_counts(sample, cube, stride=1)
+        elif kind == 'based':
+            _, base, tile, side = plan
+            pre = live_view.KelvinPreview.between(*temperatures) if temperatures else None
+            held, display = self.live_based, self.live_display
+            regional = tile is not None and not live_view.whole_view(tile[1])
+            native_ai = (self.detail_mattes[1] if self.detail_mattes is not None and tile is not None
+                         and self.detail_mattes[0] is tile[0] else cached_ai)
+
+            def work(_):
+                frame = base
+                if regional:
+                    # A zoomed-in view: that region of the full-size frame, as the settled full-size render
+                    # has it, reduced to device pixels when the view shows more than one frame pixel each.
+                    x, y, w, h = tile[1].region
+                    output = renderer.render(*snapshot, cached_ai=native_ai, frame_shape=frame_shape,
+                                             base=tile[0], region=(x, y, x + w, y + h),
+                                             workers=min(4, os.cpu_count() or 1))
+                    pixels = output[0]
+                    if tile[1].size != (w, h):
+                        pixels = cv2.resize(pixels, tile[1].size, interpolation=cv2.INTER_AREA)
+                    return output, live_view.frame_image(pixels), None
+                if tile is not None:
+                    if held is not None and held[0] is tile[0] and held[1] == tile[1]:
+                        frame = held[2]
+                    else:
+                        frame = replace(tile[0], image=display.get(tile[0].image, tile[1]))
+                output = renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape,
+                                         lens_view=lens_view, base=frame, side=side, pre=pre,
+                                         workers=min(4, os.cpu_count() or 1))
+                return output, live_view.frame_image(output[0]), frame
+        else:
+            def work(_):
+                if temperatures is not None:
+                    source = quick_kelvin_preview(snapshot[0], *temperatures)
+                    return renderer.render(source, *snapshot[1:], cached_ai=cached_ai, frame_shape=frame_shape,
+                                           lens_view=lens_view, origin=snapshot[0])
+                return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape, lens_view=lens_view)
 
         def complete(output, error):
             self.live_running = False
-            if self.current is shot and self.drag_edit is drag and not error and revision > self.live_revision:
+            current = (self.current is shot and not error and revision > self.live_revision
+                       and (self.drag_edit is drag or kind == 'colour' or tile is not None))
+            if current and kind == 'colour':
+                cube, image, samples = output
+                self.live_cube = cube_key, cube
+                self.live_revision = revision
+                if tile is None:
+                    self.canvas.live_after = None
+                    self.canvas.after = image
+                else:
+                    self.canvas.live_after = DetailImage.tile(image, tile[0].image.shape, tile[1])
+                self.canvas.detail_after = None
+                self.live_exact = temperatures is None and tile is not None
+                self.histogram.set_samples(samples)
+                self.canvas.update()
+            elif current and kind == 'based':
+                (pixels, self.display_warp, _, _, _), image, frame = output
+                self.live_pace.record(watch.seconds(), pixels.shape[0] * pixels.shape[1])
+                self.live_revision = revision
+                if tile is None:
+                    self.canvas.live_after = None
+                    self.canvas.after = image
+                else:
+                    if frame is not None:
+                        self.live_based = tile[0], tile[1], frame
+                    self.canvas.live_after = DetailImage.tile(image, tile[0].image.shape, tile[1])
+                    self.canvas.detail_after = None
+                self.canvas.update()
+            elif current:
                 pixels, self.display_warp, _, _, _ = output
                 self.live_revision = revision
+                self.canvas.live_after = None
                 self.canvas.after = photo_image(pixels)
                 self.canvas.update()
-            if self.drag_edit is not None and self.preview_revision > revision:
+            elif error and (kind == 'colour' or tile is not None):
+                self.canvas.live_after = self.canvas.detail_after = None
+                self.live_exact = False
+                self.canvas.update()
+            if self.preview_revision > revision and (self.drag_edit is not None or kind == 'colour'
+                                                     or tile is not None):
                 self.live_timer.start(0)
 
         self._job(work, complete, busy=False, pool=self.live_pool)
@@ -4509,6 +4724,11 @@ class MainWindow(QMainWindow):
                 else:
                     decoded_photo, rendered = output
                     pixels, self.display_warp, scope_data, hair_plan, self.display_ai_mattes = rendered
+                    if decoded_photo is not None or not (self.live_exact or self.canvas.needs_detail()):
+                        # The interactive tile was provisional (RAW white balance) or is not the settled
+                        # result: show the settled preview. An exact tile stays, so nothing on screen changes;
+                        # with a full-size frame on its way the tile stays until that is ready.
+                        self.canvas.live_after = None
                     self.display_hair = (shot.analysis, shot.portrait.flyaway, hair_plan)
                     self.preview_pixels = pixels
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
