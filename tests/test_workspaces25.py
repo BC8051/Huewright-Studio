@@ -230,48 +230,66 @@ class Editor(unittest.TestCase):
             self.close(again)
 
     def test_minimum_window_fits_in_three_languages_and_both_workspaces(self):
+        """Also with much wider button text than here: fonts differ by platform (Windows' English is wider)."""
         from PySide6.QtGui import QFont, QFontMetrics
         from tone_relay.desktop import STYLE, WORKSPACE_STYLE
         from tone_relay.workspace import WORKSPACE_MODE_STYLE
-        with TemporaryDirectory() as folder:
-            os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder
-            before = self.app.styleSheet()
-            self.app.setStyleSheet(STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE)      # as the application starts
-            win = self.window(folder)
-            try:
-                for mode in MODES:
-                    win._set_workspace_mode(mode)
-                    for language in ('zh-Hant', 'zh-Hans', 'en'):
-                        win._select_language(language)
-                        win.resize(win.minimumSize())
-                        for _ in range(6):
-                            self.app.processEvents()
-                        where = (mode, language)
-                        self.assertEqual((win.width(), win.height()), (win.minimumWidth(), win.minimumHeight()), where)
-                        for item in win.header.children():
-                            if item.isWidgetType() and item.isVisible():
-                                name = (*where, item.objectName())
-                                self.assertGreaterEqual(item.x(), 0, name)
-                                self.assertLess(item.geometry().right(), win.header.width(), name)
-                                self.assertGreaterEqual(item.width(), item.minimumSizeHint().width(), name)
-                        self.assertTrue(win.mode_switch.isVisible() and win.export_button.isVisible(), where)
-                        if mode == 'simple':
-                            for rail in (win.tool_rail, win.left_rail):
-                                for item in rail.buttons.values():
-                                    self.assertLess(item.geometry().bottom(), rail.height(), (*where, item.key))
-                                    font = QFont(item.font())
-                                    font.setPixelSize(11)
-                                    self.assertLessEqual(QFontMetrics(font).horizontalAdvance(item.text()),
-                                                         item.width() - 2, (*where, item.text()))
-                # Room again: the name and the caption come back.
-                win.resize(1500, 950)
-                for _ in range(6):
-                    self.app.processEvents()
-                self.assertTrue(win.brand_label.isVisible() and win.mode_caption.isVisible())
-            finally:
-                win._select_language('zh-Hant')
-                self.close(win)
-                self.app.setStyleSheet(before)
+        style = STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE                # as the application starts
+        before = self.app.styleSheet()
+        wide = ('QPushButton, QPushButton#Quiet, QPushButton#Primary, QPushButton#ToolSearchButton, '
+                'QPushButton#ViewSegment, QPushButton#ModeSegment { font-size: 19px; }')
+        for wider in ('', wide):
+            with TemporaryDirectory() as folder:
+                os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder
+                self.app.setStyleSheet(style + wider)
+                win = self.window(folder)
+                try:
+                    dropped = set()
+                    for mode in MODES:
+                        win._set_workspace_mode(mode)
+                        for language in ('zh-Hant', 'zh-Hans', 'en'):
+                            win._select_language(language)
+                            win.resize(win.minimumSize())
+                            for _ in range(6):
+                                self.app.processEvents()
+                            where = (mode, language, bool(wider))
+                            self.assertEqual((win.width(), win.height()),
+                                             (win.minimumWidth(), win.minimumHeight()), where)
+                            for item in win.header.children():
+                                if item.isWidgetType() and item.isVisible():
+                                    name = (*where, item.objectName(), getattr(item, 'text', str)())
+                                    self.assertGreaterEqual(item.x(), 0, name)
+                                    self.assertLess(item.geometry().right(), win.header.width(), name)
+                                    self.assertGreaterEqual(item.width(), item.minimumSizeHint().width(), name)
+                            # What has no other home always stays.
+                            self.assertTrue(win.mode_switch.isVisible() and win.export_button.isVisible(), where)
+                            self.assertEqual(win.view_switch.isVisible(), mode == 'simple', where)
+                            dropped |= {item for item in (win.mode_caption, win.brand_label, win.toolbar_undo,
+                                                          win.batch_export_button) if not item.isVisible()}
+                            if mode == 'simple' and not wider:
+                                for rail in (win.tool_rail, win.left_rail):
+                                    for item in rail.buttons.values():
+                                        self.assertLess(item.geometry().bottom(), rail.height(), (*where, item.key))
+                                        font = QFont(item.font())
+                                        font.setPixelSize(11)
+                                        self.assertLessEqual(QFontMetrics(font).horizontalAdvance(item.text()),
+                                                             item.width() - 2, (*where, item.text()))
+                    if wider:
+                        self.assertIn(win.toolbar_undo, dropped)      # the later stages are exercised too
+                    # Room again: everything comes back.
+                    win.resize(1700, 950)
+                    for _ in range(6):
+                        self.app.processEvents()
+                    win.resize(2200, 950) if wider else None
+                    for _ in range(6):
+                        self.app.processEvents()
+                    for item in (win.brand_label, win.mode_caption, win.toolbar_undo, win.toolbar_redo,
+                                 win.batch_export_button, win.search_button):
+                        self.assertTrue(item.isVisible())
+                finally:
+                    win._select_language('zh-Hant')
+                    self.close(win)
+                    self.app.setStyleSheet(before)
 
     def test_header_view_switch_follows_and_drives_the_views(self):
         with TemporaryDirectory() as folder:

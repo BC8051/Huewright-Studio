@@ -37,9 +37,12 @@ Lightroom's appearance or assets.
   two views of one selection, so switching keeps the open tool, the photo, the preview and the undo history.
 - The rail's nine tools: 編輯, 預設集, 追色, 人像, 移除, 遮罩 (opens the mask section of the edit page), 光學, 模糊, 光束.
   Tooltips carry the full names.
-- Header at the minimum window (1030 × 670): a window too narrow for everything drops the "工作區" caption, then the
-  name beside the logo, before any control is squeezed. English needs about 200 px more than Chinese; measured
-  in three languages × two workspaces.
+- Header at the minimum window (1030 × 670): a window too narrow for everything drops, in this order, the "工作區"
+  caption, the name beside the logo, the header's undo / redo, batch export and tool search (those three stay in
+  the menus with their shortcuts) before any control is squeezed. The view switch, the workspace switch and
+  export always stay. English needs about 200 px more than Chinese and Windows' fonts are wider than the Mac's
+  (run 50658833670 failed on Windows with only the first two stages); tested in three languages × two workspaces,
+  also with button text at 19 px instead of 13 px.
 - Focus view in the simple workspace is 檢視 › 專注檢視 (`Ctrl+Alt+F`); its button lives in the classic tab row.
 
 ### Profiles and presets (page 3; classic tab renamed 底片模擬 → 預設集)

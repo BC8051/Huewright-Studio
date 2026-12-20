@@ -2286,19 +2286,22 @@ class MainWindow(QMainWindow):
         self._fit_header()
 
     def _fit_header(self):
-        """A narrow window drops the workspace caption, then the name beside the logo, before a control is squeezed
-        (English needs about 200 px more than Chinese)."""
-        optional = (self.mode_caption, self.brand_label)
+        """A narrow window drops, in this order, the workspace caption, the name beside the logo, then the header's
+        undo / redo, batch export and tool search (all three stay in the menus with their shortcuts) before a
+        control is squeezed. English needs about 200 px more than Chinese, and fonts differ by platform."""
+        optional = ((self.mode_caption,), (self.brand_label,), (self.toolbar_undo, self.toolbar_redo),
+                    (self.batch_export_button,), (self.search_button,))
         row = self.header.layout()
         row.invalidate()
-        cost = [item.sizeHint().width() + row.spacing() for item in optional]
-        need = row.minimumSize().width() + sum(c for item, c in zip(optional, cost) if item.isHidden())
-        for item, width in zip(optional, cost):
+        cost = [sum(item.sizeHint().width() + row.spacing() for item in group) for group in optional]
+        need = row.minimumSize().width() + sum(c for group, c in zip(optional, cost) if group[0].isHidden())
+        for group, width in zip(optional, cost):
             shown = need <= self.width()            # the header spans the window; its own width lags a resize
             if not shown:
                 need -= width
-            if item.isHidden() == shown:
-                item.setVisible(shown)
+            for item in group:
+                if item.isHidden() == shown:
+                    item.setVisible(shown)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
