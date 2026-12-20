@@ -8,7 +8,7 @@ only what is shown, and where, differs.
 The rail and its icons are ToneRelay's own drawing (strokes on a 24-unit grid).
 """
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QToolButton, QVBoxLayout
 
 MODES = ('simple', 'classic')
@@ -91,12 +91,23 @@ class RailButton(QToolButton):
         painter.scale(20 / 24, 20 / 24)
         painter.drawPath(self._path)
         painter.restore()
-        font = QFont(self.font())
-        font.setPixelSize(11)
+        font, text = self.caption()
         painter.setFont(font)
         painter.setPen(ink)
         painter.drawText(QRectF(0, 31, self.width(), 18), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-                         self.text())
+                         text)
+
+    def caption(self):
+        """(font, text) of the name under the icon: 11 px, down to 9 px and then shortened if a font is too wide for
+        the button (fonts differ by platform and language)."""
+        font = QFont(self.font())
+        room = self.width() - 2
+        for size in (11, 10, 9):
+            font.setPixelSize(size)
+            metrics = QFontMetrics(font)
+            if metrics.horizontalAdvance(self.text()) <= room:
+                return font, self.text()
+        return font, metrics.elidedText(self.text(), Qt.TextElideMode.ElideRight, room)
 
 
 class Rail(QFrame):

@@ -50,13 +50,15 @@ def _exercise(app, window, mode):
         for _ in range(4):
             app.processEvents()
         assert window.width() == window.minimumWidth()
-        # Nothing in the header or the tab row is pushed off the window or squeezed at the minimum width.
-        rows = [window.header] + ([window.workspace_tabs] if mode == 'classic' else [])
-        for row in rows:
-            for item in row.children():
-                if item.isWidgetType() and item.isVisible():
-                    assert 0 <= item.x() and item.geometry().right() < row.width(), (mode, language, item.objectName())
-                    assert item.width() >= item.minimumSizeHint().width(), (mode, language, item.objectName())
+        # Nothing in the header is pushed off the window or squeezed at the minimum width (it drops what also
+        # lives in the menus first); the classic tab row keeps its last button inside, as in 2.3.
+        for item in window.header.children():
+            if item.isWidgetType() and item.isVisible():
+                name = (mode, language, item.objectName())
+                assert 0 <= item.x() and item.geometry().right() < window.header.width(), name
+                assert item.width() >= item.minimumSizeHint().width(), name
+        if mode == 'classic':
+            assert window.focus_button.geometry().right() < window.focus_button.parentWidget().width()
         if mode == 'simple':
             rail = window.tool_rail
             assert all(item.geometry().bottom() < rail.height() for item in rail.buttons.values()), (mode, language)

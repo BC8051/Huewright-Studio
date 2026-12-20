@@ -231,7 +231,7 @@ class Editor(unittest.TestCase):
 
     def test_minimum_window_fits_in_three_languages_and_both_workspaces(self):
         """Also with much wider button text than here: fonts differ by platform (Windows' English is wider)."""
-        from PySide6.QtGui import QFont, QFontMetrics
+        from PySide6.QtGui import QFontMetrics
         from tone_relay.desktop import STYLE, WORKSPACE_STYLE
         from tone_relay.workspace import WORKSPACE_MODE_STYLE
         style = STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE                # as the application starts
@@ -247,7 +247,7 @@ class Editor(unittest.TestCase):
                 self.app.setStyleSheet(style + wider)
                 win = self.window(folder)
                 try:
-                    dropped = set()
+                    dropped, proportional = set(), set()
                     for mode in MODES:
                         win._set_workspace_mode(mode)
                         for language in ('zh-Hant', 'zh-Hans', 'en'):
@@ -273,17 +273,25 @@ class Editor(unittest.TestCase):
                                 for rail in (win.tool_rail, win.left_rail):
                                     for item in rail.buttons.values():
                                         self.assertLess(item.geometry().bottom(), rail.height(), (*where, item.key))
-                                        font = QFont(item.font())
-                                        font.setPixelSize(11)
-                                        self.assertLessEqual(QFontMetrics(font).horizontalAdvance(item.text()),
+                                        font, text = item.caption()
+                                        self.assertLessEqual(QFontMetrics(font).horizontalAdvance(text),
                                                              item.width() - 2, (*where, item.text()))
+                                        # Whole names at 11 px with a proportional font. A test machine without
+                                        # one (Windows' offscreen renderer: every letter as wide as an M) cannot
+                                        # show that, and is not counted as having shown it.
+                                        probe = QFontMetrics(font)
+                                        if probe.horizontalAdvance('iiii') < probe.horizontalAdvance('MMMM'):
+                                            self.assertEqual((text, font.pixelSize()), (item.text(), 11), where)
+                                            proportional.add(language)
+                    if not wider:
+                        print(f'rail names checked at full size in: {sorted(proportional) or "no language (no proportional font)"}')
                     if wider == wide:
                         self.assertIn(win.toolbar_undo, dropped)      # the later stages are exercised too
                     # Room again: everything comes back.
                     win.resize(1700, 950)
                     for _ in range(6):
                         self.app.processEvents()
-                    win.resize(2200, 950) if wider else None
+                    win.resize(3200, 950) if wider else None      # far wider text needs a far wider window
                     for _ in range(6):
                         self.app.processEvents()
                     for item in (win.brand_label, win.mode_caption, win.toolbar_undo, win.toolbar_redo,
