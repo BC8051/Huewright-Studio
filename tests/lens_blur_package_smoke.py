@@ -18,7 +18,7 @@ from tone_relay.color_gpu import accelerator
 from tone_relay.desktop import MainWindow
 from tone_relay.edit_state import EditSettings
 from tone_relay.exports import Formats, export_photo
-from tone_relay.model_store import DEPTH_FP32, SUBJECT
+from tone_relay.model_store import BIREFNET, DEPTH_FP32, SUBJECT, store
 
 
 def wait(app, predicate, window, seconds=150):
@@ -55,17 +55,26 @@ def main(raw, receipt):
         wait(app, settled, w)
         assert w.current.photo.is_raw and not w.preview_failed
         source = w.preview_pixels.copy()
+        # 2.5 new-edit defaults (lens_analysis.pin_models): grain matching, and subject selection v2 when the
+        # bundled BiRefNet Lite is present and fits this machine; otherwise the 2.4 U²-Net subject.
+        manager = store()
+        birefnet_ready = manager.location(BIREFNET) is not None and manager.model_fits(BIREFNET)
+        started = monotonic()
         w._open_tool('lens')
         w.lens_panel.apply.click()
         w.lens_panel.params['amount'].box.setValue(73)
         w.lens_panel.pupils.button(3).click()
         wait(app, settled, w)
+        analysis_seconds = round(monotonic() - started, 2)
         assert not w.preview_failed, w.status.text()
         assert np.any(source != w.preview_pixels), 'Lens Blur did not alter the preview'
         lens = w.current.optics.lens
         maps = w.display_ai_mattes['_lens']
         assert lens.enabled and lens.amount == .73 and lens.shape == 'ring'
-        assert maps.versions[:2] == (DEPTH_FP32.version, SUBJECT.version)
+        assert lens.grain == 2, lens
+        assert lens.subject_select == (2 if birefnet_ready else 1), (birefnet_ready, lens)
+        subject = BIREFNET if birefnet_ready else SUBJECT
+        assert maps.versions[:2] == (DEPTH_FP32.version, subject.version), maps.versions
         state = EditSettings.from_edit(w.current)
         w._undo()
         wait(app, settled, w)
@@ -89,7 +98,9 @@ def main(raw, receipt):
             'platform': platform.platform(), 'architecture': platform.machine(),
             'release': __release__, 'source_raw': before, 'tiff_sha256': digest(out),
             'lens_models': maps.versions, 'inference_backends': maps.backends,
+            'birefnet_ready': birefnet_ready, 'first_analysis_seconds': analysis_seconds,
             'checks': ['RAW open', 'visible Lens Blur change', 'Ring and Amount edit',
+                       '2.5 new-edit defaults (grain matching, subject selection)',
                        'undo/redo', 'catalog persistence', 'full-size RGB16 ICC TIFF',
                        'original RAW unchanged'],
             'physical_m4_rtx3080': 'not tested', 'lightroom_parity': 'not tested',

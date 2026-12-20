@@ -8,7 +8,7 @@ import numpy as np
 
 from . import birefnet
 from .color import as_float, smoothstep
-from .compute import CPU, LABELS, inference_providers, inference_session, note_fallback
+from .compute import COREML, CPU, DIRECTML, LABELS, inference_providers, inference_session, note_fallback
 from .depth import DEPTH_KINDS, near_matte
 from .model_store import BIREFNET, SUBJECT, store
 
@@ -120,9 +120,9 @@ def _selected_subject():
     return model, folder / model.files[0].name if folder is not None else None
 
 
-def _subject_onnx_session(ort, path, provider):
+def _subject_onnx_session(ort, path, provider, relaxed=False):
     if provider != CPU:
-        return inference_session(ort, path, provider, static_input=True)
+        return inference_session(ort, path, provider, static_input=True, allow_cpu_nodes=relaxed)
     options = ort.SessionOptions()
     options.intra_op_num_threads = 3
     options.inter_op_num_threads = 1
@@ -136,16 +136,26 @@ def _birefnet(image, path, gpu):
     import onnxruntime as ort
 
     global _subject_session, _subject_session_key
+    from . import lens_gpu
+    # Same switch as depth.py. Under the strict rule (every node on the GPU provider) Core ML and DirectML
+    # always refuse BiRefNet Lite with ONNX Runtime 1.23/1.24: Core ML takes 5254 of 6109 nodes, DirectML
+    # leaves nodes on the CPU. DirectML refuses in ~2 s, but Core ML first compiles 48 partitions, which cost
+    # 67 s on the hosted Apple Silicon runner and 205 s on Mac Intel (Actions run 50586018330) before the
+    # same CPU session ran. Skip that attempt unless the experimental Lens Blur GPU switch is on; the output
+    # is unchanged because the CPU session was always the one that ran. CUDA is still tried strictly.
+    relaxed = bool(gpu) and lens_gpu.enabled()
     tensor = birefnet.input_tensor(image)
     with _subject_lock:
         for provider in inference_providers(ort, gpu):
-            key = path, provider
+            if provider in (COREML, DIRECTML) and not relaxed:
+                continue
+            key = path, provider, relaxed and provider != CPU
             if key in _subject_failed:
                 continue
             try:
                 if _subject_session_key != key:
                     _subject_session = _subject_session_key = None
-                    _subject_session = _subject_onnx_session(ort, path, provider)
+                    _subject_session = _subject_onnx_session(ort, path, provider, key[2])
                     _subject_session_key = key
                 return birefnet.predict(_subject_session, tensor), LABELS[provider]
             except Exception as error:
