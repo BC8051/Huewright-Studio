@@ -226,12 +226,6 @@ class LensPanel(QWidget):
                                     '幾乎不模糊的情況）。遮罩與髮絲不受影響。只影響這張照片。')
         self.select_thin.clicked.connect(lambda on: self.change(subject_select=4 if on else 2, mode='subject', enabled=True))
         v.addWidget(self.select_thin)
-        self.hair_full = QCheckBox('　＋髮絲完整保護（實驗性）')
-        self.hair_full.setToolTip('髮梢與半透明髮絲完整保持清晰，不再半糊；主體旁的背景可能多保留一點清晰。'
-                                  '只影響這張照片。')
-        self.hair_full.clicked.connect(lambda on: self.change(hair=2 if on else 1, mode='subject', enabled=True))
-        v.addWidget(self.hair_full)
-        self.hair_full.setVisible(False)    # regression gate failed (LENS-HAIR-241.md); owner to decide
         self.grain_match = QCheckBox('顆粒匹配：模糊區補回原本的顆粒（實驗性）')
         self.grain_match.setToolTip('真實鏡頭的模糊發生在感光元件加入雜訊之前，所以背景也有和主體一樣的顆粒。'
                                     '開啟後依原圖的顆粒程度補回模糊區，避免清晰主體旁出現過度平滑的背景。只影響這張照片。')
@@ -302,7 +296,7 @@ class LensPanel(QWidget):
             return
         value = settings or replace(self.settings, **fields)
         if value.enabled:
-            value = pin_models(value, w.models)
+            value = pin_models(value, w.models, previous=self.settings)
         if w._change_photo('鏡頭模糊', knob=knob, gesture=gesture, optics=replace(w.current.optics, lens=value)):
             self.display(value)
             w._queue_preview()
@@ -324,9 +318,6 @@ class LensPanel(QWidget):
         self.select_v2.setChecked(getattr(settings, 'subject_select', 1) in (2, 3, 4))
         self.select_thin.setChecked(getattr(settings, 'subject_select', 1) == 4)
         self.select_thin.setEnabled(getattr(settings, 'subject_select', 1) in (2, 4))
-        self.hair_full.setChecked(getattr(settings, 'hair', 1) == 2)
-        self.hair_full.setEnabled(getattr(settings, 'subject_select', 1) in (2, 3, 4))
-        self.hair_full.setVisible(getattr(settings, 'hair', 1) == 2)
         self.grain_match.setChecked(getattr(settings, 'grain', 1) == 2)
         for name in ('amount', 'cat_eye', 'boost', 'foreground', 'background', 'transition'):
             self.params[name].set_value(getattr(settings, name)*100)

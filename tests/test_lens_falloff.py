@@ -135,22 +135,49 @@ class NewEditDefault(unittest.TestCase):
 
     def test_first_activation_uses_select_2_when_birefnet_ready(self):
         from tone_relay.lens_analysis import pin_models
-        s = pin_models(LensBlur(enabled=True), self.Manager())
+        s = pin_models(LensBlur(enabled=True), self.Manager(), previous=LensBlur())
         self.assertEqual(s.subject_select, 2)
         self.assertTrue(s.subject_model)
 
+    def test_first_activation_turns_grain_on_existing_edits_keep_theirs(self):
+        from tone_relay.lens_analysis import pin_models
+        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(), previous=LensBlur()).grain, 2)
+        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(ready=False), previous=LensBlur()).grain, 2)
+        old = decode_lens({'enabled': True, 'subject_model': 'u2netp-x', 'depth_model': 'd'})
+        self.assertEqual(pin_models(old, self.Manager(), previous=old).grain, 1)
+        on = pin_models(LensBlur(enabled=True), self.Manager(), previous=LensBlur())
+        off = replace(on, grain=1)
+        self.assertEqual(pin_models(off, self.Manager(), previous=on).grain, 1)
+
+    def test_no_models_installed_user_can_still_turn_options_off(self):
+        from tone_relay.lens_analysis import pin_models
+
+        class Empty(self.Manager):
+            def active(self, family):
+                return None
+        on = pin_models(LensBlur(enabled=True), Empty(ready=False), previous=LensBlur())
+        self.assertEqual((on.grain, on.subject_model), (2, ''))
+        off = pin_models(replace(on, grain=1), Empty(ready=False), previous=on)
+        self.assertEqual(off.grain, 1)
+
+    def test_sync_without_previous_keeps_source_values(self):
+        from tone_relay.lens_analysis import pin_models
+        copied = LensBlur(enabled=True)
+        self.assertEqual(pin_models(copied, self.Manager()).grain, 1)
+        self.assertEqual(pin_models(copied, self.Manager()).subject_select, 1)
+
     def test_first_activation_without_birefnet_keeps_2_4_1(self):
         from tone_relay.lens_analysis import pin_models
-        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(ready=False)).subject_select, 1)
-        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(fits=False)).subject_select, 1)
+        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(ready=False), previous=LensBlur()).subject_select, 1)
+        self.assertEqual(pin_models(LensBlur(enabled=True), self.Manager(fits=False), previous=LensBlur()).subject_select, 1)
 
     def test_existing_edits_and_user_choice_are_kept(self):
         from tone_relay.lens_analysis import pin_models
         old = decode_lens({'enabled': True, 'subject_model': 'u2netp-x', 'depth_model': 'd'})
-        self.assertEqual(pin_models(old, self.Manager()).subject_select, 1)
-        chosen = pin_models(LensBlur(enabled=True), self.Manager())
+        self.assertEqual(pin_models(old, self.Manager(), previous=old).subject_select, 1)
+        chosen = pin_models(LensBlur(enabled=True), self.Manager(), previous=LensBlur())
         unchecked = replace(chosen, subject_select=1)
-        self.assertEqual(pin_models(unchecked, self.Manager()).subject_select, 1)
+        self.assertEqual(pin_models(unchecked, self.Manager(), previous=chosen).subject_select, 1)
 
 
 class Candidate3(unittest.TestCase):
@@ -208,35 +235,6 @@ class Candidate4(unittest.TestCase):
         rgb, depth, subject = scene()
         a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2), subject=subject)
         b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', subject_select=4), subject=subject)
-        np.testing.assert_array_equal(a, b)
-
-
-class HairWindow(unittest.TestCase):
-    def test_decode(self):
-        self.assertEqual(decode_lens({}).hair, 1)
-        self.assertEqual(decode_lens({'hair': 2}).hair, 2)
-        self.assertEqual(decode_lens({'hair': 5}).hair, 1)
-
-    def test_soft_fringe_held_sharper_with_hair_2(self):
-        rgb, depth, subject = scene()
-        soft = subject.copy()
-        import cv2
-        inner = cv2.erode((subject > .5).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
-        ring = (subject > .5) & ~inner
-        self.assertGreater(int(ring.sum()), 50)
-        soft[ring] = .3                     # a soft, partly selected fringe (hair ends)
-        depth = depth.copy()
-        depth[ring] = .3                    # whose depth bled to the background
-        base = LensBlur(enabled=True, amount=.6, mode='subject', subject_select=2)
-        a = render_lens(rgb, depth, base, subject=soft)
-        b = render_lens(rgb, depth, replace(base, hair=2), subject=soft)
-        err = lambda out: float(np.abs(out[ring].astype(int) - rgb[ring].astype(int)).mean())  # noqa: E731
-        self.assertLess(err(b), err(a))
-
-    def test_hair_ignored_without_subject_selection(self):
-        rgb, depth, subject = scene()
-        a = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject'), subject=subject)
-        b = render_lens(rgb, depth, LensBlur(enabled=True, amount=.6, mode='subject', hair=2), subject=subject)
         np.testing.assert_array_equal(a, b)
 
 

@@ -17,7 +17,7 @@ from PIL import Image
 from .ai_masks import subject_probability
 from .depth import depth_map
 from .depth_refinement import edge_refiner, strand_depth
-from .lens_blur import prune_thin, relative_map, render_lens, select_subject
+from .lens_blur import LensBlur, prune_thin, relative_map, render_lens, select_subject
 from .model_store import REGISTRY, store
 from .portrait_matte import portrait_alpha
 
@@ -36,29 +36,36 @@ def _registered(family, version):
     raise ValueError(f'Lens Blur · {version or family} · 請在模型庫安裝或修復模型')
 
 
-def pin_models(settings, manager):
+def pin_models(settings, manager, previous=None):
     """Capture versions on activation. Existing saved versions remain authoritative.
 
-    A first activation (no subject model pinned yet) is a new edit: it starts with subject selection v2 when
-    BiRefNet Lite is installed and fits this machine (owner blind test 4, docs/studio/LENS-SELECT-241.md).
-    Edits that already pinned their models keep whatever subject_select they have."""
+    New-edit defaults apply only when `previous` is given and is the untouched default (the photo never had any
+    lens blur settings), i.e. the user turns lens blur on for the first time in the panel. Syncing or copying
+    settings from another photo passes no `previous` and keeps the source's values. New edits start with
+    subject selection v2 when BiRefNet Lite is installed and fits this machine (owner blind test 4,
+    docs/studio/LENS-SELECT-241.md) and with grain matching (owner decision after blind test 5,
+    docs/studio/LENS-GRAIN-241.md)."""
     def active(family):
-        item = manager.active(family)
+        item = manager.active(family) if manager is not None else None
         return item.version if item else ''
     fields = dict(depth_model=settings.depth_model or active('depth'),
                   subject_model=settings.subject_model or active('subject'))
-    if not settings.subject_model and NEW_EDIT_SUBJECT_SELECT == 2 and manager is not None:
-        from .model_store import BIREFNET
-        try:
-            ready = manager.location(BIREFNET) is not None and manager.model_fits(BIREFNET)
-        except Exception:      # noqa: BLE001 - a broken model store just keeps the 2.4.1 behaviour
-            ready = False
-        if ready:
-            fields['subject_select'] = 2
+    if previous is not None and previous == LensBlur():
+        if NEW_EDIT_GRAIN == 2:
+            fields['grain'] = 2
+        if NEW_EDIT_SUBJECT_SELECT == 2 and manager is not None:
+            from .model_store import BIREFNET
+            try:
+                ready = manager.location(BIREFNET) is not None and manager.model_fits(BIREFNET)
+            except Exception:      # noqa: BLE001 - a broken model store just keeps the 2.4.0 behaviour
+                ready = False
+            if ready:
+                fields['subject_select'] = 2
     return replace(settings, **fields)
 
 
-NEW_EDIT_SUBJECT_SELECT = 2   # 1 restores the 2.4.1 default for new edits
+NEW_EDIT_SUBJECT_SELECT = 2   # 1 restores the 2.4.0 default for new edits
+NEW_EDIT_GRAIN = 2            # 1: new edits start without grain matching
 
 
 def device_plane(path, frame):

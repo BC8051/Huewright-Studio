@@ -93,3 +93,7 @@ Validation 2 (P3M-500-P, 200 images) and the owner-photo regression are pending.
 
 - Result: current 1 / hair = 2 0 / tie 38. The one decided pair was 0043 edge, where the hair = 2 side was 「相對於Ｂ沒切好邊緣」.
 - The owner sees no benefit, so hair = 2 stays hidden. It is a candidate for removal at release.
+
+## Owner decision (2026-12-20 09:40)
+
+Remove before release. Done: the `hair` field, `HAIR_PROTECT`, the hidden checkbox and its tests are gone. A saved `hair` value is ignored when decoded. This document and `tools/hair_eval.py` keep the record.

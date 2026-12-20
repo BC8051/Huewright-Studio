@@ -84,3 +84,8 @@ Owner notes, both on the grain side:
 No pair preferred the current default.
 - Reading: harmless and occasionally better, visible mostly next to the subject on high-ISO photos.
 - It stays opt-in. Whether it becomes the default is the owner's call.
+
+## Owner decision (2026-12-20 09:40)
+
+- **Grain matching becomes the default for new edits** (`NEW_EDIT_GRAIN = 2`). Existing edits keep what they saved, and the checkbox turns it off per photo.
+- **Fix made at the same time:** the new-edit defaults (this one and subject selection v2) were applied on every change whenever no subject model was pinned. On a machine without models, the user could therefore never turn them off. `pin_models(..., previous=)` now applies them only when the previous lens settings are the untouched default, i.e. the first time lens blur is turned on for a photo in the panel. Sync and copy keep the source photo's values. Tests cover both cases.

@@ -121,16 +121,16 @@ class LensPanelTests(unittest.TestCase):
             self.assertEqual(self.w.current.optics.lens.subject_select, 2)
 
     def test_grain_match_checkbox(self):
-        """Grain round: opt-in, per photo, stored as grain 2; hair option stays hidden (failed its gate)."""
+        """Grain matching: per photo, stored as grain 2; on by default for new edits (pin_models)."""
         self.w._open_tool('lens')
         panel = self.w.lens_panel
-        self.assertFalse(panel.grain_match.isChecked())
-        self.assertTrue(panel.hair_full.isHidden())
-        panel.grain_match.click()
         if self.w.current is not None and self.w.current.photo is not None:
-            self.assertEqual(self.w.current.optics.lens.grain, 2)
-            panel.grain_match.click()
+            if panel.grain_match.isChecked():
+                panel.grain_match.click()
             self.assertEqual(self.w.current.optics.lens.grain, 1)
+            panel.grain_match.click()
+            self.assertEqual(self.w.current.optics.lens.grain, 2)
+            self.assertTrue(panel.grain_match.isChecked())
 
     def test_backend_status_and_gpu_shelved(self):
         """2.4.1: the panel shows what each stage ran on; the GPU option is shelved and forced off."""

@@ -68,9 +68,6 @@ class LensBlur:
     # failed its gates (hair recall, edge regression), not offered in the UI; kept for the next round.
     # 4 = 2 with the thin-structure pruning used only to estimate the focus interval (LENS-SELECT3-241.md).
     subject_select: int = 1
-    # Hair round (docs/studio/LENS-HAIR-241.md): 2 = tighter edge-protection window, so hair ends that sit in the
-    # soft part of the protection are held fully sharp. Only with subject_select 2/3/4.
-    hair: int = 1
     # Grain round (docs/studio/LENS-GRAIN-241.md): 2 = put the original's luminance grain back into blurred areas,
     # as a real lens blur happens before the sensor adds its noise.
     grain: int = 1
@@ -119,7 +116,6 @@ def decode_lens(data):
                     auto_focus=2 if data.get('auto_focus') == 2 else 1,
                     falloff=2 if data.get('falloff') == 2 else 1,
                     subject_select=data.get('subject_select') if data.get('subject_select') in (2, 3, 4) else 1,
-                    hair=2 if data.get('hair') == 2 else 1,
                     grain=2 if data.get('grain') == 2 else 1,
                     strokes=tuple(strokes), **{key: str(data.get(key, ''))[:80] for key in
                                                ('depth_model', 'subject_model', 'alpha_model')})
@@ -191,7 +187,6 @@ def subject_focus_v2(depth, settings, subject, faces=()):
 
 FOCAL_DEPTH_OF_FIELD = .02      # half-width in relative inverse depth that stays sharp around the focal plane
 MATTE_PROTECT = (.02, .35)      # guided subject matte: below the first value no protection, above the second full
-HAIR_PROTECT = (.02, .25)       # hair = 2; chosen on 200 P3M tuning images by the rule in LENS-HAIR-241.md
 SUBJECT_SOLID = True            # protected pixels stay sharp whatever their (edge-refined) depth says
 # Chosen on the 10 tuning photos by the pre-registered rule in docs/studio/LENS-EDGE-241.md (variant f2s35).
 
@@ -531,7 +526,7 @@ def render_lens(image, depth, settings, *, subject=None, live=False, tile=768,
             from .depth_refinement import guided
             guide = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
             matte = guided(guide, sample_plane(subject, (h, w), box), max(1, min(6, round(max(h, w) / 520))))
-            lo, hi = HAIR_PROTECT if getattr(settings, 'hair', 1) == 2 else MATTE_PROTECT
+            lo, hi = MATTE_PROTECT
             keep = np.clip((matte - lo) / (hi - lo), 0., 1.)
             keep = keep * keep * (3. - 2. * keep)
             coc = ((1. - keep) * coc).astype(np.float32)
