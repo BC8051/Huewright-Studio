@@ -589,6 +589,7 @@ class MainWindow(QMainWindow):
         self.live_cube = None               # (settings key, cube) of the newest interactive frame
         self.live_based = None              # (full-size base, tile, device-pixel base) for other stages
         self.live_exact = False             # the interactive frame on screen is the settled result
+        self.detail_mattes = None           # (full-size BaseFrame, its AI mattes) from the last full-size render
         self.preview_timer = QTimer(self)
         self.preview_timer.setSingleShot(True)
         self.preview_timer.timeout.connect(self._start_preview)
@@ -3308,8 +3309,8 @@ class MainWindow(QMainWindow):
                 before = original
             else:
                 before = native if original_options == options else decode(original_options)
-            pixels, *_ = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
-                                         lens_view=lens_view, lens_path=shot.path)
+            pixels, _, _, _, mattes = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
+                                                      lens_view=lens_view, lens_path=shot.path)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             # Cut the tiles for the view the job started with here, off the interface thread: the sharp frame
@@ -3320,7 +3321,7 @@ class MainWindow(QMainWindow):
             for detail in (before_detail, after_detail):
                 if detail is not None:
                     detail.prepare(*view)
-            return native, before_detail, after_detail
+            return native, before_detail, after_detail, (renderer.base, mattes)
 
         def complete(output, error):
             self.detail_target = None
@@ -3328,7 +3329,7 @@ class MainWindow(QMainWindow):
             if (self.current is shot and not self.gallery_open
                     and revision == self.preview_revision and options == (shot.raw, shot.negative)):
                 if not error and not abort.is_set():
-                    self.detail_source, before, edited = output
+                    self.detail_source, before, edited, self.detail_mattes = output
                     if self.canvas.detail_before is None and before is not None:
                         self.canvas.detail_before = before
                     # `edited` None: the edit leaves the frame untouched, so both sides share one image.
@@ -4504,10 +4505,16 @@ class MainWindow(QMainWindow):
                     native = None
             if native is not None:
                 spec = self.canvas.live_tile(native.image.shape)
-                # Stages beyond the cube are defined on the whole frame, so they only get a device-pixel
-                # frame when the whole photo is in view (fit view); the cube works on any part.
-                whole = spec is not None and spec.grid is not None and spec.rel == (0, 0, *spec.grid)
-                if spec is not None and (exact or (whole and not lens_view)):
+                # The cube works on any part of the frame. With other stages: the whole photo in view is
+                # rendered as a frame at device pixels; a part of it (zoomed in) is rendered as that region of
+                # the full-size frame, which the colour and effect tiles can do (not Lens Blur, Creative Rays,
+                # the content guard or the provisional white balance, which need the whole frame).
+                whole = live_view.whole_view(spec)
+                regional = (spec is not None and not whole and not guarded and not effective.lens.active
+                            and not effective.rays.active and self._kelvin_change(shot) is None
+                            and self.live_pace.fits(spec.region[2] * spec.region[3],
+                                                    self._pace_key(optics, film)))
+                if spec is not None and (exact or ((whole or regional) and not lens_view)):
                     tile = native, spec
             elif exact:
                 # Fit view of the preview: the frame is coloured whole and averaged to device pixels on the
@@ -4519,7 +4526,7 @@ class MainWindow(QMainWindow):
         side = None
         if not exact:
             side = self.live_pace.side(max(base.image.shape[:2]), self._pace_key(optics, film))
-            if side is not None:
+            if side is not None and (tile is None or live_view.whole_view(tile[1])):
                 tile = None                  # frames are slow at full size: a smaller preview-based frame
         return ('colour' if exact else 'based'), base, tile, side
 
@@ -4583,9 +4590,23 @@ class MainWindow(QMainWindow):
             _, base, tile, side = plan
             pre = live_view.KelvinPreview.between(*temperatures) if temperatures else None
             held, display = self.live_based, self.live_display
+            regional = tile is not None and not live_view.whole_view(tile[1])
+            native_ai = (self.detail_mattes[1] if self.detail_mattes is not None and tile is not None
+                         and self.detail_mattes[0] is tile[0] else cached_ai)
 
             def work(_):
                 frame = base
+                if regional:
+                    # A zoomed-in view: that region of the full-size frame, as the settled full-size render
+                    # has it, reduced to device pixels when the view shows more than one frame pixel each.
+                    x, y, w, h = tile[1].region
+                    output = renderer.render(*snapshot, cached_ai=native_ai, frame_shape=frame_shape,
+                                             base=tile[0], region=(x, y, x + w, y + h),
+                                             workers=min(4, os.cpu_count() or 1))
+                    pixels = output[0]
+                    if tile[1].size != (w, h):
+                        pixels = cv2.resize(pixels, tile[1].size, interpolation=cv2.INTER_AREA)
+                    return output, live_view.frame_image(pixels), None
                 if tile is not None:
                     if held is not None and held[0] is tile[0] and held[1] == tile[1]:
                         frame = held[2]
@@ -4628,7 +4649,8 @@ class MainWindow(QMainWindow):
                     self.canvas.live_after = None
                     self.canvas.after = image
                 else:
-                    self.live_based = tile[0], tile[1], frame
+                    if frame is not None:
+                        self.live_based = tile[0], tile[1], frame
                     self.canvas.live_after = DetailImage.tile(image, tile[0].image.shape, tile[1])
                     self.canvas.detail_after = None
                 self.canvas.update()

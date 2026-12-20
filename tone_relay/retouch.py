@@ -8,7 +8,7 @@ from PIL import Image
 
 from .portrait_v2.studio import PortraitV2
 from .ai_masks import person_probability
-from .color import (as_float, exposure_luminance, linear_to_srgb, smoothstep,
+from .color import (as_float, channel_max, exposure_luminance, linear_to_srgb, smoothstep,
                     srgb_to_linear, to_u16)
 from .flyaway_repair import repair_flyaways
 from .flyaways import detect_flyaways
@@ -582,7 +582,7 @@ def _auto_adjust(image, maps):
         active = np.abs(local_exposure) > 1e-6
         if np.any(active):
             pixels = srgb_to_linear(np.clip(rgb[active], 0., 1.))
-            peak = pixels.max(axis=-1)
+            peak = channel_max(pixels)
             gain = np.exp2(local_exposure[active])
             mapped = exposure_luminance(peak, gain)
             factor = np.divide(mapped, peak, out=gain, where=peak > 1e-7)

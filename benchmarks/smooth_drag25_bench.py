@@ -157,7 +157,9 @@ for name in (args.knob or ['曝光度']):
         geometry.add((c.width(), c.height()))
         activity.add((w.preview_activity.isVisible(), w.preview_activity.height()))
         sleep(.0005)
-    wait(lambda: w.live_revision >= w.preview_revision or not w.live_running, 5)
+    # The hand stops before it lets go: give the frame for the last position time to arrive.
+    if not wait(lambda: w.live_revision >= w.preview_revision, 2):
+        wait(lambda: not w.live_running, 5)
     for _ in range(50):
         app.processEvents(); sleep(.002)
     before_release = to_array(grab(w))

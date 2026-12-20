@@ -38,6 +38,17 @@ LAB_INV = np.array([
 QUANTILES = np.array([0.02, 0.06, 0.15, 0.25, 0.38, 0.52, 0.67, 0.79, 0.89, 0.96, 0.99])
 HUE_CENTERS = (29, 53, 100, 142, 199, 263, 303, 340)
 
+def channel_min(rgb):
+    """rgb.min(axis=-1) for three channels: the same values, about ten times faster (NumPy reduces a length-3
+    axis one pixel at a time)."""
+    return np.minimum(np.minimum(rgb[..., 0], rgb[..., 1]), rgb[..., 2])
+
+
+def channel_max(rgb):
+    """rgb.max(axis=-1) for three channels (see channel_min)."""
+    return np.maximum(np.maximum(rgb[..., 0], rgb[..., 1]), rgb[..., 2])
+
+
 def srgb_to_linear(rgb):
     rgb = np.asarray(rgb, dtype=np.float32)
     return np.where(rgb <= 0.04045, rgb / 12.92, ((np.maximum(rgb, 0) + 0.055) / 1.055) ** 2.4)

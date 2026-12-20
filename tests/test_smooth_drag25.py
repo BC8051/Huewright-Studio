@@ -19,9 +19,10 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from tone_relay import color as color_module
 from tone_relay import color_native, live_view
-from tone_relay.color import Color, GradeWheel, _apply_cube, apply_cube, build_cube, fit_match, to_u16
+from tone_relay.color import (Color, GradeWheel, _apply_cube, apply_cube, build_cube, channel_max, channel_min,
+                              fit_match, to_u16)
 from tone_relay.curves import Curves
-from tone_relay.imaging import Optics, kelvin_matrix, quick_kelvin_preview, render_color, resize_photo
+from tone_relay.imaging import LightMask, Optics, kelvin_matrix, quick_kelvin_preview, render_color, resize_photo
 from tone_relay.preview import BaseFrame, PreviewRenderer
 from tone_relay.retouch import Retouch
 
@@ -266,6 +267,76 @@ class Tiles(unittest.TestCase):
         self.assertFalse(tile.prepare(box.translated(-400, 0), visible, 1.))          # a tile cannot re-cut itself
 
 
+class Regions(unittest.TestCase):
+    """A zoomed-in drag frame is one region of the full-size frame and equals the settled full-size render there."""
+    MASKS = (LightMask('radial', (.3, .3), (.6, .7), exposure=.6, contrast=.3, saturation=.2, temperature=.3),
+             LightMask('linear', (.1, .2), (.8, .9), exposure=-.4, highlights=.3, shadows=.2, tint=.2, inverted=True))
+    EFFECTS = dict(texture=dict(texture=.6), soften=dict(texture=-.5), clarity=dict(clarity=.6),
+                   dehaze=dict(dehaze=.5), vignette=dict(vignette=.6), grain=dict(grain=.6),
+                   glow=dict(glow=.5, halation=.4), bloom=dict(bloom=.5), masks=dict(masks=MASKS),
+                   together=dict(texture=.4, clarity=.4, dehaze=.3, vignette=.4, grain=.5, glow=.3, halation=.3,
+                                 bloom=.3, masks=MASKS),
+                   cube_only={})
+
+    def test_region_equals_the_same_pixels_of_the_full_render(self):
+        image = scene(21, (1100, 1650))
+        h, w = image.shape[:2]
+        cube = build_cube(None, .65, .85, .4, GRADES[0])
+        regions = ((0, 0, 300, 200), (w - 333, h - 211, w, h), (417, 303, 1203, 801), (1, 7, w - 5, 90),
+                   (1000, 0, 1032, h))
+        for name, fields in self.EFFECTS.items():
+            optics = replace(Optics(), **fields)
+            full = render_color(image, cube, optics, use_gpu=False)
+            for workers in (1, 2):
+                for x0, y0, x1, y1 in regions:
+                    with self.subTest(effect=name, region=(x0, y0, x1, y1), workers=workers):
+                        part = render_color(image, cube, optics, use_gpu=False, region=(x0, y0, x1, y1),
+                                            workers=workers, maps_source=resize_photo(image, 1100))
+                        np.testing.assert_array_equal(part, full[y0:y1, x0:x1])
+        identity = build_cube(None, .65, .85, .4, Color())
+        np.testing.assert_array_equal(render_color(image, identity, region=(5, 6, 70, 80)), image[6:80, 5:70])
+
+    def test_region_refuses_whole_frame_stages(self):
+        image = scene(22)
+        cube = build_cube(None, .65, .85, .4, GRADES[0])
+        with self.assertRaises(ValueError):
+            render_color(image, cube, replace(Optics(), denoise=.4), use_gpu=False, region=(0, 0, 50, 50))
+        with self.assertRaises(ValueError):
+            render_color(image, cube, replace(Optics(), texture=.4), use_gpu=False, region=(0, 0, 500, 50))
+
+    def test_drag_renderer_region_equals_the_settled_frame(self):
+        image = scene(23, (900, 1350))
+        optics = replace(Optics(), texture=.5, clarity=.3, vignette=.3, grain=.2, masks=self.MASKS)
+        colour = (None, .65, .85, .4, GRADES[0], None)
+        settled = PreviewRenderer(scopes=False)
+        pixels, *_ = settled.render(image, colour, optics, Retouch(), (), None)
+        live = PreviewRenderer(live=True)
+        for x0, y0, x1, y1 in ((200, 100, 900, 640), (0, 0, 1350, 900), (1001, 333, 1350, 900)):
+            frame, *_ = live.render(image, colour, optics, Retouch(), (), None, base=settled.base,
+                                    region=(x0, y0, x1, y1), workers=2)
+            np.testing.assert_array_equal(frame, pixels[y0:y1, x0:x1])
+        self.assertIs(live.live_maps[0], settled.base.image)          # the effect-map source is kept for the drag
+
+    def test_pace_keeps_region_frames_while_they_fit(self):
+        pace = live_view.Pace()
+        self.assertTrue(pace.fits(3_000_000, 'a'))                     # nothing measured yet
+        self.assertFalse(pace.fits(13_000_000, 'a'))
+        pace.side(1560, 'a')
+        pace.record(.03, 1_000_000)                                    # 30 ms per megapixel
+        self.assertTrue(pace.fits(3_000_000, 'a'))                     # 90 ms
+        self.assertFalse(pace.fits(8_000_000, 'a'))                    # 240 ms: a softer frame instead
+        self.assertTrue(pace.fits(8_000_000, 'b'))                     # other stages: measure again
+
+    def test_channel_helpers_are_the_numpy_reductions(self):
+        rng = np.random.default_rng(3)
+        values = rng.standard_normal((64, 80, 3), dtype=np.float32)
+        specials = np.array([np.nan, np.inf, -np.inf, 0., -0., 1.], np.float32)
+        values[:6] = specials[rng.integers(0, 6, (6, 80, 3))]
+        for a in (values, values.reshape(-1, 3), values.astype(np.float64)):
+            self.assertEqual(channel_min(a).tobytes(), a.min(axis=-1).tobytes())
+            self.assertEqual(channel_max(a).tobytes(), a.max(axis=-1).tobytes())
+
+
 class Editor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -281,6 +352,73 @@ class Editor(unittest.TestCase):
                 return
             sleep(.003)
         raise AssertionError(message)
+
+    def test_zoomed_in_effect_drag_shows_full_size_pixels(self):
+        """100 % view, a spatial effect (texture): 2.4.0 showed a 520 px frame enlarged; now the visible region of
+        the full-size frame, identical to the settled full-size render."""
+        from PIL import Image
+        from PySide6.QtCore import QSettings
+        from PySide6.QtGui import QImage
+        from tone_relay.desktop import MainWindow
+        from tone_relay.widgets import Knob
+        self.assertTrue(color_native.available(), color_native.status())
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder
+            photo = root / 'large.png'
+            Image.fromarray((scene(31, (1700, 2550)) >> 8).astype(np.uint8)).save(photo)
+            win = MainWindow(settings=QSettings(str(root / 'p.ini'), QSettings.Format.IniFormat), data_dir=folder)
+            win._alert = lambda title, error: self.fail(f'{title}: {error}')
+            win.show()
+            win.resize(1500, 950)
+            win.add_files([str(photo)])
+            canvas = win.canvas
+
+            def settled():
+                done = (win.last_preview == win.preview_revision and win.preview_pixels is not None
+                        and not win.preview_running and not win.live_running)
+                if done and canvas.needs_detail():
+                    done = win.detail_revision == win.preview_revision and win.detail_target is None
+                return done
+            self.wait(lambda: win.current is not None and settled(), 'first preview')
+            win.modes.button(2).click()
+            canvas.actual_size()
+            self.wait(settled, 'full-size view')
+            self.assertTrue(canvas.needs_detail())
+            knob = next(k for k in win.findChildren(Knob) if k.name == '紋理' and k.isEnabled())
+            slider = knob.slider
+            slider.setSliderDown(True)
+            for step in range(1, 7):
+                slider.setValue(slider.value() + 6)
+                revision = win.preview_revision
+                self.wait(lambda: win.live_revision >= revision, f'drag frame {step}')
+                tile = canvas.live_after
+                self.assertIsNotNone(tile, 'the drag frame is a tile of the full-size frame')
+                self.assertTrue(tile.ready_for(*canvas.view()))
+                self.assertIsNone(tile.spec.grid)                       # the frame's own pixels, not a reduction
+                self.assertEqual(tile.shape, (1700, 2550))
+                self.assertGreaterEqual(tile.image.width(), canvas.width())
+
+            def shot():
+                image = canvas.grab().toImage().convertToFormat(QImage.Format.Format_RGB888)
+                rows_ = np.frombuffer(image.constBits(), np.uint8).reshape(image.height(), image.bytesPerLine())
+                return rows_[:, :image.width() * 3].copy()
+            for _ in range(20):
+                self.app.processEvents()
+            dragged = shot()
+            slider.setSliderDown(False)
+            self.wait(settled, 'settled after release')
+            for _ in range(20):
+                self.app.processEvents()
+            self.assertIsNotNone(canvas.detail_after)
+            self.assertTrue(canvas.detail_after.ready_for(*canvas.view()))
+            np.testing.assert_array_equal(shot(), dragged)              # the settled full-size frame: same picture
+            win._undo()
+            self.wait(settled, 'undo')
+            win._save_catalog()
+            self.wait(lambda: not win.pending_saves and not win.jobs, 'saves')
+            win.close()
+            self.wait(lambda: not win.isVisible(), 'close')
 
     def test_drag_keeps_size_resolution_and_matches_release(self):
         from PIL import Image

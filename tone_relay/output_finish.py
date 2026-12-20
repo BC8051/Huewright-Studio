@@ -5,7 +5,7 @@ from math import ceil
 import cv2
 import numpy as np
 
-from .color import as_float, linear_to_srgb, smoothstep, srgb_to_linear, to_u16
+from .color import as_float, channel_max, linear_to_srgb, smoothstep, srgb_to_linear, to_u16
 
 ANCHORS = ('top-left', 'top', 'top-right', 'left', 'center', 'right',
            'bottom-left', 'bottom', 'bottom-right')
@@ -144,7 +144,7 @@ def sharpen_output(image, settings=Sharpening()):
         target = np.clip(value + amount * detail, low, high)
         gain = np.divide(target, value, out=np.ones_like(value), where=value > 1e-7)
         pixels = rgb[band]
-        headroom = np.maximum(1., _LAST_UNCLIPPED / np.maximum(pixels.max(axis=-1), 1e-7))
+        headroom = np.maximum(1., _LAST_UNCLIPPED / np.maximum(channel_max(pixels), 1e-7))
         gain = np.minimum(gain, headroom)
         adjusted = to_u16(linear_to_srgb(pixels * gain[..., None]))
         output[start:end] = np.where((gain != 1.)[..., None], adjusted, image[start:end])

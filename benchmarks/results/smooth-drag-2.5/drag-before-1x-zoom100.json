@@ -20,21 +20,21 @@
  "runs": [
   {
    "knob": "曝光度",
-   "frames": 112,
-   "fps": 37.3,
-   "gap_ms_p50": 26.4,
-   "gap_ms_p95": 32.0,
-   "gap_ms_max": 40.2,
+   "frames": 102,
+   "fps": 34.0,
+   "gap_ms_p50": 28.3,
+   "gap_ms_p95": 37.3,
+   "gap_ms_max": 42.8,
    "shown": {
-    "preview": 112
+    "preview": 102
    },
    "source_px_per_device_px": 0.067,
    "idle_shown": "detail",
    "idle_px_per_device_px": 1.0,
-   "release_to_preview_s": 0.541,
-   "release_to_final_s": 5.491,
-   "release_jump_mean": 16.544,
-   "release_jump_p99": 72.0,
+   "release_to_preview_s": 0.732,
+   "release_to_final_s": 6.417,
+   "release_jump_mean": 15.768,
+   "release_jump_p99": 70.0,
    "canvas_sizes": [
     [
      994,
@@ -58,20 +58,20 @@
   },
   {
    "knob": "紋理",
-   "frames": 179,
-   "fps": 59.7,
-   "gap_ms_p50": 17.9,
-   "gap_ms_p95": 27.2,
-   "gap_ms_max": 41.2,
+   "frames": 195,
+   "fps": 65.0,
+   "gap_ms_p50": 16.2,
+   "gap_ms_p95": 28.0,
+   "gap_ms_max": 39.2,
    "shown": {
-    "preview": 179
+    "preview": 195
    },
    "source_px_per_device_px": 0.067,
    "idle_shown": "detail",
    "idle_px_per_device_px": 1.0,
-   "release_to_preview_s": 0.07,
-   "release_to_final_s": 1.367,
-   "release_jump_mean": 12.769,
+   "release_to_preview_s": 0.079,
+   "release_to_final_s": 1.406,
+   "release_jump_mean": 12.714,
    "release_jump_p99": 67.0,
    "canvas_sizes": [
     [
@@ -93,6 +93,159 @@
      34
     ]
    ]
+  },
+  {
+   "knob": "清晰度",
+   "frames": 92,
+   "fps": 30.7,
+   "gap_ms_p50": 30.9,
+   "gap_ms_p95": 44.9,
+   "gap_ms_max": 84.6,
+   "shown": {
+    "preview": 92
+   },
+   "source_px_per_device_px": 0.067,
+   "idle_shown": "detail",
+   "idle_px_per_device_px": 1.0,
+   "release_to_preview_s": 0.249,
+   "release_to_final_s": 2.076,
+   "release_jump_mean": 12.501,
+   "release_jump_p99": 69.0,
+   "canvas_sizes": [
+    [
+     994,
+     613
+    ],
+    [
+     994,
+     621
+    ]
+   ],
+   "activity_states": [
+    [
+     true,
+     26
+    ],
+    [
+     true,
+     34
+    ]
+   ]
+  },
+  {
+   "knob": "去朦朧",
+   "frames": 64,
+   "fps": 21.3,
+   "gap_ms_p50": 46.3,
+   "gap_ms_p95": 63.6,
+   "gap_ms_max": 70.3,
+   "shown": {
+    "preview": 64
+   },
+   "source_px_per_device_px": 0.067,
+   "idle_shown": "detail",
+   "idle_px_per_device_px": 1.0,
+   "release_to_preview_s": 0.286,
+   "release_to_final_s": 2.95,
+   "release_jump_mean": 14.091,
+   "release_jump_p99": 65.0,
+   "canvas_sizes": [
+    [
+     994,
+     613
+    ],
+    [
+     994,
+     621
+    ]
+   ],
+   "activity_states": [
+    [
+     true,
+     26
+    ],
+    [
+     true,
+     34
+    ]
+   ]
+  },
+  {
+   "knob": "暈影總量",
+   "frames": 173,
+   "fps": 57.7,
+   "gap_ms_p50": 15.4,
+   "gap_ms_p95": 30.4,
+   "gap_ms_max": 42.1,
+   "shown": {
+    "preview": 173
+   },
+   "source_px_per_device_px": 0.067,
+   "idle_shown": "detail",
+   "idle_px_per_device_px": 1.0,
+   "release_to_preview_s": 0.108,
+   "release_to_final_s": 1.985,
+   "release_jump_mean": 11.127,
+   "release_jump_p99": 57.0,
+   "canvas_sizes": [
+    [
+     994,
+     613
+    ],
+    [
+     994,
+     621
+    ]
+   ],
+   "activity_states": [
+    [
+     true,
+     26
+    ],
+    [
+     true,
+     34
+    ]
+   ]
+  },
+  {
+   "knob": "顆粒總量",
+   "frames": 133,
+   "fps": 44.3,
+   "gap_ms_p50": 20.5,
+   "gap_ms_p95": 33.6,
+   "gap_ms_max": 45.8,
+   "shown": {
+    "preview": 133
+   },
+   "source_px_per_device_px": 0.067,
+   "idle_shown": "detail",
+   "idle_px_per_device_px": 1.0,
+   "release_to_preview_s": 0.093,
+   "release_to_final_s": 1.179,
+   "release_jump_mean": 11.279,
+   "release_jump_p99": 57.0,
+   "canvas_sizes": [
+    [
+     994,
+     613
+    ],
+    [
+     994,
+     621
+    ]
+   ],
+   "activity_states": [
+    [
+     true,
+     26
+    ],
+    [
+     true,
+     34
+    ]
+   ]
   }
- ]
+ ],
+ "machine": "Linux x86-64, 2 vCPU, no GPU, offscreen Qt"
 }

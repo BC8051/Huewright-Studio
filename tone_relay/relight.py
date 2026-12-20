@@ -7,7 +7,7 @@ from weakref import ref
 import cv2
 import numpy as np
 
-from .color import exposure_luminance, smoothstep, srgb_to_linear
+from .color import channel_max, exposure_luminance, smoothstep, srgb_to_linear
 
 RELIGHT_LIMITS = dict.fromkeys((
     'relight', 'relight_x', 'relight_y', 'relight_radius', 'relight_distance', 'relight_shadows',
@@ -46,10 +46,10 @@ def apply_light(rgb, field, optics):
     stops = optics.relight * (3.5 * field - .85 * optics.relight_shadows * (1 - field))
     warm = optics.relight_warmth * optics.relight * field
     gain = np.exp2(stops[..., None] + warm[..., None] * np.array([.76, -.08, -.92], np.float32))
-    peak = np.clip(rgb.max(axis=-1), 0., 1.)
-    mapped = exposure_luminance(peak, gain.max(axis=-1), knee=.58)
+    peak = np.clip(channel_max(rgb), 0., 1.)
+    mapped = exposure_luminance(peak, channel_max(gain), knee=.58)
     boosted = rgb * gain
-    new_peak = boosted.max(axis=-1)
+    new_peak = channel_max(boosted)
     boosted *= np.divide(mapped, new_peak, out=np.ones_like(new_peak), where=new_peak > 1e-7)[..., None]
     # Reduce color tint near saturation without blurring image texture.
     neutral = rgb * np.divide(mapped, peak, out=np.ones_like(peak), where=peak > 1e-7)[..., None]
@@ -603,7 +603,7 @@ def procedural_shaft_field(shafts, shape, *, depth=None, subject=None):
 
 def apply_procedural_shafts(rgb, opacity, shafts):
     """Mix scene and scattered light in display-linear RGB, preserving range."""
-    peak = rgb.max(axis=-1)
+    peak = channel_max(rgb)
     # Permit light in the air across a dark room while preserving the
     # underlying shadow detail and protecting the highlight shoulder.
     shadow = .12 + .88 * smoothstep(0., .092, peak)
@@ -654,9 +654,9 @@ def apply_studio_light(rgb, planes, shafts):
     """Apply a tile of studio fields in display-linear RGB."""
     gain = np.stack(planes[:3], axis=-1)
     base = np.clip(rgb, 0., 1.)
-    peak = base.max(axis=-1)
+    peak = channel_max(base)
     lifted = base * gain
-    lifted_peak = lifted.max(axis=-1)
+    lifted_peak = channel_max(lifted)
     ratio = np.divide(lifted_peak, peak, out=np.ones_like(peak), where=peak > 1e-7)
     mapped = exposure_luminance(peak, ratio, knee=.58)
     norm = np.divide(mapped, lifted_peak, out=np.ones_like(peak), where=lifted_peak > 1e-7)

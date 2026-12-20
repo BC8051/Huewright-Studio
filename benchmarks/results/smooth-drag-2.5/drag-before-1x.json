@@ -208,5 +208,6 @@
     ]
    ]
   }
- ]
+ ],
+ "machine": "Linux x86-64, 2 vCPU, no GPU, offscreen Qt"
 }

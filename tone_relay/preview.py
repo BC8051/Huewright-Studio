@@ -63,6 +63,7 @@ class PreviewRenderer:
         self.denoised = None
         self.base = None            # BaseFrame of the last completed settled render (read by the GUI thread)
         self.live_base = None       # (BaseFrame, side, resized image) used by the drag preview
+        self.live_maps = None       # (frame, resize_photo(frame, 1100)) for region frames of that base
 
     def _lens_cache(self, alignment):
         # Bound the working set independently of the editor's thumbnail cache.
@@ -99,14 +100,17 @@ class PreviewRenderer:
 
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
                frame_shape=None, progress=None, lens_view=False, lens_path=None, origin=None,
-               base=None, side=None, workers=1, pre=None):
+               base=None, side=None, workers=1, pre=None, region=None):
         """`origin`: the editor's decoded frame when `source` is a derived copy (live Kelvin preview); settled
         per-photo analyses (Portrait V2) are looked up by that frame, never by shape.
 
         Drag preview only: `base` is the settled render's BaseFrame when the drag leaves retouch, analysis and
         denoise untouched; the frame is then that image scaled to `side` px (None = its own size) and coloured
         with the settled cube size, so a drag frame at full size equals the settled frame. `pre` is an optional
-        colour transform of that frame (the provisional RAW white-balance preview)."""
+        colour transform of that frame (the provisional RAW white-balance preview). `region` (x0, y0, x1, y1)
+        returns only that part of the base frame's result (a zoomed-in view of the full-size frame): the same
+        pixels the settled full-size render has there. Colour and effect tiles only: the caller does not ask
+        for a region with Lens Blur, Creative Rays, content guard or `pre`."""
         def report(stage, completed=0, total=0):
             if progress is not None:
                 progress(PreviewProgress(stage, completed, total))
@@ -144,6 +148,7 @@ class PreviewRenderer:
                 if side is not None and side < max(image.shape[:2]):
                     image = resize_photo(image, side)
                 self.live_base = held = (base, side, image)
+                self.live_maps = None
                 self.ai_cache.clear()
             self.adjusted = held[2] if pre is None else pre.apply(held[2])
             self.warp = base.warp
@@ -250,7 +255,16 @@ class PreviewRenderer:
                 self.guard_plan = adjusted, key, content_guard.plan(adjusted, guard, self.base_cube)
             guard_plan = self.guard_plan[2]
         report('渲染照片…')
+        maps_source = None
+        if based and region is not None:
+            if pre is not None or guard_plan is not None:
+                raise ValueError('region frames take neither a pre-transform nor the content guard')
+            if self.live_maps is None or self.live_maps[0] is not adjusted:
+                # The whole frame at the size the effect maps are built from, kept for the drag.
+                self.live_maps = adjusted, resize_photo(adjusted, 1100)
+            maps_source = self.live_maps[1]
         pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, workers=workers,
+                              region=region if based else None, maps_source=maps_source,
                               ai_mattes=mattes, guard=guard_plan,
                               depth=depth, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,

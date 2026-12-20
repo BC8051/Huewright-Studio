@@ -120,8 +120,10 @@ class Pace:
     when a frame at the smaller size finishes well inside the budget. Never below 520 px (the 2.4.0 size)."""
     STEPS = (1., .75, .5, .34)
 
-    def __init__(self, budget=.085, slow=.14):
-        self.budget, self.slow = budget, slow
+    def __init__(self, budget=.085, slow=.14, region_limit=.2):
+        # region_limit: a zoomed-in frame at full resolution is kept down to 5 frames a second before a softer,
+        # faster frame takes over (the owner's priority is that the picture does not lose resolution).
+        self.budget, self.slow, self.region_limit = budget, slow, region_limit
         self.level = 0
         self.signature = None
         self.cost = None                 # seconds per megapixel, smoothed
@@ -130,6 +132,13 @@ class Pace:
         if signature != self.signature:
             self.signature, self.level, self.cost = signature, 0, None
         return None if self.level == 0 else max(520, int(full_side * self.STEPS[self.level]))
+
+    def fits(self, pixels, signature):
+        """Whether a frame of `pixels` is expected inside the slow limit at the measured cost (a region of the
+        full-size frame for a zoomed-in view). True until a frame with these stages has been measured."""
+        if signature != self.signature or self.cost is None:
+            return pixels <= 12_000_000
+        return pixels <= 12_000_000 and self.cost * pixels / 1e6 <= self.region_limit
 
     def record(self, seconds, pixels):
         per_mp = seconds / max(pixels / 1e6, 1e-3)
@@ -141,6 +150,11 @@ class Pace:
             larger = (self.STEPS[self.level - 1] / self.STEPS[self.level]) ** 2
             if seconds * larger < self.budget:
                 self.level -= 1
+
+
+def whole_view(spec):
+    """A widgets.TileSpec that shows the whole photo at device pixels (fit view)."""
+    return spec is not None and spec.grid is not None and spec.rel == (0, 0, *spec.grid)
 
 
 class Stopwatch:
