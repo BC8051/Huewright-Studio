@@ -58,6 +58,7 @@ from .model_store import REGISTRY, configure_store
 from .output_dialog import OutputFinishControls
 from .portrait_pose import lower_leg_segments
 from . import live_view
+from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
 from .raw_engine import LEGACY, RawOptions
 from .removal import spot_selection
@@ -514,6 +515,8 @@ class MainWindow(QMainWindow):
         self.save_timer.timeout.connect(self._save_catalog)
         self.jobs = {}
         self.next_job = 0
+        # How long the interface thread could not run, and what was running (see ui_watch).
+        self.ui_watch = StallWatch(self._activity, self)
         self.export_job = None
         self.batch_job = None
         self.batch_progress = None
@@ -2106,6 +2109,13 @@ class MainWindow(QMainWindow):
         self.removal.retranslate()
         self._refresh_light_thumbnails()
         self.canvas.update()
+
+    def _activity(self):
+        """What the background is doing, for the stall watch: the running jobs' functions and the status line."""
+        names = sorted({getattr(task.work, '__qualname__', '?').replace('MainWindow.', '').replace('.<locals>', '')
+                        for task, _, _ in self.jobs.values()})
+        status = getattr(self, 'status', None)
+        return f"{', '.join(names) or 'idle'} | {status.text() if status is not None else ''}"
 
     def _job(self, work, complete, busy=True, *, pool=None, progress=None):
         self.next_job += 1

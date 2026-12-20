@@ -29,6 +29,7 @@ jobs:
       OMP_NUM_THREADS: '4'
       OPENBLAS_NUM_THREADS: '2'
       PYTHONUTF8: '1'
+      TONERELAY_UI_STALLS: ${{ github.workspace }}/ui-stalls.jsonl
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -102,6 +103,19 @@ jobs:
           QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x.json
           python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-1x-zoom100.json --zoom 100
           QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x-zoom100.json --zoom 100
+      - name: Interface stalls recorded by the editor windows of this job (informational)
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os
+          path = os.environ.get('TONERELAY_UI_STALLS', '')
+          rows = [json.loads(line) for line in open(path, encoding='utf-8') if line.strip()] if os.path.exists(path) else []
+          rows.sort(key=lambda row: -row['seconds'])
+          print(f'{len(rows)} stalls over 0.75 s (tests that work on the interface thread themselves count too)')
+          for row in rows[:40]:
+              print(json.dumps(row, ensure_ascii=False))
+          PY
       - name: Publish failing test names as annotations (readable without signing in)
         if: failure()
         shell: python

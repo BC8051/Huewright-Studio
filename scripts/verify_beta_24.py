@@ -56,8 +56,16 @@ def verify_native(target, downloads, manifest, previous, previous_digest, commit
         new_platform, new_resources = embedded_runtime(new, target)
         build_info = json.loads((new_resources / 'BUILD_INFO.json').read_text(encoding='utf-8'))
         is_mac = target.startswith('Mac')
+        # Every editor window in the checks below records how long its interface thread could not run
+        # (tone_relay.ui_watch): the hang of 2026-12-20 was a worker keeping the global lock for a Core ML compile.
+        stall_log = stage / 'ui-stalls.jsonl'
+        os.environ['TONERELAY_UI_STALLS'] = str(stall_log)
         embedded_test(new_platform, new_resources, is_mac, ROOT / 'tests/native_f_package_smoke.py', fixtures)
         lens_result, studio_result = stage / 'lens-result.json', stage / 'studio24-result.json'
+        first_use_result, probe_result = stage / 'lens-first-use.json', stage / 'model-sessions.json'
+        embedded_test(new_platform, new_resources, is_mac,
+                      ROOT / 'tests/lens_first_use_package_smoke.py', fixtures / 'X-T5.RAF', first_use_result)
+        embedded_test(new_platform, new_resources, is_mac, ROOT / 'tests/model_session_probe.py', probe_result)
         embedded_test(new_platform, new_resources, is_mac,
                       ROOT / 'tests/lens_blur_package_smoke.py', fixtures / 'X-T5.RAF', lens_result)
         embedded_test(new_platform, new_resources, is_mac,
@@ -73,9 +81,18 @@ def verify_native(target, downloads, manifest, previous, previous_digest, commit
         embedded_test(old_platform, old_resources, is_mac, test, 'rollback', profile)
         lens = json.loads(lens_result.read_text(encoding='utf-8'))
         studio = json.loads(studio_result.read_text(encoding='utf-8'))
+        first_use = json.loads(first_use_result.read_text(encoding='utf-8'))
+        sessions = json.loads(probe_result.read_text(encoding='utf-8'))
+        stalls = ([json.loads(line) for line in stall_log.read_text(encoding='utf-8').splitlines() if line.strip()]
+                  if stall_log.exists() else [])
+        stalls.sort(key=lambda item: -item['seconds'])
+        print(f'Interface stalls over {0.75} s in the packaged checks: {len(stalls)}', flush=True)
+        for item in stalls[:40]:
+            print(json.dumps(item, ensure_ascii=False), flush=True)
     return {'target': target, 'commit': commit, 'release': RELEASE_ID, 'build': BUILD,
             'native_cores': {k: build_info.get(k) for k in ('lens_native', 'rays_native', 'color_native')},
-            'lens_blur': lens, 'studio24': studio, 'files': files,
+            'lens_blur': lens, 'studio24': studio, 'lens_first_use': first_use, 'model_sessions': sessions,
+            'interface_stalls': stalls, 'files': files,
             'previous': {'release': PREVIOUS_RELEASE[0], 'sha256': previous_digest},
             'run_attempt': int(os.environ.get('GITHUB_RUN_ATTEMPT', '0')),
             'os': platform.platform(), 'arch': platform.machine(), 'seconds': round(monotonic() - begin, 3),
