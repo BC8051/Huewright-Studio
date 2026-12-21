@@ -104,6 +104,13 @@ jobs:
           QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x.json
           python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-1x-zoom100.json --zoom 100
           QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x-zoom100.json --zoom 100
+      - name: First RAW open, interface stalls and their stacks (Studio 2.5; informational, never fails the job)
+        if: always() && runner.os != 'Linux'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          TR_RAW_QA: ${{ github.workspace }}/fixtures
+        run: python tests/diag_first_open.py
       - name: Timings printed by the unit run (informational)
         if: always()
         shell: python
