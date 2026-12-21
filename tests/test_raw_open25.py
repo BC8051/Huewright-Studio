@@ -274,7 +274,7 @@ class Window(unittest.TestCase):
     def test_the_resting_photo_is_developed_ahead_and_shared_with_the_zoom(self):
         w = self.w
         w.warm_full = True
-        with patch.object(self.desktop, 'WARM_DELAY', 40):
+        with patch.object(self.desktop, 'WARM_DELAY', 40), patch.object(self.desktop, 'recent_bytes', lambda: None):
             self.open()
             self.assertEqual(w.detail_level, 'wide')
             self.wait(lambda: w.warming, 'warm-up start', 20)
@@ -291,7 +291,7 @@ class Window(unittest.TestCase):
     def test_a_finished_warm_up_makes_the_zoom_immediate(self):
         w = self.w
         w.warm_full = True
-        with patch.object(self.desktop, 'WARM_DELAY', 40):
+        with patch.object(self.desktop, 'WARM_DELAY', 40), patch.object(self.desktop, 'recent_bytes', lambda: None):
             self.open()
             self.wait(lambda: any(frame.pixels is not None for frame in w.full_frames.values()), 'warm-up')
             self.wait(lambda: not w.warming, 'warm-up end')
@@ -301,6 +301,27 @@ class Window(unittest.TestCase):
             self.sharp()
             self.assertLess(monotonic() - began, 3.)
             self.assertEqual((w.detail_level, len(self.full())), ('full', 1))
+
+    def test_the_warm_up_waits_while_the_editor_is_busy_and_for_memory(self):
+        w = self.w
+        w.warm_full = True
+        with patch.object(self.desktop, 'WARM_DELAY', 40), \
+                patch.object(self.desktop, 'recent_bytes', lambda: 2**30):          # 1 GB free: not now
+            self.open()
+            self.pump(400)
+            self.assertFalse(w.warming)
+            self.assertTrue(w.warm_timer.isActive())                            # it looks again later
+            self.assertEqual(self.full(), [])
+        w.warm_timer.stop()
+        w.preview_running = True                                                # busy: try again, do not give up
+        with patch.object(self.desktop, 'WARM_DELAY', 40), patch.object(self.desktop, 'recent_bytes', lambda: None):
+            w._warm_full()
+            self.assertFalse(w.warming)
+            self.assertTrue(w.warm_timer.isActive())
+            w.preview_running = False
+            self.wait(lambda: w.warming or self.full(), 'warm-up after the busy moment', 20)
+            self.wait(lambda: not w.warming, 'warm-up end')
+        self.assertEqual(len(self.full()), 1)
 
     def test_only_the_newest_photos_keep_the_half_size_frame_and_an_older_one_gets_it_back(self):
         w = self.w
@@ -328,17 +349,18 @@ class Window(unittest.TestCase):
         self.assertEqual(self.full(), [])
 
     def test_opening_a_photo_starts_no_memory_probe_on_the_interface_thread(self):
+        from tone_relay import lens_backends
         calls = []
 
         def probe():
             calls.append(threading.current_thread() is threading.main_thread())
             return 8 * 2**30
-        state = dict(value=None, stamp=0., busy=False)
+        state = dict(value=None, stamp=-10 ** 6, busy=False)
         with patch.object(memory_budget, 'sys', SimpleNamespace(platform='darwin')), \
                 patch.object(memory_budget, 'available_bytes', probe), patch.dict(memory_budget._RECENT, state):
             self.open()
-            self.pump(300)
-        self.assertGreaterEqual(len(calls), 1)                                  # the status line did ask
+            lens_backends.text()                                                # the status line, on this thread
+            self.wait(lambda: calls and not memory_budget._RECENT['busy'], 'probe on a helper thread', 10)
         self.assertFalse(any(calls))                                            # never from the interface thread
 
 

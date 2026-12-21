@@ -49,8 +49,10 @@ Legacy and FP32, thumbnails, embedded preview: no stretch over 30 ms), and the i
 its own (sampled: 0.35 s in all while a photo opened, longest piece under 0.05 s). Found on the way, macOS only:
 opening one photo refreshed the Lens Blur status line ten times, and each refresh read available memory by starting
 `/usr/bin/vm_stat` **from the interface thread**. Linux and Windows read a number instead (ten reads: 1 ms here). The
-cost of ten `vm_stat` runs on the owner's Mac is not known; the hosted macOS runners will print it (below). Whether
-this is the whole stall is not known either, so the application now records long stalls itself.
+cost on the hosted macOS runners (run 50809087894, a small test process): ten probes 0.13 s on Apple silicon,
+0.48 s on Intel, all on the interface thread; in the editor's large process and on the owner's Mac it is not
+known. That is a hitch, not a stall of seconds, so it is unlikely to be the whole report: the application now
+records long stalls itself.
 
 ## Changes
 
@@ -69,9 +71,9 @@ this is the whole stall is not known either, so the application now records long
 2. **The full-size frame is developed ahead, once.** 1.5 s after a photo's view is sharp, a background worker develops
    it at full size (`FullFrame`, shared with the zoom: a zoom during the develop waits for that one, never starts a
    second). Only for photos whose view came from the half-size frame (before 2.5 this develop happened for every
-   opened photo, at once); not while editing a slider, exporting or batch processing; not with less than the frame's
-   size plus 2 GB free; only with 4 or more cores; never in headless runs (tests and package checks set it
-   themselves).
+   opened photo, at once); while a slider is held, a preview renders, an export or batch runs, it waits and looks
+   again; with less free memory than four full-size frames plus 0.5 GB it looks again later; only with 4 or more
+   cores; never in headless runs (tests and package checks set it themselves).
 3. **Full-size toning on several threads** (`raw_develop.develop_camera_raw`): the same stripes and arithmetic, the
    same pixels (test, and the X-T5 full frame is identical to the one before the change). 2.4 s on one thread here.
 4. **No process from the interface thread for status text** (`memory_budget.recent_bytes`): on macOS the last
@@ -119,7 +121,12 @@ It has not been measured on the M4.
   photos and regained by a preview decode. Two informational timing lines for the hosted runs (`raw open timing:`).
 - Local (Linux 2 cores): 497 unit tests in 58 modules, one module per process, all passed, none skipped;
   `qt_smoke`, `color22_smoke`; `audit_sources.py`.
-- Hosted: see `TASK_STATUS.json` → `raw_open_speed_25`.
+- Hosted run 50809087894 on `fc2a2c3`: Linux and Windows passed; both macOS test jobs failed in the new window tests.
+  Apple silicon: the warm-up never started (it gave up for good when the editor was busy at its first look, or
+  when the runner reported less than frame size + 2 GB free); now it looks again later, and the margin is four
+  frames + 0.5 GB. Intel: the probe test assumed the Lens Blur status line refreshes while a photo opens, which it
+  does not on every runner; it now calls the status text itself. A real defect (the first) and a test
+  assumption (the second). Next run: see `TASK_STATUS.json` → `raw_open_speed_25`.
 - Not run: the owner's M4, an external SSD, a real Retina display.
 
 ## Rollback

@@ -3982,23 +3982,25 @@ class MainWindow(QMainWindow):
         Only for a photo whose sharp view comes from the half-size frame: before 2.5 a HiDPI view developed
         every opened photo at full size at once, so this is that work, later and only for photos that stay."""
         shot = self.current
-        if (not self.warm_full or self.warming or self.closing or self.gallery_open or shot is None
-                or shot.photo is None or shot.photo.wide_shape is None or shot in self.loading
-                or self.drag_edit is not None or self.batch_job is not None or self.export_job is not None
-                or self.preview_running or self.detail_target is not None
-                or self.stage_stack.currentWidget() is not self.canvas):
+        if (not self.warm_full or self.closing or self.gallery_open or shot is None or shot.photo is None
+                or shot.photo.wide_shape is None or self.stage_stack.currentWidget() is not self.canvas):
             return
         options = shot.raw, shot.negative
-        if shot.decoded_options != options:
-            return
         frames = [self._full_frame(shot, pair) for pair in dict.fromkeys((options, _comparison_options(options)))]
         frames = [frame for frame in frames if frame.pixels is None]
-        if not frames:
-            return
+        if not frames or self.warming:
+            return                              # done, or under way (its end looks again)
         width, height = shot.photo.size
         free = recent_bytes()
-        if free is not None and free < width * height * 6 * 4 + 2 * 2**30:
-            return                              # the frame and the decoder's working memory would not fit easily
+        if (shot in self.loading or shot.decoded_options != options or self.drag_edit is not None
+                or self.batch_job is not None or self.export_job is not None or self.preview_running
+                or self.detail_target is not None):
+            self.warm_timer.start(WARM_DELAY)   # busy now: look again when it has been quiet for a while
+            return
+        # LibRaw's working frames plus the result: about four RGB16 frames (40 MP: about 1 GB), and some room.
+        if free is not None and free < width * height * 6 * 4 + 2**29:
+            self.warm_timer.start(WARM_DELAY * 8)   # the frame and the decoder's memory would not fit easily now
+            return
         self.warming = True
 
         def work(_):
