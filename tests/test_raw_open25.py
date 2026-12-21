@@ -306,7 +306,7 @@ class Window(unittest.TestCase):
         w = self.w
         w.warm_full = True
         with patch.object(self.desktop, 'WARM_DELAY', 40), \
-                patch.object(self.desktop, 'recent_bytes', lambda: 2**30):          # 1 GB free: not now
+                patch.object(self.desktop, 'recent_bytes', lambda: 2**28):          # 256 MB free: not now
             self.open()
             self.pump(400)
             self.assertFalse(w.warming)
