@@ -126,7 +126,16 @@ It has not been measured on the M4.
   when the runner reported less than frame size + 2 GB free); now it looks again later, and the margin is four
   frames + 0.5 GB. Intel: the probe test assumed the Lens Blur status line refreshes while a photo opens, which it
   does not on every runner; it now calls the status text itself. A real defect (the first) and a test
-  assumption (the second). Next run: see `TASK_STATUS.json` → `raw_open_speed_25`.
+  assumption (the second).
+- Run 50815482874 on `e25878a`: Linux, Windows, Intel passed; Apple silicon failed `stalls == []` with one 1.04 s stall
+  at the first photo after start (known since the 2.5 lens hang work, not new). The window test now checks for stalls
+  of seconds, and an informational step opens a RAW in a fresh window on the hosted Macs and Windows with stack
+  dumps at 0.4 s: no stall in any of them (`tests/diag_first_open.py`).
+- **Run 50819592743 on `a5136b5`: all 7 jobs passed, first attempt.** 498 unit tests on four runners; three packages
+  built, downloaded and verified (workspace exercise passed; hang sequence: longest stall 0.98 / 1.28 / 1.56 s on
+  Apple silicon / Windows / Intel; LaMa first-use session 3.5 / 14.9 / 11.3 s against the 15 s limit). Timings on the
+  runners: preview with its half-size frame 2.4 / 2.1 / 3.4 s; full size (official RawPy, one core for X-Trans)
+  23.3 / 27.0 / 28.7 s (Apple silicon / Windows / Intel).
 - Not run: the owner's M4, an external SSD, a real Retina display.
 
 ## Rollback
