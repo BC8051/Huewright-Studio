@@ -953,7 +953,7 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "feature/workspaces-presets-2.5",
     "base": "dbe7f77 (workspaces and preset browser)",
-    "status": "implemented and locally verified; hosted package verification pending; not merged, not released, version unchanged",
+    "status": "ready-for-review and owner trial; not merged, not released, version unchanged",
     "record": "docs/studio/EDIT-FEEDBACK-2.5.md",
     "findings": [
       "double-click: reproduced only when the photo list is rebuilt between the two clicks (Qt's pressed index is lost); plain double-clicks, edge tiles, arriving thumbnails and 260 photos did not reproduce it",
@@ -967,7 +967,43 @@
       "smokes": "qt_smoke, color22_smoke, removal23_smoke passed; workspace23 exercise passed from source (plain, styled, wide font)",
       "one_process_interface_modules": "31 passed, also with the wide font"
     },
-    "tests_hosted": "pending",
+    "tests_hosted": {
+      "run": 50714715214,
+      "commit": "7a0a496",
+      "unit": "475 tests passed on ubuntu-24.04, macos-15, macos-15-intel, windows-2022",
+      "packages": {
+        "Mac_AppleSilicon": "built and verified",
+        "Mac_Intel": "built and verified",
+        "Windows_x64": "attempt 1 FAILED in tests/model_session_probe.py (LaMa session 17.73 s > 15 s limit); the job was re-run without changes and passed (13.0 s). The limit is unchanged"
+      },
+      "workspace_exercise_in_package": "passed in both workspaces on all three packages",
+      "report_sequence_longest_stall_s": {
+        "Mac_AppleSilicon": 0.0,
+        "Windows_x64": [
+          1.25,
+          1.03
+        ],
+        "Mac_Intel": 0.93
+      },
+      "stalls_over_0.75s_in_packaged_checks": {
+        "Mac_AppleSilicon": 2,
+        "Windows_x64": 3,
+        "Mac_Intel": 8
+      },
+      "lama_cpu_session_s": {
+        "Mac_AppleSilicon": 2.75,
+        "Windows_x64": [
+          17.73,
+          13.0
+        ],
+        "Mac_Intel": 5.47
+      },
+      "artifacts_expire": "2027-01-20",
+      "failed_runs_before": {
+        "50711990575": "7609794: test (windows-2022), minimum-window test gave the English classic header too little room for that runner's font",
+        "50713413595": "e1f178f: test (windows-2022) temp-folder cleanup of a new test; test (ubuntu-24.04) QA fixture download timed out"
+      }
+    },
     "not_verified": [
       "real Mac / Windows display and pointer",
       "hover-preview latency on the M4",
@@ -975,9 +1011,11 @@
       "Creative Rays with a depth model locally"
     ],
     "open_questions": [
+      "LaMa first use: 14.4 / 9.1 / 17.7 / 13.0 s with the interpreter lock held on the hosted Windows runner; needs the model loaded outside the interface interpreter (owner decision, open since LENS-UI-HANG-2.5)",
       "if the double-click still fails for the owner: what was being done at that moment",
       "whether the classic workspace should keep the Lightroom Classic grouping instead (one grouping serves both now)"
     ],
-    "next_step": "dispatch beta-24.yml, verify the three packages, record the run"
+    "next_step": "owner trial of the run 50714715214 packages",
+    "verified_commit": "7a0a496c9bf3 (Actions run 50714715214)"
   }
 }

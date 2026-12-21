@@ -11,7 +11,7 @@ Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record:
 - Base `dbe7f77`. Record: [EDIT-FEEDBACK-2.5.md](docs/studio/EDIT-FEEDBACK-2.5.md).
 - Done: one value column for all sliders; edit page grouped as 設定檔 / 亮度 / 顏色 / 效果 / 細節 / 遮罩 with a 重設 per category; grid double-click opens by photo; preset hover preview; header view switch in both workspaces, edited view first; lamp beam width by slider and by dragging its edge line, plus edge softness.
 - Local: 475 unit tests / 56 modules passed, none skipped; smokes passed.
-- Hosted: pending.
+- Hosted: run 50714715214 on `7a0a496`: unit suite passed on four runners; Mac packages verified; the Windows package failed once in the LaMa session probe (17.7 s > 15 s, the open finding of LENS-UI-HANG-2.5) and passed on a re-run of that job (13.0 s). Limit unchanged.
 
 ## 2.5 workspaces and preset browser — feature/workspaces-presets-2.5 (2026-12-21, Claude)
 

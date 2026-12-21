@@ -75,7 +75,31 @@ Local (2 cores, no GPU; one module per process):
 - Looked at: screenshots of the regrouped edit page, both lamps with their edge lines and grips, the preset hover,
   the classic workspace with the header switch.
 
-Hosted (`beta-24.yml`, artifacts only): pending — see `TASK_STATUS.json` → `edit_feedback_25`.
+Hosted (`beta-24.yml`, artifacts only): run 50714715214 on `7a0a496`.
+
+| | Apple silicon | Windows x64 | Mac Intel |
+|---|---|---|---|
+| Unit suite (475 tests, one process) | passed | passed | passed |
+| Package built, downloaded, verified in a fresh directory | passed | **failed, then passed on a re-run of that job** | passed |
+| Workspace exercise inside the package (both workspaces, three languages) | passed | passed (both attempts) | passed |
+| Hang sequence: longest interface stall / time to the Lens Blur preview | 0.0 s / 11.5 s | 1.25 s / 18.1 s, re-run 1.03 s / 15.5 s | 0.93 s / 11.2 s |
+| Stalls over 0.75 s in all packaged checks | 2 (0.85 s, 0.75 s, both while a photo loads) | 3 (re-run) | 8 |
+| LaMa first-use session creation (limit 15 s) | 2.8 s | **17.7 s**, re-run 13.0 s | 5.5 s |
+
+`ubuntu-24.04`: unit suite passed. Artifacts (30 days, to 2027-01-20): `ToneRelay-2.5.0-dev.1-Mac_AppleSilicon`,
+`-Windows_x64` (two: the later one, 03:30 UTC, is the verified one), `-Mac_Intel`, `-Source`.
+
+The Windows failure is the open finding of `LENS-UI-HANG-2.5.md`, not this change: creating the LaMa session
+holds the interpreter lock, and on that runner it has measured 14.4, 9.1, 17.7 and 13.0 s across four runs
+against a 15 s limit. The limit was not changed; the job was run again and both results are recorded. Until
+the model is loaded outside the interface's interpreter, this check will fail on a slow Windows run.
+
+Earlier runs of this work:
+
+| Run | Commit | Result |
+|---|---|---|
+| 50711990575 | `7609794` | `test (windows-2022)`: the minimum-window test's "room again" step gave the complete English classic header 1700 px; with that runner's font it needs about that much (measured locally 1625–1699 px at a matching font width). Test fixed |
+| 50713413595 | `e1f178f` | `test (windows-2022)`: a new test's temp folder could not be removed (a photo still held); cleanup now as in the other window tests. `test (ubuntu-24.04)`: the QA fixture download timed out three times, tests did not run |
 
 Not verified: a real Mac or Windows display and pointer (the tests deliver pointer events to the widgets on the
 offscreen renderer); hover-preview latency on the M4; real M4 and RTX 3080 hardware. Local Creative Rays runs had
