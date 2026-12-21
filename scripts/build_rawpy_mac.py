@@ -18,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shlex
 import shutil
 import subprocess
 import sys
@@ -124,7 +125,9 @@ def prepare_source(sources, cache, work, openmp):
     extra = [f'-DOpenMP_C_FLAGS={flags}', f'-DOpenMP_CXX_FLAGS={flags}', '-DOpenMP_C_LIB_NAMES=omp',
              '-DOpenMP_CXX_LIB_NAMES=omp', f'-DOpenMP_omp_LIBRARY={library}']
     text = text.replace(old_flag, '    enable_openmp = "ON"   # ToneRelay: LLVM OpenMP runtime on macOS too\n')
-    text = text.replace(old_args, old_args[:-6] + ''.join(f'        {json.dumps(arg)},\n' for arg in extra) + '    ]\n')
+    # setup.py joins the arguments into one shell command (os.system): each must be one shell word.
+    text = text.replace(old_args, old_args[:-6] + ''.join(f'        {json.dumps(shlex.quote(arg))},\n'
+                                                          for arg in extra) + '    ]\n')
     setup.write_text(text, encoding='utf-8')
     return tree
 
