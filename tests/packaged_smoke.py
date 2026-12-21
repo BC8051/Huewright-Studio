@@ -2,6 +2,7 @@
 import os
 import platform
 import runpy
+import sys
 from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -64,6 +65,49 @@ def check_heif():
         print(f'{name}: {bits}-bit decode with Pillow-HEIF {pillow_heif.__version__}', flush=True)
 
 
+def check_xtrans_threads():
+    """2.5 (option A): the macOS packages' LibRaw has OpenMP and the deterministic X-Trans schedule. Its X-Trans
+    demosaic on every core must give exactly what one core gives, every time; elsewhere the 2.4 one-thread guard
+    stays."""
+    import hashlib
+    from tone_relay import libraw_threads
+    from tone_relay.imaging import open_raw
+    folder = os.environ.get('TR_RAW_QA')
+    if sys.platform != 'darwin':
+        assert not libraw_threads.wavefront()
+        print('X-Trans: one OpenMP thread (official RawPy build on this platform)', flush=True)
+        return
+    assert rawpy.flags.get('OPENMP') and libraw_threads.wavefront(), rawpy.flags
+    runtime = libraw_threads.omp_runtime()
+    assert runtime is not None, 'the bundled OpenMP runtime did not load'
+    cores = runtime.omp_get_max_threads()
+    if not folder:
+        print(f'X-Trans: deterministic parallel LibRaw, {cores} threads (no RAW fixtures here)', flush=True)
+        return
+    path = Path(folder) / 'X-T5.RAF'
+
+    def develop(threads):
+        runtime.omp_set_num_threads(threads)
+        try:
+            with open_raw(path) as raw:
+                raw.unpack()
+                with libraw_threads.deterministic(raw) as limited:
+                    assert not limited
+                    began = monotonic()
+                    rgb = raw.postprocess(no_auto_bright=True, use_camera_wb=True, output_bps=16, gamma=(1., 1.),
+                                          highlight_mode=rawpy.HighlightMode.Blend,
+                                          output_color=rawpy.ColorSpace.ProPhoto)
+                    return hashlib.sha256(rgb.tobytes()).hexdigest(), monotonic() - began
+        finally:
+            runtime.omp_set_num_threads(cores)
+    serial, one = develop(1)
+    runs = [develop(cores) for _ in range(3)]
+    assert all(digest == serial for digest, _ in runs), (serial, runs)
+    best = min(seconds for _, seconds in runs)
+    print(f'X-Trans: X-T5 full-size LibRaw develop, 1 thread {one:.2f} s, {cores} threads {best:.2f} s '
+          f'({one / best:.2f}x), 3 of 3 parallel runs equal to the serial result', flush=True)
+
+
 def raw_roundtrip(out):
     folder = os.environ.get('TR_RAW_QA')
     if not folder:
@@ -101,6 +145,7 @@ def main():
     assert rawpy.__version__ == '0.28.0', rawpy.__version__
     print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)
     check_heif()
+    check_xtrans_threads()
     with TemporaryDirectory(prefix='tonerelay-qa-') as directory:
         root = Path(directory)
         app = QApplication([])

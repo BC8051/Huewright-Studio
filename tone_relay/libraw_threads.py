@@ -8,6 +8,10 @@ K1's recommendation for the Legacy path is one OpenMP thread for X-Trans. OMP_NU
 changed once the runtime is initialised, so this sets the calling thread's OpenMP team size through the
 OpenMP runtime that rawpy loaded (omp_set_num_threads is per calling thread) and restores it afterwards.
 Bayer files and builds without an OpenMP runtime are untouched.
+
+2.5 (owner decision, "option A"): the macOS packages ship a LibRaw built with K1's deterministic parallel X-Trans
+schedule (scripts/patches/libraw-0.22.2-xtrans-wavefront.patch). That build says so itself: it exports
+`tonerelay_xtrans_wavefront()`. With it, X-Trans files keep every thread: the result is the serial one.
 """
 from __future__ import annotations
 
@@ -64,6 +68,39 @@ def omp_runtime():
     return _LIB
 
 
+_WAVEFRONT = None
+
+
+def _libraw_libraries():
+    try:
+        import rawpy
+    except ImportError:
+        return []
+    base = os.path.dirname(rawpy.__file__)
+    found = []
+    for pattern in ('libraw_r*.dylib', 'libraw_r*.so*', 'raw_r.dll', 'libraw_r*.dll'):
+        found += sorted(glob.glob(os.path.join(base, pattern)))
+    found += sorted(glob.glob(os.path.join(os.path.dirname(base), 'rawpy.libs', 'libraw_r*')))
+    return found
+
+
+def wavefront():
+    """Whether the LibRaw that RawPy loads has the deterministic parallel X-Trans schedule (2.5 macOS builds)."""
+    global _WAVEFRONT
+    if _WAVEFRONT is None:
+        _WAVEFRONT = False
+        if os.environ.get('TONERELAY_XTRANS_PARALLEL', '1') != '0':
+            for path in _libraw_libraries():
+                try:
+                    marker = ctypes.CDLL(path).tonerelay_xtrans_wavefront
+                except (OSError, AttributeError):
+                    continue
+                marker.restype = ctypes.c_int
+                _WAVEFRONT = marker() == 1
+                break
+    return _WAVEFRONT
+
+
 def is_xtrans(raw):
     try:
         pattern = raw.raw_pattern
@@ -74,8 +111,9 @@ def is_xtrans(raw):
 
 @contextmanager
 def deterministic(raw):
-    """Run the enclosed LibRaw postprocess on one OpenMP thread when the sensor is X-Trans."""
-    lib = omp_runtime() if is_xtrans(raw) else None
+    """Run the enclosed LibRaw postprocess on one OpenMP thread when the sensor is X-Trans, unless the LibRaw build
+    has the deterministic parallel schedule (then every thread gives the same pixels)."""
+    lib = omp_runtime() if is_xtrans(raw) and not wavefront() else None
     if lib is None:
         yield False
         return

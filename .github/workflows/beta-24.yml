@@ -39,12 +39,14 @@ jobs:
           cache: pip
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
-      - if: matrix.runner == 'macos-15-intel'
-        run: python scripts/build_intel_rawpy.py wheelhouse
-      - if: matrix.runner == 'macos-15-intel'
-        run: python -m pip install --only-binary=rawpy --find-links wheelhouse -r requirements.txt
-      - if: matrix.runner != 'macos-15-intel'
-        run: python -m pip install -r requirements.txt
+      - name: Build RawPy from source on macOS (OpenMP, deterministic X-Trans schedule; Studio 2.5)
+        if: runner.os == 'macOS'
+        run: python scripts/build_rawpy_mac.py wheelhouse
+      - if: runner.os == 'macOS'
+        run: python -m pip install --no-index --no-deps --find-links wheelhouse rawpy==0.28.0
+      - run: python -m pip install -r requirements.txt
+      - name: Which LibRaw the tests use
+        run: python -c "import rawpy; from tone_relay import libraw_threads as L; print('RawPy', rawpy.__version__, 'OpenMP', (rawpy.flags or {}).get('OPENMP'), 'deterministic X-Trans schedule', L.wavefront())"
       - run: python -m pip check
       - run: python scripts/audit_sources.py
       - run: python -W error::SyntaxWarning -m compileall -q tone_relay scripts tests
@@ -117,7 +119,7 @@ jobs:
               name = re.match(r'(test_\w+) \(([\w.]+)\)', line)
               if name:
                   test = name.group(2)
-              timing = re.search(r'(full-size V2 frame|raw open timing:) .*', line)
+              timing = re.search(r'(full-size V2 frame|raw open timing:|x-trans timing:) .*', line)
               if timing:
                   print(f'::notice title=timing::{test}: {timing.group(0)}')
           ran = re.findall(r'Ran (\d+) tests? in ([0-9.]+)s', text)
@@ -193,9 +195,9 @@ jobs:
           fi
           if [ "$RUNNER_OS" = Windows ] && ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
           python scripts/build_native_f.py "$TR_TARGET" seeds
-      - name: Build and verify the Intel RAW runtime
-        if: matrix.target == 'Mac_Intel'
-        run: python scripts/build_intel_rawpy.py seeds
+      - name: Build and verify RawPy for this Mac (OpenMP, deterministic X-Trans schedule; Studio 2.5)
+        if: runner.os == 'macOS'
+        run: python scripts/build_rawpy_mac.py seeds
       - name: Fetch pinned runtime seeds and the published 2.3.3 upgrade baseline
         shell: bash
         env:

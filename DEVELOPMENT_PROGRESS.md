@@ -1,3 +1,9 @@
+## 2.5 Fuji X-Trans on every core (option A) — feature/xtrans-parallel-2.5 (2026-12-21, Claude)
+
+- Owner decision: ship RAW Lab K1's deterministic parallel X-Trans schedule. Found: the macOS RawPy builds have no OpenMP at all (one core on the M4); Windows has OpenMP but the 2.4 guard keeps X-Trans on one thread. Record: [XTRANS-PARALLEL-2.5.md](docs/studio/XTRANS-PARALLEL-2.5.md); ledger `xtrans_parallel_25`.
+- Both Mac packages: RawPy 0.28.0 from source with the patch and LLVM OpenMP 19.1.7; the guard steps aside only for a LibRaw that exports `tonerelay_xtrans_wavefront()`.
+- Local (Linux 2 cores): identical pixels to the PyPI wheel; X-T5 LibRaw develop 19.1 s -> 11.6 s. Hosted: pending.
+
 ## 2.5 opening a RAW: no second develop for a HiDPI view, full size ahead, stall record — feature/raw-open-speed-2.5 (2026-12-21, Claude)
 
 - Owner report (M4): a RAW decodes for 10-15 s when opened and again when zoomed; the application stops while it decodes. Record: [RAW-OPEN-SPEED-2.5.md](docs/studio/RAW-OPEN-SPEED-2.5.md); ledger `raw_open_speed_25`.

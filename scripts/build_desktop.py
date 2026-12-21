@@ -285,17 +285,20 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             rubicon = locked_file(lock['rubicon_wheel'], seeds)
             print(f"Adding {rubicon.name}, SHA-256 {lock['rubicon_wheel']['sha256']}", flush=True)
             add_seed_wheel(site_packages, rubicon, 'rubicon_objc', '0.6.0')
-        if 'rawpy_intel' in lock:
-            rawpy_build = json.loads((seeds / 'rawpy-intel-wheel.json').read_text(encoding='utf-8'))
-            if rawpy_build['sources'] != lock['rawpy_intel']:
-                raise ValueError('The Intel RawPy wheel does not match the upstream source lock')
+        if 'rawpy_source' in lock:
+            # 2.5: RawPy built from source on this Mac (OpenMP, deterministic X-Trans schedule; build_rawpy_mac.py).
+            rawpy_build = json.loads((seeds / 'rawpy-wheel.json').read_text(encoding='utf-8'))
+            if rawpy_build['sources'] != lock['rawpy_source'] or rawpy_build['target'] != target:
+                raise ValueError('The RawPy wheel does not match the upstream source lock or this target')
             name = rawpy_build['filename']
-            if not re.fullmatch(r'rawpy-0\.28\.0-cp312-cp312-macosx_[0-9]+_[0-9]+_x86_64\.whl', name):
-                raise ValueError('The built Intel RawPy wheel has an unexpected ABI')
+            arch = 'arm64' if target == 'Mac_AppleSilicon' else 'x86_64'
+            if not re.fullmatch(rf'rawpy-0\.28\.0-cp312-cp312-macosx_[0-9]+_[0-9]+_{arch}\.whl', name):
+                raise ValueError('The built RawPy wheel has an unexpected ABI')
             rawpy_wheel = seeds / name
             verify_seed(rawpy_wheel, rawpy_build)
-            print(f'Installing Intel RawPy wheel {name}, SHA-256 {rawpy_build["sha256"]}', flush=True)
-            replace_seed_wheel(site_packages, rawpy_wheel, 'rawpy', '0.25.1', '0.28.0')
+            print(f'Installing RawPy wheel {name}, SHA-256 {rawpy_build["sha256"]}', flush=True)
+            seeded = next(site_packages.glob('rawpy-*.dist-info')).name.removeprefix('rawpy-').removesuffix('.dist-info')
+            replace_seed_wheel(site_packages, rawpy_wheel, 'rawpy', seeded, '0.28.0')
         lens_native = build_lens_native()
         rays_native = build_rays_native()
         color_native = build_color_native()
@@ -345,9 +348,9 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / name, docs)
         for name in ('INSTALL.md', 'THIRD_PARTY.md', 'KNOWN_ISSUES.md'):
             shutil.copy2(ROOT / 'docs' / name, docs)
-        if 'rawpy_intel' in lock:
-            shutil.copy2(seeds / 'rawpy-intel-wheel.json', docs)
-            shutil.copytree(seeds / 'Intel_RAW_Licenses', docs / 'Intel_RAW_Licenses', dirs_exist_ok=True)
+        if 'rawpy_source' in lock:
+            shutil.copy2(seeds / 'rawpy-wheel.json', docs)
+            shutil.copytree(seeds / 'RawPy_Licenses', docs / 'RawPy_Licenses', dirs_exist_ok=True)
         if models is not None:
             for name in ('MODELS.zh-TW.md', 'MODELS.zh-CN.md', 'MODELS.en.md'):
                 shutil.copy2(ROOT / 'docs/studio' / name, docs)

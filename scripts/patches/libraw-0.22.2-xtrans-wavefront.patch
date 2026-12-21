@@ -1,0 +1,80 @@
+--- a/src/demosaic/xtrans_demosaic.cpp
++++ b/src/demosaic/xtrans_demosaic.cpp
+@@ -18,6 +18,22 @@
+ 
+ #include "../../internal/dcraw_defs.h"
+ 
++/* ToneRelay: always build the deterministic parallel X-Trans schedule below. */
++#ifndef TR_LIBRAW_XTRANS_WAVEFRONT
++#define TR_LIBRAW_XTRANS_WAVEFRONT 1
++#endif
++
++/* ToneRelay: lets the application confirm, from the loaded library itself, that this build has that schedule.
++   1: OpenMP build, X-Trans demosaic runs in parallel and equals the serial loop; 0: built without OpenMP (serial). */
++extern "C" DllDef int tonerelay_xtrans_wavefront(void)
++{
++#if defined(LIBRAW_USE_OPENMP)
++  return 1;
++#else
++  return 0;
++#endif
++}
++
+ #define fcol(row, col) xtrans[(row + 6) % 6][(col + 6) % 6]
+ /*
+    Frank Markesteijn's algorithm for Fuji X-Trans sensors
+@@ -174,11 +190,32 @@
+   size_t buffer_size = LIBRAW_AHD_TILE * LIBRAW_AHD_TILE * (ndir * 11 + 6);
+   char** buffers = malloc_omp_buffers(buffer_count, buffer_size);
+ 
++#if defined(LIBRAW_USE_OPENMP) && defined(TR_LIBRAW_XTRANS_WAVEFRONT)
++    /* ToneRelay K1: deterministic parallel schedule. Tiles overlap by 16 px and read/write `image` in place, so the
++       original parallel-for over tile rows is a read/write race (output depends on thread timing). Tile (i,j) must see
++       the writes of (i,j-1) and (i-1,j+1) and finish reading before (i+1,j-1) writes; the wavefront t = 2*i + j
++       satisfies this, so the result is bit-identical to the serial loop while tiles of one wave run in parallel. */
++    const int tile_step = LIBRAW_AHD_TILE - 16;
++    int ntop = 0, nleft = 0;
++    for (int t = 3; t < height - 19; t += tile_step) ++ntop;
++    for (int l = 3; l < width - 19; l += tile_step) ++nleft;
++    const int waves = ntop > 0 && nleft > 0 ? 2 * (ntop - 1) + nleft : 0;
++    for (int wave = 0; wave < waves; ++wave)
++    {
++# pragma omp parallel for schedule(dynamic) default(none) firstprivate(buffers, allhex, passes, sgrow, sgcol, ndir, wave, ntop, nleft, tile_step) shared(dir)
++    for (int ti = 0; ti < ntop; ++ti)
++    {
++        const int tj = wave - 2 * ti;
++        if (tj < 0 || tj >= nleft) continue;
++        const int top = 3 + ti * tile_step;
++        const int left_only = 3 + tj * tile_step;
++#else
+ #if defined(LIBRAW_USE_OPENMP)
+ # pragma omp parallel for schedule(dynamic) default(none) firstprivate(buffers, allhex, passes, sgrow, sgcol, ndir) shared(dir) 
+ #endif
+     for (int top = 3; top < height - 19; top += LIBRAW_AHD_TILE - 16)
+     {
++#endif
+ #if defined(LIBRAW_USE_OPENMP)
+         char* buffer = buffers[omp_get_thread_num()];
+ #else
+@@ -198,7 +235,11 @@
+         homo = (char(*)[LIBRAW_AHD_TILE][LIBRAW_AHD_TILE])(
+             buffer + LIBRAW_AHD_TILE * LIBRAW_AHD_TILE * (ndir * 10 + 6));
+ 
++#if defined(LIBRAW_USE_OPENMP) && defined(TR_LIBRAW_XTRANS_WAVEFRONT)
++        for (int left = left_only; left == left_only; left += 1)
++#else
+         for (int left = 3; left < width - 19; left += LIBRAW_AHD_TILE - 16)
++#endif
+         {
+             int mrow = MIN(top + LIBRAW_AHD_TILE, height - 3);
+             int mcol = MIN(left + LIBRAW_AHD_TILE, width - 3);
+@@ -424,6 +465,9 @@
+                 }
+         }
+     }
++#if defined(LIBRAW_USE_OPENMP) && defined(TR_LIBRAW_XTRANS_WAVEFRONT)
++    } /* wave */
++#endif
+   
+ #ifdef LIBRAW_USE_OPENMP
+ #pragma omp barrier
