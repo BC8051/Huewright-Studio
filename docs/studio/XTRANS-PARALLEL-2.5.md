@@ -74,6 +74,26 @@ Findings of that run:
 3. Windows checked the patch out with CRLF line ends, so its SHA-256 did not match the lock; `.gitattributes` keeps
    it byte-exact.
 
+### Run 50822432750 on `fde9805`
+
+- Test jobs: all four passed (505 tests each). With the source-built wheel the unit test's fresh-process check gave
+  equal full-size X-T5 pixels on one and on all threads, and three equal half-size runs:
+
+| Runner | X-T5 LibRaw develop, 1 thread → all threads | Studio full-size develop |
+|---|---|---|
+| macos-15 (Apple silicon, 3 cores) | 18.3 s → 8.7 s | 13.0 s (official wheel in run 50819592743: 23.3 s) |
+| macos-15-intel (4 cores) | 23.4 s → 7.8 s | 11.3 s (28.7 s) |
+| windows-2022 (official wheel, guard on) | 23.1 s → 23.1 s | 26.9 s |
+| ubuntu-24.04 (official wheel, guard on) | 24.4 s → 24.2 s | 26.8 s |
+
+- Packages, checked inside the downloaded package (`packaged_smoke.check_xtrans_threads`): Apple silicon 21.54 s on one
+  thread, 8.96 s on three (2.40x), Intel 23.30 s / 10.61 s (2.20x); 3 of 3 parallel runs equal to the serial result
+  on both. Both Mac packages passed every other check (workspace exercise, Lens Blur hang sequence: longest stall 0.0 s
+  / 0.86 s, LaMa 2.98 s / 5.17 s).
+- Windows package: built, but its verification stopped at the LaMa first-use probe (15.35 s against the 15 s limit;
+  the same probe gave 14.89 s in run 50819592743 and 13.1–17.7 s before; Windows is unchanged by this work). Only that
+  job was re-run; result in `TASK_STATUS.json` → `xtrans_parallel_25`.
+
 Not measured: the M4.
 
 ## Not done

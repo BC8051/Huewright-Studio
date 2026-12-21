@@ -1151,10 +1151,10 @@
       "parallel deterministic X-Trans demosaic (RAW Lab K1 wavefront patch, needs a patched LibRaw build) or Native F as the default: owner decision",
       "M4 timings, external SSD, real Retina display"
     ],
-<<<<<<< HEAD
-    "status": "in progress: local checks passed, hosted run pending; not merged, not released, version unchanged",
-    "next_step": "dispatch beta-24.yml on the branch; owner trial",
-    "rollback": "revert the branch commits; TONERELAY_WARM_FULL=0 turns the background develop off"
+    "status": "ready for review and owner trial (also contained in feature/xtrans-parallel-2.5); not merged, not released, version unchanged",
+    "next_step": "owner trial on the M4 (the option-A package contains this work)",
+    "rollback": "revert the branch commits; TONERELAY_WARM_FULL=0 turns the background develop off",
+    "verified_commit": "a5136b5f124e (Actions run 50819592743)"
   },
   "xtrans_parallel_25": {
     "owner": "Claude (2026-12-21)",
@@ -1169,21 +1169,29 @@
     "tests_hosted": {
       "50813591619 (35fd249)": "Mac wheel builds failed: OpenMP CMake flags split by the shell (fixed)",
       "50815487558 (939d1cb)": "omp.h missing for RawPy extension (fixed)",
-      "50817388136 (ef08d27)": "both Mac wheels built and checked; full-size X-T5 equal at 1 and all threads (macos-15 20.5 s -> 9.8 s, 3 threads; macos-15-intel 34.3 s -> 11.3 s, 4 threads); failures: half-size X-Trans races with the patch (fixed: half size stays on one thread), old guard test assumption (fixed), patch CRLF on Windows (fixed)"
+      "50817388136 (ef08d27)": "both Mac wheels built and checked; full-size X-T5 equal at 1 and all threads (macos-15 20.5 s -> 9.8 s, 3 threads; macos-15-intel 34.3 s -> 11.3 s, 4 threads); failures: half-size X-Trans races with the patch (fixed: half size stays on one thread), old guard test assumption (fixed), patch CRLF on Windows (fixed)",
+      "50822432750 (fde9805)": {
+        "tests": "all four passed, 505 tests each",
+        "libraw_x_t5_1_thread_to_all": {
+          "macos-15 (3 cores)": "18.3 -> 8.7 s",
+          "macos-15-intel (4)": "23.4 -> 7.8 s",
+          "windows (guard)": "23.1 -> 23.1 s"
+        },
+        "packages": {
+          "Mac_AppleSilicon": "passed; in package: 21.54 s -> 8.96 s (2.40x), 3/3 equal to serial",
+          "Mac_Intel": "passed; in package: 23.30 s -> 10.61 s (2.20x), 3/3 equal to serial",
+          "Windows_x64": "verification stopped at the LaMa first-use probe, 15.35 s > 15 s (known flaky limit, Windows unchanged); job re-run"
+        }
+      }
     },
     "open_questions": [
       "M4 timing",
       "Windows build (later step)",
       "upstream report to LibRaw"
     ],
-    "status": "in progress: fixes for run 50817388136 pushed, next hosted run pending; not merged, not released",
-    "next_step": "dispatch beta-24.yml on the branch; check both Mac wheels, the packaged determinism check and timings",
-    "rollback": "TONERELAY_XTRANS_PARALLEL=0, or revert the branch"
-=======
-    "status": "ready for review and owner trial (also contained in feature/xtrans-parallel-2.5); not merged, not released, version unchanged",
-    "next_step": "owner trial on the M4 (the option-A package contains this work)",
-    "rollback": "revert the branch commits; TONERELAY_WARM_FULL=0 turns the background develop off",
-    "verified_commit": "a5136b5f124e (Actions run 50819592743)"
->>>>>>> feature/raw-open-speed-2.5
+    "status": "Mac packages verified (run 50822432750); Windows package job re-run pending; not merged, not released",
+    "next_step": "owner trial of the Apple silicon package on the M4; Windows RawPy build as a later step",
+    "rollback": "TONERELAY_XTRANS_PARALLEL=0, or revert the branch",
+    "verified_commit": "fde9805936812 (Mac packages, run 50822432750)"
   }
 }
