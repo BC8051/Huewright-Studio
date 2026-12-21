@@ -129,6 +129,7 @@ class ResetSlider(QSlider):
 
 class Knob(QWidget):
     changed = Signal()
+    VALUE_WIDTH = 58        # every slider's value column: tracks in one panel start and end at the same place
 
     def __init__(self, name, minimum, maximum, default=0, divisor=1, suffix=''):
         super().__init__()
@@ -152,7 +153,7 @@ class Knob(QWidget):
         self.box.setSuffix(suffix)
         self.box.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
         self.box.setKeyboardTracking(False)
-        self.box.setFixedWidth(54)
+        self.box.setFixedWidth(self.VALUE_WIDTH)
         self.box.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.box.installEventFilter(self)
         self.box.lineEdit().installEventFilter(self)

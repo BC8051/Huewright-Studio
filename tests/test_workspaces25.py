@@ -211,7 +211,8 @@ class Editor(unittest.TestCase):
             win.mode_group.button(1).click()                              # classic
             self.assertEqual(win.workspace_mode, 'classic')
             self.assertTrue(win.workspace_tabs.isVisible() and win.folder_panel.isVisible())
-            self.assertFalse(win.tool_rail.isVisible() or win.left_rail.isVisible() or win.view_switch.isVisible())
+            self.assertFalse(win.tool_rail.isVisible() or win.left_rail.isVisible())
+            self.assertTrue(win.view_switch.isVisible())                  # grid / photo / compare stays in the header
             self.assertTrue(win.mode_actions['classic'].isChecked())
             win.nav.button(6).click()
             self.assertEqual(win.pages.currentIndex(), 6)
@@ -266,7 +267,7 @@ class Editor(unittest.TestCase):
                                     self.assertGreaterEqual(item.width(), item.minimumSizeHint().width(), name)
                             # What has no other home always stays.
                             self.assertTrue(win.mode_switch.isVisible() and win.export_button.isVisible(), where)
-                            self.assertEqual(win.view_switch.isVisible(), mode == 'simple', where)
+                            self.assertTrue(win.view_switch.isVisible(), where)        # in both workspaces (12-21)
                             dropped |= {item for item in (win.mode_caption, win.brand_label, win.toolbar_undo,
                                                           win.batch_export_button) if not item.isVisible()}
                             if mode == 'simple' and not wider:

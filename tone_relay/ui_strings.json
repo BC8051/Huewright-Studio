@@ -1316,7 +1316,23 @@
     "選擇工作區": "Choose a workspace",
     "右上角可在「簡潔」與「經典」之間切換：簡潔把工具放在右緣、一次開一個面板；經典保留左側資料夾與上方工具分頁。": "Switch between Simple and Classic at the top right: Simple keeps the tools on the right edge and opens one panel at a time; Classic keeps the folders on the left and the tool tabs across the top.",
     "套用預設集": "Apply presets",
-    "在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。": "Import .cube or .xmp in the Presets panel (files or a whole folder can be dropped). Each thumbnail shows the current photo with that look; an .xmp preset can be expanded to sliders for fine adjustment."
+    "在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。": "Import .cube or .xmp in the Presets panel (files or a whole folder can be dropped). Each thumbnail shows the current photo with that look; an .xmp preset can be expanded to sliders for fine adjustment.",
+    "顏色": "Color",
+    "只重設這個類別，其他調整不變": "Reset this category only; other adjustments stay",
+    "這個類別沒有需要重設的調整": "Nothing to reset in this category",
+    "重設光學效果": "Reset Optical Effects",
+    "游標停在縮圖上時，直接在照片預覽": "Preview on the photo while the pointer is on a thumbnail",
+    "不用點選：游標移到預設集上，照片就顯示套用後的樣子；移開即恢復。不會改動照片。": "No click needed: with the pointer on a preset the photo shows that look; move away and it returns. The photo is not changed.",
+    "預覽 · {title}": "Preview · {title}",
+    "照射": "Light output",
+    "照射強度": "Intensity",
+    "光柱寬度": "Beam width",
+    "光紋寬度": "Streak width",
+    "邊緣柔和": "Edge softness",
+    "光柱寬度：佔畫面對角線的百分比。也可以在照片上直接拖曳光柱兩側的邊線。": "Beam width: percent of the frame diagonal. You can also drag either edge line of the beam on the photo.",
+    "光柱寬度：光錐的張角。也可以在照片上直接拖曳光錐兩側的邊線。": "Beam width: the opening angle of the cone. You can also drag either edge line of the cone on the photo.",
+    "光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。": "Thickness of the fine streaks inside the beam, not the width of the whole beam; use Beam width for that.",
+    "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "On the photo, drag the dot to move the light (it may leave the frame), drag the arrow tip to turn it, and drag either edge line of a beam to change its width."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2635,6 +2651,22 @@
     "選擇工作區": "选择工作区",
     "右上角可在「簡潔」與「經典」之間切換：簡潔把工具放在右緣、一次開一個面板；經典保留左側資料夾與上方工具分頁。": "右上角可在「简洁」与「经典」之间切换：简洁把工具放在右缘、一次开一个面板；经典保留左侧文件夹与上方工具分页。",
     "套用預設集": "套用预设集",
-    "在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。": "在预设集面板导入 .cube 或 .xmp（可拖曳文件或整个文件夹）。缩略图是当前照片套用后的样子；.xmp 预设集可以展开成滑块再细调。"
+    "在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。": "在预设集面板导入 .cube 或 .xmp（可拖曳文件或整个文件夹）。缩略图是当前照片套用后的样子；.xmp 预设集可以展开成滑块再细调。",
+    "顏色": "颜色",
+    "只重設這個類別，其他調整不變": "只重设这个类别，其他调整不变",
+    "這個類別沒有需要重設的調整": "这个类别没有需要重设的调整",
+    "重設光學效果": "重设光学效果",
+    "游標停在縮圖上時，直接在照片預覽": "光标停在缩略图上时，直接在照片预览",
+    "不用點選：游標移到預設集上，照片就顯示套用後的樣子；移開即恢復。不會改動照片。": "不用点选：光标移到预设集上，照片就显示套用后的样子；移开即恢复。不会改动照片。",
+    "預覽 · {title}": "预览 · {title}",
+    "照射": "照射",
+    "照射強度": "照射强度",
+    "光柱寬度": "光柱宽度",
+    "光紋寬度": "光纹宽度",
+    "邊緣柔和": "边缘柔和",
+    "光柱寬度：佔畫面對角線的百分比。也可以在照片上直接拖曳光柱兩側的邊線。": "光柱宽度：占画面对角线的百分比。也可以在照片上直接拖曳光柱两侧的边线。",
+    "光柱寬度：光錐的張角。也可以在照片上直接拖曳光錐兩側的邊線。": "光柱宽度：光锥的张角。也可以在照片上直接拖曳光锥两侧的边线。",
+    "光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。": "光柱里细条纹的粗细，不是整道光的宽度；整道光的宽度请用「光柱宽度」。",
+    "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "在照片上拖曳圆点移动光源（可拖到画面外），拖曳箭头端改变方向，拖曳光柱两侧的边线改变宽度。"
   }
 }

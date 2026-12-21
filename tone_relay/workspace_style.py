@@ -55,6 +55,13 @@ QPushButton#FoldHeader { text-align: left; background: transparent; border: 0; b
 QPushButton#FoldHeader:hover { color: #ffffff; background: #24262a; }
 QPushButton#FoldHeader:checked { background: transparent; color: #ffffff; }
 QFrame#FoldRule { background: #2c2e31; }
+QPushButton#FoldHeaderSub { text-align: left; background: transparent; border: 0; border-radius: 0;
+    padding: 6px 2px 6px 0; color: #c4c7ca; font-size: 12px; font-weight: 600; }
+QPushButton#FoldHeaderSub:hover { color: #ffffff; }
+QPushButton#FoldHeaderSub:checked { background: transparent; color: #e6e7e8; }
+QPushButton#FoldReset { background: transparent; border: 0; padding: 4px 6px; color: #8d9195; font-size: 11px; }
+QPushButton#FoldReset:hover { color: #e8a33d; }
+QPushButton#FoldReset:disabled { color: #4b4e52; }
 QLabel#SubHead { color: #9a9ea2; font-size: 11px; font-weight: 600; padding-top: 6px; }
 QPushButton#Segment { background: #25272a; border: 1px solid #36393d; border-radius: 0; padding: 4px 6px;
                       color: #b4b7ba; font-size: 11px; }

@@ -27,7 +27,7 @@ Lightroom's appearance or assets.
 |---|---|---|
 | Tools | rail on the right edge, one panel at a time; the open tool's button puts the panel away | tab row under the header |
 | Photo sources | rail on the left edge: grid, folders, filter, model library | folder panel open on the left |
-| Grid / one photo / compare | grouped buttons in the header | buttons under the photo |
+| Grid / one photo / compare | grouped buttons in the header | grouped buttons in the header (since the owner's feedback of 12-21; see `EDIT-FEEDBACK-2.5.md`) |
 | Rating and tag filter | behind the rail's filter button (always shown in the grid) | always shown |
 | Starts on | the edit tools | colour match, as before |
 

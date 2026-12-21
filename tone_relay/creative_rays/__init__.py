@@ -130,6 +130,42 @@ def duplicate_light(edit, index):
     return edit.with_scene(replace(scene, lights=scene.lights + (light,)))
 
 
+# ------------------------------------------------------------------ lamp beam width (stage, top column)
+# The engine has no single "width": a cone lamp is cut by `spread`, and a near-parallel column is cut by
+# `spread` AND by the size of its source disc, so widening one alone stops at the other (measured: the top
+# column stays about 60 px of 600 wide for any spread above 30° while source_size is .08). These helpers move
+# what has to move together. Nothing in core/ changes; the values are ordinary Light fields.
+COLUMN_SPREAD_PER_PERCENT = 1.8        # band width = spread / 180 of the frame diagonal → 1 % = 1.8°
+COLUMN_SOURCE_PER_SPREAD = .08 / 18.   # the top-column preset's own proportion (source .08 at spread 18°)
+WIDTH_RANGE = {'column': (1., 100.), 'cone': (2., 160.)}
+
+
+def has_beam_width(light):
+    """Lamps whose beam the user shapes: the cone emitters (舞台聚光燈, 頂部光柱)."""
+    return light is not None and light.emitter == 'cone'
+
+
+def beam_kind(light):
+    """'column' (near-parallel band, width in % of the frame diagonal) or 'cone' (opening angle in degrees):
+    the engine's own split at divergence .5."""
+    return 'column' if light.divergence < .5 else 'cone'
+
+
+def beam_width(light):
+    return light.spread / COLUMN_SPREAD_PER_PERCENT if beam_kind(light) == 'column' else light.spread
+
+
+def beam_width_fields(light, value):
+    """Light fields for a beam of this width (same units as beam_width)."""
+    kind = beam_kind(light)
+    low, high = WIDTH_RANGE[kind]
+    value = min(max(float(value), low), high)
+    if kind == 'cone':
+        return {'spread': value}
+    spread = value * COLUMN_SPREAD_PER_PERCENT
+    return {'spread': spread, 'source_size': min(.5, max(.005, spread * COLUMN_SOURCE_PER_SPREAD))}
+
+
 def remove_light(edit, index):
     scene = edit.parsed()
     if len(scene.lights) <= 1:

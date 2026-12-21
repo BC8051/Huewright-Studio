@@ -1,3 +1,11 @@
+# 2.5 owner feedback on the workspace build (feature/workspaces-presets-2.5) — review candidate, 2026-12-21
+
+- Same branch, on top of `dbe7f77`; see `TASK_STATUS.json` → `edit_feedback_25` and [EDIT-FEEDBACK-2.5.md](docs/studio/EDIT-FEEDBACK-2.5.md).
+- Edit page categories are now `profile, light (curve), color (mixer, grading), effects, detail, mask`; `fine_folds['basic']` no longer exists. `MainWindow.GRADE_GROUPS` says which field belongs to which category — add a new edit-page field there or its category reset will not cover it.
+- Tests that move the pointer should deliver events to the widget (`tests/test_edit_feedback25.py` `mouse`, `hover_move`): the hosted test job runs every module in one process and another module's window can be under the simulated pointer.
+- Creative Rays: `R.beam_width_fields` is the only way the panel sets a lamp's width; `core/` is unchanged.
+- No uncommitted changes. Rollback: revert the commits after `dbe7f77`.
+
 # 2.5 workspaces and preset browser (feature/workspaces-presets-2.5) — review candidate, 2026-12-21
 
 - Branch `feature/workspaces-presets-2.5` from `fix/2.5-lens-ui-hang` @ `3f83f27`; see `TASK_STATUS.json` → `workspaces_presets_25` and [WORKSPACES-PRESETS-2.5.md](docs/studio/WORKSPACES-PRESETS-2.5.md).

@@ -105,13 +105,15 @@ class Beta2InterfaceTests(unittest.TestCase):
 
     def test_fine_panel_follows_lightroom_order(self):
         w = self.w
-        self.assertEqual(list(w.fine_folds), ['basic', 'curve', 'mixer', 'grading', 'detail', 'effects', 'mask'])
+        # 2.5: the categories of Lightroom's cloud edit panel; curve, mixer and grading sit inside 亮度 and 顏色.
+        self.assertEqual(list(w.fine_folds), ['profile', 'light', 'curve', 'color', 'mixer', 'grading', 'effects',
+                                              'detail', 'mask'])
         self.assertEqual(len(w.mixer_knobs), 24)
         w._change_page(1)
-        w.fine_folds['basic'].set_expanded(False)
+        w.fine_folds['light'].set_expanded(False)
         self.app.processEvents()
-        self.assertFalse(w.fine_folds['basic'].expanded)
-        w.fine_folds['basic'].set_expanded(True)
+        self.assertFalse(w.fine_folds['light'].expanded)
+        w.fine_folds['light'].set_expanded(True)
         # Profile / LUT applied from 細部調色 is one undoable step.
         self.assertGreater(w.profile_picker.count(), 1)
         w.profile_picker.setCurrentIndex(1)

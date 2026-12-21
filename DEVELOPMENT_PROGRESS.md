@@ -6,6 +6,13 @@ Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record:
 - Run 50598172252: all 7 jobs pass, including the never-before-run Creative Rays package smoke and 20303 → 20490 → 20303 upgrade/rollback. First Lens Blur analysis: 9.5 s / 16.7 s / 17.8 s (Apple Silicon / Mac Intel / Windows).
 - Not tested: physical M4, RTX 3080.
 
+## 2.5 owner feedback on the workspace build — feature/workspaces-presets-2.5 (2026-12-21, Claude)
+
+- Base `dbe7f77`. Record: [EDIT-FEEDBACK-2.5.md](docs/studio/EDIT-FEEDBACK-2.5.md).
+- Done: one value column for all sliders; edit page grouped as 設定檔 / 亮度 / 顏色 / 效果 / 細節 / 遮罩 with a 重設 per category; grid double-click opens by photo; preset hover preview; header view switch in both workspaces, edited view first; lamp beam width by slider and by dragging its edge line, plus edge softness.
+- Local: 475 unit tests / 56 modules passed, none skipped; smokes passed.
+- Hosted: pending.
+
 ## 2.5 workspaces and preset browser — feature/workspaces-presets-2.5 (2026-12-21, Claude)
 
 - Base `fix/2.5-lens-ui-hang` @ `3f83f27`. Record: [WORKSPACES-PRESETS-2.5.md](docs/studio/WORKSPACES-PRESETS-2.5.md).

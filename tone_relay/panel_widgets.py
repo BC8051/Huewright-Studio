@@ -12,36 +12,53 @@ from .i18n import set_text, tr
 
 class Fold(QWidget):
     """A develop-panel section: a header row (title, ▾/▸) and a body. Click the header to open or close; the
-    state is remembered per section. Double-clicking the title resets the section when `reset` is given."""
+    state is remembered per section. With `reset`, a category shows a 重設 button on its header that puts back
+    only that category; a nested section (a sub-category inside another) resets on a double-click of its title."""
     toggled = Signal(bool)
 
-    def __init__(self, title, key, settings: QSettings | None = None, *, expanded=True, reset=None):
+    def __init__(self, title, key, settings: QSettings | None = None, *, expanded=True, reset=None, nested=False):
         super().__init__()
         self.setObjectName('Fold')
         self.key = key
         self.settings = settings
         self.reset = reset
+        self.nested = nested
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         self.header = QPushButton()
-        self.header.setObjectName('FoldHeader')
+        self.header.setObjectName('FoldHeaderSub' if nested else 'FoldHeader')
         self.header.setCheckable(True)
         self.header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.header.setAccessibleName(title)
         self.title = title
         tip = '按一下展開或收合' + ('；按兩下標題重設此區' if reset else '')
         self.header.setToolTip(tr(tip))
-        outer.addWidget(self.header)
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(4)
+        head.addWidget(self.header, 1)
+        self.reset_button = QPushButton('重設')
+        self.reset_button.setObjectName('FoldReset')
+        self.reset_button.setAccessibleName(f'重設 {title}')
+        self.reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reset_button.setToolTip(tr('只重設這個類別，其他調整不變'))
+        self.reset_button.setVisible(reset is not None and not nested)
+        if reset is not None:
+            self.reset_button.clicked.connect(lambda: self.reset())
+        head.addWidget(self.reset_button)
+        outer.addLayout(head)
         self.body = QWidget()
         self.body.setObjectName('FoldBody')
         self.layout_ = QVBoxLayout(self.body)
-        self.layout_.setContentsMargins(2, 6, 0, 12)
+        self.layout_.setContentsMargins(0 if nested else 2, 6, 0, 8 if nested else 12)   # sliders inside a
+        # sub-category start where the category's own do
         self.layout_.setSpacing(7)
         outer.addWidget(self.body)
         rule = QFrame()
         rule.setObjectName('FoldRule')
         rule.setFixedHeight(1)
+        rule.setVisible(not nested)
         outer.addWidget(rule)
         stored = settings.value(f'panel/{key}', None) if settings is not None else None
         open_ = expanded if stored is None else str(stored).lower() in ('true', '1')

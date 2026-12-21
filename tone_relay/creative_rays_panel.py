@@ -17,7 +17,7 @@ from .widgets import Knob, label
 
 # (field, title, slider min, slider max, divisor, suffix). Slider value / divisor = engine value.
 LIGHT_KNOBS = (
-    ('intensity_ev', '強度', -400, 400, 100, ' EV'),
+    ('intensity_ev', '照射強度', -400, 400, 100, ' EV'),
     ('x', '水平位置', -200, 300, 100, ''),
     ('y', '垂直位置', -200, 300, 100, ''),
     ('density', '散射密度', 0, 400, 100, ''),
@@ -29,10 +29,11 @@ LIGHT_KNOBS = (
     ('source_size', '光源尺寸', 0, 50, 100, ''),
     ('angular_size', '光源角徑', 0, 200, 10, '°'),
     ('beam_count', '光束數量', 0, 96, 1, ''),
-    ('beam_width', '光束寬度', 0, 100, 100, ''),
+    ('beam_width', '光紋寬度', 0, 100, 100, ''),
     ('spread', '光束覆蓋角', 2, 360, 1, '°'),
     ('direction', '光束方向', -180, 180, 1, '°'),
     ('length', '光束長度', 0, 100, 100, ''),
+    ('cone_softness', '邊緣柔和', 0, 100, 100, ''),
     ('toward_camera', '朝向鏡頭', -100, 100, 100, ''),
     ('subject_light', '主體受光', 0, 100, 100, ''),
 )
@@ -45,6 +46,7 @@ SCENE_KNOBS = (
 COLOUR_MODES = (('natural', '色溫'), ('custom', '自訂色'), ('creative', '色溫＋色片'))
 HANDLE = 11.
 ARROW = 64.
+EDGE_GRAB = 7.           # how close to a beam's edge line a press takes hold of it
 
 
 def _direction(angle):
@@ -148,6 +150,7 @@ class RaysPanel(QWidget):
         self.edit = R.RaysEdit()
         self.index = 0
         self.drag = None
+        self.edge_cursor = False
         ok, text = R.status()
         self.native_ok = ok
         v = QVBoxLayout(self)
@@ -197,7 +200,22 @@ class RaysPanel(QWidget):
         row.addWidget(label('光效模式'))
         row.addWidget(self.mode, 1)
         v.addLayout(row)
-        v.addWidget(label('在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向。', 'Meta', True))
+        v.addWidget(label('在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。', 'Meta', True))
+
+        # 照射: how strong, and for a lamp (舞台聚光燈, 頂部光柱) how wide and how soft-edged. Filled below.
+        v.addWidget(label('照射', 'Section'))
+        self.shine = QVBoxLayout()
+        self.shine.setSpacing(7)
+        v.addLayout(self.shine)
+        self.column_box = QWidget()
+        self.column = QVBoxLayout(self.column_box)
+        self.column.setContentsMargins(0, 0, 0, 0)
+        self.column.setSpacing(7)
+        self.width_knob = Knob('光柱寬度', 1, 100, 10, suffix='%')
+        self.width_knob.changed.connect(self._width_knob)
+        self.width_knob.slider.sliderReleased.connect(editor._finish_drag_edit)
+        self.column.addWidget(self.width_knob)
+        self.width_note = label('', 'Meta', True)
 
         v.addWidget(label('光色', 'Section'))
         line = QGridLayout()
@@ -219,7 +237,6 @@ class RaysPanel(QWidget):
         kv = QVBoxLayout(self.kelvin_box)
         kv.setContentsMargins(0, 0, 0, 0)
         self.kelvin = Knob('色溫', *R.KELVIN_RANGE, 5600, suffix=' K')
-        self.kelvin.box.setFixedWidth(74)
         self.kelvin.changed.connect(lambda: self._kelvin(self.kelvin.value))
         self.kelvin.slider.sliderReleased.connect(editor._finish_drag_edit)
         kv.addWidget(self.kelvin)
@@ -296,7 +313,10 @@ class RaysPanel(QWidget):
             k.changed.connect(lambda key=key, k=k: self._light_knob(key, k))
             k.slider.sliderReleased.connect(editor._finish_drag_edit)
             self.knobs[key] = k
-            v.addWidget(k)
+            (self.shine if key == 'intensity_ev' else self.column if key == 'cone_softness' else v).addWidget(k)
+        self.column.addWidget(self.width_note)
+        self.shine.addWidget(self.column_box)
+        self.knobs['beam_width'].setToolTip(tr('光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。'))
         v.addWidget(label('保護與整體', 'Section'))
         self.scene_knobs = {}
         for key, title, lo, hi, div, suffix in SCENE_KNOBS:
@@ -390,6 +410,11 @@ class RaysPanel(QWidget):
     def _light_knob(self, key, knob):
         value = knob.value / knob.divisor
         self._set_light(knob.name, knob=knob, **{key: int(value) if key == 'beam_count' else value})
+
+    def _width_knob(self):
+        light = self._light()
+        if R.has_beam_width(light):
+            self._set_light(self.width_knob.name, knob=self.width_knob, **R.beam_width_fields(light, self.width_knob.value))
 
     def _scene_knob(self, key, knob):
         if self.edit.scene:
@@ -489,6 +514,20 @@ class RaysPanel(QWidget):
         for key, knob in self.knobs.items():
             knob.default = round(getattr(preset, key) * knob.divisor)
             knob.set_value(getattr(light, key) * knob.divisor)
+        lamp = R.has_beam_width(light)
+        self.column_box.setVisible(lamp)
+        self.knobs['spread'].setVisible(not lamp)           # a lamp's coverage is its 光柱寬度
+        if lamp:
+            column = R.beam_kind(light) == 'column'
+            low, high = R.WIDTH_RANGE['column' if column else 'cone']
+            with QSignalBlocker(self.width_knob.slider), QSignalBlocker(self.width_knob.box):
+                self.width_knob.slider.setRange(round(low), round(high))
+                self.width_knob.box.setRange(low, high)
+                self.width_knob.box.setSuffix('%' if column else '°')
+            self.width_knob.default = round(R.beam_width(preset))
+            self.width_knob.set_value(R.beam_width(light))
+            set_text(self.width_note, '光柱寬度：佔畫面對角線的百分比。也可以在照片上直接拖曳光柱兩側的邊線。' if column
+                     else '光柱寬度：光錐的張角。也可以在照片上直接拖曳光錐兩側的邊線。')
         with QSignalBlocker(self.colour_mode):
             self.colour_mode.button([k for k, _ in COLOUR_MODES].index(light.color_mode)).setChecked(True)
         self.kelvin_box.setVisible(light.color_mode in ('natural', 'creative'))
@@ -514,6 +553,9 @@ class RaysPanel(QWidget):
 
     def leave(self):
         self.drag = None
+        if self.edge_cursor:
+            self.edge_cursor = False
+            self.editor.canvas.unsetCursor()
         self.editor.canvas.update()
 
     # ------------------------------------------------------------------ canvas
@@ -533,6 +575,40 @@ class RaysPanel(QWidget):
             out.append((i, light, shown, shown + _direction(light.direction) * ARROW, outside))
         return out
 
+    def _hit(self, pos, box):
+        """(light index, 'width' | 'direction' | 'origin') under the pointer, or None. The width is taken by its
+        square grip or anywhere along either edge line of the beam; the lamp and its arrow win where they overlap."""
+        at = pos.x(), pos.y()
+        handles = list(reversed(self._handles(box)))
+        for i, light, origin, tip, _ in handles:
+            if any(math.dist(at, (grip.x(), grip.y())) <= HANDLE for _, grip in self._beam_edges(light, origin, box)):
+                return i, 'width'
+            if math.dist(at, (tip.x(), tip.y())) <= HANDLE:
+                return i, 'direction'
+            if math.dist(at, (origin.x(), origin.y())) <= HANDLE + 2:
+                return i, 'origin'
+        for i, light, origin, tip, _ in handles:
+            for start, grip in self._beam_edges(light, origin, box):
+                ex, ey = grip.x() - start.x(), grip.y() - start.y()
+                along = ((at[0] - start.x()) * ex + (at[1] - start.y()) * ey) / max(ex * ex + ey * ey, 1e-6)
+                near = start.x() + min(max(along, 0.), 1.) * ex, start.y() + min(max(along, 0.), 1.) * ey
+                if math.dist(at, near) <= EDGE_GRAB:
+                    return i, 'width'
+        return None
+
+    def _beam_edges(self, light, origin, box):
+        """[(edge start, grip point)] for the two edges of a lamp's beam as drawn on the photo: a cone opens
+        from the lamp by its angle; a column runs parallel to its axis at half its width on either side."""
+        if not R.has_beam_width(light):
+            return []
+        reach = max(ARROW * 1.6, .3 * math.hypot(box.width(), box.height()))      # long enough to take hold of
+        if R.beam_kind(light) == 'cone':
+            return [(origin, origin + _direction(light.direction + side * light.spread) * reach) for side in (-.5, .5)]
+        axis = _direction(light.direction)
+        normal = QPointF(-axis.y(), axis.x())
+        half = light.spread / 360. * math.hypot(box.width(), box.height())
+        return [(origin + normal * (side * half), origin + normal * (side * half) + axis * reach) for side in (-1., 1.)]
+
     def _active(self):
         return (self.edit.active and self.isVisible() and self.isEnabled()
                 and self.editor.current is not None and self.editor.current.photo is not None)
@@ -547,17 +623,21 @@ class RaysPanel(QWidget):
         if box.isEmpty():
             return False
         pos = event.position()
+        if kind == QEvent.Type.MouseMove and self.drag is None:
+            # Over an edge of a beam the pointer says "drag me sideways"; elsewhere the canvas keeps its own.
+            hit = self._hit(pos, box)
+            over = hit is not None and hit[1] == 'width'
+            if over != self.edge_cursor:
+                self.edge_cursor = over
+                if over:
+                    obj.setCursor(Qt.CursorShape.SplitHCursor)
+                else:
+                    obj.unsetCursor()
+            return False
         if kind == QEvent.Type.MouseButtonPress:
             if event.button() != Qt.MouseButton.LeftButton:
                 return False
-            hit = None
-            for i, light, origin, tip, _ in reversed(self._handles(box)):
-                if math.dist((pos.x(), pos.y()), (tip.x(), tip.y())) <= HANDLE:
-                    hit = i, 'direction'
-                    break
-                if math.dist((pos.x(), pos.y()), (origin.x(), origin.y())) <= HANDLE + 2:
-                    hit = i, 'origin'
-                    break
+            hit = self._hit(pos, box)
             if hit is None:
                 return False
             self.index = hit[0]
@@ -570,7 +650,19 @@ class RaysPanel(QWidget):
         if kind == QEvent.Type.MouseMove and self.drag is not None:
             i, what = self.drag
             light = self.edit.parsed().lights[i]
-            if what == 'origin':
+            if what == 'width':
+                origin = next(h[2] for h in self._handles(box) if h[0] == i)
+                d = pos - origin
+                axis = _direction(light.direction)
+                if R.beam_kind(light) == 'column':          # distance from the beam's axis → band width
+                    across = abs(d.x() * -axis.y() + d.y() * axis.x())
+                    value = across / max(math.hypot(box.width(), box.height()), 1.) * 360. / R.COLUMN_SPREAD_PER_PERCENT
+                else:                                        # angle off the axis → opening angle
+                    off = math.degrees(math.atan2(d.y(), d.x())) - light.direction
+                    value = 2. * abs((off + 180.) % 360. - 180.)
+                if math.hypot(d.x(), d.y()) > 4:
+                    self._set_light('光柱寬度', gesture=self, **R.beam_width_fields(light, round(value, 1)))
+            elif what == 'origin':
                 x = (pos.x() - box.x()) / box.width()
                 y = (pos.y() - box.y()) / box.height()
                 self._set_light('移動光源', gesture=self, x=min(max(x, -2.), 3.), y=min(max(y, -2.), 3.))
@@ -598,7 +690,19 @@ class RaysPanel(QWidget):
             selected = i == self.index
             alpha = 255 if light.enabled else 110
             colour.setAlpha(alpha)
-            if light.emitter in ('cone', 'both') and light.spread < 360:
+            if R.has_beam_width(light):
+                # The beam's two edges, with a square grip on each to drag the width.
+                for start, grip in self._beam_edges(light, shown, box):
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.setPen(QPen(QColor(16, 18, 21, 170), 3.5))             # dark under-stroke: visible on
+                    painter.drawLine(start, grip)                                  # bright photos too
+                    painter.setPen(QPen(QColor(colour.red(), colour.green(), colour.blue(), 235 if selected else 150),
+                                        1.6 if selected else 1.2))
+                    painter.drawLine(start, grip)
+                    painter.setPen(QPen(QColor(16, 18, 21, 220), 1.5))
+                    painter.setBrush(QColor('#fff6e9') if selected else colour)
+                    painter.drawRect(QRectF(grip.x() - 5, grip.y() - 5, 10, 10))
+            elif light.emitter == 'both' and light.spread < 360:
                 painter.setPen(QPen(QColor(colour.red(), colour.green(), colour.blue(), 120), 1., Qt.PenStyle.DashLine))
                 for side in (-.5, .5):
                     painter.drawLine(shown, shown + _direction(light.direction + side * light.spread) * ARROW * 1.6)

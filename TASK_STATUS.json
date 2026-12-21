@@ -946,5 +946,38 @@
     ],
     "next_step": "owner trial of the run 50662705361 packages; then a PR into integration/studio-2.5 on the owner's word",
     "verified_commit": "65a58e6f17b4 (Actions run 50662705361, 7 jobs passed)"
+  },
+  "edit_feedback_25": {
+    "task": "Owner feedback of 2026-12-21 on the run 50662705361 build: slider alignment; edit page grouped like Lightroom's cloud panel; grid double-click; preset hover preview; header view switch in both workspaces and edited view first; lamp beam width by slider and by dragging the edge line; a reset in every category",
+    "owner": "Claude (2026-12-21)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "feature/workspaces-presets-2.5",
+    "base": "dbe7f77 (workspaces and preset browser)",
+    "status": "implemented and locally verified; hosted package verification pending; not merged, not released, version unchanged",
+    "record": "docs/studio/EDIT-FEEDBACK-2.5.md",
+    "findings": [
+      "double-click: reproduced only when the photo list is rebuilt between the two clicks (Qt's pressed index is lost); plain double-clicks, edge tiles, arriving thumbnails and 260 photos did not reproduce it",
+      "the slider named 光束寬度 does not change a beam's width (0.0 % picture change in five modes); a top column's width is limited by coverage angle and source size together",
+      "重設細部調色 used to clear every optical tool (Lens Blur, Creative Rays, lights, bloom); it now resets the edit page only"
+    ],
+    "engine_changes": "none (Creative Rays core/ untouched; the width control writes ordinary Light fields)",
+    "format_changes": "none; new setting presets/hover_preview",
+    "tests_local": {
+      "unit": "475 tests / 56 modules passed, none skipped",
+      "smokes": "qt_smoke, color22_smoke, removal23_smoke passed; workspace23 exercise passed from source (plain, styled, wide font)",
+      "one_process_interface_modules": "31 passed, also with the wide font"
+    },
+    "tests_hosted": "pending",
+    "not_verified": [
+      "real Mac / Windows display and pointer",
+      "hover-preview latency on the M4",
+      "real M4 and RTX 3080 hardware",
+      "Creative Rays with a depth model locally"
+    ],
+    "open_questions": [
+      "if the double-click still fails for the owner: what was being done at that moment",
+      "whether the classic workspace should keep the Lightroom Classic grouping instead (one grouping serves both now)"
+    ],
+    "next_step": "dispatch beta-24.yml, verify the three packages, record the run"
   }
 }
