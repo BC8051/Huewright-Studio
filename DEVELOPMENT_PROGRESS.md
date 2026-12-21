@@ -4,7 +4,7 @@
 - Cause: a HiDPI fit view needs more than the 1560 px preview, so every opened photo was developed again at full size at once (X-T5, 2 cores: 22.7 s after the 2.7 s preview). Fixed by keeping the half-size frame of the preview decode for that view (sharp at 3.0 s instead of 25.6 s; next photo 0.22 s instead of 24.7 s) and developing full size once, in the background, shared with the zoom.
 - The stall did not reproduce here. Removed a macOS-only process start from the interface thread (ten `vm_stat` per opened photo); long stalls now write every thread's stack to the session log.
 - Local: 497 unit tests / 58 modules passed, none skipped; smokes passed.
-- Hosted: pending.
+- Hosted: run 50819592743 on `a5136b5`, 7 of 7 jobs passed (two earlier runs found a warm-up that gave up for good on the macOS runner, and two test assumptions; record has them).
 
 ## 2.5 package verification · fix/2.5-package-smoke (2026-12-20, review candidate — not merged, not released)
 

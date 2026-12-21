@@ -1142,15 +1142,18 @@
       "full-size X-T5 develop, official RawPy (no OpenMP on macOS)": {
         "macos-15 arm64, 3 cores": "22.4 s",
         "macos-15-intel, 4 cores": "33.0 s"
-      }
+      },
+      "50815482874 (e25878a)": "Apple silicon: one 1.04 s first-open stall failed a strict test (pre-existing); others passed",
+      "50819592743 (a5136b5)": "all 7 jobs passed (498 tests on four runners; three packages verified; longest packaged stall 0.98/1.28/1.56 s; LaMa 3.5/14.9/11.3 s); diag_first_open: no stall in a fresh window on the hosted Macs and Windows"
     },
     "open_questions": [
       "cost of the old vm_stat calls on the owner's Mac and whether they were the whole stall (the session log will tell)",
       "parallel deterministic X-Trans demosaic (RAW Lab K1 wavefront patch, needs a patched LibRaw build) or Native F as the default: owner decision",
       "M4 timings, external SSD, real Retina display"
     ],
-    "status": "in progress: local checks passed, hosted run pending; not merged, not released, version unchanged",
-    "next_step": "dispatch beta-24.yml on the branch; owner trial",
-    "rollback": "revert the branch commits; TONERELAY_WARM_FULL=0 turns the background develop off"
+    "status": "ready for review and owner trial (also contained in feature/xtrans-parallel-2.5); not merged, not released, version unchanged",
+    "next_step": "owner trial on the M4 (the option-A package contains this work)",
+    "rollback": "revert the branch commits; TONERELAY_WARM_FULL=0 turns the background develop off",
+    "verified_commit": "a5136b5f124e (Actions run 50819592743)"
   }
 }
