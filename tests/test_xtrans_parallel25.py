@@ -48,6 +48,14 @@ class Limit(unittest.TestCase):
                 self.assertFalse(limited)
         self.assertEqual(runtime.calls, [])
 
+    def test_half_size_stays_on_one_thread_even_with_the_mark(self):
+        runtime = Runtime()
+        with patch.object(L, 'omp_runtime', return_value=runtime), patch.object(L, 'wavefront', return_value=True):
+            with L.deterministic(Fake(6), half_size=True) as limited:
+                self.assertTrue(limited)
+                self.assertEqual(runtime.threads, 1)
+        self.assertEqual(runtime.calls, [1, 4])
+
     def test_without_the_mark_x_trans_runs_on_one_thread(self):
         runtime = Runtime()
         with patch.object(L, 'omp_runtime', return_value=runtime), patch.object(L, 'wavefront', return_value=False):
@@ -92,14 +100,14 @@ WORKER = r'''
 import hashlib, json, sys, time
 import rawpy
 from tone_relay import libraw_threads as L
-threads = int(sys.argv[2])
+threads, half = int(sys.argv[2]), sys.argv[3] == 'half'
 runtime = L.omp_runtime()
 if runtime is not None:
     runtime.omp_set_num_threads(threads)
 with rawpy.imread(sys.argv[1]) as raw:
-    with L.deterministic(raw) as limited:
+    with L.deterministic(raw, half_size=half) as limited:
         began = time.perf_counter()
-        rgb = raw.postprocess(no_auto_bright=True, use_camera_wb=True, output_bps=16, gamma=(1., 1.),
+        rgb = raw.postprocess(no_auto_bright=True, use_camera_wb=True, output_bps=16, gamma=(1., 1.), half_size=half,
                               highlight_mode=rawpy.HighlightMode.Blend, output_color=rawpy.ColorSpace.ProPhoto)
         seconds = time.perf_counter() - began
 print(json.dumps({'sha': hashlib.sha256(rgb.tobytes()).hexdigest(), 'seconds': round(seconds, 2),
@@ -109,8 +117,8 @@ print(json.dumps({'sha': hashlib.sha256(rgb.tobytes()).hexdigest(), 'seconds': r
 
 @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
 class Pixels(unittest.TestCase):
-    def develop(self, threads):
-        out = subprocess.run([sys.executable, '-c', WORKER, str(QA / 'X-T5.RAF'), str(threads)], cwd=ROOT,
+    def develop(self, threads, size='full'):
+        out = subprocess.run([sys.executable, '-c', WORKER, str(QA / 'X-T5.RAF'), str(threads), size], cwd=ROOT,
                              env={**os.environ, 'PYTHONPATH': os.pathsep.join(filter(None, (os.environ.get('PYTHONPATH'), str(ROOT))))}, capture_output=True, text=True,
                              timeout=900)
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
@@ -128,6 +136,10 @@ class Pixels(unittest.TestCase):
             self.assertFalse(any(run['limited'] for run in runs))
         elif L.omp_runtime() is not None:
             self.assertTrue(all(run['limited'] for run in runs))           # the 2.4 guard still holds
+        # Half size (the preview decode) repeats exactly, on one thread with every build.
+        halves = [self.develop(cores, 'half') for _ in range(3)]
+        self.assertEqual(len({run['sha'] for run in halves}), 1)
+        self.assertTrue(all(run['limited'] for run in halves) or L.omp_runtime() is None)
         print(f"x-trans timing: X-T5 LibRaw develop, 1 thread {serial['seconds']:.1f} s, {cores} threads "
               f"{min(run['seconds'] for run in runs):.1f} s (deterministic schedule: {L.wavefront()})", flush=True)
 

@@ -28,8 +28,8 @@ So on the owner's M4 (ten cores) every Fuji RAW has been demosaiced on one core.
   (`libomp.dylib`, bundled by delocate), RawPy's `setup.py` told to use it on macOS. The build is checked before it
   is kept: version, codecs, `OPENMP`, the marker in every bundled LibRaw copy, the bundled `libomp`. Apple silicon
   keeps macOS 13 as its minimum, Intel 14.
-- `tone_relay/libraw_threads.py`: the one-thread guard for X-Trans steps aside only when the loaded LibRaw carries
-  the marker (`TONERELAY_XTRANS_PARALLEL=0` restores the guard). Windows keeps the PyPI wheel and the guard for now.
+- `tone_relay/libraw_threads.py`: the one-thread guard for X-Trans steps aside only for a **full-size** develop
+  with a LibRaw that carries the marker (`TONERELAY_XTRANS_PARALLEL=0` restores the guard). Windows keeps the PyPI wheel and the guard for now.
 - `scripts/build_desktop.py` installs the wheel into both Mac packages; the lock entry is `rawpy_source` (both Mac
   targets; it replaces `rawpy_intel`).
 - `tests/packaged_smoke.py`: in each Mac package, X-T5 on one thread and three times on every thread, all equal,
@@ -47,7 +47,34 @@ So on the owner's M4 (ten cores) every Fuji RAW has been demosaiced on one core.
 \* that run did not limit the threads (the local build links the system `libgomp`, which the timing script did not
 find); the unit test row is the controlled one. Same pixels as the official wheel in every case.
 
-Hosted macOS results: pending (`TASK_STATUS.json` → `xtrans_parallel_25`). Not measured: the M4.
+## Hosted runs
+
+| Run | Commit | Result |
+|---|---|---|
+| 50813591619 | `35fd249` | both Mac wheel builds stopped at LibRaw's CMake step: RawPy's `setup.py` runs one shell command, and the OpenMP flags contain spaces (fixed: one shell word each) |
+| 50815487558 | `939d1cb` | LibRaw built with OpenMP on both Macs; RawPy's own extension did not find `omp.h` (fixed: its folder in `CFLAGS`) |
+| 50817388136 | `ef08d27` | **both Mac wheels built and checked** (OpenMP, marker, bundled libomp). Unit tests on the source-built wheel: full-size X-T5 equal on one and on all threads; three findings below |
+
+Timings in run 50817388136 (hosted virtual machines, not the M4):
+
+| Runner | X-T5 LibRaw develop, 1 thread | all threads | Studio full-size develop (2.5.0-dev.1 → this build) |
+|---|---|---|---|
+| macos-15 (Apple silicon, 3 cores) | 20.5 s | 9.8 s (3 threads) | 22.4 s → 14.4 s |
+| macos-15-intel (4 cores) | 34.3 s | 11.3 s (4 threads) | 33.0 s → 11.8 s |
+| windows-2022 (official wheel, guard) | 23.2 s | 23.2 s | 26.9 s |
+
+Findings of that run:
+
+1. **The half-size X-Trans develop still races** with the patched LibRaw on several threads (the preview decode
+   gave different pixels from run to run; reproduced on Linux: three runs, three results). K1 covered the full-size
+   loop only. Half size now stays on one thread with every build (`deterministic(raw, half_size=True)`); it takes a
+   fraction of a second. With that, the preview equals the official build's exactly (Linux: `fcdd1943…` both).
+2. The 2.4 guard test assumed every LibRaw needs the guard; it now runs with an unmarked LibRaw, and the marked case
+   has its own tests.
+3. Windows checked the patch out with CRLF line ends, so its SHA-256 did not match the lock; `.gitattributes` keeps
+   it byte-exact.
+
+Not measured: the M4.
 
 ## Not done
 

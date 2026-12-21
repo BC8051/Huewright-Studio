@@ -25,6 +25,13 @@ class Runtime:
 
 
 class K1Test(unittest.TestCase):
+    """The guard with a LibRaw without the 2.5 deterministic schedule (PyPI wheels); see test_xtrans_parallel25."""
+
+    def setUp(self):
+        marked = patch.object(L, 'wavefront', return_value=False)
+        marked.start()
+        self.addCleanup(marked.stop)
+
     def test_xtrans_single_thread_and_restore(self):
         rt = Runtime()
         with patch.object(L, 'omp_runtime', return_value=rt):

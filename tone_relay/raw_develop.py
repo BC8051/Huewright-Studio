@@ -102,7 +102,7 @@ def _tone_curve(prophoto, preview, baseline_ev):
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None):
     preview = _embedded_preview(raw)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
-    with deterministic(raw):   # RAW Lab K1: X-Trans OpenMP race
+    with deterministic(raw, half_size=half_size):   # RAW Lab K1: X-Trans OpenMP race
         image = raw.postprocess(no_auto_bright=True, **wb,
                                 highlight_mode=rawpy.HighlightMode.Blend,
                                 output_bps=16, half_size=half_size,

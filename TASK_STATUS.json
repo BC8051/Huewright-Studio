@@ -1163,13 +1163,17 @@
     "found": "macOS RawPy builds (PyPI arm64 wheel and the Intel source build) have no OpenMP: X-Trans on one core; Windows has OpenMP but the 2.4 guard limits X-Trans to one thread",
     "brought_from_raw_lab": "experiments/k-native/k1/libraw-xtrans-wavefront.patch only (owner go-ahead 21:20), plus a marker function",
     "tests_local": "Linux patched build: X-T5 RGB16 identical to the PyPI wheel at 1 and 2 threads; 19.1 s -> 11.6 s on 2 cores; tests.test_xtrans_parallel25 and test_libraw_threads24 pass with both builds",
-    "tests_hosted": "pending",
+    "tests_hosted": {
+      "50813591619 (35fd249)": "Mac wheel builds failed: OpenMP CMake flags split by the shell (fixed)",
+      "50815487558 (939d1cb)": "omp.h missing for RawPy extension (fixed)",
+      "50817388136 (ef08d27)": "both Mac wheels built and checked; full-size X-T5 equal at 1 and all threads (macos-15 20.5 s -> 9.8 s, 3 threads; macos-15-intel 34.3 s -> 11.3 s, 4 threads); failures: half-size X-Trans races with the patch (fixed: half size stays on one thread), old guard test assumption (fixed), patch CRLF on Windows (fixed)"
+    },
     "open_questions": [
       "M4 timing",
       "Windows build (later step)",
       "upstream report to LibRaw"
     ],
-    "status": "in progress: hosted macOS build pending; not merged, not released, version unchanged",
+    "status": "in progress: fixes for run 50817388136 pushed, next hosted run pending; not merged, not released",
     "next_step": "dispatch beta-24.yml on the branch; check both Mac wheels, the packaged determinism check and timings",
     "rollback": "TONERELAY_XTRANS_PARALLEL=0, or revert the branch"
   }

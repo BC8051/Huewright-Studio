@@ -110,10 +110,14 @@ def is_xtrans(raw):
 
 
 @contextmanager
-def deterministic(raw):
+def deterministic(raw, *, half_size=False):
     """Run the enclosed LibRaw postprocess on one OpenMP thread when the sensor is X-Trans, unless the LibRaw build
-    has the deterministic parallel schedule (then every thread gives the same pixels)."""
-    lib = omp_runtime() if is_xtrans(raw) and not wavefront() else None
+    has the deterministic parallel schedule and the develop is full size (then every thread gives the same pixels).
+
+    Half size stays on one thread with every build: the patched LibRaw's half-size X-Trans develop still differs
+    from run to run on several threads (hosted macOS and Linux, 2026-12-21; a loop the K1 patch does not cover).
+    It takes a fraction of a second anyway."""
+    lib = omp_runtime() if is_xtrans(raw) and (half_size or not wavefront()) else None
     if lib is None:
         yield False
         return

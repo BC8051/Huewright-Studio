@@ -781,7 +781,7 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None):
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains)
     else:
         # A rendered linear DNG already contains its intended tone.
-        with deterministic(raw):   # RAW Lab K1: X-Trans OpenMP race
+        with deterministic(raw, half_size=bool(preview_side)):   # RAW Lab K1: X-Trans OpenMP race
             image = raw.postprocess(use_camera_wb=True, no_auto_bright=True,
                                     highlight_mode=rawpy.HighlightMode.Blend,
                                     output_bps=16, half_size=bool(preview_side),
