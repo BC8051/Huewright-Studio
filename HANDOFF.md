@@ -4,6 +4,7 @@
 - Per-photo state lives on `portrait_v2.studio.Analysis` (`probabilities`, `mattes`, `opacity`, `plates`). Interactive renderers are created with `PreviewRenderer(defer_v2=True)` and show an edit before its background repair; export and batch use the default and wait.
 - `matting.combine` works on a reduced grid above a 32 px radius: exported V2 mattes differ from 2.4 by at most 0.035 of 1 (measured on three photos).
 - Tests that need the matting network should share one run (`Counted(network=True)` in `tests/test_portrait_v2_speed25.py`); the hosted test job is one process and the network needs gigabytes while it runs.
+- The unit suite (484 tests) no longer fits the harness's default 600 s on the Intel Mac runner (510 s in run 50714715214, cut off at 600 s in run 50777557181). `beta-24.yml`, `verify.yml` and `release-24.yml` pass `--timeout 1200`; `lens-blur.yml` (another chat's) still uses the default and will be cut off there.
 - No uncommitted changes. Rollback: revert the commits after `2e25634`.
 
 # 2.5 owner feedback on the workspace build (feature/workspaces-presets-2.5) — review candidate, 2026-12-21

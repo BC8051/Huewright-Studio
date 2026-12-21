@@ -81,7 +81,7 @@ jobs:
           done
           exit 1
       - run: python harness/tools/selftest.py
-      - run: python harness/tools/verify.py --project . --output qa-results
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 1200
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures
@@ -102,29 +102,26 @@ jobs:
           QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x.json
           python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-1x-zoom100.json --zoom 100
           QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x-zoom100.json --zoom 100
-      - name: Long interface stalls and timings seen in the unit run (informational)
+      - name: Timings printed by the unit run (informational)
         if: always()
         shell: python
         run: |
+          # (Not the "interface thread held" lines: in a one-process run they come from windows that earlier
+          # tests left open and only measure how long the tests without a window took in between.)
           import re
           from pathlib import Path
           log = Path('qa-results/unit.log')
           text = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
           test = ''
-          seen = []
           for line in text.splitlines():
               name = re.match(r'(test_\w+) \(([\w.]+)\)', line)
               if name:
                   test = name.group(2)
-              held = re.search(r'interface thread held for ([0-9.]+) s', line)
-              if held and float(held.group(1)) >= 5 and (test, held.group(1)) not in seen:
-                  seen.append((test, held.group(1)))
               timing = re.search(r'full-size V2 frame .*', line)
               if timing:
                   print(f'::notice title=timing::{test}: {timing.group(0)}')
-          for test, seconds in seen[:20]:
-              print(f'::notice title=interface stall in the unit run::{seconds} s during {test}')
-          print(len(seen), 'stalls of 5 s or more')
+          ran = re.findall(r'Ran (\d+) tests? in ([0-9.]+)s', text)
+          print('unit run:', ran[-1] if ran else 'no totals (stopped before the end)')
       - name: Publish failing test names as annotations (readable without signing in)
         if: failure()
         shell: python

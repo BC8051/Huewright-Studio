@@ -59,7 +59,7 @@ jobs:
           done
           exit 1
       - run: python harness/tools/selftest.py
-      - run: python harness/tools/verify.py --project . --output qa-results
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 1200
       - run: python tests/qt_smoke.py
       - run: python tests/color22_smoke.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

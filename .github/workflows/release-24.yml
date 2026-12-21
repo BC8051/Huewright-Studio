@@ -82,7 +82,7 @@ jobs:
           done
           exit 1
       - run: python harness/tools/selftest.py
-      - run: python harness/tools/verify.py --project . --output qa-results
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 1200
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures

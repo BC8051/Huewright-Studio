@@ -380,8 +380,8 @@ class Editor(unittest.TestCase):
         started = monotonic()
         pixels = renderer.render(native, *w._render_snapshot(shot)[1:], frame_shape=native.shape[:2],
                                  origin=shot.photo.image)[0]
-        # (The editor does this on a worker; here it runs on the test's thread. Run 50775486446, Windows: the
-        # interface thread was held 35 s in this test. The time is printed so the next log says how much is this.)
+        # (The editor does this on a worker; here it runs on the test's thread. The time is printed for the
+        # hosted logs: 0.5 s on the Windows and Intel Mac runners in run 50777557181.)
         print(f'full-size V2 frame {native.shape[1]} x {native.shape[0]}: {monotonic() - started:.1f} s', flush=True)
         self.assertEqual((count.analyses, count.predictions, count.repairs), before)
         self.assertIsNone(renderer.v2_waiting)
