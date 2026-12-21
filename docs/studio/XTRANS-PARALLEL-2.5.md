@@ -92,7 +92,9 @@ Findings of that run:
   / 0.86 s, LaMa 2.98 s / 5.17 s).
 - Windows package: built, but its verification stopped at the LaMa first-use probe (15.35 s against the 15 s limit;
   the same probe gave 14.89 s in run 50819592743 and 13.1–17.7 s before; Windows is unchanged by this work). Only that
-  job was re-run; result in `TASK_STATUS.json` → `xtrans_parallel_25`.
+  job was re-run: 15.38 s, stopped again. Not re-run a third time: the limit measures a real first-use stall (LaMa's
+  session creation keeps the interpreter lock), which has been an open owner decision since 2026-12-20. The
+  packaged checks and the workspace exercise before it passed; the steps after it did not run.
 
 Not measured: the M4.
 

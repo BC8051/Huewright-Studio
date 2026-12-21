@@ -1180,7 +1180,7 @@
         "packages": {
           "Mac_AppleSilicon": "passed; in package: 21.54 s -> 8.96 s (2.40x), 3/3 equal to serial",
           "Mac_Intel": "passed; in package: 23.30 s -> 10.61 s (2.20x), 3/3 equal to serial",
-          "Windows_x64": "verification stopped at the LaMa first-use probe, 15.35 s > 15 s (known flaky limit, Windows unchanged); job re-run"
+          "Windows_x64": "verification stopped twice at the LaMa first-use probe: 15.35 s, then 15.38 s on the re-run (limit 15 s). Pre-existing (14.89 s in run 50819592743, 13.1-17.7 s before); Windows uses the official RawPy and is unchanged by this work. The probe ran after the workspace exercise and the packaged checks, which passed; the steps after it did not run. Not re-run again: the limit measures a real first-use stall (LaMa session creation holds the interpreter lock), an open owner decision since 2026-12-20"
         }
       }
     },
@@ -1189,7 +1189,7 @@
       "Windows build (later step)",
       "upstream report to LibRaw"
     ],
-    "status": "Mac packages verified (run 50822432750); Windows package job re-run pending; not merged, not released",
+    "status": "Mac packages verified (run 50822432750); Windows package verification stopped at the pre-existing LaMa first-use limit (twice); not merged, not released",
     "next_step": "owner trial of the Apple silicon package on the M4; Windows RawPy build as a later step",
     "rollback": "TONERELAY_XTRANS_PARALLEL=0, or revert the branch",
     "verified_commit": "fde9805936812 (Mac packages, run 50822432750)"

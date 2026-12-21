@@ -3,7 +3,7 @@
 - Owner decision: ship RAW Lab K1's deterministic parallel X-Trans schedule. Found: the macOS RawPy builds have no OpenMP at all (one core on the M4); Windows has OpenMP but the 2.4 guard keeps X-Trans on one thread. Record: [XTRANS-PARALLEL-2.5.md](docs/studio/XTRANS-PARALLEL-2.5.md); ledger `xtrans_parallel_25`.
 - Both Mac packages: RawPy 0.28.0 from source with the patch and LLVM OpenMP 19.1.7; the guard steps aside only for a LibRaw that exports `tonerelay_xtrans_wavefront()`.
 - Local (Linux 2 cores): identical pixels to the PyPI wheel; X-T5 LibRaw develop 19.1 s -> 11.6 s.
-- Hosted run 50822432750 on `fde9805`: tests passed on four runners; both Mac packages verified (in package: X-T5 21.5 s -> 9.0 s on Apple silicon, 23.3 s -> 10.6 s on Intel, parallel runs equal to serial). Half-size X-Trans was found to race even with the patch and stays on one thread. Windows package job re-run for the known LaMa probe limit.
+- Hosted run 50822432750 on `fde9805`: tests passed on four runners; both Mac packages verified (in package: X-T5 21.5 s -> 9.0 s on Apple silicon, 23.3 s -> 10.6 s on Intel, parallel runs equal to serial). Half-size X-Trans was found to race even with the patch and stays on one thread. Windows package verification stopped twice at the pre-existing LaMa first-use limit (15.35 s, 15.38 s > 15 s; Windows unchanged by this work).
 
 ## 2.5 opening a RAW: no second develop for a HiDPI view, full size ahead, stall record — feature/raw-open-speed-2.5 (2026-12-21, Claude)
 
