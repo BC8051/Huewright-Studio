@@ -19,6 +19,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtGui import QImage  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from tone_relay.portrait_v2 import layer, matting, studio as pv2  # noqa: E402
@@ -376,8 +377,12 @@ class Editor(unittest.TestCase):
         shot = w.current
         native = np.ascontiguousarray(cv2.resize(shot.photo.image, None, fx=1.6, fy=1.6, interpolation=cv2.INTER_CUBIC))
         renderer = PreviewRenderer(scopes=False, defer_v2=True)               # as the editor's full-size pass
+        started = monotonic()
         pixels = renderer.render(native, *w._render_snapshot(shot)[1:], frame_shape=native.shape[:2],
                                  origin=shot.photo.image)[0]
+        # (The editor does this on a worker; here it runs on the test's thread. Run 50775486446, Windows: the
+        # interface thread was held 35 s in this test. The time is printed so the next log says how much is this.)
+        print(f'full-size V2 frame {native.shape[1]} x {native.shape[0]}: {monotonic() - started:.1f} s', flush=True)
         self.assertEqual((count.analyses, count.predictions, count.repairs), before)
         self.assertIsNone(renderer.v2_waiting)
         self.assertEqual(pixels.shape[:2], native.shape[:2])
@@ -406,10 +411,12 @@ class Editor(unittest.TestCase):
             picker.setCurrentIndex(picker.findData(kind))
             self.pump(30)
             self.assertTrue(w.canvas.show_mask, kind)
-            image = w.canvas.mask.toImage()
+            image = w.canvas.mask.toImage().convertToFormat(QImage.Format.Format_RGBA8888)
             self.assertEqual((image.width(), image.height()), w.current.photo.image.shape[1::-1])
-            alpha = np.frombuffer(image.convertToFormat(image.Format.Format_RGBA8888).constBits(), np.uint8).reshape(
-                image.height(), image.width(), 4)[..., 3]
+            # `image` stays referenced while its bytes are read, row by row with the row stride, and copied.
+            # (Run 50775486446: reading the bits of a temporary image ended the Windows test process.)
+            rows = np.frombuffer(image.constBits(), np.uint8, image.sizeInBytes()).reshape(image.height(), image.bytesPerLine())
+            alpha = rows[:, :image.width() * 4].reshape(image.height(), image.width(), 4)[..., 3].copy()
             seen[kind] = float((alpha > 40).mean())
             self.assertGreater(seen[kind], .005, kind)
         self.assertGreater(seen['body'], seen['hair'])
