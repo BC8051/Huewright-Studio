@@ -20,6 +20,7 @@ PAD = .10            # of the person's box, added on every side of the crop
 MARGIN = .035        # of the box's longer side: how far outside the instance mask the fine matte may reach
 CORE = .03           # of the box's longer side: this far inside the instance mask the person is solid whatever the matte says
 LIMIT = 4096         # longer side of the matte raster
+GRID_RADIUS = 16     # px: reach / core radii above twice this are worked on a reduced grid (see combine)
 
 
 def available():
@@ -43,14 +44,34 @@ def combine(alpha, instance, others, reach, core):
     `reach` / `core` in px of this grid."""
     disc = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(r) + 1, 2 * int(r) + 1))
     own = instance.astype(np.uint8)
-    allowed = cv2.GaussianBlur(cv2.dilate(own, disc(max(1, reach))).astype(np.float32), (0, 0), max(1., .35 * reach))
-    solid = cv2.GaussianBlur(cv2.erode(own, disc(max(1, core))).astype(np.float32), (0, 0), max(1., .5 * core))
+
+    def band(mask, radius, sigma, op):
+        """`mask` grown (dilate) or shrunk (erode) by `radius`, then blurred by `sigma`: a smooth 0..1 raster.
+
+        On a 4096-px grid the disc is some 140 px across and these two operations took 19 of the 29 seconds of a
+        matte (2 cores). The result is smooth over tens of pixels, so above a radius of GRID_RADIUS it is computed
+        on a grid reduced to that radius and enlarged again (measured: tests/test_portrait_v2_speed25.py)."""
+        factor = max(1, int(radius // GRID_RADIUS))
+        if factor == 1:
+            return cv2.GaussianBlur(op(mask, disc(max(1, radius))).astype(np.float32), (0, 0), max(1., sigma))
+        h, w = mask.shape
+        small = cv2.resize(mask.astype(np.float32), (max(1, round(w / factor)), max(1, round(h / factor))),
+                           interpolation=cv2.INTER_AREA)
+        # A cell counts as set when any of its pixels is (growing) or all of them are (shrinking): a part thinner
+        # than a cell is then grown, or eaten, as on the full grid, instead of depending on where the cells fall.
+        small = (small > 0).astype(np.uint8) if op is cv2.dilate else (small >= 1. - 1e-6).astype(np.uint8)
+        small = cv2.GaussianBlur(op(small, disc(max(1, round(radius / factor - .5)))).astype(np.float32), (0, 0),
+                                 max(1., sigma / factor))
+        return cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
+
+    allowed = band(own, reach, .35 * reach, cv2.dilate)
+    solid = band(own, core, .5 * core, cv2.erode)
     # Deep inside the instance mask the person is solid whatever the matting model thinks: it judges "the subject of
     # the picture" and now and then leaves out a part of the costume (a fur tail, a cape) that the detector, and the
     # reshaping that follows, count as this person. Splitting the person there would tear the layer in two.
     out = np.maximum(alpha * np.clip(allowed * 1.2, 0, 1), solid)
     if others is not None and others.any():
-        theirs = cv2.GaussianBlur(cv2.erode(others.astype(np.uint8), disc(max(1, core))).astype(np.float32), (0, 0), max(1., .5 * core))
+        theirs = band(others.astype(np.uint8), core, .5 * core, cv2.erode)
         out = out * (1 - theirs)
     out = np.clip(out, 0, 1).astype(np.float32)
     out[out < .01] = 0                      # exactly nothing away from the person: that background must stay bit-identical
@@ -76,11 +97,13 @@ def _predict(session, rgb8):
     return 1. / (1. + np.exp(-np.clip(logits, -32, 32)))
 
 
-def build(people, image, work_size, scale):
+def build(people, image, work_size, scale, probabilities=None):
     """(matte float32 0..1, matte px per analysis px) for `people` together, or None when the model is not installed.
 
     `image` is the full-resolution photo (uint8 or uint16), `work_size` (width, height) of the analysis frame, `scale`
-    image px per analysis px."""
+    image px per analysis px. `probabilities` (dict, person id -> the network's output for that person's crop) is
+    read and filled when given: the network sees every crop at 1024 px whatever the photo's size, so one run per
+    person serves the preview and the full-size frame, and only the edge refinement is redone per size."""
     if not available() or not people:
         return None
     ww, wh = work_size
@@ -88,7 +111,7 @@ def build(people, image, work_size, scale):
     mw, mh = int(round(ww * ms)), int(round(wh * ms))
     out = np.zeros((mh, mw), np.float32)
     h, w = image.shape[:2]
-    session = _open()
+    session = None
     for person in people:
         if person.mask is None:
             continue
@@ -103,7 +126,12 @@ def build(people, image, work_size, scale):
             continue
         crop = image[fy0:fy1, fx0:fx1]
         crop8 = crop if crop.dtype == np.uint8 else (crop >> 8).astype(np.uint8)
-        prob = _predict(session, np.ascontiguousarray(crop8))
+        prob = probabilities.get(person.id) if probabilities is not None else None
+        if prob is None:
+            session = session or _open()
+            prob = _predict(session, np.ascontiguousarray(crop8))
+            if probabilities is not None:
+                probabilities[person.id] = prob
         mx0, my0 = int(round(fx0 / scale * ms)), int(round(fy0 / scale * ms))
         mx1, my1 = min(mw, int(round(fx1 / scale * ms))), min(mh, int(round(fy1 / scale * ms)))
         size = (mx1 - mx0, my1 - my0)

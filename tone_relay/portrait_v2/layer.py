@@ -19,6 +19,7 @@ FILL_SIGMAS = (2., 5., 12., 30., 80.)     # analysis px: scales at which the hid
 MATTE = (.30, .70)                        # instance probability mapped to layer opacity 0..1
 EDGE = 1.6                                # analysis px: rounding of the matte's outline
 ACTIVE = (.05, .40)                       # analysis px of motion over which the layer result takes over from the photo
+REACH = 24                                # analysis px beyond a field's region that its soft border can reach (6 dilate + blur)
 
 
 def _smooth(a, b, x):
@@ -77,23 +78,54 @@ def lama_repair(rgb, hole):
         return None
 
 
-def refine(work, plate, grown, need, repair, cache=None, progress=None, cancelled=lambda: False):
+def _feather():
+    ramp = np.minimum(np.arange(WINDOW) + 1, np.arange(WINDOW)[::-1] + 1).astype(np.float32)
+    return np.clip(np.minimum.outer(ramp, ramp) / 48., .02, 1.)
+
+
+def merged(cache, plate):
+    """`plate` with every repaired window that is in `cache`, for a drag frame: no search for what this very edit
+    reveals (that is the settled render's business), and the blend is redone only when a window was added."""
+    windows = [(key, value) for key, value in list(cache.items()) if isinstance(key, tuple) and value is not None]
+    held = cache.get('merged')
+    if held is not None and held[0] == len(windows):
+        return held[1]
+    if not windows:
+        return plate
+    feather = _feather()
+    acc = np.zeros_like(plate)
+    total = np.zeros(plate.shape[:2], np.float32)
+    for (x, y), result in windows:
+        th, tw = result.shape[:2]
+        weight = feather[:th, :tw]
+        acc[y:y + th, x:x + tw] += result * weight[..., None]
+        total[y:y + th, x:x + tw] += weight
+    done = total > 0
+    out = plate.copy()
+    out[done] = acc[done] / total[done][:, None]
+    cache['merged'] = (len(windows), out)
+    return out
+
+
+def refine(work, plate, grown, need, repair, cache=None, progress=None, cancelled=lambda: False, waiting=None):
     """Replace the smooth background estimate by a repaired one where it will actually be seen.
 
     The frame is cut into overlapping windows; only windows that contain needed pixels are repaired, each once
     (`cache` keeps them: the hidden background does not depend on the slider values, only on where the person is).
-    Returns (plate, windows repaired now, windows that failed)."""
+    Returns (plate, windows repaired now, windows that failed).
+
+    `repair` None with a `waiting` list: nothing is repaired now; windows already in `cache` are used, the others
+    keep the smooth estimate and are appended to `waiting` (the interactive preview shows the edit at once and the
+    repair follows on a worker)."""
     h, w = need.shape
     ys, xs = np.nonzero(need)
-    if not len(ys) or repair is None:
+    if not len(ys) or (repair is None and waiting is None):
         return plate, 0, 0
     cache = {} if cache is None else cache
     hole = grown > .02
     acc = np.zeros_like(plate)
     total = np.zeros((h, w), np.float32)
-    ramp = np.minimum(np.arange(WINDOW) + 1, np.arange(WINDOW)[::-1] + 1).astype(np.float32)
-    feather = np.minimum.outer(ramp, ramp)
-    feather = np.clip(feather / 48., .02, 1.)
+    feather = _feather()
     starts = lambda lo, hi, size: sorted({int(np.clip(v, 0, max(0, size - WINDOW))) for v in range((lo // STRIDE) * STRIDE, hi + 1, STRIDE)})
     wanted = [(x, y) for y in starts(int(ys.min()), int(ys.max()), h) for x in starts(int(xs.min()), int(xs.max()), w)
               if need[y:y + WINDOW, x:x + WINDOW].any()]
@@ -101,6 +133,9 @@ def refine(work, plate, grown, need, repair, cache=None, progress=None, cancelle
     for i, (x, y) in enumerate(wanted):
         if cancelled():
             break
+        if (x, y) not in cache and repair is None:
+            waiting.append((x, y))
+            continue
         if (x, y) not in cache:
             tile = work[y:y + WINDOW, x:x + WINDOW].astype(np.float32) / 255.
             mask = hole[y:y + WINDOW, x:x + WINDOW]
@@ -129,11 +164,16 @@ def refine(work, plate, grown, need, repair, cache=None, progress=None, cancelle
     return out, made, failed
 
 
-def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_CUBIC, repair=None, cache=None, info=None, fine=None):
+def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_CUBIC, repair=None, cache=None, info=None, fine=None,
+              opacity=None, defer=False, only_plate=False, cached_only=False):
     """`fields` applied to `people` only: (x0, y0, patch) in image px, or None when nothing moves.
 
     `image` is the full-resolution photo (any dtype), `work` the uint8 analysis frame, `scale` image px per analysis px.
-    """
+    `opacity`: the people's opacity on the analysis frame when the caller keeps one per photo (the background plate
+    and its repaired windows then serve every frame size; without it, it is derived from `fine` or the instance
+    masks). `defer`: use repaired windows that are in `cache` and leave the rest to a later call (`info` gets
+    `windows_waiting`). `only_plate`: repair what this edit reveals and return None (the later call).
+    `cached_only` (a drag): every repaired window in `cache` is used and nothing is looked for or counted."""
     fields = [f for f in fields if f is not None and np.any(f.offsets)]
     if not fields:
         return None
@@ -141,12 +181,10 @@ def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_
     wh, ww = work.shape[:2]
     # `fine` = (matte, matte px per analysis px) from matting.build: a closer outline with real transparency. The
     # analysis-resolution copy is used for the background plate; the pixels are composited with the fine one.
-    if fine is not None:
-        detail, ms = fine
-        opacity = cv2.resize(detail, (ww, wh), interpolation=cv2.INTER_AREA)
-    else:
-        detail, ms = None, 1.
-        opacity = matte(people, (ww, wh))
+    detail, ms = fine if fine is not None else (None, 1.)
+    if opacity is None:
+        opacity = (cv2.resize(detail, (ww, wh), interpolation=cv2.INTER_AREA) if detail is not None
+                   else matte(people, (ww, wh)))
     if not opacity.any():
         return warp.apply_chain(image, fields, scale, interpolation=interpolation)
     key = ('plate', opacity.shape, float(opacity.sum()))
@@ -159,21 +197,39 @@ def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_
         plate, grown = background(work, opacity)
         if cache is not None:
             cache['plate'] = (plate, grown)
-    # Where anything moves at all (analysis grid), a little beyond, with a soft border.
-    ax, ay = warp.chain_source(fields, np.arange(ww), np.arange(wh), 1.)
-    gx, gy = np.meshgrid(np.arange(ww, dtype=np.float32), np.arange(wh, dtype=np.float32))
-    motion = np.hypot(ax - gx, ay - gy)
-    active = cv2.GaussianBlur(cv2.dilate(_smooth(ACTIVE[0], ACTIVE[1], motion), np.ones((13, 13), np.uint8)), (0, 0), 3.)
-    ys, xs = np.nonzero(active > .004)
+    # Where anything moves at all (analysis grid), a little beyond, with a soft border. A field is zero outside its
+    # region, so this is worked out in the box around the fields only (2.5): a face edit on a whole-body photo used
+    # to walk the whole analysis frame for every drag frame. Outside the box `active` is exactly zero.
+    bx0 = max(0, int(np.floor(min(f.roi[0] for f in fields))) - REACH)
+    by0 = max(0, int(np.floor(min(f.roi[1] for f in fields))) - REACH)
+    bx1 = min(ww, int(np.ceil(max(f.roi[2] for f in fields))) + REACH + 1)
+    by1 = min(wh, int(np.ceil(max(f.roi[3] for f in fields))) + REACH + 1)
+    if bx1 <= bx0 or by1 <= by0:
+        return None
+    cols, rows = np.arange(bx0, bx1, dtype=np.float32), np.arange(by0, by1, dtype=np.float32)
+    ax, ay = warp.chain_source(fields, cols, rows, 1.)
+    motion = np.hypot(ax - cols[None], ay - rows[:, None])
+    near = cv2.GaussianBlur(cv2.dilate(_smooth(ACTIVE[0], ACTIVE[1], motion), np.ones((13, 13), np.uint8)), (0, 0), 3.)
+    ys, xs = np.nonzero(near > .004)
     if not len(ys):
         return None
-    if repair is not None:
+    ys, xs = ys + by0, xs + bx0
+    active = np.zeros((wh, ww), np.float32)
+    active[by0:by1, bx0:bx1] = near
+    if repair is not None and cached_only:
+        plate = merged(cache, plate) if cache is not None else plate
+    elif repair is not None:
         # Background that actually comes into view: the person was there, is not (fully) there any more, and it moves.
         now = cv2.remap(opacity, ax, ay, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-        need = (grown > .02) & (now < .98) & (active > .004)
-        plate, made, failed = refine(work, plate, grown, need, repair, cache)
+        need = np.zeros((wh, ww), bool)
+        need[by0:by1, bx0:bx1] = (grown[by0:by1, bx0:bx1] > .02) & (now < .98) & (near > .004)
+        waiting = [] if defer else None
+        plate, made, failed = refine(work, plate, grown, need, None if defer else repair, cache, waiting=waiting)
         if info is not None:
-            info.update(revealed_px=int(need.sum()), windows_repaired=made, windows_failed=failed)
+            info.update(revealed_px=int(need.sum()), windows_repaired=made, windows_failed=failed,
+                        windows_waiting=len(waiting or ()))
+    if only_plate:
+        return None
     to_px = lambda v: (v + .5) * scale - .5
     x0, y0 = max(0, int(np.floor(to_px(xs.min() - 1)))), max(0, int(np.floor(to_px(ys.min() - 1))))
     x1, y1 = min(w, int(np.ceil(to_px(xs.max() + 1))) + 1), min(h, int(np.ceil(to_px(ys.max() + 1))) + 1)
@@ -202,7 +258,8 @@ def composite(image, fields, people, work, scale=1., *, interpolation=cv2.INTER_
             else:
                 cover = cv2.remap(opacity, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[..., None]    # the person, where they are now
             was = _smooth(.02, .30, cv2.remap(grown, hx, hy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))[..., None]   # where they were
-            hidden = cv2.remap(plate, hx, hy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) * level
+            hidden = cv2.remap(plate, hx, hy, cv2.INTER_LINEAR if cached_only else cv2.INTER_CUBIC,
+                               borderMode=cv2.BORDER_REPLICATE) * level      # a smooth plate: bilinear is enough for a drag frame
             behind = original.astype(np.float32) * (1 - was) + hidden * was
             result = moved * cover + behind * (1 - cover)
             a = np.where(a > .004, a, 0.)[..., None]

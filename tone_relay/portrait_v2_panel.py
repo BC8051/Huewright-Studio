@@ -122,14 +122,19 @@ class PortraitV2Panel(QWidget):
         source = shot.photo.image if shot is not None and shot.photo is not None else None
         found = pv2.analysis_for(source, compute=False) if source is not None else None
         if found is None:
-            set_text(self.status, '啟用並移動滑桿後，預覽穩定時會分析人物（第一次約數秒）。' if source is not None else '')
+            busy = source is not None and getattr(self.editor, 'v2_preparing', None) is source
+            set_text(self.status, '' if source is None else '正在分析人物（每張照片一次，約數秒）…' if busy
+                     else '開啟這個分頁時會先分析人物；模型就緒後才開始。')
             for knob in self.knobs.values():
                 knob.setEnabled(True)
                 knob.setToolTip(tr('雙擊滑桿恢復預設值'))
             return
         reasons = found.availability(self.edit.scope)
         people = len([p for p in found.photo.people if not p.background])
-        set_text(self.status, tr('偵測到 {n} 位人物。停用的滑桿表示這張照片量不到該部位。').format(n=people))
+        note = tr('偵測到 {n} 位人物。停用的滑桿表示這張照片量不到該部位。').format(n=people)
+        if getattr(self.editor, 'v2_repairing', False):
+            note += ' ' + tr('正在補上人物移開後露出的背景，完成後畫面會自動更新。')
+        set_text(self.status, note)
         for key, knob in self.knobs.items():
             reason = reasons.get(key, '')
             knob.setEnabled(not reason)

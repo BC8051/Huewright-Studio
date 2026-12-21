@@ -1332,7 +1332,10 @@
     "光柱寬度：佔畫面對角線的百分比。也可以在照片上直接拖曳光柱兩側的邊線。": "Beam width: percent of the frame diagonal. You can also drag either edge line of the beam on the photo.",
     "光柱寬度：光錐的張角。也可以在照片上直接拖曳光錐兩側的邊線。": "Beam width: the opening angle of the cone. You can also drag either edge line of the cone on the photo.",
     "光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。": "Thickness of the fine streaks inside the beam, not the width of the whole beam; use Beam width for that.",
-    "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "On the photo, drag the dot to move the light (it may leave the frame), drag the arrow tip to turn it, and drag either edge line of a beam to change its width."
+    "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "On the photo, drag the dot to move the light (it may leave the frame), drag the arrow tip to turn it, and drag either edge line of a beam to change its width.",
+    "正在分析人物（每張照片一次，約數秒）…": "Analysing the people (once per photo, a few seconds)…",
+    "正在補上人物移開後露出的背景，完成後畫面會自動更新。": "Rebuilding the background the person moved away from; the picture updates when it is done.",
+    "開啟這個分頁時會先分析人物；模型就緒後才開始。": "The people are analysed when this tab opens, once the models are ready."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2667,6 +2670,9 @@
     "光柱寬度：佔畫面對角線的百分比。也可以在照片上直接拖曳光柱兩側的邊線。": "光柱宽度：占画面对角线的百分比。也可以在照片上直接拖曳光柱两侧的边线。",
     "光柱寬度：光錐的張角。也可以在照片上直接拖曳光錐兩側的邊線。": "光柱宽度：光锥的张角。也可以在照片上直接拖曳光锥两侧的边线。",
     "光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。": "光柱里细条纹的粗细，不是整道光的宽度；整道光的宽度请用「光柱宽度」。",
-    "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "在照片上拖曳圆点移动光源（可拖到画面外），拖曳箭头端改变方向，拖曳光柱两侧的边线改变宽度。"
+    "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "在照片上拖曳圆点移动光源（可拖到画面外），拖曳箭头端改变方向，拖曳光柱两侧的边线改变宽度。",
+    "正在分析人物（每張照片一次，約數秒）…": "正在分析人物（每张照片一次，约数秒）…",
+    "正在補上人物移開後露出的背景，完成後畫面會自動更新。": "正在补上人物移开后露出的背景，完成后画面会自动更新。",
+    "開啟這個分頁時會先分析人物；模型就緒後才開始。": "打开这个分页时会先分析人物；模型就绪后才开始。"
   }
 }

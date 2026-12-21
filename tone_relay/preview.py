@@ -25,6 +25,8 @@ class BaseFrame:
     denoise: float
     image: object
     warp: object = None
+    live_v2: bool = False       # `image` is the frame before Portrait V2 and `portrait` has V2 neutral: a V2 drag
+                                # applies V2 to it at this size instead of redoing everything at 520 px (2.5)
 
     def matches(self, source, portrait, strokes, analysis, denoise):
         return (self.source is source and self.analysis is analysis and self.denoise == denoise
@@ -39,7 +41,7 @@ class PreviewProgress:
 
 
 class PreviewRenderer:
-    def __init__(self, live=False, *, scopes=True):
+    def __init__(self, live=False, *, scopes=True, defer_v2=False):
         self.live = live
         self.scopes = scopes and not live
         self.source = None
@@ -62,6 +64,11 @@ class PreviewRenderer:
         self.denoise_settings = None
         self.denoised = None
         self.base = None            # BaseFrame of the last completed settled render (read by the GUI thread)
+        self.base_v2 = None         # the same render's frame before Portrait V2 (BaseFrame.live_v2), or None
+        self.before_v2 = None       # that frame while a settled render is in progress
+        self.defer_v2 = defer_v2    # interactive preview: do not wait for Portrait V2's background repair
+        self.v2_waiting = None      # (analysis, edit) when the last settled render left repair windows for later
+        self.v2_stamp = 0           # portrait_v2.studio.REPAIRS when `adjusted` was made
         self.live_base = None       # (BaseFrame, side, resized image) used by the drag preview
         self.live_maps = None       # (frame, resize_photo(frame, 1100)) for region frames of that base
 
@@ -77,6 +84,13 @@ class PreviewRenderer:
             row for row in self.lens_cache if row[0]() is not None][:2]
         return cache
 
+    def _v2_outdated(self, portrait):
+        """Portrait V2's background repair finished after the frame in hand was made."""
+        if self.live or not portrait.v2.active:
+            return False
+        from .portrait_v2 import studio as pv2
+        return self.v2_stamp != pv2.REPAIRS[0]
+
     def _portrait_v2(self, edit, report):
         """Studio 2.4 Portrait V2 on the retouched frame. Analysed once per source on the settled preview; a drag
         reuses that analysis and never runs a model. Missing models or a failed analysis leave the frame as is."""
@@ -86,12 +100,22 @@ class PreviewRenderer:
                 report('人像 V2 · 請先下載模型')
                 return self.adjusted
             if self.live:
-                found = pv2.cached_for(self.working, self.origin)
-            else:
+                found = pv2.cached_for(self.adjusted, self.origin)
+                return pv2.apply(self.adjusted, edit, found, live=True)
+            # One analysis per photo: the full-size frame of the photo on screen (`origin` = the editor's frame)
+            # uses the preview's, with its matte and repaired background, instead of making its own.
+            shared = None
+            if self.origin is not None and self.origin is not self.working:
+                shared = pv2.cached_for(self.adjusted, self.origin)
+            if shared is None:
                 report('人像 V2 · 分析人物…')
-                found = pv2.analysis_for(self.working)
-                report('人像 V2 · 套用調整…')
-            return pv2.apply(self.adjusted, edit, found, live=self.live)
+            found = shared if shared is not None else pv2.analysis_for(self.working)
+            report('人像 V2 · 套用調整…')
+            info = {}
+            self.v2_stamp = pv2.REPAIRS[0]
+            done = pv2.apply(self.adjusted, edit, found, defer=self.defer_v2, info=info)
+            self.v2_waiting = (found, edit) if info.get('windows_waiting') else None
+            return done
         except Exception as error:          # noqa: BLE001 - the rest of the edit still renders
             import logging
             logging.getLogger(__name__).warning('Portrait V2 skipped: %s', error)
@@ -151,12 +175,14 @@ class PreviewRenderer:
                 self.live_maps = None
                 self.ai_cache.clear()
             self.adjusted = held[2] if pre is None else pre.apply(held[2])
+            if base.live_v2 and portrait.v2.active:
+                self.adjusted = self._portrait_v2(portrait.v2, report)
             self.warp = base.warp
             if pre is not None:
                 self.ai_cache.clear()
             self.portrait_settings = None           # a later drag without a base redoes the 520 px retouch
         elif (self.portrait_settings is None or self.portrait_settings[:2] != settings[:2]
-                or self.portrait_settings[2] is not analysis):
+                or self.portrait_settings[2] is not analysis or self._v2_outdated(portrait)):
             hair_geometry = (*portrait.hair_geometry, tuple(stroke for stroke in strokes if stroke.kind == 'hair_keep'))
             if self.hair_analysis is not analysis or self.hair_geometry != hair_geometry:
                 if portrait.flyaway:
@@ -173,6 +199,8 @@ class PreviewRenderer:
                                            hair_plan=self.hair_plan, fast=self.live, progress=report)
             if self.warp is not None:
                 self.adjusted = self.warp.apply(self.adjusted)
+            self.before_v2 = self.adjusted if not self.live else None
+            self.v2_waiting = None
             if portrait.v2.active:
                 self.adjusted = self._portrait_v2(portrait.v2, report)
             self.portrait_settings = settings
@@ -196,6 +224,9 @@ class PreviewRenderer:
             # Published as one attribute write; the GUI thread only ever sees a complete record.
             self.base = BaseFrame(source, portrait, tuple(strokes), analysis, float(effective.denoise), adjusted,
                                   self.warp)
+            self.base_v2 = (BaseFrame(source, replace(portrait, v2=type(portrait.v2)()), tuple(strokes), analysis, 0.,
+                                      self.before_v2, self.warp, live_v2=True)
+                            if self.before_v2 is not None and not effective.denoise else None)
         effective = replace(effective, denoise=0.) if effective.denoise else effective
         if self.live:
             mattes = dict(cached_ai or {})

@@ -157,6 +157,14 @@ class Analysis:
         self.photo = photo
         self.work = work               # uint8 analysis frame
         self.width = width             # width of the frame `photo.scale` refers to
+        # Per photo, for every frame size (2.5). The preview and the full-size frame of one photo used to keep
+        # their own: the matting network and the background repair ran once for each (measured 94 s for the first
+        # face edit on a Retina-sized window, 2 cores; see docs/studio/PORTRAIT-V2-SPEED-2.5.md).
+        self.lock = threading.Lock()   # one matte is built at a time
+        self.probabilities = {}        # person id -> the matting network's output for that person
+        self.mattes = {}               # (people, matte px per analysis px) -> (matte, that scale); the last two
+        self.opacity = {}              # people -> their opacity on the analysis frame (what the plates are keyed by)
+        self.plates = {}               # people -> {background plate, repaired windows} on the analysis frame
 
     def targets(self, scope):
         people = self.photo.people
@@ -204,18 +212,38 @@ _LOCK = threading.Lock()
 _ANALYSES = []          # [(source frame, Analysis)] most recent first; strong refs so ids are never reused
 
 
+_COMPUTE = threading.Lock()       # one analysis at a time: `prepare` and a settled render may ask for the same photo
+REPAIRS = [0]                     # bumped when background windows are repaired: renders made before are out of date
+
+
 def analysis_for(source, *, compute=True, progress=None, cancelled=lambda: False):
-    with _LOCK:
-        for frame, result in _ANALYSES:
-            if frame is source:
-                return result
-    if not compute:
+    def known():
+        with _LOCK:
+            for frame, result in _ANALYSES:
+                if frame is source:
+                    return result
         return None
-    result = analyze(source, progress=progress, cancelled=cancelled)
-    with _LOCK:
-        _ANALYSES.insert(0, (source, result))
-        del _ANALYSES[3:]
-    return result
+    found = known()
+    if found is not None or not compute:
+        return found
+    with _COMPUTE:
+        found = known()                     # made while this caller waited
+        if found is not None:
+            return found
+        result = analyze(source, progress=progress, cancelled=cancelled)
+        with _LOCK:
+            _ANALYSES.insert(0, (source, result))
+            del _ANALYSES[3:]
+        return result
+
+
+def prepared(source, scope='main'):
+    """Whether `prepare` has nothing left to do for this frame."""
+    from . import matting
+    found = analysis_for(source, compute=False)
+    if found is None:
+        return False
+    return not matting.available() or all(p.id in found.probabilities for p in found.targets(scope) if p.mask is not None)
 
 
 def cached_for(frame, source):
@@ -247,6 +275,9 @@ class _Context:
         self.shape = image.shape
         self.live = False
         self.lines, self.strands, self.plates, self.mattes = {}, {}, {}, {}
+        self.opacity = {}              # live: the coarse instance matte of the people being moved
+        self.fields = {}               # live: fields of the controls that are not the one being dragged
+        self.skin = None               # live: (frame, settings, patches) while a geometry slider is dragged
 
 
 _CONTEXTS = []
@@ -304,15 +335,32 @@ def _people(analysis, edit, scale):
     return photo
 
 
+def _frozen(params):
+    return tuple(sorted((k, tuple(np.ravel(v).tolist())) for k, v in params.items()))
+
+
 def _fields(photo, ctx, rgb):
     from . import body_dense, body_reshape, face_reshape
     out = []
     faces = [p for p in photo.people if p.face is not None and p.face.source == 'mesh']
+    kept = ctx.fields if ctx.live else None          # a drag changes one control: the other groups' fields stand
+    used = {}
+
+    def made(kind, person, params, build):
+        if kept is None:
+            return build()
+        key = kind, person.id, _frozen(params), _frozen(person.protect), photo.scale
+        used[key] = kept[key] if key in kept else build()
+        return used[key]
+
     for person in faces:
         if person.reshape:
-            protect = face_reshape.protection(person, glasses=person.protect.get('glasses'), hand=person.protect.get('hand', True))
-            field = face_reshape.build_field(person.face, person.reshape, others=[q.face for q in faces if q is not person],
-                                             protect=protect)
+            def face_field(person=person):
+                protect = face_reshape.protection(person, glasses=person.protect.get('glasses'), hand=person.protect.get('hand', True))
+                return face_reshape.build_field(person.face, person.reshape, others=[q.face for q in faces if q is not person],
+                                                protect=protect)
+            # (the neighbours' faces are anchors: they are part of the analysis, not of the edit)
+            field = made('face', person, person.reshape, face_field)
             if field is not None:
                 out.append((person, field))
     for person in photo.people:
@@ -322,42 +370,195 @@ def _fields(photo, ctx, rgb):
                 import cv2
                 hull = cv2.convexHull(face.astype(np.float32)).reshape(-1, 2)
                 face = np.concatenate((hull, face[::9]))
-            field, _ = body_reshape.build_field(person, person.body, face_points=face, lines=None, hold_objects=False)
+            field = made('body', person, person.body, lambda person=person, face=face: body_reshape.build_field(
+                person, person.body, face_points=face, lines=None, hold_objects=False)[0])
             if field is not None:
                 out.append((person, field))
     for person in photo.people:
         if any(person.body.get(name) for name in body_dense.CONTROLS):
-            field, _ = body_dense.field(person, person.body, hold_objects=False)
+            field = made('dense', person, person.body, lambda person=person: body_dense.field(
+                person, person.body, hold_objects=False)[0])
             if field is not None:
                 out.append((person, field))
     for person in photo.people:
         if any(person.body.get(name) for name in body_reshape.STATURE):
-            field, _ = body_reshape.stature_field(person, person.body)
+            field = made('stature', person, person.body, lambda person=person: body_reshape.stature_field(
+                person, person.body)[0])
             if field is not None:
                 out.append((person, field))
+    if kept is not None:
+        ctx.fields = used
     return out
 
 
-def apply(image, edit, analysis, *, live=False):
-    """`image` (H×W×3, uint8/uint16) with the edit applied; the input is never modified."""
+def _matte(analysis, moving, rgb, k, *, build=True):
+    """((matte, matte px per analysis px) | None, opacity on the analysis frame | None) for these people.
+
+    The network runs once per person per photo (`analysis.probabilities`); a matte is refined per frame size and the
+    last two sizes are kept. The first matte made for a set of people also fixes their analysis-frame opacity, which
+    keys the background plate, so a finer matte for the full-size frame does not throw the repaired windows away.
+    `build` False (a drag): only what is already there."""
+    from . import matting
+    key = tuple(sorted(p.id for p in moving))
+    if not matting.available():
+        return None, None
+    ww, wh = analysis.work.shape[1::-1]
+    ms = float(min(k, max(1., matting.LIMIT / max(ww, wh))))
+    name = key, round(ms, 3)
+    with analysis.lock:
+        fine = analysis.mattes.get(name)
+        if fine is None and not build:
+            near = [v for (people, _), v in analysis.mattes.items() if people == key]
+            return (near[-1] if near else None), analysis.opacity.get(key)
+        if fine is None:
+            fine = matting.build(moving, rgb, (ww, wh), k, probabilities=analysis.probabilities)
+            if fine is None:
+                return None, None
+            analysis.mattes[name] = fine
+            for old in list(analysis.mattes)[:-2]:
+                del analysis.mattes[old]
+        if key not in analysis.opacity:
+            import cv2
+            analysis.opacity[key] = cv2.resize(fine[0], (ww, wh), interpolation=cv2.INTER_AREA)
+        return fine, analysis.opacity[key]
+
+
+def prepare(source, scope='main', *, progress=None, cancelled=lambda: False):
+    """Everything a first edit of this photo needs that does not depend on the sliders: the analysis and the
+    matting network's output for the people the sliders act on. Run on a worker when the tool is opened, so the
+    first drag has people to move and the first release does not wait for either. Returns the Analysis."""
+    from . import engine
+    found = analysis_for(source, progress=progress, cancelled=cancelled)
+    people = [p for p in found.targets(scope) if p.mask is not None]
+    if people and not cancelled():
+        k = found.photo.scale * source.shape[1] / found.width
+        _matte(found, people, engine.to_rgb8(source), k)
+    return found
+
+
+def repair_background(analysis, edit, *, cancelled=lambda: False):
+    """Repair (LaMa) the background this edit brings into view, into the photo's cache. The interactive preview
+    renders with `defer=True`, shows the edit over the smooth estimate at once, and calls this on a worker; the
+    next render finds the windows. Returns the number of windows that are still missing afterwards."""
+    info = {}
+    apply(analysis.work, edit, analysis, info=info, _plate_only=True)
+    if info.get('windows_repaired'):
+        REPAIRS[0] += 1
+    return int(info.get('windows_failed', 0))
+
+
+# ---------------------------------------------------------------------------------------------- what was found
+MASKS = (('body', '人物'), ('hair', '頭髮'), ('skin', '皮膚'), ('clothes', '衣物'), ('pose', '骨架與塑形定位'),
+         ('flyaway', '待去雜毛'))
+_REGION_NAMES = {'chest': '胸部', 'waist': '腰部', 'hips': '臀部'}
+
+
+def mask_layer(analysis, kind, shape, scope='main', frame=None):
+    """What the editor draws over the photo so the user sees what V2 found (as the first-generation tool does).
+
+    ('mask', float32 0..1 of `shape` = (height, width)) for body / hair / skin / clothes / flyaway, or
+    ('guides', lines, markers) for pose: lines of two points and (label, point) markers, all 0..1 of the frame.
+    None when there is nothing of that kind (flyaway: until a settled render has looked for strands in `frame`)."""
+    import cv2
+    from . import facemesh, surface, wholebody
+    people = [p for p in analysis.photo.people if not p.background] or list(analysis.photo.people)
+    wh, ww = analysis.work.shape[:2]
+    h, w = shape
+    if kind == 'pose':
+        size = np.array((ww - 1, wh - 1), np.float32)
+        lines, markers = [], []
+        for person in people:
+            if person.keypoints is not None:
+                ok = person.keypoint_scores >= surface.MIN_SCORE
+                lines += [(person.keypoints[a] / size, person.keypoints[b] / size)
+                          for a, b in wholebody.SKELETON if ok[a] and ok[b]]
+            if person.face is not None and person.face.source == 'mesh':
+                for name in ('face_oval', 'left_eye', 'right_eye', 'left_brow', 'right_brow', 'lips_outer', 'nose'):
+                    region = facemesh.regions(person.face).get(name)
+                    if region is None:
+                        continue
+                    points = np.asarray(region['points'], np.float32)[:, :2] / size
+                    ring = np.concatenate((points, points[:1])) if region['kind'] == 'polygon' else points
+                    lines += [(ring[i], ring[i + 1]) for i in range(len(ring) - 1)]
+            for name, label in _REGION_NAMES.items():
+                region = person.regions.get(name) if person.regions else None
+                if region is not None and region.center is not None and region.editable:
+                    markers.append((label, np.asarray(region.center, np.float32) / size))
+        return ('guides', tuple(lines), tuple(markers)) if lines or markers else None
+    out = np.zeros((wh, ww), np.float32)
+    if kind == 'flyaway':
+        if frame is None:
+            return None
+        found = False
+        full = np.zeros(frame.shape[:2], np.float32)
+        k = analysis.photo.scale * frame.shape[1] / analysis.width
+        for ctx in _CONTEXTS:
+            if ctx.analysis is analysis and not ctx.live and ctx.shape == frame.shape:
+                for strands in ctx.strands.values():
+                    if strands is None:
+                        continue
+                    x0, y0, mask = strands.full_mask(replace(analysis.photo, scale=k))
+                    part = full[y0:y0 + mask.shape[0], x0:x0 + mask.shape[1]]
+                    np.maximum(part, mask[:part.shape[0], :part.shape[1]] / 255., out=part)
+                    found = True
+        return ('mask', cv2.resize(full, (w, h), interpolation=cv2.INTER_AREA)) if found else None
+    targets = tuple(sorted(p.id for p in analysis.targets(scope) if p.mask is not None))
+    if kind == 'body' and targets in analysis.opacity:
+        out = analysis.opacity[targets].copy()          # the layer's own outline, where one has been made
+        people = [p for p in people if p.id not in targets]
+    for person in people:
+        layer = {'body': None if person.mask is None else person.mask >= .5, 'hair': person.hair, 'skin': person.skin,
+                 'clothes': person.clothing}.get(kind)
+        if layer is None:
+            continue
+        x0, y0, x1, y1 = person.window
+        np.maximum(out[y0:y1, x0:x1], layer.astype(np.float32), out=out[y0:y1, x0:x1])
+    if not out.any():
+        return None
+    return 'mask', cv2.resize(out, (w, h), interpolation=cv2.INTER_LINEAR)
+
+
+def apply(image, edit, analysis, *, live=False, defer=False, info=None, _plate_only=False):
+    """`image` (H×W×3, uint8/uint16) with the edit applied; the input is never modified.
+
+    `defer` (interactive preview): background repair windows that are not in the photo's cache yet are left to
+    `repair_background`; `info['windows_waiting']` says how many. Export and batch leave it False and wait."""
     if not edit.active or analysis is None:
         return image
+    import cv2
     from . import engine, flyaway, layer, matting, skin, warp
     k = analysis.photo.scale * image.shape[1] / analysis.width
     photo = _people(analysis, edit, k)
     ctx = _context(analysis, image, live)
     rgb = engine.to_rgb8(image)
     result = image
-    for person in photo.people:
-        if person.retouch and (person.retouch.get('smooth') or person.retouch.get('even') or person.retouch.get('unify')):
-            patch = skin.smooth(result, photo, person, analysis.work, person.retouch.get('smooth', 0.),
-                                person.retouch.get('even', 0.), person.retouch.get('unify', 0.))
-            if patch is not None:
-                x0, y0, pixels = patch
-                if result is image:
-                    result = image.copy()
-                result[y0:y0 + pixels.shape[0], x0:x0 + pixels.shape[1]] = pixels
-    if not live:      # stray hair takes seconds on a large frame: settled preview and export only
+    wanted = [(person, tuple(person.retouch.get(name, 0.) for name in ('smooth', 'even', 'unify')))
+              for person in (() if _plate_only else photo.people) if person.retouch]
+    wanted = [(person, amounts) for person, amounts in wanted if any(amounts)]
+    if wanted:
+        # A drag of a shape slider leaves the skin as it is: with one person, the last frame's patch is reused
+        # while the frame object and the skin settings are the same. (Several people are worked out in turn, each
+        # on the result of the one before, as always.)
+        settings = tuple((person.id, amounts) for person, amounts in wanted)
+        single = live and len(wanted) == 1
+        held = ctx.skin if single else None
+        if held is not None and held[0] is image and held[1] == settings:
+            patches = held[2]
+        else:
+            patches = None
+        made = []
+        for index, (person, amounts) in enumerate(wanted):
+            patch = patches[index] if patches is not None else skin.smooth(result, photo, person, analysis.work, *amounts)
+            made.append(patch)
+            if patch is None:
+                continue
+            x0, y0, pixels = patch
+            if result is image:
+                result = image.copy()
+            result[y0:y0 + pixels.shape[0], x0:x0 + pixels.shape[1]] = pixels
+        if single:
+            ctx.skin = (image, settings, made)
+    if not live and not _plate_only:      # stray hair takes seconds on a large frame: settled preview and export only
         for person in photo.people:
             amount = person.retouch.get('flyaway', 0.)
             if not amount:
@@ -381,17 +582,23 @@ def apply(image, edit, analysis, *, live=False):
     steps = []
     if local:
         moving = list({id(p): p for p, _ in local}.values())
-        fine = None
-        if not live and matting.available():
-            key = tuple(sorted(p.id for p in moving))
-            if ctx.mattes.get('key') != key:
-                ctx.mattes = {'key': key, 'matte': matting.build(moving, rgb, analysis.work.shape[1::-1], k)}
-                ctx.plates = {}
-            fine = ctx.mattes['matte']
-        repair = None if live else layer.lama_repair
+        people = tuple(sorted(p.id for p in moving))
+        # A drag builds nothing: it uses the photo's matte, plate and repaired windows when a settled render or
+        # `prepare` has made them (the drag frame then has the settled frame's outline and background), and the
+        # coarse instance matte with the smooth estimate until then.
+        fine, opacity = _matte(analysis, moving, rgb, k, build=not live and not (_plate_only and people in analysis.opacity))
+        if opacity is None and live:
+            if people not in ctx.opacity:
+                ctx.opacity = {people: layer.matte(moving, analysis.work.shape[1::-1])}
+            opacity = ctx.opacity[people]
+        shared = opacity is not None and (not live or fine is not None)
+        plates = analysis.plates.setdefault(people, {}) if shared else ctx.plates
+        repair = layer.lama_repair if shared or not live else None
         steps.append(lambda picture: layer.composite(picture, [f for _, f in local], moving, analysis.work, k,
-                                                     repair=repair, cache=ctx.plates, info={}, fine=fine))
-    if rows:
+                                                     repair=repair, cache=plates, info=info, fine=fine,
+                                                     opacity=opacity, defer=defer, only_plate=_plate_only,
+                                                     cached_only=live, **({'interpolation': cv2.INTER_LINEAR} if live else {})))
+    if rows and not _plate_only:
         steps.append(lambda picture: warp.apply_chain(picture, rows, k))
     h, w = image.shape[:2]
     for step in steps:

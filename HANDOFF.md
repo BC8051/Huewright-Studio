@@ -1,3 +1,11 @@
+# 2.5 Portrait V2: sharp drags, fast settle, masks (feature/workspaces-presets-2.5) — review candidate, 2026-12-21
+
+- Same branch, on top of `2e25634`; see `TASK_STATUS.json` → `portrait_v2_speed_25` and [PORTRAIT-V2-SPEED-2.5.md](docs/studio/PORTRAIT-V2-SPEED-2.5.md).
+- Per-photo state lives on `portrait_v2.studio.Analysis` (`probabilities`, `mattes`, `opacity`, `plates`). Interactive renderers are created with `PreviewRenderer(defer_v2=True)` and show an edit before its background repair; export and batch use the default and wait.
+- `matting.combine` works on a reduced grid above a 32 px radius: exported V2 mattes differ from 2.4 by at most 0.035 of 1 (measured on three photos).
+- Tests that need the matting network should share one run (`Counted(network=True)` in `tests/test_portrait_v2_speed25.py`); the hosted test job is one process and the network needs gigabytes while it runs.
+- No uncommitted changes. Rollback: revert the commits after `2e25634`.
+
 # 2.5 owner feedback on the workspace build (feature/workspaces-presets-2.5) — review candidate, 2026-12-21
 
 - Same branch, on top of `dbe7f77`; see `TASK_STATUS.json` → `edit_feedback_25` and [EDIT-FEEDBACK-2.5.md](docs/studio/EDIT-FEEDBACK-2.5.md).

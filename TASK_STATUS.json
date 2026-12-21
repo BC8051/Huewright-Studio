@@ -1017,5 +1017,47 @@
     ],
     "next_step": "owner trial of the run 50714715214 packages",
     "verified_commit": "7a0a496c9bf3 (Actions run 50714715214)"
+  },
+  "portrait_v2_speed_25": {
+    "task": "Owner report of 2026-12-21 on Portrait V2 (run 50714715214 Mac build): the picture turns very blurred while a slider is dragged; a face-shape drag takes half a minute to a minute to settle; V2 shows no masks",
+    "owner": "Claude (2026-12-21)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "feature/workspaces-presets-2.5",
+    "base": "2e25634",
+    "status": "implemented and locally verified; hosted package verification pending; not merged, not released, version unchanged",
+    "record": "docs/studio/PORTRAIT-V2-SPEED-2.5.md",
+    "measured_before": {
+      "drag_frame_px": 520,
+      "drag_frame_ms_face": "152 at 520 px, 182 at 1560 px",
+      "first_face_edit_s_retina_window": 93.6,
+      "first_face_edit_s_plain_window": "45-53",
+      "full_size_matte_s": 28.7
+    },
+    "measured_after": {
+      "drag_frame_px": 1560,
+      "drag_frame_ms_face": 100,
+      "first_face_edit_s": {
+        "edit_on_screen": 0.2,
+        "sharp_full_size": 1.9,
+        "background_repaired_on_worker": 32
+      },
+      "prepare_on_tab_open_s_on_worker": 15.6,
+      "full_size_matte_s": 0.75
+    },
+    "machine": "Linux, 2 cores, no GPU; bundled public-domain portrait enlarged to 24 MP; the owner's M4 was not measured",
+    "numeric_changes": "the matte's grow / shrink / blur runs on a reduced grid: mean difference 0.00001-0.00012 of 1, maximum 0.012-0.035 (three photos); this also changes exported V2 results by that much. Box-limited compositing is identical",
+    "format_changes": "none",
+    "tests_local": {
+      "unit": "484 tests / 57 modules passed, none skipped",
+      "smokes": "qt_smoke, color22_smoke, removal23_smoke passed"
+    },
+    "tests_hosted": "pending",
+    "open_questions": [
+      "LaMa still creates its session with the interpreter lock held and takes about 7 s per window on 2 cores; it now runs after the edit is shown",
+      "V2 masks do not follow a reshape in the edited view",
+      "the first-generation detection button and status still show above the V2 tab",
+      "M4 timings"
+    ],
+    "next_step": "dispatch beta-24.yml, verify the three packages, record the run"
   }
 }

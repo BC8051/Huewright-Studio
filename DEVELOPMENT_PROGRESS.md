@@ -6,6 +6,14 @@ Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record:
 - Run 50598172252: all 7 jobs pass, including the never-before-run Creative Rays package smoke and 20303 → 20490 → 20303 upgrade/rollback. First Lens Blur analysis: 9.5 s / 16.7 s / 17.8 s (Apple Silicon / Mac Intel / Windows).
 - Not tested: physical M4, RTX 3080.
 
+## 2.5 Portrait V2: sharp drags, fast settle, masks — feature/workspaces-presets-2.5 (2026-12-21, Claude)
+
+- Base `2e25634`. Record: [PORTRAIT-V2-SPEED-2.5.md](docs/studio/PORTRAIT-V2-SPEED-2.5.md).
+- Done: V2 drags at the preview's size (was 520 px); one analysis, matting run and repaired background per photo for every frame size; preparation when the tab opens; background repair after the edit is shown; V2 masks on the V2 tab.
+- Measured (2 cores, 24 MP portrait, Retina-sized window): first face edit on screen 93.6 s → 0.2 s, sharp full-size frame 1.9 s, repair 32 s on a worker.
+- Local: 484 unit tests / 57 modules passed, none skipped; smokes passed.
+- Hosted: pending.
+
 ## 2.5 owner feedback on the workspace build — feature/workspaces-presets-2.5 (2026-12-21, Claude)
 
 - Base `dbe7f77`. Record: [EDIT-FEEDBACK-2.5.md](docs/studio/EDIT-FEEDBACK-2.5.md).

@@ -4,6 +4,7 @@ from concurrent.futures import CancelledError
 from dataclasses import dataclass, field, replace
 from threading import Event
 import faulthandler
+import logging
 import os
 from pathlib import Path
 import sqlite3
@@ -587,13 +588,15 @@ class MainWindow(QMainWindow):
         self.display_ai_mattes = {}
         self.film_draft = None
         self.film_hover = None                  # (shot, Film) shown while the pointer rests on a preset
+        self.v2_preparing = None                # editor frame Portrait V2 is analysing on a worker
+        self.v2_repairing = False               # Portrait V2 background repair on a worker
         self.status_base = '就緒'
         self.syncing = False
         self.hsl_group = 0
         self.undo_history = deque(maxlen=100)
         self.redo_history = []
         self.drag_edit = None
-        self.preview_renderer = PreviewRenderer()
+        self.preview_renderer = PreviewRenderer(defer_v2=True)
         self.live_renderer = PreviewRenderer(live=True)
         self.live_pace = live_view.Pace()
         self.live_display = live_view.DisplaySource()
@@ -3580,6 +3583,7 @@ class MainWindow(QMainWindow):
         else:
             set_text(self.face_status, '尚未分析目前照片。')
         self.syncing = False
+        self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
         self.removal.sync()
 
@@ -3637,6 +3641,118 @@ class MainWindow(QMainWindow):
             self.portrait_tabs.button(0).click()
         set_text(self.status, '人像 V2（研究）已啟用：人像修飾 › 人像 V2。' if on else '人像 V2（研究）已關閉。')
 
+    # ---- Portrait V2: what does not depend on the sliders is made ahead, what is slow follows the edit (2.5)
+    def _portrait_v2_open(self):
+        return (self.pages.currentIndex() == 2 and self.portrait_tabs.checkedId() == 4
+                and portrait_v2.research_enabled())
+
+    def _portrait_v2_prepare(self):
+        """With the V2 tab open on a photo: analyse it and run the matting network now, on a worker, instead of
+        inside the first settled preview after the first drag (when the user is waiting to see the edit)."""
+        shot = self.current
+        if (shot is None or shot.photo is None or self.gallery_open or self.closing or self.v2_preparing is not None
+                or not (self._portrait_v2_open() or shot.portrait.v2.active)):
+            return
+        source, scope = shot.photo.image, shot.portrait.v2.scope
+        try:
+            if portrait_v2.missing() or portrait_v2.prepared(source, scope):
+                return
+        except Exception:       # noqa: BLE001 - a broken model store shows up when the tool is used
+            return
+        self.v2_preparing = source
+        self.portrait_v2_panel.refresh()
+
+        def work(_):
+            return portrait_v2.prepare(source, scope)
+
+        def complete(_, error):
+            self.v2_preparing = None
+            if self.closing:
+                return
+            if error:
+                logging.getLogger(__name__).warning('Portrait V2 preparation failed: %s', error[:200])
+            self.portrait_v2_panel.refresh()
+            now = self.current
+            if now is shot and shot.photo is not None and shot.photo.image is source:
+                self._refresh_mask()
+            elif not error:
+                self._portrait_v2_prepare()          # the photo changed meanwhile
+        self._job(work, complete, busy=False)
+
+    def _portrait_v2_repair(self, shot):
+        """The settled preview showed the edit over the smooth background estimate: repair what the edit reveals
+        (LaMa, seconds per window) on a worker and render again when it is there."""
+        waiting = self.preview_renderer.v2_waiting
+        if waiting is None or self.v2_repairing or self.closing:
+            return
+        found, edit = waiting
+        self.v2_repairing = True
+        self.portrait_v2_panel.refresh()
+
+        def work(_):
+            return portrait_v2.repair_background(found, edit)
+
+        def complete(_, error):
+            self.v2_repairing = False
+            if self.closing:
+                return
+            if error:
+                logging.getLogger(__name__).warning('Portrait V2 background repair failed: %s', error[:200])
+            self.portrait_v2_panel.refresh()
+            now = self.current
+            if now is not None and now.photo is not None and now.portrait.v2.active and not self.gallery_open:
+                self._queue_preview()                # also picks up another edit's windows, if the user went on
+        self._job(work, complete, busy=False)
+
+    def _refresh_mask_v2(self, shot):
+        """顯示遮罩 on the V2 tab: what V2 found (people, hair, skin, clothing, skeleton and face outline, stray
+        hair), as the first-generation tool shows its own."""
+        canvas = self.canvas
+        canvas.show_mask = False
+        canvas.pose_guides = ((), ())
+        image = shot.photo.image
+        found = portrait_v2.analysis_for(image, compute=False)
+        if found is None:
+            self._portrait_v2_prepare()
+            canvas.update()
+            return
+        layer = portrait_v2.mask_layer(found, self.retouch_mask_picker.currentData(), image.shape[:2],
+                                       shot.portrait.v2.scope, frame=image)
+        if layer is not None and layer[0] == 'guides':
+            canvas.pose_guides = layer[1], layer[2]
+        elif layer is not None:
+            h, w = image.shape[:2]
+            color, opacity = {'body': ((168, 183, 246), 125), 'hair': ((190, 140, 255), 135),
+                              'skin': ((74, 219, 196), 108), 'clothes': ((241, 174, 101), 130),
+                              'flyaway': ((250, 174, 94), 195)}[self.retouch_mask_picker.currentData()]
+            pixels = np.zeros((h, w, 4), np.uint8)
+            pixels[..., :3] = color
+            pixels[..., 3] = (np.clip(layer[1], 0, 1) * opacity).astype(np.uint8)
+            canvas.mask = canvas.effect_mask = QPixmap.fromImage(
+                QImage(pixels.data, w, h, pixels.strides[0], QImage.Format.Format_RGBA8888).copy())
+            canvas.show_mask = True
+        canvas.update()
+
+    V1_MASKS = (('皮膚', 'skin'), ('待去雜毛', 'flyaway'), ('人物', 'body'), ('骨架與塑形定位', 'pose'),
+                ('衣物保護區', 'clothes'))
+
+    def _fill_mask_picker(self, v2):
+        """The mask list is the open tab's: the first-generation tool's five, or what V2 analyses."""
+        entries = tuple((name, key) for key, name in portrait_v2.MASKS) if v2 else self.V1_MASKS
+        picker = self.retouch_mask_picker
+        if [picker.itemData(i) for i in range(picker.count())] == [key for _, key in entries] and (
+                picker.property('v2') == v2):
+            return
+        chosen = picker.currentData()
+        with QSignalBlocker(picker):
+            picker.clear()
+            for name, key in entries:
+                picker.addItem(name, key)
+            picker.setProperty('v2', v2)
+            localize(picker)
+            index = picker.findData(chosen if not v2 or chosen != 'skin' else 'body')
+            picker.setCurrentIndex(max(0, index if index >= 0 else picker.findData('body')))
+
     def _portrait_page_changed(self, index):
         if index == 4 and not portrait_v2.research_enabled():
             if not self.portrait_v2_panel.request_consent():
@@ -3648,11 +3764,13 @@ class MainWindow(QMainWindow):
         self._portrait_last_page = index
         for row, block in enumerate(self.portrait_blocks):
             block.setVisible(row == index)
+        self._fill_mask_picker(index == 4)
         self._brush_selected()
         self._refresh_mask()
-        if self.pages.currentIndex() == 2 and (index in (1, 2) or self.mask_toggle.isChecked()):
+        if self.pages.currentIndex() == 2 and index != 4 and (index in (1, 2) or self.mask_toggle.isChecked()):
             self._request_detection(body=self._portrait_wants_pose())
         self._sync()
+        self._portrait_v2_prepare()
 
     def _portrait_wants_pose(self):
         return self.pages.currentIndex() == 2 and (
@@ -3798,7 +3916,7 @@ class MainWindow(QMainWindow):
         original_options = _comparison_options(options)
         original = (self.canvas.detail_before.pixels
                     if self.canvas.detail_before is not None else None)
-        renderer = self.detail_renderer or PreviewRenderer(scopes=False)
+        renderer = self.detail_renderer or PreviewRenderer(scopes=False, defer_v2=True)
         self.detail_renderer = renderer
         abort = self.detail_abort = Event()
         view = self.canvas.view()
@@ -3819,8 +3937,9 @@ class MainWindow(QMainWindow):
                 before = original
             else:
                 before = native if original_options == options else decode(original_options)
+            # `origin`: per-photo analyses (Portrait V2) made for the preview serve this frame of the same photo.
             pixels, _, _, _, mattes = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
-                                                      lens_view=lens_view, lens_path=shot.path)
+                                                      lens_view=lens_view, lens_path=shot.path, origin=shot.photo.image)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             # Cut the tiles for the view the job started with here, off the interface thread: the sharp frame
@@ -3853,6 +3972,7 @@ class MainWindow(QMainWindow):
                     self._show_preview_progress(PreviewProgress('已取消原尺寸預覽'), active=False)
                 else:
                     self._show_preview_ready()
+                    self._portrait_v2_repair(shot)           # the sharp frame is up: now the background repair
             self._queue_detail()
 
         self._job(work, complete, busy=False, pool=self.detail_pool,
@@ -4478,13 +4598,16 @@ class MainWindow(QMainWindow):
         self._job(work, completed)
 
     def _mask_toggled(self):
-        if self.mask_toggle.isChecked():
+        if self.mask_toggle.isChecked() and self.portrait_tabs.checkedId() != 4:
             self._request_detection(body=self._portrait_wants_pose())
         self._refresh_mask()
 
     def _refresh_mask(self):
         shot = self.current
         on = self.pages.currentIndex() == 2 and self.mask_toggle.isChecked()
+        if on and shot is not None and shot.photo is not None and self.portrait_tabs.checkedId() == 4:
+            self._refresh_mask_v2(shot)
+            return
         self.canvas.show_mask = bool(on and shot and shot.analysis and shot.photo)
         self.canvas.pose_guides = ((), ())
         if self.canvas.show_mask:
@@ -4855,7 +4978,7 @@ class MainWindow(QMainWindow):
         exec_localized(ModelDialog(self, self.models, image))
         self._sync_optics(image is not None)
         if any(before[name] != self.models.model_path(name) for name in families):
-            self.preview_renderer = PreviewRenderer()
+            self.preview_renderer = PreviewRenderer(defer_v2=True)
             self.live_renderer = PreviewRenderer(live=True)
             self.detail_renderer = None
             self.display_ai_mattes = {}
@@ -5007,6 +5130,15 @@ class MainWindow(QMainWindow):
         effective = film.apply_optics(optics) if film is not None else optics
         key = portrait, tuple(strokes), analysis, float(effective.denoise)
         if not base.matches(shot.photo.image, *key):
+            # 2.5: a Portrait V2 drag. The settled render kept its frame from before V2; V2 is applied to that at
+            # the preview's own size. A V2 frame costs the same at 520 px as at 1560 (measured 152 against 182 ms
+            # on 2 cores: the time is in the fields, not the pixels), so the 520 px renderer only made it blurred.
+            before = self.preview_renderer.base_v2
+            if (before is not None and portrait.v2.active and before.matches(
+                    shot.photo.image, replace(portrait, v2=type(portrait.v2)()), tuple(strokes), analysis,
+                    float(effective.denoise))):
+                self.live_pace.side(max(before.image.shape[:2]), ('portrait-v2',))     # its own pacing record
+                return 'based', before, None, None
             return None
         lens_view = self.lens_panel.view_mode()
         guarded = color[5] is not None and color[0] is not None
@@ -5273,6 +5405,7 @@ class MainWindow(QMainWindow):
                     self._refresh_grade_overlay()
                     if not self._queue_detail():
                         self._show_preview_ready()
+                        self._portrait_v2_repair(shot)       # (with a full-size frame on its way: after that)
             self._sync_engine_status()
             if self.last_preview != self.preview_revision and self.drag_edit is None:
                 self.preview_timer.start(0)
