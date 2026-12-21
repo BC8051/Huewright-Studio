@@ -288,16 +288,15 @@ class Editor(unittest.TestCase):
                         print(f'rail names checked at full size in: {sorted(proportional) or "no language (no proportional font)"}')
                     if wider == wide:
                         self.assertIn(win.toolbar_undo, dropped)      # the later stages are exercised too
-                    # Room again: everything comes back.
-                    win.resize(1700, 950)
-                    for _ in range(6):
+                    # Room again: everything comes back. (Far wider than any screen needs: this is about the
+                    # items returning, and the Windows runner's letters are each as wide as an M.)
+                    win.resize(3600, 950)
+                    for _ in range(8):
                         self.app.processEvents()
-                    win.resize(3200, 950) if wider else None      # far wider text needs a far wider window
-                    for _ in range(6):
-                        self.app.processEvents()
-                    for item in (win.brand_label, win.mode_caption, win.toolbar_undo, win.toolbar_redo,
-                                 win.batch_export_button, win.search_button):
-                        self.assertTrue(item.isVisible())
+                    back = (win.brand_label, win.mode_caption, win.toolbar_undo, win.toolbar_redo,
+                            win.batch_export_button, win.search_button)
+                    hidden = [item.objectName() or item.text() for item in back if not item.isVisible()]
+                    self.assertEqual(hidden, [], (wider[:24], win.width(), win.header.layout().minimumSize().width()))
                 finally:
                     win._select_language('zh-Hant')
                     self.close(win)

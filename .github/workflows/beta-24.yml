@@ -115,7 +115,8 @@ jobs:
           for block in blocks:
               head = block.strip().splitlines()[:1]
               if head and head[0].startswith(('FAIL:', 'ERROR:')) and shown < 20:
-                  tail = [l for l in block.strip().splitlines() if l.strip()][-4:]
+                  body = re.split(r'\n-{20,}\nRan \d+ tests?', block)[0]      # the last block also holds the totals
+                  tail = [l for l in body.strip().splitlines() if l.strip()][-4:]
                   message = (head[0] + ' | ' + ' | '.join(tail)).replace('%', '%25').replace('\r', '').replace('\n', ' ')
                   print(f'::error title=unit test::{message[:900]}')
                   shown += 1
