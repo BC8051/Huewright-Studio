@@ -1,3 +1,12 @@
+# 2.5 opening a RAW (feature/raw-open-speed-2.5) — in progress, 2026-12-21
+
+- Branch from `feature/workspaces-presets-2.5` @ `b0e0c83`; see `TASK_STATUS.json` → `raw_open_speed_25` and [RAW-OPEN-SPEED-2.5.md](docs/studio/RAW-OPEN-SPEED-2.5.md).
+- The window's sharp frame has two levels (`MainWindow.detail_level`): `wide` = `Photo.wide` (half-size Legacy frame, kept only with `load_photo(keep_wide=True)`), `full` = `FullFrame` (shared by the zoom and the background warm-up). Code that drops `detail_source` should also reset `detail_level`.
+- Status text that needs available memory on the interface thread: `memory_budget.recent_bytes()`, never `available_bytes()` (a process on macOS).
+- `StallWatch(record=...)` arms faulthandler's watchdog; only one such watchdog exists per process, so do not use `faulthandler.dump_traceback_later` elsewhere in the application.
+- Reproduce: `TR_RAW_QA=<fixtures> python -m unittest tests.test_raw_open25`.
+- No uncommitted changes after the checkpoint commit. Rollback: revert the branch commits.
+
 # 2.5 Portrait V2: sharp drags, fast settle, masks (feature/workspaces-presets-2.5) — review candidate, 2026-12-21
 
 - Same branch, on top of `2e25634`; see `TASK_STATUS.json` → `portrait_v2_speed_25` and [PORTRAIT-V2-SPEED-2.5.md](docs/studio/PORTRAIT-V2-SPEED-2.5.md).

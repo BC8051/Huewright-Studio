@@ -1,5 +1,7 @@
 """Render camera RAW with as-shot colour and a camera-preview tone reference."""
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+import os
 
 import cv2
 import numpy as np
@@ -108,15 +110,27 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None):
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
     x, y = _tone_curve(image, preview, baseline_ev)
-    for start in range(0, len(image), 96):
-        stripe = image[start:start + 96]
-        linear = _to_srgb_linear(stripe)
-        old_y = _luminance(linear).clip(0, 1)
-        light = np.interp(old_y, x, y).astype(np.float32)
-        chroma = linear * (light / np.maximum(old_y, 1.e-8))[..., None] - light[..., None]
-        # Compress only colours outside the display gamut, along their hue direction.
-        low = light / np.maximum(-channel_min(chroma), 1.e-8)
-        high = (1 - light) / np.maximum(channel_max(chroma), 1.e-8)
-        saturation = np.minimum(1., np.minimum(low, high))
-        stripe[:] = to_u16(linear_to_srgb(light[..., None] + saturation[..., None] * chroma))
+    starts = range(0, len(image), 96)
+    # The stripes do not depend on each other and NumPy leaves the interpreter lock inside each step, so a
+    # full-size frame is toned on several threads: the same stripes, the same arithmetic, the same pixels.
+    workers = min(4, os.cpu_count() or 1) if image.shape[0] * image.shape[1] >= 4_000_000 else 1
+    if workers > 1:
+        with ThreadPoolExecutor(workers, thread_name_prefix='tonerelay-tone') as pool:
+            for _ in pool.map(lambda start: _tone_stripe(image[start:start + 96], x, y), starts):
+                pass
+    else:
+        for start in starts:
+            _tone_stripe(image[start:start + 96], x, y)
     return image
+
+
+def _tone_stripe(stripe, x, y):
+    linear = _to_srgb_linear(stripe)
+    old_y = _luminance(linear).clip(0, 1)
+    light = np.interp(old_y, x, y).astype(np.float32)
+    chroma = linear * (light / np.maximum(old_y, 1.e-8))[..., None] - light[..., None]
+    # Compress only colours outside the display gamut, along their hue direction.
+    low = light / np.maximum(-channel_min(chroma), 1.e-8)
+    high = (1 - light) / np.maximum(channel_max(chroma), 1.e-8)
+    saturation = np.minimum(1., np.minimum(low, high))
+    stripe[:] = to_u16(linear_to_srgb(light[..., None] + saturation[..., None] * chroma))

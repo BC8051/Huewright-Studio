@@ -1,3 +1,11 @@
+## 2.5 opening a RAW: no second develop for a HiDPI view, full size ahead, stall record — feature/raw-open-speed-2.5 (2026-12-21, Claude)
+
+- Owner report (M4): a RAW decodes for 10-15 s when opened and again when zoomed; the application stops while it decodes. Record: [RAW-OPEN-SPEED-2.5.md](docs/studio/RAW-OPEN-SPEED-2.5.md); ledger `raw_open_speed_25`.
+- Cause: a HiDPI fit view needs more than the 1560 px preview, so every opened photo was developed again at full size at once (X-T5, 2 cores: 22.7 s after the 2.7 s preview). Fixed by keeping the half-size frame of the preview decode for that view (sharp at 3.0 s instead of 25.6 s; next photo 0.22 s instead of 24.7 s) and developing full size once, in the background, shared with the zoom.
+- The stall did not reproduce here. Removed a macOS-only process start from the interface thread (ten `vm_stat` per opened photo); long stalls now write every thread's stack to the session log.
+- Local: 497 unit tests / 58 modules passed, none skipped; smokes passed.
+- Hosted: pending.
+
 ## 2.5 package verification · fix/2.5-package-smoke (2026-12-20, review candidate — not merged, not released)
 
 Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record: [PACKAGE-SMOKE-2.5.md](docs/studio/PACKAGE-SMOKE-2.5.md).

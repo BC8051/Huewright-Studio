@@ -2,7 +2,7 @@
 from collections import deque
 from concurrent.futures import CancelledError
 from dataclasses import dataclass, field, replace
-from threading import Event
+from threading import Event, Lock
 import faulthandler
 import logging
 import os
@@ -49,6 +49,7 @@ from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor
 from .ai_masks import AI_MASK_LABELS
+from .memory_budget import recent_bytes
 from .imaging import (LightMask, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
                       quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
 from .thumbnail_cache import ThumbnailCache
@@ -87,6 +88,11 @@ from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
 
 ASSETS = Path(__file__).with_name('assets')
 PREVIEW = 1560
+# 2.5: a HiDPI fit view is drawn from the half-size frame the preview decode already made (Photo.wide) while the
+# photo shows at most this fraction of that frame's pixels; beyond it the photo is developed at full size.
+# X-T5: from the half-size frame 42.5 dB against the full-size frame at 2200 px wide, 40.5 dB at 3000 px.
+WIDE_VIEW = .8
+WARM_DELAY = 1500       # ms a photo rests before its full-size frame is developed in the background
 GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保護強度'), ('person', '人物及膚色'),
                   ('hair', '頭髮'), ('clothes', '衣物'), ('sky', '天空'), ('vegetation', '植被'),
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
@@ -216,6 +222,23 @@ class HistoryEntry:
 class MatchRequest:
     reference_epoch: int
     previous_edit: HistoryEntry | None
+
+class FullFrame:
+    """One photo developed at full size, once, for whoever asks first (the zoomed view or the warm-up); the
+    other waits for the same frame instead of developing the photo again."""
+
+    def __init__(self, path, options):
+        self.path, self.options = path, options
+        self.pixels = None
+        self._lock = Lock()
+
+    def get(self, progress=None):
+        with self._lock:
+            if self.pixels is None:
+                self.pixels = load_photo(self.path, raw_options=self.options[0], negative=self.options[1],
+                                         progress=progress).image
+            return self.pixels
+
 
 class TaskSignals(QObject):
     result = Signal(int, object, str)
@@ -495,10 +518,12 @@ class MainWindow(QMainWindow):
         self.thumbnail_pool.setMaxThreadCount(max(1, min(4, (os.cpu_count() or 2) - 1)))
         self.quick_pool = QThreadPool(self)
         self.quick_pool.setMaxThreadCount(1)
+        self.warm_pool = QThreadPool(self)          # full-size frames developed ahead of a zoom (2.5)
+        self.warm_pool.setMaxThreadCount(1)
         if sys.platform == 'darwin':
             # Keep GUI-side metadata probes off small default Qt worker stacks.
             for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
-                         self.quick_pool):
+                         self.quick_pool, self.warm_pool):
                 pool.setStackSize(8 * 1024 * 1024)
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
@@ -524,7 +549,7 @@ class MainWindow(QMainWindow):
         self.jobs = {}
         self.next_job = 0
         # How long the interface thread could not run, and what was running (see ui_watch).
-        self.ui_watch = StallWatch(self._activity, self)
+        self.ui_watch = StallWatch(self._activity, self, record=_crash_file)
         self.export_job = None
         self.batch_job = None
         self.batch_progress = None
@@ -574,6 +599,13 @@ class MainWindow(QMainWindow):
         self.detail_target = None
         self.detail_revision = -1
         self.detail_failed = False
+        self.detail_level = None            # 'wide' (Photo.wide) or 'full': what detail_source is
+        self.detail_block = None            # (shot, revision) whose step up to full size failed or was stopped
+        self.full_frames = {}               # (path, (raw, negative)) -> FullFrame of the photo on screen
+        self.warming = False
+        # Headless runs (tests, package checks) do not develop frames nobody asked for; a test sets this itself.
+        self.warm_full = (os.environ.get('TONERELAY_WARM_FULL', '1') != '0' and (os.cpu_count() or 1) >= 4
+                          and QApplication.platformName() not in ('offscreen', 'minimal'))
         self.redraw_light_index = None
         accelerator.set_enabled(self.settings.value('color_compute', 'auto') != 'cpu')
         # 2026-12-18 owner decision: the Lens Blur GPU option is shelved (RTX 3080 and M4 both slower than
@@ -613,6 +645,9 @@ class MainWindow(QMainWindow):
         self.detail_timer = QTimer(self)
         self.detail_timer.setSingleShot(True)
         self.detail_timer.timeout.connect(self._start_detail)
+        self.warm_timer = QTimer(self)
+        self.warm_timer.setSingleShot(True)
+        self.warm_timer.timeout.connect(self._warm_full)
         self._build()
         self._menu()
         if self.workspace_mode == 'simple':
@@ -2873,9 +2908,12 @@ class MainWindow(QMainWindow):
         self._sync_workspace()
         if enabled:
             self.detail_timer.stop()
+            self.warm_timer.stop()
             self.preview_activity.hide()
             self.detail_source = None
             self.detail_renderer = None
+            self.detail_level = None
+            self.full_frames = {}
             self.canvas.detail_before = self.canvas.detail_after = None
             self.stage_stack.setCurrentWidget(self.gallery)
             self.gallery.scrollTo(self.gallery.currentIndex())
@@ -3098,6 +3136,14 @@ class MainWindow(QMainWindow):
         if shot in self.loaded_previews:
             self.loaded_previews.remove(shot)
         self.loaded_previews.append(shot)
+        # The half-size frames (60 MB for 40 MP) stay with the photo on screen and the two loaded last (the
+        # neighbours read ahead); an older photo that comes back is given its frame again by one preview decode.
+        keep = [old for old in self.loaded_previews if old is not self.current][-2:]
+        for old in self.loaded_previews:
+            if old is not self.current and old not in keep and old not in self.loading:
+                for photo in (old.photo, old.compare_photo):
+                    if photo is not None:
+                        photo.wide = None
         while len(self.loaded_previews) > 12:
             expired = next((old for old in self.loaded_previews if old is not self.current
                             and old not in self.loading and old not in self.detecting and old not in self.matching), None)
@@ -3260,9 +3306,12 @@ class MainWindow(QMainWindow):
         self.preview_timer.stop()
         self.live_timer.stop()
         self.detail_timer.stop()
+        self.warm_timer.stop()
         self.detail_source = None
         self.detail_renderer = None
         self.detail_revision = -1
+        self.detail_level = self.detail_block = None
+        self.full_frames = {}
         self.preview_failed = self.detail_failed = False
         self.preview_activity.hide()
         self.canvas.live_after = None
@@ -3374,7 +3423,7 @@ class MainWindow(QMainWindow):
             metadata = read_photo_settings(shot.path) if needs_metadata else None
             options = (metadata.raw, metadata.negative) if metadata is not None else (raw, negative)
             def decode(pair):
-                return load_photo(shot.path, PREVIEW, raw_options=pair[0], negative=pair[1],
+                return load_photo(shot.path, PREVIEW, raw_options=pair[0], negative=pair[1], keep_wide=True,
                                   progress=lambda *event: report(PreviewProgress(*event)))
             photo = decode(options)
             original_options = _comparison_options(options)
@@ -3877,26 +3926,93 @@ class MainWindow(QMainWindow):
 
     def _show_preview_ready(self):
         QTimer.singleShot(250, self._prefetch_neighbours)
-        detail = self.canvas.needs_detail()
+        self.warm_timer.start(WARM_DELAY)
+        detail = self.canvas.needs_detail() and self._detail_full()
         text = ('原尺寸預覽失敗' if self.detail_failed else '原尺寸預覽完成') if detail else '預覽處理完成'
         self._show_preview_progress(PreviewProgress(text), active=False)
 
     def _preview_event(self, shot, revision, event, *, detail=False):
         if (self.current is shot and revision == self.preview_revision and self.drag_edit is None
                 and shot not in self.detecting and (not detail or self.canvas.needs_detail())):
-            self._show_preview_progress(event, detail=detail)
+            self._show_preview_progress(event, detail=detail and self._detail_full())
+
+    def _detail_full(self):
+        """Whether the sharp frame of this view is (or will be) the full-size one, for the status wording."""
+        shot = self.current
+        return (self.detail_level == 'full' and self.detail_source is not None) or (
+            shot is not None and shot.photo is not None and self._needs_full(shot))
 
     def _queue_detail(self):
         pending = (not self.closing and not self.gallery_open and self.current is not None
                 and self.stage_stack.currentWidget() is self.canvas
                 and self.drag_edit is None and self.canvas.needs_detail()
                 and self.current not in self.detecting and not self.preview_failed
-                and self.last_preview == self.preview_revision and self.detail_revision != self.preview_revision)
+                and self.last_preview == self.preview_revision
+                and (self.detail_revision != self.preview_revision or self._detail_short()))
         if pending and self.detail_target != (self.current, self.preview_revision):
             if self.detail_target is None and not self.detail_timer.isActive():
                 self.detail_timer.start(115)
-            self._show_preview_progress(PreviewProgress('等待原尺寸渲染…'))
+            self._show_preview_progress(PreviewProgress('等待原尺寸渲染…' if self._detail_full()
+                                                        else '等待預覽渲染…'))
         return pending
+
+    def _needs_full(self, shot):
+        """Whether the view shows more of the photo than its half-size frame holds (or there is none)."""
+        photo, compare = shot.photo, shot.compare_photo
+        if photo is None or photo.wide_shape is None or (compare is not None and compare.wide_shape is None):
+            return True
+        return self.canvas.exceeds(photo.wide_shape, WIDE_VIEW)
+
+    def _detail_short(self):
+        """The sharp view is drawn from the half-size frame and now shows more than that frame holds."""
+        shot = self.current
+        return (self.detail_level == 'wide' and shot is not None and shot.photo is not None
+                and self.detail_block != (shot, self.preview_revision) and self._needs_full(shot))
+
+    def _full_frame(self, shot, options):
+        """The shared full-size frame of the photo on screen for these develop options (interface thread)."""
+        wanted = {(shot.path, pair) for pair in ((shot.raw, shot.negative),
+                                                 _comparison_options((shot.raw, shot.negative)))}
+        self.full_frames = {key: frame for key, frame in self.full_frames.items() if key in wanted}
+        return self.full_frames.setdefault((shot.path, options), FullFrame(shot.path, options))
+
+    def _warm_full(self):
+        """Develop the resting photo at full size in the background, so that zooming in does not wait for it.
+
+        Only for a photo whose sharp view comes from the half-size frame: before 2.5 a HiDPI view developed
+        every opened photo at full size at once, so this is that work, later and only for photos that stay."""
+        shot = self.current
+        if (not self.warm_full or self.warming or self.closing or self.gallery_open or shot is None
+                or shot.photo is None or shot.photo.wide_shape is None or shot in self.loading
+                or self.drag_edit is not None or self.batch_job is not None or self.export_job is not None
+                or self.preview_running or self.detail_target is not None
+                or self.stage_stack.currentWidget() is not self.canvas):
+            return
+        options = shot.raw, shot.negative
+        if shot.decoded_options != options:
+            return
+        frames = [self._full_frame(shot, pair) for pair in dict.fromkeys((options, _comparison_options(options)))]
+        frames = [frame for frame in frames if frame.pixels is None]
+        if not frames:
+            return
+        width, height = shot.photo.size
+        free = recent_bytes()
+        if free is not None and free < width * height * 6 * 4 + 2 * 2**30:
+            return                              # the frame and the decoder's working memory would not fit easily
+        self.warming = True
+
+        def work(_):
+            for frame in frames:
+                frame.get()
+
+        def done(_, error):
+            self.warming = False
+            if error:
+                logging.warning('Full-size warm-up failed: %s', error[:200])
+            elif not self.closing:
+                self.warm_timer.start(WARM_DELAY)       # the photo may have changed meanwhile: look again
+
+        self._job(work, done, busy=False, pool=self.warm_pool)
 
     def _start_detail(self):
         shot = self.current
@@ -3905,32 +4021,60 @@ class MainWindow(QMainWindow):
                 or not self.canvas.needs_detail() or self.last_preview != self.preview_revision or self.preview_failed):
             return
         revision = self.preview_revision
-        if self.detail_revision == revision:
+        if self.detail_revision == revision and not self._detail_short():
             return
         self.detail_target = shot, revision
         snapshot = self._render_snapshot(shot)[1:]
         lens_view = self.lens_panel.view_mode()
         frame_shape = shot.photo.size[::-1]
         options = shot.raw, shot.negative
-        source = self.detail_source
         original_options = _comparison_options(options)
+        # Two levels of sharp frame (2.5). 'wide': the half-size frame the preview decode made, enough while the
+        # view shows at most WIDE_VIEW of its pixels (a HiDPI fit view) and no second develop. 'full': the photo
+        # developed at full size, shared with the warm-up. A photo that has reached 'full' stays there.
+        level = ('full' if (self.detail_level == 'full' and self.detail_source is not None) or self._needs_full(shot)
+                 else 'wide')
+        same = level == self.detail_level
+        source = self.detail_source if same else None
         original = (self.canvas.detail_before.pixels
-                    if self.canvas.detail_before is not None else None)
-        renderer = self.detail_renderer or PreviewRenderer(scopes=False, defer_v2=True)
-        self.detail_renderer = renderer
+                    if same and self.canvas.detail_before is not None else None)
+        renderer = (self.detail_renderer if same and self.detail_renderer is not None
+                    else PreviewRenderer(scopes=False, defer_v2=True))
+        if same:
+            self.detail_renderer = renderer
         abort = self.detail_abort = Event()
         view = self.canvas.view()
-        make_before = self.canvas.detail_before is None
+        make_before = original is None
+        photo, compare = shot.photo, shot.compare_photo
+        wide = photo.wide, (compare.wide if compare is not None else None)
+        frames = ({pair: self._full_frame(shot, pair) for pair in (options, original_options)}
+                  if level == 'full' else {})
 
         def work(report):
             def stage(event):
                 if abort.is_set():
                     raise CancelledError('已取消預覽')
                 report(event)
-            def decode(pair):
-                stage(PreviewProgress('解碼來源照片…'))
-                return load_photo(shot.path, raw_options=pair[0], negative=pair[1],
-                                  progress=lambda *event: stage(PreviewProgress(*event))).image
+            regained = None
+            if level == 'full':
+                def decode(pair):
+                    stage(PreviewProgress('解碼來源照片…'))
+                    return frames[pair].get(lambda *event: stage(PreviewProgress(*event)))
+            else:
+                def decode(pair):
+                    # A photo that left the newest three gave its half-size frame back: one preview decode
+                    # (not a full-size one) brings it again.
+                    nonlocal regained
+                    held = wide[0] if pair == options else wide[1]
+                    if held is not None:
+                        return held
+                    stage(PreviewProgress('解碼來源照片…'))
+                    again = load_photo(shot.path, PREVIEW, raw_options=pair[0], negative=pair[1], keep_wide=True,
+                                       progress=lambda *event: stage(PreviewProgress(*event))).wide
+                    if again is None:
+                        raise ValueError('Half-size frame unavailable')
+                    regained = {**(regained or {}), pair: again}
+                    return again
             native = (source if source is not None else original
                       if original is not None and original_options == options else decode(options))
             if original is not None:
@@ -3950,7 +4094,7 @@ class MainWindow(QMainWindow):
             for detail in (before_detail, after_detail):
                 if detail is not None:
                     detail.prepare(*view)
-            return native, before_detail, after_detail, (renderer.base, mattes)
+            return native, before_detail, after_detail, (renderer.base, mattes), regained
 
         def complete(output, error):
             self.detail_target = None
@@ -3958,14 +4102,21 @@ class MainWindow(QMainWindow):
             if (self.current is shot and not self.gallery_open
                     and revision == self.preview_revision and options == (shot.raw, shot.negative)):
                 if not error and not abort.is_set():
-                    self.detail_source, before, edited, self.detail_mattes = output
-                    if self.canvas.detail_before is None and before is not None:
+                    self.detail_source, before, edited, self.detail_mattes, regained = output
+                    self.detail_level, self.detail_renderer = level, renderer
+                    for pair, pixels in (regained or {}).items():
+                        for held, mine in ((photo, options), (compare, original_options)):
+                            if held is not None and mine == pair and held.wide is None:
+                                held.wide = pixels
+                    if make_before and before is not None:
                         self.canvas.detail_before = before
                     # `edited` None: the edit leaves the frame untouched, so both sides share one image.
                     self.canvas.detail_after = edited if edited is not None else self.canvas.detail_before
                     self.canvas.update()
                 self.detail_revision = revision
                 self.detail_failed = bool(error)
+                if (error or abort.is_set()) and not same:
+                    self.detail_block = shot, revision      # do not start the same step up again by itself
                 if error:
                     self._message('全解析預覽無法載入 · ' + error[:100])
                 if abort.is_set():
@@ -4923,6 +5074,7 @@ class MainWindow(QMainWindow):
                 # scopes and analysis while a new RAW source is rendered.
                 self.detail_source = self.detail_renderer = None
                 self.detail_revision = -1
+                self.detail_level = None
                 self._queue_preview(1)
             else:
                 shot.photo = None
@@ -5346,7 +5498,7 @@ class MainWindow(QMainWindow):
                 stage(PreviewProgress('RAW 色溫精確顯影…'))
                 decoded_photo = (original if original is not None else
                                  load_photo(shot.path, PREVIEW, raw_options=options[0],
-                                            negative=options[1],
+                                            negative=options[1], keep_wide=True,
                                             progress=lambda *event: stage(PreviewProgress(*event))))
                 stage(PreviewProgress('更新色溫預覽…'))
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
@@ -5387,6 +5539,7 @@ class MainWindow(QMainWindow):
                         self._cache_preview(shot)
                         self.detail_source = self.detail_renderer = None
                         self.detail_revision = -1
+                        self.detail_level = None
                         # Keep As Shot and its full-resolution frame intact.
                         # set_images() would overwrite both comparison sides.
                         self.canvas.detail_after = None
@@ -5670,6 +5823,7 @@ class MainWindow(QMainWindow):
         self.preview_timer.stop()
         self.live_timer.stop()
         self.detail_timer.stop()
+        self.warm_timer.stop()
         self.thumbnail_timer.stop()
         self.save_timer.stop()
         self._save_catalog()
@@ -5679,6 +5833,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.updates.stop()
+        self.ui_watch.stop()                # no stack dump for a window that has gone
         self.settings.setValue('workspace/splitter', self.workspace_splitter.saveState())
         super().closeEvent(event)
 

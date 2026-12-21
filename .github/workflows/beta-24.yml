@@ -117,7 +117,7 @@ jobs:
               name = re.match(r'(test_\w+) \(([\w.]+)\)', line)
               if name:
                   test = name.group(2)
-              timing = re.search(r'full-size V2 frame .*', line)
+              timing = re.search(r'(full-size V2 frame|raw open timing:) .*', line)
               if timing:
                   print(f'::notice title=timing::{test}: {timing.group(0)}')
           ran = re.findall(r'Ran (\d+) tests? in ([0-9.]+)s', text)

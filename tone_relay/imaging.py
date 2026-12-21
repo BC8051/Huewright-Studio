@@ -342,6 +342,11 @@ class Photo:
     is_raw: bool
     diagnostics: RawDiagnostics | None = None
     as_shot_wb: AsShotWB | None = None
+    # 2.5: the developed frame the preview was reduced from, when the decoder made a larger one anyway (Legacy
+    # RAW: LibRaw's half-size frame, 3876 x 2589 for 40 MP). A HiDPI fit view is drawn from it instead of
+    # developing the photo a second time at full size. Only with `load_photo(keep_wide=True)`.
+    wide: np.ndarray | None = None
+    wide_shape: tuple | None = None     # (h, w) of `wide`; stays when the pixels are dropped to save memory
 
 @dataclass(frozen=True)
 class LightMask:
@@ -898,7 +903,11 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
             return (*_develop_selected(raw, path, preview_side, True, baseline_ev, options, negative, progress,
                                        decode_path=copy, wb_gains=gains), wb)
 
-def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None):
+WIDE_MIN = 1.25         # a frame this much larger than the preview is worth keeping beside it
+
+
+def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None,
+               keep_wide=False):
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix not in PHOTO_EXTS:
@@ -922,9 +931,13 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
             if preview_side:
                 image = resize_photo(image, preview_side)
             image = invert_negative(image, negative, progress=progress)
+    wide = None
     if preview_side:
+        if keep_wide and suffix in RAW_EXTS and max(image.shape[:2]) >= preview_side * WIDE_MIN:
+            wide = owned_rgb16(image)
         image = resize_photo(image, preview_side)
-    return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb)
+    return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
+                 wide.shape[:2] if wide is not None else None)
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None):
     if light is not None:

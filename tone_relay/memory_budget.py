@@ -6,6 +6,8 @@ import ctypes
 import os
 import subprocess
 import sys
+import threading
+from time import monotonic
 
 
 def available_bytes():
@@ -41,6 +43,40 @@ def available_bytes():
     except Exception:          # noqa: BLE001 - unknown means "do not parallelise"
         return None
     return None
+
+
+_RECENT = {'value': None, 'stamp': 0., 'busy': False}
+_RECENT_LOCK = threading.Lock()
+
+
+def recent_bytes(max_age=30.):
+    """`available_bytes()` for text on the interface thread.
+
+    On macOS the figure comes from a child process (`vm_stat`). Opening one photo refreshed the Lens Blur status
+    line ten times, each of them a process started from the interface thread (2.4.1 to 2.5.0-dev.1); on other
+    systems the figure is one file read or system call. Here macOS returns the last known figure at once and
+    refreshes an old one on a helper thread, so the caller never waits for a process. None until the first
+    refresh has finished."""
+    if sys.platform != 'darwin':
+        return available_bytes()
+    with _RECENT_LOCK:
+        value = _RECENT['value']
+        stale = monotonic() - _RECENT['stamp'] > max_age
+        start = stale and not _RECENT['busy']
+        if start:
+            _RECENT['busy'] = True
+    if start:
+        threading.Thread(target=_refresh_recent, name='tonerelay-memory', daemon=True).start()
+    return value
+
+
+def _refresh_recent():
+    value = None
+    try:
+        value = available_bytes()
+    finally:
+        with _RECENT_LOCK:
+            _RECENT.update(value=value, stamp=monotonic(), busy=False)
 
 
 def is_memory_error(error):

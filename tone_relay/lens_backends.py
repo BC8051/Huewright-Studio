@@ -45,9 +45,9 @@ def rows(maps=None):
                 out.append((name, *entry))
     out.append(('光圈卷積', *_bokeh()))
     from . import lens_blur
-    from .memory_budget import available_bytes
+    from .memory_budget import recent_bytes
     last = lens_blur.LAST_TILES
-    free = available_bytes()
+    free = recent_bytes()        # status text on the interface thread: never start a process here
     memory = f'可用記憶體 {free / 2**30:.1f} GB' if free else '可用記憶體未知'
     if not lens_blur.PARALLEL_TILES[0]:
         out.append(('分塊處理', '一次一塊', '平行處理已關閉（選單「運算」）'))

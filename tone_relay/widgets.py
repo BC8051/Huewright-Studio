@@ -511,6 +511,12 @@ class Canvas(QWidget):
         return (box.width() * dpr > self.before.width() * 1.02
                 or box.height() * dpr > self.before.height() * 1.02)
 
+    def exceeds(self, shape, fraction=1.):
+        """Whether the photo is drawn with more device pixels than `fraction` of a (h, w) frame holds."""
+        box = self.photo_rect()
+        dpr = self.devicePixelRatioF()
+        return box.width() * dpr > shape[1] * fraction or box.height() * dpr > shape[0] * fraction
+
     def actual_size(self):
         self.one_to_one = True
         self.zoom_to(1. / (self._fit_scale() * self.devicePixelRatioF()), allow_below_fit=True)

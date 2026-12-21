@@ -1096,5 +1096,51 @@
     ],
     "next_step": "owner trial of the run 50780557502 packages on the M4",
     "verified_commit": "9dcafee6073d (Actions run 50780557502, 7 jobs passed on the first attempt)"
+  },
+  "raw_open_speed_25": {
+    "owner": "Claude (2026-12-21)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "feature/raw-open-speed-2.5",
+    "base": "b0e0c83 (feature/workspaces-presets-2.5)",
+    "task": "Owner report of 2026-12-21 20:38 (M4, RAW on an external Thunderbolt SSD, Edit page): opening a RAW decodes for 10-15 s; zooming decodes again; the application stops while it decodes, then comes back",
+    "record": "docs/studio/RAW-OPEN-SPEED-2.5.md",
+    "machine": "Linux, 2 cores, no GPU; X-T5 40 MP RAF; offscreen window at scale factor 2; the owner's M4 was not measured",
+    "causes": {
+      "slow_open": "a HiDPI fit view needs more pixels than the 1560 px preview, so every opened photo was developed again at full size at once (X-T5 here: preview 2.7 s, then 22.7 s; LibRaw X-Trans demosaic on one thread for determinism, 19.4 s)",
+      "decodes_again": "zooming before that full-size frame is ready waits for it; the grid view and RAW white-balance changes drop it",
+      "stall": "not reproduced (no lock held by decoding, no long interface work). Found: on macOS the Lens Blur status line started /usr/bin/vm_stat from the interface thread ten times per opened photo"
+    },
+    "changes": [
+      "Photo.wide: the half-size frame the Legacy preview decode makes is kept (load_photo keep_wide=True) and serves a HiDPI fit view (WIDE_VIEW 0.8); full size only when the view needs more",
+      "FullFrame: one full-size develop per photo and options, made ahead in the background (warm_pool, WARM_DELAY 1.5 s, >= 4 cores, memory check, not headless) and shared with the zoom",
+      "develop_camera_raw toning on up to 4 threads, identical pixels",
+      "memory_budget.recent_bytes for status text (macOS: cached, refreshed on a helper thread)",
+      "StallWatch(record=session log): stalls and, after 2 s, every thread's stack written to ~/Library/Logs/ToneRelay/crash-*.log",
+      "status wording for the half-size level"
+    ],
+    "measured_before": {
+      "sharp_hidpi_fit_s": 25.6,
+      "next_photo_sharp_s": 24.7,
+      "interface_gaps_over_0_12_s": "one of 0.13 s"
+    },
+    "measured_after": {
+      "sharp_hidpi_fit_s": 3.0,
+      "next_photo_sharp_s": 0.22,
+      "zoom_to_100_after_warm_up_s": 0.13,
+      "full_size_develop_s": "23-25 (unchanged)",
+      "interface_gaps_over_0_12_s": "none"
+    },
+    "numeric_changes": "the HiDPI fit view is drawn from the half-size frame instead of the reduced full-size frame: X-T5 42.5 dB at 2200 px, 40.5 dB at 3000 px, mean difference about 1 of 255; exports, batch and all decoders unchanged (full-size X-T5 frame identical)",
+    "format_changes": "none",
+    "tests_local": "497 unit tests / 58 modules (one module per process) passed, none skipped; qt_smoke, color22_smoke; audit_sources.py",
+    "tests_hosted": "pending",
+    "open_questions": [
+      "cost of the old vm_stat calls on the owner's Mac and whether they were the whole stall (the session log will tell)",
+      "parallel deterministic X-Trans demosaic (RAW Lab K1 wavefront patch, needs a patched LibRaw build) or Native F as the default: owner decision",
+      "M4 timings, external SSD, real Retina display"
+    ],
+    "status": "in progress: local checks passed, hosted run pending; not merged, not released, version unchanged",
+    "next_step": "dispatch beta-24.yml on the branch; owner trial",
+    "rollback": "revert the branch commits; TONERELAY_WARM_FULL=0 turns the background develop off"
   }
 }
