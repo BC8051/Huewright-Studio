@@ -160,8 +160,11 @@ def build(dest):
              ROOT / 'scripts/intel-rawpy-build-requirements.txt'], env=env)
         prefix = build_codecs(sources, cache, work, notices, env)
         openmp = build_openmp(sources, cache, work, notices, env)
+        # LibRaw's public header includes <omp.h> in an OpenMP build, so RawPy's extension needs its folder too.
         env.update(CMAKE_PREFIX_PATH=f'{prefix}{os.pathsep}{openmp}', PKG_CONFIG_PATH=str(prefix / 'lib/pkgconfig'),
-                   DYLD_LIBRARY_PATH=str(openmp / 'lib'))
+                   DYLD_LIBRARY_PATH=str(openmp / 'lib'),
+                   CFLAGS=f"{env.get('CFLAGS', '')} -I{openmp / 'include'}".strip(),
+                   CPPFLAGS=f"{env.get('CPPFLAGS', '')} -I{openmp / 'include'}".strip())
         tree = prepare_source(sources, cache, work, openmp)
         for name in ('LICENSE', 'LICENSE.LibRaw'):
             shutil.copy2(tree / name, notices / f'rawpy-{name}')
