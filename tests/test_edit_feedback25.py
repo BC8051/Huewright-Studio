@@ -92,7 +92,9 @@ class Base(unittest.TestCase):
 
     def setUp(self):
         from tone_relay.desktop import MainWindow
-        folder = TemporaryDirectory()
+        # Windows: a thumbnail worker can still hold a photo for a moment after the window closes (run 50713413595);
+        # the other window tests clean up the same way.
+        folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
@@ -116,7 +118,7 @@ class Base(unittest.TestCase):
     def close_window(self):
         w = self.w
         w._save_catalog()
-        self.wait(lambda: not w.pending_saves and not w.jobs, 'saves')
+        self.wait(lambda: not w.pending_saves and not w.jobs and not w.thumbnail_running, 'saves and thumbnails')
         w.close()
         self.wait(lambda: not w.isVisible(), 'close')
         w.deleteLater()
