@@ -110,7 +110,31 @@ drag frames have the preview's size, the edit is one undo step, repair follows o
 the full-size renderer reuses the preview's analysis, matte and repair; the mask list switches with the tab;
 nothing starts without the models.
 
-Hosted (`beta-24.yml`, artifacts only): pending — see `TASK_STATUS.json` → `portrait_v2_speed_25`.
+Hosted (`beta-24.yml`, artifacts only): run 50780557502 on `9dcafee` — all 7 jobs passed, first attempt.
+
+| | Apple silicon | Windows x64 | Mac Intel | Linux |
+|---|---|---|---|---|
+| Unit suite, 484 tests in one process | passed, 489 s | passed, 482 s | passed, 782 s | passed, 203 s |
+| The test's full-size V2 frame (1760 px, analysis, matte and repair reused) | 0.3 s | 0.3 s | 0.4 s | 0.1 s |
+| Package built, downloaded, verified in a fresh directory | passed | passed | passed | — |
+| Workspace exercise inside the package | passed | passed | passed | — |
+| Hang sequence: longest interface stall / time to the Lens Blur preview | 0.0 s / 12.1 s | 0.9 s / 15.3 s | 0.97 s / 17.9 s | — |
+| LaMa first-use session creation (limit 15 s) | 3.0 s | 13.1 s | 5.9 s | — |
+
+Artifacts (30 days, to 2027-01-20): `ToneRelay-2.5.0-dev.1-Mac_AppleSilicon`, `-Windows_x64`, `-Mac_Intel`, `-Source`.
+The packaged checks do not exercise Portrait V2 (its models are not in the package); V2 is covered by the unit
+suite, which has the research models on all four runners.
+
+Earlier runs of this work, all stopped in the test job:
+
+| Run | Commit | Result |
+|---|---|---|
+| 50773340884 | `886d8a4` | `test (windows-2022)`: the unit process ended after 310 s without a report |
+| 50775486446 | `f55da8e` | same; the new annotation named the test: `Editor.test_masks_on_the_v2_tab` read `constBits()` of a temporary `QImage` (freed memory). A test error, fixed in the test |
+| 50777557181 | `d3a8ecc` | Windows passed. `test (macos-15-intel)` was cut off by the harness's default 600 s limit (510 s before this day's 24 new tests); the three workflows of this line now pass `--timeout 1200` |
+
+"Interface thread held for 35 s" lines in those logs are not stalls of the application: in a one-process run they
+come from windows that earlier tests left open and measure the window-less tests in between.
 
 ## Reproduce
 

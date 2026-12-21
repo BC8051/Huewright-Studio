@@ -12,7 +12,7 @@ Owner Claude (package smoke). Base `integration/studio-2.5` @ `f2b1f62`. Record:
 - Done: V2 drags at the preview's size (was 520 px); one analysis, matting run and repaired background per photo for every frame size; preparation when the tab opens; background repair after the edit is shown; V2 masks on the V2 tab.
 - Measured (2 cores, 24 MP portrait, Retina-sized window): first face edit on screen 93.6 s → 0.2 s, sharp full-size frame 1.9 s, repair 32 s on a worker.
 - Local: 484 unit tests / 57 modules passed, none skipped; smokes passed.
-- Hosted: pending.
+- Hosted: run 50780557502 on `9dcafee`: 484 tests passed on four runners, three packages built and verified, first attempt. Three earlier runs stopped in the test job (a test error on Windows, then the 600 s harness limit on the Intel Mac; record has the table).
 
 ## 2.5 owner feedback on the workspace build — feature/workspaces-presets-2.5 (2026-12-21, Claude)
 

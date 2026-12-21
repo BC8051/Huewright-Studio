@@ -1024,7 +1024,7 @@
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "feature/workspaces-presets-2.5",
     "base": "2e25634",
-    "status": "implemented and locally verified; hosted package verification pending; not merged, not released, version unchanged",
+    "status": "ready-for-review and owner trial; not merged, not released, version unchanged",
     "record": "docs/studio/PORTRAIT-V2-SPEED-2.5.md",
     "measured_before": {
       "drag_frame_px": 520,
@@ -1051,13 +1051,50 @@
       "unit": "484 tests / 57 modules passed, none skipped",
       "smokes": "qt_smoke, color22_smoke, removal23_smoke passed"
     },
-    "tests_hosted": "pending",
+    "tests_hosted": {
+      "run": 50780557502,
+      "commit": "9dcafee",
+      "unit": {
+        "tests": 484,
+        "seconds": {
+          "ubuntu-24.04": 203,
+          "windows-2022": 482,
+          "macos-15": 489,
+          "macos-15-intel": 782
+        },
+        "result": "passed on all four"
+      },
+      "full_size_v2_frame_seconds_in_the_test": {
+        "ubuntu-24.04": 0.1,
+        "windows-2022": 0.3,
+        "macos-15": 0.3,
+        "macos-15-intel": 0.4
+      },
+      "packages": "Mac_AppleSilicon, Windows_x64, Mac_Intel built, downloaded and verified; the packaged checks do not exercise Portrait V2 (models are not in the package)",
+      "report_sequence_longest_stall_s": {
+        "Mac_AppleSilicon": 0.0,
+        "Windows_x64": 0.9,
+        "Mac_Intel": 0.97
+      },
+      "lama_cpu_session_s": {
+        "Mac_AppleSilicon": 2.97,
+        "Windows_x64": 13.14,
+        "Mac_Intel": 5.89
+      },
+      "artifacts_expire": "2027-01-20",
+      "failed_runs_before": {
+        "50773340884": "886d8a4: test (windows-2022) ended after 310 s without a report",
+        "50775486446": "f55da8e: same; a new test read the bits of a temporary QImage (test error, fixed)",
+        "50777557181": "d3a8ecc: test (macos-15-intel) cut off by the 600 s harness limit; the workflows now pass --timeout 1200"
+      }
+    },
     "open_questions": [
       "LaMa still creates its session with the interpreter lock held and takes about 7 s per window on 2 cores; it now runs after the edit is shown",
       "V2 masks do not follow a reshape in the edited view",
       "the first-generation detection button and status still show above the V2 tab",
       "M4 timings"
     ],
-    "next_step": "dispatch beta-24.yml, verify the three packages, record the run"
+    "next_step": "owner trial of the run 50780557502 packages on the M4",
+    "verified_commit": "9dcafee6073d (Actions run 50780557502, 7 jobs passed on the first attempt)"
   }
 }
