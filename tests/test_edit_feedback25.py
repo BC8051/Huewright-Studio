@@ -122,14 +122,6 @@ class Base(unittest.TestCase):
         w.close()
         self.wait(lambda: not w.isVisible(), 'close')
         w.deleteLater()
-        # unittest keeps every finished test case until the run ends; without this each one keeps its window,
-        # photo and render caches (about 0.3 GB), and the hosted test job runs all modules in one process.
-        self.w = None
-        del w
-        import gc
-        for _ in range(3):
-            self.app.processEvents()
-        gc.collect()
 
 
 class EditPanel(Base):

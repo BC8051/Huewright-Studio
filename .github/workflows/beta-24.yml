@@ -121,7 +121,10 @@ jobs:
                   print(f'::error title=unit test::{message[:900]}')
                   shown += 1
           if not shown:
-              print('::error title=unit test::no FAIL/ERROR block found; see the beta24-tests artifact')
+              # The run ended without a unittest report (a crash or a kill): say where it was.
+              last = [l for l in text.splitlines() if l.strip()][-14:]
+              message = ' | '.join(last).replace('%', '%25').replace('\r', '')
+              print(f'::error title=unit test::no FAIL/ERROR block; last lines of unit.log: {message[-900:]}')
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
