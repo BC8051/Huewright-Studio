@@ -1,3 +1,8 @@
+## 2.5 new icon — feature/icon-huewright-2.5 (2026-12-22, Claude)
+
+- Owner's choice E: one landscape photo, grey left, graded right; separate drawing for 16 to 32 px. Used in the window, the Mac bundle and the Windows launcher (now compiled from source in the package build). Ledger `icon_huewright_25`.
+- Local: 546 tests passed, 45 skipped. The packages and the Windows launcher await a hosted run.
+
 ## 2.5 RAW export speed, stage 1: measurement and an opt-in one-pass X-Trans develop — feature/raw-export-speed-2.5 (2026-12-22, Claude)
 
 - Owner report (M4): the same eight X-T5 RAF export in about 6 s from Lightroom and about 23 s from 2.5.0-dev.1 (with the parallel X-Trans build, two parallel jobs). Record: [RAW-EXPORT-SPEED-2.5.md](docs/studio/RAW-EXPORT-SPEED-2.5.md); ledger `raw_export_speed_25`.

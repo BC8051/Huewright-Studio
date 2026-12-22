@@ -1,3 +1,9 @@
+# 2.5 icon (feature/icon-huewright-2.5) — review candidate, 2026-12-22
+
+- On top of `rename/huewright-2.5` @ `8f7d1b5`, with `feature/raw-export-speed-2.5` @ `02a7159` merged; see `TASK_STATUS.json` → `icon_huewright_25`. Newest combined 2.5 line.
+- Change the drawing in `release/icons/*.svg`, then run `release/icons/make_icons.py` (CairoSVG, Pillow) and commit the outputs. `tone_relay/assets/icon.png` is a hash-locked former asset and is no longer shown.
+- Windows packages now need `gcc` and `windres` on the build host: `build_desktop.build_windows_launcher` compiles `scripts/launcher.c` with the icon.
+
 # 2.5 RAW export speed, stage 1 (feature/raw-export-speed-2.5) — measurement + opt-in switch, packages verified 2026-12-22 (run 51018193978)
 
 - On top of `fix/2.5-lama-worker` @ `e91c356`, with `rename/huewright-2.5` @ `3311220` merged in (2026-12-22); see `TASK_STATUS.json` → `raw_export_speed_25` and [RAW-EXPORT-SPEED-2.5.md](docs/studio/RAW-EXPORT-SPEED-2.5.md).
