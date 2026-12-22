@@ -1346,7 +1346,7 @@
     "record": "docs/studio/RENAME-HUEWRIGHT-2.5.md (section 圖示)",
     "change": "release/icons (SVG sources, .icns, .ico, generator), tone_relay/assets/huewright-*.png, window icon, Mac bundle icon, Windows launcher compiled from scripts/launcher.c with MinGW in the package build",
     "tests_local": "Linux: 546 passed, 45 skipped; launcher cross-compiled with MinGW 13. It has not been run on Windows here (Wine crashes in this environment with any program, the former launcher included)",
-    "tests_hosted": "pending",
+    "tests_hosted": "run 51045467397 (04fbf05): no test failed; Linux and both Mac jobs were rejected because the new MinGW test was skipped there (the harness counts skips as not passed), so no package was built. Fixed by a compiler-free test plus a compile test defined only where MinGW exists",
     "status": "review candidate; not merged, not released",
     "next_step": "beta-24.yml on this branch, then the owner's trial on the M4",
     "rollback": "revert the icon commit"

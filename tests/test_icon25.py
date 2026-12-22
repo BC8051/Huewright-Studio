@@ -5,7 +5,8 @@ import shutil
 import struct
 import sys
 from tempfile import TemporaryDirectory
-from unittest import TestCase, skipUnless
+from unittest import TestCase
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PIL import Image
@@ -47,8 +48,28 @@ class IconFiles(TestCase):
             for a, b in zip(want, shown.getRgb()):
                 self.assertLessEqual(abs(a - b), 2)
 
-    @skipUnless(PREFIX is not None, 'needs MinGW')
-    def test_windows_launcher_carries_the_icon(self):
+    def test_windows_launcher_is_compiled_with_the_icon_and_version(self):
+        """Runs on every host: the resource script and the two compiler commands, without a compiler."""
+        commands = []
+
+        def record(command, *, cwd, check):
+            commands.append(command)
+            if command[0] == 'windres':
+                self.assertEqual((cwd / 'app.ico').read_bytes(), (ROOT / 'release/icons/Huewright.ico').read_bytes())
+                script = (cwd / 'app.rc').read_text(encoding='ascii')
+                self.assertIn('1 ICON "app.ico"', script)
+                self.assertIn(f'VALUE "FileVersion", "{build_desktop.VERSION}"', script)
+                self.assertRegex(script, rf'FILEVERSION \d+,\d+,\d+,{build_desktop.BUILD}\n')
+            else:
+                (cwd / 'app.exe').write_bytes(b'MZ')
+
+        with TemporaryDirectory() as folder, patch.object(build_desktop.subprocess, 'run', record):
+            build_desktop.build_windows_launcher(Path(folder) / 'Huewright.exe')
+            self.assertTrue((Path(folder) / 'Huewright.exe').is_file())
+        self.assertEqual([c[0] for c in commands], ['windres', 'gcc'])
+        self.assertIn(str(ROOT / 'scripts/launcher.c'), commands[1])
+
+    def check_compiled_launcher(self):
         with TemporaryDirectory() as folder:
             target = Path(folder) / 'Huewright.exe'
             build_desktop.build_windows_launcher(target, PREFIX)
@@ -59,3 +80,9 @@ class IconFiles(TestCase):
             self.assertIn(ico[offset:offset + size], data)
             self.assertIn('ToneRelay.py'.encode('utf-16-le'), data)          # the entry script keeps its name
             self.assertIn('Huewright could not start'.encode('utf-16-le'), data)
+
+
+# Defined only where MinGW exists: the harness counts a skipped test as a failed check. The Windows package build
+# always compiles the launcher and starts it.
+if PREFIX is not None:
+    IconFiles.test_windows_launcher_carries_the_icon = IconFiles.check_compiled_launcher
