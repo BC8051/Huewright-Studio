@@ -1,3 +1,13 @@
+# 2.5 colour noise, hot photosites, cut at black (feature/raw-colour-noise-2.5) — pushed 2026-12-23, not merged
+
+- From `fix/2.5-grid-open-raw` @ `b89f9d5`; see `TASK_STATUS.json` → `raw_noise_25` and [RAW-NOISE-2.5.md](docs/studio/RAW-NOISE-2.5.md). Newest 2.5 line: it contains the grid, green-preview, one-pass switch and timing-line work.
+- `raw_develop.develop_camera_raw` calls, in this order: `raw_clean.repair_outliers(raw)`, `raw_clean.lift_darks(raw, wb_gains, SRGB_TO_PROPHOTO)`, LibRaw, `raw_clean.finish(image, floor, colour_noise, luma=PROPHOTO_LUMINANCE, coarse=3 or 4)`, then the tone curve. Both functions before LibRaw write into the decoder's buffer: one develop per opened RawPy object (a second half-size develop of the same object gives other green values anyway).
+- A change to LibRaw's arguments (white balance, highlight mode, output space, black or white level) must be matched in `lift_darks`, which repeats LibRaw's scaling and white-level rule; `tests/test_raw_clean25.WithLibRaw` checks the two against each other through LibRaw.
+- Colour is smoothed as (channel - luminance) / (luminance + EASE), never as a plain difference; the noise line follows the quiet brightness ranges. Both have a test named after the photo that showed why.
+- Reproduce: `TR_RAW_QA=<fixtures> python -m unittest tests.test_raw_clean25`; `python benchmarks/raw_noise/before_after.py out.json <RAW...> [--reference <folder of another converter's JPEGs>]`.
+- Open with the owner: the default strength on his night folder (M4), speed on the M4, a list of repeating hot positions per camera, the same steps for the FP32 and Native F engines.
+- No uncommitted changes after the record commit. Rollback: `TONERELAY_RAW_CLEAN=0` or revert the branch commits.
+
 # 2.5 green X-Trans preview + grid cells (fix/2.5-grid-open-raw) — pushed 2026-12-22, not merged
 
 - From `feature/icon-huewright-2.5` @ `e8c2d8f`; see `TASK_STATUS.json` → `grid_and_xtrans_preview_25` and [GRID-AND-XTRANS-PREVIEW-2.5.md](docs/studio/GRID-AND-XTRANS-PREVIEW-2.5.md).

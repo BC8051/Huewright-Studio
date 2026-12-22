@@ -1,3 +1,11 @@
+## 2.5 colour noise, hot photosites and the cut at black — feature/raw-colour-noise-2.5 (2026-12-23, Claude)
+
+- Owner's decision 2026-12-22 23:45 after his reports of coloured speckle and bright dots on X-T5 night photos. Record: [RAW-NOISE-2.5.md](docs/studio/RAW-NOISE-2.5.md); ledger `raw_noise_25`. From `fix/2.5-grid-open-raw` @ `b89f9d5`. **Default pixels of the Legacy camera-RAW develop change.**
+- Lightroom shows no colour noise on Fuji files even with its reduction at 0 (owner, 00:06; measured: a third of ours on the same X-T5 file, equal to ours on a Sony file): for X-Trans the difference is in the interpolation. LibRaw's is kept; the colour noise is removed after it.
+- `tone_relay/raw_clean.py`: hot photosites repaired before the interpolation; values near black raised by a small margin so LibRaw does not cut them, taken off afterwards; colour noise removed at five scales as colour-over-luminance, luminance untouched, the noise level measured on each frame. `RawOptions.colour_noise` (default 0.25, develop dialog). `TONERELAY_RAW_CLEAN=0` restores the former develop.
+- Measured on the owner's nine files: fine colour noise 3.2-4.1 -> 0.86-1.02 at ISO 1250 and 1.2-2.1 -> 0.36-0.74 at ISO 125-250 (Lightroom at 25: 0.17-0.89), luminance noise and mean colour unchanged, dE2000 to Lightroom unchanged. About +1 s for the preview's develop and +2.5 s for the full-size one on two cores; not measured on the M4.
+- Local: 31 new tests with both RawPy builds; 33 related modules, 343 tests, the same seven not passing as on the base commit. Not run: whole suite, hosted runners, packages, M4.
+
 ## 2.5 a green X-Trans preview and the photo grid's cells — fix/2.5-grid-open-raw (2026-12-22, Claude)
 
 - Owner reports on the M4 (package of run 51018193978). Record: [GRID-AND-XTRANS-PREVIEW-2.5.md](docs/studio/GRID-AND-XTRANS-PREVIEW-2.5.md); ledger `grid_and_xtrans_preview_25`. From `feature/icon-huewright-2.5` @ `e8c2d8f`.

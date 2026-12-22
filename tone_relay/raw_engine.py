@@ -29,11 +29,13 @@ class RawOptions:
     shadows: float = 0.
     noise: float = 0.
     wb_kelvin: int = 0  # 0 = As Shot; otherwise target illuminant CCT
+    colour_noise: float = .25  # Legacy camera RAW: colour noise removed by the develop (raw_clean), 0 = none
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
             raise ValueError('未辨識的 RAW 顯影方式')
-        if not all(np.isfinite(value) and 0 <= value <= 1 for value in (self.recovery, self.shadows, self.noise)):
+        if not all(np.isfinite(value) and 0 <= value <= 1
+                   for value in (self.recovery, self.shadows, self.noise, self.colour_noise)):
             raise ValueError('RAW 調整需介於 0 與 1')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
             raise ValueError('RAW 色溫需介於 1667 與 25000 K，或為 As Shot (0)')

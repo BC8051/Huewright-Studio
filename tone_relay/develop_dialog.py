@@ -9,7 +9,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGroupBox,
                                QHBoxLayout, QProgressBar, QPushButton, QVBoxLayout)
 
-from .i18n import set_text
+from .i18n import set_text, set_tooltip
 from . import native_f
 from .film_negative import Negative
 from .imaging import load_photo
@@ -57,6 +57,8 @@ class DevelopDialog(QDialog):
         self.recovery = self._knob(raw, 'RAW 高光重建', 0, 100, 80, shot.raw.recovery)
         self.shadow = self._knob(raw, '陰影恢復', 0, 100, 0, shot.raw.shadows)
         self.noise = self._knob(raw, 'CFA 陰影降噪', 0, 100, 0, shot.raw.noise)
+        self.colour_noise = self._knob(raw, '顏色雜訊減少', 0, 100, 25, shot.raw.colour_noise)
+        set_tooltip(self.colour_noise, 'Legacy 顯影：去除暗部與高 ISO 的彩色雜點，亮度細節不變。0 為關閉。')
         controls.addWidget(raw_box)
         film_box = QGroupBox('底片轉正')
         film = QVBoxLayout(film_box)
@@ -122,7 +124,7 @@ class DevelopDialog(QDialog):
         native = self.engine.currentData() == 'native_f'
         raw = RawOptions(self.engine.currentData(), self.method.currentData(), self.recovery.slider.value() / 100,
                          self.shadow.slider.value() / 100, 0. if native else self.noise.slider.value() / 100,
-                         self.wb_kelvin)
+                         self.wb_kelvin, self.colour_noise.slider.value() / 100)
         mode = self.negative_mode.currentData()
         negative = (Negative() if mode == 'off' else Negative(mode, self.sample, self.exposure.slider.value() / 100,
                                                               self.contrast.slider.value() / 100))
@@ -151,6 +153,7 @@ class DevelopDialog(QDialog):
         custom = fp32 and self.method.currentData() not in ('ahd', 'lmmse')
         self.recovery.setEnabled(custom or native)
         self.noise.setEnabled(custom)
+        self.colour_noise.setEnabled(not fp32 and not native)      # the Legacy develop is the one that applies it
         reason = ('底片轉正使用原有線性顯影流程。' if active else '限支援的相機 RAW，請確認 F 核心可用。')
         if not active and not native_f.supported_os():
             reason = 'RAW Lab 需要 macOS 14 或更新版本，請使用 Legacy 或 FP32。'

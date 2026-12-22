@@ -1389,5 +1389,27 @@
       "run_51095269928": "adfa788: the same outcome",
       "change": "beta-24.yml: unit limit 1800 s, job limit 52 min (verify.yml and release-24.yml still have 1200 s)"
     }
+  },
+  "raw_noise_25": {
+    "owner": "Claude (2026-12-23)",
+    "repo": "BC8051/Huewright-Studio",
+    "branch": "feature/raw-colour-noise-2.5",
+    "base": "b89f9d5 (fix/2.5-grid-open-raw: grid cells, green preview guard, one-pass menu switch, timing lines, beta-24 unit limit)",
+    "task": "Owner 2026-12-22 23:45: add a colour noise reduction on by default, remove hot pixels, and deal with the black-level tint and the noisier preview found the same evening. Owner 00:06: Lightroom shows no colour noise on Fuji files even with its reduction at 0",
+    "record": "docs/studio/RAW-NOISE-2.5.md",
+    "change": "tone_relay/raw_clean.py (repair_outliers, lift_darks, finish) called from raw_develop.develop_camera_raw; RawOptions.colour_noise (default 0.25) through imaging, edit_state and the develop dialog; same_scene.decode_digest leaves the field out at its default; ui_strings for the new knob and for the menu item of the base branch; benchmarks/raw_noise/before_after.py. Default pixels of the Legacy camera-RAW develop change",
+    "evidence_local": {
+      "env": "Linux x86-64, 2 vCPU, CPython 3.13, pinned requirements; RawPy 0.28.0 from PyPI and built with both project patches",
+      "colour_noise": "owner's nine X-T5 files (private): ISO 1250 fine 3.2-4.1 -> 0.86-1.02, blotch 2.0-2.5 -> 0.24-0.28; ISO 125-250 fine 1.2-2.1 -> 0.36-0.74, blotch 0.75-1.5 -> 0.08-0.86 (Lightroom at 25: 0.17-0.89 and 0.18-0.94); luminance noise unchanged; block mean colour within 0.6 CIELAB; dE2000 to Lightroom unchanged (largest change +0.07)",
+      "lightroom_at_zero": "X-T5 chart files: Lightroom 0.25-0.62 fine against 0.96-1.37 before and 0.28-0.43 now; Sony: Lightroom 0.60-1.77 against 0.58-1.11 before",
+      "black_level": "ISO 1250 file, L < 4: a* +0.41 -> +0.10; files without a site below black develop to the same bytes from LibRaw",
+      "hot_sites": "6, 2, 0, 0, 0, 2, 6, 2, 3 repaired in the nine photos; three sensor positions repeat in two to four photos",
+      "seconds": "hot sites 0.16, darks 0.14, colour noise 0.66 (half size) and 2.13 (full size) beside LibRaw's 0.49 and 14.8",
+      "tests": "tests/test_raw_clean25.py 31/31 with both RawPy builds; 33 related modules with the patched build: 343 tests, 18 skipped, 6 failures (test_smooth_drag25) and 1 error (test_engine2), the same seven as on the base commit (native colour core and a model absent here)"
+    },
+    "dropped": "lowering LibRaw's black level for the whole frame (highlight blend not linear: up to 430 of 65535 off in bright pixels); colour as channel minus luminance (saturated shaded surfaces came out mottled); a noise line through all brightness ranges (textured photos raised it)",
+    "not_run": "whole suite, hosted runners, packages, M4 (speed and look); cameras other than the X-T5 and one Sony body; ISO above 1250",
+    "open": "owner to judge the default strength on his night folder; hot sites: a per-camera list of repeating positions and a strength control (Capture One has a slider, Lightroom is automatic); the FP32 and Native F engines do not have these steps",
+    "rollback": "TONERELAY_RAW_CLEAN=0, or the knob at 0 for the colour step, or revert the branch commits"
   }
 }

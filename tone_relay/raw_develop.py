@@ -11,6 +11,7 @@ import rawpy
 from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
+from . import raw_clean
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
 PROPHOTO_TO_SRGB = np.array([
@@ -19,6 +20,9 @@ PROPHOTO_TO_SRGB = np.array([
     [-0.00856493, -0.15327259, 1.16183896],
 ], dtype=np.float32)
 LUMINANCE = np.array([[0.2126729, 0.7151522, 0.0721750]], dtype=np.float32)
+# The luminance `_tone_stripe` works on, as weights of the linear ProPhoto frame, and LibRaw's own output matrix.
+PROPHOTO_LUMINANCE = (LUMINANCE @ PROPHOTO_TO_SRGB)[0]
+SRGB_TO_PROPHOTO = np.linalg.inv(PROPHOTO_TO_SRGB.astype(np.float64))
 ANALYSIS_SIDE = 416
 QUANTILES = [.005, .02, .05, .10, .18, .28, .39, .50, .61, .72, .82, .90, .96, .985, .997]
 SRGB = ImageCms.createProfile('sRGB')
@@ -99,9 +103,15 @@ def _tone_curve(prophoto, preview, baseline_ev):
     return x, gain * x / (1 + (gain - 1) * x)
 
 
-def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None):
+def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT):
+    """`colour_noise`: 0 to 1, how much colour noise the develop removes (`raw_clean.finish`)."""
     preview = _embedded_preview(raw)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
+    clean = raw_clean.enabled()
+    floor = None
+    if clean:
+        raw_clean.repair_outliers(raw)
+        floor = raw_clean.lift_darks(raw, wb_gains, SRGB_TO_PROPHOTO)
     with deterministic(raw, half_size=half_size):   # RAW Lab K1: X-Trans OpenMP race
         image = raw.postprocess(no_auto_bright=True, **wb,
                                 highlight_mode=rawpy.HighlightMode.Blend,
@@ -110,6 +120,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None):
                                 **demosaic_options(raw, half_size=half_size))
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
+    if clean:
+        raw_clean.finish(image, floor, colour_noise, luma=PROPHOTO_LUMINANCE, coarse=3 if half_size else 4)
     x, y = _tone_curve(image, preview, baseline_ev)
     starts = range(0, len(image), 96)
     # The stripes do not depend on each other and NumPy leaves the interpreter lock inside each step, so a

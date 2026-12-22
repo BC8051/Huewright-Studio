@@ -1335,7 +1335,13 @@
     "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "On the photo, drag the dot to move the light (it may leave the frame), drag the arrow tip to turn it, and drag either edge line of a beam to change its width.",
     "正在分析人物（每張照片一次，約數秒）…": "Analysing the people (once per photo, a few seconds)…",
     "正在補上人物移開後露出的背景，完成後畫面會自動更新。": "Rebuilding the background the person moved away from; the picture updates when it is done.",
-    "開啟這個分頁時會先分析人物；模型就緒後才開始。": "The people are analysed when this tab opens, once the models are ready."
+    "開啟這個分頁時會先分析人物；模型就緒後才開始。": "The people are analysed when this tab opens, once the models are ready.",
+    "富士 RAW 快速顯影（放大與匯出較快，試驗）": "Fast Fuji RAW develop (quicker zoom and export, experimental)",
+    "富士 X-Trans 的原尺寸顯影改用單趟運算：放大到 100% 與匯出約快四成，細紋理的顆粒會有極小差異。一般大小的預覽與其他相機不受影響。": "Full-size develops of Fuji X-Trans files use a single pass: zooming to 100% and exporting are about 40% quicker, with a very small difference in the grain of fine texture. Previews at normal size and other cameras are not affected.",
+    "富士 RAW 快速顯影已開啟": "Fast Fuji RAW develop is on",
+    "富士 RAW 快速顯影已關閉": "Fast Fuji RAW develop is off",
+    "顏色雜訊減少": "Colour Noise Reduction",
+    "Legacy 顯影：去除暗部與高 ISO 的彩色雜點，亮度細節不變。0 為關閉。": "Legacy develop: removes coloured speckle in shadows and at high ISO; luminance detail is unchanged. 0 turns it off."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2673,6 +2679,12 @@
     "在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。": "在照片上拖曳圆点移动光源（可拖到画面外），拖曳箭头端改变方向，拖曳光柱两侧的边线改变宽度。",
     "正在分析人物（每張照片一次，約數秒）…": "正在分析人物（每张照片一次，约数秒）…",
     "正在補上人物移開後露出的背景，完成後畫面會自動更新。": "正在补上人物移开后露出的背景，完成后画面会自动更新。",
-    "開啟這個分頁時會先分析人物；模型就緒後才開始。": "打开这个分页时会先分析人物；模型就绪后才开始。"
+    "開啟這個分頁時會先分析人物；模型就緒後才開始。": "打开这个分页时会先分析人物；模型就绪后才开始。",
+    "富士 RAW 快速顯影（放大與匯出較快，試驗）": "富士 RAW 快速显影（放大与导出较快，试验）",
+    "富士 X-Trans 的原尺寸顯影改用單趟運算：放大到 100% 與匯出約快四成，細紋理的顆粒會有極小差異。一般大小的預覽與其他相機不受影響。": "富士 X-Trans 的原尺寸显影改用单趟运算：放大到 100% 与导出约快四成，细纹理的颗粒会有极小差异。一般大小的预览与其他相机不受影响。",
+    "富士 RAW 快速顯影已開啟": "富士 RAW 快速显影已开启",
+    "富士 RAW 快速顯影已關閉": "富士 RAW 快速显影已关闭",
+    "顏色雜訊減少": "颜色噪点减少",
+    "Legacy 顯影：去除暗部與高 ISO 的彩色雜點，亮度細節不變。0 為關閉。": "Legacy 显影：去除暗部与高 ISO 的彩色噪点，亮度细节不变。0 为关闭。"
   }
 }
