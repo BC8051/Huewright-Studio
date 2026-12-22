@@ -6,7 +6,7 @@
 
 本機離線的 RAW／JPEG 相片後製軟體，支援 Mac（Apple 晶片、Intel）與 Windows。所有編輯都是非破壞性的，原始檔案不會被改寫；照片與設定只留在你的電腦上。
 
-[![最新正式版](https://img.shields.io/github/v/release/BC8051/ToneRelay-Studio?label=%E6%9C%80%E6%96%B0%E6%AD%A3%E5%BC%8F%E7%89%88)](https://github.com/BC8051/ToneRelay-Studio/releases/latest)
+[![最新正式版](https://img.shields.io/github/v/release/BC8051/Huewright-Studio?label=%E6%9C%80%E6%96%B0%E6%AD%A3%E5%BC%8F%E7%89%88)](https://github.com/BC8051/Huewright-Studio/releases/latest)
 ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-macOS%20%7C%20Windows%20x64-555)
 
 ![ToneRelay Studio 2.4 細部調色畫面](docs/readme/03-fine-tuning.jpg)
@@ -44,7 +44,7 @@
 
 ## 下載與安裝
 
-到 [**Releases 最新正式版**](https://github.com/BC8051/ToneRelay-Studio/releases/latest) 下載與電腦相符的完整 ZIP。每個 ZIP 都內含執行環境與模型，解壓後即可離線使用，不是補丁包。
+到 [**Releases 最新正式版**](https://github.com/BC8051/Huewright-Studio/releases/latest) 下載與電腦相符的完整 ZIP。每個 ZIP 都內含執行環境與模型，解壓後即可離線使用，不是補丁包。
 
 | 電腦 | 下載檔 | 開啟方式 |
 | --- | --- | --- |
@@ -177,9 +177,9 @@ Mac 上的 Ctrl 為 ⌘。
 
 ## 更新記錄
 
-完整說明與 SHA-256 請看各版本的 [Release 頁面](https://github.com/BC8051/ToneRelay-Studio/releases)。
+完整說明與 SHA-256 請看各版本的 [Release 頁面](https://github.com/BC8051/Huewright-Studio/releases)。
 
-### 2.4.0 · Build 20410（2026-12-18）· [下載](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.4.0)
+### 2.4.0 · Build 20410（2026-12-18）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.4.0)
 
 **介面**
 - 照片區四周加入收合箭頭，可收起左側資料夾（F7）、右側編輯欄（F8）、底部照片列（F6）。
@@ -198,18 +198,18 @@ Mac 上的 Ctrl 為 ⌘。
 - **AI 追色**：同場景精準追色（研究）、柔和風格建議，預設皆關閉。
 - 富士 X-Trans 的 Legacy 解碼改為單執行緒，同一張 RAF 每次結果相同（速度會慢一些）。
 
-### 2.3.3 · Build 20303（2026-12-16）· [下載](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.3)
+### 2.3.3 · Build 20303（2026-12-16）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.3)
 
 - 修正 Sony、Canon 等 Bayer 相機在 FP32 顯影下的預覽：紅、藍色原本錯開約四分之一個預覽像素，看起來比完整顯影糊。全尺寸顯影與匯出結果不變。
 - 縮放到畫面大小時，FP32 Bayer 預覽不再誇大 RAW 降噪滑桿的效果。
 
-### 2.3.2 · Build 20302（2026-12-15）· [下載](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.2)
+### 2.3.2 · Build 20302（2026-12-15）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.2)
 
 - 新增選用的 **RAW Lab · Native C++ CPU** 顯影；Legacy 與 FP32 保留，預設不變。
 - 物件移除筆刷一筆畫成封閉形狀後，會自動選取圈內。
 - 暫時移除單光源、多光源、AI 打光與丁達爾的編輯入口；舊照片的光影仍可回放。
 
-### 2.3 · Build 20301（2026-12-13）· [下載](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0)
+### 2.3 · Build 20301（2026-12-13）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.0)
 
 - 新增 **鏡頭模糊**：本機深度分析產生散景，五種光圈形狀、貓眼、高光強度、筆刷修整、全尺寸匯出。
 - 新增離線丁達爾與畫布打光：可拖曳光束方向與範圍，支援畫面外光源。
@@ -217,7 +217,7 @@ Mac 上的 Ctrl 為 ⌘。
 - 加入 GitHub 更新中心、三語工具搜尋、可調側欄與專注檢視。
 - 改善 LaMa 大選區的分塊融合；推論失敗或取消時保留選區。
 
-### 2.2 RC 1 · Build 20200（2026-12-12，候選版）· [下載](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1)
+### 2.2 RC 1 · Build 20200（2026-12-12，候選版）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1)
 
 - X-Trans FP32 預覽與全尺寸輸出共用原生 CFA 顯影。
 - 多參考追色加入共識檢查，並保護原場景顏色。
@@ -225,7 +225,7 @@ Mac 上的 Ctrl 為 ⌘。
 - 內附 BiRefNet Lite 精細主體遮罩，模型庫提供四種品質配置；遮罩可聯集、交集、扣除。
 - 人像局部加亮與壓暗；照片評分、標籤與篩選；匯出銳化、編碼選項與拍攝資料保留設定。
 
-### 2.1 · Build 20100（2026-12-12）· [下載](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.1)
+### 2.1 · Build 20100（2026-12-12）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.1)
 
 - 主畫面右上角新增 **模型庫**，可查看、切換、管理本機模型；完整 ZIP 內含 13 個模型版本。
 - 「光影工作室 → AI 打光」：以 Depth Anything V2 估計深度，套用可調點光源。
@@ -237,16 +237,16 @@ Mac 上的 Ctrl 為 ⌘。
 - 追色支援一到八張參考照片；人像新增黑眼圈與眼袋修飾；進度、剩餘時間與取消。
 - 三語介面、匯出浮水印、RAW 色溫即時預覽與原圖／效果圖分開比較、預覽穩定性修正。
 
-### 1.8.1（2026-12-12）· [下載](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v1.8.1)
+### 1.8.1（2026-12-12）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v1.8.1)
 
-- 第一個完整離線安裝包版本，內附 10 個 ONNX 模型與執行環境。[原始碼](https://github.com/BC8051/ToneRelay-Studio/tree/release/1.8.1)
+- 第一個完整離線安裝包版本，內附 10 個 ONNX 模型與執行環境。[原始碼](https://github.com/BC8051/Huewright-Studio/tree/release/1.8.1)
 
 ## 給開發者
 
 - 每個正式版的 Release 都附有可重建的原始碼 ZIP（`ToneRelay_<版本>_Source.zip`）與 SHA-256。
-- `main` 分支保留經核對的 Build 20009 原始碼（來源與雜湊見 [BASELINE.json](BASELINE.json)）；各正式版的程式碼請看對應的 [版本標籤](https://github.com/BC8051/ToneRelay-Studio/tags)。
+- `main` 分支保留經核對的 Build 20009 原始碼（來源與雜湊見 [BASELINE.json](BASELINE.json)）；各正式版的程式碼請看對應的 [版本標籤](https://github.com/BC8051/Huewright-Studio/tags)。
 - 模型權重等大型資源依 [SOURCE_ASSETS.json](SOURCE_ASSETS.json) 從校驗過的來源還原，不放在 Git 裡。第三方元件與授權見 [第三方來源.txt](第三方來源.txt)。
-- 建置與測試：[GitHub Actions](https://github.com/BC8051/ToneRelay-Studio/actions)。
+- 建置與測試：[GitHub Actions](https://github.com/BC8051/Huewright-Studio/actions)。
 
 ## 範例照片來源
 

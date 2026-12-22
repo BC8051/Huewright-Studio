@@ -6,7 +6,7 @@
 
 An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. Every edit is nondestructive: your original files are never rewritten, and your photos and settings stay on your own computer.
 
-[![Latest release](https://img.shields.io/github/v/release/BC8051/ToneRelay-Studio?label=latest%20release)](https://github.com/BC8051/ToneRelay-Studio/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/BC8051/Huewright-Studio?label=latest%20release)](https://github.com/BC8051/Huewright-Studio/releases/latest)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20x64-555)
 
 ![ToneRelay Studio 2.4, Develop page](docs/readme/03-fine-tuning.jpg)
@@ -44,7 +44,7 @@ The interface is available in Traditional Chinese, Simplified Chinese and Englis
 
 ## Download and install
 
-Download the full ZIP for your computer from the [**latest release**](https://github.com/BC8051/ToneRelay-Studio/releases/latest). Each ZIP includes its runtime and models and works offline once extracted. It is a full installer, not a patch.
+Download the full ZIP for your computer from the [**latest release**](https://github.com/BC8051/Huewright-Studio/releases/latest). Each ZIP includes its runtime and models and works offline once extracted. It is a full installer, not a patch.
 
 | Computer | File | How to open |
 | --- | --- | --- |
@@ -177,9 +177,9 @@ Each release page has the full list.
 
 ## Release history
 
-See each [release page](https://github.com/BC8051/ToneRelay-Studio/releases) for full notes and SHA-256 checksums.
+See each [release page](https://github.com/BC8051/Huewright-Studio/releases) for full notes and SHA-256 checksums.
 
-### 2.4.0 · Build 20410 (2026-12-18) · [Download](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.4.0)
+### 2.4.0 · Build 20410 (2026-12-18) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.4.0)
 
 **Interface**
 - Collapse arrows around the photo area hide the folder list (F7), edit panel (F8) and filmstrip (F6).
@@ -198,18 +198,18 @@ See each [release page](https://github.com/BC8051/ToneRelay-Studio/releases) for
 - **AI color matching**: precise same-scene matching (research) and gentle style suggestions, both off by default.
 - Fujifilm X-Trans Legacy decoding now uses a single thread, so the same RAF gives the same result every time (slightly slower).
 
-### 2.3.3 · Build 20303 (2026-12-16) · [Download](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.3)
+### 2.3.3 · Build 20303 (2026-12-16) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.3)
 
 - Fixed FP32 previews of Sony, Canon and other Bayer cameras: red and blue were offset by about a quarter of a preview pixel, so previews looked softer than the full development. Full-size development and exports are unchanged.
 - At fit-to-window zoom, FP32 Bayer previews no longer exaggerate the RAW noise reduction slider.
 
-### 2.3.2 · Build 20302 (2026-12-15) · [Download](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.2)
+### 2.3.2 · Build 20302 (2026-12-15) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.2)
 
 - New optional **RAW Lab · Native C++ CPU** development. Legacy and FP32 remain, and the default is unchanged.
 - Drawing a closed shape with the object removal brush now selects the area inside it.
 - The single light, multi-light, AI relighting and Tyndall rays editors were temporarily removed. Existing photos still play back their lighting.
 
-### 2.3 · Build 20301 (2026-12-13) · [Download](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0)
+### 2.3 · Build 20301 (2026-12-13) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.0)
 
 - New **Lens Blur**: bokeh from on-device depth, five aperture shapes, cat's-eye, highlight boost, brush touch-ups and full-size export.
 - New offline Tyndall rays and canvas lighting with draggable direction and range, including off-frame light sources.
@@ -217,7 +217,7 @@ See each [release page](https://github.com/BC8051/ToneRelay-Studio/releases) for
 - GitHub update center, tool search in three languages, resizable side panels and focus view.
 - Better tile blending for large LaMa selections; the selection is kept when inference fails or is cancelled.
 
-### 2.2 RC 1 · Build 20200 (2026-12-12, release candidate) · [Download](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1)
+### 2.2 RC 1 · Build 20200 (2026-12-12, release candidate) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1)
 
 - X-Trans FP32 previews and full-size output share the native CFA development.
 - Multi-reference color matching checks for consensus and protects the original scene colors.
@@ -225,7 +225,7 @@ See each [release page](https://github.com/BC8051/ToneRelay-Studio/releases) for
 - Bundled BiRefNet Lite for fine subject masks, four quality profiles in the Model Library, and mask union, intersect and subtract.
 - Portrait local brightening and darkening; ratings, labels and filters; export sharpening, encoding options and metadata choices.
 
-### 2.1 · Build 20100 (2026-12-12) · [Download](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.1)
+### 2.1 · Build 20100 (2026-12-12) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.1)
 
 - New **Model Library** at the top right to view, switch and manage local models; the full ZIP includes 13 model versions.
 - Light Studio › AI relighting: depth from Depth Anything V2 with an adjustable point light.
@@ -237,16 +237,16 @@ See each [release page](https://github.com/BC8051/ToneRelay-Studio/releases) for
 - Color matching from one to eight reference photos; under-eye circle and eye-bag retouching; progress, time remaining and cancel.
 - Three-language interface, export watermarks, live RAW white-balance preview with a separate original/edited comparison, and preview stability fixes.
 
-### 1.8.1 (2026-12-12) · [Download](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v1.8.1)
+### 1.8.1 (2026-12-12) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v1.8.1)
 
-- The first full offline installer release, with 10 bundled ONNX models and its runtime. [Source](https://github.com/BC8051/ToneRelay-Studio/tree/release/1.8.1)
+- The first full offline installer release, with 10 bundled ONNX models and its runtime. [Source](https://github.com/BC8051/Huewright-Studio/tree/release/1.8.1)
 
 ## For developers
 
 - Every official release includes a rebuildable source ZIP (`ToneRelay_<version>_Source.zip`) with its SHA-256.
-- The `main` branch keeps the verified Build 20009 source (origin and hashes in [BASELINE.json](BASELINE.json)). For the code of each release, see the matching [tag](https://github.com/BC8051/ToneRelay-Studio/tags).
+- The `main` branch keeps the verified Build 20009 source (origin and hashes in [BASELINE.json](BASELINE.json)). For the code of each release, see the matching [tag](https://github.com/BC8051/Huewright-Studio/tags).
 - Model weights and other large assets are restored from verified sources listed in [SOURCE_ASSETS.json](SOURCE_ASSETS.json) and are not stored in Git. Third-party components and licenses: [第三方來源.txt](第三方來源.txt).
-- Builds and tests: [GitHub Actions](https://github.com/BC8051/ToneRelay-Studio/actions).
+- Builds and tests: [GitHub Actions](https://github.com/BC8051/Huewright-Studio/actions).
 
 ## Sample photos
 
