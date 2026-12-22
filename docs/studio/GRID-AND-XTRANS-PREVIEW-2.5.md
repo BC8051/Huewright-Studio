@@ -133,7 +133,10 @@ that Lightroom's rendering of the same file does not.
     luminance noise 0.64-1.2 ours, 1.9-3.2 camera. With a colour-only smoothing after the develop (trial: joint
     bilateral on Lab a/b, lightness untouched) ours becomes 0.24-0.39 and 0.35-0.63, luminance unchanged. At full
     size: 2.6-4.2 and 1.6-2.6 before, 0.23-0.37 and 0.23-0.45 after.
-  - Conclusion: the missing step is colour noise reduction. Three smaller findings in the same data:
+  - Conclusion: the missing step is colour noise reduction. (Corrected 2026-12-23: true of LibRaw's own
+    interpolations, which is all this compared. Lightroom with its colour noise reduction at 0 has a third of
+    this noise on the same X-T5 file, so Adobe's X-Trans interpolation suppresses it and LibRaw's does not;
+    see `RAW-NOISE-2.5.md`.) Three smaller findings in the same data:
     1. *No outlier (hot pixel) removal*: 6 sites more than 10 sigma and 80 DN above their block in 737,280 sites of
        dark flat blocks, about 330 a frame if the rate holds; they show as single bright dots.
     2. *The half-size develop of the preview* carries 2.2-2.3 times the fine colour noise of the full-size frame
@@ -141,8 +144,8 @@ that Lightroom's rendering of the same file does not.
     3. *Black level*: LibRaw cuts values below black to zero before interpolating; near black a quarter of the red
        and blue sites are cut, which adds 15 % / 3 % / 14 % to R / G / B there (a slight magenta in the deepest
        blacks); under 1 % from the next level up.
-  - Not established: Lightroom's own interpolation on this file (no Lightroom export of it here); the owner can
-    set Lightroom's colour noise reduction to 0 on the same photo to see the same noise.
+  - Not established then: Lightroom's own interpolation on this file. The prediction made here, that Lightroom
+    at 0 would show the same noise, was wrong (owner's test, 2026-12-23 00:06).
 - Tests: `tests/test_xtrans_fast_switch25.py` (6): the menu item exists, is off by default, sets the variable and
   the setting, clears both, is restored from the setting at start; a timing line is written and never raises.
   `test_smooth_drag25` (21): the same six failures as on the base commit (the native colour core is not built here).
