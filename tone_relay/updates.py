@@ -5,12 +5,12 @@ import json
 import platform
 import re
 
-# The product was called ToneRelay up to 2.4. The former repository address works before and after GitHub renames
-# the repository (it then redirects); the current address works only afterwards. Never reuse the former name for
-# another repository: that would switch the redirect off.
-API = 'https://api.github.com/repos/BC8051/ToneRelay-Studio/releases'
-RELEASES = 'https://github.com/BC8051/ToneRelay-Studio/releases'
-REPOSITORIES = ('https://github.com/BC8051/Huewright-Studio/releases', RELEASES)
+# The product and its repository were called ToneRelay up to 2.4 (repository renamed 2026-12-22). Saved feeds and
+# earlier links carry the former address, which GitHub redirects. Never reuse the former name for another
+# repository: that would switch the redirect off.
+API = 'https://api.github.com/repos/BC8051/Huewright-Studio/releases'
+RELEASES = 'https://github.com/BC8051/Huewright-Studio/releases'
+REPOSITORIES = (RELEASES, 'https://github.com/BC8051/ToneRelay-Studio/releases')
 PACKAGES = ('Huewright', 'ToneRelay')
 INTERVAL = 12 * 3600
 MAX_BODY = 2 * 1024 * 1024

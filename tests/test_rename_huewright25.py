@@ -73,9 +73,9 @@ class UpdatePath(TestCase):
         self.assertIsNone(parse_release(fixture(base='https://github.com/someone/Huewright-Studio/releases'),
                                         'Mac_AppleSilicon'))
 
-    def test_the_address_that_works_before_and_after_the_repository_rename(self):
-        self.assertTrue(API.endswith('/repos/BC8051/ToneRelay-Studio/releases'))
-        self.assertIn(RELEASES, REPOSITORIES)
+    def test_the_current_repository_is_asked_and_the_former_address_still_accepted(self):
+        self.assertTrue(API.endswith('/repos/BC8051/Huewright-Studio/releases'))
+        self.assertEqual(REPOSITORIES, (RELEASES, 'https://github.com/BC8051/ToneRelay-Studio/releases'))
         source = (ROOT / 'tone_relay/update_center.py').read_text(encoding='utf-8')
         self.assertIn('RedirectPolicy.SameOriginRedirectPolicy', source)
 

@@ -2,7 +2,7 @@
 
 - On top of `fix/2.5-lama-worker` @ `e91c356`; see `TASK_STATUS.json` → `rename_huewright_25` and [RENAME-HUEWRIGHT-2.5.md](docs/studio/RENAME-HUEWRIGHT-2.5.md).
 - New visible text says Huewright. Do not "finish" the rename in `QSettings`, `setOrganizationName`, `setApplicationName`, the XMP namespace, the bundle identifier or `ToneRelay.py`: those locate users' data or are compiled into the launchers.
-- Never create a new repository called `ToneRelay-Studio` after the GitHub rename; it would end the redirect that installed copies and old links rely on.
+- The repositories are now `Huewright-Studio`, `Huewright-RAW-Lab` and `Huewright-Lighting-Lab`. Never create a new repository called `ToneRelay-Studio`; it would end the redirect that installed copies and old links rely on.
 - `beta-24.yml` still downloads the published `ToneRelay_1.8.1_*` and `ToneRelay_2.3.3_*` files by their real names.
 
 # 2.5 LaMa worker (fix/2.5-lama-worker) — all packages verified, 2026-12-22 (run 50973133673)

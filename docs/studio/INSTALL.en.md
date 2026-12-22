@@ -12,13 +12,13 @@ Choose the complete ZIP for your system in the [2.3.1 release notes](RELEASE-2.3
 
 ## ToneRelay Studio 2.3 RC 1 · Build 20300
 
-Choose the ZIP for your platform on the [2.3 release page](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1). Extract it to a new directory and open ToneRelay.app or ToneRelay.exe from the extracted package. Mac builds use ad-hoc signing and await notarization. Close the old app and back up the catalog, sidecars and models before upgrading. To roll back, open the older app with your pre-upgrade backups. Edit new repair regions in 2.3.
+Choose the ZIP for your platform on the [2.3 release page](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.0-rc.1). Extract it to a new directory and open ToneRelay.app or ToneRelay.exe from the extracted package. Mac builds use ad-hoc signing and await notarization. Close the old app and back up the catalog, sidecars and models before upgrading. To roll back, open the older app with your pre-upgrade backups. Edit new repair regions in 2.3.
 
 Use Help → Update Center to pause automatic checks or go offline. [Release notes](RELEASE-2.3.md) · [Acceptance status and limitations](STATUS-2.3.md)
 
 ## ToneRelay Studio 2.2 RC 1 · Build 20200
 
-Download the full Apple Silicon, Intel Mac or Windows x64 ZIP from [GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1). Extract the entire ZIP, then launch ToneRelay.app on Mac or ToneRelay.exe on Windows. The application and 14 supported model variants work offline. The Mac packages carry ad-hoc signatures.
+Download the full Apple Silicon, Intel Mac or Windows x64 ZIP from [GitHub Releases](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1). Extract the entire ZIP, then launch ToneRelay.app on Mac or ToneRelay.exe on Windows. The application and 14 supported model variants work offline. The Mac packages carry ad-hoc signatures.
 
 Close 2.1 and back up the local catalog, settings and custom models before upgrading. Keep a copy of the 2.1 application. To roll back, close 2.2, restore the pre-upgrade catalog backup and open 2.1. Resaving newer edits in the previous version drops fields that version does not support.
 

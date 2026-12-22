@@ -12,7 +12,7 @@
 
 可选择 Lite、Balanced、Professional 或 Maximum Quality。Balanced 沿用 U²-Net-P。Professional 和 Maximum Quality 可使用 BiRefNet Lite，并按可用内存保留兼容的备用模型。可以手动切换并查看最近一次测试和实际推理后端。
 
-在 [GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) 下载适合系统的完整 ZIP。解压后启动软件，在主界面右上角点击“模型库”。完整包预载 14 个模型版本，并显示用途、来源、许可证和启用状态。内置和已安装的模型可离线推理。
+在 [GitHub Releases](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1) 下载适合系统的完整 ZIP。解压后启动软件，在主界面右上角点击“模型库”。完整包预载 14 个模型版本，并显示用途、来源、许可证和启用状态。内置和已安装的模型可离线推理。
 
 ## 切换或添加模型
 

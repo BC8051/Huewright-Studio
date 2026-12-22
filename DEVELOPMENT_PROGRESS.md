@@ -2,7 +2,7 @@
 
 - Owner decision: ToneRelay collides with an audio streaming app and a guitar-effects editor. The Chinese name 拾色 RAW stays. Record: [RENAME-HUEWRIGHT-2.5.md](docs/studio/RENAME-HUEWRIGHT-2.5.md); ledger `rename_huewright_25`.
 - User data locations and file formats are unchanged; DNG files exported under the former name reopen as before. The updater accepts both repository and package names.
-- Local tests only (see the ledger). Packages with the new names have not been built or launched yet.
+- Run 51018193978 passed on four runners and for all three packages (before the update address changed to the renamed repository).
 
 ## 2.5 LaMa's session in a helper interpreter — fix/2.5-lama-worker (2026-12-22, Claude)
 

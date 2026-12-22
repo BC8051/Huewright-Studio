@@ -12,7 +12,7 @@
 
 Choose Lite, Balanced, Professional or Maximum Quality. Balanced retains U²-Net-P. Professional and Maximum Quality can select BiRefNet Lite with a compatible fallback when memory is limited. You can override defaults and view the most recent benchmark and execution provider.
 
-Get the full ZIP for your platform from [GitHub Releases](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1). Extract it, launch the app, and open **Model Library** from the main toolbar. The full release includes 14 model variants. Each row shows its use and availability. Model details identify its source and license. Included and installed models run offline.
+Get the full ZIP for your platform from [GitHub Releases](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1). Extract it, launch the app, and open **Model Library** from the main toolbar. The full release includes 14 model variants. Each row shows its use and availability. Model details identify its source and license. Included and installed models run offline.
 
 ## Switch or add models
 

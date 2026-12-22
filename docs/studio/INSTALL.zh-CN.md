@@ -12,13 +12,13 @@
 
 ## ToneRelay Studio 2.3 RC 1 · Build 20300
 
-从 [2.3 发布页](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.3.0-rc.1) 下载对应平台 ZIP，解压至新文件夹后打开 ToneRelay.app 或 ToneRelay.exe。保留完整解压目录。Mac 包使用临时签名，尚待公证。升级前关闭旧版并备份照片目录、XMP 与模型。回滚时使用旧安装及升级前的备份。新版修复区域请在 2.3 编辑。
+从 [2.3 发布页](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.0-rc.1) 下载对应平台 ZIP，解压至新文件夹后打开 ToneRelay.app 或 ToneRelay.exe。保留完整解压目录。Mac 包使用临时签名，尚待公证。升级前关闭旧版并备份照片目录、XMP 与模型。回滚时使用旧安装及升级前的备份。新版修复区域请在 2.3 编辑。
 
 帮助菜单的更新中心支持关闭自动检查和离线模式。[版本功能](RELEASE-2.3.md) · [验收与已知限制](STATUS-2.3.md)
 
 ## ToneRelay Studio 2.2 RC 1 · Build 20200
 
-从 [GitHub 发布页](https://github.com/BC8051/ToneRelay-Studio/releases/tag/v2.2.0-rc.1) 下载 Apple Silicon、Intel Mac 或 Windows x64 的完整 ZIP。Mac 解压后打开 ToneRelay.app，Windows 保留所有解压文件夹后打开 ToneRelay.exe。应用与 14 个受支持模型可以离线运行。Mac 版采用 ad-hoc 签名。
+从 [GitHub 发布页](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1) 下载 Apple Silicon、Intel Mac 或 Windows x64 的完整 ZIP。Mac 解压后打开 ToneRelay.app，Windows 保留所有解压文件夹后打开 ToneRelay.exe。应用与 14 个受支持模型可以离线运行。Mac 版采用 ad-hoc 签名。
 
 请先关闭 2.1 备份本地照片目录数据库、设置和自定义模型，保留 2.1 的程序副本。回滚时关闭 2.2，恢复升级前的备份后打开 2.1。旧版重存含新版功能的编辑会省略该功能参数。
 
