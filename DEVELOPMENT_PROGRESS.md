@@ -1,7 +1,7 @@
 ## 2.5 new icon — feature/icon-huewright-2.5 (2026-12-22, Claude)
 
 - Owner's choice E: one landscape photo, grey left, graded right; separate drawing for 16 to 32 px. Used in the window, the Mac bundle and the Windows launcher (now compiled from source in the package build). Ledger `icon_huewright_25`.
-- Local: 546 tests passed, 45 skipped. The packages and the Windows launcher await a hosted run.
+- Local: 546 tests passed, 45 skipped. Hosted run 51055921474 (86f9b6d): all tests and all three packages passed.
 
 ## 2.5 RAW export speed, stage 1: measurement and an opt-in one-pass X-Trans develop — feature/raw-export-speed-2.5 (2026-12-22, Claude)
 
