@@ -5,6 +5,7 @@
 - **Grid**: the stock items were as large as their own picture and caption, pinned to the cell's corner: pictures off centre, captions at two heights, and a cell without a thumbnail answered the pointer on 15 px of text. `tone_relay/photo_grid.py` makes the item the whole cell.
 - The double-click that "does nothing" was not reproduced as such: on an item it opened the photo every time here. The dead cell area is fixed; if the application was unresponsive instead, the stall log is needed.
 - Zoom speed: options recorded only.
+- 23:12-23:20 follow-up: a Compute menu item for the one-pass X-Trans develop (off by default, default pixels unchanged); timing lines for the sharp frame and the warm-up in the session log, because the owner's 5-7 s after zooming cannot be divided from here. Colour noise in dark areas: the develop has no colour noise reduction, Lightroom applies 25 by default (in the owner's sidecars); measured 1.4-4.1 times Lightroom's fine colour noise on the eight exports. Not changed, owner's decision. 6 new tests.
 - Local: 27 related modules, 299 tests; the 4 that do not pass fail the same way on the base (models and assets absent here). Not run: whole suite, hosted runners, packages, M4.
 
 ## 2.5 new icon — feature/icon-huewright-2.5 (2026-12-22, Claude)

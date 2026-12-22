@@ -92,6 +92,35 @@ effect per effort:
   does not.
 - Related modules: see the ledger entry.
 
+## Follow-up, 2026-12-22 23:12-23:20 (owner on the M4)
+
+Owner: no switch for the one-pass develop is visible; with `launchctl setenv TONERELAY_XTRANS_PASSES 1` the sharp
+frame after zooming is "faster, but not by much" and still takes 5-7 s; dark areas of a Fuji RAW show colour noise
+that Lightroom's rendering of the same file does not.
+
+- **Menu switch**: Compute menu, "富士 RAW 快速顯影（放大與匯出較快，試驗）", checkable, stored in
+  `raw/xtrans_fast`, off by default. It sets or clears `TONERELAY_XTRANS_PASSES` for the process (the variable from
+  the environment still works), drops the held full-size frames and develops the open photo again. Default pixels
+  unchanged.
+- **Timing lines** (`desktop._perf`, to the session's log file `crash-*.log` that the stall watch already writes):
+  at start the CPU count, whether OpenMP and the parallel X-Trans schedule are present, and the pass count; for each
+  sharp frame whether the full-size frame was ready, and the seconds for develop, render and tiles; for the warm-up
+  its seconds, or that it was put off for memory with both figures. The 5-7 s cannot be divided from here: the
+  develop, the full-size render of the edits and the tiles are all inside it, and the one-pass develop shortens only
+  the first. The next change to zoom speed waits for these lines from the M4.
+- **Colour noise**: the develop has no colour noise reduction (the only noise control is the opt-in FFDNet slider,
+  0 by default; no LibRaw `fbdd`, `noise_thr` or median passes). The owner's Lightroom sidecars for the eight
+  comparison photos all carry `ColorNoiseReduction="25"` (Lightroom's default for RAW), `LuminanceSmoothing="0"`.
+  Measured on the two exports of those photos (ISO 125-250; flat 64 px blocks; colour detail finer than 3 px, Lab,
+  8 bit JPEG, `chroma_noise.py` kept privately with the photos): Huewright 1.5-1.9 at every lightness, Lightroom
+  0.95-1.14 at L 3-15 and 0.45-0.58 at L 30-50 where it has blocks; ratio 1.4-1.8 in the darkest band, 2.7-4.1 at
+  L 30-50. Fine luminance noise is alike (0.6-1.2 against 0.4-1.1). Caveats: JPEG quantisation sets a floor in the
+  darkest band; the two files' chroma subsampling was not compared. Nothing changed in the develop: a default
+  colour noise reduction changes default pixels and is the owner's decision.
+- Tests: `tests/test_xtrans_fast_switch25.py` (6): the menu item exists, is off by default, sets the variable and
+  the setting, clears both, is restored from the setting at start; a timing line is written and never raises.
+  `test_smooth_drag25` (21): the same six failures as on the base commit (the native colour core is not built here).
+
 ## Not verified
 
 - The M4: the owner's photo in the package, the grid on a Retina screen, and whether the double-click report is gone.

@@ -1375,6 +1375,13 @@
     ],
     "next_step": "owner tries a package from this branch on the M4; hosted run when the owner asks for the package",
     "rollback": "revert the branch commits",
-    "verified_commit": "eb58fdb (local tests; remote SHA read back)"
+    "verified_commit": "eb58fdb (local tests; remote SHA read back)",
+    "followup_2312": {
+      "reports": "no visible switch for the one-pass develop; zoom still 5-7 s with the variable set (\"faster, but not by much\"); colour noise in dark areas that Lightroom does not show",
+      "change": "Compute menu item for the one-pass X-Trans develop (setting raw/xtrans_fast, off by default); timing lines for the sharp frame and the warm-up in the session log (desktop._perf)",
+      "colour_noise": "no colour noise reduction in the develop; owner's Lightroom sidecars: ColorNoiseReduction 25 on all eight; fine colour noise in flat dark blocks of the two exports 1.4-1.8 times Lightroom's at L 3-15 and 2.7-4.1 times at L 30-50, luminance noise alike; nothing changed, owner's decision",
+      "evidence_local": "test_xtrans_fast_switch25 6/6; test_workspaces25 9, test_photo_grid25 11, test_raw_open25 14 (10 skipped) pass; test_smooth_drag25 21 with 6 failures, the same 6 on the base commit (native colour core absent)",
+      "not_run": "whole suite, hosted runners, packages, M4; the cause of the 5-7 s is not established"
+    }
   }
 }

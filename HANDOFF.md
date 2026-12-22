@@ -4,7 +4,8 @@
 - Every LibRaw develop must stay inside `libraw_threads.deterministic(raw, half_size=…)`: besides the thread policy it now carries the half-size X-Trans guard. A half-size X-Trans `postprocess` outside it can come out green on a dark-cornered frame.
 - The grid's items are painted by `photo_grid.PhotoCells` (installed in `MainWindow.gallery_cells`). An item's rectangle is the grid cell; use `gallery_cells.picture_rect(cell, icon)` for where the picture is. Tests that click an item may click anywhere in its cell.
 - Reproduce: `TR_RAW_QA=<fixtures> python -m unittest tests.test_half_size_xtrans25 tests.test_photo_grid25`.
-- Open with the owner: whether the double-click report was a dead area or an unresponsive window (stall log); the one-pass decision; whether to report the LibRaw fault upstream.
+- The one-pass develop has a menu item (Compute menu, setting `raw/xtrans_fast`); `MainWindow._set_xtrans_fast` sets the process variable and drops `full_frames`. `desktop._perf(text)` writes a timing line to the session log; ask the owner for `~/Library/Logs/ToneRelay/crash-*.log` after he zooms, before changing the zoom path.
+- Open with the owner: whether the double-click report was a dead area or an unresponsive window (stall log); the one-pass decision; whether to report the LibRaw fault upstream. Also: a default colour noise reduction for RAW (the develop has none; Lightroom's default is 25).
 - No uncommitted changes after the record commit. Rollback: revert the branch commits.
 
 # 2.5 icon (feature/icon-huewright-2.5) — review candidate, 2026-12-22

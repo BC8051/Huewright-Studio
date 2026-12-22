@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
-from time import monotonic, time_ns
+from time import monotonic, strftime, time_ns
 
 os.environ.setdefault('OMP_NUM_THREADS', '4')
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
@@ -39,6 +39,7 @@ from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, 
 from .color_gpu import accelerator
 from . import lens_gpu
 from . import photo_grid
+from .libraw_threads import xtrans_passes
 from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
@@ -551,6 +552,12 @@ class MainWindow(QMainWindow):
         self.next_job = 0
         # How long the interface thread could not run, and what was running (see ui_watch).
         self.ui_watch = StallWatch(self._activity, self, record=_crash_file)
+        try:
+            from .libraw_threads import omp_runtime, wavefront
+            _perf(f'RAW develop: {os.cpu_count()} CPUs, OpenMP {"on" if omp_runtime() is not None else "off"}, '
+                  f'parallel X-Trans schedule {"yes" if wavefront() else "no"}, X-Trans passes {xtrans_passes()}')
+        except Exception:      # noqa: BLE001 - a diagnostic line must not stop the window
+            pass
         self.export_job = None
         self.batch_job = None
         self.batch_progress = None
@@ -614,6 +621,10 @@ class MainWindow(QMainWindow):
         lens_gpu.set_enabled(False)
         from . import lens_blur as _lens_blur
         _lens_blur.PARALLEL_TILES[0] = self.settings.value('lens_parallel', True, type=bool)
+        # Owner trial 2026-12-22: 運算 › 富士 RAW 快速顯影. The develop reads the environment, so batch and export
+        # follow it too; a value set outside the application is left as it is.
+        if self.settings.value('raw/xtrans_fast', False, type=bool):
+            os.environ['TONERELAY_XTRANS_PASSES'] = '1'
         self.auto_demo_path = None
         self.clone_point = None
         self.display_warp = None
@@ -2346,6 +2357,12 @@ class MainWindow(QMainWindow):
         self.lens_parallel_action.setToolTip('同時處理多個區塊，結果逐像素相同。只在可用記憶體足夠時加開區塊；'
                                              '記憶體不足時自動改回一次一塊，單一區塊失敗會單獨重算。')
         self.lens_parallel_action.triggered.connect(self._set_lens_parallel)
+        self.xtrans_fast_action = compute.addAction('富士 RAW 快速顯影（放大與匯出較快，試驗）')
+        self.xtrans_fast_action.setCheckable(True)
+        self.xtrans_fast_action.setChecked(xtrans_passes() == 1)
+        self.xtrans_fast_action.setToolTip('富士 X-Trans 的原尺寸顯影改用單趟運算：放大到 100% 與匯出約快四成，'
+                                           '細紋理的顆粒會有極小差異。一般大小的預覽與其他相機不受影響。')
+        self.xtrans_fast_action.triggered.connect(self._set_xtrans_fast)
         compute.addSeparator()
         compute.addAction('開啟模型庫…', self._model_center)
         language_menu = self.menuBar().addMenu('語言')
@@ -3999,13 +4016,18 @@ class MainWindow(QMainWindow):
             return
         # LibRaw's working frames plus the result: about four RGB16 frames (40 MP: about 1 GB), and some room.
         if free is not None and free < width * height * 6 * 4 + 2**29:
+            _perf(f'warm-up put off: {free / 2**20:.0f} MB of memory available, '
+                  f'{(width * height * 6 * 4 + 2**29) / 2**20:.0f} MB wanted')
             self.warm_timer.start(WARM_DELAY * 8)   # the frame and the decoder's memory would not fit easily now
             return
         self.warming = True
 
         def work(_):
+            began = monotonic()
             for frame in frames:
                 frame.get()
+            _perf(f'warm-up: {len(frames)} full-size frame(s) of {width}x{height} in {monotonic() - began:.2f} s; '
+                  f'X-Trans passes {xtrans_passes()}')
 
         def done(_, error):
             self.warming = False
@@ -4052,12 +4074,15 @@ class MainWindow(QMainWindow):
         frames = ({pair: self._full_frame(shot, pair) for pair in (options, original_options)}
                   if level == 'full' else {})
 
+        ready = level == 'full' and frames[options].pixels is not None
+
         def work(report):
             def stage(event):
                 if abort.is_set():
                     raise CancelledError('已取消預覽')
                 report(event)
             regained = None
+            began = monotonic()
             if level == 'full':
                 def decode(pair):
                     stage(PreviewProgress('解碼來源照片…'))
@@ -4083,11 +4108,13 @@ class MainWindow(QMainWindow):
                 before = original
             else:
                 before = native if original_options == options else decode(original_options)
+            developed = monotonic()
             # `origin`: per-photo analyses (Portrait V2) made for the preview serve this frame of the same photo.
             pixels, _, _, _, mattes = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
                                                       lens_view=lens_view, lens_path=shot.path, origin=shot.photo.image)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
+            rendered = monotonic()
             # Cut the tiles for the view the job started with here, off the interface thread: the sharp frame
             # then replaces the interactive one in a single paint instead of after a soft intermediate.
             before_detail = DetailImage(before) if make_before else None
@@ -4096,6 +4123,10 @@ class MainWindow(QMainWindow):
             for detail in (before_detail, after_detail):
                 if detail is not None:
                     detail.prepare(*view)
+            _perf(f'sharp view ({level}, {frame_shape[1]}x{frame_shape[0]}{", same frame as before" if same else ""}): '
+                  f'frame {"was ready" if ready else "not ready"}, develop {developed - began:.2f} s, '
+                  f'render {rendered - developed:.2f} s, tiles {monotonic() - rendered:.2f} s; '
+                  f'X-Trans passes {xtrans_passes()}')
             return native, before_detail, after_detail, (renderer.base, mattes), regained
 
         def complete(output, error):
@@ -4337,6 +4368,23 @@ class MainWindow(QMainWindow):
         accelerator.set_enabled(value == 'auto')
         self._sync_engine_status()
         self._queue_preview(1)
+
+    def _set_xtrans_fast(self, on):
+        """One LibRaw pass instead of three for full-size X-Trans develops (docs/studio/RAW-EXPORT-SPEED-2.5.md).
+
+        The preview is a half-size develop and does not change; full-size frames developed the other way do, so
+        they are dropped and the photo is shown again."""
+        on = bool(on)
+        self.settings.setValue('raw/xtrans_fast', on)
+        if on:
+            os.environ['TONERELAY_XTRANS_PASSES'] = '1'
+        else:
+            os.environ.pop('TONERELAY_XTRANS_PASSES', None)
+        self.xtrans_fast_action.setChecked(on)
+        self.full_frames = {}
+        if self.current is not None and not self.gallery_open:
+            self._select(self.list.currentRow())
+        self._message('富士 RAW 快速顯影已開啟' if on else '富士 RAW 快速顯影已關閉')
 
     def _set_lens_parallel(self, on):
         from . import lens_blur as _lens_blur
@@ -5840,6 +5888,18 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
 _crash_file = None
+
+
+def _perf(text):
+    """One timing line in the session's log file (the one the stall watch writes to).
+
+    For work whose speed can only be seen on the owner's machine: the sharp view after zooming, the warm-up."""
+    stream = _crash_file
+    if stream is not None:
+        try:
+            stream.write(f'{strftime("%H:%M:%S")} perf {text}\n')
+        except (OSError, ValueError):
+            pass
 
 
 def _enable_crash_log():
