@@ -1257,9 +1257,28 @@
       "probe": "LaMa lock held 0.01 s, wall 8.44 s",
       "unit": "test_lama_worker25 6/6 (model case with staged weights), test_lama231 8/8; full discover 523: base commit's 12 environment failures + one timing flake (test_heif_thumb24 0.27 s > 0.25 s under load, passes alone)"
     },
-    "tests_hosted": {},
-    "status": "implemented and verified locally; not merged, not released",
-    "next_step": "Actions: four-platform tests and three package builds (Windows probe should pass the LaMa limit now)",
-    "rollback": "TONERELAY_LAMA_WORKER=0, or revert the branch"
+    "tests_hosted": {
+      "50970027227 (0470f6d)": "cancelled after windows-2022 failed one new test (worker death message: Windows reports the broken pipe before the exit code; fixed in 3a6e80b)",
+      "50973133673 (3a6e80b)": {
+        "attempt_1": "ubuntu, windows passed; macos-15-intel failed downloading the RawPy source (DNS error on the runner); macos-15 failed test_lens_panel.test_single_lens_export_cancel (export finished before the cancel click; passed in the previous run with the same lens code)",
+        "attempt_2": "failed jobs re-run: all four test jobs passed",
+        "packages": {
+          "Mac_AppleSilicon": "passed; LaMa lock held 0.06 s (_WorkerSession, wall 2.97 s); RAW open patched; upgrade/rollback passed",
+          "Mac_Intel": "passed; LaMa lock held 0.04 s (wall 7.47 s)",
+          "Windows_x64": "passed (first complete Windows package verification of the 2.5 line since the LaMa probe was added); LaMa lock held 0.01 s (wall 14.91 s, previously counted as a 13-17.7 s stall)"
+        },
+        "artifacts": {
+          "Mac_AppleSilicon": "17514768741",
+          "Mac_Intel": "17515900763",
+          "Windows_x64": "17515542475",
+          "Source": "17514178935",
+          "expires": "2027-01-21"
+        }
+      }
+    },
+    "status": "all three packages verified (run 50973133673, attempt 2); not merged, not released",
+    "next_step": "owner trial on the M4 (first AI removal after launch; folder browsing for the RAW-open fix included in this branch)",
+    "rollback": "TONERELAY_LAMA_WORKER=0, or revert the branch",
+    "verified_commit": "3a6e80b (run 50973133673)"
   }
 }

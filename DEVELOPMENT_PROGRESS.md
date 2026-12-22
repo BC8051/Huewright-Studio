@@ -2,7 +2,7 @@
 
 - First AI repair after launch froze the window while ONNX Runtime created LaMa's session (GIL held: 2.4 s Apple silicon, 6.1 s Intel, up to 17.7 s Windows; the Windows package probe failed on it three times). Record: [LAMA-WORKER-2.5.md](docs/studio/LAMA-WORKER-2.5.md); ledger `lama_worker_25`.
 - The session now lives in `tone_relay/lama_worker.py` (same options); `lama._WorkerSession` keeps the session surface, so retries and tests are unchanged; in-process fallback kept.
-- Local: longest interface stall during the first repair 10.49 s -> 0.024 s; identical output; total time unchanged. Hosted runs and the M4 trial pending.
+- Local: longest interface stall during the first repair 10.49 s -> 0.024 s; identical output; total time unchanged. Hosted run 50973133673 (3a6e80b, failed jobs re-run after a runner DNS error and a lens-export timing flake): all tests and all three packages passed; in the packages LaMa holds the lock 0.06 s (Apple silicon), 0.04 s (Intel), 0.01 s (Windows, wall 14.9 s). M4 trial pending.
 
 ## 2.5 opening a RAW without holding Python's lock (folder-browsing freeze) — fix/2.5-raw-open-gil (2026-12-22, Claude)
 

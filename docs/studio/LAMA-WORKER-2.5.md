@@ -44,9 +44,22 @@ Here (Linux, 2 vCPU, lama_fp32.onnx): creation 7.4 s with the lock held for all 
 asset, models and native cores in this workspace) and one timing assertion under load (`test_heif_thumb24`, 0.27 s
 > 0.25 s; passes 3/3 alone).
 
+## Hosted run 50973133673 (3a6e80b)
+
+- Attempt 1: macos-15-intel could not download the RawPy source (DNS error on the runner); macos-15 failed
+  `test_lens_panel.test_single_lens_export_cancel` (the export finished before the cancel click). Failed jobs re-run:
+  all four test jobs passed. (Run 50970027227 on 0470f6d was cancelled after a Windows-only test fix.)
+- Packages, model probe in the installed app (LaMa row = interpreter lock held / wall):
+
+| Package | LaMa lock held | Wall | Result |
+|---|---|---|---|
+| Mac_AppleSilicon | 0.06 s | 2.97 s | passed |
+| Mac_Intel | 0.04 s | 7.47 s | passed |
+| Windows_x64 | 0.01 s | 14.91 s | passed (first complete Windows package verification of 2.5 since the probe was added) |
+
 ## Not verified
 
-- Hosted macOS/Windows package runs and the owner's M4 (first AI removal after launch: the window should stay
+- The owner's M4 (first AI removal after launch: the window should stay
   responsive while the model loads).
 - Memory: the worker holds the session in its own process (same size as before, now outside the editor). It ends
   when the session is dropped (model change, failure, `clear_session`) or the editor exits (its stdin closes).

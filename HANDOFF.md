@@ -1,4 +1,4 @@
-# 2.5 LaMa worker (fix/2.5-lama-worker) — local evidence, 2026-12-22
+# 2.5 LaMa worker (fix/2.5-lama-worker) — all packages verified, 2026-12-22 (run 50973133673)
 
 - On top of `fix/2.5-raw-open-gil` @ `03220ac`; see `TASK_STATUS.json` → `lama_worker_25` and [LAMA-WORKER-2.5.md](docs/studio/LAMA-WORKER-2.5.md).
 - `lama._open_session` returns a `_WorkerSession` (helper interpreter) or, if that cannot start, an in-process `InferenceSession`. Keep `lama_worker.py` free of editor imports; change its session options together with `_local_session`.
