@@ -1,3 +1,12 @@
+# 2.5 green X-Trans preview + grid cells (fix/2.5-grid-open-raw) — pushed 2026-12-22, not merged
+
+- From `feature/icon-huewright-2.5` @ `e8c2d8f`; see `TASK_STATUS.json` → `grid_and_xtrans_preview_25` and [GRID-AND-XTRANS-PREVIEW-2.5.md](docs/studio/GRID-AND-XTRANS-PREVIEW-2.5.md).
+- Every LibRaw develop must stay inside `libraw_threads.deterministic(raw, half_size=…)`: besides the thread policy it now carries the half-size X-Trans guard. A half-size X-Trans `postprocess` outside it can come out green on a dark-cornered frame.
+- The grid's items are painted by `photo_grid.PhotoCells` (installed in `MainWindow.gallery_cells`). An item's rectangle is the grid cell; use `gallery_cells.picture_rect(cell, icon)` for where the picture is. Tests that click an item may click anywhere in its cell.
+- Reproduce: `TR_RAW_QA=<fixtures> python -m unittest tests.test_half_size_xtrans25 tests.test_photo_grid25`.
+- Open with the owner: whether the double-click report was a dead area or an unresponsive window (stall log); the one-pass decision; whether to report the LibRaw fault upstream.
+- No uncommitted changes after the record commit. Rollback: revert the branch commits.
+
 # 2.5 icon (feature/icon-huewright-2.5) — review candidate, 2026-12-22
 
 - On top of `rename/huewright-2.5` @ `8f7d1b5`, with `feature/raw-export-speed-2.5` @ `02a7159` merged; see `TASK_STATUS.json` → `icon_huewright_25`. Newest combined 2.5 line.

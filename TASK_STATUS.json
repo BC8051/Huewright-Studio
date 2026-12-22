@@ -1350,5 +1350,31 @@
     "status": "review candidate; not merged, not released",
     "next_step": "the owner's trial on the M4, then integration into integration/studio-2.5",
     "rollback": "revert the icon commit"
+  },
+  "grid_and_xtrans_preview_25": {
+    "owner": "Claude (2026-12-22)",
+    "repo": "BC8051/Huewright-Studio",
+    "branch": "fix/2.5-grid-open-raw",
+    "base": "e8c2d8f (feature/icon-huewright-2.5: rename, icon, export speed)",
+    "task": "Owner reports 22:33-22:36 on the Apple-silicon package of run 51018193978: one night RAF green in the editor but right when exported; grid crooked (screenshot); a double-click on a RAW sometimes does nothing; the sharp frame after zooming still slow",
+    "record": "docs/studio/GRID-AND-XTRANS-PREVIEW-2.5.md",
+    "change": "libraw_threads._half_size_phase (inside deterministic): keeps LibRaw's half-size X-Trans develop from misplacing its red/blue fill lattice when the frame's top-left corner is dark; tone_relay/photo_grid.py: the grid's items are whole cells with the picture centred and the caption at one height. Zoom speed: options recorded, nothing changed",
+    "evidence_local": {
+      "env": "Linux x86-64, 2 vCPU, CPython 3.13, pinned requirements in a virtual environment; RawPy from PyPI and RawPy 0.28.0 built with both project patches",
+      "green_preview": "owner's RAF (private): preview green/red 1.066 and green/blue 1.503 before, 0.898 and 1.199 after; full size 0.894 and 1.192; camera JPEG 0.892 and 1.198. One lattice position empty of red and blue in 100 % of its pixels before, 0.1 % after. Previews of the owner's eight earlier RAF and of the public X-T5 sample bit-identical with and without the guard",
+      "grid": "320-RAF folder while thumbnails load: the middle of a cell without a thumbnail hit no item in 7,869 of 7,869 samples before; item rectangle 92 x 15 px. After: every item is the 176 x 160 cell. A double-click that landed on an item opened the photo in 0.14-0.22 s before the change too (48 and 320 RAF)",
+      "tests": "27 modules that touch the grid, thumbnails or RAW develop, PyPI RawPy: 299 tests, 255 passed, 40 skipped (models, assets or RAW fixtures absent here), 3 failures in test_edit_feedback25 (FFDNet model and film assets absent; the same three on the base commit) and 1 error in test_engine2 (model absent; same on the base). The 21 RAW modules again with the patched RawPy: 255 tests, 223 passed, 31 skipped, the same 1 error. New: tests/test_half_size_xtrans25.py 11/11 and tests/test_photo_grid25.py 11/11"
+    },
+    "not_run": "whole unit suite, hosted runners (macOS, Windows), packages, physical M4",
+    "status": "pushed; not merged, not released; no package built from this branch yet",
+    "open_questions": [
+      "owner: was the application unresponsive at the double-click, or responsive but ignoring it? The stall log of that session (~/Library/Logs/ToneRelay/crash-*.log) would tell",
+      "owner: report the half-size X-Trans fault to LibRaw?",
+      "zoom: one pass (pending), region-first develop (needs a RawPy patch exposing cropbox; Mac only), or a schedule that uses more cores",
+      "grid thumbnails are 168 px and soft on a Retina screen"
+    ],
+    "next_step": "owner tries a package from this branch on the M4; hosted run when the owner asks for the package",
+    "rollback": "revert the branch commits",
+    "verified_commit": "eb58fdb (local tests; remote SHA read back)"
   }
 }

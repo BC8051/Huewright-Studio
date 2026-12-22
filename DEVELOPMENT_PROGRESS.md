@@ -1,3 +1,12 @@
+## 2.5 a green X-Trans preview and the photo grid's cells — fix/2.5-grid-open-raw (2026-12-22, Claude)
+
+- Owner reports on the M4 (package of run 51018193978). Record: [GRID-AND-XTRANS-PREVIEW-2.5.md](docs/studio/GRID-AND-XTRANS-PREVIEW-2.5.md); ledger `grid_and_xtrans_preview_25`. From `feature/icon-huewright-2.5` @ `e8c2d8f`.
+- **Green preview, right export**: reproduced with the owner's night RAF. LibRaw's half-size X-Trans develop looks for its red/blue fill lattice by pixel value; a dark top-left corner misleads it and one pixel in nine keeps red = blue = 0 over the frame. `libraw_threads._half_size_phase` raises the few corner samples that would read zero for the duration of the develop and puts them back. Other files' previews are bit-identical.
+- **Grid**: the stock items were as large as their own picture and caption, pinned to the cell's corner: pictures off centre, captions at two heights, and a cell without a thumbnail answered the pointer on 15 px of text. `tone_relay/photo_grid.py` makes the item the whole cell.
+- The double-click that "does nothing" was not reproduced as such: on an item it opened the photo every time here. The dead cell area is fixed; if the application was unresponsive instead, the stall log is needed.
+- Zoom speed: options recorded only.
+- Local: 27 related modules, 299 tests; the 4 that do not pass fail the same way on the base (models and assets absent here). Not run: whole suite, hosted runners, packages, M4.
+
 ## 2.5 new icon — feature/icon-huewright-2.5 (2026-12-22, Claude)
 
 - Owner's choice E: one landscape photo, grey left, graded right; separate drawing for 16 to 32 px. Used in the window, the Mac bundle and the Windows launcher (now compiled from source in the package build). Ledger `icon_huewright_25`.
