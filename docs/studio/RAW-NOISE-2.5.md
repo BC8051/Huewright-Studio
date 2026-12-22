@@ -179,7 +179,12 @@ at 0 and keeps its luminance with the default.
   job was cancelled for the same reason and the run had used its two reruns: no Apple-silicon package from it.
 - 51121075592 (`fe7e968`): Linux, Windows and Intel Mac tests passed, the Apple-silicon test job was cancelled
   (no runner), packages skipped. Not rerun: the commit was superseded twice.
-- 51132009311 (`54ac46e`, this record's code): dispatched 2026-12-22 18:08 UTC; result to be added.
+- 51132009311 (`54ac46e`, this record's code), dispatched 2026-12-22 18:08 UTC. Attempt 1: Linux, Windows and
+  Intel Mac tests passed (14, 23 and 26 minutes); the Apple-silicon test job was cancelled after 15 minutes
+  without a runner ("not acquired by Runner of type hosted"; GitHub's notice: capacity constraints on macOS
+  arm64), packages skipped. Attempt 2 (failed jobs only, 18:52 UTC): cancelled the same way at 19:07. Between
+  16:00 and 19:08 UTC five of six Apple-silicon jobs of this repository were not taken. One rerun is left; it is
+  held for a quieter hour instead of being spent in the same queue. **No Apple-silicon package of this code yet.**
 
 ## Not verified
 
