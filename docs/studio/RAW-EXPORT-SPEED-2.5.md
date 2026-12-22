@@ -1,7 +1,8 @@
 # 2.5: RAW export speed, stage 1 (measurement, and an opt-in one-pass X-Trans develop)
 
 Branch `feature/raw-export-speed-2.5` from `fix/2.5-lama-worker` @ `e91c356` (which contains
-`fix/2.5-raw-open-gil` and `feature/xtrans-parallel-2.5`). Owner: Claude, 2026-12-22 (owner request 10:43 and
+`fix/2.5-raw-open-gil` and `feature/xtrans-parallel-2.5`); `rename/huewright-2.5` @ `3311220` was merged into it on
+2026-12-22 (owner request 16:56), so the branch carries the product's new name. Owner: Claude, 2026-12-22 (owner request 10:43 and
 16:03). Ledger: `TASK_STATUS.json` → `raw_export_speed_25`.
 
 **Default pixels do not change on this branch.** The one-pass develop is behind `TONERELAY_XTRANS_PASSES=1` and waits
@@ -10,8 +11,8 @@ for the owner's decision on the comparison crops.
 ## Owner report
 
 Eight X-T5 RAF (Sigma 17-40mm), default settings on both sides, exported as full-size JPEG on the M4:
-Lightroom 10.1 about 6 s, ToneRelay about 23 s (2.5.0-dev.1 from run 50822432750, so with the parallel X-Trans
-build; two parallel jobs, the dialog's default). The output files' times show ToneRelay writing two photos every
+Lightroom 10.1 about 6 s, Huewright about 23 s (2.5.0-dev.1 from run 50822432750, still named ToneRelay, with the
+parallel X-Trans build; two parallel jobs, the dialog's default). The output files' times show Huewright writing two photos every
 7 s, about 3.5 s a photo of wall time; Lightroom about 0.75 s a photo.
 
 ## Where an export spends its time
@@ -112,6 +113,8 @@ denoise work, not for this switch (Lightroom's default applies colour noise redu
   built from source with both project patches: 155 passed or skipped as before (18 skips: models, demo images or a
   display missing here), 1 error in `test_engine2` (`test_corrupt_import_is_rejected_and_pause_is_explicit`: the model
   file is not in this environment; the same error on the base commit).
+- After merging `rename/huewright-2.5`: the same modules plus `test_rename_huewright25`, `test_updates23` and
+  `test_raw22` (20 modules, both builds): 189 tests, 170 passed, 18 skipped, the same one error.
 - Not run: the whole suite, hosted runners, packages, Windows, the M4.
 
 ## Not verified

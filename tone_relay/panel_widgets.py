@@ -1,6 +1,6 @@
 """Studio 2.4 develop-panel building blocks: collapsible sections, group sub-headings, segmented choices and
 coloured slider tracks. The panel order and grouping follow the familiar Lightroom Develop workflow; the look
-is ToneRelay's own (no third-party artwork)."""
+is Huewright's own (no third-party artwork)."""
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSettings, QSize, Qt, Signal

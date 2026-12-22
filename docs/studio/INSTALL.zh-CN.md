@@ -2,6 +2,10 @@
 
 [繁體中文](INSTALL.zh-TW.md) · **简体中文** · [English](INSTALL.en.md)
 
+## Huewright Studio 2.5（原名 ToneRelay）
+
+从 2.5 起，App 名称是 `Huewright.app`／`Huewright.exe`。请解压到新文件夹，不要覆盖旧的 `ToneRelay.app` 或文件夹；两者共用同一份编辑目录与设置，请一次只打开一个。下方旧版段落保留当时的文件名。
+
 ## ToneRelay Studio 2.3.1 · Build 20301
 
 从 [2.3.1 版本说明](RELEASE-2.3.1.md) 选择对应平台的完整程序。2.3 用户这次需要手动下载，升级前请退出旧版并备份本地目录、设置、预设、XMP 与模型。将完整 ZIP 解压到新文件夹，再从中启动 ToneRelay.app 或 ToneRelay.exe。回滚时使用 2.3 安装包和升级前的备份。

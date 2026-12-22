@@ -1,11 +1,11 @@
 #!/bin/bash
-# ToneRelay Lens Blur GPU acceptance (2.4.1 round). Keep beside the extracted ToneRelay.app.
+# Huewright Lens Blur GPU acceptance (2.4.1 round). Keep beside the extracted Huewright.app.
 set -e
 root="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-resources="$root/ToneRelay.app/Contents/Resources"
+resources="$root/Huewright.app/Contents/Resources"
 runtime="$resources/runtime/python/bin/python3.12"
 if [ ! -x "$runtime" ] || [ ! -f "$resources/scripts/lens_gpu_acceptance.py" ]; then
-    printf '%s\n' 'Keep this command beside the extracted ToneRelay.app.'
+    printf '%s\n' 'Keep this command beside the extracted Huewright.app.'
     exit 1
 fi
 unset PYTHONHOME PYTHONPATH QT_PLUGIN_PATH

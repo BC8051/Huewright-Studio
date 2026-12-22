@@ -34,6 +34,8 @@ from .raw_develop import _embedded_preview, develop_camera_raw
 from .raw_engine import LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
+# UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
+LINEAR_DNG_MODELS = ('Huewright Linear sRGB', 'ToneRelay Linear sRGB')
 RAW_EXTS = frozenset((
     '.raf .arw .sr2 .srf .crw .cr2 .cr3 .nef .nrw .dng .orf .rw2 .pef .srw '
     '.raw .rwl .3fr .fff .iiq .mos .x3f .dcr .kdc .mrw .erf .mef .gpr'
@@ -941,7 +943,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
         with tifffile.TiffFile(path) as tif:
             root = tif.pages[0]
             camera = root.tags.get(50708)
-            if camera is not None and camera.value == 'ToneRelay Linear sRGB' and root.pages is not None:
+            if camera is not None and camera.value in LINEAR_DNG_MODELS and root.pages is not None:
                 for page in root.pages:
                     if page.photometric == 34892 and len(page.shape) == 3 and page.shape[-1] == 3:
                         linear = page.asarray()
@@ -970,7 +972,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
             make = tif.pages[0].tags.get(271)
             if make is None or 'FUJI' not in make.value.upper():
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')
-            make.overwrite('ToneRelay DNG', erase=False)
+            make.overwrite('Huewright DNG', erase=False)
         with open_raw(copy) as raw:
             if raw.raw_pattern is not None and not np.any(raw.raw_pattern):
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')

@@ -6,7 +6,7 @@
 //   g++ -O2 -fopenmp libraw_stages.cpp -I external/LibRaw external/b/libraw.a -lz -o libraw_stages
 // Run:   ./libraw_stages PHOTO.RAF QUALITY THREADS [OUT.bin]
 //   QUALITY -1 = LibRaw's default (three X-Trans passes), 2 = one pass; OUT.bin receives the RGB16 frame.
-// The develop settings are ToneRelay's Legacy ones (camera white balance, blend highlights, linear ProPhoto, 16 bit).
+// The develop settings are Huewright's Legacy ones (camera white balance, blend highlights, linear ProPhoto, 16 bit).
 // "Pre-interpolating" is the interval that contains the interpolation. The hash is FNV-1a over the frame.
 #include <libraw/libraw.h>
 #include <omp.h>

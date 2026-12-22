@@ -4,7 +4,7 @@ Studio 2.5 (owner decision 2026-12-21, "option A"): PyPI's macOS RawPy wheels bu
 Fuji X-Trans photo is demosaiced on one core (the M4 has ten). This build adds
 
 - OpenMP from LLVM's own OpenMP runtime source (pinned), so LibRaw's demosaic runs on all cores, and
-- ToneRelay's deterministic parallel X-Trans schedule (`scripts/patches/libraw-0.22.2-xtrans-wavefront.patch`,
+- Huewright's deterministic parallel X-Trans schedule (`scripts/patches/libraw-0.22.2-xtrans-wavefront.patch`,
   from RAW Lab checkpoint K1). Unpatched, LibRaw 0.22's parallel X-Trans loop races and gives different pixels on
   every run; the wavefront order gives exactly the serial result. The patch also exports
   `tonerelay_xtrans_wavefront()`, which `tone_relay.libraw_threads` checks before it lets LibRaw use more than one
@@ -133,7 +133,7 @@ def prepare_source(sources, cache, work, openmp):
     flags = f'-Xpreprocessor -fopenmp -I{include}'
     extra = [f'-DOpenMP_C_FLAGS={flags}', f'-DOpenMP_CXX_FLAGS={flags}', '-DOpenMP_C_LIB_NAMES=omp',
              '-DOpenMP_CXX_LIB_NAMES=omp', f'-DOpenMP_omp_LIBRARY={library}']
-    text = text.replace(old_flag, '    enable_openmp = "ON"   # ToneRelay: LLVM OpenMP runtime on macOS too\n')
+    text = text.replace(old_flag, '    enable_openmp = "ON"   # Huewright: LLVM OpenMP runtime on macOS too\n')
     # setup.py joins the arguments into one shell command (os.system): each must be one shell word.
     text = text.replace(old_args, old_args[:-6] + ''.join(f'        {json.dumps(shlex.quote(arg))},\n'
                                                           for arg in extra) + '    ]\n')

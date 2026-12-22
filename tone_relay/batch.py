@@ -134,7 +134,7 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
     if not result.outputs and not result.problems:
         result.problems.append('此來源適合匯出線性 DNG 或 TIFF。')
 
-def process_batch(photos, reference=None, *, destination=None, suffix='_ToneRelay',
+def process_batch(photos, reference=None, *, destination=None, suffix='_Huewright',
                   formats=None, adobe_path=None, preview_side=1560,
                   progress=lambda _event: None, cancelled=lambda: False, workers=1):
     if cancelled():

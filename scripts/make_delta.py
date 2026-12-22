@@ -42,9 +42,9 @@ def main():
         shutil.copy2(ROOT / 'scripts/apply_update.py', workspace)
         shutil.copy2(ROOT / 'docs/OFFLINE_UPDATE.md', workspace)
         for target, record in LOCK.items():
-            delta(args.seeds / record['archive'], release / f'ToneRelay_{VERSION}_{target}.zip',
+            delta(args.seeds / record['archive'], release / f'Huewright_{VERSION}_{target}.zip',
                   target, workspace / f'{target}.delta.zip')
-        write_archive(workspace, release / f'ToneRelay_{VERSION}_Offline_Updates.zip')
+        write_archive(workspace, release / f'Huewright_{VERSION}_Offline_Updates.zip')
 
 
 if __name__ == '__main__':

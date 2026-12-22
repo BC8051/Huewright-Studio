@@ -2,13 +2,13 @@
 
 ## macOS
 
-Apple Silicon 版最低 macOS 13，Intel 版最低 macOS 14。解壓縮 ZIP，將 `ToneRelay.app` 拖到「應用程式」。可先把 1.8.1 改名為 `ToneRelay 1.8.1.app` 以保留回滾版本。兩個版本共用本機編輯目錄，請一次開啟一個版本。
+Apple Silicon 版最低 macOS 13，Intel 版最低 macOS 14。解壓縮 ZIP，將 `Huewright.app` 拖到「應用程式」。可先把 1.8.1 改名為 `ToneRelay 1.8.1.app` 以保留回滾版本。兩個版本共用本機編輯目錄，請一次開啟一個版本。
 
 測試包採 ad-hoc 簽章。Apple Developer ID 公證需要發布帳戶。若 macOS 顯示開發者無法驗證，在核對原始 ZIP 的 SHA‑256 後，可以依 macOS 的「系統設定 → 隱私權與安全性 → 強制打開」流程開啟。
 
 ## Windows
 
-在 Windows 10／11 x64 解壓縮整份資料夾，雙擊 `ToneRelay.exe`。請把 `runtime` 與 `resources` 留在程式旁。可在另一個資料夾保留 1.8.1。圖形運算預設自動選擇，可在「運算」選單切到 CPU。
+在 Windows 10／11 x64 解壓縮整份資料夾，雙擊 `Huewright.exe`。請把 `runtime` 與 `resources` 留在程式旁。可在另一個資料夾保留 1.8.1。圖形運算預設自動選擇，可在「運算」選單切到 CPU。
 
 ## 操作與資料遷移
 
@@ -17,7 +17,7 @@ Apple Silicon 版最低 macOS 13，Intel 版最低 macOS 14。解壓縮 ZIP，�
 3. 回滾時關閉 beta 並開啟 1.8.1。如要完整回到升級前狀態，先將目前本機資料改名留存，再放回升級前的備份。1.8.1 可讀共用 v1 編輯資料結構，舊版未定義的 beta 選項會被略過。用舊版在同一張照片重存會失去該張的 beta 專屬設定。
 4. 新版「本機 AI 模型中心」可在下載後離線使用模型。離線匯入時從鎖定來源下載同一版的圖形與外部資料檔，放同一資料夾再匯入。完整模型與雜湊見 `tone_relay/model_store.py`。
 
-Lightroom／Camera Raw 可以再編輯保留感光元件資料的 RAW DNG。ToneRelay 的 FP32 呈現、負片轉正、髮絲、局部修補及深度遮罩需要以顯影後的 TIFF 或線性 DNG 帶入。ToneRelay 可續編線性 DNG 則帶 ToneRelay 的編輯資料，亦保存 Adobe 可讀的共同色彩欄位。
+Lightroom／Camera Raw 可以再編輯保留感光元件資料的 RAW DNG。Huewright 的 FP32 呈現、負片轉正、髮絲、局部修補及深度遮罩需要以顯影後的 TIFF 或線性 DNG 帶入。Huewright 可續編線性 DNG 則帶 Huewright 的編輯資料，亦保存 Adobe 可讀的共同色彩欄位。
 
 ## 重建桌面套件
 

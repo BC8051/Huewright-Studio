@@ -1281,11 +1281,25 @@
     "rollback": "TONERELAY_LAMA_WORKER=0, or revert the branch",
     "verified_commit": "3a6e80b (run 50973133673)"
   },
+  "rename_huewright_25": {
+    "owner": "Claude (2026-12-22)",
+    "repo": "BC8051/ToneRelay-Studio (to be renamed Huewright-Studio by the owner)",
+    "branch": "rename/huewright-2.5",
+    "base": "e91c356 (fix/2.5-lama-worker)",
+    "task": "Owner decision 2026-12-22 16:03: rename the product to Huewright",
+    "record": "docs/studio/RENAME-HUEWRIGHT-2.5.md",
+    "change": "Visible name, package/app/exe names, export suffix and tags, living documents, 2.5 workflow. Settings and catalog location, XMP namespace, bundle identifier, entry script, tone_relay package and TONERELAY_* variables unchanged.",
+    "tests_local": "Linux x86-64, 2 vCPU, CPython 3.12: full discover 534 passed, 41 skipped (no research weights or RAW fixtures here); base e91c356 in the same environment 523 passed, 41 skipped. qt_smoke, color22_smoke, audit_sources passed. Settings and catalog written by the base version open in this version. Update check through a same-host redirect works; the base version reports a connection error there.",
+    "tests_hosted": "not run: packages with the new names have not been built or launched",
+    "status": "review candidate; not merged, not released",
+    "next_step": "run beta-24.yml on this branch, then merge into integration/studio-2.5; the owner renames the GitHub repositories",
+    "rollback": "revert the branch commits"
+  },
   "raw_export_speed_25": {
     "owner": "Claude (2026-12-22)",
     "repo": "BC8051/ToneRelay-Studio",
     "branch": "feature/raw-export-speed-2.5",
-    "base": "e91c356 (fix/2.5-lama-worker; contains fix/2.5-raw-open-gil and feature/xtrans-parallel-2.5)",
+    "base": "e91c356 (fix/2.5-lama-worker; contains fix/2.5-raw-open-gil and feature/xtrans-parallel-2.5); rename/huewright-2.5 @ 3311220 merged in on 2026-12-22",
     "task": "Owner report 10:43: eight X-T5 RAF export in about 23 s (2.5.0-dev.1 from run 50822432750, two parallel jobs) against Lightroom's 6 s; go-ahead 16:03 for stage 1 while the colour work waits for chart files",
     "record": "docs/studio/RAW-EXPORT-SPEED-2.5.md",
     "change": "benchmarks/raw_export_speed (stage timing of export_photo, three-pass against one-pass comparison, LibRaw stage timer); libraw_threads.xtrans_passes / demosaic_options: TONERELAY_XTRANS_PASSES=1 selects LibRaw's one-pass X-Trans interpolation for full-size develops; default (three passes) is bit-identical to before",
@@ -1296,6 +1310,7 @@
       "owner_photos": "8 private X-T5 RAF, full-size develop 3 passes -> 1 pass: -40 % and -45 % in two runs; finished frame PSNR 50.8-54.1 dB, mean dE76 0.15-0.21, pixels above dE 2: 1.0-1.8 %; crops delivered to the owner only",
       "tests": "17 modules that touch RAW develop, export or batch, with PyPI RawPy and with the patched build: 156 tests, 137 passed, 18 skipped (models, demo images or a display missing), 1 error in test_engine2 (model file absent here; same on the base commit). tests/test_raw_export_speed25.py 9/9 with TR_RAW_QA on both builds"
     },
+    "tests_after_rename_merge": "the same 17 modules plus test_rename_huewright25, test_updates23, test_raw22 (20 modules, both RawPy builds): 189 tests, 170 passed, 18 skipped, the same 1 environment error in test_engine2",
     "not_run": "whole unit suite, hosted runners, packages, Windows, physical M4",
     "status": "measurement and opt-in switch pushed; default behaviour unchanged; not merged, not released",
     "open_questions": [

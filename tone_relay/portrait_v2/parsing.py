@@ -3,7 +3,7 @@
 Two backends produce the same 18 ATR-style labels:
 
 * ``segformer`` (2.4.0 default): SegFormer-B2 clothes, a research download whose terms are non-commercial.
-* ``mediapipe`` (2.4.1 candidate): the MediaPipe Selfie Multiclass model ToneRelay already ships as
+* ``mediapipe`` (2.4.1 candidate): the MediaPipe Selfie Multiclass model Huewright already ships as
   ``assets/portrait.onnx`` (Apache-2.0, no extra download). It has six classes (background, hair, body skin,
   face skin, clothes, accessories); the person's RTMW keypoints split body skin into arms and legs, clothes into
   upper and lower garments, and accessories into hat, glasses, shoes and bag.

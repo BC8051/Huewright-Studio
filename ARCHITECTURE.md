@@ -1,4 +1,4 @@
-# ToneRelay Studio Architecture
+# Huewright Studio Architecture
 
 The repository preserves the established `tone_relay/` package and reused the 1.8.1 platform runtimes. The Build 20009 overlay is recorded independently in `BASELINE.json`.
 

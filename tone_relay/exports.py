@@ -217,7 +217,7 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
 def write_cube(path, cube):
     values = cube.transpose(2, 1, 0, 3).reshape(-1, 3)
     with Path(path).open('w', encoding='ascii', newline='\n') as file:
-        file.write(f'TITLE "ToneRelay"\nLUT_3D_SIZE {len(cube)}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n')
+        file.write(f'TITLE "Huewright"\nLUT_3D_SIZE {len(cube)}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n')
         np.savetxt(file, values, fmt='%.8f')
 
 def write_rendered_tiff(path, image, packet=None, *, compression='deflate', capture_tags=()):
@@ -225,7 +225,7 @@ def write_rendered_tiff(path, image, packet=None, *, compression='deflate', capt
     compressed = compression != 'none'
     tifffile.imwrite(path, image, photometric='rgb', metadata=None,
                      compression=compression if compressed else None, predictor=2 if compressed else None,
-                     iccprofile=SRGB_PROFILE.tobytes(), software='ToneRelay',
+                     iccprofile=SRGB_PROFILE.tobytes(), software='Huewright',
                      rowsperstrip=64, extratags=tags + capture_tags)
 
 def _png_chunk(kind, payload):
@@ -276,15 +276,15 @@ def write_linear_dng(path, image, packet=None):
                       0.2225045, 0.7168786, 0.0606169,
                       0.0139322, 0.0971045, 0.7141733]
     root_tags = [
-        (271, 's', 0, 'ToneRelay', True), (272, 's', 0, 'Linear sRGB', True),
+        (271, 's', 0, 'Huewright', True), (272, 's', 0, 'Linear sRGB', True),
         (50706, 'B', 4, bytes((1, 4, 0, 0)), True),
         (50707, 'B', 4, bytes((1, 1, 0, 0)), True),
-        (50708, 's', 0, 'ToneRelay Linear sRGB', True),
+        (50708, 's', 0, 'Huewright Linear sRGB', True),
         (50721, '2i', 9, _rational(color_matrix), True),
         (50728, '2I', 3, (1, 1, 1, 1, 1, 1), True),
         (50730, '2i', 1, (0, 1), True),
         (50778, 'H', 1, 21, True),
-        (50936, 's', 0, 'ToneRelay Linear sRGB', True),
+        (50936, 's', 0, 'Huewright Linear sRGB', True),
         (50940, 'f', 4, (0., 0., 1., 1.), True),
         (50964, '2i', 9, _rational(forward_matrix), True),
     ]
@@ -306,7 +306,7 @@ def write_linear_dng(path, image, packet=None):
         linear[y:y + 128] = to_u16(srgb_to_linear(as_float(image[y:y + 128])))
     with tifffile.TiffWriter(path, byteorder='<') as tif:
         tif.write(thumbnail, photometric='rgb', subfiletype=1, subifds=1, metadata=None,
-                  software='ToneRelay', extratags=root_tags)
+                  software='Huewright', extratags=root_tags)
         tif.write(linear, photometric=LINEAR_RAW, metadata=None, rowsperstrip=64, extratags=main_tags)
 
 def _publish(outputs, destination):

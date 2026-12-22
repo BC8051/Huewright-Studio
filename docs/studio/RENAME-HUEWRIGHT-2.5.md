@@ -1,0 +1,40 @@
+# ToneRelay → Huewright（2.5）
+
+擁有者 2026-12-22 決定改名。原因：「ToneRelay」已有同名的音訊傳輸軟體（tonerelay.com）和吉他效果器編輯器。中文名「拾色 RAW」不變。
+
+## 改了什麼
+
+- 介面、三語字串、視窗標題、關於、更新中心、錯誤訊息。
+- 安裝包：`Huewright_<版本>_<平台>.zip`、`Huewright.app`、`Huewright.exe`、`Huewright_<版本>_Source.zip`；Actions artifact 同名。
+- 匯出：預設檔名字尾 `_Huewright`；TIFF／DNG 的軟體欄位；Lightroom 描述檔的名稱與群組；.cube 標題。
+- 現行說明文件、Issue 範本、2.5 建置流程（`beta-24.yml`）。
+
+## 刻意不改（改了會弄丟資料或弄壞升級）
+
+| 項目 | 原因 |
+|---|---|
+| `QSettings('ToneRelay', 'ToneRelay')`、`setOrganizationName`、`setApplicationName` | 決定設定、編輯目錄、模型、預設集的資料夾位置 |
+| 紀錄檔資料夾 `ToneRelay` | 與上列一致，使用者看不到差別 |
+| `https://tonerelay.photo/ns/edits/1.0/`、`tonerelay.*` 結構代號 | 寫在使用者既有的 XMP、DNG 與目錄裡 |
+| `org.tonerelay.desktop` | macOS 依它記住資料夾權限 |
+| `ToneRelay.py` | 1.8.1 執行環境內已編譯的啟動器固定開這個檔名 |
+| `tone_relay` 套件、`TONERELAY_*` 環境變數、原生核心原始碼 | 內部名稱；原生核心有雜湊鎖定 |
+| 已發布的版本、標籤、檔名，以及歷史報告 | 保留事實紀錄與 SHA-256 |
+
+## 更新檢查
+
+- 2.5 起同時接受 `ToneRelay-Studio`／`Huewright-Studio` 兩個倉庫網址與兩種檔名；查詢仍走舊網址，並允許 GitHub 在同一主機上的轉址，所以倉庫改名前後都能用。
+- **2.4.0 以前的版本**不接受轉址，也只認 `ToneRelay_` 檔名。倉庫改名或新檔名發布後，這些版本不會再收到更新通知，需手動下載一次。
+- 倉庫改名後，**不可再建立名為 `ToneRelay-Studio` 的倉庫**，否則 GitHub 的轉址會失效。
+
+## 相容性
+
+- 舊版匯出的線性 DNG（`ToneRelay Linear sRGB`）照常續編。
+- 退回 2.4 時，2.5 匯出的線性 DNG 會被當成一般 DNG 開啟。
+- 對同一張照片重新匯出 Lightroom 描述檔會得到新的 UUID；已匯入 Lightroom 的舊描述檔不受影響。
+
+## 驗證
+
+- 新增 `tests/test_rename_huewright25.py`（11 項）。
+- 以 HTTP range 讀取已發布的三個 1.8.1 安裝包：頂層名稱、啟動器檔名，以及啟動器內寫死的 `ToneRelay.py` 都與 `rename_seed` 的假設相符。
+- **未驗證**：實際建置並啟動 Mac／Windows 安裝包（需跑 `beta-24.yml`）、macOS 對新 App 名稱的權限提示、2.3.3 → 2.5 升級與回滾。

@@ -39,7 +39,7 @@ def fetch(directory, name, url, size, digest):
     if path.is_file() and path.stat().st_size == size and sha(path) == digest:
         return path
     request = Request(url,
-                      headers={'User-Agent': 'ToneRelay-Studio-RAW-QA/2.2', 'Accept-Encoding': 'identity'})
+                      headers={'User-Agent': 'Huewright-Studio-RAW-QA/2.2', 'Accept-Encoding': 'identity'})
     with NamedTemporaryFile(dir=directory, delete=False) as stream:
         temporary = Path(stream.name)
         try:

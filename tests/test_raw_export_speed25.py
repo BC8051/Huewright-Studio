@@ -1,6 +1,6 @@
 """Studio 2.5 export speed (2026-12-22): the opt-in one-pass X-Trans develop.
 
-Owner report: the same eight X-T5 RAF take Lightroom about 6 s and ToneRelay about 23 s to export. Most of an export
+Owner report: the same eight X-T5 RAF take Lightroom about 6 s and Huewright about 23 s to export. Most of an export
 is LibRaw's three-pass X-Trans interpolation. `TONERELAY_XTRANS_PASSES=1` asks LibRaw for its one-pass variant at
 full size. It changes pixels, so it is off unless set: these tests hold the default to the pixels it had, and hold
 the switch to X-Trans files developed at full size.

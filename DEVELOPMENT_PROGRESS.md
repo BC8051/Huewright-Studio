@@ -5,6 +5,13 @@
 - `TONERELAY_XTRANS_PASSES=1` selects LibRaw's one-pass interpolation for full-size X-Trans develops: export 19.2 s -> 11.0 s here. On the owner's eight photos the finished frames are 50.8-54.1 dB apart (mean dE76 0.15-0.21). **Off by default; default pixels are bit-identical.** The owner decides from 200 % crops.
 - Leads for stage 2: the wavefront schedule averages 4.9 tiles a wave on a 40 MP frame, so it cannot fill ten cores; independent tiles remove that limit at the price of a small pixel change (81-83 dB in linear 16 bit), not faster on two cores, unmeasured on more.
 - Local: 17 related modules with both RawPy builds, 156 tests, one environment error that the base commit has too. Not run: whole suite, hosted runners, packages, M4.
+- 2026-12-22 16:56: `rename/huewright-2.5` @ `3311220` merged into the branch (ledger conflicts only); the measurements above were taken before the merge.
+
+## 2.5 product rename to Huewright — rename/huewright-2.5 (2026-12-22, Claude)
+
+- Owner decision: ToneRelay collides with an audio streaming app and a guitar-effects editor. The Chinese name 拾色 RAW stays. Record: [RENAME-HUEWRIGHT-2.5.md](docs/studio/RENAME-HUEWRIGHT-2.5.md); ledger `rename_huewright_25`.
+- User data locations and file formats are unchanged; DNG files exported under the former name reopen as before. The updater accepts both repository and package names.
+- Local tests only (see the ledger). Packages with the new names have not been built or launched yet.
 
 ## 2.5 LaMa's session in a helper interpreter — fix/2.5-lama-worker (2026-12-22, Claude)
 

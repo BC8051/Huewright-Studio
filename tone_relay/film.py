@@ -309,7 +309,7 @@ def _table_from_xmp(value, name):
 
 
 def _read_xmp(path, *, balance_exposure=False):
-    # Reuse ToneRelay's Adobe exposure and point-curve mappings.
+    # Reuse Huewright's Adobe exposure and point-curve mappings.
     from .adobe import _description, _native_grade
 
     try:

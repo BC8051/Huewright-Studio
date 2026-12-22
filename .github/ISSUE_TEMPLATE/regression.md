@@ -1,6 +1,6 @@
 ---
 name: Reproducible regression
-about: Record a ToneRelay test or bug with installation and rendering details
+about: Record a Huewright test or bug with installation and rendering details
 ---
 
 **Version and commit**

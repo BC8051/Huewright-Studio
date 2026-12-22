@@ -1,4 +1,4 @@
-"""ToneRelay's native Qt desktop application."""
+"""Huewright's native Qt desktop application."""
 from collections import deque
 from concurrent.futures import CancelledError
 from dataclasses import dataclass, field, replace
@@ -376,9 +376,9 @@ class ExportDialog(QDialog):
             self.take_portrait.setEnabled(stylize_portraits)
             main.addWidget(self.take_portrait)
             main.addWidget(section('檔名後綴'))
-            self.filename = QLineEdit('_ToneRelay')
+            self.filename = QLineEdit('_Huewright')
         else:
-            self.filename = QLineEdit(shot.path.stem + '_ToneRelay')
+            self.filename = QLineEdit(shot.path.stem + '_Huewright')
             main.addWidget(section('檔名'))
         main.addWidget(self.filename)
         self.folder = QLineEdit(str(folder))
@@ -494,7 +494,7 @@ class ExportDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
-        self.setWindowTitle('拾色 RAW · ToneRelay')
+        self.setWindowTitle('拾色 RAW · Huewright')
         self.setMinimumSize(1030, 670)
         self.resize(1380, 865)
         self.settings = settings if settings is not None else QSettings('ToneRelay', 'ToneRelay')
@@ -1172,7 +1172,7 @@ class MainWindow(QMainWindow):
     def _fine_panel(self):
         """The edit page: histogram, then the categories of Lightroom's cloud edit panel as collapsible sections —
         設定檔, 亮度 (tone, with the curve inside), 顏色 (white balance, vibrance, saturation, with the mixer and
-        colour grading inside), 效果, 細節 — and 遮罩. The look is ToneRelay's own."""
+        colour grading inside), 效果, 細節 — and 遮罩. The look is Huewright's own."""
         view, controls = page('細部調色', '')
         controls.setSpacing(4)
         self.scope_picker = combo([('RGB 直方圖', 'histogram'), ('亮度波形', 'waveform'),
@@ -2366,7 +2366,7 @@ class MainWindow(QMainWindow):
         help_menu.addSeparator()
         about = QAction('關於拾色 RAW', self)
         about.triggered.connect(lambda: QMessageBox.information(
-            self, tr('關於拾色 RAW'), f'ToneRelay Studio {__release__} · Build {__build__}\n\n'
+            self, tr('關於拾色 RAW'), f'Huewright Studio {__release__} · Build {__build__}\n\n'
             + tr('照片與修飾在本機處理。')))
         help_menu.addAction(about)
 
@@ -2586,7 +2586,7 @@ class MainWindow(QMainWindow):
                 ('選擇工作區', '右上角可在「簡潔」與「經典」之間切換：簡潔把工具放在右緣、一次開一個面板；經典保留左側資料夾與上方工具分頁。'),
                 ('套用預設集', '在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。'),
                 ('查看與復原', '使用原圖、比較與效果檢查變更。雙擊滑桿恢復預設值，使用上方復原與重做逐步調整。'),
-                ('匯出複本', '在匯出面板設定畫質、大小與浮水印。ToneRelay 將編輯儲存在目錄中，來源照片保持原樣。')):
+                ('匯出複本', '在匯出面板設定畫質、大小與浮水印。Huewright 將編輯儲存在目錄中，來源照片保持原樣。')):
             layout.addWidget(label(title, 'Section'))
             layout.addWidget(label(hint, 'Muted', True))
         layout.addStretch(1)
@@ -2726,7 +2726,7 @@ class MainWindow(QMainWindow):
             return {}, {}
         newer = getattr(self.catalog, 'newer', {})
         if newer and hasattr(self, 'status'):
-            set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 ToneRelay，'
+            set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 Huewright，'
                                   '部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。')
         return stored
 
@@ -5648,7 +5648,7 @@ class MainWindow(QMainWindow):
             workers=dialog.workers,
         )
 
-    def _run_batch(self, shots, reference, destination=None, suffix='_ToneRelay', formats=None,
+    def _run_batch(self, shots, reference, destination=None, suffix='_Huewright', formats=None,
                    adobe_path=None, portrait=None, workers=1):
         self._finish_drag_edit()
         shots = tuple(shots)
@@ -5859,7 +5859,7 @@ def _enable_crash_log():
         path = folder / f'crash-{time_ns()}-{os.getpid()}.log'
         stream = path.open('w', encoding='utf-8', buffering=1)
         try:
-            stream.write(f'ToneRelay {__version__} / Python {sys.version} / {sys.platform}\n')
+            stream.write(f'Huewright {__version__} / Python {sys.version} / {sys.platform}\n')
             stream.flush()
             faulthandler.enable(file=stream, all_threads=True)
         except Exception:
@@ -5875,6 +5875,8 @@ def main():
     _enable_crash_log()
     cv2.setNumThreads(max(1, min(4, os.cpu_count() or 1)))
     app = QApplication(sys.argv)
+    # Qt derives the catalog, model and preset folder from these two names. They keep the product's former
+    # name so an upgrade finds the user's edits; nothing shows them (window title and bundle name are separate).
     app.setApplicationName('拾色 RAW · ToneRelay')
     app.setApplicationVersion(__version__)
     app.setOrganizationName('ToneRelay')

@@ -56,7 +56,7 @@ class Look:
 
 def make_look(cube, title):
     binary = _cube_blob(cube)
-    title = f'ToneRelay · {title}'
+    title = f'Huewright · {title}'
     return Look(title, md5(title.encode() + binary, usedforsecurity=False).hexdigest().upper(),
                 md5(binary, usedforsecurity=False).hexdigest().upper(),
                 _adobe85(struct.pack('<I', len(binary)) + zlib.compress(binary, 8)))
@@ -91,7 +91,7 @@ def creative_profile(look):
     _localized(desc, 'Name', look.title)
     _localized(desc, 'ShortName', look.title)
     _localized(desc, 'SortName', look.title)
-    _localized(desc, 'Group', 'ToneRelay')
+    _localized(desc, 'Group', 'Huewright')
     _identity_curve(desc)
     return ET.tostring(root, encoding='utf-8', xml_declaration=True)
 
@@ -130,7 +130,7 @@ def photo_xmp(look, old=None):
     node = ET.SubElement(ET.SubElement(desc, _crs('Look')), ns(RDF, 'Description'))
     _set(node, Name=look.title, Amount='1', UUID=look.uuid, SupportsAmount='true',
          SupportsMonochrome='false', SupportsOutputReferred='false')
-    _localized(node, 'Group', 'ToneRelay')
+    _localized(node, 'Group', 'Huewright')
     params = ET.SubElement(ET.SubElement(node, _crs('Parameters')), ns(RDF, 'Description'))
     _set(params, Version='15.0', ProcessVersion='11.0', ConvertToGrayscale='False',
          CameraProfile='Adobe Standard', RGBTable=look.fingerprint)

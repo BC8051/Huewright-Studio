@@ -49,7 +49,7 @@ def stage_portrait(folder):
         if target.is_file() and target.stat().st_size == model.size:
             continue
         digest, temp = sha256(), target.with_suffix('.part')
-        with urlopen(Request(model.url, headers={'User-Agent': 'ToneRelay-CI'}), timeout=120) as r, temp.open('wb') as out:
+        with urlopen(Request(model.url, headers={'User-Agent': 'Huewright-CI'}), timeout=120) as r, temp.open('wb') as out:
             while block := r.read(1 << 20):
                 out.write(block)
                 digest.update(block)

@@ -1,11 +1,18 @@
 # 2.5 RAW export speed, stage 1 (feature/raw-export-speed-2.5) — measurement + opt-in switch, 2026-12-22
 
-- On top of `fix/2.5-lama-worker` @ `e91c356`; see `TASK_STATUS.json` → `raw_export_speed_25` and [RAW-EXPORT-SPEED-2.5.md](docs/studio/RAW-EXPORT-SPEED-2.5.md).
+- On top of `fix/2.5-lama-worker` @ `e91c356`, with `rename/huewright-2.5` @ `3311220` merged in (2026-12-22); see `TASK_STATUS.json` → `raw_export_speed_25` and [RAW-EXPORT-SPEED-2.5.md](docs/studio/RAW-EXPORT-SPEED-2.5.md).
 - A full-size LibRaw develop must take its demosaic argument from `libraw_threads.demosaic_options(raw, half_size=…, algorithm=…)` (a test counts `postprocess` calls against it in `raw_develop.py`, `imaging.py`, `raw_engine.py`). With `TONERELAY_XTRANS_PASSES=1` it selects LibRaw's one-pass X-Trans interpolation; unset, nothing changes.
 - Waiting for the owner's decision on one pass. If accepted: make it the default, add the pass count to `same_scene.decode_digest`, changelog line, hosted run (`beta-24.yml` dispatch on the branch).
 - Reproduce: `python benchmarks/raw_export_speed/stages.py <X-T5.RAF> --threads 1 2 --passes 3 1`; `TR_RAW_QA=<fixtures> python -m unittest tests.test_raw_export_speed25`. For the parallel rows on Linux put a RawPy built with both patches first on `PYTHONPATH` (see the X-Trans entry below).
 - Private comparison crops (owner's photos) are not in Git; `benchmarks/raw_export_speed/passes_compare.py` recreates them from the RAF.
 - No uncommitted changes after the record commit. Rollback: revert the branch commits.
+
+# 2.5 product rename: ToneRelay is now Huewright (rename/huewright-2.5) — review candidate, 2026-12-22
+
+- On top of `fix/2.5-lama-worker` @ `e91c356`; see `TASK_STATUS.json` → `rename_huewright_25` and [RENAME-HUEWRIGHT-2.5.md](docs/studio/RENAME-HUEWRIGHT-2.5.md).
+- New visible text says Huewright. Do not "finish" the rename in `QSettings`, `setOrganizationName`, `setApplicationName`, the XMP namespace, the bundle identifier or `ToneRelay.py`: those locate users' data or are compiled into the launchers.
+- Never create a new repository called `ToneRelay-Studio` after the GitHub rename; it would end the redirect that installed copies and old links rely on.
+- `beta-24.yml` still downloads the published `ToneRelay_1.8.1_*` and `ToneRelay_2.3.3_*` files by their real names.
 
 # 2.5 LaMa worker (fix/2.5-lama-worker) — all packages verified, 2026-12-22 (run 50973133673)
 

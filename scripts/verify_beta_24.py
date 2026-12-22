@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from build_desktop import (
-    ROOT, BUILD, RELEASE_ID, VERSION, embedded_runtime,
+    PRODUCT, ROOT, BUILD, RELEASE_ID, VERSION, embedded_runtime,
     embedded_test, extract_archive, verify_downloaded_runtime, verify_seed,
 )
 from tone_relay.updates import platform_id
@@ -28,10 +28,10 @@ def verify_native(target, downloads, manifest, previous, previous_digest, commit
     if platform_id() != target:
         raise ValueError(f'{platform.system()} {platform.machine()} cannot validate {target}')
     if (VERSION, RELEASE_ID, BUILD) != ('2.5.0-dev.1', '2.5.0-dev.1', 20490):
-        raise ValueError('Expected ToneRelay 2.5.0-dev.1 Build 20490 (2.5 development build)')
-    names = [f'ToneRelay_{VERSION}_{target}.zip']
+        raise ValueError('Expected Huewright 2.5.0-dev.1 Build 20490 (2.5 development build)')
+    names = [f'{PRODUCT}_{VERSION}_{target}.zip']
     if target == 'Mac_AppleSilicon':
-        names.append(f'ToneRelay_{VERSION}_Source.zip')
+        names.append(f'{PRODUCT}_{VERSION}_Source.zip')
     if sorted(name.name for name in downloads.iterdir()) != sorted(names):
         raise ValueError('Unexpected contents in the Actions download directory')
     files = manifest['files']

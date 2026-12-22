@@ -141,7 +141,7 @@ def embed_export_metadata(packet, metadata, image_shape):
     height, width = image_shape[:2]
     exif[34665] = {**capture, 40961: 1, 40962: width, 40963: height}
 
-    # Retain the ToneRelay rendered-state marker, then add only selected metadata fields.
+    # Retain the Huewright rendered-state marker, then add only selected metadata fields.
     tree = ET.fromstring(packet)
     desc = next(tree.iter(ns(RDF, 'Description')))
     for tag, item in root.items():

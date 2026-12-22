@@ -1,7 +1,7 @@
 """Lens Blur GPU acceptance kit (2.4.1 round). Run on the physical machine; returns results-*.zip.
 
-    Mac:      Run_LensGPU_Acceptance_Mac.command        (beside ToneRelay.app)
-    Windows:  Run_LensGPU_Acceptance_Windows.cmd        (beside ToneRelay.exe)
+    Mac:      Run_LensGPU_Acceptance_Mac.command        (beside Huewright.app)
+    Windows:  Run_LensGPU_Acceptance_Windows.cmd        (beside Huewright.exe)
     Source:   python scripts/lens_gpu_acceptance.py --models MODELS [--raw-dir DIR] [--out DIR]
 
 Inputs are the two public pinned fixtures (X-T5 RAF 40 MP, a7R V ARW 61 MP; downloaded and SHA-256

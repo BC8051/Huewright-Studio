@@ -99,14 +99,16 @@ class UpdateCenter(QObject):
             self.manager = QNetworkAccessManager(self)
         request = QNetworkRequest(QUrl(API))
         request.setTransferTimeout(15000)
+        # GitHub answers a renamed repository with a redirect on the same host. Any other host is refused.
+        request.setMaximumRedirectsAllowed(3)
         request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
-                             QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
+                             QNetworkRequest.RedirectPolicy.SameOriginRedirectPolicy)
         for attr in (QNetworkRequest.Attribute.CookieLoadControlAttribute,
                      QNetworkRequest.Attribute.CookieSaveControlAttribute,
                      QNetworkRequest.Attribute.AuthenticationReuseAttribute):
             request.setAttribute(attr, QNetworkRequest.LoadControl.Manual)
         request.setRawHeader(b'Accept', b'application/vnd.github+json')
-        request.setRawHeader(b'User-Agent', b'ToneRelay-UpdateCenter')
+        request.setRawHeader(b'User-Agent', b'Huewright-UpdateCenter')
         etag = self._get('etag')
         if self.cache is not None and re.fullmatch(r'(?:W/)?"[a-zA-Z0-9._-]{1,128}"', etag):
             request.setRawHeader(b'If-None-Match', etag.encode('ascii'))
@@ -238,7 +240,7 @@ class UpdateCenter(QObject):
         if not self.center:
             return
         self.center.setWindowTitle(self.title())
-        self.info.setText('ToneRelay Studio ' + CURRENT + f'   ·   Build {__build__}   ·   ' +
+        self.info.setText('Huewright Studio ' + CURRENT + f'   ·   Build {__build__}   ·   ' +
                           TARGETS.get(self.target, tr('目前平台沒有安裝包')))
         self.auto.setEnabled(not self.offline and bool(self.target))
         self.manual.setEnabled(bool(self.target) and not self.offline and not self.reply)
