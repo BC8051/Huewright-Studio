@@ -22,7 +22,7 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, macos-15, macos-15-intel, windows-2022]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 52
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONPATH: .
@@ -83,7 +83,9 @@ jobs:
           done
           exit 1
       - run: python harness/tools/selftest.py
-      - run: python harness/tools/verify.py --project . --output qa-results --timeout 1200
+      # 1800 s: the Intel Mac runner needed 1000 to 1130 s of the former 1200 on 2026-12-22 and ran out once
+      # 28 tests were added (runs 51090057750, 51095269928: no failing test, the run was stopped at the limit).
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 1800
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures

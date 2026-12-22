@@ -1383,6 +1383,11 @@
       "evidence_local": "test_xtrans_fast_switch25 6/6; test_workspaces25 9, test_photo_grid25 11, test_raw_open25 14 (10 skipped) pass; test_smooth_drag25 21 with 6 failures, the same 6 on the base commit (native colour core absent)",
       "not_run": "whole suite, hosted runners, packages, M4; the cause of the 5-7 s is not established",
       "colour_noise_source": "owner's night RAF, ISO 1250: colour blotches before the matrix are the same with bilinear, VNG and Markesteijn 1 and 3 passes (7.6-9.4 near black, about 13 predicted from photosite noise); finished frame at the camera JPEG's size has 4-7 times the JPEG's fine colour noise and 2.3-3.1 times its blotches, less fine luminance noise; a colour-only smoothing brings both to the JPEG's level. Also found: no outlier removal (about 330 sites a frame), half-size preview develop 2.2-2.3 times noisier in colour than the full frame reduced, cut at black adds 14-15 % to red and blue near black. Nothing changed; owner's decision"
+    },
+    "tests_hosted": {
+      "run_51090057750": "d822ff4: tests passed on Ubuntu, Windows and Apple-silicon macOS; on the Intel Mac runner the unit run was stopped at its 1200 s limit (no failing test; the same runner needed 998 s and 1131 s in the two earlier passing runs of the day); packages skipped",
+      "run_51095269928": "adfa788: the same outcome",
+      "change": "beta-24.yml: unit limit 1800 s, job limit 52 min (verify.yml and release-24.yml still have 1200 s)"
     }
   }
 }
