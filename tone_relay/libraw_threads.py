@@ -120,16 +120,60 @@ def deterministic(raw, *, half_size=False):
     Half size stays on one thread with every build: the patched LibRaw's half-size X-Trans develop still differs
     from run to run on several threads (hosted macOS and Linux, 2026-12-21; a loop the K1 patch does not cover).
     It takes a fraction of a second anyway."""
-    lib = omp_runtime() if is_xtrans(raw) and (half_size or not wavefront()) else None
-    if lib is None:
-        yield False
+    with _half_size_phase(raw, half_size):
+        lib = omp_runtime() if is_xtrans(raw) and (half_size or not wavefront()) else None
+        if lib is None:
+            yield False
+            return
+        previous = lib.omp_get_max_threads()
+        lib.omp_set_num_threads(1)
+        try:
+            yield True
+        finally:
+            lib.omp_set_num_threads(max(1, previous))
+
+
+@contextmanager
+def _half_size_phase(raw, half_size):
+    """Keep LibRaw's half-size X-Trans develop from leaving a lattice of pixels without red and blue.
+
+    At half size every pixel takes its colours from a 2 x 2 block of the mosaic. One block in nine of an X-Trans
+    mosaic is all green; LibRaw fills red and blue there from the neighbours, and finds where that lattice starts by
+    looking for the first pixel, among nine near the top-left corner, whose red and blue are both zero
+    (`pre_interpolate`). In a dark corner a pixel that does have red and blue samples can read zero too (at or below
+    the black level), the lattice then starts in the wrong place, and one pixel in nine keeps red = blue = 0 over the
+    whole frame: the preview turns green and darker while the full-size develop of the same file is right
+    (owner's night photo, 2026-12-22).
+
+    For the duration of the develop this raises, by the least amount that survives the black subtraction, the red or
+    blue sample LibRaw would read in those of the nine blocks that have one and read zero. At most eight samples in
+    the first 6 x 8 of the mosaic change, and they are put back afterwards. A file whose corner is not that dark is
+    not touched at all, so its half-size pixels are the same as before."""
+    if not half_size or not is_xtrans(raw):
+        yield
         return
-    previous = lib.omp_get_max_threads()
-    lib.omp_set_num_threads(1)
+    restore = []
     try:
-        yield True
+        values, colours = raw.raw_image_visible, raw.raw_colors_visible
+        floor = int(max(raw.black_level_per_channel))
+        for row in range(3):
+            for column in range(1, 4):
+                kept = {}       # LibRaw keeps the last sample of each colour in the block (row-major copy)
+                for y in (2 * row, 2 * row + 1):
+                    for x in (2 * column, 2 * column + 1):
+                        if int(colours[y, x]) in (0, 2):
+                            kept[int(colours[y, x])] = (y, x)
+                if kept and all(int(values[y, x]) <= floor for y, x in kept.values()):
+                    y, x = max(kept.values())
+                    restore.append((y, x, int(values[y, x])))
+                    values[y, x] = floor + 4
+    except (AttributeError, IndexError, TypeError, ValueError):
+        pass        # no mosaic to look at (an exotic file): leave LibRaw to its own devices
+    try:
+        yield
     finally:
-        lib.omp_set_num_threads(max(1, previous))
+        for y, x, value in restore:
+            values[y, x] = value
 
 
 def xtrans_passes():

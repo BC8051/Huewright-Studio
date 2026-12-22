@@ -38,6 +38,7 @@ from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, 
                     neutral_balance, palette, point_color_mask, rgb_to_lab)
 from .color_gpu import accelerator
 from . import lens_gpu
+from . import photo_grid
 from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
@@ -868,10 +869,8 @@ class MainWindow(QMainWindow):
         self.gallery.setFlow(QListView.Flow.LeftToRight)
         self.gallery.setWrapping(True)
         self.gallery.setResizeMode(QListView.ResizeMode.Adjust)
-        self.gallery.setLayoutMode(QListView.LayoutMode.Batched)
-        self.gallery.setBatchSize(100)
-        self.gallery.setGridSize(QSize(176, 150))
-        self.gallery.setIconSize(QSize(155, 115))
+        self.gallery.setGridSize(QSize(176, 160))
+        self.gallery.setIconSize(QSize(154, 118))
         self.gallery.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.gallery.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.gallery.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -976,6 +975,7 @@ class MainWindow(QMainWindow):
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.gallery.setModel(self.list.model())
         self.gallery.setSelectionModel(self.list.selectionModel())
+        self.gallery_cells = photo_grid.install(self.gallery)     # whole-cell items; pictures centred
         self.list.currentRowChanged.connect(self._select)
         self.list.itemSelectionChanged.connect(self._sync_photo_menu)
         self.list.customContextMenuRequested.connect(self._photo_context_menu)
