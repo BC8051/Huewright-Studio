@@ -183,8 +183,10 @@ at 0 and keeps its luminance with the default.
   Intel Mac tests passed (14, 23 and 26 minutes); the Apple-silicon test job was cancelled after 15 minutes
   without a runner ("not acquired by Runner of type hosted"; GitHub's notice: capacity constraints on macOS
   arm64), packages skipped. Attempt 2 (failed jobs only, 18:52 UTC): cancelled the same way at 19:07. Between
-  16:00 and 19:08 UTC five of six Apple-silicon jobs of this repository were not taken. One rerun is left; it is
-  held for a quieter hour instead of being spent in the same queue. **No Apple-silicon package of this code yet.**
+  16:00 and 19:08 UTC five of six Apple-silicon jobs of this repository were not taken. The last rerun was held for a quieter
+  hour: attempt 3 at 21:18 UTC, cancelled the same way at 21:33. No reruns left; no second run was started for the
+  same commit (to be asked of the owner). **No package of this code on any platform** (the package jobs need all
+  four test jobs).
 
 ## Not verified
 

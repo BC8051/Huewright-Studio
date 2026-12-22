@@ -1436,7 +1436,7 @@
     "hosted": {
       "51103581932": "b89f9d5 (base): four test jobs passed (Apple silicon on attempt 3); Windows_x64 and Mac_Intel packages built and verified; Mac_AppleSilicon package job cancelled, no hosted macOS arm64 runner took it; two reruns used, not rerun again",
       "51121075592": "fe7e968: Linux, Windows, Intel Mac tests passed; Apple-silicon test job cancelled (no runner); packages skipped; superseded, not rerun",
-      "51132009311": "54ac46e: attempts 1 and 2 (18:08 and 18:52 UTC): Linux, Windows, Intel Mac tests passed; the Apple-silicon test job cancelled both times after 15 minutes without a hosted macOS arm64 runner; packages skipped. One rerun left, held for a quieter hour. No Apple-silicon package of this code yet"
+      "51132009311": "54ac46e: attempts 1, 2 and 3 (18:08, 18:52, 21:18 UTC): Linux, Windows, Intel Mac tests passed; the Apple-silicon test job cancelled each time after 15 minutes without a hosted macOS arm64 runner; packages skipped. Reruns used up. No package of this code on any platform; a new run for the same commit waits for the owner's word"
     }
   }
 }
