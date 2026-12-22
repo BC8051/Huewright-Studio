@@ -146,7 +146,7 @@ def verify_app(contents, target):
     for path in contents.rglob('*'):
         if path.is_symlink() or path.is_file():
             relative = str(path.relative_to(contents))
-            if relative not in ('Info.plist', '_CodeSignature/CodeResources', 'MacOS/ToneRelay'):
+            if relative not in ('Info.plist', '_CodeSignature/CodeResources', f'MacOS/{launcher.name}'):
                 require(relative in records, f'{path} is not included in the app seal')
         if not path.is_file() or path.is_symlink():
             continue

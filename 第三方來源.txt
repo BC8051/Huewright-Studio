@@ -40,7 +40,7 @@
   授權文字保留在 tone_relay/assets。
 • Google LLC · MediaPipe Face Mesh V2（Apache 2.0）
   官方 Face Landmarker float16/1 內的臉部關鍵點模型經 tf2onnx 轉換為 ONNX。
-  ToneRelay 在本機使用其中的眼瞼與外唇輪廓。授權檔為 assets/LICENSE-MediaPipe-FaceMesh.txt。
+  Huewright 在本機使用其中的眼瞼與外唇輪廓。授權檔為 assets/LICENSE-MediaPipe-FaceMesh.txt。
   https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
   https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf
 
@@ -107,18 +107,18 @@
   色表附 assets/film/Spectral_Film_LUT-LICENSE.txt。
   https://github.com/JanLohse/spectral_film_lut
 • peva3 · Emulsion Presets（MIT）。收錄公開的 CineStill 800T 風格及其他底片 XMP，
-  ToneRelay 轉譯支援的曝光、曲線、HSL、色輪、顆粒與暗角欄位。
+  Huewright 轉譯支援的曝光、曲線、HSL、色輪、顆粒與暗角欄位。
   使用 4312c978a3331ed69f87fd47c98a9c2a3caa2d26 版本。
   預設附 assets/film/Emulsion-LICENSE.txt。
   https://github.com/peva3/EmulsionPresets
 • SpektraLab · 底片、相紙、放大機濾光、顆粒與光暈的暗房流程參考。
-  ToneRelay 使用獨立的 sRGB 預取樣色表實作。
+  Huewright 使用獨立的 sRGB 預取樣色表實作。
   https://github.com/JamesQiu2005/SpektraLab
 
 AI 降噪
 • FFDNet · Kai Zhang、Wangmeng Zuo、Lei Zhang。彩色權重取自 DeepInverse，
   MIT 授權，使用 bdea5b3a7f232f80a9292fda4009693edf30e27a 版本。
-  ToneRelay 將該卷積模型轉成靜態圖形 assets/ffdnet_color.onnx，
+  Huewright 將該卷積模型轉成靜態圖形 assets/ffdnet_color.onnx，
   SHA-256 898bef7197a2ad1b0941215ecefb500357b707ff57ea7ccf386b699569eb54b0。
   授權附於 assets/LICENSE-FFDNet.txt。
   https://github.com/deepinv/deepinv

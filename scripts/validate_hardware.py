@@ -742,7 +742,7 @@ def main():
     parser.add_argument('--cancel-after', type=int, help='Request cancellation after this many completed batch exports')
     parser.add_argument('--stress-minutes', type=float, default=0., help='Continuous photo switching duration')
     parser.add_argument('--archive', type=Path, help='The downloaded ZIP to identify in the report')
-    parser.add_argument('--report-dir', type=Path, default=Path.home() / 'ToneRelay-Validation')
+    parser.add_argument('--report-dir', type=Path, default=Path.home() / 'Huewright-Validation')
     parser.add_argument('--reveal-report', action='store_true', help='Reveal the completed report in Finder or Explorer')
     args = parser.parse_args()
     if args.batch_count < 0 or not 0 <= args.stress_minutes < float('inf'):

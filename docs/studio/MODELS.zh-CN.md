@@ -1,4 +1,4 @@
-# ToneRelay Studio 模型库
+# Huewright Studio 模型库
 
 [繁體中文](MODELS.zh-TW.md) · **简体中文** · [English](MODELS.en.md)
 
@@ -18,7 +18,7 @@
 
 1. 在“模型库”选择一项，例如 Depth Anything V2 Small FP32。
 2. 如果尚未安装该版本，点击“下载／续传”。手动安装时，根据[模型清单](../../MODEL_REGISTRY.json)下载该版本的全部文件，再点击“从文件夹导入”。Depth Anything 的 .onnx 和 .onnx_data 必须位于同一文件夹。
-3. ToneRelay 验证文件大小和 SHA-256 后启用模型。可以在同一家族“启用此版”、“回滚”或“恢复默认模型”。
+3. Huewright 验证文件大小和 SHA-256 后启用模型。可以在同一家族“启用此版”、“回滚”或“恢复默认模型”。
 4. “移除本机版”会清除下载或导入的副本。内置文件由安装包管理。兼容版本由软件的模型清单定义。
 
 ## AI 打光和修复

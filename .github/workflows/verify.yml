@@ -85,11 +85,11 @@ jobs:
       - run: python harness/tools/release_manifest.py --output dist/SHA256-MANIFEST.json dist/*.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ToneRelay-cumulative-preview
+          name: Huewright-cumulative-preview
           path: dist/
           if-no-files-found: error
       - name: Stage the cumulative previews as a private draft release
-        if: github.repository == 'BC8051/ToneRelay-Studio'
+        if: github.repository == 'BC8051/Huewright-Studio' || github.repository == 'BC8051/ToneRelay-Studio'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -99,7 +99,7 @@ jobs:
           tag="studio-preview-build-$build"
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" \
-              --title "ToneRelay Studio Build $build cumulative preview" \
+              --title "Huewright Studio Build $build cumulative preview" \
               --notes "GitHub-hosted regression matrix passed. Native installer launches and physical GPU validation remain open." \
               dist/*.zip dist/SHA256-MANIFEST.json
           fi

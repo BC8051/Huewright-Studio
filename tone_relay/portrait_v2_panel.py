@@ -164,10 +164,10 @@ class PortraitV2Panel(QWidget):
         from .portrait_v2 import models
         lines = '\n'.join(f'• {models.REGISTRY[key].file}\n  {models.REGISTRY[key].license}\n'
                           f'  {models.REGISTRY[key].url.split("/resolve/")[0]}' for key in pv2.required())
-        text = tr('人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 ToneRelay，各有自己的授權條款；'
+        text = tr('人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 Huewright，各有自己的授權條款；'
                   '其中部分只允許個人、非商業的研究或評估用途，修圖使用不一定在允許範圍內。\n\n'
                   '同意後會從下列來源下載模型到你的電腦（不隨安裝包提供）。是否符合條款由你自行判斷並負責；'
-                  'ToneRelay 不保證這些模型適合你的用途。請先閱讀各來源頁面的條款。\n\n{lines}').format(lines=lines)
+                  'Huewright 不保證這些模型適合你的用途。請先閱讀各來源頁面的條款。\n\n{lines}').format(lines=lines)
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Warning)
         box.setWindowTitle(tr('人像 V2（研究）模型授權'))
@@ -227,7 +227,7 @@ def fetch_models(keys, progress=None, cancelled=lambda: False):
                     continue
                 temp.unlink(missing_ok=True)
         digest = sha256()
-        with urlopen(Request(model.url, headers={'User-Agent': 'ToneRelay-Studio'}), timeout=60, context=context) as response, \
+        with urlopen(Request(model.url, headers={'User-Agent': 'Huewright-Studio'}), timeout=60, context=context) as response, \
                 temp.open('wb') as out:
             done = 0
             while True:

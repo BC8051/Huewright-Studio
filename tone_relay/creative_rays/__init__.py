@@ -1,6 +1,6 @@
 """Creative Rays (Studio 2.4): the P8 volumetric light engine as a nondestructive Studio edit.
 
-The engine in `core/` is the Creative Rays P8 research engine (ToneRelay Lighting Lab,
+The engine in `core/` is the Creative Rays P8 research engine (Huewright Lighting Lab,
 research/creative-rays-p8 @ 79f63a4) with three documented Studio changes (see core/VENDOR.md):
 a 'custom' colour-wheel colour, an optional CIE Planckian Kelvin model and a colour-keyed
 automatic-strength cache. With the P8 presets (kelvin_model 'p8') the output is bit-identical

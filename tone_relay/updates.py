@@ -5,8 +5,13 @@ import json
 import platform
 import re
 
+# The product was called ToneRelay up to 2.4. The former repository address works before and after GitHub renames
+# the repository (it then redirects); the current address works only afterwards. Never reuse the former name for
+# another repository: that would switch the redirect off.
 API = 'https://api.github.com/repos/BC8051/ToneRelay-Studio/releases'
 RELEASES = 'https://github.com/BC8051/ToneRelay-Studio/releases'
+REPOSITORIES = ('https://github.com/BC8051/Huewright-Studio/releases', RELEASES)
+PACKAGES = ('Huewright', 'ToneRelay')
 INTERVAL = 12 * 3600
 MAX_BODY = 2 * 1024 * 1024
 TARGETS = {'Mac_AppleSilicon': 'macOS · Apple Silicon',
@@ -52,6 +57,8 @@ class Release:
     target: str
     size: int
     sha256: str
+    base: str = RELEASES
+    package: str = PACKAGES[0]
 
     @property
     def rank(self):
@@ -63,41 +70,42 @@ class Release:
 
     @property
     def page(self):
-        return f'{RELEASES}/tag/v{self.version}'
+        return f'{self.base}/tag/v{self.version}'
 
     @property
     def download(self):
-        return f'{RELEASES}/download/v{self.version}/{_package(self.version, self.target)}'
+        return f'{self.base}/download/v{self.version}/{_package(self.version, self.target, self.package)}'
 
 
-def _package(version, target):
+def _package(version, target, product=PACKAGES[0]):
     core = version.partition('+')[0].partition('-')[0]
-    return f'ToneRelay_{core}_{target}.zip'
+    return f'{product}_{core}_{target}.zip'
 
 
-def _asset(assets, tag, name):
+def _asset(assets, base, tag, name):
     files = [obj for obj in assets if isinstance(obj, dict) and obj.get('name') == name]
     if len(files) != 1:
         return None
     file = files[0]
     if (file.get('state') == 'uploaded' and type(file.get('size')) is int and 0 < file['size'] < 2**31
-            and file.get('browser_download_url') == f'{RELEASES}/download/{tag}/{name}'
+            and file.get('browser_download_url') == f'{base}/download/{tag}/{name}'
             and re.fullmatch('sha256:[0-9a-f]{64}', str(file.get('digest')))):
         return file
     return None
 
 
-def _verified_assets(assets, tag, version, target):
-    package = _asset(assets, tag, _package(version, target))
-    if package is None:
+def _verified_assets(assets, base, tag, version, target):
+    product = next((p for p in PACKAGES if _asset(assets, base, tag, _package(version, target, p))), None)
+    if product is None:
         return ()
-    manifest = _asset(assets, tag, 'UPDATE_MANIFEST.json')
+    package = _asset(assets, base, tag, _package(version, target, product))
+    manifest = _asset(assets, base, tag, 'UPDATE_MANIFEST.json')
     if manifest:
         # Historical settings saved only the manifest and the current platform.
         return (package, manifest)
     if len(assets) != len(TARGETS) + 1:
         return ()
-    others = tuple(_asset(assets, tag, _package(version, item))
+    others = tuple(_asset(assets, base, tag, _package(version, item, product))
                    for item in (*TARGETS, 'Source') if item != target)
     return (package, *others) if all(others) else ()
 
@@ -124,9 +132,10 @@ def parse_release(entry, target):
     if not rank[3] and rank[4][0][1] not in ('rc', 'beta'):
         return None
     assets = entry.get('assets')
-    if entry.get('html_url') != f'{RELEASES}/tag/{tag}' or not isinstance(assets, list):
+    base = next((b for b in REPOSITORIES if entry.get('html_url') == f'{b}/tag/{tag}'), None)
+    if base is None or not isinstance(assets, list):
         return None
-    verified = _verified_assets(assets, tag, version, target)
+    verified = _verified_assets(assets, base, tag, version, target)
     if not verified:
         return None
     package = verified[0]
@@ -134,7 +143,7 @@ def parse_release(entry, target):
     if not isinstance(body, str):
         return None
     return Release(version, build, published.date().isoformat(), body[:4000].strip(),
-                   target, package['size'], package['digest'][7:])
+                   target, package['size'], package['digest'][7:], base, package['name'].partition('_')[0])
 
 
 def read_feed(payload, target):
@@ -154,7 +163,7 @@ def read_feed(payload, target):
                 data = {key: entry[key] for key in ('tag_name', 'name', 'published_at', 'draft',
                                                     'prerelease', 'html_url')}
                 data['body'] = release.notes
-                verified = _verified_assets(entry['assets'], entry['tag_name'], release.version, target)
+                verified = _verified_assets(entry['assets'], release.base, entry['tag_name'], release.version, target)
                 data['assets'] = [{k: asset[k] for k in ('name', 'digest', 'state', 'size', 'browser_download_url')}
                                   for asset in verified]
                 latest[stable] = release.rank, data

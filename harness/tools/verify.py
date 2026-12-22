@@ -1,4 +1,4 @@
-"""Run the existing ToneRelay tests without claiming untested native/GPU support."""
+"""Run the existing Huewright tests without claiming untested native/GPU support."""
 import argparse
 import datetime
 import json

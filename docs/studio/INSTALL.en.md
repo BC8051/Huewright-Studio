@@ -2,6 +2,10 @@
 
 [繁體中文](INSTALL.zh-TW.md) · [简体中文](INSTALL.zh-CN.md) · **English**
 
+## Huewright Studio 2.5 (formerly ToneRelay)
+
+From 2.5 the app is `Huewright.app` or `Huewright.exe`. Extract it to a new folder and leave the old `ToneRelay.app` or folder in place. Both use the same edit catalog and settings, so run one at a time. The sections below keep the file names of their releases.
+
 ## ToneRelay Studio 2.3.1 · Build 20301
 
 Choose the complete ZIP for your system in the [2.3.1 release notes](RELEASE-2.3.1.md). Users of 2.3 must download this version manually. Quit 2.3 and back up your catalog, settings, presets, XMP sidecars and models. Extract to a new directory and open ToneRelay.app or ToneRelay.exe from it. Roll back with the 2.3 installation and the pre-upgrade backup.

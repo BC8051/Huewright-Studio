@@ -1,5 +1,5 @@
 # Example only: review and copy to .github/workflows/harness.yml after integration.
-# It verifies the harness utilities, NOT the ToneRelay app or native GPU support.
+# It verifies the harness utilities, NOT the Huewright app or native GPU support.
 name: Harness self-test
 on: [push, pull_request]
 permissions:

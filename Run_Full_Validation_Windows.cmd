@@ -11,8 +11,8 @@ set "QT_PLUGIN_PATH="
 "%RUNTIME%" -B -s -X utf8 "%VALIDATOR%" --reveal-report --raw-dir "%ROOT%validation-raw" %*
 set "RESULT=%ERRORLEVEL%"
 echo.
-echo Reports are in %USERPROFILE%\ToneRelay-Validation unless overridden.
+echo Reports are in %USERPROFILE%\Huewright-Validation unless overridden.
 exit /b %RESULT%
 :missing
-echo Keep this script beside the extracted ToneRelay.exe.
+echo Keep this script beside the extracted Huewright.exe.
 exit /b 1

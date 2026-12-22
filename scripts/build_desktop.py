@@ -208,9 +208,32 @@ def sign_mac(application, target, signer, identity, log):
                            stdout=stream, stderr=subprocess.STDOUT, check=True)
 
 
+PRODUCT, FORMER = 'Huewright', 'ToneRelay'       # packages up to 2.4 and the 1.8.1 runtime seeds use the former name
+
+
+def rename_seed(stage, is_mac):
+    """Give the unpacked 1.8.1 runtime the current product name.
+
+    Its compiled launchers open resources/ToneRelay.py, so that entry script keeps its name. The bundle identifier
+    also stays: macOS ties folder permissions to it.
+    """
+    if is_mac:
+        platform = (stage / f'{FORMER}.app').rename(stage / f'{PRODUCT}.app') / 'Contents'
+        (platform / 'MacOS' / FORMER).rename(platform / 'MacOS' / PRODUCT)
+        info = platform / 'Info.plist'
+        properties = plistlib.loads(info.read_bytes())
+        properties.update(CFBundleExecutable=PRODUCT, CFBundleName=PRODUCT)
+        info.write_bytes(plistlib.dumps(properties))
+    else:
+        platform = (stage / FORMER).rename(stage / PRODUCT)
+        (platform / f'{FORMER}.exe').rename(platform / f'{PRODUCT}.exe')
+    return platform
+
+
 def embedded_runtime(stage, target):
     is_mac = target.startswith('Mac')
-    platform = stage / ('ToneRelay.app/Contents' if is_mac else 'ToneRelay')
+    names = [f'{name}.app/Contents' if is_mac else name for name in (PRODUCT, FORMER)]
+    platform = next((stage / name for name in names if (stage / name).is_dir()), stage / names[0])
     return platform, platform / ('Resources' if is_mac else 'resources')
 
 
@@ -232,7 +255,7 @@ def embedded_test(platform, resources, is_mac, test, *args):
 
 
 def smoke_test(platform, resources, is_mac):
-    launcher = platform / ('MacOS/ToneRelay' if is_mac else 'ToneRelay.exe')
+    launcher = (platform / 'MacOS' / platform.parent.stem if is_mac else platform / f'{platform.name}.exe')
     with TemporaryDirectory(prefix='tonerelay-launch-') as directory:
         probe = Path(directory).resolve()
         subprocess.run([str(launcher)], cwd=resources, timeout=60, check=True,
@@ -243,7 +266,7 @@ def smoke_test(platform, resources, is_mac):
         while not receipt.is_file() and monotonic() < deadline:
             sleep(.2)
         if not receipt.is_file() or receipt.read_text(encoding='ascii').strip() != f'{VERSION} {BUILD}':
-            raise RuntimeError(f'The final archive launcher did not start and close ToneRelay: {launcher.name}')
+            raise RuntimeError(f'The final archive launcher did not start and close {PRODUCT}: {launcher.name}')
         print('Native application launcher opened and closed the final ZIP editor', flush=True)
     embedded_test(platform, resources, is_mac, ROOT / 'tests/packaged_smoke.py')
 
@@ -267,14 +290,14 @@ def verify_downloaded_runtime(stage, target, commit):
 
 def build(target, seeds, out, signer, identity, models=None, verify_runtime=False, *,
           commit=None, include_source=False):
-    release = out / f'ToneRelay_{VERSION}_{target}.zip'
+    release = out / f'{PRODUCT}_{VERSION}_{target}.zip'
     is_mac = target.startswith('Mac')
     with TemporaryDirectory(prefix='tonerelay-build-', dir=out) as folder:
         stage = Path(folder)
         lock = LOCK[target]
         extract_seed(seeds / lock['archive'], lock, stage)
-        application = stage / 'ToneRelay.app'
-        platform = application / 'Contents' if is_mac else stage / 'ToneRelay'
+        platform = rename_seed(stage, is_mac)
+        application = stage / f'{PRODUCT}.app'
         resources = platform / ('Resources' if is_mac else 'resources')
         site_packages = (resources / 'runtime/python/lib/python3.12/site-packages' if is_mac
                          else platform / 'runtime/python/Lib/site-packages')
@@ -363,9 +386,9 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             info.write_bytes(plistlib.dumps(properties))
             launcher = ROOT / 'release/build20009/macos/ToneRelay'
             if target == 'Mac_AppleSilicon':
-                shutil.copy2(launcher, platform / 'MacOS/ToneRelay')
+                shutil.copy2(launcher, platform / 'MacOS' / PRODUCT)
         else:
-            (platform / 'BUILD.txt').write_text(f'ToneRelay {RELEASE_ID} / Build {BUILD} / Windows x64\n', encoding='utf-8')
+            (platform / 'BUILD.txt').write_text(f'{PRODUCT} {RELEASE_ID} / Build {BUILD} / Windows x64\n', encoding='utf-8')
         if is_mac:
             sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
         write_archive(stage, release)
@@ -465,11 +488,11 @@ def build_color_native():
 
 
 def source(out, *, assets_from=ROOT, commit=None):
-    release = out / f'ToneRelay_{VERSION}_Source.zip'
+    release = out / f'{PRODUCT}_{VERSION}_Source.zip'
     assert_assets(assets_from)
     with TemporaryDirectory(prefix='tonerelay-source-', dir=out) as folder:
         stage = Path(folder)
-        project = stage / 'ToneRelay'
+        project = stage / PRODUCT
         project.mkdir()
         info = {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit}
         if commit:

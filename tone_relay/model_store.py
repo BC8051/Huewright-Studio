@@ -407,7 +407,7 @@ class ModelStore:
             if _verify(temporary, part):
                 return
             offset = 0
-        headers = {'Accept-Encoding': 'identity', 'User-Agent': 'ToneRelay-ModelCenter/2'}
+        headers = {'Accept-Encoding': 'identity', 'User-Agent': 'Huewright-ModelCenter/2'}
         if offset:
             headers['Range'] = f'bytes={offset}-'
         opener = build_opener(_HTTPSOnly())

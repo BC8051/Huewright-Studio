@@ -1,5 +1,5 @@
 @echo off
-rem ToneRelay Lens Blur GPU acceptance (2.4.1 round). Keep beside the extracted ToneRelay.exe.
+rem Huewright Lens Blur GPU acceptance (2.4.1 round). Keep beside the extracted Huewright.exe.
 setlocal DisableDelayedExpansion
 set "ROOT=%~dp0"
 set "RUNTIME=%ROOT%runtime\python\python.exe"
@@ -16,5 +16,5 @@ echo Send back the results-lensgpu-*.zip file in %ROOT%
 pause
 exit /b %RESULT%
 :missing
-echo Keep this script beside the extracted ToneRelay.exe.
+echo Keep this script beside the extracted Huewright.exe.
 exit /b 1

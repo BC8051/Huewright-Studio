@@ -1,7 +1,7 @@
 """A fine matte for the person layer.
 
 The instance mask that tells people apart comes off a 640-px grid: on a 40 MP photo its outline is good to a dozen
-pixels and it has no notion of partly transparent hair. BiRefNet Lite (MIT; the same pinned file ToneRelay's model
+pixels and it has no notion of partly transparent hair. BiRefNet Lite (MIT; the same pinned file Huewright's model
 library offers) outlines the subject of a crop much more closely. It does not know WHO the subject is, though - in
 a crop around one person it will happily include their neighbour or the chair they sit on. So the two are combined:
 the instance mask decides which person, within a margin; BiRefNet decides where exactly the edge runs inside that

@@ -2,6 +2,11 @@
 
 [繁體中文](CHANGELOG.zh-TW.md) · [English](CHANGELOG.md)
 
+## 2.5（开发中）
+
+- 程序改名为 **Huewright**（原名 ToneRelay），中文名“拾色 RAW”不变。已有的编辑、设置、模型与预设会自动沿用。
+- 2.4.0 及更早版本不会收到这次更新的通知，请手动下载一次。
+
 ## 2.3.3 · Build 20303
 
 - 修复 Sony、Canon 等 2×2 Bayer 相机的 FP32 RAW 预览：红、蓝色约错开四分之一个预览像素，预览比完整显影模糊、带块状。全尺寸显影、导出、Legacy、Native CPU 与 X-Trans 都不变。

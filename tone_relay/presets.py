@@ -55,7 +55,7 @@ def expand_preset(preset, grade, optics):
 
     Only what the preset sets is changed (every field in which its settings differ from a neutral edit), as a
     preset in the file's own program does; grain and vignette go to the effect sliders. The translation of the
-    file's values to ToneRelay's controls is film._read_xmp's: close in intent, not the same arithmetic as the
+    file's values to Huewright's controls is film._read_xmp's: close in intent, not the same arithmetic as the
     program the file was made for.
     """
     settings = preset.settings

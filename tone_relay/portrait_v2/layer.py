@@ -5,7 +5,7 @@ fields are applied to the person only. The person (their matte) is carried by th
 plate, which is the photo itself everywhere except where the person used to be. Where the body gets narrower, a strip
 of background that the camera never saw comes into view; it is filled in from the background beside it. That fill is
 an estimate: it is smooth, so across a strip a few pixels wide it passes, across a wide strip or over a busy
-background it shows as a soft patch. With `repair` (the LaMa model ToneRelay already ships for background repair) the
+background it shows as a soft patch. With `repair` (the LaMa model Huewright already ships for background repair) the
 strip is rebuilt by that model instead, window by window, at the analysis frame's resolution.
 
 Pixels the fields do not move are returned exactly as they were.
@@ -68,7 +68,7 @@ WINDOW, STRIDE = 512, 384                 # analysis px: size and spacing of the
 
 
 def lama_repair(rgb, hole):
-    """Repair one 512 x 512 window with the LaMa model ToneRelay already ships for background repair (Apache-2.0).
+    """Repair one 512 x 512 window with the LaMa model Huewright already ships for background repair (Apache-2.0).
 
     `rgb` float32 0..1, `hole` bool. Returns float32 0..1, or None when the model is not installed or cannot run."""
     try:

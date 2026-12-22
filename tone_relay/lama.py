@@ -268,7 +268,7 @@ def _infer(path, rgb, gap, check):
             raise
         except ImportError as error:
             _drop_session()
-            raise RepairError('缺少可執行 LaMa 的 ONNX Runtime。請檢查 ToneRelay 安裝。') from error
+            raise RepairError('缺少可執行 LaMa 的 ONNX Runtime。請檢查 Huewright 安裝。') from error
         except Exception as error:
             _drop_session()
             reason = type(error).__name__

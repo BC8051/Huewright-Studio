@@ -1,5 +1,5 @@
 name = "raw_review"
-description = "Review ToneRelay RAW decoding, color management and camera fixtures."
+description = "Review Huewright RAW decoding, color management and camera fixtures."
 developer_instructions = """
 Work from a pinned baseline. Inspect CFA dispatch, white-balance metadata, buffer lifetime,
 crop/orientation, output precision and Legacy fallback. Do not publish camera fixtures.

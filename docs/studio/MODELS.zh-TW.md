@@ -1,4 +1,4 @@
-# ToneRelay Studio 模型庫
+# Huewright Studio 模型庫
 
 **繁體中文** · [简体中文](MODELS.zh-CN.md) · [English](MODELS.en.md)
 
@@ -18,7 +18,7 @@ Lite、Balanced、Professional 與 Maximum Quality 可切換。Balanced 沿用 U
 
 1. 在「模型庫」選一列，例如 Depth Anything V2 Small FP32。
 2. 若該版本尚未安裝，點「下載／續傳」。手動安裝時，從[模型清單](../../MODEL_REGISTRY.json)的固定來源下載該版本所有檔案，再點「從資料夾匯入」。Depth Anything 的 .onnx 和 .onnx_data 必須在同一層。
-3. ToneRelay 驗證大小及 SHA-256 後啟用模型。可在同一家族選「啟用此版」、「回滾」或「回復預設模型」。
+3. Huewright 驗證大小及 SHA-256 後啟用模型。可在同一家族選「啟用此版」、「回滾」或「回復預設模型」。
 4. 「移除本機版」適用於下載或匯入的副本。套件內附檔案由安裝包管理。相容版本由程式的模型清單定義。
 
 ## AI 打光與修補
@@ -27,4 +27,4 @@ Lite、Balanced、Professional 與 Maximum Quality 可切換。Balanced 沿用 U
 - **去雜毛與背景修復**。完整包預設使用 LaMa FP32，在 CPU 本機執行。可在模型庫選擇相容的輕量權重版本。
 - **自訂版開發**。新增模型格式或不同 I/O 的模型時，須先寫對應推論介接、固定版本、大小及雜湊，並審查權重和程式授權。
 
-打光參數可撤銷、重做及保存於 ToneRelay 編輯紀錄。16-bit TIFF、PNG、PSD、顯影 DNG、JPEG 與 WebP 可輸出打光後的影像。保留感光元件資料的 DNG 與 3D LUT 依各自的格式輸出。
+打光參數可撤銷、重做及保存於 Huewright 編輯紀錄。16-bit TIFF、PNG、PSD、顯影 DNG、JPEG 與 WebP 可輸出打光後的影像。保留感光元件資料的 DNG 與 3D LUT 依各自的格式輸出。

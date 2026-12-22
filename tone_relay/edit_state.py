@@ -222,7 +222,7 @@ def _load_grade(data):
 
 # Feature levels this build understands, written into an edit only when it uses something newer than 2.4.0,
 # so edits that do not are encoded exactly as before. 2.4.0 ignores the key (it cannot be changed any more);
-# later builds read it and tell the user when an edit came from a newer ToneRelay.
+# later builds read it and tell the user when an edit came from a newer Huewright.
 FEATURES = {'lens': 2}   # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 
 
@@ -265,10 +265,10 @@ def decode_state(encoded, notes=None):
     unpacker = zlib.decompressobj()
     payload = unpacker.decompress(encoded, MAX_STATE)
     if not unpacker.eof or unpacker.unused_data or unpacker.unconsumed_tail:
-        raise ValueError('ToneRelay 設定大小超出範圍。')
+        raise ValueError('Huewright 設定大小超出範圍。')
     raw = json.loads(payload)
     if raw.get('version') != 1:
-        raise ValueError('這個 ToneRelay 設定版本不受支援。')
+        raise ValueError('這個 Huewright 設定版本不受支援。')
     data = raw['settings']
     if notes is not None:
         notes.update(newer_features(data))

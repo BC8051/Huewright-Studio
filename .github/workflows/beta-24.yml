@@ -1,4 +1,4 @@
-name: ToneRelay 2.4 Beta (Actions artifacts only - never a release)
+name: Huewright 2.5 development build (Actions artifacts only - never a release)
 # Owner instruction 2026-12-18: integrate everything into 2.4, do not publish, deliver a trial build.
 # This workflow has no write permission: it cannot create tags, releases or comments.
 on:
@@ -242,10 +242,10 @@ jobs:
           mkdir -p dist evidence
           version="$(python -c 'import tone_relay as t; print(t.__version__)')"
           args=(--seeds seeds --out dist --target "$TR_TARGET" --full-models weights --commit "$GITHUB_SHA")
-          files=("dist/ToneRelay_${version}_$TR_TARGET.zip")
+          files=("dist/Huewright_${version}_$TR_TARGET.zip")
           if [ "$TR_TARGET" = Mac_AppleSilicon ]; then
             args+=(--include-source)
-            files+=("dist/ToneRelay_${version}_Source.zip")
+            files+=("dist/Huewright_${version}_Source.zip")
           fi
           python scripts/build_desktop.py "${args[@]}" 2>&1 | tee "evidence/$TR_TARGET-build.log"
           python harness/tools/release_manifest.py --output "evidence/$TR_TARGET-build.json" "${files[@]}"
@@ -254,8 +254,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         id: desktop
         with:
-          name: ToneRelay-${{ env.TR_VERSION }}-${{ matrix.target }}
-          path: dist/ToneRelay_${{ env.TR_VERSION }}_${{ matrix.target }}.zip
+          name: Huewright-${{ env.TR_VERSION }}-${{ matrix.target }}
+          path: dist/Huewright_${{ env.TR_VERSION }}_${{ matrix.target }}.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
@@ -263,8 +263,8 @@ jobs:
         if: matrix.target == 'Mac_AppleSilicon'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ToneRelay-${{ env.TR_VERSION }}-Source
-          path: dist/ToneRelay_${{ env.TR_VERSION }}_Source.zip
+          name: Huewright-${{ env.TR_VERSION }}-Source
+          path: dist/Huewright_${{ env.TR_VERSION }}_Source.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
@@ -287,7 +287,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: ToneRelay-${{ env.TR_VERSION }}-${{ matrix.target }}
+          name: Huewright-${{ env.TR_VERSION }}-${{ matrix.target }}
           path: downloads
       - name: Wait for the artifact service before retry
         if: steps.readback1.outcome == 'failure'
@@ -297,13 +297,13 @@ jobs:
         if: steps.readback1.outcome == 'failure'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: ToneRelay-${{ env.TR_VERSION }}-${{ matrix.target }}
+          name: Huewright-${{ env.TR_VERSION }}-${{ matrix.target }}
           path: downloads
       - name: Download the source ZIP
         if: matrix.target == 'Mac_AppleSilicon'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: ToneRelay-${{ env.TR_VERSION }}-Source
+          name: Huewright-${{ env.TR_VERSION }}-Source
           path: downloads
       - name: Verify downloads, clean startup, RAW, Lens Blur, Creative Rays, upgrade and rollback
         shell: bash

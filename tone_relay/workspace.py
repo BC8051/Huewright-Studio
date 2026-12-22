@@ -5,7 +5,7 @@ sit in a rail on the left edge; the photo gets the room. `classic`: the folder p
 across the top and the adjustment panel on the right, as in 2.4. Both drive the same pages and the same controls;
 only what is shown, and where, differs.
 
-The rail and its icons are ToneRelay's own drawing (strokes on a 24-unit grid).
+The rail and its icons are Huewright's own drawing (strokes on a 24-unit grid).
 """
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen

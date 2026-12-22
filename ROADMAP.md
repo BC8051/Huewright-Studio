@@ -1,4 +1,4 @@
-# ToneRelay Studio roadmap
+# Huewright Studio roadmap
 
 Run the GitHub test matrix for every integration branch. Keep native results, artifacts, exact model versions and known reproduction gaps in the release record.
 

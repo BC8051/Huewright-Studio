@@ -16,18 +16,19 @@ from tone_relay.updates import (MAX_BODY, RELEASES, INTERVAL, TARGETS, latest_up
                                 platform_id, precedence, read_feed, retry_delay)
 
 
-def fixture(version='2.3.0', build=20300, target='Mac_AppleSilicon', *, compact=False):
+def fixture(version='2.3.0', build=20300, target='Mac_AppleSilicon', *, compact=False, product='ToneRelay',
+            base=RELEASES):
     tag = f'v{version}'
-    stem = 'ToneRelay_' + version.split('-')[0]
+    stem = f'{product}_' + version.split('-')[0]
 
     def asset(name):
         return {'name': name, 'size': 15000, 'state': 'uploaded', 'digest': 'sha256:' + '1' * 64,
-                'browser_download_url': f'{RELEASES}/download/{tag}/{name}'}
+                'browser_download_url': f'{base}/download/{tag}/{name}'}
 
     assets = [asset(stem + f'_{key}.zip') for key in (*TARGETS, 'Source')] if compact else [
         asset('UPDATE_MANIFEST.json'), asset(stem + f'_{target}.zip')]
-    return {'tag_name': tag, 'name': f'ToneRelay · Build {build}', 'draft': False,
-            'html_url': f'{RELEASES}/tag/{tag}', 'published_at': '2026-12-12T02:03:04Z',
+    return {'tag_name': tag, 'name': f'{product} · Build {build}', 'draft': False,
+            'html_url': f'{base}/tag/{tag}', 'published_at': '2026-12-12T02:03:04Z',
             'prerelease': '-' in version, 'assets': assets,
             'body': 'Notes <a href="https://example.invalid">link</a>'}
 

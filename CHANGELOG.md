@@ -1,3 +1,8 @@
+## 2.5 (in development)
+
+- The app is now called **Huewright** (formerly ToneRelay). Existing edits, settings, models and presets carry over automatically.
+- Versions up to 2.4.0 will not be notified of this update; download it manually once.
+
 ## 2.4.0 · Build 20410
 
 - Added Creative Rays (seven light modes, up to four lights, per-light colour temperature and colour wheel), optional AI colour matching (off by default) and the Lens Blur native CPU core with foreground/background blur and in/out-of-focus transition controls.

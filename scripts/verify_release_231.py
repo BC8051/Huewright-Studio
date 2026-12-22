@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from build_desktop import (
-    ROOT, BUILD, RELEASE_ID, VERSION, assert_assets, checksum, embedded_runtime,
+    FORMER, PRODUCT, ROOT, BUILD, RELEASE_ID, VERSION, assert_assets, checksum, embedded_runtime,
     embedded_test, extract_archive, source_path, stage_commit, verify_downloaded_runtime, verify_seed,
 )
 from tone_relay.updates import platform_id
@@ -24,7 +24,7 @@ PRIOR_COMMIT = '3207ad4fba3358561beeba64c0365b20d090f32f'
 
 def source_download(archive, commit, stage):
     extract_archive(archive, stage)
-    source = stage / 'ToneRelay'
+    source = next((stage / name for name in (PRODUCT, FORMER) if (stage / name).is_dir()), stage / PRODUCT)
     info = json.loads((source / 'BUILD_INFO.json').read_text(encoding='utf-8'))
     if (info.get('version'), info.get('release'), info.get('build'), info.get('commit')) != (
             VERSION, RELEASE_ID, BUILD, commit):

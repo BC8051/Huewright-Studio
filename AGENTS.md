@@ -1,4 +1,4 @@
-# ToneRelay Studio - repository instructions
+# Huewright Studio - repository instructions
 
 ## Start here
 Read `harness/docs/baseline.md`, `harness/docs/architecture.md`, `harness/docs/quality-gates.md`, and the assigned plan only. Existing code, actual tests and verified release records supersede proposals. Do not read unrelated modules merely to fill context. If these files are not yet installed, locate the reviewed equivalents.
@@ -19,7 +19,7 @@ Scoped implementation + review + reproducible relevant tests + recorded native p
 
 ## Persistent development checkpoints
 
-These rules apply to every ToneRelay version and every agent.
+These rules apply to every Huewright version and every agent.
 
 1. Work in a named development branch and an isolated worktree. Record the verified base commit and task owner before editing. Assign a successor the same remote branch when resuming an interrupted task.
 2. Test each independently verifiable change and commit it as soon as its scoped tests finish. Push that commit to the agent's own GitHub branch and verify the remote SHA. With a connector that writes Git data, verify the complete source tree and report the resulting GitHub commit. A local commit or a draft description alone does not make a durable checkpoint.

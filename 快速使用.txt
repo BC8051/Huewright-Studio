@@ -1,4 +1,4 @@
-拾色 RAW · ToneRelay 2.0.0-beta.1
+拾色 RAW · Huewright（原名 ToneRelay）
 本機桌面相片編輯
 
 2.0 測試入口
@@ -13,11 +13,11 @@
 
 開啟程式
 ────────
-macOS　解壓縮 ZIP，把 ToneRelay.app 拖到「應用程式」，再開啟新版。
+macOS　解壓縮 ZIP，把 Huewright.app 拖到「應用程式」，再開啟新版。
        Apple Silicon 版須 macOS 13 或更新版本。Intel 版須 macOS 14 或更新版本。
        本測試版採 ad-hoc 簽章，尚未取得 Apple 公證。若顯示開發者無法驗證，
        到「系統設定 → 隱私權與安全性」，確認名稱後按「強制打開（Open Anyway）」。
-Windows　將 ZIP 完整解壓縮到同一資料夾，雙擊 ToneRelay.exe。
+Windows　將 ZIP 完整解壓縮到同一資料夾，雙擊 Huewright.exe。
          此套件為 x64，支援 Windows 10／11。Windows ARM64 原生版未提供。
 程式自帶執行環境。開啟與處理照片可離線使用，且原始檔不會被覆蓋。
 
@@ -57,7 +57,7 @@ Windows　將 ZIP 完整解壓縮到同一資料夾，雙擊 ToneRelay.exe。
          縮圖的亮綠區是實際選取的範圍。點縮圖切換遮罩，開啟「顯示遮罩」可在照片看範圍。
          可反轉、羽化及調曝光、對比、高光、陰影、飽和度、色溫和色調。
          選線性或放射漸層時，按「新增遮罩」後在照片拖曳。
-         一張照片最多 12 個局部遮罩。可續編 DNG 在 ToneRelay 保留遮罩調整，
+         一張照片最多 12 個局部遮罩。可續編 DNG 在 Huewright 保留遮罩調整，
          渲染 TIFF 或線性 DNG 會將局部效果帶進 Lightroom。
 4. 在「人像修飾」按「偵測主要人物」，再選擇下列工具。
    膚質　臉部局部分析覆蓋眼下及口周皮膚。眼瞼與唇線輪廓保護眼球、嘴唇與口腔。
@@ -133,8 +133,8 @@ _RAW.dng  保留感光元件樣本。轉檔後程式驗證輸出與來源的解�
 _Profile.xmp
           可額外匯入 Adobe 描述檔瀏覽器的全域色彩。兩套 RAW 基礎顯影會影響外觀。
 _Editable.dng
-          原尺寸 16-bit 線性 RGB 底圖，內嵌 Adobe 可讀設定及完整 ToneRelay 設定。
-          可在 Adobe 續調曝光和曲線。重開於 ToneRelay 可繼續編輯人像、筆刷和漸層。
+          原尺寸 16-bit 線性 RGB 底圖，內嵌 Adobe 可讀設定及完整 Huewright 設定。
+          可在 Adobe 續調曝光和曲線。重開於 Huewright 可繼續編輯人像、筆刷和漸層。
 _Rendered.dng
           原尺寸 16-bit 線性 RGB DNG，已套用人像、局部漸層、顆粒和光暈等效果。
           可在 Lightroom 或 Camera Raw 接著調整整張輸出影像。
