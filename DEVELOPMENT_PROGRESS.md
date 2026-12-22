@@ -3,7 +3,7 @@
 - Owner log (M4, RAF on an external SSD): 47 interface stalls of up to 6.3 s, mostly while folder thumbnails were read; every busy worker was in RawPy's `open_file`. Record: [RAW-OPEN-GIL-2.5.md](docs/studio/RAW-OPEN-GIL-2.5.md); ledger `raw_open_gil_25`.
 - Cause: RawPy 0.28 releases the GIL around LibRaw's `open_file` on Windows only; LibRaw opens an X-T5 RAF with ~600 reads and ~900 seeks, slow on a cold or external disk.
 - Fix (identical pixels): RAF thumbnails/quick looks from the header JPEG; `open_raw` opens from memory when RawPy holds the lock; the macOS RawPy build carries a one-line `open_file` patch that marks itself.
-- Local (Linux, simulated disk latency): longest interface stall 493 ms -> 8 ms for 150 thumbnails; previews and develops bit-identical. Hosted runs and the M4 trial pending.
+- Local (Linux, simulated disk latency): longest interface stall 493 ms -> 8 ms for 150 thumbnails; previews and develops bit-identical. Hosted run 50950863280: unit tests passed on four runners; both Mac packages verified with the patched RawPy; the Windows package stopped at the pre-existing LaMa first-use limit (15.7 s). M4 trial pending.
 
 ## 2.5 Fuji X-Trans on every core (option A) — feature/xtrans-parallel-2.5 (2026-12-21, Claude)
 

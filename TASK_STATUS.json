@@ -1215,13 +1215,31 @@
       "pixels": "thumbnail, quick look, 1560 px preview of 5 owner RAF and full Legacy of 2: identical sha256 before/after, by path, from memory and with patched RawPy",
       "unit": "tests.test_raw_open_gil25 12/12 with PyPI and patched RawPy; full discover 517 tests: 10 failures + 2 errors, the same 12 fail identically on the base commit 9c81729 (missing demo asset, models, native cores in this workspace)"
     },
-    "tests_hosted": {},
+    "tests_hosted": {
+      "50950863280 (e688724)": {
+        "tests": "unit PASS on ubuntu-24.04, macos-15, macos-15-intel, windows-2022",
+        "rawpy": "both Mac wheels built with the open_file patch ('patching file rawpy/_rawpy.pyx'); wheel check printed 'RawPy open_file releases the GIL'; macOS runners report open_file without the GIL True, Linux/Windows False (Windows releases upstream)",
+        "packages": {
+          "Mac_AppleSilicon": "passed (RAW open: patched RawPy; X-Trans 19.89 s -> 9.15 s, 3/3 equal to serial; upgrade/rollback passed)",
+          "Mac_Intel": "passed (RAW open: patched RawPy; upgrade/rollback passed)",
+          "Windows_x64": "RAW open check passed (upstream RawPy); verification stopped at the pre-existing LaMa first-use probe (15.7 s > 15 s), the same limit as runs 50822432750 and 50819592743; Windows RAW code path unchanged"
+        },
+        "artifacts": {
+          "Mac_AppleSilicon": "17503337968",
+          "Mac_Intel": "17504063943",
+          "Windows_x64": "17504184462",
+          "Source": "17503303259",
+          "expires": "2027-01-21"
+        }
+      }
+    },
     "open_questions": [
       "owner trial on the M4 with a 130+ RAF folder on the external SSD",
       "upstream report to RawPy"
     ],
-    "status": "implemented and verified locally; not merged, not released",
-    "next_step": "Actions: four-platform tests and three package builds (rebuilds the macOS RawPy with the patch)",
-    "rollback": "TONERELAY_RAW_OPEN=path, or revert the branch"
+    "status": "Mac packages verified (run 50950863280); Windows package stopped at the pre-existing LaMa first-use limit; not merged, not released",
+    "next_step": "owner trial of the Apple silicon package on the M4: browse a 130+ RAF folder on the external SSD, then send the newest crash-*.log",
+    "rollback": "TONERELAY_RAW_OPEN=path, or revert the branch",
+    "verified_commit": "e688724 (run 50950863280)"
   }
 }

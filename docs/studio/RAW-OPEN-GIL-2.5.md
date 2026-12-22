@@ -69,6 +69,15 @@ The patched RawPy (this patch only) was built from the locked 0.28.0 source on L
 Cost: where RawPy is not patched (PyPI wheels on Linux; macOS only if the source build were missing), opening from
 memory reads the whole file (about 6.5 ms per 43 MB warm) and holds it while the RAW object lives.
 
+## Hosted run 50950863280 (e688724)
+
+- Unit tests passed on ubuntu-24.04, macos-15, macos-15-intel and windows-2022.
+- Both macOS RawPy wheels were built with the patch and checked for the mark; the macOS runners report
+  `open_file without the GIL True`.
+- Packages: Mac_AppleSilicon and Mac_Intel verified (`RAW open: LibRaw parses files without holding the GIL (patched
+  RawPy)`, upgrade and rollback passed). Windows_x64: the RAW open check passed (upstream RawPy); verification then
+  stopped at the pre-existing LaMa first-use probe (15.7 s > 15 s), as in runs 50822432750 and 50819592743.
+
 ## Not verified
 
 - The owner's M4 with the external SSD (the decisive check: browse a folder of 130+ RAF; the session log should

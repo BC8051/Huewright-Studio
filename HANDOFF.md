@@ -1,4 +1,4 @@
-# 2.5 RAW open without the GIL (fix/2.5-raw-open-gil) — local evidence, 2026-12-22
+# 2.5 RAW open without the GIL (fix/2.5-raw-open-gil) — Mac packages verified, 2026-12-22 (run 50950863280)
 
 - On top of `feature/xtrans-parallel-2.5` @ `9c81729`; see `TASK_STATUS.json` → `raw_open_gil_25` and [RAW-OPEN-GIL-2.5.md](docs/studio/RAW-OPEN-GIL-2.5.md).
 - New code that opens a RAW must go through `imaging.open_raw` (never `rawpy.imread(path)` directly): it opens by path only when `imaging.open_file_releases_gil()` is true (Windows, or the marked macOS build).
