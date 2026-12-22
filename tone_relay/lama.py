@@ -147,7 +147,10 @@ class _WorkerSession:
                 raise EOFError
             reply = json.loads(bytes(self._read(size)).decode('ascii'))
         except (OSError, EOFError, ValueError) as error:
-            code = self.process.poll()
+            try:
+                code = self.process.wait(timeout=1.)       # Windows reports the broken pipe before the exit
+            except subprocess.TimeoutExpired:
+                code = None
             self.errors.seek(0)
             detail = self.errors.read(2000).decode('utf-8', errors='replace').strip().splitlines()[-1:] or ['']
             self.close()
