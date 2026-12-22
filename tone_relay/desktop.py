@@ -190,6 +190,13 @@ class Edit:
     compare_photo: Photo | None = None
 
 
+def _same_frame(before, after):
+    """True when two RAW settings differ only in what leaves the photo's geometry and analysis valid: the white
+    balance and the develop's noise amounts. The canvas, zoom and scopes then stay while it is developed again."""
+    return replace(before, wb_kelvin=after.wb_kelvin, colour_noise=after.colour_noise,
+                   luma_noise=after.luma_noise) == after
+
+
 def _comparison_options(options):
     """Keep other develop settings, but compare against camera As Shot WB."""
     raw, negative = options
@@ -1396,6 +1403,19 @@ class MainWindow(QMainWindow):
         # ---------------------------------------------------------------- 細節
         detail = fold('detail', '細節', reset=lambda: self._reset_grade_group('detail'), expanded=False)
         detail.addWidget(SubHead('雜色減少'))
+        # The two amounts of the RAW develop (raw_clean), as in Lightroom: luminance off and colour at 25 by default.
+        self.noise_knobs = {}
+        for field, name, default, tip in (
+                ('luma_noise', '亮度雜訊減少', 0, '減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。'),
+                ('colour_noise', '顏色雜訊減少', 25, '去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。')):
+            knob = Knob(name, 0, 100, default, suffix='%')
+            knob.changed.connect(lambda knob=knob: self._raw_noise_changed(knob))
+            knob.slider.sliderReleased.connect(lambda knob=knob: self._raw_noise_changed(knob, released=True))
+            set_tooltip(knob, tip)
+            self.noise_knobs[field] = knob
+            detail.addWidget(knob)
+        self.noise_note = label('相機 RAW（Legacy 顯影）適用；放開滑桿後重新顯影。', 'Meta', True)
+        detail.addWidget(self.noise_note)
         optical(detail, [('denoise', 'AI 降噪', 0, 0, 100)])
         set_tooltip(self.optical_knobs['denoise'], 'FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
         self.denoise_status = label('AI 降噪待使用', 'Meta')
@@ -1547,6 +1567,8 @@ class MainWindow(QMainWindow):
         changes = dict(grade=grade, optics=optics)
         if group in ('wb', 'color') and shot.raw.wb_kelvin:
             changes['raw'] = replace(shot.raw, wb_kelvin=0)
+        if group == 'detail':
+            changes['raw'] = replace(shot.raw, colour_noise=LEGACY.colour_noise, luma_noise=LEGACY.luma_noise)
         verb = tr('重設')
         title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + tr(self.GRADE_GROUP_TITLES[group])
         if self._change_photo(title, **changes):
@@ -3594,12 +3616,18 @@ class MainWindow(QMainWindow):
                 knob.set_value(getattr(shot.grade, field_name) * 100)
             for field_name, knob in self.optical_knobs.items():
                 knob.set_value(getattr(shot.optics, field_name) * 100)
+            for field_name, knob in self.noise_knobs.items():
+                knob.set_value(round(getattr(shot.raw, field_name) * 100))
             for field_name, knob in self.retouch_knobs.items():
                 knob.set_value(getattr(shot.portrait, field_name) * 100)
             self.portrait_v2_panel.display(shot.portrait.v2)
             self._sync_mixer()
         for block in self.fine_blocks:
             block.setEnabled(ready)
+        applies = bool(ready and shot.photo.is_raw and shot.raw.engine == 'legacy')
+        for knob in self.noise_knobs.values():
+            knob.setEnabled(applies)
+        self.noise_note.setVisible(not applies)
         self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
@@ -4338,6 +4366,16 @@ class MainWindow(QMainWindow):
         if self._change_photo('RAW 色溫', knob=knob, raw=raw, grade=grade):
             self._queue_preview()
 
+    def _raw_noise_changed(self, knob, released=False):
+        """The noise amounts belong to the RAW develop: the photo is developed again when the slider is let go
+        or a value is entered, not while it moves."""
+        shot = self.current
+        if self.syncing or shot is None or shot.photo is None or (knob.slider.isSliderDown() and not released):
+            return
+        raw = replace(shot.raw, **{name: control.value / 100 for name, control in self.noise_knobs.items()})
+        if self._change_photo(knob.name, raw=raw):
+            self._queue_preview()
+
     def _grade_changed(self, knob):
         if not self.current or self.syncing:
             return
@@ -4358,7 +4396,8 @@ class MainWindow(QMainWindow):
         own = [name for group in ('effects', 'detail', 'mask') for name in self.GRADE_GROUPS[group]]
         optics = replace(self.current.optics, **{name: getattr(plain, name) for name in own})
         if self._change_photo('重設細部調色', grade=Color(), optics=optics,
-                              raw=replace(self.current.raw, wb_kelvin=0)):
+                              raw=replace(self.current.raw, wb_kelvin=0, colour_noise=LEGACY.colour_noise,
+                                          luma_noise=LEGACY.luma_noise)):
             self._cancel_grade_tool()
             self._sync()
             self._queue_preview()
@@ -5115,10 +5154,9 @@ class MainWindow(QMainWindow):
             shot.reference_epoch = -1
             self._invalidate_match(shot)
             before, after = change.before.get('raw'), change.after.get('raw')
-            kelvin_only = (before is not None and after is not None
-                           and 'negative' not in change.after
-                           and replace(before, wb_kelvin=after.wb_kelvin) == after)
-            if (kelvin_only and shot is self.current and shot.photo is not None
+            same_frame = (before is not None and after is not None
+                          and 'negative' not in change.after and _same_frame(before, after))
+            if (same_frame and shot is self.current and shot.photo is not None
                     and shot.decoded_options is not None and not self.gallery_open):
                 # Same photo/geometry: retain the current canvas, pan, zoom,
                 # scopes and analysis while a new RAW source is rendered.
@@ -5148,7 +5186,9 @@ class MainWindow(QMainWindow):
             changes = []
             for entry in selected if dialog.apply_to_selection.isChecked() else (shot,):
                 self._read_external_settings(entry)
-                options = replace(raw, wb_kelvin=entry.raw.wb_kelvin) if entry.path.suffix.lower() in RAW_EXTS else LEGACY
+                options = (replace(raw, wb_kelvin=entry.raw.wb_kelvin, colour_noise=entry.raw.colour_noise,
+                                   luma_noise=entry.raw.luma_noise)
+                           if entry.path.suffix.lower() in RAW_EXTS else LEGACY)
                 change = PhotoChange.apply(entry, raw=options, negative=negative)
                 if change is not None:
                     changes.append(change)
@@ -5535,6 +5575,7 @@ class MainWindow(QMainWindow):
         source_changed = shot.decoded_options != options
         original = (shot.compare_photo if shot.decoded_options is not None
                     and _comparison_options(shot.decoded_options) == options else None)
+        kelvin = source_changed and self._kelvin_change(shot) is not None
         renderer = self.preview_renderer
         lens_view = self.lens_panel.view_mode()
 
@@ -5545,12 +5586,12 @@ class MainWindow(QMainWindow):
                 report(event)
             decoded_photo = None
             if source_changed:
-                stage(PreviewProgress('RAW 色溫精確顯影…'))
+                stage(PreviewProgress('RAW 色溫精確顯影…' if kelvin else 'RAW 重新顯影…'))
                 decoded_photo = (original if original is not None else
                                  load_photo(shot.path, PREVIEW, raw_options=options[0],
                                             negative=options[1], keep_wide=True,
                                             progress=lambda *event: stage(PreviewProgress(*event))))
-                stage(PreviewProgress('更新色溫預覽…'))
+                stage(PreviewProgress('更新色溫預覽…' if kelvin else '更新預覽…'))
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
             shape = decoded_photo.size[::-1] if decoded_photo is not None else frame_shape
             result = renderer.render(source, *snapshot[1:], frame_shape=shape, progress=stage,
@@ -5586,6 +5627,11 @@ class MainWindow(QMainWindow):
                         # Do not call _select/_show_photo: both clear preview state.
                         shot.photo = decoded_photo
                         shot.decoded_options = options
+                        if _comparison_options(options) == options and shot.compare_photo is not decoded_photo:
+                            # As shot with other noise amounts: this frame is the comparison source as well.
+                            shot.compare_photo = decoded_photo
+                            self.canvas.before = photo_image(decoded_photo.image)
+                            self.canvas.detail_before = None
                         self._cache_preview(shot)
                         self.detail_source = self.detail_renderer = None
                         self.detail_revision = -1

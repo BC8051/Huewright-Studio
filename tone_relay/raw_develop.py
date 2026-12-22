@@ -103,8 +103,10 @@ def _tone_curve(prophoto, preview, baseline_ev):
     return x, gain * x / (1 + (gain - 1) * x)
 
 
-def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT):
-    """`colour_noise`: 0 to 1, how much colour noise the develop removes (`raw_clean.finish`)."""
+def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
+                       luma_noise=0.):
+    """`colour_noise`, `luma_noise`: 0 to 1, how much colour and luminance noise the develop removes
+    (`raw_clean.finish`)."""
     preview = _embedded_preview(raw)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
     clean = raw_clean.enabled()
@@ -121,7 +123,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
     if clean:
-        raw_clean.finish(image, floor, colour_noise, luma=PROPHOTO_LUMINANCE, coarse=3 if half_size else 4)
+        raw_clean.finish(image, floor, colour_noise, luma=PROPHOTO_LUMINANCE, coarse=3 if half_size else 4,
+                         luminance=luma_noise)
     x, y = _tone_curve(image, preview, baseline_ev)
     starts = range(0, len(image), 96)
     # The stripes do not depend on each other and NumPy leaves the interpreter lock inside each step, so a

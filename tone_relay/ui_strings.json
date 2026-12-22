@@ -1341,7 +1341,12 @@
     "富士 RAW 快速顯影已開啟": "Fast Fuji RAW develop is on",
     "富士 RAW 快速顯影已關閉": "Fast Fuji RAW develop is off",
     "顏色雜訊減少": "Colour Noise Reduction",
-    "Legacy 顯影：去除暗部與高 ISO 的彩色雜點，亮度細節不變。0 為關閉。": "Legacy develop: removes coloured speckle in shadows and at high ISO; luminance detail is unchanged. 0 turns it off."
+    "亮度雜訊減少": "Luminance Noise Reduction",
+    "減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。": "Reduces grainy luminance noise. Higher values give a smoother picture and less fine texture.",
+    "去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。": "Removes coloured speckle in shadows and at high ISO; luminance detail is unchanged. 0 turns it off.",
+    "相機 RAW（Legacy 顯影）適用；放開滑桿後重新顯影。": "For camera RAW files (Legacy develop); the photo is developed again when the slider is released.",
+    "RAW 重新顯影…": "Developing RAW again…",
+    "更新預覽…": "Updating preview…"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2685,6 +2690,11 @@
     "富士 RAW 快速顯影已開啟": "富士 RAW 快速显影已开启",
     "富士 RAW 快速顯影已關閉": "富士 RAW 快速显影已关闭",
     "顏色雜訊減少": "颜色噪点减少",
-    "Legacy 顯影：去除暗部與高 ISO 的彩色雜點，亮度細節不變。0 為關閉。": "Legacy 显影：去除暗部与高 ISO 的彩色噪点，亮度细节不变。0 为关闭。"
+    "亮度雜訊減少": "亮度噪点减少",
+    "減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。": "减少颗粒状的亮度噪点。数值越高画面越平滑，细微纹理也会变少。",
+    "去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。": "去除暗部与高 ISO 的彩色噪点；亮度细节不变。0 为关闭。",
+    "相機 RAW（Legacy 顯影）適用；放開滑桿後重新顯影。": "相机 RAW（Legacy 显影）适用；松开滑块后重新显影。",
+    "RAW 重新顯影…": "RAW 重新显影…",
+    "更新預覽…": "更新预览…"
   }
 }

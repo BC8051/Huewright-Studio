@@ -1409,7 +1409,14 @@
     },
     "dropped": "lowering LibRaw's black level for the whole frame (highlight blend not linear: up to 430 of 65535 off in bright pixels); colour as channel minus luminance (saturated shaded surfaces came out mottled); a noise line through all brightness ranges (textured photos raised it)",
     "not_run": "whole suite, hosted runners, packages, M4 (speed and look); cameras other than the X-T5 and one Sony body; ISO above 1250",
-    "open": "owner to judge the default strength on his night folder; hot sites: a per-camera list of repeating positions and a strength control (Capture One has a slider, Lightroom is automatic); the FP32 and Native F engines do not have these steps",
-    "rollback": "TONERELAY_RAW_CLEAN=0, or the knob at 0 for the colour step, or revert the branch commits"
+    "open": "owner to judge the default strength and the luminance slider on his night folder; hot sites: a strength control and a noise-relative rule (next); the per-camera list of repeating positions is dropped (owner, 01:21); the FP32 and Native F engines do not have these steps",
+    "rollback": "TONERELAY_RAW_CLEAN=0, or the knob at 0 for the colour step, or revert the branch commits",
+    "sliders_and_luminance": {
+      "request": "owner 2026-12-23 01:14: colour and luminance noise reduction like Lightroom; how good is the AI denoise",
+      "change": "RawOptions.luma_noise (default 0) and raw_clean.finish(luminance=); 細節 panel sliders 亮度雜訊減少 and 顏色雜訊減少 bound to the develop (developed again on release, canvas kept: desktop._same_frame); develop dialog carries the amounts; resets and undo",
+      "evidence_local": "ISO 1250 file, luminance 25/50/100: fine luminance noise 1.00-1.63 -> 0.56-0.92 / 0.30-0.47 / 0.17-0.25, edges >= 12 CIELAB/px keep 0.95 / 0.91 / 0.88. FFDNet at 25: 0.08 of 1.07 left, 0.37 of the strongest edges kept, 7-9 s per megapixel on CPU. tests: test_raw_clean25 35/35, test_noise_sliders25 4/4, seven window modules and qt_smoke with a RAW pass",
+      "whole_suite_before_this_step": "commit 4c06edf, patched RawPy: 68 modules, 605 tests, 48 skipped, 10 failures and 1 error in four modules (test_edit_feedback25 3, test_engine2 1, test_lens_native 1, test_smooth_drag25 6), each the same on the base commit; with the pinned assets staged test_edit_feedback25 passes",
+      "not_run": "hosted runners, packages, M4"
+    }
   }
 }

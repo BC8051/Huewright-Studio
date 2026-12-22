@@ -63,9 +63,18 @@ Owner, on the M4 with X-T5 files: coloured speckle in dark areas that Lightroom 
      raised it until real colour variation was cut into patches; and colour was first handled as R - Y, where the
      shading of a saturated surface is a "colour difference" (blue stays put while luminance moves), so smoothing
      it left the colour following the brightness.
-   - `RawOptions.colour_noise` (0 to 1, default 0.25; develop dialog "顏色雜訊減少", Legacy only). 0 removes
-     nothing. The digest of stored same-scene matches leaves the field out while it has its default, so existing
-     matches are not switched off.
+   - `RawOptions.colour_noise` (0 to 1, default 0.25). 0 removes nothing. The digest of stored same-scene
+     matches leaves the noise fields out while they have their defaults, so existing matches are not switched off.
+   - **Luminance noise** (owner, 01:14: "colour and luminance noise reduction like Lightroom"):
+     `RawOptions.luma_noise`, 0 by default as in Lightroom. The same scales and the same measured noise; luminance
+     detail below 3 standard deviations (less at the coarse scales: 1.6 at 16 px) is removed, detail twice that
+     high is kept whole, and the amount sets how much of the cleaned luminance replaces the original
+     (1 - (1 - amount)^2.2). The colour of a pixel then follows its new luminance.
+   - Both are sliders in the edit panel, 細節 › 雜色減少: 亮度雜訊減少 (0) and 顏色雜訊減少 (25), enabled for
+     camera RAW on the Legacy engine. They are develop settings: the photo is developed again when a slider is
+     let go or a value entered, not while it moves; canvas, zoom and analysis stay (as for the RAW white balance,
+     `desktop._same_frame`). Undo, the category's reset and the panel's reset put them back. The develop dialog
+     no longer has its own control and carries the two amounts through unchanged.
 4. `TONERELAY_RAW_CLEAN=0` turns all three off (the develop of 2.5.0-dev.1), for comparisons.
 
 ## Measured
@@ -93,6 +102,13 @@ frame, 8 bit, CIELAB; flat 64 px blocks by lightness; "fine" is colour noise bel
   the owner exported, private): X-T5 fine 0.25-0.62 and blotch 0.29-0.57 from Lightroom, 0.96-1.37 and 0.47-0.84
   from the develop before, 0.28-0.43 and 0.06-0.10 now; Sony a7R V 0.60-1.77 and 0.33-1.03 from Lightroom,
   0.58-1.11 and 0.42-0.78 before, 0.22-0.39 and 0.06-0.10 now. Luminance noise the same before and now.
+- Luminance noise on the ISO 1250 file (amount 25 / 50 / 100): fine luminance noise 1.00-1.63 -> 0.56-0.92 /
+  0.30-0.47 / 0.17-0.25; luminance edges of 12 CIELAB a pixel and more keep 0.95 / 0.91 / 0.88 of their gradient,
+  those of 6-12 keep 0.93 / 0.88 / 0.85; mean lightness +0.04 / +0.06 / +0.08. No extra time worth naming.
+- The existing FFDNet "AI 降噪" on a 1.6 MP crop of the same frame (pinned model staged from the 2.3.3 source
+  archive, CPU): amount 25 / 50 / 100 leave 0.08 / 0.04 / 0.04 of 1.07 fine luminance noise and 0.37 / 0.13 / 0.10
+  of the gradient of the strongest 1 % of luminance edges; 7-9 s per megapixel on two cores. It flattens texture
+  from 25 up and the upper three quarters of its slider hardly differ: a tool for extreme cases, not this slider.
 - Seconds on this machine (2 vCPU; ISO 1250 file, median of three): hot sites 0.16, raising the darks 0.14, colour
   noise 0.66 for the half-size frame and 2.13 for the full-size one; LibRaw itself 0.49 and 14.8. So the preview's
   develop goes from about 0.5 to 1.5 s here and the full-size one from 14.8 to 17.3 s. The steps use up to four
@@ -100,7 +116,10 @@ frame, 8 bit, CIELAB; flat 64 px blocks by lightness; "fine" is colour noise bel
 
 ## Tests
 
-`tests/test_raw_clean25.py` (31): hot site repaired on X-Trans and Bayer, a point of light with lit neighbours and
+`tests/test_noise_sliders25.py` (4): the two sliders (defaults, disabled without a camera RAW, nothing developed
+while a slider is held, one preview develop when it is let go with the canvas kept, the comparison frame, undo,
+an entered value, the category's reset, the develop dialog carrying the amounts).
+`tests/test_raw_clean25.py` (35, four of them for luminance noise): hot site repaired on X-Trans and Bayer, a point of light with lit neighbours and
 a bright site in a bright area left alone, edges, a frame full of spikes, no mosaic; the raise of the darks (which
 values, order kept, nothing when nothing is below black, every guard, LibRaw's white-level rule, given white
 balance); colour noise (luminance unchanged at three sizes, flat field cleaned and its colour kept, a strong colour

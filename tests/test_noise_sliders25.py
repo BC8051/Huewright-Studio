@@ -1,0 +1,164 @@
+"""Studio 2.5 (2026-12-23): 細節 › 亮度雜訊減少 and 顏色雜訊減少, the two noise amounts of the RAW develop.
+
+Owner: "add colour noise reduction and luminance noise reduction, like Lightroom". The amounts are RAW develop
+settings (`RawOptions.luma_noise`, `colour_noise`), so the photo is developed again when a slider is let go; the
+canvas, zoom and analysis stay as they are, as for a change of the RAW white balance.
+"""
+import os
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from tone_relay.raw_engine import LEGACY  # noqa: E402
+
+QA = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
+
+
+class Sliders(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+        cls.app.setQuitOnLastWindowClosed(False)
+
+    def wait(self, predicate, message, seconds=240):
+        end = monotonic() + seconds
+        while monotonic() < end:
+            self.app.processEvents()
+            if predicate():
+                return
+            sleep(.004)
+        self.fail(message)
+
+    def settled(self):
+        w = self.w
+        self.wait(lambda: (w.current is not None and w.current.photo is not None and w.preview_pixels is not None
+                           and not w.preview_running and w.last_preview == w.preview_revision
+                           and w.current.decoded_options == (w.current.raw, w.current.negative)), 'settled preview')
+
+    def setUp(self):
+        import tone_relay.desktop as desktop
+        self.desktop = desktop
+        folder = TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
+        self.loads = []
+        real = desktop.load_photo
+
+        def counted(path, preview_side=None, **options):
+            self.loads.append((preview_side or 'full', options.get('raw_options', LEGACY)))
+            return real(path, preview_side, **options)
+        patcher = patch.object(desktop, 'load_photo', counted)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.w = desktop.MainWindow(settings=QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat),
+                                    data_dir=folder.name)
+        self.w._alert = lambda title, error: self.fail(f'{title}: {error}')
+        self.w.show()
+        self.addCleanup(self.close_window)
+
+    def close_window(self):
+        w = self.w
+        w.warm_timer.stop()
+        w._save_catalog()
+        self.wait(lambda: not w.pending_saves and not w.jobs and not w.thumbnail_running, 'jobs')
+        w.close()
+        self.wait(lambda: not w.isVisible(), 'close')
+        w.deleteLater()
+
+    def open_raw(self):
+        target = self.folder / 'DSCF0001.RAF'
+        shutil.copyfile(QA / 'X-T5.RAF', target)
+        self.w.add_files([str(target)])
+        self.settled()
+
+    def let_go_at(self, knob, value):
+        knob.slider.setSliderDown(True)
+        knob.slider.setValue(value)
+        knob.slider.setSliderDown(False)            # emits sliderReleased
+
+    def test_without_a_photo_they_are_there_and_disabled(self):
+        knobs = self.w.noise_knobs
+        self.assertEqual(list(knobs), ['luma_noise', 'colour_noise'])
+        self.assertEqual((knobs['luma_noise'].default, knobs['colour_noise'].default), (0, 25))
+        self.assertFalse(any(knob.isEnabled() for knob in knobs.values()))
+
+    def test_a_photo_that_is_not_a_camera_raw_has_them_disabled(self):
+        target = self.folder / 'plain.jpg'
+        Image.fromarray(np.full((600, 800, 3), 120, np.uint8)).save(target)
+        self.w.add_files([str(target)])
+        self.settled()
+        self.assertFalse(any(knob.isEnabled() for knob in self.w.noise_knobs.values()))
+        self.assertFalse(self.w.noise_note.isHidden())
+
+    @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
+    def test_a_raw_shows_lightrooms_defaults_and_develops_again_when_a_slider_is_let_go(self):
+        w = self.w
+        self.open_raw()
+        shot, knobs = w.current, w.noise_knobs
+        self.assertTrue(all(knob.isEnabled() for knob in knobs.values()))
+        self.assertTrue(w.noise_note.isHidden())
+        self.assertEqual((knobs['luma_noise'].value, knobs['colour_noise'].value), (0, 25))
+        first, selected = shot.photo, []
+        with patch.object(w, '_show_photo', side_effect=lambda *a, **k: selected.append(a)):
+            before = len(self.loads)
+            knobs['luma_noise'].slider.setSliderDown(True)
+            knobs['luma_noise'].slider.setValue(40)
+            for _ in range(40):
+                self.app.processEvents()
+            self.assertEqual(shot.raw, LEGACY)                              # still held: nothing is developed
+            self.assertEqual(len(self.loads), before)
+            knobs['luma_noise'].slider.setSliderDown(False)
+            self.assertEqual(shot.raw.luma_noise, .4)
+            self.settled()
+        self.assertEqual(selected, [])                                      # the canvas was not rebuilt
+        self.assertEqual(self.loads[before:], [(self.desktop.PREVIEW, shot.raw)])
+        self.assertIsNot(shot.photo, first)
+        self.assertIs(shot.compare_photo, shot.photo)                       # as shot: the comparison frame too
+        luminance = [frame.image.astype(np.float64) @ (.2126, .7152, .0722) for frame in (first, shot.photo)]
+        fine = [float(np.median(np.abs(y[1:] - y[:-1]))) for y in luminance]
+        self.assertLess(fine[1], fine[0])                                   # and the frame did lose grain
+
+        # undo puts the amount back and develops again; redo likewise
+        w._undo()
+        self.assertEqual(shot.raw, LEGACY)
+        self.settled()
+        self.assertEqual(knobs['luma_noise'].value, 0)
+        self.assertEqual(self.loads[-1], (self.desktop.PREVIEW, LEGACY))
+
+        # an entered value applies at once; the category's reset restores both defaults
+        knobs['colour_noise'].box.setValue(60)
+        self.assertEqual(shot.raw.colour_noise, .6)
+        self.settled()
+        self.let_go_at(knobs['luma_noise'], 30)
+        self.settled()
+        w._reset_grade_group('detail')
+        self.assertEqual(shot.raw, LEGACY)
+        self.settled()
+        self.assertEqual((knobs['luma_noise'].value, knobs['colour_noise'].value), (0, 25))
+
+    @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
+    def test_the_develop_dialog_keeps_the_amounts(self):
+        from tone_relay.develop_dialog import DevelopDialog
+        w = self.w
+        self.open_raw()
+        self.let_go_at(w.noise_knobs['colour_noise'], 70)
+        self.settled()
+        dialog = DevelopDialog(w, w.current, 1)
+        self.addCleanup(dialog.deleteLater)
+        raw, _ = dialog.changes()
+        self.assertEqual((raw.colour_noise, raw.luma_noise), (.7, 0.))
+
+
+if __name__ == '__main__':
+    unittest.main()

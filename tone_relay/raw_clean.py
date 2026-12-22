@@ -38,6 +38,11 @@ FULL = 1.6                      # a colour difference this many thresholds high 
 # removing it there leaves the colour following the brightness). EASE, in 16-bit units, keeps the division calm
 # near black, where the form turns into the plain difference.
 EASE = 256.
+# Luminance noise (off by default): thresholds in standard deviations per scale, less at the coarse scales, where
+# what is removed is no longer grain but the modelling of surfaces; a difference `LUMA_FULL` thresholds high is kept
+# whole. The amount then sets how much of the cleaned luminance replaces the original.
+LUMA_STRENGTH = (3.0, 2.8, 2.4, 2.0, 1.6)
+LUMA_FULL = 2.
 # LibRaw's linear sRGB (D65) to XYZ, as its cam_xyz_coeff uses it.
 INNER = (6, 7, 8, 11, 13, 16, 17, 18)                # the eight neighbours in a 5 x 5 window read row by row
 OUTER = tuple(i for i in range(25) if i not in INNER and i != 12)
@@ -213,9 +218,10 @@ def _double(part):
     return cv2.resize(part, (part.shape[1] * 2, part.shape[0] * 2), interpolation=cv2.INTER_LINEAR)
 
 
-def _spread(luminance, detail, activity):
-    """Robust variance of one plane of colour detail in 16 brightness ranges: (mean luminance, variance) arrays,
-    the variance in the units of the plain difference (the detail times luminance + EASE).
+def _spread(luminance, detail, activity, ratio=True):
+    """Robust variance of one plane of detail in 16 brightness ranges: (mean luminance, variance) arrays, the
+    variance in the units of a plain difference (`ratio`: the detail is a colour plane and is multiplied by
+    luminance + EASE; otherwise it is luminance detail and already is one).
 
     In each range the half of the samples with the least luminance activity around them, and there the median of
     |detail| (a median is not moved by the few real colour edges left)."""
@@ -227,7 +233,8 @@ def _spread(luminance, detail, activity):
         calm = part[activity[part] <= np.median(activity[part])]
         if calm.size >= 100:
             level = max(float(luminance[calm].mean()), 0.)
-            points.append((level, (float(np.median(np.abs(detail[calm]))) / .6745 * (level + EASE)) ** 2))
+            points.append((level, (float(np.median(np.abs(detail[calm]))) / .6745
+                                   * ((level + EASE) if ratio else 1.)) ** 2))
     if len(points) < 6:
         return None
     return np.array(points).T
@@ -283,6 +290,21 @@ def _shrink(detail, luminance, curves, strength):
     return cv2.multiply(detail, share)
 
 
+def _shrink_plain(detail, luminance, curve, strength):
+    """The same for one plane of luminance detail (a plain difference)."""
+    if curve is None:
+        return detail
+    k = strength * strength
+    limit = np.maximum(luminance, 0.)
+    limit *= curve[1] * k
+    limit += curve[0] * k + 1.e-12
+    share = cv2.divide(cv2.multiply(detail, detail), limit)
+    share -= 1.
+    share *= 1. / (LUMA_FULL * LUMA_FULL - 1.)
+    np.clip(share, 0., 1., out=share)
+    return cv2.multiply(detail, share)
+
+
 def _samples(luminance, detail, colour, budget):
     """About `budget` evenly spaced samples: luminance, the two planes of colour detail, and the luminance
     activity around each (a few hundred thousand samples place the medians of `_spread` well enough).
@@ -290,28 +312,36 @@ def _samples(luminance, detail, colour, budget):
     activity = cv2.blur(np.abs(detail), (5, 5))
     step = max(1, int(np.ceil(np.sqrt(luminance.size / budget))))
     cut = (slice(2, -2, step), slice(2, None, step))
-    return luminance[cut].ravel(), colour[..., 0][cut].ravel(), colour[..., 1][cut].ravel(), activity[cut].ravel()
+    return (luminance[cut].ravel(), colour[..., 0][cut].ravel(), colour[..., 1][cut].ravel(), activity[cut].ravel(),
+            detail[cut].ravel())
 
 
-def _points(samples):
+def _points(samples, light=False):
+    """The spread of the two colour planes (and, with `light`, of the luminance detail) over brightness."""
     if not samples:
-        return None, None
-    luminance, first, second, activity = (np.concatenate(group) for group in zip(*samples))
-    return _spread(luminance, first, activity), _spread(luminance, second, activity)
+        return (None, None, None) if light else (None, None)
+    luminance, first, second, activity, own = (np.concatenate(group) for group in zip(*samples))
+    points = _spread(luminance, first, activity), _spread(luminance, second, activity)
+    return points + (_spread(luminance, own, activity, ratio=False),) if light else points
 
 
-def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4):
+def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminance=0.):
     """Take the margin of `lift_darks` off `image` (16-bit RGB, linear, changed in place) and remove its colour
-    noise.
+    noise and, when asked, luminance noise.
 
     `luma`: the three weights that give the luminance the tone curve works on; the colour noise step leaves that
     luminance the same, pixel for pixel (to rounding, and except where a channel would leave 0..65535).
     `coarse`: scales above the finest one (4 for a full-size frame: 2, 4, 8 and 16 px; 3 for a half-size one).
-    `amount`: 0 removes nothing, `DEFAULT_AMOUNT` is the develop's default, 1 the strongest."""
+    `amount`: colour noise; 0 removes nothing, `DEFAULT_AMOUNT` is the develop's default, 1 the strongest.
+    `luminance`: 0 (the default) leaves luminance alone; up to 1, more of the cleaned luminance replaces it. The
+    colour of a pixel then follows its new luminance."""
     height, width = image.shape[:2]
     scale = amount / DEFAULT_AMOUNT
     scale = scale if scale <= 1 else 1 + (scale - 1) * .5
-    denoise = scale > 0 and min(height, width) >= 64
+    large = min(height, width) >= 64
+    mix = (1. - (1. - min(max(float(luminance), 0.), 1.)) ** 2.2) if large else 0.
+    scale = scale if large else 0.
+    denoise = scale > 0 or mix > 0
     if floor is None and not denoise:
         return image
     starts = range(0, height, STRIPE)
@@ -354,7 +384,7 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4):
         return light, colour
 
     def store(start, light, colour):
-        if denoise:
+        if denoise:                         # `light` may be the cleaned luminance: the colour follows it
             ease = np.maximum(light, 0.)
             ease += EASE
             colour = cv2.multiply(colour, cv2.merge([ease, ease]))
@@ -381,7 +411,10 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4):
         smooth = _double(small_light)[cut]
         return _samples(smooth, light - smooth, colour - _double(small_colour)[cut], 12_000)
 
-    fine = tuple(_fit(points) for points in _points([s for s in run(analyse) if s is not None]))
+    fine = tuple(_fit(points) for points in _points([s for s in run(analyse) if s is not None], light=True))
+    fine, fine_light = fine[:2], (fine[2] if mix > 0 else None)
+    if scale <= 0:
+        fine = (None, None)
 
     # Scales 2 px and up: a Laplacian pyramid of the half-size frame, colour detail shrunk at each level.
     lights, colours = [half_light], [half_colour]
@@ -390,26 +423,40 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4):
         colours.append(cv2.pyrDown(colours[-1]))
 
     def refine(index):
+        """The cleaned colour planes of a level, and its cleaned luminance (None: luminance is left alone)."""
         if index == len(lights) - 1:
-            return colours[index]
+            return colours[index], (lights[index] if fine_light is not None else None)
         size = lights[index].shape[1], lights[index].shape[0]
         smooth = cv2.pyrUp(lights[index + 1], dstsize=size)
         detail = colours[index] - cv2.pyrUp(colours[index + 1], dstsize=size)
-        curves = tuple(_scaled(points, curve) for points, curve in zip(
-            _points([_samples(smooth, lights[index] - smooth, detail, 250_000)]), fine))
-        detail = _shrink(detail, smooth, curves, STRENGTH[min(index + 1, len(STRENGTH) - 1)] * scale)
-        return cv2.add(detail, cv2.pyrUp(refine(index + 1), dstsize=size))
+        own = lights[index] - smooth
+        points = _points([_samples(smooth, own, detail, 250_000)], light=True)
+        curves = tuple(_scaled(p, curve) for p, curve in zip(points[:2], fine))
+        level = min(index + 1, len(STRENGTH) - 1)
+        detail = _shrink(detail, smooth, curves, STRENGTH[level] * scale)
+        colour, light = refine(index + 1)
+        colour = cv2.add(detail, cv2.pyrUp(colour, dstsize=size))
+        if light is not None:
+            own = _shrink_plain(own, smooth, _scaled(points[2], fine_light), LUMA_STRENGTH[level])
+            light = cv2.add(own, cv2.pyrUp(light, dstsize=size))
+        return colour, light
 
-    better = refine(0)
+    better, better_light = refine(0)
 
     def apply(start):
         stop = min(start + STRIPE, height)
         light, colour = parts(start)
         first, last = max(start // 2 - 1, 0), min((stop + 1) // 2 + 1, half_light.shape[0])
         cut = (slice(start - 2 * first, stop - 2 * first), slice(0, width))
+        smooth = np.ascontiguousarray(_double(half_light[first:last])[cut])
         detail = cv2.subtract(colour, np.ascontiguousarray(_double(half_colour[first:last])[cut]))
-        detail = _shrink(detail, np.ascontiguousarray(_double(half_light[first:last])[cut]), fine, STRENGTH[0] * scale)
-        store(start, light, cv2.add(detail, np.ascontiguousarray(_double(better[first:last])[cut])))
+        detail = _shrink(detail, smooth, fine, STRENGTH[0] * scale)
+        colour = cv2.add(detail, np.ascontiguousarray(_double(better[first:last])[cut]))
+        if better_light is not None:
+            own = _shrink_plain(cv2.subtract(light, smooth), smooth, fine_light, LUMA_STRENGTH[0])
+            cleaned = cv2.add(own, np.ascontiguousarray(_double(better_light[first:last])[cut]))
+            light = cv2.addWeighted(light, 1. - mix, cleaned, mix, 0.)
+        store(start, light, colour)
 
     run(apply)
     return image

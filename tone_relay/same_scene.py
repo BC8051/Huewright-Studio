@@ -404,7 +404,7 @@ def decode_digest(raw, negative):
     # A setting added after 2.4 is left out while it has its default, so the records made before it existed keep
     # their digest (a different digest switches the stored match off as 'decode-changed').
     for field in fields(raw):
-        if field.name == 'colour_noise' and settings.get(field.name) == field.default:
+        if field.name in ('colour_noise', 'luma_noise') and settings.get(field.name) == field.default:
             del settings[field.name]
     text = json.dumps({'raw': settings, 'negative': asdict(negative)}, sort_keys=True, default=str)
     return sha256(text.encode()).hexdigest()

@@ -274,6 +274,45 @@ class ColourNoise(unittest.TestCase):
         np.testing.assert_array_equal(same, image)
 
 
+class LuminanceNoise(unittest.TestCase):
+    """Off unless asked for (Lightroom's default too); then grain goes and edges stay."""
+
+    def test_it_is_off_by_default_and_then_removes_grain_from_a_flat_field(self):
+        image = frame((400, 520), (20000, 18000, 12000), 700)
+        before = float(luminance(image).std())
+        left = []
+        for amount in (0., .25, .5, 1.):
+            work = image.copy()
+            raw_clean.finish(work, None, luma=LUMA, luminance=amount)
+            left.append(float(luminance(work).std()))
+            np.testing.assert_allclose(work.reshape(-1, 3).mean(0), image.reshape(-1, 3).mean(0), rtol=.004)
+        self.assertAlmostEqual(left[0], before, delta=before * .002)
+        self.assertTrue(left[0] > left[1] > left[2] > left[3], left)
+        self.assertLess(left[1], before * .75)
+        self.assertLess(left[3], before * .25)
+
+    def test_without_colour_noise_reduction_it_still_works(self):
+        image = frame((300, 420), (20000, 18000, 12000), 700)
+        work = image.copy()
+        raw_clean.finish(work, None, 0., luma=LUMA, luminance=1.)
+        self.assertLess(float(luminance(work).std()), float(luminance(image).std()) * .3)
+
+    def test_a_luminance_edge_well_above_the_noise_keeps_its_height_and_place(self):
+        image = frame((320, 400), (6000, 6000, 6000), 150)
+        image[:, 200:] = frame((320, 200), (16000, 16000, 16000), 150, seed=4)
+        raw_clean.finish(image, None, luma=LUMA, luminance=1.)
+        profile = luminance(image).mean(0)
+        self.assertAlmostEqual(profile[210:].mean() - profile[:190].mean(), 10000., delta=60)
+        self.assertAlmostEqual(profile[200] - profile[199], 10000., delta=400)
+        self.assertLess(float(luminance(image)[:, :190].std()), 60)        # and the grain beside it is gone
+
+    def test_the_colour_of_a_pixel_follows_its_cleaned_luminance(self):
+        image = frame((300, 420), (24000, 14000, 4000), 300)
+        raw_clean.finish(image, None, luma=LUMA, luminance=1.)
+        ratio = image[..., 2].astype(np.float64) / luminance(image)
+        self.assertLess(float(ratio[20:-20, 20:-20].std()), .004)             # blue / luminance: one colour
+
+
 class LowerRun(unittest.TestCase):
     """The noise curve follows the quiet brightness ranges, not the textured ones."""
 
@@ -300,11 +339,14 @@ class LowerRun(unittest.TestCase):
 
 class Options(unittest.TestCase):
     def test_the_amount_is_a_raw_option_with_a_default(self):
-        self.assertEqual(LEGACY.colour_noise, raw_clean.DEFAULT_AMOUNT)
-        self.assertEqual(RawOptions('legacy', 'auto', .8, 0., 0., 0, .6).colour_noise, .6)
+        self.assertEqual((LEGACY.colour_noise, LEGACY.luma_noise), (raw_clean.DEFAULT_AMOUNT, 0.))
+        options = RawOptions('legacy', 'auto', .8, 0., 0., 0, .6, .3)
+        self.assertEqual((options.colour_noise, options.luma_noise), (.6, .3))
         for bad in (-.1, 1.5, float('nan')):
             with self.assertRaises(ValueError):
                 RawOptions(colour_noise=bad)
+            with self.assertRaises(ValueError):
+                RawOptions(luma_noise=bad)
 
     def test_saved_edits_keep_the_amount_and_older_ones_get_the_default(self):
         from dataclasses import replace
@@ -312,13 +354,13 @@ class Options(unittest.TestCase):
         import json
         import zlib
         state = edit_state.EditSettings()
-        self.assertEqual(edit_state.decode_state(edit_state.encode_state(state)).raw.colour_noise, .25)
-        stored = edit_state.encode_state(replace(state, raw=replace(state.raw, colour_noise=.7)))
-        self.assertEqual(edit_state.decode_state(stored).raw.colour_noise, .7)
+        self.assertEqual(edit_state.decode_state(edit_state.encode_state(state)).raw, LEGACY)
+        stored = edit_state.encode_state(replace(state, raw=replace(state.raw, colour_noise=.7, luma_noise=.4)))
+        self.assertEqual(edit_state.decode_state(stored).raw, replace(LEGACY, colour_noise=.7, luma_noise=.4))
         data = json.loads(zlib.decompress(stored))
-        del data['settings']['raw']['colour_noise']                     # an edit saved before the option existed
+        del data['settings']['raw']['colour_noise'], data['settings']['raw']['luma_noise']    # saved before they existed
         older = zlib.compress(json.dumps(data).encode())
-        self.assertEqual(edit_state.decode_state(older).raw.colour_noise, .25)
+        self.assertEqual(edit_state.decode_state(older).raw, LEGACY)
 
     def test_the_digest_of_stored_colour_matches_does_not_change_at_the_default(self):
         """A different digest switches a stored same-scene match off ('decode-changed')."""
@@ -328,11 +370,12 @@ class Options(unittest.TestCase):
         from tone_relay import same_scene
         from tone_relay.film_negative import Negative
         former = asdict(LEGACY)
-        del former['colour_noise']
+        del former['colour_noise'], former['luma_noise']
         text = json.dumps({'raw': former, 'negative': asdict(Negative())}, sort_keys=True, default=str)
         self.assertEqual(same_scene.decode_digest(LEGACY, Negative()), sha256(text.encode()).hexdigest())
-        self.assertNotEqual(same_scene.decode_digest(replace(LEGACY, colour_noise=.5), Negative()),
-                            same_scene.decode_digest(LEGACY, Negative()))
+        for changed in (replace(LEGACY, colour_noise=.5), replace(LEGACY, luma_noise=.5)):
+            self.assertNotEqual(same_scene.decode_digest(changed, Negative()),
+                                same_scene.decode_digest(LEGACY, Negative()))
 
     def test_the_develop_passes_the_amount_and_can_be_switched_off(self):
         calls = []
@@ -344,13 +387,13 @@ class Options(unittest.TestCase):
                 mock.patch.object(raw_clean, 'repair_outliers', side_effect=lambda r: calls.append('outliers') or 0), \
                 mock.patch.object(raw_clean, 'lift_darks', side_effect=lambda *a: calls.append('darks')), \
                 mock.patch.object(raw_clean, 'finish', side_effect=lambda image, floor, amount, **k: calls.append(
-                    ('finish', amount, k.get('coarse')))):
-            raw_develop.develop_camera_raw(raw, True, colour_noise=.4)
-            self.assertEqual(calls, ['outliers', 'darks', ('finish', .4, 3)])
+                    ('finish', amount, k.get('coarse'), k.get('luminance')))):
+            raw_develop.develop_camera_raw(raw, True, colour_noise=.4, luma_noise=.6)
+            self.assertEqual(calls, ['outliers', 'darks', ('finish', .4, 3, .6)])
             self.assertNotIn('user_black', raw.postprocess.call_args.kwargs)
             calls.clear()
             raw_develop.develop_camera_raw(raw, False)
-            self.assertEqual(calls, ['outliers', 'darks', ('finish', raw_clean.DEFAULT_AMOUNT, 4)])
+            self.assertEqual(calls, ['outliers', 'darks', ('finish', raw_clean.DEFAULT_AMOUNT, 4, 0.)])
             calls.clear()
             with mock.patch.dict(os.environ, {'TONERELAY_RAW_CLEAN': '0'}):
                 raw_develop.develop_camera_raw(raw, False)

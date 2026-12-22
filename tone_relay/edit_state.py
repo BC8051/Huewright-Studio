@@ -315,7 +315,7 @@ def decode_state(encoded, notes=None):
                    _number(develop.get('recovery', .8), 0, 1), _number(develop.get('shadows', 0), 0, 1),
                    _number(develop.get('noise', 0), 0, 1),
                    _decode_kelvin(develop.get('wb_kelvin', 0)),
-                   _number(develop.get('colour_noise', .25), 0, 1)),
+                   _number(develop.get('colour_noise', .25), 0, 1), _number(develop.get('luma_noise', 0.), 0, 1)),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
