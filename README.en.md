@@ -1,4 +1,6 @@
-# ToneRelay Studio
+# Huewright Studio
+
+**Formerly ToneRelay**, renamed in December 2026. Features, your edits and the licences are unchanged.
 
 [繁體中文](README.md) · [简体中文](README.zh-CN.md) · **English**
 
@@ -9,6 +11,8 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 
 ![ToneRelay Studio 2.4, Develop page](docs/readme/03-fine-tuning.jpg)
 
+> The current download, **2.4.0, still uses the old name**: its files, app and interface say ToneRelay. The new name starts with 2.5.
+>
 > Screenshots on this page come from the official release **2.4.0 (Build 20410)** with the interface in Traditional Chinese; switch to English under **Language** in the menu bar. The sample photos are from the Kodak test image suite (see [Sample photos](#sample-photos)).
 
 ## Contents
@@ -120,7 +124,7 @@ In the **Film Lab** tab, search by film name or brand (for example Portra, Velvi
 
 ![Lens Blur](docs/readme/05-lens-blur.jpg)
 
-1. Open the **Lens Blur** tab and tick **Apply Lens Blur**. The first time, ToneRelay analyzes depth, which takes a few seconds.
+1. Open the **Lens Blur** tab and tick **Apply Lens Blur**. The first time, Huewright analyzes depth, which takes a few seconds.
 2. Set **Blur Amount** and choose a **Bokeh** shape. Use **Foreground blur**, **Background blur** and **Focus transition** to shape the depth of field.
 3. **Visualize Depth** shows what the app thinks is near and far. **Mark low-confidence depth** hatches the least reliable areas.
 4. Fix wrong edges by hand with the **Focus** and **Blur** brushes below.

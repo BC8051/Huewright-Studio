@@ -1,4 +1,6 @@
-# ToneRelay Studio · 拾色 RAW
+# Huewright Studio · 拾色 RAW
+
+**原名 ToneRelay**，2026 年 12 月改名。功能、编辑数据与授权都不变。
 
 [繁體中文](README.md) · **简体中文** · [English](README.en.md)
 
@@ -9,6 +11,8 @@
 
 ![ToneRelay Studio 2.4 细部调色画面](docs/readme/03-fine-tuning.jpg)
 
+> 目前可下载的 **2.4.0 仍使用旧名**：文件名、App 与界面都是 ToneRelay。新名称从 2.5 开始使用。
+>
 > 本页截屏取自正式版 **2.4.0（Build 20410）**。示例照片来自 Kodak 公开测试图集，见文末〈示例照片来源〉。
 
 ## 目录
