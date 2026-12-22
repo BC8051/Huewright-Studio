@@ -1425,12 +1425,18 @@
         "sites": "default: 403 in the ISO 1250 night frame (first rule: 6), 2, 0, 0, 0, 2, 7, 2, 2 in the eight low-ISO frames, 0 in the public X-T5 sample and in a Sony chart file; the three repeating positions found in 2, 4 and 3 photos",
         "control": "noise-only copy of the night frame (Poisson at the measured 0.26 e-/unit plus 2.7 units read noise, no faults): 2-4 finds at the default, 16-18 at 50, 138-166 at 100, against 403 / 862 / 1878 in the photo; the 403 have the sensor's colour shares and neighbours that are not raised",
         "low_iso_at_50": "1 to 153 sites a photo, 0 to 4 of them at a position another photo also has: why the dark-area rule is off at the default on such frames",
-        "picture": "596 spots change in the finished night frame at the default, the middle one by 17 of 255",
+        "picture": "531 spots change in the finished night frame at the default, the middle one by 18 of 255",
         "seconds": "0.18-0.24 on low-ISO frames, 0.43 on the ISO 1250 frame at the default (2 vCPU); up to 0.77 at 50 and 100",
         "tests": "test_raw_clean25 42/42 with both RawPy builds, test_noise_sliders25 4/4, test_xtrans_fast_switch25 6/6; test_engine2, test_lighting23, test_model_library23, test_raw22, test_raw_open25 (10 skipped), test_rename_huewright25, test_same_scene233, test_workspaces25, test_photo_grid25, test_ui24_beta2, test_known_issues241 (2 skipped) pass; tests/qt_smoke.py --raw passes"
       },
       "dropped": "one noise-relative rule for every frame (flagged about a hundred sites of dark texture in two daylight photos); a full-frame filter for the six-away check (0.2 s more for every develop; the check is now made on the candidates only)",
-      "not_run": "whole suite after this step, hosted runners, packages, M4; ISO above 1250; long exposures (the 1/4 s limit is not measured, taken from how such sites arise)"
+      "not_run": "whole suite after this step, hosted runners, packages, M4; ISO above 1250; long exposures (the 1/4 s limit is not measured, taken from how such sites arise)",
+      "remote_sha": "54ac46eb265cecb3344440a1d4ed10b625b2f64e (pushed and read back with git ls-remote, 2026-12-22 18:07 UTC)"
+    },
+    "hosted": {
+      "51103581932": "b89f9d5 (base): four test jobs passed (Apple silicon on attempt 3); Windows_x64 and Mac_Intel packages built and verified; Mac_AppleSilicon package job cancelled, no hosted macOS arm64 runner took it; two reruns used, not rerun again",
+      "51121075592": "fe7e968: Linux, Windows, Intel Mac tests passed; Apple-silicon test job cancelled (no runner); packages skipped; superseded, not rerun",
+      "51132009311": "54ac46e: dispatched 2026-12-22 18:08 UTC, pending"
     }
   }
 }

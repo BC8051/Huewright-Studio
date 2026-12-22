@@ -113,8 +113,8 @@ frame, 8 bit, CIELAB; flat 64 px blocks by lightness; "fine" is colour noise bel
 - Colour edges of 16 CIELAB a pixel and more keep 0.987-0.997 of their gradient at ISO 125-250, 0.94 at ISO 1250.
 - Deepest blacks of the ISO 1250 file (L < 4): a* +0.41 -> +0.10.
 - Photosites repaired by the first rule: 6, 2, 0, 0, 0, 2, 6, 2, 3 in the nine photos. By the present one at the
-  default: 403 in the ISO 1250 night frame (median 83 units above black of 15361, the weakest 54; 596 visible
-  spots change in the finished frame, the middle one by 17 of 255), and 2, 0, 0, 0, 2, 7, 2, 2 in the eight low-ISO
+  default: 403 in the ISO 1250 night frame (median 83 units above black of 15361, the weakest 54; 531 visible
+  spots change in the finished frame, the middle one by 18 of 255), and 2, 0, 0, 0, 2, 7, 2, 2 in the eight low-ISO
   ones; the three positions that repeat between photos are found in 2, 4 and 3 of them. At 50 / 100: 862 / 1878 in
   the night frame, 1 to 153 / 1 to 347 in the others.
 - Are the 403 faults? A copy of that frame with its own smooth levels and noise (Poisson light at the measured
@@ -170,6 +170,16 @@ at 0 and keeps its luminance with the default.
 - A second half-size develop of the same RawPy object gives other green values in 2-4 % of the pixels of an
   X-Trans file (stock and patched RawPy, one thread). The product opens the file for every develop; tests and
   tools must too.
+
+## Hosted runs
+
+- 51103581932 (`fix/2.5-grid-open-raw` @ `b89f9d5`, the base of this branch): the four test jobs passed (the
+  Apple-silicon one on the third attempt; the first two were cancelled because no hosted macOS arm64 runner took
+  the job). Packages built and verified from the download: Windows_x64 and Mac_Intel. The Mac_AppleSilicon package
+  job was cancelled for the same reason and the run had used its two reruns: no Apple-silicon package from it.
+- 51121075592 (`fe7e968`): Linux, Windows and Intel Mac tests passed, the Apple-silicon test job was cancelled
+  (no runner), packages skipped. Not rerun: the commit was superseded twice.
+- 51132009311 (`54ac46e`, this record's code): dispatched 2026-12-22 18:08 UTC; result to be added.
 
 ## Not verified
 
