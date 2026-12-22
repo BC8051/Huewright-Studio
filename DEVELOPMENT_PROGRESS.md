@@ -1,3 +1,9 @@
+## 2.5 LaMa's session in a helper interpreter — fix/2.5-lama-worker (2026-12-22, Claude)
+
+- First AI repair after launch froze the window while ONNX Runtime created LaMa's session (GIL held: 2.4 s Apple silicon, 6.1 s Intel, up to 17.7 s Windows; the Windows package probe failed on it three times). Record: [LAMA-WORKER-2.5.md](docs/studio/LAMA-WORKER-2.5.md); ledger `lama_worker_25`.
+- The session now lives in `tone_relay/lama_worker.py` (same options); `lama._WorkerSession` keeps the session surface, so retries and tests are unchanged; in-process fallback kept.
+- Local: longest interface stall during the first repair 10.49 s -> 0.024 s; identical output; total time unchanged. Hosted runs and the M4 trial pending.
+
 ## 2.5 opening a RAW without holding Python's lock (folder-browsing freeze) — fix/2.5-raw-open-gil (2026-12-22, Claude)
 
 - Owner log (M4, RAF on an external SSD): 47 interface stalls of up to 6.3 s, mostly while folder thumbnails were read; every busy worker was in RawPy's `open_file`. Record: [RAW-OPEN-GIL-2.5.md](docs/studio/RAW-OPEN-GIL-2.5.md); ledger `raw_open_gil_25`.

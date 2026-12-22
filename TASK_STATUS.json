@@ -1241,5 +1241,25 @@
     "next_step": "owner trial of the Apple silicon package on the M4: browse a 130+ RAF folder on the external SSD, then send the newest crash-*.log",
     "rollback": "TONERELAY_RAW_OPEN=path, or revert the branch",
     "verified_commit": "e688724 (run 50950863280)"
+  },
+  "lama_worker_25": {
+    "owner": "Claude (2026-12-22)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "fix/2.5-lama-worker",
+    "base": "03220ac (fix/2.5-raw-open-gil)",
+    "task": "Owner go-ahead 11:49: first LaMa use froze the window (ORT session creation holds the GIL; Windows package probe limit failed three runs)",
+    "record": "docs/studio/LAMA-WORKER-2.5.md",
+    "change": "LaMa session in tone_relay/lama_worker.py (helper interpreter, same ORT options); lama._WorkerSession keeps the InferenceSession surface; in-process fallback; TONERELAY_LAMA_WORKER=0",
+    "tests_local": {
+      "env": "Linux x86-64, 2 vCPU, CPython 3.13, ORT 1.23.2, lama_fp32.onnx 1faef530",
+      "stall": "first repair: longest interface stall 10.49 s in process -> 0.024 s with the worker; total time unchanged (25.4 s)",
+      "pixels": "identical float32 output (sha256 f2d30739c8c791bc)",
+      "probe": "LaMa lock held 0.01 s, wall 8.44 s",
+      "unit": "test_lama_worker25 6/6 (model case with staged weights), test_lama231 8/8; full discover 523: base commit's 12 environment failures + one timing flake (test_heif_thumb24 0.27 s > 0.25 s under load, passes alone)"
+    },
+    "tests_hosted": {},
+    "status": "implemented and verified locally; not merged, not released",
+    "next_step": "Actions: four-platform tests and three package builds (Windows probe should pass the LaMa limit now)",
+    "rollback": "TONERELAY_LAMA_WORKER=0, or revert the branch"
   }
 }

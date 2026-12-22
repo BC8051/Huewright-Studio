@@ -1,8 +1,15 @@
 """Local LaMa inference with pinned model contracts and bounded recovery."""
 from concurrent.futures import CancelledError
+import json
 import logging
+import os
 from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
 from threading import Lock
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -16,6 +23,8 @@ _LOG = logging.getLogger(__name__)
 _lock = Lock()
 _session = None
 _session_key = None
+_WORKER = Path(__file__).resolve().with_name('lama_worker.py')
+_worker_broken = False          # the helper interpreter could not start here: sessions stay in this process
 
 
 class RepairError(ValueError):
@@ -41,9 +50,142 @@ def inpaint_region(image, mask, *, required_model=None, check=None):
 
 
 def clear_session():
-    global _session, _session_key
     with _lock:
-        _session = _session_key = None
+        _drop_session()
+
+
+def _drop_session():
+    global _session, _session_key
+    session, _session, _session_key = _session, None, None
+    close = getattr(session, 'close', None)
+    if close is not None:
+        try:
+            close()
+        except Exception:     # noqa: BLE001 - a session being discarded
+            pass
+
+
+class _WorkerUnavailable(Exception):
+    """The helper interpreter did not start (not a model problem)."""
+
+
+_REMOTE_ERRORS = {}
+
+
+def _remote_error(name, message):
+    """Raise what the worker reported under the same class name: the retry policy below reads type(error).__name__."""
+    if name == 'MemoryError':
+        return MemoryError(message)
+    if name not in _REMOTE_ERRORS:
+        _REMOTE_ERRORS[name] = type(name, (RuntimeError,), {})
+    return _REMOTE_ERRORS[name](message)
+
+
+class _WorkerSession:
+    """An ONNX Runtime session of LaMa held by tone_relay/lama_worker.py in its own interpreter.
+
+    ONNX Runtime's Python binding keeps the interpreter lock while it creates a session (2.4-15.7 s for LaMa on the
+    hosted runners); in this process the editor's window could not respond meanwhile. Waiting on the worker's pipe
+    does not hold the lock. Inputs and outputs are the same float32 arrays, and the worker uses the same options."""
+
+    def __init__(self, path, threads=4):
+        self.errors = tempfile.TemporaryFile()
+        command = [sys.executable, '-I', '-B', '-X', 'utf8', '-X', 'faulthandler', str(_WORKER)]
+        try:
+            self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                            stderr=self.errors, bufsize=0, close_fds=True,
+                                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except OSError as error:
+            self.errors.close()
+            raise _WorkerUnavailable(str(error)) from error
+        reply = self._request({'op': 'open', 'path': str(Path(path).absolute()), 'threads': int(threads)})
+        self.providers = list(reply['providers'])
+        self.inputs = [SimpleNamespace(**port) for port in reply['inputs']]
+        self.outputs = [SimpleNamespace(**port) for port in reply['outputs']]
+
+    def get_providers(self):
+        return self.providers
+
+    def get_inputs(self):
+        return self.inputs
+
+    def get_outputs(self):
+        return self.outputs
+
+    def run(self, names, feeds):
+        if list(names) != ['output'] or set(feeds) != {'image', 'mask'}:
+            raise ValueError('LaMa worker runs image + mask -> output')
+        image, mask = (np.ascontiguousarray(feeds[key], dtype=np.float32) for key in ('image', 'mask'))
+        reply = self._request({'op': 'run', 'image': list(image.shape), 'mask': list(mask.shape)},
+                              image.tobytes() + mask.tobytes())
+        shape = tuple(reply['shape'])
+        if reply['dtype'] != 'float32' or len(shape) != 4 or np.prod(shape) > 3 * SIDE * SIDE:
+            raise ValueError('LaMa worker returned an unexpected array')
+        data = self._read(4 * int(np.prod(shape)))
+        return [np.frombuffer(data, np.float32).reshape(shape).copy()]
+
+    def _read(self, size):
+        data = bytearray(size)
+        view = memoryview(data)
+        while len(view):
+            n = self.process.stdout.readinto(view)      # blocks without the interpreter lock
+            if not n:
+                raise EOFError
+            view = view[n:]
+        return data
+
+    def _request(self, fields, payload=b''):
+        packet = json.dumps(fields, ensure_ascii=True, separators=(',', ':')).encode('ascii')
+        try:
+            self.process.stdin.write(b'TRL1' + struct.pack('!I', len(packet)) + packet + payload)
+            self.process.stdin.flush()
+            head = self._read(8)
+            if bytes(head[:4]) != b'TRL1':
+                raise EOFError
+            size, = struct.unpack('!I', bytes(head[4:]))
+            if not 0 < size <= 1 << 16:
+                raise EOFError
+            reply = json.loads(bytes(self._read(size)).decode('ascii'))
+        except (OSError, EOFError, ValueError) as error:
+            code = self.process.poll()
+            self.errors.seek(0)
+            detail = self.errors.read(2000).decode('utf-8', errors='replace').strip().splitlines()[-1:] or ['']
+            self.close()
+            raise RuntimeError(f'LaMa worker stopped (exit {code}): {detail[0][:300]}') from error
+        if not reply.get('ok'):
+            raise _remote_error(str(reply.get('type', 'RuntimeError')), str(reply.get('message', '')))
+        return reply
+
+    def close(self):
+        process = getattr(self, 'process', None)
+        if process is None:
+            return
+        self.process = None
+        try:
+            if process.poll() is None:
+                try:
+                    process.stdin.write(b'TRL1' + struct.pack('!I', 13) + b'{"op":"exit"}')
+                    process.stdin.flush()
+                except OSError:
+                    pass
+                try:
+                    process.wait(timeout=2.)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+        finally:
+            for stream in (process.stdin, process.stdout, self.errors):
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+
+    def __del__(self):
+        self.close()
+
+
+def _use_worker():
+    return not _worker_broken and os.environ.get('TONERELAY_LAMA_WORKER', '1') != '0'
 
 
 def _check_contract(session):
@@ -59,17 +201,37 @@ def _check_contract(session):
 
 
 def _open_session(path):
+    global _worker_broken
+    session = None
+    if _use_worker():
+        try:
+            session = _WorkerSession(path)
+        except (_WorkerUnavailable, ImportError) as error:
+            # The helper interpreter cannot start or import ONNX Runtime here: keep the verified in-process path.
+            _worker_broken = True
+            _LOG.warning('LaMa worker unavailable (%s); using this process', type(error).__name__)
+    if session is None:
+        session = _local_session(path)
+    try:
+        if session.get_providers()[0] != 'CPUExecutionProvider':
+            raise RepairError('ONNX Runtime 無法使用 CPU 執行 LaMa。')
+        _check_contract(session)
+    except Exception:
+        close = getattr(session, 'close', None)
+        if close is not None:
+            close()
+        raise
+    return session
+
+
+def _local_session(path):
     import onnxruntime as ort
 
     options = ort.SessionOptions()
     options.intra_op_num_threads = 4
     options.inter_op_num_threads = 1
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
-    session = ort.InferenceSession(str(path), sess_options=options, providers=['CPUExecutionProvider'])
-    if session.get_providers()[0] != 'CPUExecutionProvider':
-        raise RepairError('ONNX Runtime 無法使用 CPU 執行 LaMa。')
-    _check_contract(session)
-    return session
+    return ort.InferenceSession(str(path), sess_options=options, providers=['CPUExecutionProvider'])
 
 
 def _infer(path, rgb, gap, check):
@@ -87,7 +249,7 @@ def _infer(path, rgb, gap, check):
         stage = '載入模型'
         try:
             if _session_key != key:
-                _session = _session_key = None
+                _drop_session()
                 _session = _open_session(path)
                 _session_key = key
                 if check:
@@ -99,13 +261,13 @@ def _infer(path, rgb, gap, check):
         except CancelledError:
             raise
         except RepairError:
-            _session = _session_key = None
+            _drop_session()
             raise
         except ImportError as error:
-            _session = _session_key = None
+            _drop_session()
             raise RepairError('缺少可執行 LaMa 的 ONNX Runtime。請檢查 ToneRelay 安裝。') from error
         except Exception as error:
-            _session = _session_key = None
+            _drop_session()
             reason = type(error).__name__
             _LOG.warning('Local LaMa %s failed during %s (%s), attempt %d/2', path.name, stage, reason, attempt + 1)
             detail = str(error).lower()

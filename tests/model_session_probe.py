@@ -9,13 +9,18 @@ Covers what the editor does without any experimental switch: Depth Anything V2, 
 Lite, FFDNet denoise, LaMa. Attempts the app no longer makes by itself (BiRefNet Lite on Core ML / DirectML) are
 listed as skipped, not run: that compile is what froze the editor.
 
+LaMa (2026-12-22) creates its session in a helper interpreter (tone_relay/lama_worker.py), so its row measures what
+the window actually loses: the longest stretch in which this interpreter's lock was unavailable while the app's own
+LaMa session was being opened, not the wall time of the creation.
+
 usage: model_session_probe.py RECEIPT.json
 """
 import json
 from pathlib import Path
 import platform
 import sys
-from time import perf_counter
+import threading
+from time import perf_counter, sleep
 
 import onnxruntime as ort
 
@@ -38,6 +43,35 @@ def timed(create):
     return round(perf_counter() - start, 2), f'created on {providers[0]}'
 
 
+def lock_held(create):
+    """Run `create` on a worker thread, as the editor does, and return the longest gap between 5 ms ticks of this
+    thread: the time the interpreter lock was held, i.e. the window could not run."""
+    result, done = {}, threading.Event()
+
+    def work():
+        start = perf_counter()
+        try:
+            session = create()
+            result['outcome'] = f'created on {session.get_providers()[0]} ({type(session).__name__})'
+            close = getattr(session, 'close', None)
+            if close is not None:
+                close()
+        except Exception as error:
+            result['outcome'] = f'refused: {str(error).splitlines()[0][:160]}'
+        result['wall'] = perf_counter() - start
+        done.set()
+
+    worker = threading.Thread(target=work)
+    last, longest = perf_counter(), 0.
+    worker.start()
+    while not done.is_set():
+        sleep(.005)
+        now = perf_counter()
+        longest, last = max(longest, now - last), now
+    worker.join()
+    return round(longest, 2), f"{result['outcome']}, wall {result['wall']:.2f} s"
+
+
 def cpu_basic(path, threads):
     options = ort.SessionOptions()
     options.intra_op_num_threads = threads
@@ -51,8 +85,8 @@ def main(receipt):
     gpu = inference_providers(ort, True)            # what "use the GPU" means on this machine: (.., CPU)
     rows = []
 
-    def attempt(model, provider, create, default=True):
-        seconds, outcome = timed(create) if default else (None, 'not attempted by default')
+    def attempt(model, provider, create, default=True, measure=timed):
+        seconds, outcome = measure(create) if default else (None, 'not attempted by default')
         rows.append({'model': model, 'provider': provider, 'seconds': seconds, 'outcome': outcome, 'default': default})
         print(f'{model:28} {provider:28} {"-" if seconds is None else seconds:>7}  {outcome}', flush=True)
 
@@ -76,7 +110,8 @@ def main(receipt):
         for provider in gpu:
             attempt('FFDNet denoise', provider, lambda p=provider: denoise._new_session(ort, p))
     if lama.MODEL.exists():
-        attempt('LaMa', CPU, lambda: cpu_basic(lama.MODEL, 4))
+        lama.clear_session()
+        attempt('LaMa', CPU, lambda: lama._open_session(lama.MODEL), measure=lock_held)
 
     per_model = {}
     for row in rows:

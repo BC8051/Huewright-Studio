@@ -1,3 +1,9 @@
+# 2.5 LaMa worker (fix/2.5-lama-worker) — local evidence, 2026-12-22
+
+- On top of `fix/2.5-raw-open-gil` @ `03220ac`; see `TASK_STATUS.json` → `lama_worker_25` and [LAMA-WORKER-2.5.md](docs/studio/LAMA-WORKER-2.5.md).
+- `lama._open_session` returns a `_WorkerSession` (helper interpreter) or, if that cannot start, an in-process `InferenceSession`. Keep `lama_worker.py` free of editor imports; change its session options together with `_local_session`.
+- Other models still create sessions in process (U2-Net, FFDNet, depth, BiRefNet: all under 1 s by default per the probe).
+
 # 2.5 RAW open without the GIL (fix/2.5-raw-open-gil) — Mac packages verified, 2026-12-22 (run 50950863280)
 
 - On top of `feature/xtrans-parallel-2.5` @ `9c81729`; see `TASK_STATUS.json` → `raw_open_gil_25` and [RAW-OPEN-GIL-2.5.md](docs/studio/RAW-OPEN-GIL-2.5.md).
