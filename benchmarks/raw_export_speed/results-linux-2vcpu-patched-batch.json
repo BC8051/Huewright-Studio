@@ -1,0 +1,94 @@
+{
+ "photo": "X-T5.RAF",
+ "sensor": "X-Trans",
+ "size": [
+  5178,
+  7752
+ ],
+ "machine": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+ "cpus": 2,
+ "python": "3.13.18",
+ "numpy": "2.5.3",
+ "rawpy": "0.28.0",
+ "libraw": [
+  0,
+  22,
+  2
+ ],
+ "openmp": true,
+ "deterministic_parallel_xtrans": true,
+ "exports": [
+  {
+   "threads": 2,
+   "passes": 3,
+   "total": 17.042,
+   "jpeg_bytes": 14194279,
+   "stages": {
+    "open": 0.028,
+    "unpack": 1.639,
+    "camera preview": 0.069,
+    "libraw develop": 13.655,
+    "copy out of libraw": 0.078,
+    "tone curve fit": 0.102,
+    "tone apply": 1.017,
+    "colour render": 0.0,
+    "to 8 bit": 0.213,
+    "jpeg encode and write": 0.23,
+    "other": 0.011
+   }
+  },
+  {
+   "threads": 2,
+   "passes": 1,
+   "total": 10.496,
+   "jpeg_bytes": 14162992,
+   "stages": {
+    "open": 0.009,
+    "unpack": 1.304,
+    "camera preview": 0.067,
+    "libraw develop": 7.459,
+    "copy out of libraw": 0.082,
+    "tone curve fit": 0.067,
+    "tone apply": 1.05,
+    "colour render": 0.0,
+    "to 8 bit": 0.229,
+    "jpeg encode and write": 0.221,
+    "other": 0.008
+   }
+  }
+ ],
+ "batches": [
+  {
+   "photos": 4,
+   "workers": 1,
+   "passes": 3,
+   "total": 70.407,
+   "per_photo": 17.602,
+   "problems": []
+  },
+  {
+   "photos": 4,
+   "workers": 2,
+   "passes": 3,
+   "total": 55.039,
+   "per_photo": 13.76,
+   "problems": []
+  },
+  {
+   "photos": 4,
+   "workers": 1,
+   "passes": 1,
+   "total": 35.627,
+   "per_photo": 8.907,
+   "problems": []
+  },
+  {
+   "photos": 4,
+   "workers": 2,
+   "passes": 1,
+   "total": 31.794,
+   "per_photo": 7.948,
+   "problems": []
+  }
+ ]
+}

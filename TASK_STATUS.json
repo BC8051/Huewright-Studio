@@ -1294,5 +1294,47 @@
     "status": "review candidate; not merged, not released",
     "next_step": "owner trial on the M4; then merge into integration/studio-2.5",
     "rollback": "revert the branch commits"
+  },
+  "raw_export_speed_25": {
+    "owner": "Claude (2026-12-22)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "feature/raw-export-speed-2.5",
+    "base": "e91c356 (fix/2.5-lama-worker; contains fix/2.5-raw-open-gil and feature/xtrans-parallel-2.5); rename/huewright-2.5 @ 3311220 merged in on 2026-12-22",
+    "task": "Owner report 10:43: eight X-T5 RAF export in about 23 s (2.5.0-dev.1 from run 50822432750, two parallel jobs) against Lightroom's 6 s; go-ahead 16:03 for stage 1 while the colour work waits for chart files",
+    "record": "docs/studio/RAW-EXPORT-SPEED-2.5.md",
+    "change": "benchmarks/raw_export_speed (stage timing of export_photo, three-pass against one-pass comparison, LibRaw stage timer); libraw_threads.xtrans_passes / demosaic_options: TONERELAY_XTRANS_PASSES=1 selects LibRaw's one-pass X-Trans interpolation for full-size develops; default (three passes) is bit-identical to before",
+    "evidence_local": {
+      "env": "Linux x86-64, 2 vCPU, CPython 3.13; pinned requirements.txt in a fresh venv for the tests; RawPy 0.28.0 from source with both project patches for the patched rows",
+      "stages": "public X-T5, export_photo JPEG, no edits: LibRaw develop 84 % of 26.0 s (1 thread) and of 19.2 s (2 threads); colour table stage 0.00 s; JPEG about 1 %",
+      "one_pass": "export 19.2 s -> 11.0 s (2 threads); batch of 4, 2 jobs: 13.8 s -> 8.0 s a photo",
+      "owner_photos": "8 private X-T5 RAF, full-size develop 3 passes -> 1 pass: -40 % and -45 % in two runs; finished frame PSNR 50.8-54.1 dB, mean dE76 0.15-0.21, pixels above dE 2: 1.0-1.8 %; crops delivered to the owner only",
+      "tests": "17 modules that touch RAW develop, export or batch, with PyPI RawPy and with the patched build: 156 tests, 137 passed, 18 skipped (models, demo images or a display missing), 1 error in test_engine2 (model file absent here; same on the base commit). tests/test_raw_export_speed25.py 9/9 with TR_RAW_QA on both builds"
+    },
+    "tests_after_rename_merge": "the same 17 modules plus test_rename_huewright25, test_updates23, test_raw22 (20 modules, both RawPy builds): 189 tests, 170 passed, 18 skipped, the same 1 environment error in test_engine2",
+    "tests_hosted": {
+      "51018193978 (015a413, dispatched 17:07 by the rename chat)": {
+        "tests": "all four test jobs passed (ubuntu-24.04, macos-15, macos-15-intel, windows-2022)",
+        "attempt_1": "Windows_x64 and Mac_Intel packages passed; Mac_AppleSilicon cancelled by GitHub before it started ('The job was not acquired by Runner of type hosted even after multiple attempts', macOS arm64 capacity)",
+        "attempt_2": "Mac_AppleSilicon only: cancelled again for the same reason",
+        "attempt_3": "Mac_AppleSilicon passed (19:01): X-T5 full-size LibRaw develop 18.79 s on 1 thread, 8.62 s on 3 threads, 3 of 3 parallel runs equal to serial; RAW open patched; LaMa lock held 0.05 s; upgrade from and rollback to build 20303 passed",
+        "artifacts": {
+          "Mac_AppleSilicon": "17538840911",
+          "Mac_Intel": "17531754818",
+          "Windows_x64": "17533076868",
+          "Source": "17536969579",
+          "expires": "2027-01-21"
+        }
+      }
+    },
+    "not_run": "physical M4; one pass (TONERELAY_XTRANS_PASSES=1) on any hosted runner or package",
+    "status": "measurement and opt-in switch pushed; default behaviour unchanged; all tests and all three packages passed in run 51018193978 (Apple silicon on the third attempt); not merged, not released",
+    "open_questions": [
+      "owner: accept one pass as the default after looking at the 200 % crops?",
+      "how the ten-core M4 behaves with two parallel jobs (wavefront schedule averages 4.9 tiles a wave on a 40 MP frame)",
+      "stage 2 may need a pixel change (independent tiles: 81-83 dB PSNR in linear 16 bit against today's frame)"
+    ],
+    "next_step": "owner decision on one pass; then default switch + decode_digest + hosted run; M4 timing of stages.py",
+    "rollback": "unset TONERELAY_XTRANS_PASSES (default), or revert the branch commits",
+    "verified_commit": "015a413 (run 51018193978)"
   }
 }

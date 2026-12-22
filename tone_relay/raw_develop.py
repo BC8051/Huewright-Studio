@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageCms
 import rawpy
 
-from .libraw_threads import deterministic
+from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
 
@@ -106,7 +106,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None):
         image = raw.postprocess(no_auto_bright=True, **wb,
                                 highlight_mode=rawpy.HighlightMode.Blend,
                                 output_bps=16, half_size=half_size,
-                                gamma=(1., 1.), output_color=rawpy.ColorSpace.ProPhoto)
+                                gamma=(1., 1.), output_color=rawpy.ColorSpace.ProPhoto,
+                                **demosaic_options(raw, half_size=half_size))
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
     x, y = _tone_curve(image, preview, baseline_ev)
