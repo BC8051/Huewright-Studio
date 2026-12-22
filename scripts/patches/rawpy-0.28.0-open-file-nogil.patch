@@ -1,0 +1,34 @@
+--- a/rawpy/_rawpy.pyx
++++ b/rawpy/_rawpy.pyx
+@@ -427,6 +427,9 @@
+     -100013: LibRawMemPoolOverflowError
+ }
+ 
++# ToneRelay: open_file releases the GIL on every platform (scripts/patches/rawpy-0.28.0-open-file-nogil.patch).
++TONERELAY_OPEN_FILE_NOGIL = True
++
+ cdef class RawPy:
+     """
+     Load RAW images, work on their data, and create a postprocessed (demosaiced) image.
+@@ -479,6 +482,9 @@
+         """
+         cdef wchar_t *wchars
+         cdef Py_ssize_t wchars_len
++        cdef bytes encoded
++        cdef const char *cpath
++        cdef int res
+         self.unpack_called = False
+         self.unpack_thumb_called = False
+         self.dcraw_process_called = False
+@@ -490,7 +496,10 @@
+                 res = self.p.open_file(wchars)
+             PyMem_Free(wchars)
+         ELSE:
+-            res = self.p.open_file(path.encode('UTF-8'))
++            encoded = path.encode('UTF-8')
++            cpath = encoded
++            with nogil:
++                res = self.p.open_file(cpath)
+         self.handle_error(res)
+     
+     def open_buffer(self, fileobj: BinaryIO) -> None:

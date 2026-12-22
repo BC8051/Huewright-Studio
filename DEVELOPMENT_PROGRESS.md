@@ -1,3 +1,10 @@
+## 2.5 opening a RAW without holding Python's lock (folder-browsing freeze) — fix/2.5-raw-open-gil (2026-12-22, Claude)
+
+- Owner log (M4, RAF on an external SSD): 47 interface stalls of up to 6.3 s, mostly while folder thumbnails were read; every busy worker was in RawPy's `open_file`. Record: [RAW-OPEN-GIL-2.5.md](docs/studio/RAW-OPEN-GIL-2.5.md); ledger `raw_open_gil_25`.
+- Cause: RawPy 0.28 releases the GIL around LibRaw's `open_file` on Windows only; LibRaw opens an X-T5 RAF with ~600 reads and ~900 seeks, slow on a cold or external disk.
+- Fix (identical pixels): RAF thumbnails/quick looks from the header JPEG; `open_raw` opens from memory when RawPy holds the lock; the macOS RawPy build carries a one-line `open_file` patch that marks itself.
+- Local (Linux, simulated disk latency): longest interface stall 493 ms -> 8 ms for 150 thumbnails; previews and develops bit-identical. Hosted runs and the M4 trial pending.
+
 ## 2.5 Fuji X-Trans on every core (option A) — feature/xtrans-parallel-2.5 (2026-12-21, Claude)
 
 - Owner decision: ship RAW Lab K1's deterministic parallel X-Trans schedule. Found: the macOS RawPy builds have no OpenMP at all (one core on the M4); Windows has OpenMP but the 2.4 guard keeps X-Trans on one thread. Record: [XTRANS-PARALLEL-2.5.md](docs/studio/XTRANS-PARALLEL-2.5.md); ledger `xtrans_parallel_25`.

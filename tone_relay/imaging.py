@@ -681,12 +681,91 @@ def resize_photo(image, max_side):
     return cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))),
                       interpolation=cv2.INTER_AREA)
 
+def open_file_releases_gil():
+    """Whether RawPy.open_file lets other threads run Python while LibRaw parses the file.
+
+    LibRaw reads a few MB of a camera file in small pieces while it opens it (about 600 reads and 900 seeks for
+    an X-T5 RAF), which takes from a quarter to several seconds on a cold external disk. RawPy 0.28 releases
+    Python's lock around that call on Windows only; on macOS the interface thread could not run any Python until
+    the file was open, so browsing a folder froze the window once per photo (owner's log of 2026-12-22). The
+    macOS build of 2.5 patches RawPy (scripts/patches/rawpy-0.28.0-open-file-nogil.patch) and marks itself.
+    TONERELAY_RAW_OPEN=path / buffer overrides the choice (tests, rollback)."""
+    choice = os.environ.get('TONERELAY_RAW_OPEN', '').strip().lower()
+    if choice in ('path', 'buffer'):
+        return choice == 'path'
+    return os.name == 'nt' or bool(getattr(getattr(rawpy, '_rawpy', None), 'TONERELAY_OPEN_FILE_NOGIL', False))
+
+
+class _HeldRaw(rawpy.RawPy):
+    """A RawPy opened from memory that keeps its bytes for as long as it lives.
+
+    RawPy drops its own reference to the buffer after unpack(), but LibRaw still reads the buffer later
+    (extract_thumb after a develop, for example); holding it here keeps that memory valid."""
+
+
+class _Bytes:
+    def __init__(self, data):
+        self.data = data
+
+    def read(self):
+        return self.data          # the same object: no second copy of the file
+
+
+def _open_raw_buffer(name):
+    with open(name, 'rb') as file:
+        data = file.read()        # Python releases its lock while the disk is read
+    raw = _HeldRaw()
+    raw.tonerelay_bytes = data
+    raw.open_buffer(_Bytes(data))  # LibRaw parses the memory copy without Python's lock
+    raw.set_unpack_params(shot_select=0)
+    return raw
+
+
 def open_raw(path):
     name = str(path)
-    if os.name == 'nt' and not name.isascii():
-        with open(name, 'rb') as file:
-            return rawpy.imread(file)
+    if (os.name == 'nt' and not name.isascii()) or not open_file_releases_gil():
+        return _open_raw_buffer(name)
     return rawpy.imread(name)
+
+
+RAF_MAGIC = b'FUJIFILMCCD-RAW '
+
+
+def raf_preview_jpeg(path):
+    """The full-size camera JPEG of a FUJIFILM RAF, read from the file header without LibRaw, or None.
+
+    The RAF header stores that JPEG's offset and length (big-endian, at 0x54 and 0x58); it is the same byte
+    string LibRaw's extract_thumb returns for these files. Two plain reads instead of LibRaw parsing the whole
+    header: no lock held, and a fraction of the reads on a slow disk."""
+    try:
+        with open(path, 'rb') as file:
+            header = file.read(0x5c)
+            if len(header) < 0x5c or not header.startswith(RAF_MAGIC):
+                return None
+            offset, length = struct.unpack('>II', header[0x54:0x5c])
+            size = os.fstat(file.fileno()).st_size
+            if offset < 0x5c or length < 4 or offset + length > size:
+                return None
+            file.seek(offset)
+            data = file.read(length)
+    except OSError:
+        return None
+    return data if len(data) == length and data[:2] == b'\xff\xd8' else None
+
+
+def _raw_preview_image(path, *, jpeg_only=False):
+    """The camera's embedded preview as a PIL image (RAF: straight from the header; others: LibRaw).
+    None for a bitmap preview when jpeg_only."""
+    if Path(path).suffix.lower() == '.raf':
+        data = raf_preview_jpeg(path)
+        if data is not None:
+            return Image.open(BytesIO(data))
+    with open_raw(path) as raw:
+        thumb = raw.extract_thumb()
+        if thumb.format == rawpy.ThumbFormat.JPEG:
+            return Image.open(BytesIO(thumb.data))       # bytes: a copy
+        return None if jpeg_only else Image.fromarray(thumb.data)   # converted while LibRaw is still open
+
 
 def _heif_thumbnail(path, side):
     """A HEIF's own stored thumbnail (iPhone, many cameras) instead of decoding the full frame.
@@ -728,11 +807,9 @@ def quick_preview(path, side=1600):
     suffix = path.suffix.lower()
     try:
         if suffix in RAW_EXTS:
-            with open_raw(path) as raw:
-                thumb = raw.extract_thumb()
-            if thumb.format != rawpy.ThumbFormat.JPEG:
+            image = _raw_preview_image(path, jpeg_only=True)
+            if image is None:
                 return None
-            image = Image.open(BytesIO(thumb.data))
         elif suffix in ('.jpg', '.jpeg'):
             image = Image.open(path)
         else:
@@ -758,10 +835,7 @@ def thumbnail_photo(path, side=112):
         return image if image is not None else load_photo(path, side).image
     try:
         if path.suffix.lower() in RAW_EXTS:
-            with open_raw(path) as raw:
-                thumb = raw.extract_thumb()
-                image = (Image.open(BytesIO(thumb.data)) if thumb.format == rawpy.ThumbFormat.JPEG
-                         else Image.fromarray(thumb.data))
+            image = _raw_preview_image(path)
         else:
             image = Image.open(path)
         with image:

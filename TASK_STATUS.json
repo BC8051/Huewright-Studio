@@ -1193,5 +1193,35 @@
     "next_step": "owner trial of the Apple silicon package on the M4; Windows RawPy build as a later step",
     "rollback": "TONERELAY_XTRANS_PARALLEL=0, or revert the branch",
     "verified_commit": "fde9805936812 (Mac packages, run 50822432750)"
+  },
+  "raw_open_gil_25": {
+    "owner": "Claude (2026-12-22)",
+    "repo": "BC8051/ToneRelay-Studio",
+    "branch": "fix/2.5-raw-open-gil",
+    "base": "9c81729 (feature/xtrans-parallel-2.5)",
+    "task": "Owner log 2026-12-22 00:07 (M4, RAF on external SSD): repeated interface freezes while browsing folders; owner go-ahead 09:27 to fix",
+    "record": "docs/studio/RAW-OPEN-GIL-2.5.md",
+    "evidence": "crash-…-72437.log (private): 47 stalls, 102.6 s, max 6.3 s; 37 during folder thumbnails; busy worker in 15 dumped frames at rawpy/__init__.py:127 imread (open_file)",
+    "cause": "RawPy 0.28 _rawpy.pyx open_file releases the GIL in its Windows branch only; LibRaw opens an X-T5 RAF with 601 reads / 933 seeks (6.6 MB): 0.23-0.70 s cold here, under 1 ms warm (why hosted runs never froze)",
+    "change": [
+      "imaging.raf_preview_jpeg: RAF thumbnails/quick looks from the RAF header JPEG (same bytes as LibRaw extract_thumb)",
+      "imaging.open_raw: read into memory + open_buffer when the loaded RawPy holds the GIL in open_file; bytes kept alive by _HeldRaw; TONERELAY_RAW_OPEN=path|buffer override",
+      "scripts/patches/rawpy-0.28.0-open-file-nogil.patch in the macOS RawPy build (locked as rawpy_source.open_patch; wheel check requires rawpy._rawpy.TONERELAY_OPEN_FILE_NOGIL)",
+      "packaged_smoke.check_raw_open; beta-24.yml diagnostic line"
+    ],
+    "tests_local": {
+      "env": "Linux x86-64, 2 vCPU, CPython 3.13 (PyPI RawPy 0.28.0; patched RawPy built here from the locked source)",
+      "benchmark": "benchmarks/raw_open_gil (latency shim 300 us/fread+fseek): folder thumbnails 150 RAF longest interface stall 493 ms -> 8 ms (150/150 over 250 ms -> 0); bare open 500 -> 6 ms (memory) / 7 ms (patched, by path); quick look 513 -> 12 ms",
+      "pixels": "thumbnail, quick look, 1560 px preview of 5 owner RAF and full Legacy of 2: identical sha256 before/after, by path, from memory and with patched RawPy",
+      "unit": "tests.test_raw_open_gil25 12/12 with PyPI and patched RawPy; full discover 517 tests: 10 failures + 2 errors, the same 12 fail identically on the base commit 9c81729 (missing demo asset, models, native cores in this workspace)"
+    },
+    "tests_hosted": {},
+    "open_questions": [
+      "owner trial on the M4 with a 130+ RAF folder on the external SSD",
+      "upstream report to RawPy"
+    ],
+    "status": "implemented and verified locally; not merged, not released",
+    "next_step": "Actions: four-platform tests and three package builds (rebuilds the macOS RawPy with the patch)",
+    "rollback": "TONERELAY_RAW_OPEN=path, or revert the branch"
   }
 }

@@ -91,6 +91,10 @@
       "patch": {
         "filename": "libraw-0.22.2-xtrans-wavefront.patch",
         "sha256": "9d0522e4dfca306df74b971126ecdf0b0dd3a7f945b30e233beebfc4c56b4b38"
+      },
+      "open_patch": {
+        "filename": "rawpy-0.28.0-open-file-nogil.patch",
+        "sha256": "074e49c645e3c0118ec28a6c38bcf09a63ae0cd6dc57ff5068fa5c070766ce42"
       }
     }
   },
@@ -186,6 +190,10 @@
       "patch": {
         "filename": "libraw-0.22.2-xtrans-wavefront.patch",
         "sha256": "9d0522e4dfca306df74b971126ecdf0b0dd3a7f945b30e233beebfc4c56b4b38"
+      },
+      "open_patch": {
+        "filename": "rawpy-0.28.0-open-file-nogil.patch",
+        "sha256": "074e49c645e3c0118ec28a6c38bcf09a63ae0cd6dc57ff5068fa5c070766ce42"
       }
     }
   },

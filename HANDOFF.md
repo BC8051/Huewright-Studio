@@ -1,3 +1,10 @@
+# 2.5 RAW open without the GIL (fix/2.5-raw-open-gil) — local evidence, 2026-12-22
+
+- On top of `feature/xtrans-parallel-2.5` @ `9c81729`; see `TASK_STATUS.json` → `raw_open_gil_25` and [RAW-OPEN-GIL-2.5.md](docs/studio/RAW-OPEN-GIL-2.5.md).
+- New code that opens a RAW must go through `imaging.open_raw` (never `rawpy.imread(path)` directly): it opens by path only when `imaging.open_file_releases_gil()` is true (Windows, or the marked macOS build).
+- The macOS RawPy build now applies two locked patches: `rawpy_source.patch` (LibRaw X-Trans) and `rawpy_source.open_patch` (RawPy `open_file`). Changing either changes its SHA-256 in `runtime-lock.json`.
+- Reproduce the freeze on Linux: `benchmarks/raw_open_gil/README.md` (latency shim + interface-tick probe).
+
 # 2.5 X-Trans on every core (feature/xtrans-parallel-2.5) — Mac packages verified, 2026-12-21 (run 50822432750)
 
 - On top of `feature/raw-open-speed-2.5`; see `TASK_STATUS.json` → `xtrans_parallel_25` and [XTRANS-PARALLEL-2.5.md](docs/studio/XTRANS-PARALLEL-2.5.md).

@@ -9,6 +9,10 @@ Fuji X-Trans photo is demosaiced on one core (the M4 has ten). This build adds
   every run; the wavefront order gives exactly the serial result. The patch also exports
   `tonerelay_xtrans_wavefront()`, which `tone_relay.libraw_threads` checks before it lets LibRaw use more than one
   thread for an X-Trans file.
+- RawPy's `open_file` releasing Python's lock on macOS too (`scripts/patches/rawpy-0.28.0-open-file-nogil.patch`,
+  2026-12-22). Upstream releases it on Windows only, so while LibRaw opened a file on a slow disk the interface
+  thread could not run; browsing a folder of RAF froze the window once per photo. The patch marks the module with
+  `TONERELAY_OPEN_FILE_NOGIL`, which `tone_relay.imaging.open_file_releases_gil` reads.
 
 Everything else is as before: the codecs are built from the same pinned sources as the Intel build of 2.3, GPL
 demosaic packs stay off, and the wheel is checked for its version, codecs, OpenMP and the marker before it is kept.
@@ -33,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {'arm64': ('Mac_AppleSilicon', '13.0'), 'x86_64': ('Mac_Intel', '14.0')}
 PARALLEL_JOBS = '4'
 PATCH = ROOT / 'scripts/patches/libraw-0.22.2-xtrans-wavefront.patch'
+OPEN_PATCH = ROOT / 'scripts/patches/rawpy-0.28.0-open-file-nogil.patch'
 RECEIPT = 'rawpy-wheel.json'
 NOTICES = 'RawPy_Licenses'
 
@@ -106,7 +111,8 @@ def build_openmp(sources, cache, work, notices, env):
 
 
 def prepare_source(sources, cache, work, openmp):
-    """Unpack RawPy, apply the X-Trans patch to its LibRaw and let its build use OpenMP on macOS."""
+    """Unpack RawPy, apply the X-Trans patch to its LibRaw and the open_file patch to RawPy, and let its build use
+    OpenMP on macOS."""
     archive = locked_file(sources['source'], cache)
     with tarfile.open(archive) as source:
         source.extractall(work, filter='data')
@@ -114,6 +120,9 @@ def prepare_source(sources, cache, work, openmp):
     if checksum(PATCH) != sources['patch']['sha256']:
         raise ValueError('The LibRaw X-Trans patch does not match the source lock')
     subprocess.run(['patch', '-p1', '--forward', '-i', PATCH], cwd=tree / 'external/LibRaw', check=True)
+    if checksum(OPEN_PATCH) != sources['open_patch']['sha256']:
+        raise ValueError('The RawPy open_file patch does not match the source lock')
+    subprocess.run(['patch', '-p1', '--forward', '-i', OPEN_PATCH], cwd=tree, check=True)
     setup = tree / 'setup.py'
     text = setup.read_text(encoding='utf-8')
     old_flag = '    enable_openmp = "ON" if isLinux else "OFF"\n'
@@ -169,6 +178,7 @@ def build(dest):
         for name in ('LICENSE', 'LICENSE.LibRaw'):
             shutil.copy2(tree / name, notices / f'rawpy-{name}')
         shutil.copy2(PATCH, notices / PATCH.name)
+        shutil.copy2(OPEN_PATCH, notices / OPEN_PATCH.name)
         wheels = work / 'wheels'
         platform_tag = f'macosx_{min_macos.replace(".", "_")}_{arch}'
         # The framework Python advertises universal2 even when Clang emits one architecture.
@@ -207,6 +217,8 @@ assert libraries and all(ctypes.CDLL(path).tonerelay_xtrans_wavefront() == 1 for
 libraw = libraries[0]
 assert glob.glob(os.path.join(base, ".dylibs", "libomp*.dylib")), "libomp is not bundled"
 print("OpenMP and the deterministic X-Trans schedule are in", os.path.basename(libraw), flush=True)
+assert rawpy._rawpy.TONERELAY_OPEN_FILE_NOGIL is True, "RawPy open_file still holds the GIL"
+print("RawPy open_file releases the GIL", flush=True)
 '''
 
 

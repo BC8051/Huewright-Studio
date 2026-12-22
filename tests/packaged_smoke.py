@@ -108,6 +108,22 @@ def check_xtrans_threads():
           f'({one / best:.2f}x), 3 of 3 parallel runs equal to the serial result', flush=True)
 
 
+def check_raw_open():
+    """2.5 (owner's log of 2026-12-22): a worker opening a RAW must not hold Python's lock, or the window freezes
+    while LibRaw reads the file. Upstream RawPy releases it on Windows; the macOS build carries the open_file
+    patch and marks itself."""
+    from tone_relay.imaging import open_file_releases_gil
+    marked = bool(getattr(rawpy._rawpy, 'TONERELAY_OPEN_FILE_NOGIL', False))
+    if sys.platform == 'darwin':
+        assert marked, 'the packaged RawPy still holds the GIL in open_file'
+    if sys.platform in ('darwin', 'win32'):
+        assert open_file_releases_gil(), (sys.platform, marked)
+        print(f'RAW open: LibRaw parses files without holding the GIL ({"patched" if marked else "upstream"} RawPy)',
+              flush=True)
+    else:
+        print(f'RAW open: {"by path" if open_file_releases_gil() else "from memory"} on this platform', flush=True)
+
+
 def raw_roundtrip(out):
     folder = os.environ.get('TR_RAW_QA')
     if not folder:
@@ -146,6 +162,7 @@ def main():
     print(f'RawPy {rawpy.__version__} · LibRaw {".".join(map(str, rawpy.libraw_version))}', flush=True)
     check_heif()
     check_xtrans_threads()
+    check_raw_open()
     with TemporaryDirectory(prefix='tonerelay-qa-') as directory:
         root = Path(directory)
         app = QApplication([])
