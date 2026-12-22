@@ -6,6 +6,7 @@
 - Leads for stage 2: the wavefront schedule averages 4.9 tiles a wave on a 40 MP frame, so it cannot fill ten cores; independent tiles remove that limit at the price of a small pixel change (81-83 dB in linear 16 bit), not faster on two cores, unmeasured on more.
 - Local: 17 related modules with both RawPy builds, 156 tests, one environment error that the base commit has too. Not run: whole suite, hosted runners, packages, M4.
 - 2026-12-22 16:56: `rename/huewright-2.5` @ `3311220` merged into the branch (ledger conflicts only); the measurements above were taken before the merge.
+- Hosted run 51018193978 on `015a413`: tests passed on four runners and all three packages verified (Apple silicon on the third attempt; GitHub cancelled the first two before they started for lack of a macOS arm64 runner). These are the first packages named Huewright.
 
 ## 2.5 product rename to Huewright — rename/huewright-2.5 (2026-12-22, Claude)
 

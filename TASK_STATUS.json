@@ -1311,8 +1311,23 @@
       "tests": "17 modules that touch RAW develop, export or batch, with PyPI RawPy and with the patched build: 156 tests, 137 passed, 18 skipped (models, demo images or a display missing), 1 error in test_engine2 (model file absent here; same on the base commit). tests/test_raw_export_speed25.py 9/9 with TR_RAW_QA on both builds"
     },
     "tests_after_rename_merge": "the same 17 modules plus test_rename_huewright25, test_updates23, test_raw22 (20 modules, both RawPy builds): 189 tests, 170 passed, 18 skipped, the same 1 environment error in test_engine2",
-    "not_run": "whole unit suite, hosted runners, packages, Windows, physical M4",
-    "status": "measurement and opt-in switch pushed; default behaviour unchanged; not merged, not released",
+    "tests_hosted": {
+      "51018193978 (015a413, dispatched 17:07 by the rename chat)": {
+        "tests": "all four test jobs passed (ubuntu-24.04, macos-15, macos-15-intel, windows-2022)",
+        "attempt_1": "Windows_x64 and Mac_Intel packages passed; Mac_AppleSilicon cancelled by GitHub before it started ('The job was not acquired by Runner of type hosted even after multiple attempts', macOS arm64 capacity)",
+        "attempt_2": "Mac_AppleSilicon only: cancelled again for the same reason",
+        "attempt_3": "Mac_AppleSilicon passed (19:01): X-T5 full-size LibRaw develop 18.79 s on 1 thread, 8.62 s on 3 threads, 3 of 3 parallel runs equal to serial; RAW open patched; LaMa lock held 0.05 s; upgrade from and rollback to build 20303 passed",
+        "artifacts": {
+          "Mac_AppleSilicon": "17538840911",
+          "Mac_Intel": "17531754818",
+          "Windows_x64": "17533076868",
+          "Source": "17536969579",
+          "expires": "2027-01-21"
+        }
+      }
+    },
+    "not_run": "physical M4; one pass (TONERELAY_XTRANS_PASSES=1) on any hosted runner or package",
+    "status": "measurement and opt-in switch pushed; default behaviour unchanged; all tests and all three packages passed in run 51018193978 (Apple silicon on the third attempt); not merged, not released",
     "open_questions": [
       "owner: accept one pass as the default after looking at the 200 % crops?",
       "how the ten-core M4 behaves with two parallel jobs (wavefront schedule averages 4.9 tiles a wave on a 40 MP frame)",
@@ -1320,6 +1335,6 @@
     ],
     "next_step": "owner decision on one pass; then default switch + decode_digest + hosted run; M4 timing of stages.py",
     "rollback": "unset TONERELAY_XTRANS_PASSES (default), or revert the branch commits",
-    "verified_commit": "68fa9f3 (local tests; remote SHA read back)"
+    "verified_commit": "015a413 (run 51018193978)"
   }
 }

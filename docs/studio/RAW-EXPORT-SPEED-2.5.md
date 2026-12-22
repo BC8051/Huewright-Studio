@@ -115,7 +115,12 @@ denoise work, not for this switch (Lightroom's default applies colour noise redu
   file is not in this environment; the same error on the base commit).
 - After merging `rename/huewright-2.5`: the same modules plus `test_rename_huewright25`, `test_updates23` and
   `test_raw22` (20 modules, both builds): 189 tests, 170 passed, 18 skipped, the same one error.
-- Not run: the whole suite, hosted runners, packages, Windows, the M4.
+- Hosted run 51018193978 on `015a413` (dispatched by the rename chat): the whole suite passed on four runners; the
+  Windows and Intel packages passed on the first attempt. GitHub cancelled the Apple-silicon package job twice before
+  it started (no macOS arm64 runner acquired); the third attempt passed (in the package: X-T5 develop 18.79 s on one
+  thread, 8.62 s on three, parallel runs equal to serial; upgrade and rollback passed). The packages run with three
+  passes, the default.
+- Not run: one pass on a hosted runner or in a package; the M4.
 
 ## Not verified
 

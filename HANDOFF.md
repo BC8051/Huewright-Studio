@@ -1,4 +1,4 @@
-# 2.5 RAW export speed, stage 1 (feature/raw-export-speed-2.5) — measurement + opt-in switch, 2026-12-22
+# 2.5 RAW export speed, stage 1 (feature/raw-export-speed-2.5) — measurement + opt-in switch, packages verified 2026-12-22 (run 51018193978)
 
 - On top of `fix/2.5-lama-worker` @ `e91c356`, with `rename/huewright-2.5` @ `3311220` merged in (2026-12-22); see `TASK_STATUS.json` → `raw_export_speed_25` and [RAW-EXPORT-SPEED-2.5.md](docs/studio/RAW-EXPORT-SPEED-2.5.md).
 - A full-size LibRaw develop must take its demosaic argument from `libraw_threads.demosaic_options(raw, half_size=…, algorithm=…)` (a test counts `postprocess` calls against it in `raw_develop.py`, `imaging.py`, `raw_engine.py`). With `TONERELAY_XTRANS_PASSES=1` it selects LibRaw's one-pass X-Trans interpolation; unset, nothing changes.
