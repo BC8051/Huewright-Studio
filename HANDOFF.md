@@ -1,3 +1,12 @@
+# 2.5 RAW export speed, stage 1 (feature/raw-export-speed-2.5) — measurement + opt-in switch, 2026-12-22
+
+- On top of `fix/2.5-lama-worker` @ `e91c356`; see `TASK_STATUS.json` → `raw_export_speed_25` and [RAW-EXPORT-SPEED-2.5.md](docs/studio/RAW-EXPORT-SPEED-2.5.md).
+- A full-size LibRaw develop must take its demosaic argument from `libraw_threads.demosaic_options(raw, half_size=…, algorithm=…)` (a test counts `postprocess` calls against it in `raw_develop.py`, `imaging.py`, `raw_engine.py`). With `TONERELAY_XTRANS_PASSES=1` it selects LibRaw's one-pass X-Trans interpolation; unset, nothing changes.
+- Waiting for the owner's decision on one pass. If accepted: make it the default, add the pass count to `same_scene.decode_digest`, changelog line, hosted run (`beta-24.yml` dispatch on the branch).
+- Reproduce: `python benchmarks/raw_export_speed/stages.py <X-T5.RAF> --threads 1 2 --passes 3 1`; `TR_RAW_QA=<fixtures> python -m unittest tests.test_raw_export_speed25`. For the parallel rows on Linux put a RawPy built with both patches first on `PYTHONPATH` (see the X-Trans entry below).
+- Private comparison crops (owner's photos) are not in Git; `benchmarks/raw_export_speed/passes_compare.py` recreates them from the RAF.
+- No uncommitted changes after the record commit. Rollback: revert the branch commits.
+
 # 2.5 LaMa worker (fix/2.5-lama-worker) — all packages verified, 2026-12-22 (run 50973133673)
 
 - On top of `fix/2.5-raw-open-gil` @ `03220ac`; see `TASK_STATUS.json` → `lama_worker_25` and [LAMA-WORKER-2.5.md](docs/studio/LAMA-WORKER-2.5.md).
