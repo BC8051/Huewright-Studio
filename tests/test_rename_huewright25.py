@@ -86,6 +86,8 @@ class Packages(TestCase):
             stage = Path(folder)
             contents = stage / 'ToneRelay.app/Contents'
             (contents / 'MacOS').mkdir(parents=True)
+            (contents / 'Resources').mkdir()
+            (contents / 'Resources/ToneRelay.icns').write_bytes(b'former')
             (contents / 'MacOS/ToneRelay').write_bytes(b'launcher')
             (contents / 'Info.plist').write_bytes((ROOT / 'release/build20009/macos/Info.plist').read_bytes())
             self.assertEqual(embedded_runtime(stage, 'Mac_Intel')[0], contents)        # published older packages
@@ -94,6 +96,9 @@ class Packages(TestCase):
             self.assertEqual(embedded_runtime(stage, 'Mac_Intel')[0], platform)
             info = plistlib.loads((platform / 'Info.plist').read_bytes())
             self.assertTrue((platform / 'MacOS' / info['CFBundleExecutable']).is_file())
+            self.assertEqual((platform / 'Resources' / info['CFBundleIconFile']).read_bytes(),
+                             (ROOT / 'release/icons/Huewright.icns').read_bytes())
+            self.assertFalse((platform / 'Resources/ToneRelay.icns').exists())
             self.assertEqual((info['CFBundleExecutable'], info['CFBundleName'], info['CFBundleIdentifier']),
                              ('Huewright', 'Huewright', 'org.tonerelay.desktop'))
 

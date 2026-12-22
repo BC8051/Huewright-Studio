@@ -672,7 +672,7 @@ class MainWindow(QMainWindow):
         top.setContentsMargins(18, 9, 16, 10)
         top.setSpacing(9)
         logo = QLabel()
-        pix = QPixmap(str(ASSETS / 'icon.png'))
+        pix = QPixmap(str(ASSETS / 'huewright-512.png'))
         logo.setPixmap(pix.scaled(31, 31, Qt.AspectRatioMode.KeepAspectRatio,
                                   Qt.TransformationMode.SmoothTransformation))
         top.addWidget(logo)
@@ -5871,6 +5871,14 @@ def _enable_crash_log():
         return
 
 
+def app_icon():
+    """The window and taskbar icon; 16 to 32 px have their own drawing (release/icons)."""
+    icon = QIcon()
+    for size in (16, 24, 32, 512):
+        icon.addFile(str(ASSETS / f'huewright-{size}.png'))
+    return icon
+
+
 def main():
     _enable_crash_log()
     cv2.setNumThreads(max(1, min(4, os.cpu_count() or 1)))
@@ -5882,7 +5890,7 @@ def main():
     app.setOrganizationName('ToneRelay')
     app.setStyle('Fusion')
     app.setStyleSheet(STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE)
-    app.setWindowIcon(QIcon(str(ASSETS / 'icon.png')))
+    app.setWindowIcon(app_icon())
     check_dir = os.environ.get('TONERELAY_STARTUP_CHECK')
     if check_dir:
         probe = Path(check_dir)

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><title>Huewright</title>
+<clipPath id="photo"><rect x="212" y="252" width="600" height="520" rx="60"/></clipPath>
+<clipPath id="after"><rect x="512" y="200" width="400" height="640"/></clipPath>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="#1F2025"/>
+<g clip-path="url(#photo)">
+<rect x="200" y="240" width="640" height="560" fill="#C9CBD2"/>
+<path d="M200 690 L388 452 L560 670 L640 580 L830 800 H200 Z" fill="#7B7F8B"/>
+<g clip-path="url(#after)">
+<rect x="512" y="240" width="330" height="560" fill="#F9C661"/>
+<circle cx="668" cy="398" r="62" fill="#EA5F4F"/>
+<path d="M200 690 L388 452 L560 670 L690 520 L860 720 V800 H200 Z" fill="#2B6FC4"/>
+</g></g>
+<rect x="500" y="212" width="24" height="600" rx="12" fill="#FFFFFF"/></svg>

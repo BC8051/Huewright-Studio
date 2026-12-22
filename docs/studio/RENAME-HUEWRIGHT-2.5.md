@@ -21,6 +21,15 @@
 | `tone_relay` 套件、`TONERELAY_*` 環境變數、原生核心原始碼 | 內部名稱；原生核心有雜湊鎖定 |
 | 已發布的版本、標籤、檔名，以及歷史報告 | 保留事實紀錄與 SHA-256 |
 
+## 圖示
+
+擁有者 2026-12-22 19:17 選定方向 E：同一張風景照，左半灰階、右半調色後。
+
+- 原稿：`release/icons/huewright.svg`；16–32 px 另有 `huewright-small.svg`。用 `release/icons/make_icons.py` 重新產生 `.icns`、`.ico` 和程式內的 `huewright-*.png`。
+- Mac：`rename_seed` 把 `Huewright.icns` 放進 App 並更新 `CFBundleIconFile`。
+- Windows：圖示嵌在 `.exe` 裡，所以建置時用 MinGW 重新編譯 `scripts/launcher.c`（`build_windows_launcher`），不再沿用 1.8.1 的 `ToneRelay.exe`。
+- 舊的 `tone_relay/assets/icon.png` 是雜湊鎖定素材，保留但不再使用。
+
 ## 更新檢查
 
 - 2.5 起同時接受 `ToneRelay-Studio`／`Huewright-Studio` 兩個倉庫網址與兩種檔名。倉庫已於 2026-12-22 19:11 前由擁有者改名，查詢改走新網址；仍允許 GitHub 在同一主機上的轉址。

@@ -1,6 +1,10 @@
 #ifdef _WIN32
+#ifndef UNICODE
 #define UNICODE
+#endif
+#ifndef _UNICODE
 #define _UNICODE
+#endif
 #include <windows.h>
 #include <wchar.h>
 
@@ -24,8 +28,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE preceding, PWSTR arguments, in
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION child = {0};
     if (!CreateProcessW(runtime, command, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, cwd, &startup, &child)) {
-        MessageBoxW(NULL, L"Extract the entire ToneRelay ZIP to a folder, then open ToneRelay.exe.",
-                    L"ToneRelay could not start", MB_OK | MB_ICONERROR);
+        MessageBoxW(NULL, L"Extract the entire Huewright ZIP to a folder, then open Huewright.exe.",
+                    L"Huewright could not start", MB_OK | MB_ICONERROR);
         return 2;
     }
     CloseHandle(child.hThread);

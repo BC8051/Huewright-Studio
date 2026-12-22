@@ -1,6 +1,7 @@
 ## 2.5 (in development)
 
 - The app is now called **Huewright** (formerly ToneRelay). Existing edits, settings, models and presets carry over automatically.
+- New app icon: one photo, grey on the left and graded on the right.
 - Versions up to 2.4.0 will not be notified of this update; download it manually once.
 
 ## 2.4.0 · Build 20410

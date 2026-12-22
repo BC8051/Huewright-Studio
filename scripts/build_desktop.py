@@ -208,6 +208,7 @@ def sign_mac(application, target, signer, identity, log):
                            stdout=stream, stderr=subprocess.STDOUT, check=True)
 
 
+ICONS = ROOT / 'release/icons'
 PRODUCT, FORMER = 'Huewright', 'ToneRelay'       # packages up to 2.4 and the 1.8.1 runtime seeds use the former name
 
 
@@ -222,12 +223,44 @@ def rename_seed(stage, is_mac):
         (platform / 'MacOS' / FORMER).rename(platform / 'MacOS' / PRODUCT)
         info = platform / 'Info.plist'
         properties = plistlib.loads(info.read_bytes())
-        properties.update(CFBundleExecutable=PRODUCT, CFBundleName=PRODUCT)
+        properties.update(CFBundleExecutable=PRODUCT, CFBundleName=PRODUCT, CFBundleIconFile=f'{PRODUCT}.icns')
+        (platform / f'Resources/{FORMER}.icns').unlink(missing_ok=True)
+        shutil.copy2(ICONS / f'{PRODUCT}.icns', platform / 'Resources')
         info.write_bytes(plistlib.dumps(properties))
     else:
         platform = (stage / FORMER).rename(stage / PRODUCT)
         (platform / f'{FORMER}.exe').rename(platform / f'{PRODUCT}.exe')
     return platform
+
+
+def build_windows_launcher(destination, prefix=''):
+    """Compile scripts/launcher.c with the product icon and version details (MinGW; `prefix` for a cross compiler)."""
+    numbers = ','.join([*VERSION.split('-', 1)[0].split('.'), str(BUILD)])
+    with TemporaryDirectory(prefix='tonerelay-launcher-') as folder:
+        work = Path(folder)
+        shutil.copy2(ICONS / f'{PRODUCT}.ico', work / 'app.ico')
+        (work / 'app.rc').write_text(f'''1 ICON "app.ico"
+1 VERSIONINFO
+FILEVERSION {numbers}
+PRODUCTVERSION {numbers}
+FILETYPE 1
+{{
+  BLOCK "StringFileInfo" {{
+    BLOCK "040904B0" {{
+      VALUE "FileDescription", "{PRODUCT}"
+      VALUE "ProductName", "{PRODUCT}"
+      VALUE "FileVersion", "{VERSION}"
+      VALUE "ProductVersion", "{RELEASE_ID}"
+      VALUE "OriginalFilename", "{PRODUCT}.exe"
+    }}
+  }}
+  BLOCK "VarFileInfo" {{ VALUE "Translation", 0x409, 1200 }}
+}}
+''', encoding='ascii')
+        subprocess.run([f'{prefix}windres', 'app.rc', '-O', 'coff', '-o', 'app.o'], cwd=work, check=True)
+        subprocess.run([f'{prefix}gcc', '-O2', '-s', '-static', '-municode', '-mwindows',
+                        str(ROOT / 'scripts/launcher.c'), 'app.o', '-o', 'app.exe'], cwd=work, check=True)
+        shutil.copy2(work / 'app.exe', destination)
 
 
 def embedded_runtime(stage, target):
@@ -388,6 +421,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             if target == 'Mac_AppleSilicon':
                 shutil.copy2(launcher, platform / 'MacOS' / PRODUCT)
         else:
+            build_windows_launcher(platform / f'{PRODUCT}.exe')
             (platform / 'BUILD.txt').write_text(f'{PRODUCT} {RELEASE_ID} / Build {BUILD} / Windows x64\n', encoding='utf-8')
         if is_mac:
             sign_mac(application, target, signer, identity, out / f'{target}.sign.log')
