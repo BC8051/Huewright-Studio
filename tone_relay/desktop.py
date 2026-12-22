@@ -65,7 +65,7 @@ from .portrait_pose import lower_leg_segments
 from . import live_view
 from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
-from .raw_engine import LEGACY, RawOptions
+from .raw_engine import CLEAN_FIELDS, LEGACY, RawOptions
 from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, length_legs,
@@ -193,8 +193,12 @@ class Edit:
 def _same_frame(before, after):
     """True when two RAW settings differ only in what leaves the photo's geometry and analysis valid: the white
     balance and the develop's noise amounts. The canvas, zoom and scopes then stay while it is developed again."""
-    return replace(before, wb_kelvin=after.wb_kelvin, colour_noise=after.colour_noise,
-                   luma_noise=after.luma_noise) == after
+    return replace(before, wb_kelvin=after.wb_kelvin, **_clean_amounts(after)) == after
+
+
+def _clean_amounts(raw):
+    """The settings of the develop's cleaning steps (noise amounts, hot-site strength) in some RAW options."""
+    return {name: getattr(raw, name) for name in CLEAN_FIELDS}
 
 
 def _comparison_options(options):
@@ -1403,11 +1407,14 @@ class MainWindow(QMainWindow):
         # ---------------------------------------------------------------- 細節
         detail = fold('detail', '細節', reset=lambda: self._reset_grade_group('detail'), expanded=False)
         detail.addWidget(SubHead('雜色減少'))
-        # The two amounts of the RAW develop (raw_clean), as in Lightroom: luminance off and colour at 25 by default.
+        # The amounts of the RAW develop (raw_clean). As in Lightroom: luminance off and colour at 25 by default;
+        # the hot-site strength works like Capture One's Single Pixel.
         self.noise_knobs = {}
         for field, name, default, tip in (
                 ('luma_noise', '亮度雜訊減少', 0, '減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。'),
-                ('colour_noise', '顏色雜訊減少', 25, '去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。')):
+                ('colour_noise', '顏色雜訊減少', 25, '去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。'),
+                ('hot_pixels', '熱點去除', 25, '修補感光元件上單獨發亮的點（熱點）。數值越高越容易判定為熱點，'
+                                              '極細小的光點也可能被當成熱點；0 為關閉。')):
             knob = Knob(name, 0, 100, default, suffix='%')
             knob.changed.connect(lambda knob=knob: self._raw_noise_changed(knob))
             knob.slider.sliderReleased.connect(lambda knob=knob: self._raw_noise_changed(knob, released=True))
@@ -1568,7 +1575,7 @@ class MainWindow(QMainWindow):
         if group in ('wb', 'color') and shot.raw.wb_kelvin:
             changes['raw'] = replace(shot.raw, wb_kelvin=0)
         if group == 'detail':
-            changes['raw'] = replace(shot.raw, colour_noise=LEGACY.colour_noise, luma_noise=LEGACY.luma_noise)
+            changes['raw'] = replace(shot.raw, **_clean_amounts(LEGACY))
         verb = tr('重設')
         title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + tr(self.GRADE_GROUP_TITLES[group])
         if self._change_photo(title, **changes):
@@ -4396,8 +4403,7 @@ class MainWindow(QMainWindow):
         own = [name for group in ('effects', 'detail', 'mask') for name in self.GRADE_GROUPS[group]]
         optics = replace(self.current.optics, **{name: getattr(plain, name) for name in own})
         if self._change_photo('重設細部調色', grade=Color(), optics=optics,
-                              raw=replace(self.current.raw, wb_kelvin=0, colour_noise=LEGACY.colour_noise,
-                                          luma_noise=LEGACY.luma_noise)):
+                              raw=replace(self.current.raw, wb_kelvin=0, **_clean_amounts(LEGACY))):
             self._cancel_grade_tool()
             self._sync()
             self._queue_preview()
@@ -5186,8 +5192,7 @@ class MainWindow(QMainWindow):
             changes = []
             for entry in selected if dialog.apply_to_selection.isChecked() else (shot,):
                 self._read_external_settings(entry)
-                options = (replace(raw, wb_kelvin=entry.raw.wb_kelvin, colour_noise=entry.raw.colour_noise,
-                                   luma_noise=entry.raw.luma_noise)
+                options = (replace(raw, wb_kelvin=entry.raw.wb_kelvin, **_clean_amounts(entry.raw))
                            if entry.path.suffix.lower() in RAW_EXTS else LEGACY)
                 change = PhotoChange.apply(entry, raw=options, negative=negative)
                 if change is not None:

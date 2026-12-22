@@ -848,14 +848,15 @@ def thumbnail_photo(path, side=112):
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return load_photo(path, side).image
 
-def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.):
+def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
+             hot_pixels=.25):
     sizes = raw.sizes
     w, h = sizes.width, sizes.height
     if sizes.flip in (5, 6):
         w, h = h, w
     if camera_raw:
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
-                                   luma_noise=luma_noise)
+                                   luma_noise=luma_noise, hot_pixels=hot_pixels)
     else:
         # A rendered linear DNG already contains its intended tone.
         with deterministic(raw, half_size=bool(preview_side)):   # RAW Lab K1: X-Trans OpenMP race
@@ -909,10 +910,12 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
     if diagnostic is not None:
         with open_raw(decode_path or path) as fallback:
             image, size = _develop(fallback, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                                   colour_noise=options.colour_noise, luma_noise=options.luma_noise)
+                                   colour_noise=options.colour_noise, luma_noise=options.luma_noise,
+                                   hot_pixels=options.hot_pixels)
     else:
         image, size = _develop(raw, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                               colour_noise=options.colour_noise, luma_noise=options.luma_noise)
+                               colour_noise=options.colour_noise, luma_noise=options.luma_noise,
+                               hot_pixels=options.hot_pixels)
     if negative.mode != 'off' and preview_side:
         image = resize_photo(image, preview_side)
     return invert_negative(image, negative, progress=progress), size, camera_raw, diagnostic

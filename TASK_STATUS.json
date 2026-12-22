@@ -1409,14 +1409,28 @@
     },
     "dropped": "lowering LibRaw's black level for the whole frame (highlight blend not linear: up to 430 of 65535 off in bright pixels); colour as channel minus luminance (saturated shaded surfaces came out mottled); a noise line through all brightness ranges (textured photos raised it)",
     "not_run": "whole suite, hosted runners, packages, M4 (speed and look); cameras other than the X-T5 and one Sony body; ISO above 1250",
-    "open": "owner to judge the default strength and the luminance slider on his night folder; hot sites: a strength control and a noise-relative rule (next); the per-camera list of repeating positions is dropped (owner, 01:21); the FP32 and Native F engines do not have these steps",
-    "rollback": "TONERELAY_RAW_CLEAN=0, or the knob at 0 for the colour step, or revert the branch commits",
+    "open": "owner to judge the default strengths and the three sliders on his night folder (M4); speed on the M4; the per-camera list of repeating positions is dropped (owner, 01:21); the FP32 and Native F engines do not have these steps",
+    "rollback": "TONERELAY_RAW_CLEAN=0, or a slider at 0 for its step alone (顏色雜訊減少, 熱點去除), or revert the branch commits",
     "sliders_and_luminance": {
       "request": "owner 2026-12-23 01:14: colour and luminance noise reduction like Lightroom; how good is the AI denoise",
       "change": "RawOptions.luma_noise (default 0) and raw_clean.finish(luminance=); 細節 panel sliders 亮度雜訊減少 and 顏色雜訊減少 bound to the develop (developed again on release, canvas kept: desktop._same_frame); develop dialog carries the amounts; resets and undo",
       "evidence_local": "ISO 1250 file, luminance 25/50/100: fine luminance noise 1.00-1.63 -> 0.56-0.92 / 0.30-0.47 / 0.17-0.25, edges >= 12 CIELAB/px keep 0.95 / 0.91 / 0.88. FFDNet at 25: 0.08 of 1.07 left, 0.37 of the strongest edges kept, 7-9 s per megapixel on CPU. tests: test_raw_clean25 35/35, test_noise_sliders25 4/4, seven window modules and qt_smoke with a RAW pass",
       "whole_suite_before_this_step": "commit 4c06edf, patched RawPy: 68 modules, 605 tests, 48 skipped, 10 failures and 1 error in four modules (test_edit_feedback25 3, test_engine2 1, test_lens_native 1, test_smooth_drag25 6), each the same on the base commit; with the pinned assets staged test_edit_feedback25 passes",
       "not_run": "hosted runners, packages, M4"
+    },
+    "hot_site_strength": {
+      "request": "owner 2026-12-23 01:14 on the three hot-pixel suggestions: do it that way (default kept careful, a strength like Capture One's Single Pixel, a noise-relative rule); 01:21: no per-camera list",
+      "change": "raw_clean.repair_outliers(raw, strength) rewritten: the ratio rule (4x the eight neighbours, the same colour within two pixels and the darkest same-colour site six away) anywhere, and in dark areas a rule relative to the noise of the site's own 5 x 5 window (8 standard deviations) on frames of ISO 800 and up or 1/4 s and longer; both require neighbours that do not stand out. RawOptions.hot_pixels (default 0.25) through develop_camera_raw, imaging, edit_state, same_scene.decode_digest, the develop dialog and desktop (細節 › 熱點去除, raw_engine.CLEAN_FIELDS); above the default the demands fall and the dark-area rule applies to every frame",
+      "evidence_local": {
+        "sites": "default: 403 in the ISO 1250 night frame (first rule: 6), 2, 0, 0, 0, 2, 7, 2, 2 in the eight low-ISO frames, 0 in the public X-T5 sample and in a Sony chart file; the three repeating positions found in 2, 4 and 3 photos",
+        "control": "noise-only copy of the night frame (Poisson at the measured 0.26 e-/unit plus 2.7 units read noise, no faults): 2-4 finds at the default, 16-18 at 50, 138-166 at 100, against 403 / 862 / 1878 in the photo; the 403 have the sensor's colour shares and neighbours that are not raised",
+        "low_iso_at_50": "1 to 153 sites a photo, 0 to 4 of them at a position another photo also has: why the dark-area rule is off at the default on such frames",
+        "picture": "596 spots change in the finished night frame at the default, the middle one by 17 of 255",
+        "seconds": "0.18-0.24 on low-ISO frames, 0.43 on the ISO 1250 frame at the default (2 vCPU); up to 0.77 at 50 and 100",
+        "tests": "test_raw_clean25 42/42 with both RawPy builds, test_noise_sliders25 4/4, test_xtrans_fast_switch25 6/6; test_engine2, test_lighting23, test_model_library23, test_raw22, test_raw_open25 (10 skipped), test_rename_huewright25, test_same_scene233, test_workspaces25, test_photo_grid25, test_ui24_beta2, test_known_issues241 (2 skipped) pass; tests/qt_smoke.py --raw passes"
+      },
+      "dropped": "one noise-relative rule for every frame (flagged about a hundred sites of dark texture in two daylight photos); a full-frame filter for the six-away check (0.2 s more for every develop; the check is now made on the candidates only)",
+      "not_run": "whole suite after this step, hosted runners, packages, M4; ISO above 1250; long exposures (the 1/4 s limit is not measured, taken from how such sites arise)"
     }
   }
 }

@@ -7,6 +7,7 @@ LibRaw's cut at black, and colour noise is removed after the interpolation witho
 """
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -39,7 +40,9 @@ class Sensor:
     rgb_xyz_matrix = XT5
     camera_whitebalance = [675., 302., 442., 0.]
 
-    def __init__(self, pattern=XTRANS, shape=(96, 120), level=BLACK + 10, noise=6., seed=1):
+    def __init__(self, pattern=XTRANS, shape=(96, 120), level=BLACK + 10, noise=6., seed=1, iso=None, seconds=1 / 60):
+        if iso is not None:         # what the file says about the exposure; without it the frame counts as an ordinary one
+            self.other = SimpleNamespace(iso_speed=float(iso), shutter_speed=float(seconds))
         tiles = [-(-shape[i] // pattern.shape[i]) for i in (0, 1)]
         self.raw_colors_visible = np.tile(pattern, tiles)[:shape[0], :shape[1]]
         field = np.random.default_rng(seed).normal(level, noise, shape) if noise else np.full(shape, float(level))
@@ -98,7 +101,8 @@ class Outliers(unittest.TestCase):
 
     def test_a_frame_full_of_spikes_is_left_alone(self):
         raw = Sensor(shape=(240, 240))
-        raw.raw_image_visible[4:-4:6, 4:-4:6] = BLACK + 3000        # 2.6 % of the sites: not single faults
+        spikes = np.random.default_rng(6).random((240, 240)) < .03  # 3 % of the sites: not single faults
+        raw.raw_image_visible[spikes] = BLACK + 3000
         before = raw.raw_image_visible.copy()
         self.assertEqual(raw_clean.repair_outliers(raw), 0)
         np.testing.assert_array_equal(raw.raw_image_visible, before)
@@ -116,6 +120,89 @@ class Outliers(unittest.TestCase):
         raw = Sensor()
         raw.raw_image_visible = raw.raw_image_visible.astype(np.float32)
         self.assertEqual(raw_clean.repair_outliers(raw), 0)
+
+    # --- the strength (2026-12-23): a noise-relative rule for dark areas, on frames where warm sites are expected
+
+    @staticmethod
+    def weak(pattern=XTRANS, **exposure):
+        """A site 90 above a dark field with a noise of 6: fifteen standard deviations, yet not four times its
+        surroundings plus the margin."""
+        raw = Sensor(pattern, shape=(240, 300), **exposure)
+        raw.raw_image_visible[120, 151] = BLACK + 100
+        return raw
+
+    def test_a_weak_hot_site_in_the_dark_is_repaired_on_a_high_iso_or_long_exposure(self):
+        for pattern in (XTRANS, BAYER):
+            for exposure, expected in ((dict(iso=1600), 1), (dict(iso=100, seconds=2.), 1), (dict(iso=200), 0), ({}, 0)):
+                with self.subTest(pattern=pattern.shape, exposure=exposure):
+                    raw = self.weak(pattern, **exposure)
+                    before = raw.raw_image_visible.copy()
+                    self.assertEqual(raw_clean.repair_outliers(raw), expected)
+                    changed = np.argwhere(raw.raw_image_visible != before)
+                    self.assertEqual(changed.tolist(), [[120, 151]] * expected)
+                    if expected:
+                        self.assertLess(int(raw.raw_image_visible[120, 151]), BLACK + 40)
+
+    def test_a_raised_strength_also_finds_it_on_an_ordinary_frame_and_zero_repairs_nothing(self):
+        for strength, expected in ((0., 0), (.1, 0), (.25, 0), (.5, 1), (1., 1)):
+            with self.subTest(strength=strength):
+                self.assertEqual(raw_clean.repair_outliers(self.weak(iso=200), strength), expected)
+        strong = Sensor()
+        strong.raw_image_visible[40, 50] = BLACK + 5000
+        before = strong.raw_image_visible.copy()
+        self.assertEqual(raw_clean.repair_outliers(strong, 0.), 0)
+        np.testing.assert_array_equal(strong.raw_image_visible, before)
+        self.assertEqual(raw_clean.repair_outliers(strong, .1), 1)      # far out: found at any strength above 0
+
+    def test_the_demands_fall_as_the_strength_rises(self):
+        self.assertEqual(raw_clean._sensitivity(raw_clean.DEFAULT_AMOUNT), (8., 4.))
+        demands = [raw_clean._sensitivity(strength) for strength in (.05, .25, .5, .75, 1.)]
+        for weaker, stronger in zip(demands, demands[1:]):
+            self.assertTrue(stronger[0] < weaker[0] and stronger[1] < weaker[1])
+
+    def test_noise_alone_is_not_taken_for_hot_sites(self):
+        """Poisson light and read noise as on the X-T5 at ISO 1250 (0.26 electrons a unit, 2.7 units), no faults."""
+        rng = np.random.default_rng(7)
+        light = np.linspace(0, 120, 720)[None, :].repeat(600, 0)          # a dark ramp, in sensor units
+        field = BLACK + rng.poisson(light * .26) / .26 + rng.normal(0, 2.7, light.shape)
+        for strength, most in ((.25, 0), (.5, 2)):
+            raw = Sensor(shape=light.shape, iso=1250)
+            raw.raw_image_visible = np.clip(np.rint(field), 0, WHITE).astype(np.uint16)
+            self.assertLessEqual(raw_clean.repair_outliers(raw, strength), most)
+
+    def test_a_dim_point_of_light_in_the_dark_is_left_alone(self):
+        """A site that also raised its neighbours (here by a third of its own excess) came through the lens."""
+        raw = self.weak(iso=1600)
+        raw.raw_image_visible[119:122, 150:153] = np.maximum(raw.raw_image_visible[119:122, 150:153], BLACK + 40)
+        raw.raw_image_visible[120, 151] = BLACK + 100
+        before = raw.raw_image_visible.copy()
+        self.assertEqual(raw_clean.repair_outliers(raw), 0)
+        np.testing.assert_array_equal(raw.raw_image_visible, before)
+
+    def test_dark_texture_is_not_repaired_at_the_default_on_an_ordinary_frame(self):
+        """Fine dark detail that came through a lens (every point also lights its neighbours) has no single faults."""
+        rng = np.random.default_rng(3)
+        field = BLACK + cv2.GaussianBlur(rng.gamma(.6, 120., (240, 300)), (0, 0), .8)
+        raw = Sensor(shape=field.shape, iso=160)
+        raw.raw_image_visible = np.clip(np.rint(field), 0, WHITE).astype(np.uint16)
+        before = raw.raw_image_visible.copy()
+        self.assertEqual(raw_clean.repair_outliers(raw), 0)
+        np.testing.assert_array_equal(raw.raw_image_visible, before)
+
+    def test_a_coloured_area_with_many_candidates_costs_no_repairs(self):
+        """In a saturated area every site of one colour is far above its eight neighbours: none is a fault."""
+        for pattern in (XTRANS, BAYER):
+            with self.subTest(pattern=pattern.shape):
+                raw = Sensor(pattern, shape=(240, 300), noise=4.)
+                blue = np.where(raw.raw_colors_visible == B)
+                raw.raw_image_visible[blue] = np.clip(np.random.default_rng(4).normal(BLACK + 3000, 60, len(blue[0])),
+                                                      0, WHITE).astype(np.uint16)
+                before = raw.raw_image_visible.copy()
+                self.assertEqual(raw_clean.repair_outliers(raw), 0)
+                raw.raw_image_visible[121, 150] = WHITE          # whatever its colour: far above all around it
+                self.assertEqual(raw_clean.repair_outliers(raw), 1)
+                raw.raw_image_visible[121, 150] = before[121, 150]
+                self.assertLessEqual(int((raw.raw_image_visible != before).sum()), 0)
 
 
 class Darks(unittest.TestCase):
@@ -339,14 +426,14 @@ class LowerRun(unittest.TestCase):
 
 class Options(unittest.TestCase):
     def test_the_amount_is_a_raw_option_with_a_default(self):
-        self.assertEqual((LEGACY.colour_noise, LEGACY.luma_noise), (raw_clean.DEFAULT_AMOUNT, 0.))
-        options = RawOptions('legacy', 'auto', .8, 0., 0., 0, .6, .3)
-        self.assertEqual((options.colour_noise, options.luma_noise), (.6, .3))
+        self.assertEqual((LEGACY.colour_noise, LEGACY.luma_noise, LEGACY.hot_pixels),
+                         (raw_clean.DEFAULT_AMOUNT, 0., raw_clean.DEFAULT_AMOUNT))
+        options = RawOptions('legacy', 'auto', .8, 0., 0., 0, .6, .3, .9)
+        self.assertEqual((options.colour_noise, options.luma_noise, options.hot_pixels), (.6, .3, .9))
         for bad in (-.1, 1.5, float('nan')):
-            with self.assertRaises(ValueError):
-                RawOptions(colour_noise=bad)
-            with self.assertRaises(ValueError):
-                RawOptions(luma_noise=bad)
+            for name in ('colour_noise', 'luma_noise', 'hot_pixels'):
+                with self.assertRaises(ValueError):
+                    RawOptions(**{name: bad})
 
     def test_saved_edits_keep_the_amount_and_older_ones_get_the_default(self):
         from dataclasses import replace
@@ -355,10 +442,12 @@ class Options(unittest.TestCase):
         import zlib
         state = edit_state.EditSettings()
         self.assertEqual(edit_state.decode_state(edit_state.encode_state(state)).raw, LEGACY)
-        stored = edit_state.encode_state(replace(state, raw=replace(state.raw, colour_noise=.7, luma_noise=.4)))
-        self.assertEqual(edit_state.decode_state(stored).raw, replace(LEGACY, colour_noise=.7, luma_noise=.4))
+        changed = replace(state.raw, colour_noise=.7, luma_noise=.4, hot_pixels=.6)
+        stored = edit_state.encode_state(replace(state, raw=changed))
+        self.assertEqual(edit_state.decode_state(stored).raw, replace(LEGACY, colour_noise=.7, luma_noise=.4, hot_pixels=.6))
         data = json.loads(zlib.decompress(stored))
-        del data['settings']['raw']['colour_noise'], data['settings']['raw']['luma_noise']    # saved before they existed
+        for name in ('colour_noise', 'luma_noise', 'hot_pixels'):       # saved before they existed
+            del data['settings']['raw'][name]
         older = zlib.compress(json.dumps(data).encode())
         self.assertEqual(edit_state.decode_state(older).raw, LEGACY)
 
@@ -370,10 +459,10 @@ class Options(unittest.TestCase):
         from tone_relay import same_scene
         from tone_relay.film_negative import Negative
         former = asdict(LEGACY)
-        del former['colour_noise'], former['luma_noise']
+        del former['colour_noise'], former['luma_noise'], former['hot_pixels']
         text = json.dumps({'raw': former, 'negative': asdict(Negative())}, sort_keys=True, default=str)
         self.assertEqual(same_scene.decode_digest(LEGACY, Negative()), sha256(text.encode()).hexdigest())
-        for changed in (replace(LEGACY, colour_noise=.5), replace(LEGACY, luma_noise=.5)):
+        for changed in (replace(LEGACY, colour_noise=.5), replace(LEGACY, luma_noise=.5), replace(LEGACY, hot_pixels=.5)):
             self.assertNotEqual(same_scene.decode_digest(changed, Negative()),
                                 same_scene.decode_digest(LEGACY, Negative()))
 
@@ -384,16 +473,18 @@ class Options(unittest.TestCase):
         with mock.patch.object(raw_develop, '_embedded_preview', return_value=None), \
                 mock.patch.object(raw_develop, 'deterministic'), \
                 mock.patch.object(raw_develop, 'demosaic_options', return_value={}), \
-                mock.patch.object(raw_clean, 'repair_outliers', side_effect=lambda r: calls.append('outliers') or 0), \
+                mock.patch.object(raw_clean, 'repair_outliers',
+                                  side_effect=lambda r, strength: calls.append(('outliers', strength)) or 0), \
                 mock.patch.object(raw_clean, 'lift_darks', side_effect=lambda *a: calls.append('darks')), \
                 mock.patch.object(raw_clean, 'finish', side_effect=lambda image, floor, amount, **k: calls.append(
                     ('finish', amount, k.get('coarse'), k.get('luminance')))):
-            raw_develop.develop_camera_raw(raw, True, colour_noise=.4, luma_noise=.6)
-            self.assertEqual(calls, ['outliers', 'darks', ('finish', .4, 3, .6)])
+            raw_develop.develop_camera_raw(raw, True, colour_noise=.4, luma_noise=.6, hot_pixels=.8)
+            self.assertEqual(calls, [('outliers', .8), 'darks', ('finish', .4, 3, .6)])
             self.assertNotIn('user_black', raw.postprocess.call_args.kwargs)
             calls.clear()
             raw_develop.develop_camera_raw(raw, False)
-            self.assertEqual(calls, ['outliers', 'darks', ('finish', raw_clean.DEFAULT_AMOUNT, 4, 0.)])
+            self.assertEqual(calls, [('outliers', raw_clean.DEFAULT_AMOUNT), 'darks',
+                                     ('finish', raw_clean.DEFAULT_AMOUNT, 4, 0.)])
             calls.clear()
             with mock.patch.dict(os.environ, {'TONERELAY_RAW_CLEAN': '0'}):
                 raw_develop.develop_camera_raw(raw, False)

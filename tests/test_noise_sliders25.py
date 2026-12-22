@@ -1,8 +1,10 @@
-"""Studio 2.5 (2026-12-23): 細節 › 亮度雜訊減少 and 顏色雜訊減少, the two noise amounts of the RAW develop.
+"""Studio 2.5 (2026-12-23): 細節 › 亮度雜訊減少, 顏色雜訊減少 and 熱點去除, the amounts of the RAW develop's
+cleaning steps.
 
-Owner: "add colour noise reduction and luminance noise reduction, like Lightroom". The amounts are RAW develop
-settings (`RawOptions.luma_noise`, `colour_noise`), so the photo is developed again when a slider is let go; the
-canvas, zoom and analysis stay as they are, as for a change of the RAW white balance.
+Owner: "add colour noise reduction and luminance noise reduction, like Lightroom", and a strength for the hot-pixel
+repair (as Capture One's Single Pixel). The amounts are RAW develop settings (`RawOptions.luma_noise`,
+`colour_noise`, `hot_pixels`), so the photo is developed again when a slider is let go; the canvas, zoom and
+analysis stay as they are, as for a change of the RAW white balance.
 """
 import os
 from pathlib import Path
@@ -19,6 +21,7 @@ from PIL import Image  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
+from tone_relay import raw_clean  # noqa: E402
 from tone_relay.raw_engine import LEGACY  # noqa: E402
 
 QA = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
@@ -89,8 +92,8 @@ class Sliders(unittest.TestCase):
 
     def test_without_a_photo_they_are_there_and_disabled(self):
         knobs = self.w.noise_knobs
-        self.assertEqual(list(knobs), ['luma_noise', 'colour_noise'])
-        self.assertEqual((knobs['luma_noise'].default, knobs['colour_noise'].default), (0, 25))
+        self.assertEqual(list(knobs), ['luma_noise', 'colour_noise', 'hot_pixels'])
+        self.assertEqual([knob.default for knob in knobs.values()], [0, 25, 25])
         self.assertFalse(any(knob.isEnabled() for knob in knobs.values()))
 
     def test_a_photo_that_is_not_a_camera_raw_has_them_disabled(self):
@@ -108,7 +111,7 @@ class Sliders(unittest.TestCase):
         shot, knobs = w.current, w.noise_knobs
         self.assertTrue(all(knob.isEnabled() for knob in knobs.values()))
         self.assertTrue(w.noise_note.isHidden())
-        self.assertEqual((knobs['luma_noise'].value, knobs['colour_noise'].value), (0, 25))
+        self.assertEqual([knob.value for knob in knobs.values()], [0, 25, 25])
         first, selected = shot.photo, []
         with patch.object(w, '_show_photo', side_effect=lambda *a, **k: selected.append(a)):
             before = len(self.loads)
@@ -142,10 +145,20 @@ class Sliders(unittest.TestCase):
         self.settled()
         self.let_go_at(knobs['luma_noise'], 30)
         self.settled()
+        # the hot-pixel strength is a develop setting too: it reaches the develop, and the canvas stays
+        strengths = []
+        with patch.object(raw_clean, 'repair_outliers',
+                          side_effect=lambda raw, strength: strengths.append(strength) or 0), \
+                patch.object(w, '_show_photo', side_effect=lambda *a, **k: selected.append(a)):
+            self.let_go_at(knobs['hot_pixels'], 80)
+            self.assertEqual(shot.raw.hot_pixels, .8)
+            self.settled()
+        self.assertEqual((set(strengths), selected), ({.8}, []))
+        self.assertEqual(self.loads[-1], (self.desktop.PREVIEW, shot.raw))
         w._reset_grade_group('detail')
         self.assertEqual(shot.raw, LEGACY)
         self.settled()
-        self.assertEqual((knobs['luma_noise'].value, knobs['colour_noise'].value), (0, 25))
+        self.assertEqual([knob.value for knob in knobs.values()], [0, 25, 25])
 
     @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
     def test_the_develop_dialog_keeps_the_amounts(self):
@@ -154,10 +167,12 @@ class Sliders(unittest.TestCase):
         self.open_raw()
         self.let_go_at(w.noise_knobs['colour_noise'], 70)
         self.settled()
+        self.let_go_at(w.noise_knobs['hot_pixels'], 60)
+        self.settled()
         dialog = DevelopDialog(w, w.current, 1)
         self.addCleanup(dialog.deleteLater)
         raw, _ = dialog.changes()
-        self.assertEqual((raw.colour_noise, raw.luma_noise), (.7, 0.))
+        self.assertEqual((raw.colour_noise, raw.luma_noise, raw.hot_pixels), (.7, 0., .6))
 
 
 if __name__ == '__main__':

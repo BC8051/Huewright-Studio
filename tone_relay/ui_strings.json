@@ -1346,7 +1346,9 @@
     "去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。": "Removes coloured speckle in shadows and at high ISO; luminance detail is unchanged. 0 turns it off.",
     "相機 RAW（Legacy 顯影）適用；放開滑桿後重新顯影。": "For camera RAW files (Legacy develop); the photo is developed again when the slider is released.",
     "RAW 重新顯影…": "Developing RAW again…",
-    "更新預覽…": "Updating preview…"
+    "更新預覽…": "Updating preview…",
+    "熱點去除": "Hot Pixel Removal",
+    "修補感光元件上單獨發亮的點（熱點）。數值越高越容易判定為熱點，極細小的光點也可能被當成熱點；0 為關閉。": "Repairs single photosites that light up on their own (hot pixels). Higher values treat more sites as hot, and very small points of light may be taken for one; 0 turns it off."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2695,6 +2697,8 @@
     "去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。": "去除暗部与高 ISO 的彩色噪点；亮度细节不变。0 为关闭。",
     "相機 RAW（Legacy 顯影）適用；放開滑桿後重新顯影。": "相机 RAW（Legacy 显影）适用；松开滑块后重新显影。",
     "RAW 重新顯影…": "RAW 重新显影…",
-    "更新預覽…": "更新预览…"
+    "更新預覽…": "更新预览…",
+    "熱點去除": "热点去除",
+    "修補感光元件上單獨發亮的點（熱點）。數值越高越容易判定為熱點，極細小的光點也可能被當成熱點；0 為關閉。": "修补感光元件上单独发亮的点（热点）。数值越高越容易判定为热点，极细小的光点也可能被当成热点；0 为关闭。"
   }
 }

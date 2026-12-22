@@ -26,8 +26,6 @@ import numpy as np
 
 DEFAULT_AMOUNT = .25            # the develop's default, where Lightroom's is 25 of 100
 STRIPE = 128                    # rows a worker handles at a time (even: the half-size frame is cut on pairs of rows)
-OUTLIER_RATIO = 4               # a hot site is this many times above its neighbours, after the black level...
-OUTLIER_SHARE = 256             # ...plus this share of the sensor's range (60 of 15361 for a 14-bit X-T5)
 MARGIN_SHARE = 64               # the range kept below black, as a share of the sensor's range
 # Threshold in noise standard deviations at each scale, finest first (1, 2, 4, 8, 16 px). Fine colour detail is
 # what the eye misses least and where single outliers survive a low threshold; the coarse scales are the blotches.
@@ -45,7 +43,8 @@ LUMA_STRENGTH = (3.0, 2.8, 2.4, 2.0, 1.6)
 LUMA_FULL = 2.
 # LibRaw's linear sRGB (D65) to XYZ, as its cam_xyz_coeff uses it.
 INNER = (6, 7, 8, 11, 13, 16, 17, 18)                # the eight neighbours in a 5 x 5 window read row by row
-OUTER = tuple(i for i in range(25) if i not in INNER and i != 12)
+OUTLIER_BATCH = 1 << 16         # hot-site candidates judged at a time (bounds the memory)
+APART = 6                       # sites this far apart in a row or a column have one colour (Bayer and X-Trans)
 XYZ_FROM_SRGB = np.array([[0.4124564, 0.3575761, 0.1804375],
                           [0.2126729, 0.7151522, 0.0721750],
                           [0.0193339, 0.1191920, 0.9503041]])
@@ -57,14 +56,49 @@ def enabled():
 
 # ---- hot pixels -----------------------------------------------------------------------------------------------------
 
-def repair_outliers(raw):
-    """Replace isolated photosites far above all their neighbours, in the decoder's own buffer; return how many.
+def _sensitivity(strength):
+    """What a hot site must exceed, by strength (0.25 is the default, 0 turns the repair off): standard deviations
+    above its own colour in a dark area (8, 6.5 at 0.5, 5 at 1), and times its neighbours elsewhere (4, 3, 2.5)."""
+    return (float(np.interp(strength, (0., .25, .5, 1.), (30., 8., 6.5, 5.))),
+            float(np.interp(strength, (0., .25, .5, 1.), (16., 4., 3., 2.5))))
 
-    A site counts only when it is `OUTLIER_RATIO` times above (black level taken off, plus a margin) both the
-    brightest of its eight neighbours of any colour and the brightest same-colour site within two pixels, and
-    when those eight neighbours are no brighter than the ring around them. A point of light that went through the
-    lens also raises its neighbours and is left alone; so is a hot site inside a bright area, where it cannot be
-    told from detail."""
+
+def _medians(values, keep):
+    """Row by row, the median of the values `keep` marks (NaN for a row with none)."""
+    kept = np.where(keep, values, np.inf)
+    kept.sort(1)
+    count = keep.sum(1)
+    row = np.arange(len(kept))
+    middle = (kept[row, np.maximum(count - 1, 0) // 2] + kept[row, np.minimum(count // 2, kept.shape[1] - 1)]) / 2
+    return np.where(count > 0, middle, np.nan).astype(np.float32)
+
+
+def repair_outliers(raw, strength=DEFAULT_AMOUNT):
+    """Replace isolated photosites that stand far above their neighbours (hot pixels), in the decoder's own
+    buffer; return how many.
+
+    Each of the 24 sites around a candidate is measured against the median of the sites of its own colour among
+    them; the spread of those differences (robust) is the noise there, whatever the colours' levels. Nowhere may
+    one of the candidate's eight neighbours stand out from its own colour by more than a small part of the
+    candidate's excess plus the noise: light that came through the lens also raises the neighbours, a faulty
+    site leaves them alone. Then
+    - anywhere: it counts when it is `_sensitivity` times (black level taken off, plus 1/256 of the range) above
+      the brightest of its eight neighbours, the brightest same-colour site within two pixels, and the darkest of
+      the four sites six away along its row and column (the same colour on a Bayer and on an X-Trans sensor: in
+      an area of one strong colour every site of that colour is far above its neighbours, and none is a fault).
+      A weaker hot site in a lit area cannot be told from detail and is left alone.
+    - in a dark area (the sites around it within 1/64 of the sensor's range of black), on a frame where warm
+      sites are to be expected (ISO 800 and up, or a quarter of a second and longer, as far as the file says) or
+      whenever the strength is raised above its default: it also counts when it is above its own colour by
+      `_sensitivity` standard deviations plus 1/1024 of the range, the brightest other site of its colour is
+      less than half as far out, and it is above twice the mean of its eight neighbours and twice the darkest of
+      those four sites six away. On a short low-ISO exposure the few sites this would find are more likely
+      glints than faults, so the default leaves them (Capture One sets its own control by ISO and time too).
+    The site takes the value of its brightest same-colour neighbour.
+    Not handled: clusters, dead (dark) sites. A point of light sharper than a lens can make it (about a sixtieth
+    of it or less in each neighbour) cannot be told from a fault."""
+    if strength <= 0:
+        return 0
     try:
         values = raw.raw_image_visible
         colours = np.asarray(raw.raw_colors_visible)
@@ -75,20 +109,59 @@ def repair_outliers(raw):
     if (values is None or values.ndim != 2 or values.dtype != np.uint16 or values.shape != colours.shape
             or min(values.shape) < 16 or span < 256):
         return 0
-    margin = max(8, span // OUTLIER_SHARE)
     frame = np.ascontiguousarray(values)
-    share = OUTLIER_RATIO / 8
+    sigmas, times = _sensitivity(strength)
+    try:
+        speed, seconds = float(raw.other.iso_speed), float(raw.other.shutter_speed)
+    except Exception:       # noqa: BLE001 - not said: taken as a short low-ISO exposure
+        speed = seconds = 0.
+    warm = speed >= 800 or seconds >= .25 or strength > DEFAULT_AMOUNT + 1.e-6
+    least, margin, shade = max(2., span / 1024), max(8., span / 256), span / 64
+    # The noise of the dark part of the frame, for the cheap first pass only (half the rule's own demand there):
+    # from differences of sites six apart in a row, which have the same colour on a Bayer and on an X-Trans sensor.
+    rows = frame[::16].astype(np.int32)
+    pairs = (rows[:, 6:] < base + shade) & (rows[:, :-6] < base + shade)
+    steps = (rows[:, 6:] - rows[:, :-6])[pairs]
+    noise = 1.4826 * float(np.median(np.abs(steps))) / np.sqrt(2) if steps.size >= 500 else 0.
+    gate = max(least, sigmas * noise / 2) + least
+
+    height, width = frame.shape
+
+    def apart(rows, cols):
+        """The darkest of the four sites six away along the row and the column, above black; past the frame's
+        edge, the one on the other side counts in its place."""
+        up, left = np.where(rows >= APART, rows - APART, rows + APART), np.where(cols >= APART, cols - APART, cols + APART)
+        low = np.where(rows < height - APART, rows + APART, rows - APART)
+        right = np.where(cols < width - APART, cols + APART, cols - APART)
+        return np.minimum(np.minimum(frame[up, cols], frame[low, cols]),
+                          np.minimum(frame[rows, left], frame[rows, right])).astype(np.float32) - base
 
     def candidates(first):
-        """Cheaply, in a band of rows: the rule with the mean of the eight neighbours in place of their brightest
-        (a site that passes the rule passes this): v - base > RATIO ((sum - v) / 8 - base) + margin."""
-        last = min(first + band, frame.shape[0])
-        top, bottom = max(first - 1, 0), min(last + 1, frame.shape[0])
+        """Cheaply, in a band of rows, with the mean of the eight neighbours in place of the exact measures (a
+        site that passes a rule passes its line here). Anywhere: v - base > times (mean - base) + margin. In the
+        dark: v - base > 2 (mean - base) + gate where the neighbours are within 1.5 shades of black. Then, for
+        the sites found, the rules' own demand on the sites six away."""
+        last = min(first + band, height)
+        top, bottom = max(first - 1, 0), min(last + 1, height)
         part = frame[top:bottom]
+        inner = slice(first - top, last - top)
         total = cv2.boxFilter(part, cv2.CV_32F, (3, 3), normalize=False, borderType=cv2.BORDER_REPLICATE)
-        score = cv2.addWeighted(part, 1 + share, total, -share, base * (OUTLIER_RATIO - 1) - margin, dtype=cv2.CV_32F)
-        found = cv2.findNonZero(cv2.compare(score[first - top:last - top], 0, cv2.CMP_GT))
-        return None if found is None else found[:, 0] + (0, first)
+        lit = cv2.addWeighted(part, 1 + times / 8, total, -times / 8, base * (times - 1) - margin, dtype=cv2.CV_32F)
+        found = [(cv2.findNonZero(cv2.compare(lit[inner], 0, cv2.CMP_GT)), times, margin)]
+        if warm:
+            dark = cv2.addWeighted(part, 1 + 2 / 8, total, -2 / 8, base - gate, dtype=cv2.CV_32F)[inner]
+            around = cv2.addWeighted(part, -1., total, 1., 0., dtype=cv2.CV_32F)[inner]   # the eight neighbours' sum
+            found.append((cv2.findNonZero(cv2.bitwise_and(
+                cv2.compare(dark, 0, cv2.CMP_GT), cv2.compare(around, 8 * (base + 1.5 * shade), cv2.CMP_LT))), 2., gate))
+        sites = []
+        for places, factor, above in found:
+            if places is None:
+                sites.append(np.empty((0, 2), np.int32))
+                continue
+            places = places[:, 0] + (0, first)
+            rows, cols = places[:, 1], places[:, 0]
+            sites.append(places[frame[rows, cols] - np.float32(base) > factor * np.maximum(apart(rows, cols), 0) + above])
+        return sites
 
     workers = min(4, os.cpu_count() or 1) if frame.size >= 4_000_000 else 1
     band = -(-frame.shape[0] // workers)
@@ -98,36 +171,72 @@ def repair_outliers(raw):
             found = list(pool.map(candidates, firsts))
     else:
         found = [candidates(first) for first in firsts]
-    found = [f for f in found if f is not None]
-    if not found or sum(map(len, found)) > values.size // 50:      # that many are not single faulty sites
+    # So many candidates are not single faulty sites: a line that finds that many is not followed (the dark-area
+    # one in a frame with much dark texture; the other only in a frame full of spikes).
+    lines = [np.concatenate([bands[i] for bands in found]) for i in range(len(found[0]))]
+    most = values.size // 50, values.size // 100
+    shadows = len(lines) > 1 and len(lines[1]) <= most[1]
+    lines = [line for line, limit in zip(lines, most) if len(line) <= limit]
+    if not lines or not sum(map(len, lines)):
         return 0
-    found = np.concatenate(found)[:, None, :]
-    cols, rows = found[:, 0, 0], found[:, 0, 1]
-    inside = (rows >= 2) & (rows < values.shape[0] - 2) & (cols >= 2) & (cols < values.shape[1] - 2)
-    rows, cols = rows[inside], cols[inside]
-    if not rows.size:
-        return 0
+    found = np.unique(np.concatenate(lines), axis=0).astype(np.int32)
+    inside = ((found[:, 1] >= 2) & (found[:, 1] < values.shape[0] - 2)
+              & (found[:, 0] >= 2) & (found[:, 0] < values.shape[1] - 2))
+    found = found[inside]
     step = np.arange(-2, 3)
-    y = (rows[:, None, None] + step[None, :, None]).repeat(5, 2).reshape(rows.size, 25)
-    x = (cols[:, None, None] + step[None, None, :]).repeat(5, 1).reshape(rows.size, 25)
-    window = frame[y, x].astype(np.int32)
-    kind = colours[y, x]
-    kind = np.where(kind == 3, 1, kind)                     # the second green of a Bayer sensor
-    same = kind == kind[:, 12:13]
-    same[:, 12] = False
-    brightest = np.where(same, window, -1).max(1)
-    around = window[:, INNER].max(1)
-    outer = window[:, OUTER]
-    level = np.median(outer, 1)
-    noise = np.median(np.abs(outer - level[:, None]), 1)
-    signal = window[:, 12] - base
-    hot = ((same.sum(1) >= 2) & (signal > OUTLIER_RATIO * np.maximum(brightest - base, 0) + margin)
-           & (signal > OUTLIER_RATIO * np.maximum(around - base, 0) + margin)
-           # light that came through the lens also raises the sites next to it; a faulty site leaves them alone
-           & (around - level <= signal / 24 + 4 * noise + 2))
-    if hot.any():
-        values[rows[hot], cols[hot]] = brightest[hot].astype(np.uint16)
-    return int(hot.sum())
+    reach = np.repeat(step, 5) * frame.shape[1] + np.tile(step, 5)      # the 5 x 5 window in the flattened frame
+    flat, flat_colours = frame.reshape(-1), np.ascontiguousarray(colours).reshape(-1)
+    others = np.arange(25) != 12
+
+    def verify(sites):
+        """The exact rules for some candidates: (rows, columns, the values they take) of the hot ones."""
+        rows, cols = sites[:, 1], sites[:, 0]
+        index = (rows.astype(np.int64) * frame.shape[1] + cols)[:, None] + reach
+        window = flat[index].astype(np.float32)
+        kind = flat_colours[index]
+        kind[kind == 3] = 1                                 # the second green of a Bayer sensor
+        same = kind == kind[:, 12:13]
+        same[:, 12] = False
+        signal = window[:, 12] - base
+        brightest = np.where(same, window, -np.inf).max(1)
+        near = window[:, INNER]
+        beyond = np.maximum(apart(rows, cols), 0)
+        ratio = ((signal > times * np.maximum(brightest - base, 0) + margin)
+                 & (signal > times * np.maximum(near.max(1) - base, 0) + margin)
+                 & (signal > times * beyond + margin))
+        if shadows:
+            mean = near.mean(1) - base
+            shadow = ((signal > 2 * mean + gate) & (signal > 2 * beyond + gate) & (mean < 1.5 * shade)
+                      & (window[:, 12] > brightest + least / 2))
+        else:
+            shadow = np.zeros(len(sites), bool)
+        keep = (same.sum(1) >= 3) & (ratio | shadow)        # the rest needs medians: only for these
+        if not keep.any():
+            return rows[:0], cols[:0], brightest[:0]
+        rows, cols, window, kind, same = rows[keep], cols[keep], window[keep], kind[keep], same[keep]
+        brightest, ratio, shadow = brightest[keep], ratio[keep], shadow[keep]
+        out = np.empty_like(window)                         # every site against the median of its own colour
+        for colour in (0, 1, 2):
+            mine = kind == colour
+            mine[:, 12] = False
+            with np.errstate(invalid='ignore'):
+                np.copyto(out, window - _medians(window, mine)[:, None], where=kind == colour)
+        excess = out[:, 12]
+        spread = 1.4826 * np.median(np.abs(out[:, others]), 1)
+        lit = out[:, INNER].max(1)
+        hot = ratio & (lit <= excess / 32 + 2.5 * spread + 2)
+        if shadows:
+            beside = np.where(same, out, -np.inf).max(1)
+            around = np.median(window[:, others], 1) - base
+            hot |= (shadow & (around < shade) & (excess > sigmas * spread + least) & (beside < .5 * excess)
+                    & (lit <= excess / 64 + 2.5 * spread + 2))
+        return rows[hot], cols[hot], brightest[hot]
+
+    repairs = [verify(found[start:start + OUTLIER_BATCH]) for start in range(0, len(found), OUTLIER_BATCH)]
+    rows, cols, level = (np.concatenate(part) for part in zip(*repairs)) if repairs else ((), (), ())
+    if len(rows):
+        values[rows, cols] = level.astype(np.uint16)        # after every candidate was judged on the frame as it came
+    return int(len(rows))
 
 
 # ---- values below black ----------------------------------------------------------------------------------------------

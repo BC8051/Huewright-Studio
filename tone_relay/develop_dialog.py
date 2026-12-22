@@ -13,7 +13,7 @@ from .i18n import set_text
 from . import native_f
 from .film_negative import Negative
 from .imaging import load_photo
-from .raw_engine import LEGACY, RawOptions
+from .raw_engine import CLEAN_FIELDS, LEGACY, RawOptions
 from .widgets import Canvas, Knob, label, photo_image
 
 
@@ -22,7 +22,7 @@ class DevelopDialog(QDialog):
         super().__init__(parent)
         self.path = shot.path
         self.wb_kelvin = shot.raw.wb_kelvin
-        self.noise_amounts = shot.raw.colour_noise, shot.raw.luma_noise     # set in the Detail panel, kept here
+        self.clean_amounts = [getattr(shot.raw, name) for name in CLEAN_FIELDS]     # set in the Detail panel, kept here
         self.sample = shot.negative.sample
         self.cancel = Event()
         self.base = self.result = None
@@ -123,7 +123,7 @@ class DevelopDialog(QDialog):
         native = self.engine.currentData() == 'native_f'
         raw = RawOptions(self.engine.currentData(), self.method.currentData(), self.recovery.slider.value() / 100,
                          self.shadow.slider.value() / 100, 0. if native else self.noise.slider.value() / 100,
-                         self.wb_kelvin, self.noise_amounts[0], self.noise_amounts[1])
+                         self.wb_kelvin, *self.clean_amounts)
         mode = self.negative_mode.currentData()
         negative = (Negative() if mode == 'off' else Negative(mode, self.sample, self.exposure.slider.value() / 100,
                                                               self.contrast.slider.value() / 100))

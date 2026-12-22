@@ -104,15 +104,16 @@ def _tone_curve(prophoto, preview, baseline_ev):
 
 
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
-                       luma_noise=0.):
+                       luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT):
     """`colour_noise`, `luma_noise`: 0 to 1, how much colour and luminance noise the develop removes
-    (`raw_clean.finish`)."""
+    (`raw_clean.finish`); `hot_pixels`: 0 to 1, how readily single hot photosites are repaired first
+    (`raw_clean.repair_outliers`)."""
     preview = _embedded_preview(raw)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
     clean = raw_clean.enabled()
     floor = None
     if clean:
-        raw_clean.repair_outliers(raw)
+        raw_clean.repair_outliers(raw, hot_pixels)
         floor = raw_clean.lift_darks(raw, wb_gains, SRGB_TO_PROPHOTO)
     with deterministic(raw, half_size=half_size):   # RAW Lab K1: X-Trans OpenMP race
         image = raw.postprocess(no_auto_bright=True, **wb,

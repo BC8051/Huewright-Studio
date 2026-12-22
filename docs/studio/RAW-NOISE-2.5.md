@@ -31,12 +31,29 @@ Owner, on the M4 with X-T5 files: coloured speckle in dark areas that Lightroom 
 
 ## What the develop does now
 
-1. `repair_outliers(raw)`, before LibRaw copies the mosaic: a photosite that is four times (black level taken off,
-   plus 1/256 of the range) above both the brightest of its eight neighbours and the brightest same-colour site
-   within two pixels, **and** whose eight neighbours are no brighter than the ring around them, takes the value of
-   its brightest same-colour neighbour. Light that came through the lens also raises the neighbours, so a distant
-   lamp or a star is left alone; a hot site inside a bright area cannot be told from detail and is left alone too.
-   Not handled: weak hot sites in bright areas, clusters, dead (dark) sites.
+1. `repair_outliers(raw, strength)`, before LibRaw copies the mosaic. A hot photosite takes the value of its
+   brightest same-colour neighbour. Rewritten on 2026-12-23 (owner: keep the default careful, add a strength like
+   Capture One's Single Pixel; the first rule, a fixed "four times its surroundings", left the weak hot sites of a
+   high-ISO night frame in place as pale and coloured specks). Two rules, both demanding that the eight neighbours
+   do **not** stand out from their own colours (light that came through the lens also raises the neighbours; a
+   faulty site leaves them alone):
+   - anywhere: the site is four times (black level taken off, plus 1/256 of the range) above the brightest of its
+     eight neighbours, the brightest same-colour site within two pixels and the darkest of the four sites six
+     away in its row and column (one colour on Bayer and on X-Trans; without it every site of an area of one
+     strong colour is a candidate);
+   - in a dark area (surroundings within 1/64 of the range of black), **only on a frame where warm sites are to be
+     expected: ISO 800 and up, or 1/4 s and longer** (what the file says; Capture One sets its control by ISO and
+     time too): the site is 8 standard deviations above its own colour, the noise measured in its own 5 x 5 window.
+     On the owner's eight low-ISO daylight photos this rule (run at strength 50) finds 1 to 153 sites a photo, of
+     which 0 to 4 are at a position another photo also has (seven positions repeat in all): apart from those few
+     stuck sites the finds are glints and dark texture, not faults, so the default leaves such frames alone.
+   - `RawOptions.hot_pixels` (0 to 1, default 0.25; 細節 › 熱點去除, a develop setting like the noise amounts): 0
+     repairs nothing; above the default the factors fall (4 -> 3 at 50 -> 2.5 at 100; 8 -> 6.5 -> 5 standard
+     deviations) and the dark-area rule also applies to low-ISO frames. Raised, it does take dark texture and tiny
+     points of light on such frames (tens to a few hundred sites of 40 million): that is what the slider's
+     tooltip says.
+   - A hot site inside a bright area cannot be told from detail and is left alone. Not handled: clusters, dead
+     (dark) sites. The owner dropped the per-camera list of fixed bad sites (01:21: "這不用做").
 2. `lift_darks(raw, ...)`: the values near black are raised by a small margin in the decoder's buffer (1.25 times
    how far the lowest 0.05 % of the sites reach below black; nothing when no site does). Sites up to two margins
    above black get all of it, the raise runs out linearly up to 34 margins (an eighth of the range at most), and
@@ -95,7 +112,17 @@ frame, 8 bit, CIELAB; flat 64 px blocks by lightness; "fine" is colour noise bel
   another matter (profile work) and is not changed by this.
 - Colour edges of 16 CIELAB a pixel and more keep 0.987-0.997 of their gradient at ISO 125-250, 0.94 at ISO 1250.
 - Deepest blacks of the ISO 1250 file (L < 4): a* +0.41 -> +0.10.
-- Photosites repaired: 6, 2, 0, 0, 0, 2, 6, 2, 3 in the nine photos.
+- Photosites repaired by the first rule: 6, 2, 0, 0, 0, 2, 6, 2, 3 in the nine photos. By the present one at the
+  default: 403 in the ISO 1250 night frame (median 83 units above black of 15361, the weakest 54; 596 visible
+  spots change in the finished frame, the middle one by 17 of 255), and 2, 0, 0, 0, 2, 7, 2, 2 in the eight low-ISO
+  ones; the three positions that repeat between photos are found in 2, 4 and 3 of them. At 50 / 100: 862 / 1878 in
+  the night frame, 1 to 153 / 1 to 347 in the others.
+- Are the 403 faults? A copy of that frame with its own smooth levels and noise (Poisson light at the measured
+  0.26 electrons a unit plus 2.7 units of read noise) and no faulty site gives 2 to 4 finds at the default, 16 to
+  18 at 50, 138 to 166 at 100. The 403 have the sensor's colour shares (red 0.21, green 0.56, blue 0.23 against
+  0.22 / 0.56 / 0.22) and their eight neighbours are not raised (mean -5.8 units; a point of light would raise
+  them). Their excess crowds just above the threshold (quartiles 62 to 82 units): a falling tail of warm sites,
+  of which a higher strength takes more.
 - Files without a site below black (the public X-T5 sample, a daylight X-T5 file, a Sony file): the mosaic is not
   changed and LibRaw's frame is the same bytes as before.
 - Lightroom with its colour noise reduction at 0 against the develop, same RAW and blocks (four studio chart files
@@ -109,18 +136,25 @@ frame, 8 bit, CIELAB; flat 64 px blocks by lightness; "fine" is colour noise bel
   archive, CPU): amount 25 / 50 / 100 leave 0.08 / 0.04 / 0.04 of 1.07 fine luminance noise and 0.37 / 0.13 / 0.10
   of the gradient of the strongest 1 % of luminance edges; 7-9 s per megapixel on two cores. It flattens texture
   from 25 up and the upper three quarters of its slider hardly differ: a tool for extreme cases, not this slider.
-- Seconds on this machine (2 vCPU; ISO 1250 file, median of three): hot sites 0.16, raising the darks 0.14, colour
+- Seconds for the hot sites with the present rule (2 vCPU, one run each): 0.18 to 0.24 on the low-ISO frames and
+  0.43 on the ISO 1250 one at the default; up to 0.77 at 50 and 100.
+- Seconds on this machine with the first rule (2 vCPU; ISO 1250 file, median of three): hot sites 0.16, raising the darks 0.14, colour
   noise 0.66 for the half-size frame and 2.13 for the full-size one; LibRaw itself 0.49 and 14.8. So the preview's
   develop goes from about 0.5 to 1.5 s here and the full-size one from 14.8 to 17.3 s. The steps use up to four
   threads; **not measured on the M4**.
 
 ## Tests
 
-`tests/test_noise_sliders25.py` (4): the two sliders (defaults, disabled without a camera RAW, nothing developed
+`tests/test_noise_sliders25.py` (4): the three sliders (defaults, disabled without a camera RAW, nothing developed
 while a slider is held, one preview develop when it is let go with the canvas kept, the comparison frame, undo,
-an entered value, the category's reset, the develop dialog carrying the amounts).
-`tests/test_raw_clean25.py` (35, four of them for luminance noise): hot site repaired on X-Trans and Bayer, a point of light with lit neighbours and
-a bright site in a bright area left alone, edges, a frame full of spikes, no mosaic; the raise of the darks (which
+an entered value, the hot-pixel strength reaching the develop, the category's reset, the develop dialog carrying
+the amounts).
+`tests/test_raw_clean25.py` (42, four of them for luminance noise): hot site repaired on X-Trans and Bayer, a point of light with lit neighbours and
+a bright site in a bright area left alone, edges, a frame full of spikes, no mosaic; a weak hot site in the dark
+repaired at ISO 1600 and at 2 s but not at ISO 200 or without exposure data, found there from strength 50 up,
+nothing at 0, the demands falling with the strength, Poisson and read noise alone giving no find, a dim point of
+light with raised neighbours and lens-blurred dark texture left alone, an area of one strong colour costing no
+repair and still giving up a real one; the raise of the darks (which
 values, order kept, nothing when nothing is below black, every guard, LibRaw's white-level rule, given white
 balance); colour noise (luminance unchanged at three sizes, flat field cleaned and its colour kept, a strong colour
 edge keeps height and place, the shaded saturated surface, amount 0 and more amount, small frame, same pixels with
@@ -145,5 +179,6 @@ at 0 and keeps its luminance with the default.
 
 ## Rollback
 
-`TONERELAY_RAW_CLEAN=0`, or "顏色雜訊減少" at 0 for the colour step alone, or revert the branch commits. Saved
+`TONERELAY_RAW_CLEAN=0`, or "顏色雜訊減少" at 0 for the colour step alone, "熱點去除" at 0 for the hot sites alone,
+or revert the branch commits. Saved
 edits written by this version open in 2.5.0-dev.1 (an unknown key in the RAW options is ignored there).
