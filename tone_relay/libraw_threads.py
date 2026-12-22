@@ -12,6 +12,9 @@ Bayer files and builds without an OpenMP runtime are untouched.
 2.5 (owner decision, "option A"): the macOS packages ship a LibRaw built with K1's deterministic parallel X-Trans
 schedule (scripts/patches/libraw-0.22.2-xtrans-wavefront.patch). That build says so itself: it exports
 `tonerelay_xtrans_wavefront()`. With it, X-Trans files keep every thread: the result is the serial one.
+
+2.5 export speed (2026-12-22): `demosaic_options` can ask LibRaw for its one-pass X-Trans interpolation at full size
+(`TONERELAY_XTRANS_PASSES=1`). The default stays three passes, so pixels do not change unless that is set.
 """
 from __future__ import annotations
 
@@ -127,3 +130,24 @@ def deterministic(raw, *, half_size=False):
         yield True
     finally:
         lib.omp_set_num_threads(max(1, previous))
+
+
+def xtrans_passes():
+    """Markesteijn passes for a full-size X-Trans develop: 3 (LibRaw's default, and ours) or 1.
+
+    One pass is LibRaw's own faster variant of the same interpolation (about half the demosaic time; see
+    docs/studio/RAW-EXPORT-SPEED-2.5.md for the measured difference). It changes pixels, so it is opt-in through
+    `TONERELAY_XTRANS_PASSES=1` until the owner accepts it; any other value means 3."""
+    return 1 if os.environ.get('TONERELAY_XTRANS_PASSES', '3').strip() == '1' else 3
+
+
+def demosaic_options(raw, *, half_size=False, algorithm=None):
+    """Extra `postprocess` arguments that select the demosaic for this file.
+
+    Returns `algorithm` unchanged (or nothing) except for a full-size X-Trans develop with one pass requested: LibRaw
+    runs `xtrans_interpolate(1)` for X-Trans when the quality is below 3, and RawPy's PPG value is 2. Bayer files and
+    half-size develops are never touched."""
+    if not half_size and xtrans_passes() == 1 and is_xtrans(raw):
+        import rawpy
+        return {'demosaic_algorithm': rawpy.DemosaicAlgorithm.PPG}
+    return {} if algorithm is None else {'demosaic_algorithm': algorithm}

@@ -16,7 +16,7 @@ import png
 import rawpy
 import tifffile
 
-from .libraw_threads import deterministic
+from .libraw_threads import demosaic_options, deterministic
 from .bloom import diffuse
 from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
@@ -859,7 +859,8 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None):
             image = raw.postprocess(use_camera_wb=True, no_auto_bright=True,
                                     highlight_mode=rawpy.HighlightMode.Blend,
                                     output_bps=16, half_size=bool(preview_side),
-                                    gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB)
+                                    gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB,
+                                    **demosaic_options(raw, half_size=bool(preview_side)))
         image = owned_rgb16(image, force=True)
     return image, (w, h) if preview_side else (image.shape[1], image.shape[0])
 
