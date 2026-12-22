@@ -1381,7 +1381,8 @@
       "change": "Compute menu item for the one-pass X-Trans develop (setting raw/xtrans_fast, off by default); timing lines for the sharp frame and the warm-up in the session log (desktop._perf)",
       "colour_noise": "no colour noise reduction in the develop; owner's Lightroom sidecars: ColorNoiseReduction 25 on all eight; fine colour noise in flat dark blocks of the two exports 1.4-1.8 times Lightroom's at L 3-15 and 2.7-4.1 times at L 30-50, luminance noise alike; nothing changed, owner's decision",
       "evidence_local": "test_xtrans_fast_switch25 6/6; test_workspaces25 9, test_photo_grid25 11, test_raw_open25 14 (10 skipped) pass; test_smooth_drag25 21 with 6 failures, the same 6 on the base commit (native colour core absent)",
-      "not_run": "whole suite, hosted runners, packages, M4; the cause of the 5-7 s is not established"
+      "not_run": "whole suite, hosted runners, packages, M4; the cause of the 5-7 s is not established",
+      "colour_noise_source": "owner's night RAF, ISO 1250: colour blotches before the matrix are the same with bilinear, VNG and Markesteijn 1 and 3 passes (7.6-9.4 near black, about 13 predicted from photosite noise); finished frame at the camera JPEG's size has 4-7 times the JPEG's fine colour noise and 2.3-3.1 times its blotches, less fine luminance noise; a colour-only smoothing brings both to the JPEG's level. Also found: no outlier removal (about 330 sites a frame), half-size preview develop 2.2-2.3 times noisier in colour than the full frame reduced, cut at black adds 14-15 % to red and blue near black. Nothing changed; owner's decision"
     }
   }
 }

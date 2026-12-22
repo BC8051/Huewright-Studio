@@ -117,6 +117,32 @@ that Lightroom's rendering of the same file does not.
   L 30-50. Fine luminance noise is alike (0.6-1.2 against 0.4-1.1). Caveats: JPEG quantisation sets a floor in the
   darkest band; the two files' chroma subsampling was not compared. Nothing changed in the develop: a default
   colour noise reduction changes default pixels and is the owner's decision.
+- **Colour noise, source** (owner, 23:25: "did we forget noise reduction, or is the interpolation wrong?"). Checked
+  on the owner's night RAF (X-T5, ISO 1250, 1/15 s; private, script kept with it), flat 96 px blocks in four levels
+  from near black to midtone:
+  - *Sensor data*: photosite noise near black 5.8 / 6.5 / 5.9 DN (R/G/B, 14 bit), green signal-to-noise 1.2 there,
+    4.4 in shadows, 9.1 in midtones.
+  - *Interpolation, before the colour matrix* (16 bit units, near black / deep shadow / shadow / midtone): colour
+    blotches of 1.5-8 px are the same with every interpolation LibRaw has for this sensor: bilinear 9.4 / 15.0 /
+    24.6 / 62.5, Markesteijn one pass 8.1 / 13.2 / 22.1 / 57.4, three passes 8.1 / 13.2 / 22.1 / 57.5, VNG 7.6 /
+    13.0 / 21.6 / 56.2. Averaging the photosite noise over the same area predicts about 13 near black. Finer colour
+    noise: bilinear 17.9, Markesteijn 13.2, VNG 10.0 near black. So the interpolation does not add colour noise;
+    it passes on what the photosites carry, and three passes and one pass are equal in this respect.
+  - *Finished frame against the camera's JPEG* (4416 x 2944 in this file; ours reduced to that size; Lab): colour
+    noise finer than 1.5 px 2.2-3.7 ours, 0.47-0.54 camera; blotches 1.1-1.8 ours, 0.42-0.67 camera; fine
+    luminance noise 0.64-1.2 ours, 1.9-3.2 camera. With a colour-only smoothing after the develop (trial: joint
+    bilateral on Lab a/b, lightness untouched) ours becomes 0.24-0.39 and 0.35-0.63, luminance unchanged. At full
+    size: 2.6-4.2 and 1.6-2.6 before, 0.23-0.37 and 0.23-0.45 after.
+  - Conclusion: the missing step is colour noise reduction. Three smaller findings in the same data:
+    1. *No outlier (hot pixel) removal*: 6 sites more than 10 sigma and 80 DN above their block in 737,280 sites of
+       dark flat blocks, about 330 a frame if the rate holds; they show as single bright dots.
+    2. *The half-size develop of the preview* carries 2.2-2.3 times the fine colour noise of the full-size frame
+       reduced by two (blotches 1.2 times): the fit view is noisier in colour than the photo is.
+    3. *Black level*: LibRaw cuts values below black to zero before interpolating; near black a quarter of the red
+       and blue sites are cut, which adds 15 % / 3 % / 14 % to R / G / B there (a slight magenta in the deepest
+       blacks); under 1 % from the next level up.
+  - Not established: Lightroom's own interpolation on this file (no Lightroom export of it here); the owner can
+    set Lightroom's colour noise reduction to 0 on the same photo to see the same noise.
 - Tests: `tests/test_xtrans_fast_switch25.py` (6): the menu item exists, is off by default, sets the variable and
   the setting, clears both, is restored from the setting at start; a timing line is written and never raises.
   `test_smooth_drag25` (21): the same six failures as on the base commit (the native colour core is not built here).
