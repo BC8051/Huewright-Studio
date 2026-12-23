@@ -278,8 +278,10 @@ Local runs (Linux, two cores) at `b46396d`: the four modules above with the stoc
 the whole suite with the patched build: 71 modules, 668 tests, 43 skipped, seven failures
 (`test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native` and six of `test_smooth_drag25`:
 two of `Editor`, one of `GpuCube`, three of `NativeColourCore`), the same seven on `86b0d4d` before this
-branch; `tests/qt_smoke.py --raw` with the X-T5 fixture passes. Hosted runners: see `TASK_STATUS.json` →
-`lr_parity_25`.
+branch; `tests/qt_smoke.py --raw` with the X-T5 fixture passes. At `4a5095f` (false colour): the four RAW
+modules with both RawPy builds; the whole suite 72 modules, 691 tests, 43 skipped, the same seven failures;
+the smoke test passes. Hosted: run 51243336200 on `638df56` passed its four test jobs and built and verified the
+three packages on its first attempt; later runs in `TASK_STATUS.json` → `lr_parity_25`.
 
 ## Not verified
 

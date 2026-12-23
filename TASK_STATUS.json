@@ -1463,7 +1463,8 @@
     "not_run": "hosted runners and packages for the false-colour commit (dispatched after this record); M4; Windows hardware",
     "checkpoints": [
       "e8b7426 export sheet, frame reuse",
-      "b46396d standard look, capture sharpening, stage times, faster tone and sharpening steps"
+      "b46396d standard look, capture sharpening, stage times, faster tone and sharpening steps",
+      "4a5095f false-colour suppression; hosted result of run 51243336200"
     ],
     "look": {
       "approval": "owner 2026-12-23 10:36 Taipei: '可以' to a new default look (deeper shadows, brighter highlights, more saturated, sharpened by default; photos already edited change too) with a switch back",
@@ -1481,7 +1482,8 @@
       "new_or_changed": "tests/test_raw_look25.py 34/34, tests/test_noise_sliders25.py 5/5, tests/test_raw_clean25.py 42/42, tests/test_export_simple25.py 13/13, each with the stock and the patched RawPy build",
       "suite": "whole suite at b46396d (patched RawPy build, Linux, two cores): 71 modules, 668 tests, 43 skipped, 7 failures: test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native and six of test_smooth_drag25 (Editor x2, GpuCube x1, NativeColourCore x3); the same seven fail on 86b0d4d, before this branch",
       "smoke": "tests/qt_smoke.py --raw <X-T5.RAF> passes",
-      "false_colour": "tests/test_false_colour25.py 23/23; test_noise_sliders25 5/5, test_raw_look25 34/34, test_raw_clean25 42/42 after the change (patched RawPy build)"
+      "false_colour": "tests/test_false_colour25.py 23/23, test_noise_sliders25 5/5, test_raw_look25 34/34, test_raw_clean25 42/42, each with the stock and the patched RawPy build",
+      "suite_4a5095f": "whole suite at 4a5095f (patched RawPy build, Linux, two cores): 72 modules, 691 tests, 43 skipped, 7 failures, the same seven as at b46396d and on 86b0d4d (one of test_lens_native, six of test_smooth_drag25); tests/qt_smoke.py --raw <X-T5.RAF> passes"
     },
     "hosted": {
       "run_51243336200": "workflow_dispatch on 638df56, 2026-12-23 04:03-05:13 UTC, first attempt: four test jobs passed (Linux, Windows, macOS arm64, macOS Intel); Windows_x64 (artifact 17628846463), Mac_Intel (17629075616) and Mac_AppleSilicon (17627428616; Source 17627393620) built and verified from the downloaded files. Contains the standard look, sharpening, export sheet, stage times; not the false-colour step"
