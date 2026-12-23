@@ -1430,20 +1430,21 @@
         "tests": "test_raw_clean25 42/42 with both RawPy builds, test_noise_sliders25 4/4, test_xtrans_fast_switch25 6/6; test_engine2, test_lighting23, test_model_library23, test_raw22, test_raw_open25 (10 skipped), test_rename_huewright25, test_same_scene233, test_workspaces25, test_photo_grid25, test_ui24_beta2, test_known_issues241 (2 skipped) pass; tests/qt_smoke.py --raw passes"
       },
       "dropped": "one noise-relative rule for every frame (flagged about a hundred sites of dark texture in two daylight photos); a full-frame filter for the six-away check (0.2 s more for every develop; the check is now made on the candidates only)",
-      "not_run": "whole suite locally after this step (the four hosted test jobs of run 51198382025 passed on this code), Apple-silicon package, M4; ISO above 1250; long exposures (the 1/4 s limit is not measured, taken from how such sites arise)",
+      "not_run": "whole suite locally after this step (the four hosted test jobs of run 51198382025 passed on this code); ISO above 1250; long exposures (the 1/4 s limit is not measured, taken from how such sites arise)",
       "remote_sha": "54ac46eb265cecb3344440a1d4ed10b625b2f64e (pushed and read back with git ls-remote, 2026-12-22 18:07 UTC)"
     },
     "hosted": {
       "51103581932": "b89f9d5 (base): four test jobs passed (Apple silicon on attempt 3); Windows_x64 and Mac_Intel packages built and verified; Mac_AppleSilicon package job cancelled, no hosted macOS arm64 runner took it; two reruns used, not rerun again",
       "51121075592": "fe7e968: Linux, Windows, Intel Mac tests passed; Apple-silicon test job cancelled (no runner); packages skipped; superseded, not rerun",
       "51132009311": "54ac46e: attempts 1, 2 and 3 (18:08, 18:52, 21:18 UTC): Linux, Windows, Intel Mac tests passed; the Apple-silicon test job cancelled each time after 15 minutes without a hosted macOS arm64 runner; packages skipped. Reruns used up. No package of this code on any platform; a new run for the same commit waits for the owner's word",
-      "51198382025": "0e9c2ea (code of 54ac46e plus records), started 2026-12-22 23:31 UTC with the owner's agreement: all four test jobs passed (Linux, Windows, Apple silicon, Intel Mac); Windows_x64 and Mac_Intel packages built and verified from the download; the Mac_AppleSilicon package job cancelled at 00:14 UTC without a hosted runner; that job rerun at 00:46 UTC (first of two), pending"
+      "51198382025": "0e9c2ea (code of 54ac46e plus records), started 2026-12-22 23:31 UTC with the owner's agreement: success on attempt 3. All four test jobs passed; Windows_x64 (artifact 17609737203), Mac_Intel (17609088690) and Mac_AppleSilicon (17616217350) packages built and verified from the download; the Apple-silicon package job found no runner twice (00:14, 01:01 UTC) and ran on the last rerun (01:40-02:01 UTC)"
     },
     "local_mac_build": {
       "request": "owner 2026-12-23 09:21 Taipei: is there a way to run it on my computer (no hosted Apple-silicon runner took the package job in five tries over nine hours)",
       "change": "scripts/build_trial_mac.sh: the Mac_AppleSilicon packaging steps of beta-24.yml, preceded by checks of the machine and tools; .gitignore: /weights/, .build-venv/",
       "evidence_local": "bash -n; on Linux it stops at the macOS check; its flow ran to the end against stand-in tools and stub build scripts in a scratch Git repository, and stops on a dirty tree",
       "not_run": "on any Mac; with the real build scripts; under the bash 3.2 of macOS; the workflow's readback checks are not part of it"
-    }
+    },
+    "owner_feedback": "2026-12-23 10:00 Taipei, on the Apple-silicon package of run 51198382025: against Lightroom (Adobe Color, sharpening 40) the colour is still weaker and there is less detail; export takes 5-6 s a photo against about 3 s; wants an export dialog like Lightroom's beside the classic one; the develop is still slow. Follow-up work on branch feature/lr-parity-2.5"
   }
 }

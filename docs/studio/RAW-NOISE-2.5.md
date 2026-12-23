@@ -192,8 +192,11 @@ at 0 and keeps its luminance with the default.
   owner agreed to another run (07:31 Taipei). **All four test jobs passed** (Linux 14 min, Windows 20, Apple
   silicon 18 once a runner took it at 23:36, Intel Mac 28). Packages built and verified from the download:
   Windows_x64 (artifact 17609737203) and Mac_Intel (17609088690). The Mac_AppleSilicon package job waited from
-  23:59 and was cancelled at 00:14 without a runner. Rerun of that job alone at 00:46 UTC (first of two); result
-  to be added.
+  23:59 and was cancelled at 00:14 without a runner. Rerun of that job alone at 00:46 UTC: cancelled the
+  same way at 01:01. Last rerun at 01:35 UTC: a runner took it at 01:40, the package was built
+  (Huewright-2.5.0-dev.1-Mac_AppleSilicon, artifact 17616217350; Source 17616491385) and the readback checks
+  (clean startup, RAW, Lens Blur, Creative Rays, upgrade and rollback) passed at 02:01. **Run concluded
+  success on attempt 3: four test jobs and three verified packages for this code.**
 
 ## Not verified
 
