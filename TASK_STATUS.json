@@ -1579,9 +1579,20 @@
         "commit": "8d47822",
         "what": "crop; feather and overlay keys; whole suite run here",
         "pushed": true
+      },
+      {
+        "commit": "18f4f0e",
+        "what": "crop tool kept before another photo, tool, export or undo; hosted check run 51391853616: ubuntu passed, windows-2022 2 not passing, macos-15-intel 1, macos-15 cancelled for lack of a runner",
+        "pushed": true
+      },
+      {
+        "commit": "72cb6b2",
+        "what": "test only: the earlier-catalog test closes its database (Windows)",
+        "pushed": true
       }
     ],
-    "suite_8d47822": "whole suite at 8d47822 (patched RawPy build, Linux, two cores): 77 modules, 790 tests, 43 skipped, 7 not passing, the same seven by name as on the base and at 2b07587 (test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native; test_smooth_drag25 Editor x2, GpuCube x1, NativeColourCore x3)"
+    "suite_8d47822": "whole suite at 8d47822 (patched RawPy build, Linux, two cores): 77 modules, 790 tests, 43 skipped, 7 not passing, the same seven by name as on the base and at 2b07587 (test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native; test_smooth_drag25 Editor x2, GpuCube x1, NativeColourCore x3)",
+    "hosted": "run 51391853616 on 18f4f0e: packages not built (tests on two runners not passing); the catalog test fixed in 72cb6b2, the drag test's cause in fix/2.5-prefetch-retry (ledger prefetch_retry_25)"
   },
   "ai_raw_denoise_25": {
     "owner": "Claude (claude.ai project chat FUJI tonerelay, retouch and AI denoise)",
@@ -1594,5 +1605,18 @@
     "not_run": "M4, RTX 3080, Core ML, DirectML, CUDA; macOS and Windows; a real studio backdrop",
     "open": "speed on the M4; whether 70 to 100 is the right advice; the finest texture is still softer than Lightroom's; training-data licence statement of RawNIND",
     "whole_suite": "locally (Linux, one process per module, bundled models staged, X-T5 fixture) on the merge with 8d47822: 79 modules; not passing: test_lens_native 1 and test_smooth_drag25 6 (native cores not built here, the same seven as on the base) and one list in test_raw_clean25 that named the later settings, corrected and passing. test_rename_huewright25 needs unittest discovery."
+  },
+  "prefetch_retry_25": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "fix/2.5-prefetch-retry",
+    "base": "trial/huewright-2.5 @ a285708 (feature/ai-raw-denoise-2.5 @ 2dc21aa + feature/lightroom-keys-2.5 @ 72cb6b2)",
+    "found_by": "hosted run 51391853616 (feature/lightroom-keys-2.5 @ 18f4f0e): test_smooth_drag25.Editor.test_zoomed_in_effect_drag_shows_full_size_pixels failed on windows-2022 and macos-15-intel (the drag frame was not a tile of the full-size frame); ubuntu-24.04 passed",
+    "cause": "MainWindow._prefetch_neighbours asked again at once for a neighbouring photo whose load had just failed, without end. In the one-process test run, windows of earlier modules (closed, not yet deleted) kept doing this for photos whose temporary folder was gone, so the interface thread of the window under test was busy and its drag frames slow; the pacing rule (live_view.Pace, 0.2 s) then gave up the full-size region. The same loop ran in the editor beside any photo that could not be opened (also after a photo on screen had failed and the user moved on).",
+    "measured_local": "Linux, two cores, colour core built: zoomed-in drag frames 23-45 ms alone; 130-195 ms after test_copy_settings25, test_crop25, test_lens_correction25 and test_shortcuts25 in the same process; 81-123 ms after test_edit_feedback25 alone (an older module); 24-47 ms with TONERELAY_PREFETCH=0; 30-52 ms with the fix after four photo-loading modules. Hundreds of _load_source jobs of the closed windows ran during the seven frames before the fix.",
+    "done": "desktop.py: MainWindow.load_failed (photos whose last load failed; the read-ahead skips them, choosing the photo tries again, a successful load removes it) and MainWindow.closed (set when the window is closed for good; no read-ahead after that).",
+    "tests": "tests/test_prefetch_retry25.py 3 (they error on the code before the fix); test_smooth_drag25 21/21 with the colour core built here, test_ui24_beta2 7, test_photo_grid25 11, test_raw_open25 14 (10 skipped), test_workspaces25 9, test_shortcuts25 28, test_crop25 14, test_raw_denoise25 31 pass (Linux)",
+    "suite_a285708": "whole suite on the base of this fix (patched RawPy build, Linux, two cores, colour core not built): 79 modules, 834 tests, 43 skipped, 7 not passing, the same seven by name as before (test_lens_native 1, test_smooth_drag25 6)",
+    "not_run": "whole suite at this commit; macOS and Windows (the hosted run decides)",
+    "why_new_tonight": "the loop is older (read-ahead of beta.2); tonight's test modules (test_copy_settings25, test_crop25, test_shortcuts25) open more windows with two or three photos before test_smooth_drag25 runs, which pushed the two slower runners over the limit"
   }
 }

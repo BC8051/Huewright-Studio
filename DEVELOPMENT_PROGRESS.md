@@ -1,3 +1,10 @@
+## 2.5 the read-ahead does not retry a photo that failed — fix/2.5-prefetch-retry (2026-12-24, Claude)
+
+- Found by hosted run 51391853616: `test_smooth_drag25.Editor.test_zoomed_in_effect_drag_shows_full_size_pixels` failed on the Windows and Intel Mac runners. Ledger `prefetch_retry_25`.
+- Cause: `_prefetch_neighbours` asked again at once for a neighbour whose load had just failed, without end. Closed windows of earlier test modules did this for photos whose folder was gone and kept the interface thread busy; the editor did the same beside any photo that could not be opened.
+- Fix in `desktop.py`: `load_failed` (skipped by the read-ahead; choosing the photo tries again) and `closed` (no read-ahead in a window closed for good).
+- Local: drag frames after four photo-loading modules in one process 30-52 ms (130-195 ms before, 23-45 ms alone). `tests/test_prefetch_retry25.py` 3 and eight neighbouring modules pass. Not run: whole suite at this commit, macOS, Windows.
+
 ## 2.5 Lightroom's keys and the commands behind them — feature/lightroom-keys-2.5 (2026-12-24, Claude)
 
 - Owner 00:14-00:20 (Taipei): Lightroom's shortcuts should work here, follow Lightroom's ways, all three batches of the plan, Delete exactly as Lightroom. Ledger `lightroom_keys_25`. From `feature/copy-settings-2.5` @ `7fe0bbd`.

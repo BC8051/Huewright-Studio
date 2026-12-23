@@ -596,6 +596,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.batch_progress = None
         self.batch_cancel = None
         self.closing = False
+        self.closed = False                 # the window was closed for good: nothing starts on its own any more
         self.spot_abort = None
         self.pending_spot = None
         self.spot_message = ''
@@ -625,6 +626,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.reference_loading = False
         self.file_digests = {}
         self.loading = set()
+        # Photos whose last load failed. The read-ahead leaves them alone (it used to ask for the same file again
+        # as soon as it had failed, without end); choosing the photo tries again.
+        self.load_failed = set()
         self.matching = {}
         self.detecting = set()
         self.preview_running = False
@@ -3540,8 +3544,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _prefetch_neighbours(self):
         """beta.2: once the current photo is ready, decode the next (then previous) photo in the background
         so stepping through a folder does not wait. One at a time; skipped while anything else loads."""
-        if (self.closing or self.gallery_open or self.current is None or self.loading or self.preview_running
-                or self.batch_job is not None or self.export_job is not None
+        if (self.closing or self.closed or self.gallery_open or self.current is None or self.loading
+                or self.preview_running or self.batch_job is not None or self.export_job is not None
                 or os.environ.get('TONERELAY_PREFETCH', '1') == '0'):
             return
         try:
@@ -3551,7 +3555,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         for neighbour in (row + 1, row - 1):
             if 0 <= neighbour < len(self.photos):
                 shot = self.photos[neighbour]
-                if shot.photo is None and shot not in self.loading:
+                if shot.photo is None and shot not in self.loading and shot not in self.load_failed:
                     self._load_source(shot)
                     return
 
@@ -3580,7 +3584,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
         def loaded(result, error):
             self.loading.discard(shot)
+            self.load_failed.discard(shot)
             if error:
+                self.load_failed.add(shot)
                 shot.entry.setToolTip(error)
                 if self.current is shot and not self.gallery_open:
                     self.stage_stack.setCurrentIndex(0)
@@ -6120,6 +6126,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             raw_denoise.stop()
             event.ignore()
             return
+        self.closed = True
         self.updates.stop()
         self.ui_watch.stop()                # no stack dump for a window that has gone
         self.settings.setValue('workspace/splitter', self.workspace_splitter.saveState())
