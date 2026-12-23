@@ -8,7 +8,7 @@ therefore never touched. The masks are the bundled MediaPipe and PPHumanSeg mode
   Differences too large for a fold (a prop, the line of the floor, a cast shadow) are left alone, and so is a
   background that is not a plain surface at all.
 * Clothes: the band step of Portrait V2's skin smoothing (`portrait_v2.skin.correction`), which leaves strong edges
-  such as seams, hems and deep folds. It softens creases; it cannot tell an unwanted crease from a designed fold of
+  such as seams, hems and deep folds; ribbons, buttons and dark pleats are kept by size. It softens creases; it cannot tell an unwanted crease from a designed fold of
   the same strength.
 """
 from zlib import crc32
@@ -28,6 +28,7 @@ NEAR = .07                      # and how far around a person the second model's
 FINE, WIDE = .0022, .055        # of the long side: detail left alone, and the light pattern a low amount keeps
 FIT = 150                       # long side of the grid the surface is fitted on
 CLOTH_WIDE = .85                # share of the wide band step in 衣服平整
+CREASE = .10, .22               # change over (brightness + .08): a crease up to the first, a ribbon, button or pleat past the second
 
 
 def _blur(planes, weight, sigma):
@@ -195,6 +196,11 @@ def smooth_cloth(rgb, segments, person, faces, amount):
         weight = cloth_mask(rgb, segments, person)
         if float(weight.max()) < .5:
             return np.zeros_like(rgb)
-        return skin.correction(rgb, weight, _unit(rgb.shape[:2], faces), 1., CLOTH_WIDE)
+        change = skin.correction(rgb, weight, _unit(rgb.shape[:2], faces), 1., CLOTH_WIDE)
+        # A trim, a button or a dark pleat differs from the cloth around it by much more than a crease does, and
+        # evening it out would turn it grey: such places keep what they are, with a little room around them.
+        size = np.abs(change).max(-1) / (rgb.mean(-1) + .08)
+        keep = cv2.dilate(smoothstep(CREASE[0], CREASE[1], size), np.ones((3, 3), np.uint8))
+        return change * (1 - cv2.GaussianBlur(keep, (0, 0), 1.2))[..., None]
     # The step is proportional to its strength, so it is computed once at full strength.
     return _remember(segments, 'cloth_change', rgb, work) * np.float32(min(amount, 1.))

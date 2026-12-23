@@ -47,11 +47,6 @@ def rgb(plane):
     return np.clip(plane[..., None] * np.array([1., .98, .95], np.float32), 0, 1)
 
 
-def surfaces_mask(mask, photo):
-    with patch.object(surfaces, '_dressed', lambda *a: mask):
-        return surfaces.cloth_mask(photo, None, None)
-
-
 class Backdrop(unittest.TestCase):
     def setUp(self):
         self.light = .62 - .14 * (((X - 500) / W) ** 2 + ((Y - 300) / H) ** 2)
@@ -124,6 +119,18 @@ class Clothes(unittest.TestCase):
         change = self.change(rgb(.5 + self.weave + seam))
         self.assertLess(change[450:650, 600, 0].mean(), .2 * .3)
 
+    def test_ribbons_and_dark_pleats_are_not_turned_grey(self):
+        ribbon, y = np.zeros((H, W), bool), 560
+        for x in range(500, 710, 30):
+            ribbon |= ((X - x) / 9) ** 2 + ((Y - y) / 5) ** 2 < 1
+        plain = np.where(ribbon, .05, .8).astype(np.float32)
+        change = self.change(rgb(plain + self.weave))
+        self.assertLess(np.abs(change[ribbon]).max(), .04)
+        pleats = .04 + .08 * (np.sin(X * 2 * np.pi / 36) > 0)
+        change = self.change(rgb(pleats.astype(np.float32)))[450:650, 540:660, 0]
+        kept = (pleats[450:650, 540:660] + change).std() / pleats[450:650, 540:660].std()
+        self.assertGreater(kept, .7)
+
     def test_half_the_amount_does_less(self):
         photo = rgb(.5 + self.weave + self.creases)
         self.assertLess(np.abs(self.change(photo, .4)).sum(), .75 * np.abs(self.change(photo)).sum())
@@ -138,8 +145,6 @@ class Clothes(unittest.TestCase):
             self.assertEqual(len(calls), 1)
             surfaces.smooth_cloth(photo * .9, found, self.mask, self.face, 1.)
             self.assertEqual(len(calls), 2)
-        np.testing.assert_allclose(half, real(photo, surfaces_mask(self.mask, photo), surfaces._unit((H, W), self.face),
-                                              .5, surfaces.CLOTH_WIDE * .5), atol=2e-5)
 
     def test_the_person_is_looked_at_again_once(self):
         calls = []
