@@ -101,11 +101,36 @@ def chosen(source, target, groups):
     return result
 
 
-class CopySettingsDialog(QDialog):
-    """Which groups of the current photo's settings to copy. `groups()` after it is accepted."""
+def _same(first, second):
+    """Whether two settings are equal; a colour match holds arrays, which are equal only as the same object."""
+    try:
+        return bool(first == second)
+    except ValueError:
+        return first is second
 
-    def __init__(self, parent, selected=DEFAULT):
+
+def modified(settings, plain=None):
+    """The groups in which a photo's settings differ from those of a photo nobody has edited (`plain`,
+    by default the settings every photo starts with)."""
+    plain = EditSettings() if plain is None else plain
+    changed = set()
+    for name, _, table in PARTS:
+        mine, theirs = getattr(settings, name), getattr(plain, name)
+        changed.update(group for group, names in table.items()
+                       if not all(_same(getattr(mine, field), getattr(theirs, field)) for field in names))
+    changed.update(group for group, names in WHOLE.items()
+                   if not all(_same(getattr(settings, field), getattr(plain, field)) for field in names))
+    return frozenset(changed)
+
+
+class CopySettingsDialog(QDialog):
+    """Which groups of the current photo's settings to copy. `groups()` after it is accepted. `changed`: the
+    groups in which the photo differs from an unedited one, for the button that checks only those (as
+    Lightroom's "Modified")."""
+
+    def __init__(self, parent, selected=DEFAULT, changed=frozenset()):
         super().__init__(parent)
+        self.changed = frozenset(changed)
         self.setWindowTitle('複製設定')
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 14)
@@ -128,6 +153,11 @@ class CopySettingsDialog(QDialog):
             button = QPushButton(text)
             button.clicked.connect(lambda _=False, state=state: self._all(state))
             row.addWidget(button)
+        self.modified_button = QPushButton('只選有修改的')
+        self.modified_button.clicked.connect(lambda: self._set(self.changed))
+        self.modified_button.setEnabled(bool(self.changed))
+        self.modified_button.setToolTip('只勾選這張照片上和預設不同的設定。' if self.changed else '這張照片沒有修改過的設定。')
+        row.addWidget(self.modified_button)
         defaults = QPushButton('預設選擇')
         defaults.clicked.connect(lambda: self._set(DEFAULT))
         row.addWidget(defaults)

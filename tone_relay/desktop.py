@@ -3040,7 +3040,8 @@ class MainWindow(QMainWindow):
         for the next time."""
         if self.current is None or not self.current.settings_ready:
             return
-        dialog = CopySettingsDialog(self, copy_settings.stored(self.settings.value('copy/groups', '', type=str)))
+        dialog = CopySettingsDialog(self, copy_settings.stored(self.settings.value('copy/groups', '', type=str)),
+                                    copy_settings.modified(EditSettings.from_edit(self.current)))
         if exec_localized(dialog) != QDialog.DialogCode.Accepted:
             return
         groups = dialog.groups()

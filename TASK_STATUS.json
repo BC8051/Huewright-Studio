@@ -1443,7 +1443,8 @@
       "request": "owner 2026-12-23 09:21 Taipei: is there a way to run it on my computer (no hosted Apple-silicon runner took the package job in five tries over nine hours)",
       "change": "scripts/build_trial_mac.sh: the Mac_AppleSilicon packaging steps of beta-24.yml, preceded by checks of the machine and tools; .gitignore: /weights/, .build-venv/",
       "evidence_local": "bash -n; on Linux it stops at the macOS check; its flow ran to the end against stand-in tools and stub build scripts in a scratch Git repository, and stops on a dirty tree",
-      "not_run": "on any Mac; with the real build scripts; under the bash 3.2 of macOS; the workflow's readback checks are not part of it"
+      "not_run": "on any Mac; with the real build scripts; under the bash 3.2 of macOS; the workflow's readback checks are not part of it",
+      "ran_on_the_owners_mac": "scripts/build_trial_mac.sh produced a package on the owner's M4 on 2026-12-24 about 00:00 Taipei (his screenshot shows the dialog of 2b07587 running there); no log of the build was seen"
     },
     "owner_feedback": "2026-12-23 10:00 Taipei, on the Apple-silicon package of run 51198382025: against Lightroom (Adobe Color, sharpening 40) the colour is still weaker and there is less detail; export takes 5-6 s a photo against about 3 s; wants an export dialog like Lightroom's beside the classic one; the develop is still slow. Follow-up work on branch feature/lr-parity-2.5"
   },
@@ -1540,9 +1541,13 @@
     "base": "fix/2.5-wheel-over-sliders @ 407a3e0",
     "request": "Owner 2026-12-23 23:42 (Taipei): a shortcut like Ctrl C / Ctrl V (Command C / Command V) to copy the edits of the current photo, as in Lightroom: it asks which ones to copy, and they are pasted onto other photos.",
     "done": "tone_relay/copy_settings.py: fifteen groups that cover every setting of a photo exactly once (white balance, tone, curves and levels, colour, film look, match, effects, detail and RAW develop, portrait, Lens Blur, Creative Rays, lighting, masks, strokes, negative); chosen(source, target, groups); CopySettingsDialog. desktop: Ctrl+C opens the chooser (choice kept in copy/groups), Ctrl+V pastes the chosen groups onto the selected photos; Ctrl+Shift+C (everything) and Ctrl+Shift+V stay. Lighting, masks, strokes and the negative conversion are off at first.",
-    "tests": "tests/test_copy_settings25.py 19; test_wheel_guard25 9, test_edit_feedback25 15, test_ui24_beta2 7, test_same_scene233 19 pass",
+    "tests": "tests/test_copy_settings25.py 23; at 2b07587 also test_wheel_guard25 9, test_edit_feedback25 15, test_ui24_beta2 7, test_same_scene233 19",
     "not_run": "whole suite; macOS (Command+C / Command+V are Qt's mapping of Ctrl, not pressed on a Mac); Windows; hosted runners",
-    "open": "owner to say whether the groups and their first choice suit him"
+    "open": "owner to say whether the groups and their first choice suit him",
+    "checkpoints": [
+      "2b07587 chooser, group-wise paste, shortcuts (pushed, remote verified)"
+    ],
+    "modified_only": "Owner 2026-12-24 00:02 (Taipei), with a screenshot of the dialog from his own build on the M4: add, as in Lightroom, a choice that selects only what was changed. copy_settings.modified(settings) gives the groups in which a photo differs from an unedited one; the dialog's button 只選有修改的 checks only those (off for an unedited photo). tests/test_copy_settings25.py now 23."
   },
   "trial_branch": {
     "branch": "trial/huewright-2.5",

@@ -1,6 +1,7 @@
 ## 2.5 copy settings by group — feature/copy-settings-2.5 (2026-12-23/24, Claude)
 
 - Owner 23:42 (Taipei): Ctrl C / Ctrl V as in Lightroom, asking which edits to copy. `tone_relay/copy_settings.py`: fifteen groups covering every setting of a photo exactly once (a test holds the lists to the dataclasses), the chooser dialog, and `chosen(source, target, groups)`. Ctrl+C opens the chooser and keeps the choice; Ctrl+V pastes onto the selected photos; Ctrl+Shift+C / Ctrl+Shift+V (everything) stay. A text field with the keyboard keeps both keys for its text. From `fix/2.5-wheel-over-sliders` @ `407a3e0`. Ledger `copy_settings_25`.
+- 2026-12-24 00:02 owner, from his own build on the M4: add Lightroom's choice of only what was changed. `copy_settings.modified` and the button 只選有修改的 (checks the groups in which the photo differs from an unedited one).
 - `trial/huewright-2.5` points at the tip of the stacked branches for the owner's own Apple-silicon build; it only moves forward.
 - Local: 19 new tests and four neighbouring modules pass. Not run: whole suite, macOS, Windows.
 

@@ -108,6 +108,27 @@ class Groups(unittest.TestCase):
         self.assertEqual(set(IDS) - DEFAULT, {'lighting', 'masks', 'strokes', 'negative'})
         self.assertEqual(len(IDS), len(set(IDS)))
 
+    def test_the_groups_a_photo_was_edited_in(self):
+        self.assertEqual(copy_settings.modified(EditSettings()), frozenset())
+        self.assertEqual(copy_settings.modified(edited()), set(IDS) - {'curves', 'lens_blur', 'rays'})
+        plain = EditSettings()
+        self.assertEqual(copy_settings.modified(replace(plain, grade=replace(plain.grade, exposure=.1))), {'tone'})
+        self.assertEqual(copy_settings.modified(replace(plain, raw=replace(LEGACY, wb_kelvin=5200))), {'white_balance'})
+        self.assertEqual(copy_settings.modified(replace(plain, raw=replace(LEGACY, sharpen=.9))), {'detail'})
+        self.assertEqual(copy_settings.modified(replace(plain, optics=replace(Optics(), denoise=.3))), {'detail'})
+        self.assertEqual(copy_settings.modified(replace(plain, tone=50)), {'match'})
+        # Against another starting point: only what differs from it.
+        self.assertEqual(copy_settings.modified(edited(), edited()), frozenset())
+
+    def test_a_colour_match_with_arrays_counts_as_edited(self):
+        from tone_relay.color import Match
+        import inspect
+        names = list(inspect.signature(Match).parameters)
+        match = Match(*(np.zeros((4, 3), np.float32) for _ in names))          # arrays in every place
+        self.assertEqual(copy_settings.modified(replace(EditSettings(), match=match)), {'match'})
+        both = replace(EditSettings(), match=match)
+        self.assertEqual(copy_settings.modified(both, both), frozenset())       # the same object: not a change
+
     def test_the_stored_choice(self):
         self.assertEqual(stored(''), DEFAULT)
         self.assertEqual(stored(None), DEFAULT)
@@ -141,6 +162,20 @@ class Dialog(unittest.TestCase):
         self.assertEqual(dialog.groups(), DEFAULT)
         dialog.boxes['tone'].setChecked(False)
         self.assertEqual(dialog.groups(), DEFAULT - {'tone'})
+
+    def test_modified_only_checks_what_the_photo_was_edited_in(self):
+        dialog = CopySettingsDialog(None, DEFAULT, {'tone', 'masks'})
+        self.addCleanup(dialog.deleteLater)
+        self.assertEqual(dialog.groups(), DEFAULT)                  # opens with the kept choice, as before
+        self.assertTrue(dialog.modified_button.isEnabled())
+        dialog.modified_button.click()
+        self.assertEqual(dialog.groups(), {'tone', 'masks'})
+        self.assertTrue(dialog.copy_button.isEnabled())
+
+    def test_modified_only_is_off_for_an_unedited_photo(self):
+        dialog = CopySettingsDialog(None, DEFAULT)
+        self.addCleanup(dialog.deleteLater)
+        self.assertFalse(dialog.modified_button.isEnabled())
 
     def test_every_title_has_both_translations(self):
         import json
@@ -229,6 +264,7 @@ class Window(unittest.TestCase):
 
         def answer(dialog):
             seen.append(dialog.groups())
+            self.assertEqual(dialog.changed, {'tone', 'white_balance', 'colour', 'effects', 'masks'})      # what edit_first set
             dialog.boxes['colour'].setChecked(False)
             return QDialog.DialogCode.Accepted
         with patch.object(desktop, 'exec_localized', answer):
