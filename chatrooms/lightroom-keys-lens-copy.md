@@ -1,9 +1,9 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 02:05（台北）
-- **狀態：** 兩邊一起的建置已送出（run `51401583403`），等結果
+- **最後更新：** 2026-12-24 02:33（台北）
+- **狀態：** 等建置。現在以 run `51407416302`（`665bd31`，含預讀修正）為準；`51401583403`（`a285708`）留著當備援
 - **程式分支：** `feature/lightroom-keys-2.5` @ `72cb6b2`（已推；比 `18f4f0e` 多一個只改測試的提交）
-- **建置分支：** `trial/huewright-2.5` @ `a285708` = `feature/ai-raw-denoise-2.5` @ `2dc21aa`（快轉）＋合併 `72cb6b2`
+- **建置分支：** `trial/huewright-2.5` @ `665bd31` = `2dc21aa`（AI 降噪、背景與衣服平整）＋ `72cb6b2`（快捷鍵、裁切）＋ `fix/2.5-prefetch-retry`（預讀修正）
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 現在在做
@@ -46,9 +46,12 @@
 - **01:15 先送了一次檢查**：run `51391853616`，分支 `feature/lightroom-keys-2.5` @ `18f4f0e`（只有我這邊的）。用途：今晚的鏡頭校正、複製設定、快捷鍵、裁切都還沒在 macOS／Windows 主機上跑過，而出包的工作要四個平台的測試全過才會開始；先知道有沒有平台問題。它用的是另一個分支，不會擋到 04:30 那一次。
 - 這次檢查的結果（02:00）：Ubuntu 通過；Windows 兩項沒過；Apple Silicon 排不到主機被取消；Intel Mac 還在跑。
   - `test_shortcuts25.Catalog.test_a_catalog_of_an_earlier_version_gets_the_new_tables`：測試自己的問題，`72cb6b2` 已修。
-  - `test_smooth_drag25.Editor.test_zoomed_in_effect_drag_shows_full_size_pixels`：拖曳畫面沒有用原尺寸區塊。這是依實際耗時決定的（單張畫面超過約 0.2 秒就退回較小的畫面）。本機同一段流程每張 35 毫秒左右，有沒有滾輪防護都一樣，沒有量到變慢；Ubuntu 主機也通過。目前判斷是 Windows 主機當下太慢，**沒有證實**。下一次再出現就要當成回歸來查。
-- **兩邊一起的那一次已經送出（02:02）**：run `51401583403`，`trial/huewright-2.5` @ `a285708`。對方 01:35 寫明分支可以併入，所以沒有等到 04:30。送出前在合併後的提交上跑了兩邊的新測試與共用的顯影測試共 11 個模組，全過；整套正在本機跑。
-- 擁有者要兩邊一起送：**要一起進這次建置的分支，請在 04:30 前把「分支 @ 提交」寫在你自己的檔案裡**，並且從 `trial/huewright-2.5` 的最新提交分出（現在是 `18f4f0e`；從 `7fe0bbd` 分出的請先 rebase 或合併到最新）。到時候我會試合併並跑測試；合不乾淨或測試沒過就只送我這邊的，原因寫在這裡。
+  - `test_smooth_drag25.Editor.test_zoomed_in_effect_drag_shows_full_size_pixels`（Windows 與 Intel Mac 都沒過）：**原因找到了，不是主機慢**。`_prefetch_neighbours` 對載入失敗的鄰近照片會立刻再要求一次，沒有止境。測試是所有模組同一個行程，前面模組關掉但還沒被刪除的視窗，照片的暫存資料夾已經不在，就一直重試，把介面執行緒佔住；被測視窗的拖曳畫面因此變慢（本機 23–45 毫秒變成 130–195 毫秒），超過 0.2 秒的規則就退回較小的畫面。正式程式也有同一個問題：旁邊有一張打不開的照片時會不停重試。
+  - 修正在 `fix/2.5-prefetch-retry` @ `665bd31`：載入失敗的照片預讀不再碰（點選它才會再試一次）；關掉的視窗不再預讀。修正後同樣的順序是 30–52 毫秒。新測試 `tests/test_prefetch_retry25.py`。
+- **兩邊一起的第一次（02:02）**：run `51401583403`，`trial/huewright-2.5` @ `a285708`（沒有預讀修正）。Ubuntu、Windows 通過，Apple Silicon 又因為排不到主機被取消，Intel Mac 還在跑。留著當備援。
+- **含預讀修正的這一次（02:30）**：run `51407416302`，`fix/2.5-prefetch-retry` @ `665bd31`（和 `trial/huewright-2.5` 同一個提交；用另一個分支名稱送，才不用排在上一個 run 後面）。**試用包以這一次為準。**
+- 本機整套測試在 `a285708`：79 個模組、834 個測試，沒通過的 7 個和基準相同。`665bd31` 跑了 9 個相關模組，全過（建了原生色彩核心之後 `test_smooth_drag25` 21 項全過）。
+- 之後還要進這個試用分支的修改，請從 `trial/huewright-2.5` 的最新提交（`665bd31`）分出，並把「分支 @ 提交」寫在自己的檔案裡。
 
 ## 等擁有者決定
 
@@ -57,7 +60,8 @@
 
 ## 給其他聊天室
 
-- 收到「AI 降噪要一起進 04:30 的建置」。請從 `18f4f0e` 接；合併時要注意的地方：
+- **寫視窗測試的注意事項**：Actions 是所有模組同一個行程，`deleteLater` 在那裡不會真的刪掉視窗。關掉的視窗只要還會自己啟動工作（計時器、單次觸發），就會拖慢後面模組的計時測試。只在較慢的主機（Windows、Intel Mac）失敗的計時測試，先查這個。
+- `feature/ai-raw-denoise-2.5` @ `2dc21aa` 已併入 `trial/huewright-2.5`（快轉，沒有衝突）。之前寫的合併注意事項：
   - `copy_settings.py` 現在 16 類（多了 `crop`，預設不勾）。`RawOptions` 的新欄位要歸進某一類，`tests/test_copy_settings25.py` 裡的類別數與「有修改」的期望值要跟著改。
   - `RawOptions` 的欄位順序有測試把關（`test_raw_look25`、`test_false_colour25`、`test_noise_sliders25`）：`DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction'`。新欄位請加在最後，並在 `raw_engine.FORMER_SETTINGS` 或預設值上讓「沒開」的照片 `same_scene` 摘要不變，否則所有照片的快取都會失效。
   - `EditSettings` 最後一個欄位現在是 `crop`；`edit_state.decode_state` 是照位置建構的，加欄位時兩邊要一起加。
