@@ -13,7 +13,8 @@ class CropBar(QFrame):
     def __init__(self, canvas):
         super().__init__(canvas)
         self.setObjectName('CropBar')
-        self.setStyleSheet('QFrame#CropBar { background: rgba(24, 26, 28, 235); border: 1px solid #3a3d40; border-radius: 8px; }')
+        self.setStyleSheet('QFrame#CropBar { background: rgba(24, 26, 28, 235); border: 1px solid #3a3d40; border-radius: 8px; }'
+                           'QFrame#CropBar QLabel { color: #e6e6e6; }')
         row = QHBoxLayout(self)
         row.setContentsMargins(12, 8, 12, 8)
         row.setSpacing(8)
@@ -33,6 +34,15 @@ class CropBar(QFrame):
         self.adjustSize()
         canvas = self.parentWidget()
         self.move(max(8, (canvas.width() - self.width()) // 2), max(8, canvas.height() - self.height() - 16))
+
+
+def _stored_aspect(text):
+    """The row of ASPECTS a kept choice names ('original', 'free' or the ratio as text); Lightroom starts with
+    the photo's own ratio."""
+    for row, (_, value) in enumerate(ASPECTS):
+        if text == ('free' if value is None else str(value)):
+            return row
+    return 0
 
 
 class CropCommands:
@@ -55,11 +65,10 @@ class CropCommands:
         shot = self.current
         if shot is None or shot.photo is None or self.gallery_open or self.batch_job is not None or self.export_job is not None:
             return
+        self._cancel_grade_tool()                # a sampler or a mask about to be drawn gives way to the crop
         if self.crop_bar is None:
             bar = self.crop_bar = CropBar(self.canvas)
-            bar.aspect.setCurrentIndex(bar.aspect.findData(self.settings.value('crop/aspect', None)))
-            if bar.aspect.currentIndex() < 0:
-                bar.aspect.setCurrentIndex(1)
+            bar.aspect.setCurrentIndex(_stored_aspect(self.settings.value('crop/aspect', 'original')))
             bar.aspect.currentIndexChanged.connect(self._crop_aspect_chosen)
             bar.reset.clicked.connect(lambda: self.canvas.edit_crop(FULL if self._crop_ratio() is None
                                                                     else to_ratio(FULL, self._crop_ratio())))
@@ -77,12 +86,17 @@ class CropCommands:
 
     def _crop_aspect_chosen(self, _index):
         value = self.crop_bar.aspect.currentData()
-        self.settings.setValue('crop/aspect', value if value is not None else '')
+        self.settings.setValue('crop/aspect', 'free' if value is None else str(value))
         if self.canvas.crop_edit is not None:
             ratio = self._crop_ratio()
             self.canvas.crop_ratio = ratio
             if ratio is not None:
                 self.canvas.edit_crop(to_ratio(self.canvas.crop_edit, ratio))
+
+    def _commit_crop(self):
+        """Keep the crop being made and close the tool (before another tool, another photo, an export, undo)."""
+        if self.canvas.crop_edit is not None:
+            self._finish_crop(any(shot is self.current for shot in self.photos))
 
     def _finish_crop(self, keep):
         if self.canvas.crop_edit is None:
