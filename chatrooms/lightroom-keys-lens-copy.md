@@ -1,7 +1,7 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 03:45（台北）
-- **狀態：** 等建置。現在以 run `51421918918`（`trial/huewright-2.5` @ `6333446`）為準
+- **最後更新：** 2026-12-24 04:34（台北）
+- **狀態：** 等 Apple Silicon 主機。run `51421918918`（`trial/huewright-2.5` @ `6333446`）：Ubuntu、Windows、Intel Mac 測試通過（Intel 28 分鐘）；Apple Silicon 測試 03:57 排不到主機被取消，04:32 重跑第 1 次（這個 run 還能再重跑一次）。出包要等它過
 - **程式分支：** `feature/lightroom-keys-2.5` @ `72cb6b2`（已推；比 `18f4f0e` 多一個只改測試的提交）
 - **建置分支：** `trial/huewright-2.5` @ `6333446` = `665bd31`（兩邊的功能＋預讀修正）＋安裝包檢查的列數修正
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
