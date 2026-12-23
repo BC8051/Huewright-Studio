@@ -21,7 +21,7 @@ from .optical_diffusion import DIFFUSION_MODES
 from .lens_blur import decode_lens
 from .creative_rays import decode_rays
 from .portrait_v2.studio import decode as decode_v2
-from .raw_engine import LEGACY, RAW_METHODS, RawOptions
+from .raw_engine import LEGACY, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
@@ -316,7 +316,8 @@ def decode_state(encoded, notes=None):
                    _number(develop.get('noise', 0), 0, 1),
                    _decode_kelvin(develop.get('wb_kelvin', 0)),
                    _number(develop.get('colour_noise', .25), 0, 1), _number(develop.get('luma_noise', 0.), 0, 1),
-                   _number(develop.get('hot_pixels', .25), 0, 1)),
+                   _number(develop.get('hot_pixels', .25), 0, 1), _number(develop.get('sharpen', .4), 0, 1.5),
+                   develop.get('look') if develop.get('look') in LOOKS else 'standard'),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),

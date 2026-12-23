@@ -40,6 +40,7 @@ from .color_gpu import accelerator
 from . import lens_gpu
 from . import photo_grid
 from .libraw_threads import xtrans_passes
+from .raw_develop import stage_times
 from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
@@ -249,8 +250,10 @@ class FullFrame:
     def get(self, progress=None):
         with self._lock:
             if self.pixels is None:
+                began = monotonic()
                 self.pixels = load_photo(self.path, raw_options=self.options[0], negative=self.options[1],
                                          progress=progress).image
+                _perf_develop('full-size develop', self.pixels, monotonic() - began)
             return self.pixels
 
 
@@ -1416,16 +1419,27 @@ class MainWindow(QMainWindow):
 
         # ---------------------------------------------------------------- 細節
         detail = fold('detail', '細節', reset=lambda: self._reset_grade_group('detail'), expanded=False)
-        detail.addWidget(SubHead('雜色減少'))
-        # The amounts of the RAW develop (raw_clean). As in Lightroom: luminance off and colour at 25 by default;
-        # the hot-site strength works like Capture One's Single Pixel.
+        detail.addWidget(SubHead('顯影'))
+        # The settings of the RAW develop (raw_develop, raw_clean). As in Lightroom: sharpening at 40, luminance
+        # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel.
+        self.look_combo = combo([('標準', 'standard'), ('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')])
+        self.look_combo.activated.connect(self._raw_look_changed)
+        set_tooltip(self.look_combo, '標準：暗部較深、高光較亮、顏色隨對比加強。'
+                                     '「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
+        look_row = QHBoxLayout()
+        look_row.addWidget(label('顯影風格'))
+        look_row.addWidget(self.look_combo, 1)
+        detail.addLayout(look_row)
         self.noise_knobs = {}
-        for field, name, default, tip in (
-                ('luma_noise', '亮度雜訊減少', 0, '減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。'),
-                ('colour_noise', '顏色雜訊減少', 25, '去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。'),
-                ('hot_pixels', '熱點去除', 25, '修補感光元件上單獨發亮的點（熱點）。數值越高越容易判定為熱點，'
-                                              '極細小的光點也可能被當成熱點；0 為關閉。')):
-            knob = Knob(name, 0, 100, default, suffix='%')
+        for field, name, top, default, tip in (
+                ('sharpen', '銳利化', 150, 40, '顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。'),
+                ('luma_noise', '亮度雜訊減少', 100, 0, '減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。'),
+                ('colour_noise', '顏色雜訊減少', 100, 25, '去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。'),
+                ('hot_pixels', '熱點去除', 100, 25, '修補感光元件上單獨發亮的點（熱點）。數值越高越容易判定為熱點，'
+                                                   '極細小的光點也可能被當成熱點；0 為關閉。')):
+            if field == 'luma_noise':
+                detail.addWidget(SubHead('雜色減少'))
+            knob = Knob(name, 0, top, default, suffix='%')
             knob.changed.connect(lambda knob=knob: self._raw_noise_changed(knob))
             knob.slider.sliderReleased.connect(lambda knob=knob: self._raw_noise_changed(knob, released=True))
             set_tooltip(knob, tip)
@@ -3479,8 +3493,13 @@ class MainWindow(QMainWindow):
             metadata = read_photo_settings(shot.path) if needs_metadata else None
             options = (metadata.raw, metadata.negative) if metadata is not None else (raw, negative)
             def decode(pair):
-                return load_photo(shot.path, PREVIEW, raw_options=pair[0], negative=pair[1], keep_wide=True,
-                                  progress=lambda *event: report(PreviewProgress(*event)))
+                began = monotonic()
+                loaded = load_photo(shot.path, PREVIEW, raw_options=pair[0], negative=pair[1], keep_wide=True,
+                                    progress=lambda *event: report(PreviewProgress(*event)))
+                if loaded.is_raw:
+                    _perf_develop('preview develop' + (' (ahead of the view)' if prefetch else ''), loaded.image,
+                                  monotonic() - began)
+                return loaded
             photo = decode(options)
             original_options = _comparison_options(options)
             # A saved Kelvin edit must never become the comparison baseline.
@@ -3635,6 +3654,7 @@ class MainWindow(QMainWindow):
                 knob.set_value(getattr(shot.optics, field_name) * 100)
             for field_name, knob in self.noise_knobs.items():
                 knob.set_value(round(getattr(shot.raw, field_name) * 100))
+            self.look_combo.setCurrentIndex(max(0, self.look_combo.findData(shot.raw.look)))
             for field_name, knob in self.retouch_knobs.items():
                 knob.set_value(getattr(shot.portrait, field_name) * 100)
             self.portrait_v2_panel.display(shot.portrait.v2)
@@ -3642,7 +3662,7 @@ class MainWindow(QMainWindow):
         for block in self.fine_blocks:
             block.setEnabled(ready)
         applies = bool(ready and shot.photo.is_raw and shot.raw.engine == 'legacy')
-        for knob in self.noise_knobs.values():
+        for knob in (*self.noise_knobs.values(), self.look_combo):
             knob.setEnabled(applies)
         self.noise_note.setVisible(not applies)
         self._fill_profiles()
@@ -4391,6 +4411,14 @@ class MainWindow(QMainWindow):
             return
         raw = replace(shot.raw, **{name: control.value / 100 for name, control in self.noise_knobs.items()})
         if self._change_photo(knob.name, raw=raw):
+            self._queue_preview()
+
+    def _raw_look_changed(self, _index=None):
+        """The rendering of the RAW develop ('standard', or the one up to 2.5.0-dev.1) is a develop setting."""
+        shot = self.current
+        if self.syncing or shot is None or shot.photo is None or self.look_combo.currentData() == shot.raw.look:
+            return
+        if self._change_photo('顯影風格', raw=replace(shot.raw, look=self.look_combo.currentData())):
             self._queue_preview()
 
     def _grade_changed(self, knob):
@@ -5980,6 +6008,17 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
 _crash_file = None
+
+
+def _perf_develop(what, pixels, seconds):
+    """A timing line for a RAW develop that just ran on this thread, stage by stage (`raw_develop.stage_times`)."""
+    stages = stage_times()
+    threads = stages.pop('threads', None)
+    inside = sum(stages.values())
+    _perf(f'{what} {pixels.shape[1]}x{pixels.shape[0]}: {seconds:.2f} s; '
+          + ', '.join(f'{name} {value:.2f}' for name, value in stages.items())
+          + (f', outside the develop {seconds - inside:.2f}; {threads} threads, X-Trans passes {xtrans_passes()}'
+             if stages else 'no Legacy camera-RAW develop'))
 
 
 def _perf(text):

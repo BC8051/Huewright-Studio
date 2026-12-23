@@ -1,10 +1,13 @@
-"""Studio 2.5 (2026-12-23): 細節 › 亮度雜訊減少, 顏色雜訊減少 and 熱點去除, the amounts of the RAW develop's
-cleaning steps.
+"""Studio 2.5 (2026-12-23): 細節 › 顯影風格, 銳利化, 亮度雜訊減少, 顏色雜訊減少 and 熱點去除, the settings of
+the RAW develop.
 
 Owner: "add colour noise reduction and luminance noise reduction, like Lightroom", and a strength for the hot-pixel
 repair (as Capture One's Single Pixel). The amounts are RAW develop settings (`RawOptions.luma_noise`,
 `colour_noise`, `hot_pixels`), so the photo is developed again when a slider is let go; the canvas, zoom and
 analysis stay as they are, as for a change of the RAW white balance.
+
+Later the same day, after his comparison with Lightroom: the develop's look ('standard', or the one before 2.5)
+and its capture sharpening (`RawOptions.look`, `sharpen`; 40 by default as Lightroom's) sit above them.
 """
 import os
 from pathlib import Path
@@ -92,9 +95,13 @@ class Sliders(unittest.TestCase):
 
     def test_without_a_photo_they_are_there_and_disabled(self):
         knobs = self.w.noise_knobs
-        self.assertEqual(list(knobs), ['luma_noise', 'colour_noise', 'hot_pixels'])
-        self.assertEqual([knob.default for knob in knobs.values()], [0, 25, 25])
+        self.assertEqual(list(knobs), ['sharpen', 'luma_noise', 'colour_noise', 'hot_pixels'])
+        self.assertEqual([knob.default for knob in knobs.values()], [40, 0, 25, 25])
+        self.assertEqual(knobs['sharpen'].slider.maximum(), 150)
         self.assertFalse(any(knob.isEnabled() for knob in knobs.values()))
+        looks = self.w.look_combo
+        self.assertEqual([looks.itemData(index) for index in range(looks.count())], ['standard', 'camera'])
+        self.assertFalse(looks.isEnabled())
 
     def test_a_photo_that_is_not_a_camera_raw_has_them_disabled(self):
         target = self.folder / 'plain.jpg'
@@ -102,6 +109,7 @@ class Sliders(unittest.TestCase):
         self.w.add_files([str(target)])
         self.settled()
         self.assertFalse(any(knob.isEnabled() for knob in self.w.noise_knobs.values()))
+        self.assertFalse(self.w.look_combo.isEnabled())
         self.assertFalse(self.w.noise_note.isHidden())
 
     @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
@@ -111,7 +119,9 @@ class Sliders(unittest.TestCase):
         shot, knobs = w.current, w.noise_knobs
         self.assertTrue(all(knob.isEnabled() for knob in knobs.values()))
         self.assertTrue(w.noise_note.isHidden())
-        self.assertEqual([knob.value for knob in knobs.values()], [0, 25, 25])
+        self.assertTrue(w.look_combo.isEnabled())
+        self.assertEqual(w.look_combo.currentData(), 'standard')
+        self.assertEqual([knob.value for knob in knobs.values()], [40, 0, 25, 25])
         first, selected = shot.photo, []
         with patch.object(w, '_show_photo', side_effect=lambda *a, **k: selected.append(a)):
             before = len(self.loads)
@@ -155,10 +165,50 @@ class Sliders(unittest.TestCase):
             self.settled()
         self.assertEqual((set(strengths), selected), ({.8}, []))
         self.assertEqual(self.loads[-1], (self.desktop.PREVIEW, shot.raw))
+        # the sharpening and the look are develop settings as well
+        self.let_go_at(knobs['sharpen'], 90)
+        self.assertEqual(shot.raw.sharpen, .9)
+        self.settled()
+        w.look_combo.setCurrentIndex(w.look_combo.findData('camera'))
+        with patch.object(w, '_show_photo', side_effect=lambda *a, **k: selected.append(a)):
+            w.look_combo.activated.emit(w.look_combo.currentIndex())
+            self.assertEqual(shot.raw.look, 'camera')
+            self.settled()
+        self.assertEqual(selected, [])
+        self.assertEqual(self.loads[-1], (self.desktop.PREVIEW, shot.raw))
+        self.assertEqual((self.loads[-1][1].look, self.loads[-1][1].sharpen), ('camera', .9))
+        w._undo()                                                           # back to the standard look
+        self.assertEqual(shot.raw.look, 'standard')
+        self.settled()
+        self.assertEqual(w.look_combo.currentData(), 'standard')
+        w._redo()
+        self.assertEqual(shot.raw.look, 'camera')
+        self.settled()
+        self.assertEqual(w.look_combo.currentData(), 'camera')
         w._reset_grade_group('detail')
         self.assertEqual(shot.raw, LEGACY)
         self.settled()
-        self.assertEqual([knob.value for knob in knobs.values()], [0, 25, 25])
+        self.assertEqual([knob.value for knob in knobs.values()], [40, 0, 25, 25])
+        self.assertEqual(w.look_combo.currentData(), 'standard')
+
+    @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
+    def test_the_two_looks_give_different_previews_and_the_former_one_comes_back(self):
+        w = self.w
+        self.open_raw()
+        shot = w.current
+        standard = shot.photo.image.copy()
+        w.look_combo.setCurrentIndex(w.look_combo.findData('camera'))
+        w.look_combo.activated.emit(w.look_combo.currentIndex())
+        self.settled()
+        former = shot.photo.image.copy()
+        self.assertEqual(standard.shape, former.shape)
+        self.assertGreater(float(np.abs(standard.astype(np.int32) - former).mean()), 200.)      # of 65535
+        w.look_combo.setCurrentIndex(w.look_combo.findData('standard'))
+        w.look_combo.activated.emit(w.look_combo.currentIndex())
+        self.settled()
+        again = shot.photo.image
+        # the same look again: the same picture (the X-Trans develop on several threads is not bit-exact)
+        self.assertLess(float(np.abs(again.astype(np.int32) - standard).mean()), 20.)
 
     @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
     def test_the_develop_dialog_keeps_the_amounts(self):
@@ -169,10 +219,16 @@ class Sliders(unittest.TestCase):
         self.settled()
         self.let_go_at(w.noise_knobs['hot_pixels'], 60)
         self.settled()
+        self.let_go_at(w.noise_knobs['sharpen'], 110)
+        self.settled()
+        w.look_combo.setCurrentIndex(w.look_combo.findData('camera'))
+        w.look_combo.activated.emit(w.look_combo.currentIndex())
+        self.settled()
         dialog = DevelopDialog(w, w.current, 1)
         self.addCleanup(dialog.deleteLater)
         raw, _ = dialog.changes()
         self.assertEqual((raw.colour_noise, raw.luma_noise, raw.hot_pixels), (.7, 0., .6))
+        self.assertEqual((raw.sharpen, raw.look), (1.1, 'camera'))
 
 
 if __name__ == '__main__':

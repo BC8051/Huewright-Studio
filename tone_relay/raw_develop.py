@@ -2,6 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import os
+import threading
+from time import perf_counter
 
 import cv2
 import numpy as np
@@ -12,6 +14,7 @@ from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
 from . import raw_clean
+from .raw_engine import LOOKS        # 'standard', 'camera'
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
 PROPHOTO_TO_SRGB = np.array([
@@ -27,8 +30,59 @@ ANALYSIS_SIDE = 416
 QUANTILES = [.005, .02, .05, .10, .18, .28, .39, .50, .61, .72, .82, .90, .96, .985, .997]
 SRGB = ImageCms.createProfile('sRGB')
 
+# --- the looks (2.5, owner 2026-12-23: closer to Lightroom's default result, the earlier look kept as a choice)
+# 'camera': the look up to 2.5.0-dev.1. The curve is fitted on averaged cells and applied to luminance; colour
+#           ratios are kept; nothing above the last fitted quantile but a straight line to white.
+# 'standard': the same camera reference, with
+#   - the curve fitted to what it gives when applied pixel by pixel (a concave curve applied to noisy or textured
+#     pixels gives less than applied to their average: the 'camera' look came out 2 to 13 % darker than the
+#     camera JPEG in the upper half);
+#   - a shoulder above the last fitted quantile that keeps the curve's slope (low-key photos: the few bright
+#     tones were far short of the camera's);
+#   - deeper shadows (TOE: display-linear values below its upper end are pulled down, to its depth below its
+#     lower end), where Lightroom's default sits 2 L below the camera JPEG;
+#   - colour that keeps more of itself where the curve darkens a tone relative to mid grey, and a base
+#     saturation (with luminance-only mapping, dark colours lose chroma with their lightness; on the
+#     ColorChecker the 'camera' look had 0.79 to 0.88 of the reference chroma, lowest in the dark patches).
+TOE = .65, .004, .032
+SATURATION = 1.15
+FOLLOW_DARK, FOLLOW_BRIGHT = .5, .9     # share of a tone's relative gain its colour follows, below and above mid grey
+SATURATION_RANGE = .8, 1.6
+SHADOW_COLOUR = .003, .03               # display-linear: no extra colour below, all of it above (noise lives there)
+MID_GREY = .18
+REFIT_PIXELS = 3_000_000                # pixels looked at when the curve is fitted to its own per-pixel result
+# Capture sharpening: an unsharp mask of the finished luminance, less the detail within the frame's own noise.
+# Radius and gain were set on three of the owner's full-size files against Lightroom's default (40, radius 1.0,
+# detail 25): at the default amount 0.4 the detail of 0.7 / 1.4 / 2.8 pixels comes within 0.99 / 1.04 / 1.03 of
+# Lightroom's on average (1.25 / 1.22 / 1.11 unsharpened; one of the three photos ends above Lightroom).
+SHARPEN_RADIUS, SHARPEN_GAIN, SHARPEN_LIMIT = 1.25, .85, .12
+_times = threading.local()
+# The 'standard' stripe's arithmetic: 16-bit ProPhoto straight to linear sRGB, its luminance as a table index,
+# and the display encode as a table over the square root of the linear value (within one 16-bit step of the
+# formula: the encode is steepest, 1.4 steps an entry, just above its linear part).
+_TO_LINEAR = (PROPHOTO_TO_SRGB / 65535).astype(np.float32)
+_TO_INDEX = (LUMINANCE * 65535).astype(np.float32)
+_ROOT = (np.arange(65536, dtype=np.float64) / 65535.) ** 2
+_ENCODE = np.rint(np.where(_ROOT <= .0031308, 12.92 * _ROOT, 1.055 * _ROOT ** (1 / 2.4) - .055) * 65535).astype(np.uint16)
+del _ROOT
 
-def _analysis_image(image, aspect=None):
+
+def stage_times():
+    """Seconds the stages of this thread's last `develop_camera_raw` took (for the session's timing log), and
+    'threads'. Read once: empty until the next develop on this thread."""
+    last, _times.last = getattr(_times, 'last', None) or {}, None
+    return dict(last)
+
+
+def note_time(name, seconds):
+    """A step before the develop on this thread (the file's unpack), to appear among its stages."""
+    before = getattr(_times, 'before', None) or {}
+    before[name] = before.get(name, 0.) + seconds
+    _times.before = before
+
+
+def _analysis_crop(image, aspect=None):
+    """The part of the frame the tone analysis looks at (landscape, the preview's shape, 2 % in from the edges)."""
     if image.shape[0] > image.shape[1]:
         image = image.swapaxes(0, 1)
     height, width = image.shape[:2]
@@ -43,11 +97,22 @@ def _analysis_image(image, aspect=None):
             image = image[top:top + inner]
     height, width = image.shape[:2]
     left, top = int(width * .02), int(height * .02)
-    image = image[top:height - top, left:width - left]
+    return image[top:height - top, left:width - left]
+
+
+def _analysis_image(image, aspect=None, in_place=False):
+    """The analysis crop at ANALYSIS_SIDE. An upright frame is a turned view here, which OpenCV copies whole
+    before it resizes it (most of the tone fit's time at full size); `in_place` resizes it as it lies in memory
+    and turns the small result instead. The two differ by one step of 65535 in a few values of 100 000, so the
+    'camera' look keeps the first way and its pixels."""
+    turned = in_place and image.shape[0] > image.shape[1]
+    image = _analysis_crop(image, aspect)
     height, width = image.shape[:2]
     scale = min(1., ANALYSIS_SIDE / width)
-    return cv2.resize(image, (max(1, round(width * scale)), max(1, round(height * scale))),
-                      interpolation=cv2.INTER_AREA)
+    size = max(1, round(width * scale)), max(1, round(height * scale))
+    if turned:
+        return cv2.resize(image.swapaxes(0, 1), size[::-1], interpolation=cv2.INTER_AREA).swapaxes(0, 1)
+    return cv2.resize(image, size, interpolation=cv2.INTER_AREA)
 
 
 def _embedded_preview(raw):
@@ -80,9 +145,72 @@ def _luminance(rgb):
     return cv2.transform(rgb, LUMINANCE)
 
 
-def _tone_curve(prophoto, preview, baseline_ev):
+def _refit(x, y, crop, reference):
+    """The inner values of the curve (x, y), fitted again so that the frame toned pixel by pixel and then averaged
+    over the analysis cells has the reference's luminance, cell for cell by rank.
+
+    The curve is piecewise linear, so a cell's toned average is linear in the curve's values: one small
+    least-squares problem (relative error, every span of QUANTILES weighing the same, held near the first fit)."""
+    height, width = crop.shape[:2]
+    side = max(1, round(width / ANALYSIS_SIDE))
+    if side < 2 or len(x) < 4:
+        return y                                    # no finer than the analysis image: nothing to correct
+    rows, cols = height // side, width // side
+    step = max(2, int(np.ceil(np.sqrt(rows * cols * side * side / REFIT_PIXELS))))
+    cells = np.ascontiguousarray(crop[:rows * side, :cols * side].reshape(rows, side, cols, side, 3)[::step, :, ::step])
+    rows, cols = cells.shape[0], cells.shape[2]
+    if rows * cols < 200:
+        return y
+    light = _luminance(_to_srgb_linear(cells.reshape(rows * side, cols * side, 3))).clip(0, 1)
+    light = light.reshape(rows, side, cols, side)
+    means = light.mean((1, 3)).ravel()
+    rank = np.empty(means.size)
+    rank[np.argsort(means, kind='stable')] = (np.arange(means.size) + .5) / means.size
+    grid = np.linspace(0, 1, 513)
+    target = np.interp(rank, grid, np.quantile(reference, grid))
+    # what share of each cell's pixels every knot holds
+    knots = len(x)
+    values = light.ravel()
+    lower = np.clip(np.searchsorted(x, values, side='right') - 1, 0, knots - 2)
+    share = np.clip((values - x[lower]) / np.maximum(x[lower + 1] - x[lower], 1.e-12), 0, 1)
+    cell = (np.arange(rows)[:, None, None, None] * cols + np.arange(cols)[None, None, :, None])
+    cell = np.broadcast_to(cell, light.shape).ravel() * knots
+    basis = (np.bincount(cell + lower, 1 - share, rows * cols * knots)
+             + np.bincount(cell + lower + 1, share, rows * cols * knots)).reshape(rows * cols, knots) / (side * side)
+    # every span between the fitted quantiles weighs the same, and errors count relative to the tone
+    spans = np.searchsorted(QUANTILES, rank)
+    weight = 1 / np.bincount(spans, minlength=len(QUANTILES) + 1)[spans]
+    weight = np.sqrt(weight / weight.sum()) / (target + .002)
+    inner = slice(1, knots - 1)
+    hold = .05 / (y[inner] + .002) / np.sqrt(knots - 2)            # near the first fit where few cells speak
+    lhs = np.vstack([basis[:, inner] * weight[:, None], np.diag(hold)])
+    rhs = np.r_[(target - basis[:, -1]) * weight, hold * y[inner]]
+    fitted = np.linalg.lstsq(lhs, rhs, rcond=None)[0]
+    if not np.all(np.isfinite(fitted)):
+        return y
+    fitted = np.clip(fitted, y[inner] * .7, y[inner] * 1.6)
+    fitted = np.clip(fitted, x[inner] * .25, np.minimum(.985, x[inner] * 40))
+    fitted = .985 * np.maximum.accumulate(fitted) + .015 * x[inner]
+    return np.r_[0., fitted, 1.]
+
+
+def _shoulder(x, y):
+    """Above the last fitted point the curve keeps its slope there and bends to white, instead of a straight line
+    to (1, 1): in a low-key photo that line left the brightest tones far below the camera's."""
+    if len(x) < 4:
+        return x, y
+    x0, y0, x1, y1 = x[-3], y[-3], x[-2], y[-2]
+    straight = (1 - y1) / max(1 - x1, 1.e-9)
+    slope = max((y1 - y0) / max(x1 - x0, 1.e-9), straight)
+    more = np.linspace(x1, 1., 65)[1:]
+    bent = 1 - (1 - y1) * np.exp(-slope / max(1 - y1, 1.e-6) * (more - x1))
+    return np.r_[x[:-1], more], np.r_[y[:-1], np.maximum(bent, y1 + (more - x1) * straight)]
+
+
+def _tone_curve(prophoto, preview, baseline_ev, look='camera'):
+    """The curve (x, y) from scene luminance to display luminance, and whether it follows the camera's preview."""
     aspect = None if preview is None else max(preview.shape[:2]) / min(preview.shape[:2])
-    sample = _luminance(_to_srgb_linear(_analysis_image(prophoto, aspect))).clip(0, 1)
+    sample = _luminance(_to_srgb_linear(_analysis_image(prophoto, aspect, look == 'standard'))).clip(0, 1)
     if preview is not None:
         reference = srgb_to_linear(_analysis_image(preview).astype(np.float32) / 255)
         source = np.quantile(sample, QUANTILES)
@@ -94,7 +222,11 @@ def _tone_curve(prophoto, preview, baseline_ev):
             y = np.clip(target[indexes][inside], x * .25, np.minimum(.985, x * 40))
             # A small linear contribution retains separation in JPEG-clipped tones.
             y = .985 * np.maximum.accumulate(y) + .015 * x
-            return np.r_[0., x, 1.], np.r_[0., y, 1.]
+            x, y = np.r_[0., x, 1.], np.r_[0., y, 1.]
+            if look == 'standard':
+                y = _refit(x, y, _analysis_crop(prophoto, aspect), _luminance(reference).ravel())
+                x, y = _shoulder(x, y)
+            return x, y
     if baseline_ev is None:
         gain = np.clip(.70 / max(.10, float(np.quantile(sample, .99))), 1., 2.25)
     else:
@@ -104,17 +236,30 @@ def _tone_curve(prophoto, preview, baseline_ev):
 
 
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
-                       luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT):
+                       luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT, look='camera', sharpen=0.):
     """`colour_noise`, `luma_noise`: 0 to 1, how much colour and luminance noise the develop removes
     (`raw_clean.finish`); `hot_pixels`: 0 to 1, how readily single hot photosites are repaired first
-    (`raw_clean.repair_outliers`)."""
+    (`raw_clean.repair_outliers`); `look`: one of LOOKS; `sharpen`: 0 to 1.5, capture sharpening (0.4 is the
+    default of the Detail panel). The stages' seconds are kept for `stage_times()`."""
+    times, mark = dict(getattr(_times, 'before', None) or {}), perf_counter()
+    _times.before = None
+
+    def lap(name):
+        nonlocal mark
+        now = perf_counter()
+        times[name] = times.get(name, 0.) + now - mark
+        mark = now
+
     preview = _embedded_preview(raw)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
     clean = raw_clean.enabled()
     floor = None
+    lap('preview')
     if clean:
-        raw_clean.repair_outliers(raw, hot_pixels)
+        raw_clean.repair_outliers(raw, hot_pixels)      # the first use of the mosaic: LibRaw unpacks the file here
+        lap('hot pixels')                                # with the unpack, when the caller has not unpacked
         floor = raw_clean.lift_darks(raw, wb_gains, SRGB_TO_PROPHOTO)
+        lap('darks')
     with deterministic(raw, half_size=half_size):   # RAW Lab K1: X-Trans OpenMP race
         image = raw.postprocess(no_auto_bright=True, **wb,
                                 highlight_mode=rawpy.HighlightMode.Blend,
@@ -123,22 +268,159 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
                                 **demosaic_options(raw, half_size=half_size))
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
+    lap('LibRaw')
     if clean:
         raw_clean.finish(image, floor, colour_noise, luma=PROPHOTO_LUMINANCE, coarse=3 if half_size else 4,
                          luminance=luma_noise)
-    x, y = _tone_curve(image, preview, baseline_ev)
-    starts = range(0, len(image), 96)
+        lap('noise')
+    x, y = _tone_curve(image, preview, baseline_ev, look)
+    lap('tone fit')
+    standard = look == 'standard'
+    # The camera's preview gave the curve unless it is the plain gain curve of 257 points.
+    tables = _look_tables(x, y, deep=len(x) != 257) if standard else None
+    starts = range(0, len(image), STANDARD_ROWS if standard else 96)
     # The stripes do not depend on each other and NumPy leaves the interpreter lock inside each step, so a
     # full-size frame is toned on several threads: the same stripes, the same arithmetic, the same pixels.
-    workers = min(4, os.cpu_count() or 1) if image.shape[0] * image.shape[1] >= 4_000_000 else 1
-    if workers > 1:
-        with ThreadPoolExecutor(workers, thread_name_prefix='tonerelay-tone') as pool:
-            for _ in pool.map(lambda start: _tone_stripe(image[start:start + 96], x, y), starts):
-                pass
-    else:
-        for start in starts:
+    count = raw_clean.workers(image.shape[0] * image.shape[1])
+
+    def tone(start):
+        if standard:
+            _standard_stripe(image[start:start + STANDARD_ROWS], tables)
+        else:
             _tone_stripe(image[start:start + 96], x, y)
+
+    def run(step, positions):
+        if count > 1:
+            with ThreadPoolExecutor(count, thread_name_prefix='tonerelay-tone') as pool:
+                for _ in pool.map(step, positions):
+                    pass
+        else:
+            for position in positions:
+                step(position)
+
+    run(tone, starts)
+    lap('tone')
+    if sharpen > 0:
+        # At half size the same detail is half as wide.
+        radius = SHARPEN_RADIUS * (.6 if half_size else 1.)
+        floor_noise = _detail_noise(image, radius)
+        reach = _blur_reach(radius)
+        spans = [(start, min(start + 192, len(image))) for start in range(0, len(image), 192)]
+        # A stripe reads a few rows of its neighbours as they were before any stripe was sharpened: those rows
+        # are set aside first (a copy of the whole frame would be 240 MB at 40 megapixels).
+        edges = {start: (image[max(start - reach, 0):start].copy(), image[stop:stop + reach].copy())
+                 for start, stop in spans}
+        run(lambda span: _sharpen_stripe(image, span, edges[span[0]], sharpen * SHARPEN_GAIN, radius, floor_noise),
+            spans)
+        lap('sharpen')
+    times['threads'] = count
+    _times.last = times
     return image
+
+
+def _look_tables(x, y, deep=True):
+    """For the 'standard' look, by scene luminance in 1/65535 steps: the display luminance, what linear RGB is
+    multiplied by and what is added, so that `linear * scale + offset` is the toned pixel with its colour scaled."""
+    scene = np.arange(65536, dtype=np.float64) / 65535.
+    light = np.interp(scene, x, y)
+    if deep:
+        depth, low, high = TOE
+        t = np.clip((light - low) / (high - low), 0, 1)
+        light = light * (depth + (1 - depth) * t * t * (3 - 2 * t))
+    gain = light / np.maximum(scene, 1 / 65535.)
+    gain[0] = gain[1]
+    middle = int(np.clip(np.searchsorted(light, MID_GREY), 1, 65535))        # the scene tone shown as mid grey
+    relative = np.maximum(gain / max(gain[middle], 1.e-9), 1.e-6)
+    follow = np.where(np.arange(65536) < middle, FOLLOW_DARK, FOLLOW_BRIGHT)
+    colour = np.clip(SATURATION * relative ** (follow - 1.), *SATURATION_RANGE)
+    t = np.clip((light - SHADOW_COLOUR[0]) / (SHADOW_COLOUR[1] - SHADOW_COLOUR[0]), 0, 1)
+    colour = 1 + (colour - 1) * t * t * (3 - 2 * t)        # the deepest shadows keep their colour as it is
+    return (light.astype(np.float32), (gain * colour).astype(np.float32), (-light * colour).astype(np.float32))
+
+
+STANDARD_ROWS = 32      # rows a stripe of the 'standard' tone step: its planes stay in the processor's cache
+
+
+def _standard_stripe(stripe, tables):
+    """`stripe` (16-bit linear ProPhoto rows) toned in place. With the tables' light L, scale s and shift t at the
+    pixel's scene luminance: colour = linear * s + t (the pixel around its new luminance, its colour scaled),
+    pulled toward grey only where it leaves the display gamut, then L + colour, display-encoded.
+
+    Plane by plane and by table, about twice as fast as the same sums on the interleaved pixels."""
+    light_of, scale_of, shift_of = tables
+    linear = cv2.transform(stripe.astype(np.float32), _TO_LINEAR)
+    index = cv2.transform(linear, _TO_INDEX)
+    np.clip(index, 0, 65535, out=index)
+    index += .5
+    index = index.astype(np.uint16)
+    light, scale, shift = np.take(light_of, index), np.take(scale_of, index), np.take(shift_of, index)
+    planes = [linear[..., channel] * scale for channel in range(3)]
+    for plane in planes:
+        plane += shift
+    # Compress only colours outside the display gamut, along their hue direction.
+    low = np.minimum(planes[0], planes[1])
+    np.minimum(low, planes[2], out=low)
+    high = np.maximum(planes[0], planes[1])
+    np.maximum(high, planes[2], out=high)
+    np.negative(low, out=low)
+    np.maximum(low, 1.e-8, out=low)
+    np.divide(light, low, out=low)
+    np.maximum(high, 1.e-8, out=high)
+    np.subtract(1, light, out=scale)
+    np.divide(scale, high, out=high)
+    np.minimum(low, high, out=low)
+    np.minimum(low, 1., out=low)
+    encoded = []
+    for plane in planes:
+        plane *= low
+        plane += light
+        np.clip(plane, 0, 1, out=plane)
+        np.sqrt(plane, out=plane)
+        plane *= 65535
+        plane += .5
+        encoded.append(np.take(_ENCODE, plane.astype(np.uint16)))
+    stripe[:] = cv2.merge(encoded)
+
+
+def _blur_reach(radius):
+    """How many rows either side OpenCV's Gaussian blur of this radius reads (its kernel is four radii wide)."""
+    return (int(round(radius * 8 + 1)) | 1) // 2
+
+
+def _detail(rows, radius):
+    """What a Gaussian blur of `radius` takes away from the rows' luminance: their fine detail, in 16-bit steps."""
+    grey = cv2.cvtColor(rows, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    return cv2.subtract(grey, cv2.GaussianBlur(grey, (0, 0), radius))
+
+
+def _detail_noise(image, radius):
+    """How large the fine detail of the flat parts of the finished frame is (its noise), in 16-bit steps: the
+    sharpening leaves detail below this alone. The lowest tenth of the root-mean-square detail of 16 x 16 tiles."""
+    height = image.shape[0]
+    every = max(64, (height // 24) // 64 * 64)              # about two dozen bands of 64 rows down the frame
+    bands = [image[top:top + 64] for top in range(0, height - 63, every)]
+    if not bands or image.shape[1] < 64:
+        return 0.
+    detail = _detail(np.concatenate(bands), radius)
+    rows, cols = detail.shape[0] // 16, detail.shape[1] // 16
+    tiles = detail[:rows * 16, :cols * 16].reshape(rows, 16, cols, 16)
+    return float(np.percentile(np.sqrt((tiles * tiles).mean((1, 3))), 10))
+
+
+def _sharpen_stripe(image, span, edges, amount, radius, noise):
+    """Rows span[0] to span[1] of `image` sharpened in place: the luminance's detail at `radius`, less what is
+    within the noise, times `amount`, added to the three channels alike. `edges`: the rows just above and below
+    the span as they were before any sharpening."""
+    start, stop = span
+    above, below = edges
+    rows = np.concatenate((above, image[start:stop], below))
+    detail = _detail(rows, radius)[len(above):len(above) + stop - start]
+    if noise > 0:
+        detail -= np.clip(detail, -noise, noise)
+    detail *= amount
+    np.clip(detail, -SHARPEN_LIMIT * 65535, SHARPEN_LIMIT * 65535, out=detail)
+    image[start:stop] = cv2.add(rows[len(above):len(above) + stop - start], cv2.merge((detail, detail, detail)),
+                                dtype=cv2.CV_16U)
 
 
 def _tone_stripe(stripe, x, y):

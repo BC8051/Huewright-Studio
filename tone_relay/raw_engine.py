@@ -21,6 +21,10 @@ _XTRANS = np.array([list(row) for row in (
 )])
 
 
+LOOKS = 'standard', 'camera'         # the Legacy camera-RAW develop's renderings (raw_develop)
+FORMER_LOOK = 'camera'               # the only rendering up to 2.5.0-dev.1: what records without a look were made with
+
+
 @dataclass(frozen=True)
 class RawOptions:
     engine: str = 'legacy'
@@ -32,6 +36,8 @@ class RawOptions:
     colour_noise: float = .25  # Legacy camera RAW: colour noise removed by the develop (raw_clean), 0 = none
     luma_noise: float = 0.  # the same for luminance noise; off unless asked for, as in Lightroom
     hot_pixels: float = .25  # how readily single hot photosites are repaired before the interpolation, 0 = never
+    sharpen: float = .4  # capture sharpening of the Legacy camera-RAW develop (0 to 1.5; 0.4 is Lightroom's default 40)
+    look: str = 'standard'  # raw_develop.LOOKS: 'standard', or 'camera' for the rendering up to 2.5.0-dev.1
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -40,13 +46,16 @@ class RawOptions:
                    for value in (self.recovery, self.shadows, self.noise, self.colour_noise, self.luma_noise,
                                  self.hot_pixels)):
             raise ValueError('RAW 調整需介於 0 與 1')
+        if not (np.isfinite(self.sharpen) and 0 <= self.sharpen <= 1.5) or self.look not in LOOKS:
+            raise ValueError('未辨識的 RAW 顯影風格或銳利化數值')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
             raise ValueError('RAW 色溫需介於 1667 與 25000 K，或為 As Shot (0)')
 
 
 LEGACY = RawOptions()
-# The settings of the Legacy camera-RAW develop's cleaning steps (raw_clean), set in the Detail panel.
-CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels'
+# The settings of the Legacy camera-RAW develop set in the Detail panel: the cleaning steps (raw_clean), the capture
+# sharpening and the look (raw_develop). In the order of the fields, which the develop dialog relies on.
+CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look'
 
 
 class UnsupportedSensor(ValueError):

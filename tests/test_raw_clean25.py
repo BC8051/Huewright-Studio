@@ -459,12 +459,18 @@ class Options(unittest.TestCase):
         from tone_relay import same_scene
         from tone_relay.film_negative import Negative
         former = asdict(LEGACY)
-        del former['colour_noise'], former['luma_noise'], former['hot_pixels']
+        for name in ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look'):
+            del former[name]
         text = json.dumps({'raw': former, 'negative': asdict(Negative())}, sort_keys=True, default=str)
-        self.assertEqual(same_scene.decode_digest(LEGACY, Negative()), sha256(text.encode()).hexdigest())
-        for changed in (replace(LEGACY, colour_noise=.5), replace(LEGACY, luma_noise=.5), replace(LEGACY, hot_pixels=.5)):
+        # The records made before the looks existed were fitted to the former look: with it their digest holds;
+        # with the standard look of 2.5 (other tones and colour) the match says it needs a new analysis.
+        before = replace(LEGACY, look='camera')
+        self.assertEqual(same_scene.decode_digest(before, Negative()), sha256(text.encode()).hexdigest())
+        self.assertNotEqual(same_scene.decode_digest(LEGACY, Negative()), same_scene.decode_digest(before, Negative()))
+        for changed in (replace(before, colour_noise=.5), replace(before, luma_noise=.5), replace(before, hot_pixels=.5),
+                        replace(before, sharpen=.9)):
             self.assertNotEqual(same_scene.decode_digest(changed, Negative()),
-                                same_scene.decode_digest(LEGACY, Negative()))
+                                same_scene.decode_digest(before, Negative()))
 
     def test_the_develop_passes_the_amount_and_can_be_switched_off(self):
         calls = []

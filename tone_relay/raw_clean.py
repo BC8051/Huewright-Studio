@@ -54,6 +54,13 @@ def enabled():
     return os.environ.get('TONERELAY_RAW_CLEAN', '1') != '0'
 
 
+def workers(pixels):
+    """Threads for the stripe-wise steps of a frame of this many pixels: every processor up to four, all but two
+    of more up to eight (to 2.5.0-dev.1 never more than four; the owner's M4 has ten), one for a small frame."""
+    count = os.cpu_count() or 1
+    return max(1, min(8, count if count <= 4 else count - 2)) if pixels >= 4_000_000 else 1
+
+
 # ---- hot pixels -----------------------------------------------------------------------------------------------------
 
 def _sensitivity(strength):
@@ -163,11 +170,11 @@ def repair_outliers(raw, strength=DEFAULT_AMOUNT):
             sites.append(places[frame[rows, cols] - np.float32(base) > factor * np.maximum(apart(rows, cols), 0) + above])
         return sites
 
-    workers = min(4, os.cpu_count() or 1) if frame.size >= 4_000_000 else 1
-    band = -(-frame.shape[0] // workers)
+    threads = workers(frame.size)
+    band = -(-frame.shape[0] // threads)
     firsts = range(0, frame.shape[0], band)
-    if workers > 1:
-        with ThreadPoolExecutor(workers, thread_name_prefix='tonerelay-clean') as pool:
+    if threads > 1:
+        with ThreadPoolExecutor(threads, thread_name_prefix='tonerelay-clean') as pool:
             found = list(pool.map(candidates, firsts))
     else:
         found = [candidates(first) for first in firsts]
@@ -454,11 +461,11 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
     if floor is None and not denoise:
         return image
     starts = range(0, height, STRIPE)
-    workers = min(4, os.cpu_count() or 1) if height * width >= 4_000_000 else 1
+    threads = workers(height * width)
 
     def run(job):
-        if workers > 1:
-            with ThreadPoolExecutor(workers, thread_name_prefix='tonerelay-clean') as pool:
+        if threads > 1:
+            with ThreadPoolExecutor(threads, thread_name_prefix='tonerelay-clean') as pool:
                 return list(pool.map(job, starts))
         return [job(start) for start in starts]
 
@@ -485,7 +492,10 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
             np.clip(lift, 0., 1., out=lift)
             lift *= floor.margin
             part -= lift
-        light, colour = cv2.transform(part, to_luminance), cv2.transform(part, to_colour)
+        # The two colour planes one at a time: OpenCV has a fast path from three channels to one and none to two
+        # (15 ns against 3.5 ns a pixel here; the values agree to the last bit of a 32-bit float or the one before).
+        light = cv2.transform(part, to_luminance)
+        colour = cv2.merge([cv2.transform(part, to_colour[:1]), cv2.transform(part, to_colour[1:])])
         if denoise:
             ease = np.maximum(light, 0.)
             ease += EASE

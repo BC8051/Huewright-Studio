@@ -1375,7 +1375,14 @@
     "自訂…": "Custom…",
     "DNG · 保留 RAW ＋ Lightroom 描述檔": "DNG · RAW Preserved + Lightroom Profile",
     "請選擇已存在的資料夾。": "Choose an existing folder.",
-    "處理清單中的 {count} 張照片。": "Processing the {count} photo(s) in the list."
+    "處理清單中的 {count} 張照片。": "Processing the {count} photo(s) in the list.",
+    "顯影": "Develop",
+    "顯影風格": "Look",
+    "2.5 之前（跟隨相機 JPEG 的亮度）": "Before 2.5 (follows the camera JPEG's brightness)",
+    "標準：暗部較深、高光較亮、顏色隨對比加強。「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。": "Standard: deeper shadows, brighter highlights, and colour that strengthens with contrast. \"Before 2.5\" is the earlier rendering, for comparison or to keep older photos as they were.",
+    "銳利化": "Sharpening",
+    "顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。": "Sharpening applied by the develop. Detail within the noise is not strengthened; 0 turns it off.",
+    "未辨識的 RAW 顯影風格或銳利化數值": "Unrecognised RAW look or sharpening value"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2753,6 +2760,13 @@
     "自訂…": "自定义…",
     "DNG · 保留 RAW ＋ Lightroom 描述檔": "DNG · 保留 RAW ＋ Lightroom 描述文件",
     "請選擇已存在的資料夾。": "请选择已存在的文件夹。",
-    "處理清單中的 {count} 張照片。": "处理列表中的 {count} 张照片。"
+    "處理清單中的 {count} 張照片。": "处理列表中的 {count} 张照片。",
+    "顯影": "显影",
+    "顯影風格": "显影风格",
+    "2.5 之前（跟隨相機 JPEG 的亮度）": "2.5 之前（跟随相机 JPEG 的亮度）",
+    "標準：暗部較深、高光較亮、顏色隨對比加強。「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。": "标准：暗部较深、高光较亮、颜色随对比加强。“2.5 之前”是旧版的显影色调，用来对照或维持旧照片的样子。",
+    "銳利化": "锐化",
+    "顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。": "显影时的锐化。噪点以下的细节不会被加强；0 为关闭。",
+    "未辨識的 RAW 顯影風格或銳利化數值": "无法识别的 RAW 显影风格或锐化数值"
   }
 }

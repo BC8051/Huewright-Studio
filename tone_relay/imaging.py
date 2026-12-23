@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import struct
 import tempfile
+from time import perf_counter
 
 import cv2
 import numpy as np
@@ -30,8 +31,8 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from .raw_develop import _embedded_preview, develop_camera_raw
-from .raw_engine import LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
+from .raw_develop import _embedded_preview, develop_camera_raw, note_time
+from .raw_engine import CLEAN_FIELDS, LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
 # UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
@@ -849,14 +850,14 @@ def thumbnail_photo(path, side=112):
         return load_photo(path, side).image
 
 def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
-             hot_pixels=.25):
+             hot_pixels=.25, sharpen=.4, look='standard'):
     sizes = raw.sizes
     w, h = sizes.width, sizes.height
     if sizes.flip in (5, 6):
         w, h = h, w
     if camera_raw:
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
-                                   luma_noise=luma_noise, hot_pixels=hot_pixels)
+                                   luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look)
     else:
         # A rendered linear DNG already contains its intended tone.
         with deterministic(raw, half_size=bool(preview_side)):   # RAW Lab K1: X-Trans OpenMP race
@@ -910,12 +911,10 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
     if diagnostic is not None:
         with open_raw(decode_path or path) as fallback:
             image, size = _develop(fallback, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                                   colour_noise=options.colour_noise, luma_noise=options.luma_noise,
-                                   hot_pixels=options.hot_pixels)
+                                   **{name: getattr(options, name) for name in CLEAN_FIELDS})
     else:
         image, size = _develop(raw, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                               colour_noise=options.colour_noise, luma_noise=options.luma_noise,
-                               hot_pixels=options.hot_pixels)
+                               **{name: getattr(options, name) for name in CLEAN_FIELDS})
     if negative.mode != 'off' and preview_side:
         image = resize_photo(image, preview_side)
     return invert_negative(image, negative, progress=progress), size, camera_raw, diagnostic
@@ -963,7 +962,9 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
     baseline_ev = _dng_baseline_ev(path) if is_dng else None
     with open_raw(path) as raw:
         # Surface decoder failures before optional white balance probes.
+        began = perf_counter()
         raw.unpack()
+        note_time('unpack', perf_counter() - began)
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
             camera_raw = not is_dng or pattern is not None
