@@ -1519,11 +1519,12 @@
     "time_here": "lens stage 0.86 s for both, 0.11 s for vignetting alone (40 megapixels, two threads)",
     "default_pixels": "change for every camera RAW whose file carries tables (approved by the owner: fix the known differences); off restores the pixels of 2.5.0-dev.1",
     "tests": "local, both RawPy builds for the new module: test_lens_correction25 26, test_noise_sliders25 6, test_raw_clean25 42, test_raw_look25 34, test_false_colour25 23, test_export_simple25 13: all pass",
-    "not_run": "whole suite; hosted runners (none: the owner builds locally and asked for no more Actions runs); packages; M4; Windows hardware; any body other than the X-T5",
+    "not_run": "hosted runners (none: the owner builds locally and asked for no more Actions runs); packages; M4; Windows hardware; any body other than the X-T5",
     "open": "lateral chromatic aberration (the file's table does not match the files; needs its own estimate); sharpening lifts grain in flat areas (one noise threshold for the whole frame); isolated coloured pixels at the default colour-noise amount; what quality 100 writes; tone against Lightroom varies by photo; FP32 and Native F have none of these steps; one-pass X-Trans as the default (same grain and detail measured on DSCF0278)",
     "checkpoints": [
       "c9d90a3 lens corrections from the RAW file (pushed, remote verified); hosted run 51370969642 was started for it and cancelled minutes later: the owner builds the Apple-silicon package on his own Mac and asked for no more Actions runs (2026-12-23 23:40 Taipei)"
-    ]
+    ],
+    "whole_suite": "whole suite locally at 2b07587 (Linux, patched RawPy, the X-T5 fixture): 75 modules, 746 tests, 43 skipped, 7 not passing, the same seven as on the base commits (test_lens_native 1, test_smooth_drag25 6) (this commit's code is part of that tip)"
   },
   "wheel_over_sliders_25": {
     "owner": "Claude (claude.ai project chat FUJI tonerelay)",
@@ -1533,7 +1534,8 @@
     "done": "widgets.WheelGuard, an application-wide event filter installed by MainWindow: a wheel event over a slider, a number field or a drop-down list is sent to the viewport of the scroll area the control sits in; the value stays. Scroll bars, opened lists and the canvas keep the wheel.",
     "note": "Qt hands an unaccepted wheel event up the parents only when it comes from the window system (a synthetic one stops at its receiver), so the filter sends it to the scroll area itself.",
     "tests": "tests/test_wheel_guard25.py 9 (also with a window-system wheel event through QTest, and without the guard to show what Qt does); test_noise_sliders25 6, test_ui24_beta2 7, test_workspaces25 9 pass",
-    "not_run": "whole suite; macOS and Windows (trackpad scroll phases are passed on unchanged, not exercised); hosted runners"
+    "not_run": "macOS and Windows (trackpad scroll phases are passed on unchanged, not exercised); hosted runners",
+    "whole_suite": "whole suite locally at 2b07587 (Linux, patched RawPy, the X-T5 fixture): 75 modules, 746 tests, 43 skipped, 7 not passing, the same seven as on the base commits (test_lens_native 1, test_smooth_drag25 6) (this commit's code is part of that tip)"
   },
   "copy_settings_25": {
     "owner": "Claude (claude.ai project chat FUJI tonerelay)",
@@ -1542,12 +1544,14 @@
     "request": "Owner 2026-12-23 23:42 (Taipei): a shortcut like Ctrl C / Ctrl V (Command C / Command V) to copy the edits of the current photo, as in Lightroom: it asks which ones to copy, and they are pasted onto other photos.",
     "done": "tone_relay/copy_settings.py: fifteen groups that cover every setting of a photo exactly once (white balance, tone, curves and levels, colour, film look, match, effects, detail and RAW develop, portrait, Lens Blur, Creative Rays, lighting, masks, strokes, negative); chosen(source, target, groups); CopySettingsDialog. desktop: Ctrl+C opens the chooser (choice kept in copy/groups), Ctrl+V pastes the chosen groups onto the selected photos; Ctrl+Shift+C (everything) and Ctrl+Shift+V stay. Lighting, masks, strokes and the negative conversion are off at first.",
     "tests": "tests/test_copy_settings25.py 23; at 2b07587 also test_wheel_guard25 9, test_edit_feedback25 15, test_ui24_beta2 7, test_same_scene233 19",
-    "not_run": "whole suite; macOS (Command+C / Command+V are Qt's mapping of Ctrl, not pressed on a Mac); Windows; hosted runners",
+    "not_run": "macOS and Windows test runs (the owner builds and tries on his M4; no hosted runs by his decision); the whole suite at d38095a (run at 2b07587; the later commit touches the chooser only)",
     "open": "owner to say whether the groups and their first choice suit him",
     "checkpoints": [
-      "2b07587 chooser, group-wise paste, shortcuts (pushed, remote verified)"
+      "2b07587 chooser, group-wise paste, shortcuts (pushed, remote verified)",
+      "d38095a modified-only button (pushed, remote verified); its module ran again there: 23 pass"
     ],
-    "modified_only": "Owner 2026-12-24 00:02 (Taipei), with a screenshot of the dialog from his own build on the M4: add, as in Lightroom, a choice that selects only what was changed. copy_settings.modified(settings) gives the groups in which a photo differs from an unedited one; the dialog's button 只選有修改的 checks only those (off for an unedited photo). tests/test_copy_settings25.py now 23."
+    "modified_only": "Owner 2026-12-24 00:02 (Taipei), with a screenshot of the dialog from his own build on the M4: add, as in Lightroom, a choice that selects only what was changed. copy_settings.modified(settings) gives the groups in which a photo differs from an unedited one; the dialog's button 只選有修改的 checks only those (off for an unedited photo). tests/test_copy_settings25.py now 23.",
+    "whole_suite": "whole suite locally at 2b07587 (Linux, patched RawPy, the X-T5 fixture): 75 modules, 746 tests, 43 skipped, 7 not passing, the same seven as on the base commits (test_lens_native 1, test_smooth_drag25 6)"
   },
   "trial_branch": {
     "branch": "trial/huewright-2.5",
