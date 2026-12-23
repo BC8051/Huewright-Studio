@@ -46,7 +46,9 @@ from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, file_signature
-from . import copy_settings
+from . import copy_settings, shortcuts
+from .shortcuts import LightroomCommands
+from .crop_tool import CropCommands
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
 from .export_simple import SimpleExportDialog, interface as export_interface
@@ -189,6 +191,7 @@ class Edit:
     negative: Negative = Negative()
     match_p1: dict | None = None
     match_guard: ContentGuard | None = None
+    crop: tuple = (0., 0., 1., 1.)      # crop.py: the window of the photo that is shown and exported
     # Settings that produced the cached Photo (not necessarily the current
     # target while a Kelvin edit is being rendered).
     decoded_options: tuple[RawOptions, Negative] | None = None
@@ -521,7 +524,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -1037,8 +1040,12 @@ class MainWindow(QMainWindow):
         self.rating_filter.setAccessibleName('星等篩選')
         self.tag_filter = QLineEdit()
         self.tag_filter.setPlaceholderText('篩選標籤')
+        self.flag_filter = combo([('所有旗標', None), ('已留用', 1), ('未加旗標', 0), ('已排除', -1)])
+        self.flag_filter.setAccessibleName('旗標篩選')
+        self.flag_filter.currentIndexChanged.connect(self._filter_catalog)
         self.rating_filter.currentIndexChanged.connect(self._filter_catalog)
         self.tag_filter.textChanged.connect(self._filter_catalog)
+        filter_row.addWidget(self.flag_filter)
         filter_row.addWidget(self.rating_filter)
         filter_row.addWidget(self.tag_filter, 1)
         catalog_layout.addLayout(filter_row)
@@ -2339,7 +2346,8 @@ class MainWindow(QMainWindow):
             ('加入照片…', 'Ctrl+O', self.open_photos),
             ('選擇參考照片…', 'Ctrl+Shift+O', self.open_reference),
             ('開啟示範照片', '', self.open_demo),
-            ('匯出…', 'Ctrl+E', self._export),
+            ('匯出…', 'Shift+E', self._export),
+            ('以上次的設定匯出', 'Ctrl+E', self._export_previous),
             ('批次匯出…', 'Ctrl+Shift+E', self._export_batch),
             ('批次追色', '', self._match_batch),
         ]
@@ -2459,7 +2467,7 @@ class MainWindow(QMainWindow):
             language_menu.addAction(action)
         help_menu = self.menuBar().addMenu('說明')
         self.search_action = help_menu.addAction('修圖工具搜尋', self._search_tools)
-        self.search_action.setShortcut(QKeySequence('Ctrl+K'))
+        self.search_action.setShortcuts([QKeySequence('Ctrl+K'), QKeySequence('Ctrl+F')])
         shortcut = self.search_action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
         set_tooltip(self.search_button, f'搜尋工具並開啟對應面板（{shortcut}）')
         help_menu.addAction('快速上手', self._quick_start)
@@ -2470,6 +2478,8 @@ class MainWindow(QMainWindow):
             self, tr('關於拾色 RAW'), f'Huewright Studio {__release__} · Build {__build__}\n\n'
             + tr('照片與修飾在本機處理。')))
         help_menu.addAction(about)
+        # The keys of Lightroom (shortcuts.COMMANDS), once the menus' own actions exist.
+        shortcuts.install(self, photos, edit, help_menu)
 
     def _splitter_moved(self, *_):
         sizes = self.workspace_splitter.sizes()
@@ -2852,7 +2862,8 @@ class MainWindow(QMainWindow):
     @staticmethod
     def _mark_label(shot):
         mark = shot.catalog_mark
-        shot.entry.setText(f'★{mark.rating} {shot.path.name}' if mark.rating else shot.path.name)
+        flag = {1: '⚑ ', -1: '✕ '}.get(mark.flag, '')            # Lightroom's picked and rejected flags
+        shot.entry.setText(flag + (f'★{mark.rating} {shot.path.name}' if mark.rating else shot.path.name))
         shot.entry.setToolTip(f'{shot.path}\n{mark.tag}' if mark.tag else str(shot.path))
 
     def _filter_catalog(self, *_):
@@ -2870,7 +2881,8 @@ class MainWindow(QMainWindow):
                 self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), info)
         if self.pending_marks:
             self.save_timer.start(450)
-        if (self.rating_filter.currentData() or 0) or self.tag_filter.text().strip():
+        if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
+                or self.flag_filter.currentData() is not None):
             self._filter_catalog()
 
     def _tag_photos(self):
@@ -2938,7 +2950,7 @@ class MainWindow(QMainWindow):
                 self._highlight_folder(str(directory.parent))
             self._register_photos(paths, stored, marks)
             self._set_gallery(True)
-            hidden = self.folder_hidden.get(directory, ())
+            hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
             self._display_photos(path for path in paths if path not in hidden)
             self._message(f'資料夾共 {len(self.photos)} 張照片')
 
@@ -2956,7 +2968,8 @@ class MainWindow(QMainWindow):
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
         photos = [self.photo_index[path] for path in self.display_paths
-                  if path in self.photo_index and self.photo_index[path].catalog_mark.matches(minimum, tag)]
+                  if path in self.photo_index
+                  and self.photo_index[path].catalog_mark.matches(minimum, tag, self.flag_filter.currentData())]
         row = next((i for i, shot in enumerate(photos) if shot.path == target), 0 if photos else -1)
         with QSignalBlocker(self.list):
             while self.list.count():
@@ -3632,6 +3645,7 @@ class MainWindow(QMainWindow):
     def _sync(self):
         shot = self.current
         ready = shot is not None and shot.photo is not None
+        self._sync_crop()
         self.syncing = True
         wb = shot.photo.as_shot_wb if ready else None
         if wb is not None:
@@ -5836,11 +5850,21 @@ class MainWindow(QMainWindow):
         self._run_batch(selected if len(selected) > 1 else self.photos, reference)
 
     def _ask_export(self, *args, **kwargs):
-        """The export dialog the user chose (simple or classic; each offers the other), or None when cancelled."""
+        """The export dialog the user chose (simple or classic; each offers the other), or None when cancelled.
+        With `self.export_quietly` set (Lightroom's "export with previous settings") the dialog is accepted as it
+        opens, with the settings it kept from the last export, and shown only if it cannot be."""
         kind = export_interface(self.settings)
+        quiet, self.export_quietly = getattr(self, 'export_quietly', False), False
         while True:
             dialog = (SimpleExportDialog if kind == 'simple' else ExportDialog)(self, *args, **kwargs)
+            if quiet:
+                quiet = False
+                dialog.check()              # what its export button does: validate, set the formats, accept
+                if dialog.result() == QDialog.DialogCode.Accepted and dialog.switch_to is None:
+                    return dialog
             accepted = exec_localized(dialog) == QDialog.DialogCode.Accepted
+            if accepted:
+                self.settings.setValue('export/done', True)
             if dialog.switch_to is None:
                 return dialog if accepted else None
             kind = dialog.switch_to

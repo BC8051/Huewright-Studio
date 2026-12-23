@@ -1,7 +1,7 @@
 """Portable photo adjustments and the local folder editor's catalog."""
 from base64 import b64decode, b64encode
 from contextlib import closing
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 import json
 import math
 from pathlib import Path
@@ -12,6 +12,7 @@ import numpy as np
 
 from .ai_masks import AI_MASK_LABELS
 from .color import Color, GradeWheel, Match, PointColor
+from .crop import FULL as CROP_FULL, valid as valid_crop
 from .curves import Curves, Levels
 from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
@@ -53,6 +54,9 @@ class EditSettings:
     match_p1: dict | None = None
     # Optional content-preserving soft style mode (P2). None = off.
     match_guard: ContentGuard | None = None
+    # 2.5: the crop, (left, top, right, bottom) as fractions of the frame (crop.py). A window on the finished
+    # picture: nothing else in the settings is measured from it.
+    crop: tuple = CROP_FULL
 
     @classmethod
     def from_edit(cls, photo):
@@ -336,6 +340,7 @@ def decode_state(encoded, notes=None):
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
         _load_match_p1(data.get('match_p1')),
         _load_guard(data.get('match_guard')),
+        valid_crop(data.get('crop', CROP_FULL)),
     )
 
 
@@ -364,9 +369,11 @@ def file_signature(path):
 class CatalogMark:
     rating: int = 0
     tag: str = ''
+    flag: int = 0       # Lightroom's flags: 1 picked, -1 rejected, 0 none. Kept in a table of its own (2.5).
 
-    def matches(self, minimum, tag):
-        return self.rating >= minimum and tag.casefold() in self.tag.casefold()
+    def matches(self, minimum, tag, flag=None):
+        return (self.rating >= minimum and tag.casefold() in self.tag.casefold()
+                and (flag is None or self.flag == flag))
 
 
 class EditStore:
@@ -379,6 +386,12 @@ class EditStore:
             db.execute('''CREATE TABLE IF NOT EXISTS photo_marks (
                        path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
                        rating INTEGER CHECK(rating BETWEEN 0 AND 5), tag TEXT)''')
+            # 2.5: flags and the photos the user deleted from the application (the files stay where they are).
+            # New tables, so a catalog written by this version opens in an earlier one, which does not look at them.
+            db.execute('''CREATE TABLE IF NOT EXISTS photo_flags (
+                       path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
+                       flag INTEGER CHECK(flag BETWEEN -1 AND 1))''')
+            db.execute('CREATE TABLE IF NOT EXISTS deleted_photos (path TEXT PRIMARY KEY, deleted INTEGER)')
 
     def connect(self):
         return sqlite3.connect(self.location, timeout=5.)
@@ -421,7 +434,29 @@ class EditStore:
                             loaded[path] = CatalogMark(rating, tag[:80])
                     except (OSError, TypeError):
                         continue
+                for name, size, modified, flag in db.execute(
+                        f'SELECT path, size, modified, flag FROM photo_flags WHERE path IN ({placeholders})', group):
+                    path = keys[name]
+                    try:
+                        if file_signature(path) == (size, modified) and flag in (-1, 1):
+                            loaded[path] = replace(loaded.get(path, CatalogMark()), flag=flag)
+                    except (OSError, TypeError):
+                        continue
         return loaded
+
+    def deleted(self):
+        """{path: when} of the photos deleted from the application (nanoseconds since the epoch)."""
+        with closing(self.connect()) as db:
+            return {Path(name): when for name, when in db.execute('SELECT path, deleted FROM deleted_photos')}
+
+    def set_deleted(self, paths, when):
+        """Put photos among the deleted ones (`when`: nanoseconds since the epoch), or take them out (None)."""
+        with closing(self.connect()) as db, db:
+            if when is None:
+                db.executemany('DELETE FROM deleted_photos WHERE path = ?', ((str(path),) for path in paths))
+            else:
+                db.executemany('INSERT OR REPLACE INTO deleted_photos VALUES (?, ?)',
+                               ((str(path), int(when)) for path in paths))
 
     def save_many(self, records, *, marks=()):
         with closing(self.connect()) as db, db:
@@ -439,4 +474,11 @@ class EditStore:
                                   revision=excluded.revision, rating=excluded.rating, tag=excluded.tag
                               WHERE excluded.revision >= photo_marks.revision''',
                            ((str(path), *signature, revision, info.rating, info.tag)
+                            for path, signature, revision, info in marks))
+            db.executemany('''INSERT INTO photo_flags VALUES (?, ?, ?, ?, ?)
+                              ON CONFLICT(path) DO UPDATE
+                              SET size=excluded.size, modified=excluded.modified,
+                                  revision=excluded.revision, flag=excluded.flag
+                              WHERE excluded.revision >= photo_flags.revision''',
+                           ((str(path), *signature, revision, info.flag)
                             for path, signature, revision, info in marks))
