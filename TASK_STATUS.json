@@ -1518,8 +1518,20 @@
     "time_here": "lens stage 0.86 s for both, 0.11 s for vignetting alone (40 megapixels, two threads)",
     "default_pixels": "change for every camera RAW whose file carries tables (approved by the owner: fix the known differences); off restores the pixels of 2.5.0-dev.1",
     "tests": "local, both RawPy builds for the new module: test_lens_correction25 26, test_noise_sliders25 6, test_raw_clean25 42, test_raw_look25 34, test_false_colour25 23, test_export_simple25 13: all pass",
-    "not_run": "whole suite; hosted runners; packages; M4; Windows hardware; any body other than the X-T5",
+    "not_run": "whole suite; hosted runners (none: the owner builds locally and asked for no more Actions runs); packages; M4; Windows hardware; any body other than the X-T5",
     "open": "lateral chromatic aberration (the file's table does not match the files; needs its own estimate); sharpening lifts grain in flat areas (one noise threshold for the whole frame); isolated coloured pixels at the default colour-noise amount; what quality 100 writes; tone against Lightroom varies by photo; FP32 and Native F have none of these steps; one-pass X-Trans as the default (same grain and detail measured on DSCF0278)",
-    "checkpoints": []
+    "checkpoints": [
+      "c9d90a3 lens corrections from the RAW file (pushed, remote verified); hosted run 51370969642 was started for it and cancelled minutes later: the owner builds the Apple-silicon package on his own Mac and asked for no more Actions runs (2026-12-23 23:40 Taipei)"
+    ]
+  },
+  "wheel_over_sliders_25": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "fix/2.5-wheel-over-sliders",
+    "base": "feature/lens-correction-2.5 @ c9d90a3",
+    "request": "Owner 2026-12-23 23:39 (Taipei): while editing, the wheel changes whatever parameter slider the pointer passes over; can that be changed?",
+    "done": "widgets.WheelGuard, an application-wide event filter installed by MainWindow: a wheel event over a slider, a number field or a drop-down list is sent to the viewport of the scroll area the control sits in; the value stays. Scroll bars, opened lists and the canvas keep the wheel.",
+    "note": "Qt hands an unaccepted wheel event up the parents only when it comes from the window system (a synthetic one stops at its receiver), so the filter sends it to the scroll area itself.",
+    "tests": "tests/test_wheel_guard25.py 9 (also with a window-system wheel event through QTest, and without the guard to show what Qt does); test_noise_sliders25 6, test_ui24_beta2 7, test_workspaces25 9 pass",
+    "not_run": "whole suite; macOS and Windows (trackpad scroll phases are passed on unchanged, not exercised); hosted runners"
   }
 }

@@ -5,9 +5,10 @@ import math
 
 import cv2
 import numpy as np
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal, QSignalBlocker
-from PySide6.QtGui import QColor, QColorSpace, QCursor, QImage, QKeySequence, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QSizePolicy, QSlider,
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal, QSignalBlocker
+from PySide6.QtGui import QColor, QColorSpace, QCursor, QImage, QKeySequence, QPainter, QPen, QPixmap, QWheelEvent
+from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox,
+                               QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QScrollBar, QSizePolicy, QSlider,
                                QVBoxLayout, QWidget)
 
 from . import color_native
@@ -113,6 +114,49 @@ def photo_image(values):
     del rows
     image.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
     return image
+
+class WheelGuard(QObject):
+    """The wheel over a slider, a number field or a drop-down list does not change its value: the event is
+    handed to the panel, which scrolls as it does everywhere else. (Qt changes the value of
+    whatever control the pointer happens to cross while a panel is scrolled; owner, 2026-12-23.) Scroll bars and
+    an opened list keep the wheel. An application-wide filter, so every control of every panel and dialog is
+    covered, also those added later."""
+
+    def eventFilter(self, watched, event):
+        if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
+                and not isinstance(watched, QScrollBar)):
+            # The event goes to the scroll area the control sits in, as if the pointer were over the panel's
+            # background. (Sent there directly: Qt hands an unaccepted wheel event up the parents only when it
+            # comes from the window system, and a control may sit several widgets deep.)
+            area = watched.parentWidget()
+            while area is not None and not isinstance(area, QAbstractScrollArea):
+                area = area.parentWidget()
+            taken = False
+            if area is not None:
+                view = area.viewport()
+                onward = QWheelEvent(QPointF(view.mapFromGlobal(event.globalPosition().toPoint())),
+                                     event.globalPosition(), event.pixelDelta(), event.angleDelta(), event.buttons(),
+                                     event.modifiers(), event.phase(), event.inverted(), event.source(),
+                                     event.pointingDevice())
+                QApplication.sendEvent(view, onward)
+                taken = onward.isAccepted()
+            event.setAccepted(taken)
+            return True
+        return False
+
+
+def guard_wheel():
+    """Install the wheel guard on the running application, once. Returns it (None without an application)."""
+    app = QApplication.instance()
+    if app is None:
+        return None
+    guard = app.property('tonerelay_wheel_guard')
+    if guard is None:
+        guard = WheelGuard(app)
+        app.installEventFilter(guard)
+        app.setProperty('tonerelay_wheel_guard', guard)
+    return guard
+
 
 class ResetSlider(QSlider):
     reset_requested = Signal()

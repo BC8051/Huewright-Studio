@@ -84,8 +84,8 @@ from .portrait_v2 import studio as portrait_v2
 from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
-from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, label, photo_image, photo_pixmap,
-                      reduced_image)
+from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
+                      photo_pixmap, reduced_image)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import DEFAULT_MODE, MODES, Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
 from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
@@ -520,6 +520,7 @@ class ExportDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
+        guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
         self.setWindowTitle('拾色 RAW · Huewright')
         self.setMinimumSize(1030, 670)
         self.resize(1380, 865)

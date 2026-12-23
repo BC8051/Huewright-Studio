@@ -1,3 +1,9 @@
+## 2.5 the wheel over sliders — fix/2.5-wheel-over-sliders (2026-12-23, Claude)
+
+- Owner 23:39 (Taipei): scrolling a panel changes the sliders the pointer passes over. `widgets.WheelGuard` (application-wide, installed by `MainWindow`): the wheel over a slider, a number field or a drop-down list scrolls the enclosing panel and leaves the value. From `feature/lens-correction-2.5` @ `c9d90a3`. Ledger `wheel_over_sliders_25`.
+- Local: 9 new tests, three interface modules pass. Not run: whole suite, macOS, Windows.
+- 23:40 owner: he builds the Apple-silicon package on his own Mac (`scripts/build_trial_mac.sh`); no more Actions runs. Run 51370969642, started for `c9d90a3` minutes before, was cancelled.
+
 ## 2.5 lens corrections from the RAW file — feature/lens-correction-2.5 (2026-12-23/24, Claude)
 
 - Owner 2026-12-23 22:31-23:03 (Taipei): full-size comparison of his export of a night photo with Lightroom's, then "plan the fixes for the known problems" and "start fixing directly". Record: [LENS-CORRECTION-2.5.md](docs/studio/LENS-CORRECTION-2.5.md); ledger `lens_correction_25`. From `feature/lr-parity-2.5` @ `91ca69c`. **Default pixels change** for camera RAW files that carry lens tables; `off` restores the former pixels.
