@@ -18,6 +18,7 @@ from .portrait_segments import PortraitSegments, at_shape, segment_portrait
 from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
 from .removal import Selection, apply_selection
+from .surfaces import even_backdrop, smooth_cloth
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
@@ -55,6 +56,8 @@ class Retouch:
     under_eye_relief: float = 0.
     local_dodge: float = 0.
     local_burn: float = 0.
+    backdrop_even: float = 0.   # surfaces.even_backdrop
+    cloth_even: float = 0.      # surfaces.smooth_cloth
 
     @property
     def hair_geometry(self):
@@ -551,6 +554,12 @@ def _adjustment_maps(small, analysis, cfg):
         speck = cv2.dilate(speck.astype(np.uint8), np.ones((3, 3), np.uint8))
         auto += _spot_strokes(speck, shape, max(8, max(shape) * .018), 45, cfg.backdrop)
     effects = _feature_effects(rgb, luma, skin, eyes, analysis, cfg)
+    if cfg.backdrop_even or cfg.cloth_even:
+        layer = (even_backdrop(rgb, analysis.segments, analysis.person, cfg.backdrop_even)
+                 + smooth_cloth(rgb, analysis.segments, analysis.person, analysis.faces, cfg.cloth_even))
+        planes = np.moveaxis(layer, -1, 0)
+        effects = [Image.fromarray((np.asarray(own) + plane if effects else plane).astype(np.float32))
+                   for own, plane in zip(effects or planes, planes)]
     return [Image.fromarray(a.astype(np.float32)) for a in strength_maps] + effects, auto
 
 def _auto_adjust(image, maps):

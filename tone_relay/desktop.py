@@ -2276,7 +2276,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         effects(skin, (('smooth', '紋理磨皮'), ('skin_even', '均勻明暗'), ('skin_relief', '皮膚立體'),
                        ('local_dodge', 'AI 局部加亮'), ('local_burn', 'AI 局部壓暗'),
                        ('cool_skin', '冷白皮'), ('redness', '退紅斑'), ('acne', '修痘'),
-                       ('shine', '壓油光'), ('hand_soft', '手部柔膚'), ('backdrop', '棚拍清斑')))
+                       ('shine', '壓油光'), ('hand_soft', '手部柔膚')))
+        skin.addWidget(section('背景與衣服'))
+        effects(skin, (('backdrop', '棚拍清斑'), ('backdrop_even', '背景平整'), ('cloth_even', '衣服平整')))
+        set_tooltip(self.retouch_knobs['backdrop_even'], '撫平單色背景布或紙的皺褶與明暗不均。人物不動；背景不是單色平面時不會作用。')
+        set_tooltip(self.retouch_knobs['cloth_even'], '減輕衣服上的皺褶，保留織紋、縫線與深的褶。設計的淺褶也會變淡，請依照片調整。')
         skin.addWidget(section('頭髮'))
         effects(skin, (('flyaway', 'AI 去雜毛'), ('hair_search', '偵測範圍'), ('hair_protect', '髮型保護'),
                        ('hair_blend', '背景融合'), ('hair_grain', '顆粒補償'), ('hair_light', '頭髮增亮')))
