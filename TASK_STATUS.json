@@ -1459,8 +1459,8 @@
       "reuse": "export of the photo on screen takes the zoomed view's full-size frame (export_photo developed=)",
       "tests": "tests/test_export_simple25.py 13/13; test_lens_panel 10, test_workspaces25 9, test_ui24_beta2 7, test_known_issues241 12 (2 skipped), test_rename_huewright25 11, test_edit_feedback25 15 pass; tests/qt_smoke.py --raw passes"
     },
-    "open": "the stage lines of the owner's M4 log (asked 2026-12-23 13:15 with the package of run 51243336200); his eye on the standard look, sharpening 40 and the false-colour step; the false-colour step's time on the M4; one-pass X-Trans as the default; the same steps for FP32 and Native F; AI denoise that keeps detail (owner 10:43): candidates with licences, measured detail and noise on his night photos and M4 time before any model is added",
-    "not_run": "hosted packages for the false-colour commit (a new run is dispatched on the commit that raises the limit); M4; Windows hardware",
+    "open": "the stage lines of the owner's M4 log (asked 2026-12-23 13:15 with the package of run 51243336200); his eye on the standard look, sharpening 40 and the false-colour step; the false-colour step's time on the M4; one-pass X-Trans as the default; the same steps for FP32 and Native F; AI denoise that keeps detail (owner 10:43): candidates with licences, measured detail and noise on his night photos and M4 time before any model is added; the wall-clock limit of tests/test_heif_thumb24.py on the Intel Mac runner (0.25 s, missed once by 0.012 s): left as it is, the owner decides if it recurs",
+    "not_run": "M4 (the owner has the Apple-silicon package of run 51270034644 since 2026-12-23 16:45 Taipei); Windows hardware",
     "checkpoints": [
       "e8b7426 export sheet, frame reuse",
       "b46396d standard look, capture sharpening, stage times, faster tone and sharpening steps",
@@ -1488,7 +1488,8 @@
     "hosted": {
       "run_51243336200": "workflow_dispatch on 638df56, 2026-12-23 04:03-05:13 UTC, first attempt: four test jobs passed (Linux, Windows, macOS arm64, macOS Intel); Windows_x64 (artifact 17628846463), Mac_Intel (17629075616) and Mac_AppleSilicon (17627428616; Source 17627393620) built and verified from the downloaded files. Contains the standard look, sharpening, export sheet, stage times; not the false-colour step",
       "run_51262918511": "workflow_dispatch on 9bacb34 (false colour), 2026-12-23 06:09-06:47 UTC: Linux, Windows and macOS arm64 tests passed (626, 1068, 860 s); the Intel Mac test step was stopped at its 1800 s limit in the last test module, no failing test (it had needed 1571 s at 638df56); packages skipped. Not rerun: the limit is in the workflow file of that commit",
-      "limit": ".github/workflows/beta-24.yml: verify.py --timeout 1800 -> 2700, the test job timeout-minutes 52 -> 70"
+      "limit": ".github/workflows/beta-24.yml: verify.py --timeout 1800 -> 2700, the test job timeout-minutes 52 -> 70",
+      "run_51270034644": "workflow_dispatch on 1879176 (false colour, the raised limit), 2026-12-23 06:51-08:48 UTC. Attempt 1: Linux, Windows and macOS arm64 tests passed; the Intel Mac test step ran to its end in 1808 s and failed one test, test_heif_thumb24.HeifThumbnailTests.test_camera_hif_uses_embedded_jpeg (a wall-clock assertion from beta.3: 0.262 s, not below 0.25 s; no HEIF code is touched by this branch); packages skipped. Attempt 2 (only the failed job rerun, 07:44 UTC): the Intel Mac tests passed; Windows_x64 (artifact 17643295511), Mac_Intel (17641719723) and Mac_AppleSilicon (17642154101; Source 17642433246) built and verified from the downloaded files"
     },
     "false_colour": {
       "request": "owner 2026-12-23 12:41 on the 100 % comparison: 'did we develop false colour? look at the cord on the chest'; 12:48 '把偽色抑制做進去' (on by default with a slider that can turn it off)",

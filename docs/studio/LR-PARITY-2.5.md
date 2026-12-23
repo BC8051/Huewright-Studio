@@ -281,7 +281,12 @@ two of `Editor`, one of `GpuCube`, three of `NativeColourCore`), the same seven 
 branch; `tests/qt_smoke.py --raw` with the X-T5 fixture passes. At `4a5095f` (false colour): the four RAW
 modules with both RawPy builds; the whole suite 72 modules, 691 tests, 43 skipped, the same seven failures;
 the smoke test passes. Hosted: run 51243336200 on `638df56` passed its four test jobs and built and verified the
-three packages on its first attempt; later runs in `TASK_STATUS.json` → `lr_parity_25`.
+three packages on its first attempt. Run 51262918511 on `9bacb34`: the Intel Mac test step was stopped at its
+1800 s limit in the last module (no failing test), no packages; the limit is 2700 s since `1879176`. Run
+51270034644 on `1879176`: on the first attempt the Intel Mac tests ran to their end and one wall-clock
+assertion of `test_heif_thumb24` missed its 0.25 s by 0.012 s; with only that job rerun, four test jobs passed
+and the three packages were built and verified (the false-colour code). Details in `TASK_STATUS.json` →
+`lr_parity_25`.
 
 ## Not verified
 
