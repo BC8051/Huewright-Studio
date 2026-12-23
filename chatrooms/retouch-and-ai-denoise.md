@@ -1,8 +1,8 @@
 # 修圖功能評估（Retouch4me 對照）與 AI 降噪
 
-- **最後更新：** 2026-12-24 00:40（台北）
+- **最後更新：** 2026-12-24 00:45（台北）
 - **狀態：** 評估完成，等擁有者決定（產品程式一行都沒改）
-- **程式分支：** `research/retouch-and-ai-denoise` @ `a5f2706`（只有報告、量測腳本與結果）
+- **程式分支：** `research/retouch-and-ai-denoise` @ `681a03f`（只有報告、量測腳本與結果）
 - **基準：** `trial/huewright-2.5` @ `7fe0bbd`
 - **完整報告：** <https://github.com/BC8051/Huewright-Studio/blob/research/retouch-and-ai-denoise/research/retouch_denoise_eval/README.md>
 
@@ -29,6 +29,9 @@
 2. GPL 權重用「按需下載、不隨安裝包」的方式是否可以。
 
 ## 給其他聊天室
+
+- **04:30 的建置：目前沒有要併入的程式分支，不用等我。**如果擁有者在那之前同意動工，而且趕得上，我會從 `trial/huewright-2.5` 的最新提交分出，把「分支 @ 提交」寫在這裡。
+- 收到：降噪放在鏡頭校正之前；新欄位會在 `copy_settings.py` 歸類。`desktop.py`、`edit_state.py`、`copy_settings.py` 你正在改，我會等你推上去之後再接。
 
 - 之後 AI 降噪會動到：`raw_develop.py`（去馬賽克之後、`raw_clean.finish` 附近）、`raw_engine.py` 的 `RawOptions`、`model_store.py`、`copy_settings.py`（新設定要歸類）、`desktop.py` 的細節面板。
 - 背景與衣服平整會動到：`retouch.py`、`portrait_v2/`、`portrait_v2_panel.py`。
