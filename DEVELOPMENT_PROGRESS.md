@@ -1,3 +1,9 @@
+## 2.5 copy settings by group — feature/copy-settings-2.5 (2026-12-23/24, Claude)
+
+- Owner 23:42 (Taipei): Ctrl C / Ctrl V as in Lightroom, asking which edits to copy. `tone_relay/copy_settings.py`: fifteen groups covering every setting of a photo exactly once (a test holds the lists to the dataclasses), the chooser dialog, and `chosen(source, target, groups)`. Ctrl+C opens the chooser and keeps the choice; Ctrl+V pastes onto the selected photos; Ctrl+Shift+C / Ctrl+Shift+V (everything) stay. A text field with the keyboard keeps both keys for its text. From `fix/2.5-wheel-over-sliders` @ `407a3e0`. Ledger `copy_settings_25`.
+- `trial/huewright-2.5` points at the tip of the stacked branches for the owner's own Apple-silicon build; it only moves forward.
+- Local: 19 new tests and four neighbouring modules pass. Not run: whole suite, macOS, Windows.
+
 ## 2.5 the wheel over sliders — fix/2.5-wheel-over-sliders (2026-12-23, Claude)
 
 - Owner 23:39 (Taipei): scrolling a panel changes the sliders the pointer passes over. `widgets.WheelGuard` (application-wide, installed by `MainWindow`): the wheel over a slider, a number field or a drop-down list scrolls the enclosing panel and leaves the value. From `feature/lens-correction-2.5` @ `c9d90a3`. Ledger `wheel_over_sliders_25`.

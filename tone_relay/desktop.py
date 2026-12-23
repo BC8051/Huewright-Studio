@@ -46,6 +46,8 @@ from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, file_signature
+from . import copy_settings
+from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
 from .export_simple import SimpleExportDialog, interface as export_interface
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
@@ -600,6 +602,7 @@ class MainWindow(QMainWindow):
         self.folder_request = 0
         self.folder_hidden = {}
         self.settings_clipboard = None
+        self.clipboard_groups = None        # the groups of copy_settings that were copied; None: everything
         self.thumbnail_requested = set()
         self.thumbnail_running = 0
         self.quick_looks = {}
@@ -2360,11 +2363,17 @@ class MainWindow(QMainWindow):
         self.select_all_action = QAction('選取全部照片', self)
         self.select_all_action.setShortcuts(QKeySequence.StandardKey.SelectAll)
         self.select_all_action.triggered.connect(self.list.selectAll)
+        # Ctrl+C asks which groups of settings to copy, as Lightroom does (Command+C on a Mac: Qt maps Ctrl to
+        # it). A text field that has the keyboard keeps Ctrl+C and Ctrl+V for its text: it claims them before
+        # the window's shortcuts are looked at.
+        self.copy_some_action = QAction('複製設定…', self)
+        self.copy_some_action.setShortcut(QKeySequence('Ctrl+C'))
+        self.copy_some_action.triggered.connect(self._choose_photo_settings)
         self.copy_action = QAction('複製目前照片的全部設定', self)
         self.copy_action.setShortcut(QKeySequence('Ctrl+Shift+C'))
-        self.copy_action.triggered.connect(self._copy_photo_settings)
+        self.copy_action.triggered.connect(lambda: self._copy_photo_settings())
         self.paste_action = QAction('貼到選取照片', self)
-        self.paste_action.setShortcut(QKeySequence('Ctrl+Shift+V'))
+        self.paste_action.setShortcuts([QKeySequence('Ctrl+V'), QKeySequence('Ctrl+Shift+V')])
         self.paste_action.triggered.connect(self._paste_photo_settings)
         self.reset_photo_action = QAction(RESET_PHOTO_TITLE, self)
         self.reset_photo_action.triggered.connect(self._reset_selected_photos)
@@ -2375,8 +2384,9 @@ class MainWindow(QMainWindow):
         self.save_sidecar_action.triggered.connect(self._save_selected_sidecars)
         self.export_selected_action = QAction('匯出選取照片…', self)
         self.export_selected_action.triggered.connect(lambda: self._export_batch(only_selected=True))
-        for action in (self.select_all_action, self.copy_action, self.paste_action, self.reset_photo_action,
-                       self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
+        for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
+                       self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
+                       self.export_selected_action):
             photos.addAction(action)
         view_menu = self.menuBar().addMenu('檢視')
         modes_menu = view_menu.addMenu('工作區')
@@ -2968,6 +2978,7 @@ class MainWindow(QMainWindow):
         set_tooltip(self.strip_status, str(self.folder) if self.folder else '')
         self.select_all_action.setEnabled(bool(self.photos))
         self.copy_action.setEnabled(bool(self.current and self.current.settings_ready))
+        self.copy_some_action.setEnabled(self.copy_action.isEnabled())
         self.rating_menu.setEnabled(bool(selected))
         self.tag_action.setEnabled(bool(selected))
         self.paste_action.setEnabled(idle and bool(selected) and self.settings_clipboard is not None)
@@ -3018,19 +3029,35 @@ class MainWindow(QMainWindow):
         menu = QMenu(view)
         menu.addMenu(self.rating_menu)
         menu.addAction(self.tag_action)
-        for action in (self.select_all_action, self.copy_action, self.paste_action, self.reset_photo_action,
-                       self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
+        for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
+                       self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
+                       self.export_selected_action):
             menu.addAction(action)
         exec_localized(menu, view.viewport().mapToGlobal(position))
 
-    def _copy_photo_settings(self):
+    def _choose_photo_settings(self):
+        """Ctrl+C: ask which groups of the current photo's settings to copy (copy_settings); the choice is kept
+        for the next time."""
+        if self.current is None or not self.current.settings_ready:
+            return
+        dialog = CopySettingsDialog(self, copy_settings.stored(self.settings.value('copy/groups', '', type=str)))
+        if exec_localized(dialog) != QDialog.DialogCode.Accepted:
+            return
+        groups = dialog.groups()
+        self.settings.setValue('copy/groups', ','.join(name for name in copy_settings.IDS if name in groups))
+        self._copy_photo_settings(groups)
+
+    def _copy_photo_settings(self, groups=None):
+        """Keep the current photo's settings for pasting: all of them, or the given groups of copy_settings."""
         if self.current is None or not self.current.settings_ready:
             return
         self._finish_drag_edit()
         self.settings_clipboard = EditSettings.from_edit(self.current)
+        self.clipboard_groups = None if groups is None or set(groups) == set(copy_settings.IDS) else frozenset(groups)
         self.lens_copy_source = self.current.path
         self._sync_photo_menu()
-        self._message('已複製目前照片的全部設定')
+        self._message('已複製目前照片的全部設定' if self.clipboard_groups is None
+                      else f'已複製 {len(self.clipboard_groups)} 類設定，按 Ctrl+V 貼到選取的照片')
 
     def _paste_photo_settings(self):
         if self.settings_clipboard is None or self.batch_job is not None or self.export_job is not None:
@@ -3040,18 +3067,21 @@ class MainWindow(QMainWindow):
         for shot in self._selected_photos():
             self._read_external_settings(shot)
             self._invalidate_match(shot)
-            copied = self.settings_clipboard.changes()
-            record = copied.pop('match_p1', None)
-            if shot.path == getattr(self, 'lens_copy_source', None):
-                copied['match_p1'] = record
-            elif record is not None and record.get('status') != 'cross-scene':
-                # A paired cube (or an identity decision) belongs to its own original:
-                # other photos keep their own match until they are analysed themselves.
-                for name in ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode'):
-                    copied.pop(name, None)
-            else:
-                copied['match_p1'] = None
-            if shot.path != getattr(self, 'lens_copy_source', None):
+            groups = self.clipboard_groups
+            copied = (self.settings_clipboard.changes() if groups is None else
+                      copy_settings.chosen(self.settings_clipboard, EditSettings.from_edit(shot), groups))
+            if 'match_p1' in copied:                     # the colour match is among what was copied
+                record = copied.pop('match_p1', None)
+                if shot.path == getattr(self, 'lens_copy_source', None):
+                    copied['match_p1'] = record
+                elif record is not None and record.get('status') != 'cross-scene':
+                    # A paired cube (or an identity decision) belongs to its own original:
+                    # other photos keep their own match until they are analysed themselves.
+                    for name in ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode'):
+                        copied.pop(name, None)
+                else:
+                    copied['match_p1'] = None
+            if ((groups is None or 'lens_blur' in groups) and shot.path != getattr(self, 'lens_copy_source', None)):
                 lens = transfer(copied['optics'].lens, shot.optics.lens)
                 copied['optics'] = replace(copied['optics'], lens=pin_models(lens, self.models) if lens.enabled else lens)
             change = PhotoChange.apply(shot, **copied, reference_epoch=-1)
@@ -3059,7 +3089,7 @@ class MainWindow(QMainWindow):
                 shot.settings_ready = True
                 changes.append(change)
         if changes:
-            self._record_edit('貼上全部設定', changes)
+            self._record_edit('貼上全部設定' if self.clipboard_groups is None else '貼上設定', changes)
             self._sync()
             if self.current and self.current.portrait != Retouch():
                 self._request_detection()

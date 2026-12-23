@@ -1,0 +1,176 @@
+"""Studio 2.5: copy a photo's settings by group and paste them onto other photos.
+
+Owner 2026-12-23: "a shortcut like Ctrl C / Ctrl V (Command C / Command V) to copy the edits I made on this
+photo, as in Lightroom: it asks which ones to copy, and they are pasted onto other photos." Before this the
+application copied everything or nothing (Ctrl+Shift+C / Ctrl+Shift+V, which stay as they are).
+
+Every setting of a photo belongs to exactly one group here (a test holds the lists to the dataclasses, so a
+setting added later cannot be left out unnoticed). `chosen` gives the values a photo gets when some groups of
+another photo's settings are pasted onto it.
+"""
+from dataclasses import fields, replace
+
+from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
+                               QVBoxLayout)
+
+from .color import Color
+from .edit_state import EditSettings
+from .imaging import Optics
+from .raw_engine import RawOptions
+from .widgets import label
+
+# (id, title, on unless the user chose otherwise). Off at first: what is placed on one photo's picture and
+# does not fit another photo without a look (masks, lights, strokes, the film base's sample), as in Lightroom.
+GROUPS = (
+    ('white_balance', '白平衡', True),
+    ('tone', '曝光與影調', True),
+    ('curves', '曲線與色階', True),
+    ('colour', '顏色（飽和度、混色器、色彩分級、點顏色）', True),
+    ('film', '底片風格', True),
+    ('match', '追色', True),
+    ('effects', '效果（柔光、暗角、顆粒、紋理、清晰度、去朦朧）', True),
+    ('detail', '細節與 RAW 顯影（銳利化、雜訊、鏡頭校正、顯影方式）', True),
+    ('portrait', '人像修飾', True),
+    ('lens_blur', '鏡頭模糊', True),
+    ('rays', '創意光線', True),
+    ('lighting', '打光（重新打光、棚燈、光束）', False),
+    ('masks', '遮罩', False),
+    ('strokes', '修補、筆刷與液化', False),
+    ('negative', '負片轉換', False),
+)
+IDS = tuple(group[0] for group in GROUPS)
+DEFAULT = frozenset(name for name, _, on in GROUPS if on)
+
+# The settings of each group, by the object they live in.
+GRADE = {
+    'white_balance': ('warmth', 'tint', 'neutral_balance'),
+    'tone': ('exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'),
+    'curves': ('curves', 'levels'),
+    'colour': ('saturation', 'vibrance', 'hsl', 'wheels', 'blending', 'balance', 'points'),
+}
+OPTICS = {
+    'effects': ('glow', 'halation', 'radius', 'threshold', 'vignette', 'vignette_midpoint', 'vignette_feather',
+                'texture', 'clarity', 'dehaze', 'grain', 'grain_size', 'bloom', 'bloom_threshold', 'bloom_knee',
+                'bloom_radius', 'diffusion_mode', 'diffusion_amount', 'diffusion_radius', 'diffusion_scope'),
+    'detail': ('denoise',),
+    'lighting': ('relight', 'relight_x', 'relight_y', 'relight_radius', 'relight_distance', 'relight_warmth',
+                 'relight_shadows', 'studio_lights', 'light_shafts'),
+    'masks': ('masks',),
+    'lens_blur': ('lens',),
+    'rays': ('rays',),
+}
+RAW = {
+    'white_balance': ('wb_kelvin',),
+    'detail': tuple(item.name for item in fields(RawOptions) if item.name != 'wb_kelvin'),
+}
+# Whole settings of the photo.
+WHOLE = {
+    'film': ('film',),
+    'match': ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode', 'match_p1', 'match_guard'),
+    'portrait': ('portrait',),
+    'strokes': ('strokes',),
+    'negative': ('negative',),
+}
+PARTS = (('grade', Color, GRADE), ('optics', Optics, OPTICS), ('raw', RawOptions, RAW))
+
+
+def stored(value):
+    """The groups a stored choice names ('tone,colour,...'), or the default when nothing usable is stored."""
+    if not isinstance(value, str) or not value:
+        return DEFAULT
+    names = frozenset(name for name in value.split(',') if name in IDS)
+    return names or DEFAULT
+
+
+def chosen(source, target, groups):
+    """The settings `target` (an EditSettings) gets when `groups` of `source` are pasted onto it: {name: value}
+    for the settings of EditSettings that change hands. With every group it is `source.changes()`."""
+    groups = frozenset(groups)
+    unknown = groups - set(IDS)
+    if unknown:
+        raise ValueError(f'unknown groups: {sorted(unknown)}')
+    result = {}
+    for name, _, table in PARTS:
+        taken = {field: getattr(getattr(source, name), field)
+                 for group, names in table.items() if group in groups for field in names}
+        if taken:
+            result[name] = replace(getattr(target, name), **taken)
+    for group, names in WHOLE.items():
+        if group in groups:
+            result.update({name: getattr(source, name) for name in names})
+    return result
+
+
+class CopySettingsDialog(QDialog):
+    """Which groups of the current photo's settings to copy. `groups()` after it is accepted."""
+
+    def __init__(self, parent, selected=DEFAULT):
+        super().__init__(parent)
+        self.setWindowTitle('複製設定')
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 16, 18, 14)
+        layout.setSpacing(12)
+        layout.addWidget(label('選擇要複製的設定；按 Ctrl+V（Mac 為 Command+V）貼到選取的照片。', 'Meta', True))
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(22)
+        grid.setVerticalSpacing(7)
+        self.boxes = {}
+        rows = (len(GROUPS) + 1) // 2
+        for index, (name, title, _) in enumerate(GROUPS):
+            box = QCheckBox(title)
+            box.setChecked(name in selected)
+            box.toggled.connect(self._sync)
+            self.boxes[name] = box
+            grid.addWidget(box, index % rows, index // rows)
+        layout.addLayout(grid)
+        row = QHBoxLayout()
+        for text, state in (('全選', True), ('全不選', False)):
+            button = QPushButton(text)
+            button.clicked.connect(lambda _=False, state=state: self._all(state))
+            row.addWidget(button)
+        defaults = QPushButton('預設選擇')
+        defaults.clicked.connect(lambda: self._set(DEFAULT))
+        row.addWidget(defaults)
+        row.addStretch(1)
+        layout.addLayout(row)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        self.copy_button = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        self.copy_button.setText('複製設定')
+        self.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText('取消')
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        layout.addWidget(self.buttons)
+        self.copy_button.setDefault(True)
+        self._sync()
+
+    def _set(self, names):
+        for name, box in self.boxes.items():
+            box.setChecked(name in names)
+
+    def _all(self, state):
+        self._set(IDS if state else ())
+
+    def _sync(self):
+        self.copy_button.setEnabled(bool(self.groups()))
+
+    def groups(self):
+        return frozenset(name for name, box in self.boxes.items() if box.isChecked())
+
+
+def complete():
+    """For the test: every setting of the photo and of its grouped parts is in exactly one group."""
+    problems = []
+    for name, kind, table in PARTS:
+        listed = [field for names in table.values() for field in names]
+        have = [item.name for item in fields(kind)]
+        if sorted(listed) != sorted(have):
+            problems.append((name, sorted(set(have) - set(listed)), sorted(set(listed) - set(have)),
+                             sorted({field for field in listed if listed.count(field) > 1})))
+    whole = [name for names in WHOLE.values() for name in names] + [name for name, _, _ in PARTS]
+    have = [item.name for item in fields(EditSettings)]
+    if sorted(whole) != sorted(have):
+        problems.append(('photo', sorted(set(have) - set(whole)), sorted(set(whole) - set(have)), []))
+    used = set(WHOLE) | {group for _, _, table in PARTS for group in table}
+    if used != set(IDS):
+        problems.append(('groups', sorted(set(IDS) - used), sorted(used - set(IDS)), []))
+    return problems

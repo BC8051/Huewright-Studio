@@ -1533,5 +1533,20 @@
     "note": "Qt hands an unaccepted wheel event up the parents only when it comes from the window system (a synthetic one stops at its receiver), so the filter sends it to the scroll area itself.",
     "tests": "tests/test_wheel_guard25.py 9 (also with a window-system wheel event through QTest, and without the guard to show what Qt does); test_noise_sliders25 6, test_ui24_beta2 7, test_workspaces25 9 pass",
     "not_run": "whole suite; macOS and Windows (trackpad scroll phases are passed on unchanged, not exercised); hosted runners"
+  },
+  "copy_settings_25": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/copy-settings-2.5",
+    "base": "fix/2.5-wheel-over-sliders @ 407a3e0",
+    "request": "Owner 2026-12-23 23:42 (Taipei): a shortcut like Ctrl C / Ctrl V (Command C / Command V) to copy the edits of the current photo, as in Lightroom: it asks which ones to copy, and they are pasted onto other photos.",
+    "done": "tone_relay/copy_settings.py: fifteen groups that cover every setting of a photo exactly once (white balance, tone, curves and levels, colour, film look, match, effects, detail and RAW develop, portrait, Lens Blur, Creative Rays, lighting, masks, strokes, negative); chosen(source, target, groups); CopySettingsDialog. desktop: Ctrl+C opens the chooser (choice kept in copy/groups), Ctrl+V pastes the chosen groups onto the selected photos; Ctrl+Shift+C (everything) and Ctrl+Shift+V stay. Lighting, masks, strokes and the negative conversion are off at first.",
+    "tests": "tests/test_copy_settings25.py 19; test_wheel_guard25 9, test_edit_feedback25 15, test_ui24_beta2 7, test_same_scene233 19 pass",
+    "not_run": "whole suite; macOS (Command+C / Command+V are Qt's mapping of Ctrl, not pressed on a Mac); Windows; hosted runners",
+    "open": "owner to say whether the groups and their first choice suit him"
+  },
+  "trial_branch": {
+    "branch": "trial/huewright-2.5",
+    "what": "the tip of the stacked 2.5 branches, for the owner's local Apple-silicon build (scripts/build_trial_mac.sh; never run on a Mac before); moved forward only, no merges",
+    "at": "see the branch; first set to 407a3e0 on 2026-12-23"
   }
 }
