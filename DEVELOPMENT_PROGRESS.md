@@ -1,3 +1,10 @@
+## 2.5 trial build of 2026-12-24 — trial/huewright-2.5 @ 6333446 (Claude)
+
+- Owner: build the Lightroom keys / crop work and the retouch / AI denoise chat's work together with GitHub Actions; local build commands if the Apple-silicon package is not ready by 07:00 (Taipei). Ledger `trial_build_2026_12_24`.
+- Contents: `feature/ai-raw-denoise-2.5` @ `2dc21aa`, `feature/lightroom-keys-2.5` @ `72cb6b2`, `fix/2.5-prefetch-retry` @ `665bd31`, and the package check's Model Library row count (16).
+- Run 51421918918: tests pass on all four platforms; Windows_x64 and Mac_Intel packages built and verified; the Mac_AppleSilicon packaging job was cancelled three times for lack of a hosted runner (both reruns used), so that package comes from `scripts/build_trial_mac.sh` on the owner's Mac, unverified.
+- Found on the way: the read-ahead's endless retry (see the section below) and `tests/packaged_smoke.py` counting the Model Library's rows.
+
 ## 2.5 the read-ahead does not retry a photo that failed — fix/2.5-prefetch-retry (2026-12-24, Claude)
 
 - Found by hosted run 51391853616: `test_smooth_drag25.Editor.test_zoomed_in_effect_drag_shows_full_size_pixels` failed on the Windows and Intel Mac runners. Ledger `prefetch_retry_25`.
