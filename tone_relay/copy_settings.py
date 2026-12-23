@@ -33,6 +33,7 @@ GROUPS = (
     ('portrait', '人像修飾', True),
     ('lens_blur', '鏡頭模糊', True),
     ('rays', '創意光線', True),
+    ('crop', '裁切', False),
     ('lighting', '打光（重新打光、棚燈、光束）', False),
     ('masks', '遮罩', False),
     ('strokes', '修補、筆刷與液化', False),
@@ -69,6 +70,7 @@ WHOLE = {
     'match': ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode', 'match_p1', 'match_guard'),
     'portrait': ('portrait',),
     'strokes': ('strokes',),
+    'crop': ('crop',),
     'negative': ('negative',),
 }
 PARTS = (('grade', Color, GRADE), ('optics', Optics, OPTICS), ('raw', RawOptions, RAW))

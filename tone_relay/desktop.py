@@ -48,6 +48,7 @@ from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, file_signature
 from . import copy_settings, shortcuts
 from .shortcuts import LightroomCommands
+from .crop_tool import CropCommands
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
 from .export_simple import SimpleExportDialog, interface as export_interface
@@ -188,6 +189,7 @@ class Edit:
     negative: Negative = Negative()
     match_p1: dict | None = None
     match_guard: ContentGuard | None = None
+    crop: tuple = (0., 0., 1., 1.)      # crop.py: the window of the photo that is shown and exported
     # Settings that produced the cached Photo (not necessarily the current
     # target while a Kelvin edit is being rendered).
     decoded_options: tuple[RawOptions, Negative] | None = None
@@ -520,7 +522,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -3635,6 +3637,7 @@ class MainWindow(LightroomCommands, QMainWindow):
     def _sync(self):
         shot = self.current
         ready = shot is not None and shot.photo is not None
+        self._sync_crop()
         self.syncing = True
         wb = shot.photo.as_shot_wb if ready else None
         if wb is not None:

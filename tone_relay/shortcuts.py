@@ -55,12 +55,16 @@ COMMANDS = (
     ('add', '照片', '加入照片', ('Ctrl+Shift+I',), lambda w: w.open_photos()),
     ('auto', '編輯', '自動色調', ('Shift+A',), lambda w: w._auto_tone()),
     ('white_balance', '編輯', '白平衡選取工具', ('W',), lambda w: w._click(w.neutral_button)),
+    ('crop', '編輯', '裁切', ('C',), lambda w: w._toggle_crop()),
     ('heal', '工具', '修復筆刷', ('H',), lambda w: w._open_tool('heal')),
     ('brush', '工具', '筆刷', ('B',), lambda w: w._open_tool('brush')),
     ('linear', '工具', '線性漸層遮罩', ('L',), lambda w: w._new_mask('linear')),
     ('radial', '工具', '放射狀漸層遮罩', ('R',), lambda w: w._new_mask('radial')),
     ('brush_larger', '工具', '筆刷放大', (']',), lambda w: w._brush_size(1)),
     ('brush_smaller', '工具', '筆刷縮小', ('[',), lambda w: w._brush_size(-1)),
+    ('feather_more', '工具', '羽化增加', ('Shift+]', '}'), lambda w: w._brush_feather(1)),
+    ('feather_less', '工具', '羽化減少', ('Shift+[', '{'), lambda w: w._brush_feather(-1)),
+    ('mask_overlay', '工具', '顯示／隱藏遮罩', ('O',), lambda w: w._toggle_mask_overlay()),
     ('panel_light', '面板', '亮度面板', ('Ctrl+1',), lambda w: w._open_fine('light')),
     ('panel_color', '面板', '顏色面板', ('Ctrl+2',), lambda w: w._open_fine('color')),
     ('panel_effects', '面板', '效果面板', ('Ctrl+3',), lambda w: w._open_fine('effects')),
@@ -373,6 +377,18 @@ class LightroomCommands:
         if knob.isVisibleTo(self) and knob.isEnabled():
             step = max(1, round(knob.value * .12))
             knob.slider.setValue(knob.value + direction * step)
+
+    def _brush_feather(self, direction):
+        """Shift+[ / ]: the feather of the tool in use: the healing brush's when its panel is open, else the
+        selected mask's."""
+        for knob, step in ((self.removal.feather, 1), (self.light_feather, 5)):
+            if knob.isVisibleTo(self) and knob.isEnabled():
+                knob.slider.setValue(knob.slider.value() + direction * step)
+                return
+
+    def _toggle_mask_overlay(self):
+        if self.show_light_range.isEnabled():
+            self.show_light_range.toggle()
 
     def _show_shortcuts(self):
         exec_localized(ShortcutsDialog(self))

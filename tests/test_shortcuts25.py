@@ -372,6 +372,37 @@ class Window(unittest.TestCase):
         self.assertFalse(w.isFullScreen())
         self.assertFalse(w.focus_mode)
 
+    def test_brush_size_mask_feather_and_the_mask_overlay(self):
+        w = self.w
+        self.show(0)
+        self.key('heal')
+        radius = w.removal.radius
+        before = radius.value
+        self.key('brush_larger')
+        self.assertGreater(radius.value, before)
+        self.key('brush_smaller')
+        self.assertEqual(radius.value, before)
+        self.key('feather_more')                                    # the healing brush has no feather: nothing moves
+        self.assertEqual(radius.value, before)
+        self.key('linear')
+        self.key('feather_less')                                    # no mask drawn yet: the control is off
+        self.key('mask_overlay')
+        self.assertFalse(w.show_light_range.isChecked())
+        w._drawn_light_mask(((.2, .2), (.7, .7)))
+        self.app.processEvents()
+        self.assertEqual(len(w.current.optics.masks), 1)
+        soft, shown = w.light_feather.value, w.show_light_range.isChecked()
+        self.key('feather_less')
+        self.assertEqual(w.light_feather.value, soft - 5)
+        self.key('feather_more')
+        self.key('feather_more')
+        self.assertEqual(w.light_feather.value, soft + 5)
+        self.assertAlmostEqual(w.current.optics.masks[0].feather, (soft + 5) / 100)
+        self.key('mask_overlay')
+        self.assertEqual(w.show_light_range.isChecked(), not shown)
+        self.key('mask_overlay')
+        self.assertEqual(w.show_light_range.isChecked(), shown)
+
     def test_preferences(self):
         w, desktop = self.w, self.desktop
 

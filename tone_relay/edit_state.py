@@ -12,6 +12,7 @@ import numpy as np
 
 from .ai_masks import AI_MASK_LABELS
 from .color import Color, GradeWheel, Match, PointColor
+from .crop import FULL as CROP_FULL, valid as valid_crop
 from .curves import Curves, Levels
 from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
@@ -53,6 +54,9 @@ class EditSettings:
     match_p1: dict | None = None
     # Optional content-preserving soft style mode (P2). None = off.
     match_guard: ContentGuard | None = None
+    # 2.5: the crop, (left, top, right, bottom) as fractions of the frame (crop.py). A window on the finished
+    # picture: nothing else in the settings is measured from it.
+    crop: tuple = CROP_FULL
 
     @classmethod
     def from_edit(cls, photo):
@@ -335,6 +339,7 @@ def decode_state(encoded, notes=None):
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
         _load_match_p1(data.get('match_p1')),
         _load_guard(data.get('match_guard')),
+        valid_crop(data.get('crop', CROP_FULL)),
     )
 
 

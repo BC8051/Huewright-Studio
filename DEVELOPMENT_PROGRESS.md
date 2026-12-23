@@ -3,9 +3,11 @@
 - Owner 00:14-00:20 (Taipei): Lightroom's shortcuts should work here, follow Lightroom's ways, all three batches of the plan, Delete exactly as Lightroom. Ledger `lightroom_keys_25`. From `feature/copy-settings-2.5` @ `7fe0bbd`.
 - `tone_relay/shortcuts.py`: one table (`COMMANDS`, 42 commands) from which the actions, the menu entries and the overview (`?`) are made; `shortcuts.clashes` lists a key given twice. `MainWindow` gets the commands from the mixin `LightroomCommands`.
 - New with the keys: flags (Z / X / U; table `photo_flags`, a filter, a prefix in the list), Delete as in Lightroom (confirmation, then the Deleted list in table `deleted_photos`; restoring; deleting for good moves the file to the system trash after a second question, nothing else touches a file), full screen (F), the photo's information (I), Auto (Shift+A; a histogram rule, not Lightroom's model), Preferences (Ctrl+,), export with the previous settings (Ctrl+E; the dialog moved to Shift+E).
-- Not done yet: crop and rotate.
+- Checkpoint 2, crop (C): `tone_relay/crop.py` holds the numbers and `crop_tool.py` the bar (aspect, Reset, Cancel, Done; Return / Esc). `EditSettings.crop` is `(left, top, right, bottom)` as fractions of the frame and a window on the finished picture: the canvas shows the window (fit and zoom relative to it; every position the other tools keep stays a whole-frame position), an export cuts it out after `render_color` and before the output size, and copy settings has a `crop` group that is off at first. A record without `crop` opens uncropped; an earlier version ignores the key.
+- Also in checkpoint 2: Shift+[ / Shift+] for the selected mask's feather and O for the mask overlay (46 commands).
+- Not done: rotate and straighten (Ctrl+[ / ]); thumbnails, grid and histogram still show the uncropped photo; Shift+O, versions, stacks, keywords, merge.
 - Coordination with the other chats: branch `sync/chatrooms` (rules in its README), this chat's file `chatrooms/lightroom-keys-lens-copy.md`.
-- Local: 27 new tests and seven neighbouring modules pass. Not run: whole suite at this commit, macOS, Windows.
+- Local: `test_shortcuts25` 28, `test_crop25` 12 and ten neighbouring modules pass. Not run when this was written: whole suite, macOS, Windows (see the ledger for later results).
 
 ## 2.5 copy settings by group — feature/copy-settings-2.5 (2026-12-23/24, Claude)
 
