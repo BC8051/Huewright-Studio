@@ -1,0 +1,435 @@
+"""Studio 2.5: the simple export sheet, beside the classic export dialog.
+
+Owner 2026-12-23: the classic dialog (every format as a check box, each with its options) is hard to use; make
+one like Lightroom's export sheet, and let the user choose between the two. Here: the photo on the left, one
+short column on the right (type, size, quality, metadata, file name, output sharpening), one output type at a
+time, and files named after the photo ("DSCF0278.jpg"). It produces the same `Formats` as the classic dialog,
+which stays for several formats at once, the editable and linear DNG, the .cube and the converter set-up.
+"""
+import os
+from pathlib import Path
+
+from PIL import ImageCms
+from PySide6.QtCore import QTimer, Qt
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout,
+                               QLabel, QLineEdit, QMessageBox, QPushButton, QSizePolicy, QSlider, QSpinBox,
+                               QVBoxLayout, QWidget)
+
+from .exports import Formats, find_adobe, find_dnglab, output_tail, safe_stem
+from .i18n import set_text, tr
+from .imaging import RAW_EXTS
+from .memory_budget import recent_bytes
+from .output_dialog import OutputFinishControls
+from .output_finish import EncodingOptions, Sharpening, finish_output, resize_output
+from .widgets import label, photo_pixmap
+
+INTERFACES = 'simple', 'classic'                # the stored choice ('export/interface')
+DEFAULT_INTERFACE = 'simple'
+# The output types: (shown, field of Formats, the ending of its file)
+TYPES = (('JPG', 'jpeg', '_Rendered.jpg'), ('TIFF · 16-bit', 'tiff', '_Rendered.tif'),
+         ('PNG · 16-bit', 'png', '_Rendered.png'), ('WebP', 'webp', '_Rendered.webp'),
+         ('PSD · 16-bit', 'psd', '_Rendered.psd'), ('DNG · 保留 RAW ＋ Lightroom 描述檔', 'raw_dng', '_RAW.dng'))
+SIZES = (('原始尺寸', 0), ('長邊 4096 px', 4096), ('長邊 2560 px', 2560), ('長邊 2048 px', 2048), ('自訂…', -1))
+AMOUNTS = (('低', 35), ('標準', 60), ('高', 85))
+PREVIEW_SIDE = 1200
+
+
+def interface(settings):
+    """Which export dialog the user chose."""
+    chosen = settings.value('export/interface', DEFAULT_INTERFACE, type=str)
+    return chosen if chosen in INTERFACES else DEFAULT_INTERFACE
+
+
+def automatic_workers():
+    """Photos exported at a time when the user has not set a number: a third of the processors (each photo's
+    develop already uses several), at most three, and no more than the free memory holds at 3 GB a photo."""
+    count = max(1, min(3, (os.cpu_count() or 2) // 3))
+    free = recent_bytes()
+    if free is not None:
+        count = max(1, min(count, int(free // (3 * 2**30))))
+    return count
+
+
+def free_stem(folder, stem, tails):
+    """`stem`, or `stem_02`, `stem_03`, ... : the first for which none of the files to write exists in `folder`."""
+    taken = {item.name.casefold() for item in Path(folder).iterdir()}
+    name, serial = stem, 2
+    while any((name + tail).casefold() in taken for tail in tails):
+        count = f'_{serial:02d}'
+        name = stem[:96 - len(count)] + count
+        serial += 1
+    return name
+
+
+class _Picture(QLabel):
+    """The photo, scaled to the space it has."""
+
+    def __init__(self):
+        super().__init__()
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setMinimumSize(320, 240)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        self.source = None
+
+    def show_photo(self, pixmap):
+        self.source = pixmap
+        self._fit()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self):
+        if self.source is None or self.source.isNull():
+            self.clear()
+            return
+        self.setPixmap(self.source.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio,
+                                          Qt.TransformationMode.SmoothTransformation))
+
+
+class SimpleExportDialog(QDialog):
+    """Takes what `desktop.ExportDialog` takes and leaves what it leaves: `formats`, `workers`, `converter`,
+    `folder` and `filename` (objects with `text()`), `take_reference` and `take_portrait` (None for one photo).
+    `switch_to` is 'classic' when the user asked for the other dialog instead."""
+
+    def __init__(self, window, shot, folder, converter, *, batch=(), reference_ready=False,
+                 paired=False, stylize_portraits=False):
+        super().__init__(window)
+        self.shot, self.batch, self.settings = shot, bool(batch), window.settings
+        self.switch_to = None
+        entries = batch or (shot,)
+        self.entries = entries
+        raw_sources = [p.photo.is_raw if p.photo is not None else p.path.suffix.lower() in RAW_EXTS for p in entries]
+        self.needs_converter = any(
+            p.path.suffix.lower() in RAW_EXTS - {'.dng'} and (p.photo is None or p.photo.is_raw) for p in entries)
+        self.converter = converter or find_adobe()
+        self.formats, self.workers = None, 1
+        count = len(entries)
+        self.setWindowTitle('匯出')
+        self.resize(1040, 690)
+        self.setMinimumSize(760, 520)
+
+        pixels = window.preview_pixels if shot is window.current else None
+        if pixels is None and shot.photo is not None:
+            pixels = shot.photo.image
+        self.sample = resize_output(pixels, PREVIEW_SIDE) if pixels is not None else None
+        self.full_size = shot.photo.size if shot.photo is not None else None      # (width, height) of the original
+        # The watermark's own settings and their preview are the classic dialog's (one set of stored values).
+        self.finish = OutputFinishControls(self.settings, pixels, self)
+        self.finish.hide()
+
+        shell = QHBoxLayout(self)
+        shell.setContentsMargins(0, 0, 0, 0)
+        shell.setSpacing(0)
+        left = QVBoxLayout()
+        left.setContentsMargins(18, 16, 12, 12)
+        self.picture = _Picture()
+        left.addWidget(self.picture, 1)
+        self.facts = label('', 'Meta')
+        left.addWidget(self.facts)
+        shell.addLayout(left, 1)
+
+        side = QWidget()
+        side.setObjectName('ExportSide')
+        side.setFixedWidth(372)
+        column = QVBoxLayout(side)
+        column.setContentsMargins(14, 14, 16, 12)
+        column.setSpacing(10)
+        head = QHBoxLayout()
+        head.addWidget(label('匯出', 'Heading'), 1)
+        cancel = QPushButton('取消')
+        cancel.clicked.connect(self.reject)
+        self.go = QPushButton(f'匯出 {count} 張照片')
+        self.go.setObjectName('Primary')
+        self.go.setDefault(True)
+        self.go.clicked.connect(self.check)
+        head.addWidget(cancel)
+        head.addWidget(self.go)
+        column.addLayout(head)
+        if self.batch:
+            column.addWidget(label(f'處理清單中的 {count} 張照片。', 'Muted'))
+
+        rows = QFormLayout()
+        rows.setVerticalSpacing(9)
+        self.kind = QComboBox()
+        can_keep_raw = any(raw_sources) and not (self.needs_converter and not (self.converter or find_dnglab()))
+        for title, field, _ in TYPES:
+            if field != 'raw_dng' or can_keep_raw:
+                self.kind.addItem(title, field)
+        self._restore(self.kind, 'type', 'jpeg')
+        rows.addRow(label('檔案類型'), self.kind)
+
+        self.dimensions = QComboBox()
+        for title, edge in SIZES:
+            self.dimensions.addItem(title, edge)
+        self.edge = QSpinBox()
+        self.edge.setRange(200, 20000)
+        self.edge.setSingleStep(100)
+        self.edge.setSuffix(' px')
+        self.edge.setValue(self.settings.value('export_simple/edge', 3000, type=int))
+        stored = self.settings.value('export_simple/size', 0, type=int)
+        self.dimensions.setCurrentIndex(max(0, self.dimensions.findData(stored)))
+        size_row = QHBoxLayout()
+        size_row.addWidget(self.dimensions, 1)
+        size_row.addWidget(self.edge)
+        rows.addRow(label('尺寸'), size_row)
+
+        self.quality = QSlider(Qt.Orientation.Horizontal)
+        self.quality.setRange(10, 100)
+        self.quality.setValue(self.settings.value('export_simple/quality', 95, type=int))
+        self.quality_value = label('', 'Muted')
+        self.quality_value.setMinimumWidth(42)
+        self.quality_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        quality_row = QHBoxLayout()
+        quality_row.addWidget(self.quality, 1)
+        quality_row.addWidget(self.quality_value)
+        self.quality_label = label('品質')
+        rows.addRow(self.quality_label, quality_row)
+        column.addLayout(rows)
+
+        mark_row = QHBoxLayout()
+        self.mark = QCheckBox('加上浮水印')
+        self.mark.setChecked(self.finish.mark.isChecked())
+        mark_row.addWidget(self.mark, 1)
+        self.mark_settings = QPushButton('設定…')
+        self.mark_settings.setObjectName('Quiet')
+        self.mark_settings.clicked.connect(self._edit_watermark)
+        mark_row.addWidget(self.mark_settings)
+        column.addLayout(mark_row)
+        column.addWidget(self._line())
+
+        more = QFormLayout()
+        more.setVerticalSpacing(9)
+        self.metadata = QComboBox()
+        self.metadata.addItem('保留拍攝與著作資料', True)
+        self.metadata.addItem('不包含', False)
+        self.metadata.setCurrentIndex(0 if self.settings.value('export_simple/metadata', True, type=bool) else 1)
+        more.addRow(label('中繼資料'), self.metadata)
+
+        self.naming = QComboBox()
+        self.naming.addItem('原檔名', False)
+        self.naming.addItem('原檔名＋後綴', True)
+        self.naming.setCurrentIndex(1 if self.settings.value('export_simple/add_suffix', False, type=bool) else 0)
+        self.suffix = QLineEdit(self.settings.value('export_simple/suffix', '_Huewright', type=str))
+        self.suffix.setMaxLength(40)
+        name_row = QHBoxLayout()
+        name_row.addWidget(self.naming, 1)
+        name_row.addWidget(self.suffix, 1)
+        more.addRow(label('檔名'), name_row)
+        self.example = label('', 'Meta')
+        more.addRow(label(''), self.example)
+
+        self.sharpen = QComboBox()
+        for title, medium in (('不銳利化', 'none'), ('螢幕', 'screen'), ('霧面相紙', 'matte'), ('亮面相紙', 'glossy')):
+            self.sharpen.addItem(title, medium)
+        self._restore(self.sharpen, 'sharpen', 'none')
+        self.amount = QComboBox()
+        for title, percent in AMOUNTS:
+            self.amount.addItem(title, percent)
+        self.amount.setCurrentIndex(max(0, self.amount.findData(
+            self.settings.value('export_simple/sharpen_amount', 60, type=int))))
+        sharpen_row = QHBoxLayout()
+        sharpen_row.addWidget(self.sharpen, 1)
+        sharpen_row.addWidget(self.amount)
+        more.addRow(label('輸出銳利化'), sharpen_row)
+        more.addRow(label('色彩空間'), label('sRGB', 'Muted'))
+        column.addLayout(more)
+        column.addWidget(self._line())
+
+        column.addWidget(label('資料夾', 'Section'))
+        self.folder = QLineEdit(str(folder))
+        folder_row = QHBoxLayout()
+        folder_row.addWidget(self.folder, 1)
+        choose = QPushButton('選擇…')
+        choose.clicked.connect(self._choose_folder)
+        folder_row.addWidget(choose)
+        column.addLayout(folder_row)
+
+        self.take_reference = self.take_portrait = None
+        if self.batch:
+            self.take_reference = QCheckBox('匯出前，用目前的參考照追色')
+            self.take_reference.setEnabled(reference_ready)
+            self.take_reference.setChecked(reference_ready)
+            self.take_reference.setVisible(reference_ready)
+            column.addWidget(self.take_reference)
+            self.take_portrait = QCheckBox()            # offered by the classic dialog only
+            self.take_portrait.hide()
+        self.filename = QLineEdit()                     # what the window reads: the stem, or the batch's suffix
+        self.filename.hide()
+
+        column.addStretch(1)
+        other = QPushButton('經典匯出介面（多種格式、DNG、.cube）…')
+        other.setObjectName('Quiet')
+        other.clicked.connect(self._to_classic)
+        column.addWidget(other)
+        shell.addWidget(side)
+
+        self.preview_timer = QTimer(self)
+        self.preview_timer.setSingleShot(True)
+        self.preview_timer.timeout.connect(self._preview)
+        for control in (self.kind, self.dimensions, self.naming, self.sharpen):
+            control.currentIndexChanged.connect(self._sync)
+        self.edge.valueChanged.connect(self._sync)
+        self.quality.valueChanged.connect(self._sync)
+        self.suffix.textChanged.connect(self._sync)
+        self.mark.toggled.connect(self._mark_toggled)
+        self._sync()
+
+    # --- small parts
+
+    @staticmethod
+    def _line():
+        divider = QFrame()
+        divider.setFixedHeight(1)
+        divider.setStyleSheet('background: #343638;')
+        return divider
+
+    def _restore(self, control, key, default):
+        control.setCurrentIndex(max(0, control.findData(self.settings.value('export_simple/' + key, default, type=str))))
+
+    def _choose_folder(self):
+        selection = QFileDialog.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
+        if selection:
+            self.folder.setText(selection)
+
+    def _to_classic(self):
+        self.switch_to = 'classic'
+        self.reject()
+
+    def _mark_toggled(self, enabled):
+        self.finish.mark.setChecked(enabled)
+        self._sync()
+
+    def _edit_watermark(self):
+        """The classic dialog's watermark group, its preview and its note, in a window of their own."""
+        box = QDialog(self)
+        box.setWindowTitle('匯出浮水印')
+        box.setMinimumWidth(430)
+        layout = QVBoxLayout(box)
+        parts = self.finish.mark, self.finish.preview, self.finish.note
+        self.finish.mark.setChecked(True)
+        for part in parts:
+            layout.addWidget(part)
+        self.finish.mark.show()
+        self.finish._queue_preview()
+        done = QPushButton('完成')
+        done.setObjectName('Primary')
+        done.clicked.connect(box.accept)
+        layout.addWidget(done, 0, Qt.AlignmentFlag.AlignRight)
+        from .i18n import exec_localized
+        exec_localized(box)
+        for part in parts:                              # back to their owner before the window goes
+            part.setParent(self.finish)
+        self.mark.setChecked(self.finish.mark.isChecked())
+        self._sync()
+
+    # --- what the settings come to
+
+    def kind_field(self):
+        return self.kind.currentData()
+
+    def flattened(self):
+        return self.kind_field() != 'raw_dng'
+
+    def long_edge(self):
+        chosen = self.dimensions.currentData()
+        return self.edge.value() if chosen == -1 else chosen
+
+    def sharpening(self):
+        return Sharpening(self.sharpen.currentData(), self.amount.currentData() / 100.)
+
+    def encoding(self):
+        quality = self.quality.value()
+        # Full colour resolution for the high qualities, as other editors do; half below, where the size matters.
+        return EncodingOptions(jpeg_quality=quality, jpeg_subsampling=0 if quality >= 90 else 2,
+                               webp_lossless=quality >= 100, webp_quality=quality,
+                               preserve_metadata=bool(self.metadata.currentData()))
+
+    def name_suffix(self):
+        return self.suffix.text().strip() if self.naming.currentData() else ''
+
+    def tails(self):
+        field = self.kind_field()
+        if field == 'raw_dng':
+            return '_RAW.dng', '_Profile.xmp'
+        return (output_tail(next(tail for _, name, tail in TYPES if name == field), Formats(plain_names=True)),)
+
+    def output_size(self):
+        if self.full_size is None:
+            return None
+        width, height = self.full_size
+        edge = self.long_edge() if self.flattened() else 0
+        if edge and edge < max(width, height):
+            scale = edge / max(width, height)
+            width, height = max(1, round(width * scale)), max(1, round(height * scale))
+        return width, height
+
+    def _sync(self, *_):
+        flat = self.flattened()
+        field = self.kind_field()
+        lossy = field in ('jpeg', 'webp')
+        for control in (self.dimensions, self.mark, self.mark_settings, self.sharpen, self.metadata):
+            control.setEnabled(flat)
+        self.edge.setVisible(self.dimensions.currentData() == -1)
+        self.edge.setEnabled(flat)
+        self.quality.setEnabled(lossy)
+        self.quality_label.setEnabled(lossy)
+        set_text(self.quality_value, f'{self.quality.value()}%' if lossy else '—')
+        self.amount.setEnabled(flat and self.sharpen.currentData() != 'none')
+        self.suffix.setVisible(bool(self.naming.currentData()))
+        try:
+            stem = safe_stem(self.shot.path.stem + self.name_suffix())
+            self.example.setText(tr('範例') + ' ' + stem + self.tails()[0])       # a file name is not translated
+        except ValueError:
+            self.example.setText('')
+        size = self.output_size()
+        if size is None:
+            set_text(self.facts, '')
+        else:
+            set_text(self.facts, f'{size[0]} × {size[1]} px · {size[0] * size[1] / 1e6:.1f} MP')
+        self.preview_timer.start(60)
+
+    def _preview(self):
+        if self.sample is None:
+            self.picture.clear()
+            return
+        pixels = self.sample
+        if self.flattened() and self.mark.isChecked():
+            try:
+                pixels = finish_output(pixels, 0, self.finish.watermark(preview=True))
+            except (OSError, ValueError, ImageCms.PyCMSError):
+                pixels = self.sample                    # said when the export is started
+        self.picture.show_photo(photo_pixmap(pixels))
+
+    def check(self):
+        folder = Path(self.folder.text()).expanduser()
+        if not self.folder.text().strip() or not folder.is_dir():
+            QMessageBox.warning(self, tr('請檢查匯出位置'), tr('請選擇已存在的資料夾。'))
+            return
+        field = self.kind_field()
+        flat = self.flattened()
+        try:
+            suffix = self.name_suffix()
+            if self.batch:
+                name = suffix
+                safe_stem('x' + suffix)
+            else:
+                name = free_stem(folder, safe_stem(self.shot.path.stem + suffix), self.tails())
+            mark = self.finish.watermark() if flat and self.mark.isChecked() else None
+        except (OSError, ValueError, ImageCms.PyCMSError) as error:
+            QMessageBox.warning(self, tr('匯出'), tr(str(error)))
+            return
+        if field == 'raw_dng':
+            self.formats = Formats(raw_dng=True)
+        else:
+            self.formats = Formats(**{field: True}, long_edge=self.long_edge(), watermark=mark,
+                                   sharpening=self.sharpening(), encoding=self.encoding(), plain_names=True)
+        self.filename.setText(name)
+        self.workers = self.settings.value('export_workers', automatic_workers(), type=int)
+        self.finish.save()                              # the watermark's settings (the rest is as it was read)
+        for key, value in (('type', field), ('size', self.dimensions.currentData()), ('edge', self.edge.value()),
+                           ('quality', self.quality.value()), ('metadata', bool(self.metadata.currentData())),
+                           ('add_suffix', bool(self.naming.currentData())), ('suffix', self.suffix.text()),
+                           ('sharpen', self.sharpen.currentData()), ('sharpen_amount', self.amount.currentData())):
+            self.settings.setValue('export_simple/' + key, value)
+        self.accept()

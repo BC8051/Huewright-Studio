@@ -224,10 +224,12 @@ class LensPanelTests(unittest.TestCase):
         from PySide6.QtWidgets import QDialog
         from tone_relay.exports import Formats
         w = self.w
+        w.settings.setValue('export/interface', 'classic')      # 2.5: the simple sheet is the default dialog
         with patch('tone_relay.desktop.ExportDialog') as dialog, \
                 patch('tone_relay.desktop.exec_localized', return_value=QDialog.DialogCode.Accepted), \
                 patch.object(w, '_alert') as alert:
             d = dialog.return_value
+            d.switch_to = None
             d.folder.text.return_value = str(self.root)
             d.filename.text.return_value = 'cancel'
             d.formats, d.converter, d.workers = Formats(tiff=True), None, 1

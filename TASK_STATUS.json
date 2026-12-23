@@ -1446,5 +1446,20 @@
       "not_run": "on any Mac; with the real build scripts; under the bash 3.2 of macOS; the workflow's readback checks are not part of it"
     },
     "owner_feedback": "2026-12-23 10:00 Taipei, on the Apple-silicon package of run 51198382025: against Lightroom (Adobe Color, sharpening 40) the colour is still weaker and there is less detail; export takes 5-6 s a photo against about 3 s; wants an export dialog like Lightroom's beside the classic one; the develop is still slow. Follow-up work on branch feature/lr-parity-2.5"
+  },
+  "lr_parity_25": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/lr-parity-2.5",
+    "base": "feature/raw-colour-noise-2.5 @ 86b0d4d",
+    "request": "owner 2026-12-23 10:00-10:08 Taipei on the package of run 51198382025: colour and detail still behind Lightroom's default, export 5-6 s a photo against about 3 s, an export dialog like Lightroom's beside the classic one with the user choosing, develop still slow",
+    "record": "docs/studio/LR-PARITY-2.5.md",
+    "measured": "Lightroom (Adobe Color, sharpening 40) against ours on nine photos: shadows 2-4 L deeper, our highlights 3-4 L low and the brightest tones of a low-key photo far short, chroma 0.72-0.95 of Lightroom's, fine contrast 1.35x at 1-2 px",
+    "export_sheet": {
+      "change": "tone_relay/export_simple.py SimpleExportDialog, Formats.plain_names, exports.output_tail(s), MainWindow._ask_export, a button to the other dialog in each, export/interface stored (default simple)",
+      "reuse": "export of the photo on screen takes the zoomed view's full-size frame (export_photo developed=)",
+      "tests": "tests/test_export_simple25.py 13/13; test_lens_panel 10, test_workspaces25 9, test_ui24_beta2 7, test_known_issues241 12 (2 skipped), test_rename_huewright25 11, test_edit_feedback25 15 pass; tests/qt_smoke.py --raw passes"
+    },
+    "open": "owner's answer on changing the default look (deeper shadows, brighter highlights, contrast given to colour, default sharpening) with a switch back; his session log for the develop times on the M4",
+    "not_run": "hosted runners, packages, M4"
   }
 }

@@ -12,6 +12,15 @@
 - 2026-12-23 09:21 (Taipei) owner: can it run on my computer? `scripts/build_trial_mac.sh`: the packaging steps of `beta-24.yml` for Mac_AppleSilicon in the same order (native RAW runtime, RawPy for the Mac, the 1.8.1 seed from the release, models, `build_desktop.py`), with checks for Apple silicon, the Xcode command line tools, Python 3.12, cmake, ninja and pkg-config first; everything stays inside the clone. **Not run on a Mac**: only its flow was run here against stand-in tools and stub build steps. It does not run the workflow's readback checks (`verify_beta_24.py`), so its package is a trial build, not a verified one.
 - Hosted (2026-12-23 02:01 UTC): run 51198382025 concluded success on its third attempt: the Apple-silicon package job got a runner on the last rerun and its readback checks passed. Four test jobs and three verified packages for the code of `54ac46e`. The owner is using the Apple-silicon package; his first feedback (10:00 Taipei): colour and detail still behind Lightroom's default, export 5-6 s a photo against 3 s, wants a Lightroom-like export dialog, develop still slow. That work continues on `feature/lr-parity-2.5`.
 
+## 2.5 closing the gap to Lightroom's default result (export sheet, speed, look), 2026-12-23
+
+Branch `feature/lr-parity-2.5` from `feature/raw-colour-noise-2.5` @ `86b0d4d`. Record: `docs/studio/LR-PARITY-2.5.md`.
+
+- Owner on the first Apple-silicon package with the noise work: colour and detail still behind Lightroom's default, export 5-6 s a photo against 3, wants a Lightroom-like export dialog beside the classic one, develop still slow.
+- Measured on nine of his photos (private): Lightroom's shadows are 2-4 L deeper than ours (ours follow the camera JPEG), our highlights are 3-4 L low and the brightest tones of a low-key photo far short, our chroma is 0.72-0.95 of Lightroom's (the tone curve is applied to luminance only), and Lightroom's default sharpening gives 1.35x the fine contrast at 1-2 px.
+- Done: the simple export sheet (`export_simple.py`), the default dialog, with a button to the classic one and back; plain file names; the export of the photo on screen takes the zoomed view's full-size frame instead of developing again; timing lines for exports. Tests: `test_export_simple25` 13, six related window modules and `qt_smoke` pass.
+- Open: the owner's word on a changed default look; his session log for the M4's develop times.
+
 ## 2.5 a green X-Trans preview and the photo grid's cells — fix/2.5-grid-open-raw (2026-12-22, Claude)
 
 - Owner reports on the M4 (package of run 51018193978). Record: [GRID-AND-XTRANS-PREVIEW-2.5.md](docs/studio/GRID-AND-XTRANS-PREVIEW-2.5.md); ledger `grid_and_xtrans_preview_25`. From `feature/icon-huewright-2.5` @ `e8c2d8f`.

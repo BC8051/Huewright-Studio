@@ -48,6 +48,7 @@ class Formats:
     watermark: Watermark | None = None
     sharpening: Sharpening = Sharpening()
     encoding: EncodingOptions = EncodingOptions()
+    plain_names: bool = False       # 2.5 simple export: "DSCF0278.jpg" in place of "DSCF0278_Rendered.jpg"
 
     @property
     def flattened(self):
@@ -64,6 +65,18 @@ class Formats:
 
 OUTPUT_SUFFIXES = ('_RAW.dng', '_Profile.xmp', '_Editable.dng', '_Rendered.dng',
                    '_Rendered.tif', '_Rendered.png', '_Rendered.jpg', '_Rendered.webp', '_Rendered.psd', '.cube')
+
+
+def output_tail(tail, formats):
+    """The ending of one output's file name: with plain names a rendered file is "<stem>.jpg", the others keep
+    theirs (the RAW-preserving DNG, its profile and the editable DNG would otherwise all be "<stem>.dng")."""
+    return tail.removeprefix('_Rendered') if formats.plain_names else tail
+
+
+def output_tails(formats):
+    """Every ending an export with these formats can write, for the check of names that are taken."""
+    return tuple(dict.fromkeys(output_tail(tail, formats) for tail in OUTPUT_SUFFIXES))
+
 
 def _fetch_tiff_root(file):
     head = file.read(8)
@@ -343,7 +356,10 @@ def _encoder_rgb8(image):
 
 def export_photo(source, destination, stem, formats, cube, optics=Optics(), retouch=Retouch(),
                  strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
-                 state=None, render_workers=1):
+                 state=None, render_workers=1, developed=None):
+    """`developed`: a callable that returns the photo already developed at full size with the state's RAW and
+    negative options (the frame the window keeps for its zoomed view), or None to develop it here. The frame
+    is only read."""
     source, destination = Path(source).resolve(), Path(destination).resolve()
     if not destination.is_dir():
         raise ValueError('請指定已存在的輸出資料夾。')
@@ -389,8 +405,18 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 if formats.editable_dng:
                     del base
                 progress('正在解碼原尺寸影像…')
-                image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
-                                   progress=decode_progress).image
+                image = None
+                if developed is not None:
+                    try:
+                        image = developed()
+                    except Exception:           # noqa: BLE001 - the window's frame failed: develop the file here
+                        image = None
+                    if image is not None:
+                        image = image.view()
+                        image.flags.writeable = False       # shared with the zoomed view
+                if image is None:
+                    image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
+                                       progress=decode_progress).image
             progress('正在套用局部修飾和顏色…')
             v2_analysis = None
             if retouch.v2.active:
@@ -424,7 +450,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             packet = rendered_packet()
             if formats.linear_dng:
                 progress('正在寫入 16-bit 線性 DNG…')
-                dng = stage / (stem + '_Rendered.dng')
+                dng = stage / (stem + output_tail('_Rendered.dng', formats))
                 write_linear_dng(dng, image, rendered_packet(state))
                 raw_page(dng)
                 outputs.append(dng)
@@ -440,18 +466,18 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                     progress('來源沒有可匯出的拍攝和著作資料。')
             if formats.tiff:
                 progress('正在寫入 16-bit TIFF…')
-                tif = stage / (stem + '_Rendered.tif')
+                tif = stage / (stem + output_tail('_Rendered.tif', formats))
                 write_rendered_tiff(tif, image, packet, compression=encoding.tiff_compression,
                                     capture_tags=capture_tags)
                 outputs.append(tif)
             if formats.png:
                 progress('正在寫入 16-bit PNG…')
-                target = stage / (stem + '_Rendered.png')
+                target = stage / (stem + output_tail('_Rendered.png', formats))
                 write_png16(target, image, packet, compression=encoding.png_compression, exif=exif)
                 outputs.append(target)
             if formats.psd:
                 progress('正在寫入 16-bit 平面 PSD…')
-                target = stage / (stem + '_Rendered.psd')
+                target = stage / (stem + output_tail('_Rendered.psd', formats))
                 write_psd16(target, image, packet)
                 outputs.append(target)
             if formats.jpeg or formats.webp:
@@ -461,13 +487,13 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                     metadata['exif'] = exif
                 if formats.jpeg:
                     progress('正在寫入 JPEG…')
-                    target = stage / (stem + '_Rendered.jpg')
+                    target = stage / (stem + output_tail('_Rendered.jpg', formats))
                     rgb.save(target, quality=encoding.jpeg_quality, subsampling=encoding.jpeg_subsampling,
                              **metadata)
                     outputs.append(target)
                 if formats.webp:
                     progress('正在寫入 WebP…')
-                    target = stage / (stem + '_Rendered.webp')
+                    target = stage / (stem + output_tail('_Rendered.webp', formats))
                     rgb.save(target, lossless=encoding.webp_lossless, quality=encoding.webp_quality,
                              method=4, **metadata)
                     outputs.append(target)

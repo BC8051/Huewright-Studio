@@ -8,7 +8,7 @@ import numpy as np
 
 from .color import Color, Match, build_cube, fit_match
 from .edit_state import EditSettings
-from .exports import Formats, OUTPUT_SUFFIXES, export_photo, safe_stem
+from .exports import Formats, OUTPUT_SUFFIXES, export_photo, output_tails, safe_stem
 from .film import Film
 from .film_negative import Negative
 from .imaging import Optics, RAW_EXTS, load_photo
@@ -96,18 +96,19 @@ def _plan_matcher(reference, size):
         return lambda photo: fit_match(_pixels(photo, size), statistics, 'scene')
     return lambda photo: fit_match(_pixels(photo, size), reference.pixels, 'distribution')
 
-def _claim_stem(photo, suffix, reserved):
+def _claim_stem(photo, suffix, reserved, tails=OUTPUT_SUFFIXES):
     base = safe_stem(photo.source.stem + suffix)
     name = base
     serial = 2
-    while any((name + tail).casefold() in reserved for tail in OUTPUT_SUFFIXES):
+    while any((name + tail).casefold() in reserved for tail in tails):
         count = f'_{serial:02d}'
         name = base[:96-len(count)] + count
         serial += 1
-    reserved.update((name + tail).casefold() for tail in OUTPUT_SUFFIXES)
+    reserved.update((name + tail).casefold() for tail in tails)
     return name
 
-def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progress, state, *, render_workers=1):
+def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progress, state, *, render_workers=1,
+                  developed=None):
     suffix = photo.source.suffix.lower()
     if formats.raw_dng and suffix in RAW_EXTS:
         try:
@@ -126,7 +127,7 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
                 photo.source, folder, stem,
                 rendered,
                 cube, photo.optics, photo.portrait, photo.strokes, photo.analysis,
-                adobe_path, progress, state=state, render_workers=render_workers,
+                adobe_path, progress, state=state, render_workers=render_workers, developed=developed,
             ))
         except Exception as error:
             result.problems.append(f'顯影匯出 · {error}')
@@ -218,7 +219,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
         if item is None:
             return None
         index, photo = item
-        stem = _claim_stem(photo, suffix, reserved) if folder is not None else None
+        stem = _claim_stem(photo, suffix, reserved, output_tails(formats)) if folder is not None else None
         return index, photo, stem
 
     workers = max(1, min(int(workers), 4, len(photos)))

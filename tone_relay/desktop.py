@@ -46,6 +46,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, file_signature
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
+from .export_simple import SimpleExportDialog, interface as export_interface
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
@@ -355,6 +356,7 @@ class ExportDialog(QDialog):
         super().__init__(window)
         self.shot = shot
         self.batch = bool(batch)
+        self.switch_to = None               # 'simple' when the user asked for the other export dialog instead
         self.take_reference = None
         self.take_portrait = None
         entries = batch or (shot,)
@@ -461,7 +463,15 @@ class ExportDialog(QDialog):
         set_text(controls.button(QDialogButtonBox.StandardButton.Cancel), '取消')
         controls.accepted.connect(self.check)
         controls.rejected.connect(self.reject)
-        shell.addWidget(controls)
+        footer = QHBoxLayout()
+        footer.addWidget(button('簡潔匯出介面…', self.to_simple, 'Quiet'))
+        footer.addStretch(1)
+        footer.addWidget(controls)
+        shell.addLayout(footer)
+
+    def to_simple(self):
+        self.switch_to = 'simple'
+        self.reject()
 
     def choose_folder(self):
         selection = QFileDialog.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
@@ -5715,6 +5725,18 @@ class MainWindow(QMainWindow):
         selected = self._selected_photos()
         self._run_batch(selected if len(selected) > 1 else self.photos, reference)
 
+    def _ask_export(self, *args, **kwargs):
+        """The export dialog the user chose (simple or classic; each offers the other), or None when cancelled."""
+        kind = export_interface(self.settings)
+        while True:
+            dialog = (SimpleExportDialog if kind == 'simple' else ExportDialog)(self, *args, **kwargs)
+            accepted = exec_localized(dialog) == QDialog.DialogCode.Accepted
+            if dialog.switch_to is None:
+                return dialog if accepted else None
+            kind = dialog.switch_to
+            self.settings.setValue('export/interface', kind)
+            dialog.deleteLater()
+
     def _export_batch(self, *, only_selected=False):
         if not self.photos or self.batch_job is not None or self.export_job is not None or self.matching:
             return
@@ -5727,13 +5749,13 @@ class MainWindow(QMainWindow):
         folder = self.settings.value('output_folder') or str(shot.path.parent)
         if not Path(folder).is_dir():
             folder = str(Path.home())
-        dialog = ExportDialog(
-            self, shot, folder, self.settings.value('adobe_converter'), batch=tuple(targets),
+        dialog = self._ask_export(
+            shot, folder, self.settings.value('adobe_converter'), batch=tuple(targets),
             reference_ready=reference is not None,
             paired=shot.match_mode == 'aligned' and not isinstance(self.reference, CubeLook),
             stylize_portraits=shot.portrait != Retouch(),
         )
-        if exec_localized(dialog) != QDialog.DialogCode.Accepted:
+        if dialog is None:
             return
         destination = Path(dialog.folder.text()).expanduser()
         self.settings.setValue('output_folder', str(destination))
@@ -5764,11 +5786,17 @@ class MainWindow(QMainWindow):
         self.batch_progress = progress
 
         def work(report):
-            return process_batch(
+            began = monotonic()
+            results = process_batch(
                 entries, reference, destination=destination, suffix=suffix, formats=formats,
                 adobe_path=adobe_path, preview_side=PREVIEW, progress=report,
                 cancelled=cancel.is_set, workers=workers,
             )
+            if destination is not None and results:
+                spent = monotonic() - began
+                _perf(f'batch export: {len(results)} photo(s) in {spent:.1f} s, {spent / len(results):.2f} s a photo, '
+                      f'{workers} at a time, X-Trans passes {xtrans_passes()}')
+            return results
 
         def completed(results, error):
             self.batch_job = None
@@ -5852,8 +5880,8 @@ class MainWindow(QMainWindow):
         output_folder = self.settings.value('output_folder') or str(shot.path.parent)
         if not Path(output_folder).is_dir():
             output_folder = str(Path.home())
-        dialog = ExportDialog(self, shot, output_folder, self.settings.value('adobe_converter'))
-        if exec_localized(dialog) != QDialog.DialogCode.Accepted:
+        dialog = self._ask_export(shot, output_folder, self.settings.value('adobe_converter'))
+        if dialog is None:
             return
         folder = Path(dialog.folder.text()).expanduser()
         self.settings.setValue('output_folder', str(folder))
@@ -5869,14 +5897,27 @@ class MainWindow(QMainWindow):
         abort = Event() if photo.optics.lens.active and formats.rendered else None
         self.lens_export_abort = abort
         self.lens_export_stop.setVisible(abort is not None)
+        # The frame the zoomed view uses (developed already, or being developed by the warm-up) is the one the
+        # export needs: the photo is not developed a second time.
+        options = shot.raw, shot.negative
+        frame = self._full_frame(shot, options) if self.warm_full else self.full_frames.get((shot.path, options))
+        ready = frame is not None and frame.pixels is not None
+        stages = [('start', monotonic())]
         def work(report):
             def checked_report(message):
                 if abort is not None and abort.is_set():
                     raise CancelledError('已取消鏡頭模糊匯出')
+                stages.append((str(message), monotonic()))
                 report(message)
             result = BatchResult(photo)
             export_groups(photo, result, folder, stem, formats, build_cube(*args, film=photo.film), converter,
-                          checked_report if abort is not None else report, state, render_workers=render_workers)
+                          checked_report, state, render_workers=render_workers,
+                          developed=frame.get if frame is not None else None)
+            stages.append(('end', monotonic()))
+            _perf('export of one photo: %.2f s (full-size frame %s); ' % (
+                stages[-1][1] - stages[0][1], 'ready' if ready else 'developed or awaited now') + ', '.join(
+                    f'{name.split(chr(10))[-1][:24]} {later - began:.2f}'
+                    for (name, began), (_, later) in zip(stages[1:], stages[2:]) if later - began >= .05))
             return result.outputs, result.problems
         def completed(result, error):
             self.export_job = self.lens_export_abort = None
