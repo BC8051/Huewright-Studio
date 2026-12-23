@@ -1421,7 +1421,8 @@ class MainWindow(QMainWindow):
         detail = fold('detail', '細節', reset=lambda: self._reset_grade_group('detail'), expanded=False)
         detail.addWidget(SubHead('顯影'))
         # The settings of the RAW develop (raw_develop, raw_clean). As in Lightroom: sharpening at 40, luminance
-        # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel.
+        # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel;
+        # false-colour suppression has no counterpart there (Lightroom shows no control for it).
         self.look_combo = combo([('標準', 'standard'), ('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')])
         self.look_combo.activated.connect(self._raw_look_changed)
         set_tooltip(self.look_combo, '標準：暗部較深、高光較亮、顏色隨對比加強。'
@@ -1435,6 +1436,8 @@ class MainWindow(QMainWindow):
                 ('sharpen', '銳利化', 150, 40, '顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。'),
                 ('luma_noise', '亮度雜訊減少', 100, 0, '減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。'),
                 ('colour_noise', '顏色雜訊減少', 100, 25, '去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。'),
+                ('false_colour', '偽色抑制', 100, 50, '去除細紋理上的彩色雜點（去馬賽克產生的偽色）；亮度細節不變。'
+                                                     '紋理上極細的彩色細節（亮片、單根色線）會變成周圍的顏色；0 為關閉。'),
                 ('hot_pixels', '熱點去除', 100, 25, '修補感光元件上單獨發亮的點（熱點）。數值越高越容易判定為熱點，'
                                                    '極細小的光點也可能被當成熱點；0 為關閉。')):
             if field == 'luma_noise':

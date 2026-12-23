@@ -38,13 +38,14 @@ class RawOptions:
     hot_pixels: float = .25  # how readily single hot photosites are repaired before the interpolation, 0 = never
     sharpen: float = .4  # capture sharpening of the Legacy camera-RAW develop (0 to 1.5; 0.4 is Lightroom's default 40)
     look: str = 'standard'  # raw_develop.LOOKS: 'standard', or 'camera' for the rendering up to 2.5.0-dev.1
+    false_colour: float = .5  # how much of the colour the interpolation invents on fine texture is taken out, 0 = none
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
             raise ValueError('未辨識的 RAW 顯影方式')
         if not all(np.isfinite(value) and 0 <= value <= 1
                    for value in (self.recovery, self.shadows, self.noise, self.colour_noise, self.luma_noise,
-                                 self.hot_pixels)):
+                                 self.hot_pixels, self.false_colour)):
             raise ValueError('RAW 調整需介於 0 與 1')
         if not (np.isfinite(self.sharpen) and 0 <= self.sharpen <= 1.5) or self.look not in LOOKS:
             raise ValueError('未辨識的 RAW 顯影風格或銳利化數值')
@@ -53,9 +54,9 @@ class RawOptions:
 
 
 LEGACY = RawOptions()
-# The settings of the Legacy camera-RAW develop set in the Detail panel: the cleaning steps (raw_clean), the capture
-# sharpening and the look (raw_develop). In the order of the fields, which the develop dialog relies on.
-CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look'
+# The settings of the Legacy camera-RAW develop set in the Detail panel: the cleaning steps and the false-colour
+# step (raw_clean), the capture sharpening and the look (raw_develop). In the order of the fields, which the develop dialog relies on.
+CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'
 
 
 class UnsupportedSensor(ValueError):

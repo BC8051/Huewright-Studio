@@ -1382,7 +1382,9 @@
     "標準：暗部較深、高光較亮、顏色隨對比加強。「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。": "Standard: deeper shadows, brighter highlights, and colour that strengthens with contrast. \"Before 2.5\" is the earlier rendering, for comparison or to keep older photos as they were.",
     "銳利化": "Sharpening",
     "顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。": "Sharpening applied by the develop. Detail within the noise is not strengthened; 0 turns it off.",
-    "未辨識的 RAW 顯影風格或銳利化數值": "Unrecognised RAW look or sharpening value"
+    "未辨識的 RAW 顯影風格或銳利化數值": "Unrecognised RAW look or sharpening value",
+    "偽色抑制": "False Colour Suppression",
+    "去除細紋理上的彩色雜點（去馬賽克產生的偽色）；亮度細節不變。紋理上極細的彩色細節（亮片、單根色線）會變成周圍的顏色；0 為關閉。": "Removes coloured speckle on fine texture (false colour from demosaicing); luminance detail is unchanged. Very fine colour detail on texture (sequins, a single coloured thread) takes the colour around it; 0 turns it off."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2767,6 +2769,8 @@
     "標準：暗部較深、高光較亮、顏色隨對比加強。「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。": "标准：暗部较深、高光较亮、颜色随对比加强。“2.5 之前”是旧版的显影色调，用来对照或维持旧照片的样子。",
     "銳利化": "锐化",
     "顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。": "显影时的锐化。噪点以下的细节不会被加强；0 为关闭。",
-    "未辨識的 RAW 顯影風格或銳利化數值": "无法识别的 RAW 显影风格或锐化数值"
+    "未辨識的 RAW 顯影風格或銳利化數值": "无法识别的 RAW 显影风格或锐化数值",
+    "偽色抑制": "伪色抑制",
+    "去除細紋理上的彩色雜點（去馬賽克產生的偽色）；亮度細節不變。紋理上極細的彩色細節（亮片、單根色線）會變成周圍的顏色；0 為關閉。": "去除细纹理上的彩色杂点（去马赛克产生的伪色）；亮度细节不变。纹理上极细的彩色细节（亮片、单根色线）会变成周围的颜色；0 为关闭。"
   }
 }

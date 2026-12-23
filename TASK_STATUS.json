@@ -1459,8 +1459,8 @@
       "reuse": "export of the photo on screen takes the zoomed view's full-size frame (export_photo developed=)",
       "tests": "tests/test_export_simple25.py 13/13; test_lens_panel 10, test_workspaces25 9, test_ui24_beta2 7, test_known_issues241 12 (2 skipped), test_rename_huewright25 11, test_edit_feedback25 15 pass; tests/qt_smoke.py --raw passes"
     },
-    "open": "the stage lines of the owner's M4 log with the next package; his eye on the standard look and on sharpening 40; one-pass X-Trans as the default; the same steps for FP32 and Native F; AI denoise that keeps detail (owner 10:43): candidates with licences, measured detail and noise on his night photos and M4 time before any model is added",
-    "not_run": "hosted runners and packages for b46396d and later (dispatched after this record); M4; Windows",
+    "open": "the stage lines of the owner's M4 log (asked 2026-12-23 13:15 with the package of run 51243336200); his eye on the standard look, sharpening 40 and the false-colour step; the false-colour step's time on the M4; one-pass X-Trans as the default; the same steps for FP32 and Native F; AI denoise that keeps detail (owner 10:43): candidates with licences, measured detail and noise on his night photos and M4 time before any model is added",
+    "not_run": "hosted runners and packages for the false-colour commit (dispatched after this record); M4; Windows hardware",
     "checkpoints": [
       "e8b7426 export sheet, frame reuse",
       "b46396d standard look, capture sharpening, stage times, faster tone and sharpening steps"
@@ -1480,7 +1480,18 @@
     "tests": {
       "new_or_changed": "tests/test_raw_look25.py 34/34, tests/test_noise_sliders25.py 5/5, tests/test_raw_clean25.py 42/42, tests/test_export_simple25.py 13/13, each with the stock and the patched RawPy build",
       "suite": "whole suite at b46396d (patched RawPy build, Linux, two cores): 71 modules, 668 tests, 43 skipped, 7 failures: test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native and six of test_smooth_drag25 (Editor x2, GpuCube x1, NativeColourCore x3); the same seven fail on 86b0d4d, before this branch",
-      "smoke": "tests/qt_smoke.py --raw <X-T5.RAF> passes"
+      "smoke": "tests/qt_smoke.py --raw <X-T5.RAF> passes",
+      "false_colour": "tests/test_false_colour25.py 23/23; test_noise_sliders25 5/5, test_raw_look25 34/34, test_raw_clean25 42/42 after the change (patched RawPy build)"
+    },
+    "hosted": {
+      "run_51243336200": "workflow_dispatch on 638df56, 2026-12-23 04:03-05:13 UTC, first attempt: four test jobs passed (Linux, Windows, macOS arm64, macOS Intel); Windows_x64 (artifact 17628846463), Mac_Intel (17629075616) and Mac_AppleSilicon (17627428616; Source 17627393620) built and verified from the downloaded files. Contains the standard look, sharpening, export sheet, stage times; not the false-colour step"
+    },
+    "false_colour": {
+      "request": "owner 2026-12-23 12:41 on the 100 % comparison: 'did we develop false colour? look at the cord on the chest'; 12:48 '把偽色抑制做進去' (on by default with a slider that can turn it off)",
+      "change": "raw_clean.suppress_false_colour between LibRaw and the noise step: 3 x 3 medians of colour over luminance where the luminance is textured, a luminance-guided smoothing where the texture is strong, single light or dark pixels protected at full size; RawOptions.false_colour (0.5), Detail panel 偽色抑制 (50); develop stage 'false colour'",
+      "measured": "the cord of DSCF0029, fine colour over fine lightness: 1.48 -> 0.43 at 50 and 0.33 at 100 (Lightroom 0.32); luminance unchanged; dE00 and chroma to Lightroom over the frame unchanged on eight photos; fine colour on textured blocks at preview size 2.2-9.1 -> 1.8-4.4 (Lightroom 1.3-6.4)",
+      "cost": "Lightroom's pixel-scale colour edges kept in that crop 0.81 -> 0.56 (0.79 -> 0.71 at 2 px); colour detail of 1-3 px on texture takes its surroundings' colour; block colour (16 px, preview) moves by more than 1 Lab in 0.5-11 % of blocks, nearer Lightroom's local colour in seven photos of eight; 2.3-2.7 s at full size and 0.5 s at preview size on two cores, not measured on the M4",
+      "dropped": "LibRaw's median passes (weak, +8.7 s); a mean-keeping smoothing of plain colour differences (gold metal turned pink at half size: the invented values are cut off at zero); bilateral filters (no better than medians at ten times the cost)"
     }
   }
 }

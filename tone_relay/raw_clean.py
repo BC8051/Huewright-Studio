@@ -12,10 +12,13 @@ Three steps around LibRaw's interpolation:
 * `finish(image, floor, amount, luma=...)`: colour differences smaller than the frame's own noise are removed at
   five scales (1 to 16 px). Luminance, as the tone curve measures it, is not changed.
 
+And one about the interpolation's own mistakes: `suppress_false_colour(image, amount, luma=...)`, before `finish`,
+takes out the colour LibRaw invents on texture as fine as the sensor's colour sampling.
+
 The noise level is measured on each frame (flat areas, per brightness), so a low-ISO photo is left almost alone
 and a high-ISO one is cleaned more: no table per camera, nothing fitted to somebody else's files.
 
-`TONERELAY_RAW_CLEAN=0` turns all three off (the develop of 2.5.0-dev.1), for comparisons.
+`TONERELAY_RAW_CLEAN=0` turns all of them off (the develop of 2.5.0-dev.1), for comparisons.
 """
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -41,6 +44,23 @@ EASE = 256.
 # whole. The amount then sets how much of the cleaned luminance replaces the original.
 LUMA_STRENGTH = (3.0, 2.8, 2.4, 2.0, 1.6)
 LUMA_FULL = 2.
+# False colour (`suppress_false_colour`): the default amount; how far colour may follow the luminance inside a
+# window (the guided filter's regulariser, for the square root of luminance in 0..1); two gates on the deviation
+# of that square root in the window, each "nothing below, all above": the first for the small medians (texture
+# at all, not noise), the second for the guided smoothing (strong fine structure, where the invented colour
+# comes in patches of several pixels); and, in a full-size frame, how far a pixel's luminance may be from the
+# median of its 3 x 3 neighbours, as a share of it, before the medians leave its colour alone (none of it below,
+# all above).
+FALSE_COLOUR = .5
+FALSE_EPS = 4.e-3
+FALSE_GATE = .012, .04
+FALSE_GATE_STRONG = .04, .09
+FALSE_ALONE = .35, .7
+FALSE_CROWD = .25, .45         # the share of such pixels in 5 x 5 from which they are a texture, not single ones
+FALSE_ALONE_GUIDED = .5         # how much of that protection the guided smoothing observes (the medians: all)
+FALSE_MEDIANS = 2, 1            # 3 x 3 medians of a full-size and of a half-size frame
+FALSE_REACH = 16                # rows a stripe reads beyond its own (even: the guided smoothing pairs rows)
+FALSE_STRIPE = 256              # its rows (taller than STRIPE: the rows read beyond it are a smaller share)
 # LibRaw's linear sRGB (D65) to XYZ, as its cam_xyz_coeff uses it.
 INNER = (6, 7, 8, 11, 13, 16, 17, 18)                # the eight neighbours in a 5 x 5 window read row by row
 OUTLIER_BATCH = 1 << 16         # hot-site candidates judged at a time (bounds the memory)
@@ -578,4 +598,179 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
         store(start, light, colour)
 
     run(apply)
+    return image
+
+
+def _follow_luminance(colour, guide, mean, follow, more):
+    """The two planes (slope, offset) of a guided filter over 3 x 3: `colour` taken as slope * guide + offset
+    inside every window (`mean`: the guide's mean over the box, `follow`: 1 / (its variance + FALSE_EPS)).
+    A second pass counts for the share `more`."""
+    box = 3, 3
+    slope = offset = None
+    for step in range(2 if more > 0 else 1):
+        average = cv2.blur(colour, box)
+        rise = cv2.blur(guide * colour, box)
+        rise -= mean * average
+        rise *= follow
+        average -= rise * mean
+        rise, average = cv2.blur(rise, box), cv2.blur(average, box)
+        if step:
+            slope += more * (rise - slope)
+            offset += more * (average - offset)
+        else:
+            slope, offset = rise, average
+            colour = slope * guide + offset
+    return slope, offset
+
+
+def suppress_false_colour(image, amount=FALSE_COLOUR, *, luma, half_size=False):
+    """Take out the colour LibRaw's interpolation invents on fine texture (`image`: 16-bit RGB, linear, changed in
+    place). Where a pattern is as fine as the sensor's colour sampling (a braided cord, cloth, a distant railing)
+    the interpolation guesses, and neutral texture comes out sprinkled with green and pink; much more so in the
+    half-size develop. That colour is far above the noise, so the noise step keeps it as detail.
+
+    The two colour planes (colour over luminance, as in `finish`) are worked on; luminance is never changed.
+
+    * Where the luminance has fine structure at all (`FALSE_GATE`) they get 3 x 3 medians: single invented
+      pixels go, steps between colours stay. A median, not a mean: the invented values are large and cut off at
+      the channels' zero, so their mean is itself a wrong colour (a mean-keeping smoothing of plain colour
+      differences was tried and turned gold metal pink in the half-size develop).
+    * Where that structure is strong (`FALSE_GATE_STRONG`) the invented colour comes in patches of several
+      pixels, and there the planes are also smoothed with the luminance as guide (a guided filter, worked out at
+      half the frame's size): inside each window colour may follow the luminance's structure, so an edge
+      between two colours that comes with a step in brightness stays, and colour that wanders without the
+      luminance doing so goes to the window's mean.
+
+    In a full-size frame a pixel much lighter or darker than the median of its neighbours, with few like it
+    around (a single light thread, a dark gap), keeps its own colour through the medians and half of it through
+    the guided smoothing: they would give it its neighbours' (a light neutral thread on dark red cloth came out
+    as red as the cloth; the half is what the braided cord that showed the fault needs to come clean). Not in a
+    half-size frame, where the invented colour sits on just those pixels and the finest detail is two sensor
+    pixels wide.
+
+    Smooth areas, their colour edges and gradients are not touched.
+
+    What goes with it (measured on the photo that showed the fault, against another converter's rendering of
+    it): colour edges inside textured areas are softer at the scale of a pixel, and colour detail of one to three
+    pixels on texture (sequins, a single coloured thread among others of its brightness) takes its surroundings'
+    colour.
+
+    `amount`: 0 does nothing; `FALSE_COLOUR` (the default) all of the above; up to 1 the gates open at half the
+    activity and a second guided pass comes in. `luma`: the luminance weights of `finish`. `half_size`: a
+    half-size frame, where the same detail is half as wide."""
+    amount = min(max(float(amount), 0.), 1.)
+    height, width = image.shape[:2]
+    if amount <= 0 or min(height, width) < 64:
+        return image
+    strength = min(1., amount / FALSE_COLOUR)
+    more = max(0., amount / FALSE_COLOUR - 1.)
+    medians, window = (FALSE_MEDIANS[1], (5, 5)) if half_size else (FALSE_MEDIANS[0], (7, 7))
+    gates = [tuple(value / (1. + more) for value in gate) for gate in (FALSE_GATE, FALSE_GATE_STRONG)]
+    w = np.asarray(luma, np.float64).reshape(3)
+    w = w / w.sum()
+    to_light = (w[None] / 65535.).astype(np.float32)        # luminance in 0..1
+    to_colour = np.array([[1 - w[0], -w[1], -w[2]], [-w[0], -w[1], 1 - w[2]]], np.float32)       # R - Y, B - Y
+    back = np.array([[65535., 1, 0], [65535., -w[0] / w[1], -w[2] / w[1]], [65535., 0, 1]], np.float32)
+    spans = [(start, min(start + FALSE_STRIPE, height)) for start in range(0, height, FALSE_STRIPE)]
+    # A stripe reads its neighbours' rows as LibRaw left them: they are set aside before any stripe is written.
+    edges = {start: (image[max(start - FALSE_REACH, 0):start].copy(), image[stop:stop + FALSE_REACH].copy())
+             for start, stop in spans}
+
+    def ramp(values, gate, top=1.):
+        """0 where the values are below the gate, `top` above it, a straight ramp between."""
+        low, high = gate
+        share = cv2.addWeighted(values, top / (high - low), values, 0., -low * top / (high - low))
+        return np.clip(share, 0., top, out=share)
+
+    def small(plane):
+        """For the guided smoothing: the plane itself for a half-size frame, else pairs of rows and columns
+        averaged (an odd last row or column is repeated first, so that every stripe pairs the same rows)."""
+        if half_size:
+            return plane
+        rows, cols = plane.shape
+        if rows % 2 or cols % 2:
+            plane = cv2.copyMakeBorder(plane, 0, rows % 2, 0, cols % 2, cv2.BORDER_REPLICATE)
+        return cv2.resize(plane, (plane.shape[1] // 2, plane.shape[0] // 2), interpolation=cv2.INTER_AREA)
+
+    def large(plane, shape):
+        if half_size:
+            return plane
+        rows, cols = shape
+        full = cv2.resize(plane, (plane.shape[1] * 2, plane.shape[0] * 2), interpolation=cv2.INTER_LINEAR)
+        return full[:rows, :cols]
+
+    def job(span):
+        start, stop = span
+        above, below = edges[start]
+        rows = np.concatenate((above, image[start:stop], below)).astype(np.float32)
+        light = cv2.transform(rows, to_light)               # the weights are positive: never below zero
+        guide = np.sqrt(light)
+        mean = cv2.blur(guide, window)
+        spread = cv2.blur(light, window)                    # the mean of the guide's square
+        spread -= mean * mean
+        np.maximum(spread, 0., out=spread)
+        np.sqrt(spread, out=spread)                         # the guide's deviation in the window
+        fine = ramp(spread, gates[0], strength)
+        if not fine.any():
+            return
+        strong = ramp(spread, gates[1])
+        wide = bool(strong.any())
+        if wide:
+            lead = small(guide)
+            centre = cv2.blur(lead, (3, 3))
+            follow = cv2.blur(lead * lead, (3, 3))
+            follow -= centre * centre
+            np.maximum(follow, 0., out=follow)
+            follow += FALSE_EPS
+            follow = 1. / follow
+        own = None
+        if not half_size:
+            # a pixel far from its neighbours' median luminance keeps its own colour through both steps
+            alone = cv2.medianBlur(light, 3)
+            own = cv2.absdiff(light, alone)
+            alone += 1.e-4
+            own /= alone
+            own = ramp(own, FALSE_ALONE)
+            # ... unless many around it are as far out: that is a weave, the very place of invented colour
+            own -= own * ramp(cv2.blur(own, (5, 5)), FALSE_CROWD)
+            if wide:
+                strong -= strong * own * FALSE_ALONE_GUIDED
+        ease = light * 65535.
+        ease += EASE
+        fine *= ease                                        # how much of the change goes back, as a plain difference
+        planes = [light]
+        for row in to_colour:
+            plain = cv2.transform(rows, row[None])          # R - Y or B - Y
+            colour = plain / ease
+            smooth = colour
+            for _ in range(medians):
+                smooth = cv2.medianBlur(smooth, 3)
+            if own is not None:
+                kept = colour - smooth
+                kept *= own
+                smooth += kept
+            if wide:
+                slope, offset = _follow_luminance(small(smooth), lead, centre, follow, more)
+                guided = large(slope, guide.shape)
+                guided *= guide
+                guided += large(offset, guide.shape)
+                guided -= smooth
+                guided *= strong
+                smooth += guided
+            smooth -= colour
+            smooth *= fine
+            plain += smooth
+            planes.append(plain)
+        rgb = cv2.transform(cv2.merge(planes), back)
+        keep = slice(len(above), len(above) + stop - start)
+        image[start:stop] = cv2.addWeighted(rgb, 1., rgb, 0., 0., dtype=cv2.CV_16U)[keep]
+
+    threads = workers(height * width)
+    if threads > 1:
+        with ThreadPoolExecutor(threads, thread_name_prefix='tonerelay-clean') as pool:
+            for _ in pool.map(job, spans):
+                pass
+    else:
+        for span in spans:
+            job(span)
     return image

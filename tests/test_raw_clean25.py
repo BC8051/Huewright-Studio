@@ -459,7 +459,7 @@ class Options(unittest.TestCase):
         from tone_relay import same_scene
         from tone_relay.film_negative import Negative
         former = asdict(LEGACY)
-        for name in ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look'):
+        for name in ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'):
             del former[name]
         text = json.dumps({'raw': former, 'negative': asdict(Negative())}, sort_keys=True, default=str)
         # The records made before the looks existed were fitted to the former look: with it their digest holds;
@@ -468,7 +468,7 @@ class Options(unittest.TestCase):
         self.assertEqual(same_scene.decode_digest(before, Negative()), sha256(text.encode()).hexdigest())
         self.assertNotEqual(same_scene.decode_digest(LEGACY, Negative()), same_scene.decode_digest(before, Negative()))
         for changed in (replace(before, colour_noise=.5), replace(before, luma_noise=.5), replace(before, hot_pixels=.5),
-                        replace(before, sharpen=.9)):
+                        replace(before, sharpen=.9), replace(before, false_colour=.9)):
             self.assertNotEqual(same_scene.decode_digest(changed, Negative()),
                                 same_scene.decode_digest(before, Negative()))
 
@@ -569,10 +569,11 @@ class WithLibRaw(unittest.TestCase):
 
     def test_the_whole_develop_keeps_luminance_and_loses_colour_noise(self):
         from tone_relay.imaging import load_photo
-        cleaned = load_photo(self.path, 1560, keep_wide=True).wide
+        # the noise steps, as this test was written for: the false-colour step has its own (test_false_colour25)
+        cleaned = load_photo(self.path, 1560, keep_wide=True, raw_options=RawOptions(false_colour=0.)).wide
         with mock.patch.dict(os.environ, {'TONERELAY_RAW_CLEAN': '0'}):
             plain = load_photo(self.path, 1560, keep_wide=True).wide
-        off = load_photo(self.path, 1560, keep_wide=True, raw_options=RawOptions(colour_noise=0.)).wide
+        off = load_photo(self.path, 1560, keep_wide=True, raw_options=RawOptions(colour_noise=0., false_colour=0.)).wide
         np.testing.assert_array_equal(off, plain)                     # nothing below black here, no hot site: 2.5.0-dev.1
         self.assertEqual(cleaned.shape, plain.shape)
 

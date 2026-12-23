@@ -146,8 +146,8 @@ Lightroom there. The export's own output sharpening is separate and still off by
 
 The owner's M4 log (package of run 51198382025, 10 cores, one-pass X-Trans): the full-size develop of a 40 MP
 RAF took 4.98 and 4.75 s; nothing in that package says where. Now every Legacy camera-RAW develop writes one
-line to the session log, `full-size develop WxH: total; unpack ..., hot pixels ..., LibRaw ..., noise ...,
-tone fit ..., tone ..., sharpen ..., outside the develop ...; N threads, X-Trans passes P` (and `preview develop`
+line to the session log, `full-size develop WxH: total; unpack ..., hot pixels ..., LibRaw ..., false colour ...,
+noise ..., tone fit ..., tone ..., sharpen ..., outside the develop ...; N threads, X-Trans passes P` (and `preview develop`
 likewise): `raw_develop.stage_times()`, `note_time()`, `desktop._perf_develop`.
 
 Changed, with the times of this work environment (2 cores; a 40 MP X-T5 file, one-pass mode):
@@ -169,6 +169,75 @@ develop: 10.3 s on two threads, 18.5 s on one; its highlight mode and output mat
 Not done: anything about the interpolation itself (another algorithm or the GPU); the noise step's remaining
 passes; OpenCV's own thread limit of four set in `desktop.main()`; the 3.6 s the interface thread was held when
 a folder of 104 photos was opened (owner's log).
+
+## 7. False colour on fine texture (done; default 50, owner 2026-12-23 12:48)
+
+Owner, on the 100 % comparison sent to him: "did we develop false colour? Look at the cord on the chest." Yes: on
+that braided cord (neutral gold, a pattern two to three pixels wide) the colour changed from pixel to pixel 3.3
+times as much as in Lightroom's rendering of the same file, green and pink. It comes from LibRaw's X-Trans
+interpolation, in the former look as much as in the standard one (which shows it 12 % more, with its
+saturation), and far more in the half-size develop of the preview (fine colour on the same photo's textures:
+8.4 at half size, 4.0 at full size, Lightroom 2.9 and 1.7). The colour-noise step keeps it: it is far above the
+noise. Asked whether to build a suppression in, on by default with a slider: "把偽色抑制做進去".
+
+`RawOptions.false_colour` (0 to 1, default 0.5), 細節 › 偽色抑制 (0 to 100, 50). `raw_clean.suppress_false_colour`
+runs between LibRaw and the noise step, on the two colour planes in the noise step's form (colour over
+luminance); luminance is not changed (0.5 of 65535 at most, rounding).
+
+- Where the luminance has fine structure at all (the deviation of its square root in 7 x 7 above 0.012, all of
+  it above 0.04): two 3 x 3 medians. Single invented pixels go, steps between colours stay.
+- Where that structure is strong (0.04 to 0.09): also a guided filter with the luminance as guide, worked out
+  at half size: colour may follow the luminance's structure inside a window, so a colour edge that comes with a
+  step in brightness stays, and patches of invented colour go to the window's mean.
+- In a full-size frame a pixel much lighter or darker than the median of its neighbours, with few like it
+  around, keeps its colour through the medians and half of it through the guided step: a single light neutral
+  thread on dark red cloth otherwise comes out as red as the cloth (0.58 of the cloth's 0.60 in a test frame;
+  0.11 with the protection).
+- A half-size frame gets one median, no such protection (the invented colour sits on just those pixels there)
+  and the guided step at its own size.
+- Smooth areas are not touched, nor is anything with `TONERELAY_RAW_CLEAN=0`. Above 50 the gates open at half
+  the activity and a second guided pass comes in.
+
+Tried and dropped:
+
+- LibRaw's own median passes (`median_filter_passes=1`): the cord from 1.24 to 0.81 only, and the
+  interpolation from 18.2 to 26.9 s.
+- A 5 x 5 median alone: patches of invented colour stay on the cord.
+- A mean-keeping guided smoothing of the plain differences R - Y and B - Y (no colour moved between light and
+  dark pixels): the invented values are large and cut off at the channels' zero, so their mean is itself a wrong
+  colour; gold metal turned pink in the half-size develop, and dark gaps between light things took a tint.
+- Bilateral filters on the colour planes, with and without the luminance in their range: the same balance of
+  colour removed against edges kept as the medians, at ten times the cost.
+
+Measured (the owner's photos against his Lightroom exports; "fine colour": the a and b of CIELAB less a 2 px
+blur, root mean square):
+
+| | off | 25 | 50 | 100 | Lightroom |
+|---|---|---|---|---|---|
+| the cord, fine colour over fine lightness (full size) | 1.48 | 0.85 | 0.43 | 0.33 | 0.32 |
+| Lightroom's colour edges of that crop that ours has, at 0.7 px | 0.81 | 0.69 | 0.56 | 0.36 | 1 |
+| the same at 2 px | 0.79 | 0.75 | 0.71 | 0.58 | 1 |
+
+| fine colour on the most textured tenth of the frame | off | 50 | Lightroom |
+|---|---|---|---|
+| eight photos at preview size | 7.99 / 9.06 / 2.16 / 4.14 / 8.44 / 5.34 / 7.42 / 6.35 | 4.38 / 3.98 / 1.76 / 2.42 / 3.18 / 2.45 / 3.35 / 2.36 | 6.39 / 4.61 / 1.36 / 2.21 / 2.86 / 1.25 / 2.22 / 2.14 |
+| two of them at full size | 4.03 / 3.91 | 2.39 / 2.41 | 1.73 / 1.45 |
+
+- ΔE00 and chroma against Lightroom over the frame are unchanged (2.94 to 2.92, 0.840 to 0.840 on the photo of
+  the cord; the others within 0.03 and 0.007).
+- Blocks of 16 x 16 pixels at preview size: their colour moves by 0.03 to 0.29 Lab on average, by more than 1
+  Lab in 0.5 to 11 % of the blocks of a photo. Whether those end nearer Lightroom's local colour: in 45 to 67 %
+  of them; over all blocks the distance falls in seven photos of eight (2.169 to 2.154, 1.034 to 0.989, ...)
+  and rises in one (2.896 to 2.911).
+- In two of the eight photos (cloth with real colour in its weave) the preview now has less fine colour than
+  Lightroom keeps.
+- What it costs: real colour edges inside textured areas are softer at the scale of a pixel (0.81 to 0.56 of
+  Lightroom's above), and colour detail of one to three pixels on texture takes its surroundings' colour.
+- Time here (two cores): 2.3 to 2.7 s for a full-size frame, 0.5 s for the preview's; the stage is in the
+  develop's timing line as `false colour`. Not measured on the M4.
+
+A stored same-scene match keeps its digest at the default amount (it changes how colour is spread inside a few
+pixels, not the colours a match is fitted to).
 
 ## Tests
 
@@ -195,6 +264,15 @@ camera RAW; a change develops again once at preview size with the canvas kept, u
 reset; the two looks give different previews and the first comes back; the develop dialog keeps all five.
 `tests/test_raw_clean25.py` (42): the digest of stored colour matches holds with the former look and changes
 with the standard one.
+`tests/test_false_colour25.py` (23; frames made by the test, the last three on the X-T5 fixture): invented
+colour on a weave goes and the luminance stays; single pixels with the medians, patches with the guided step;
+more with a higher amount, nothing at 0, a small frame left; striped over threads equal to one piece at even
+and odd sizes, full and half size; the half-size form; a second guided pass only above the default; smooth
+areas, their colour edges and noise alone are not touched; two colours meeting at a step in brightness stay
+two; blocks of 16 x 16 keep their colour; a single light thread and dark gaps keep theirs, a weave is not taken
+for single threads; its place in the develop between LibRaw and the noise step, off by the function's own
+default and with the comparison switch; the option, saved edits, the digest; through `load_photo`: the amount
+reaches the develop, lightness the same, less colour from pixel to pixel.
 
 Local runs (Linux, two cores) at `b46396d`: the four modules above with the stock and the patched RawPy build;
 the whole suite with the patched build: 71 modules, 668 tests, 43 skipped, seven failures
