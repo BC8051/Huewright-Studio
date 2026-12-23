@@ -1618,5 +1618,17 @@
     "suite_a285708": "whole suite on the base of this fix (patched RawPy build, Linux, two cores, colour core not built): 79 modules, 834 tests, 43 skipped, 7 not passing, the same seven by name as before (test_lens_native 1, test_smooth_drag25 6)",
     "not_run": "whole suite at this commit; macOS and Windows (the hosted run decides)",
     "why_new_tonight": "the loop is older (read-ahead of beta.2); tonight's test modules (test_copy_settings25, test_crop25, test_shortcuts25) open more windows with two or three photos before test_smooth_drag25 runs, which pushed the two slower runners over the limit"
+  },
+  "trial_build_2026_12_24": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "trial/huewright-2.5",
+    "request": "Owner 2026-12-24 00:20 (Taipei): build this chat's work and the retouch / AI denoise chat's together with GitHub Actions; if the Apple-silicon package is not ready by 07:00, give the commands for a local build",
+    "contents": "feature/ai-raw-denoise-2.5 @ 2dc21aa (fast-forward) + feature/lightroom-keys-2.5 @ 72cb6b2 (merge a285708) + fix/2.5-prefetch-retry @ 665bd31 + this commit (the package check's row count)",
+    "runs": [
+      "51391853616 (feature/lightroom-keys-2.5 @ 18f4f0e, this chat only): ubuntu passed; windows-2022 two tests not passing (the earlier-catalog test, fixed in 72cb6b2; the zoomed-in drag test, cause fixed in 665bd31); macos-15-intel the same drag test; macos-15 cancelled for lack of a runner; no packages",
+      "51401583403 (trial @ a285708): ubuntu and windows-2022 passed; macos-15 cancelled for lack of a runner; macos-15-intel stopped at the 2700 s limit in the last module without a failing test; no packages",
+      "51407416302 (fix/2.5-prefetch-retry @ 665bd31): all four test jobs passed (macos-15-intel in 45 min); Windows_x64 package check failed at tests/packaged_smoke.py (the Model Library shows 16 rows since RawNIND joined the registry, the check expected 15); Mac_AppleSilicon cancelled for lack of a runner; the run was then cancelled by this chat because Mac_Intel would stop at the same check"
+    ],
+    "fix": "tests/packaged_smoke.py expects 16 rows, 14 of them embedded as before"
   }
 }

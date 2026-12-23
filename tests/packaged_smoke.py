@@ -192,7 +192,9 @@ def main():
                 dialog.reject()
         QTimer.singleShot(50, read_library)
         window.model_library_button.click()
-        assert len(dialog_rows) == 15, dialog_rows
+        # 16 since 2.5's RAW noise reduction model (RawNIND): fetched on request, never in a package, so the
+        # embedded count below stays 14 and it is the second row that is not installed.
+        assert len(dialog_rows) == 16, dialog_rows
         assert sum('內附版' in row for row in dialog_rows) == 14, dialog_rows
         print('Opened Model Library from the main window; 14 embedded variants visible', flush=True)
 
