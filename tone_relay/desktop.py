@@ -6110,6 +6110,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self.jobs:
             self.closing = True
             self.setEnabled(False)
+            raw_denoise.stop()
             event.ignore()
             return
         self.updates.stop()

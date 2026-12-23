@@ -197,6 +197,14 @@ class Cache(unittest.TestCase):
             self.clean(scene(), key, progress=stop)
         self.assertEqual(list((self.folder / 'cache').glob('*')) if (self.folder / 'cache').exists() else [], [])
 
+    def test_closing_the_window_ends_a_pass(self):
+        from concurrent.futures import CancelledError
+        raw_denoise.stop()
+        with self.assertRaises(CancelledError):
+            self.clean(scene(), None)
+        raw_denoise.configure_cache(self.folder / 'cache')      # a new window works again
+        self.clean(scene(200, 200), None)
+
     def test_a_full_disk_only_costs_the_cache(self):
         with patch.object(raw_denoise, 'SPARE_BYTES', 2**62):
             self.clean(scene(200, 200), raw_denoise.cache_key(self.photo))

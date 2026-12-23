@@ -1576,5 +1576,16 @@
         "pushed": true
       }
     ]
+  },
+  "ai_raw_denoise_25": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay, retouch and AI denoise)",
+    "branch": "feature/ai-raw-denoise-2.5",
+    "base": "trial/huewright-2.5 @ 7fe0bbd, with feature/lightroom-keys-2.5 @ 8d47822 merged",
+    "request": "Owner 2026-12-23 10:43 (Taipei): Lightroom's AI noise reduction keeps detail, can we have that. 2026-12-24 00:42: RawNIND (GPL-3.0) on demand after showing its terms, never in the package; and evaluate Retouch4me's functions and put in the ones that suit.",
+    "done": "raw_denoise.py: RawNIND UtNet2 (linear RGB) in the Legacy develop on the frame as interpolated, gain matched once per frame, scales above 24 px anchored to the develop, residue removed by raw_clean.finish with the noise measured on the network's input (raw_clean.noise_curves), result cached on disk (3 GB). RawOptions.ai_denoise (0 by default), slider and model row in the Detail panel (raw_denoise_ui.py), consent before the download, also from the Model Library. model_store: files inside a publisher's archive. surfaces.py: Retouch.backdrop_even and cloth_even on the bundled models.",
+    "tests": "tests/test_raw_denoise25.py 31, tests/test_surfaces25.py 10",
+    "measured": "docs/studio/AI-RAW-DENOISE-2.5.md, docs/studio/SURFACES-2.5.md",
+    "not_run": "M4, RTX 3080, Core ML, DirectML, CUDA; macOS and Windows; a real studio backdrop",
+    "open": "speed on the M4; whether 70 to 100 is the right advice; the finest texture is still softer than Lightroom's; training-data licence statement of RawNIND"
   }
 }

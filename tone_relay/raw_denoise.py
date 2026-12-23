@@ -19,12 +19,13 @@ preview; a full-size frame (an export) is refused rather than written without th
 
 Measurements: docs/studio/AI-RAW-DENOISE-2.5.md.
 """
+from concurrent.futures import CancelledError
 from hashlib import sha256
 import logging
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from threading import Lock
+from threading import Event, Lock
 from time import perf_counter
 
 import cv2
@@ -54,6 +55,7 @@ _SESSION = {}                   # provider -> session, for the file in _LOADED
 _LOADED = None
 _REFUSED = set()                # providers that failed or returned nonsense in this run of the program
 _CACHE = None
+_STOP = Event()
 
 
 class ModelMissing(ValueError):
@@ -63,6 +65,12 @@ class ModelMissing(ValueError):
 def configure_cache(folder):
     global _CACHE
     _CACHE = Path(folder) if folder is not None else None
+    _STOP.clear()
+
+
+def stop():
+    """The window is closing: end the passes under way at their next tile instead of holding it open."""
+    _STOP.set()
 
 
 def model_path():
@@ -298,6 +306,8 @@ def clean(image, *, luma, half_size=False, key=None, progress=None):
     gpu, used, began = _gpu(), {}, perf_counter()
 
     def infer(tile):
+        if _STOP.is_set():
+            raise CancelledError('AI RAW 降噪')
         answer, provider = _infer(tile, path, gpu)
         used[provider] = used.get(provider, 0) + 1
         return answer

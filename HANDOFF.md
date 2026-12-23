@@ -1,3 +1,15 @@
+# 2.5 AI RAW noise reduction, plain backdrop, clothes (feature/ai-raw-denoise-2.5) — pushed 2026-12-24, not merged
+
+- From `trial/huewright-2.5` @ `7fe0bbd` with `feature/lightroom-keys-2.5` @ `8d47822` merged; see `TASK_STATUS.json` → `ai_raw_denoise_25`, [AI-RAW-DENOISE-2.5.md](docs/studio/AI-RAW-DENOISE-2.5.md) and [SURFACES-2.5.md](docs/studio/SURFACES-2.5.md).
+- The network must see the frame before any other noise step, and its residue must be judged by the noise of its input: `raw_denoise.settle` passes `raw_clean.noise_curves(input)` to `finish(..., curves=)`. Measuring on the answer looks right on a crop and leaves colour mottling on a whole night photo.
+- Raise `raw_denoise.RECIPE` when anything between the interpolation and the cached result changes; add a setting to the key in `imaging._develop` when the network's input starts to depend on it.
+- `ModelVersion.consent` marks weights whose terms the user has to accept; `ask_consent` guards both ways to the download. Never add such a model to `FULL_PACKAGE_MODELS` or a quality profile.
+- `RawOptions.ai_denoise` is the last field; the develop dialog hands `DETAIL_FIELDS` on by position.
+- `surfaces` computes on the 1250 px frame `retouch._adjustment_maps` uses and keeps its amount-independent parts on the `PortraitSegments` object.
+- Reproduce: `TR_RAW_QA=<fixtures> python -m unittest tests.test_raw_denoise25 tests.test_surfaces25`. The bundled models come from `scripts/stage_test_assets.py`.
+- OpenCV 5 breaks `raw_clean.repair_outliers` (`findNonZero` returns another shape); stay on the pinned 4.13.
+- Rollback: revert the branch commits. Records keep unknown fields harmlessly: an older version reads the photo without the three settings.
+
 # 2.5 colour noise, hot photosites, cut at black (feature/raw-colour-noise-2.5) — pushed 2026-12-23, not merged
 
 - From `fix/2.5-grid-open-raw` @ `b89f9d5`; see `TASK_STATUS.json` → `raw_noise_25` and [RAW-NOISE-2.5.md](docs/studio/RAW-NOISE-2.5.md). Newest 2.5 line: it contains the grid, green-preview, one-pass switch and timing-line work.
