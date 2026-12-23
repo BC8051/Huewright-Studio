@@ -163,9 +163,11 @@ class Catalog(unittest.TestCase):
         self.assertTrue(self.path.exists())                                 # the store never touches a file
 
     def test_a_catalog_of_an_earlier_version_gets_the_new_tables(self):
+        from contextlib import closing
         import sqlite3
         old = self.folder / 'old.sqlite3'
-        with sqlite3.connect(old) as db:
+        # closing(): sqlite3's own `with` only commits, and Windows cannot remove a file that is still open.
+        with closing(sqlite3.connect(old)) as db, db:
             db.execute('CREATE TABLE edits (path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB)')
             db.execute('CREATE TABLE photo_marks (path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, '
                        'rating INTEGER CHECK(rating BETWEEN 0 AND 5), tag TEXT)')
