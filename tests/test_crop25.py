@@ -226,6 +226,56 @@ class Window(unittest.TestCase):
         self.settled()
         self.assertEqual(canvas.crop, (.3, .3, .6, .6))
 
+    def test_another_photo_tool_or_undo_keeps_the_crop_being_made_and_closes_the_tool(self):
+        w, canvas = self.w, self.w.canvas
+        first = w.current
+        self.key('crop')
+        canvas.edit_crop((.2, .2, .8, .8))
+        w.list.setCurrentRow(1)                                     # another photo
+        self.wait(lambda: w.current is w.photos[1], 'second photo')
+        self.settled()
+        self.assertIsNone(canvas.crop_edit)
+        self.assertFalse(w.crop_bar.isVisible())
+        self.assertEqual((first.crop, w.current.crop, canvas.crop), ((.2, .2, .8, .8), FULL, FULL))
+        self.key('crop')
+        canvas.edit_crop((.1, .1, .5, .5))
+        w.undo_action.trigger()                                     # Ctrl+Z takes back the crop just made
+        self.app.processEvents()
+        self.assertIsNone(canvas.crop_edit)
+        self.assertEqual((w.current.crop, canvas.crop), (FULL, FULL))
+        w.redo_action.trigger()
+        self.app.processEvents()
+        self.assertEqual(w.current.crop, (.1, .1, .5, .5))
+        self.key('crop')
+        canvas.edit_crop((.3, .1, .9, .5))
+        self.key('linear')                                          # a mask is about to be drawn
+        self.assertIsNone(canvas.crop_edit)
+        self.assertEqual(w.current.crop, (.3, .1, .9, .5))
+        self.assertEqual(canvas.draw_light, 'linear')
+        w._cancel_grade_tool()
+        self.key('crop')
+        canvas.edit_crop((.3, .1, .9, .6))
+        w._set_gallery(True)                                        # the grid
+        self.assertIsNone(canvas.crop_edit)
+        self.assertEqual(w.current.crop, (.3, .1, .9, .6))
+        w._set_gallery(False)
+
+    def test_opening_the_crop_puts_an_armed_sampler_away_and_the_ratio_choice_is_kept(self):
+        from tone_relay.crop_tool import _stored_aspect
+        w = self.w
+        self.key('linear')
+        self.assertEqual(w.canvas.draw_light, 'linear')
+        self.key('crop')
+        self.assertIsNone(w.canvas.draw_light)
+        self.assertEqual(w.crop_bar.aspect.currentData(), 'original')       # Lightroom starts with the photo's ratio
+        self.assertAlmostEqual(w.canvas.crop_ratio, 1.)
+        w.crop_bar.aspect.setCurrentIndex(w.crop_bar.aspect.findData(1.5))
+        self.assertEqual(crop.ASPECTS[_stored_aspect(w.settings.value('crop/aspect'))][1], 1.5)
+        w.crop_bar.aspect.setCurrentIndex(w.crop_bar.aspect.findData(None))
+        self.assertIsNone(crop.ASPECTS[_stored_aspect(w.settings.value('crop/aspect'))][1])
+        self.assertEqual([_stored_aspect(text) for text in ('original', 'free', '1.0', 'x', '', None)], [0, 1, 2, 0, 0, 0])
+        w._finish_crop(False)
+
     def test_the_ratio_is_held_while_the_tool_is_open(self):
         w, canvas = self.w, self.w.canvas
         self.key('crop')

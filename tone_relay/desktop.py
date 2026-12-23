@@ -3020,6 +3020,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _set_gallery(self, enabled):
         if self.gallery_open == enabled:
             return
+        self._commit_crop()
         self.gallery_open = enabled
         self.gallery_toggle.setChecked(enabled)
         self.grid_action.setChecked(enabled)
@@ -3065,6 +3066,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         for the next time."""
         if self.current is None or not self.current.settings_ready:
             return
+        self._commit_crop()
         dialog = CopySettingsDialog(self, copy_settings.stored(self.settings.value('copy/groups', '', type=str)),
                                     copy_settings.modified(EditSettings.from_edit(self.current)))
         if exec_localized(dialog) != QDialog.DialogCode.Accepted:
@@ -3077,6 +3079,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         """Keep the current photo's settings for pasting: all of them, or the given groups of copy_settings."""
         if self.current is None or not self.current.settings_ready:
             return
+        self._commit_crop()
         self._finish_drag_edit()
         self.settings_clipboard = EditSettings.from_edit(self.current)
         self.clipboard_groups = None if groups is None or set(groups) == set(copy_settings.IDS) else frozenset(groups)
@@ -4692,6 +4695,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._refresh_grade_overlay()
 
     def _cancel_grade_tool(self):
+        self._commit_crop()                     # another tool, page or photo: an open crop is kept first
         self.canvas.pick_color = False
         self.canvas.draw_light = None
         self.canvas.light_start = self.canvas.light_end = None
@@ -5404,6 +5408,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _step_history(self, *, forward):
         if self.batch_job is not None:
             return
+        self._commit_crop()                     # Ctrl+Z with the crop tool open takes back the crop just made
         self._finish_drag_edit()
         if not forward and self._undo_can_cancel_match():
             self._invalidate_match(self.current)
@@ -5878,6 +5883,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _export_batch(self, *, only_selected=False):
         if not self.photos or self.batch_job is not None or self.export_job is not None or self.matching:
             return
+        self._commit_crop()
         selected = self._selected_photos()
         targets = selected if only_selected or len(selected) > 1 else self.photos
         if not targets:
@@ -6015,6 +6021,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot = self.current
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
             return
+        self._commit_crop()
         output_folder = self.settings.value('output_folder') or str(shot.path.parent)
         if not Path(output_folder).is_dir():
             output_folder = str(Path.home())
