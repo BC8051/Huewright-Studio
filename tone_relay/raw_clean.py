@@ -461,7 +461,13 @@ def _points(samples, light=False):
     return points + (_spread(luminance, own, activity, ratio=False),) if light else points
 
 
-def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminance=0.):
+def noise_curves(image, *, luma, coarse=4):
+    """The noise `finish` measures on a frame, scale by scale, for a later `finish(..., curves=...)` of another
+    version of the same picture. The frame is not changed."""
+    return finish(image, None, 1., luma=luma, coarse=coarse, luminance=1., measure=True)
+
+
+def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminance=0., curves=None, measure=False):
     """Take the margin of `lift_darks` off `image` (16-bit RGB, linear, changed in place) and remove its colour
     noise and, when asked, luminance noise.
 
@@ -470,7 +476,8 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
     `coarse`: scales above the finest one (4 for a full-size frame: 2, 4, 8 and 16 px; 3 for a half-size one).
     `amount`: colour noise; 0 removes nothing, `DEFAULT_AMOUNT` is the develop's default, 1 the strongest.
     `luminance`: 0 (the default) leaves luminance alone; up to 1, more of the cleaned luminance replaces it. The
-    colour of a pixel then follows its new luminance."""
+    colour of a pixel then follows its new luminance.
+    `curves`: noise to go by instead of measuring it on this frame (from `noise_curves`); `measure`: that function."""
     height, width = image.shape[:2]
     scale = amount / DEFAULT_AMOUNT
     scale = scale if scale <= 1 else 1 + (scale - 1) * .5
@@ -550,7 +557,10 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
         smooth = _double(small_light)[cut]
         return _samples(smooth, light - smooth, colour - _double(small_colour)[cut], 12_000)
 
-    fine = tuple(_fit(points) for points in _points([s for s in run(analyse) if s is not None], light=True))
+    samples = [s for s in run(analyse) if s is not None]
+    fine = (tuple(_fit(points) for points in _points(samples, light=True)) if curves is None else
+            curves[0] if curves else (None, None, None))
+    levels = [fine]
     fine, fine_light = fine[:2], (fine[2] if mix > 0 else None)
     if scale <= 0:
         fine = (None, None)
@@ -561,6 +571,18 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
         lights.append(cv2.pyrDown(lights[-1]))
         colours.append(cv2.pyrDown(colours[-1]))
 
+    def measured(smooth, own, detail):
+        return tuple(_scaled(p, curve) for p, curve in zip(
+            _points([_samples(smooth, own, detail, 250_000)], light=True), (*fine, fine_light)))
+
+    if measure:
+        for index in range(len(lights) - 1):
+            size = lights[index].shape[1], lights[index].shape[0]
+            smooth = cv2.pyrUp(lights[index + 1], dstsize=size)
+            levels.append(measured(smooth, lights[index] - smooth,
+                                   colours[index] - cv2.pyrUp(colours[index + 1], dstsize=size)))
+        return levels
+
     def refine(index):
         """The cleaned colour planes of a level, and its cleaned luminance (None: luminance is left alone)."""
         if index == len(lights) - 1:
@@ -569,14 +591,14 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
         smooth = cv2.pyrUp(lights[index + 1], dstsize=size)
         detail = colours[index] - cv2.pyrUp(colours[index + 1], dstsize=size)
         own = lights[index] - smooth
-        points = _points([_samples(smooth, own, detail, 250_000)], light=True)
-        curves = tuple(_scaled(p, curve) for p, curve in zip(points[:2], fine))
+        noise = (measured(smooth, own, detail) if curves is None else
+                 curves[index + 1] if index + 1 < len(curves) else (None, None, None))
         level = min(index + 1, len(STRENGTH) - 1)
-        detail = _shrink(detail, smooth, curves, STRENGTH[level] * scale)
+        detail = _shrink(detail, smooth, noise[:2] if scale > 0 else (None, None), STRENGTH[level] * scale)
         colour, light = refine(index + 1)
         colour = cv2.add(detail, cv2.pyrUp(colour, dstsize=size))
         if light is not None:
-            own = _shrink_plain(own, smooth, _scaled(points[2], fine_light), LUMA_STRENGTH[level])
+            own = _shrink_plain(own, smooth, noise[2], LUMA_STRENGTH[level])
             light = cv2.add(own, cv2.pyrUp(light, dstsize=size))
         return colour, light
 

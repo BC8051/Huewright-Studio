@@ -329,7 +329,8 @@ def decode_state(encoded, notes=None):
                    develop.get('look') if develop.get('look') in LOOKS else 'standard',
                    _number(develop.get('false_colour', .5), 0, 1),
                    develop.get('lens_correction') if develop.get('lens_correction') in LENS_CORRECTIONS
-                   else 'vignetting' if placed else 'embedded'),
+                   else 'vignetting' if placed else 'embedded',
+                   _number(develop.get('ai_denoise', 0.), 0, 1)),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),

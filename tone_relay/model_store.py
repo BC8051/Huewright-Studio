@@ -16,6 +16,7 @@ from tempfile import NamedTemporaryFile
 from threading import RLock
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+from zipfile import BadZipFile, ZipFile
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,16 @@ class ModelFile:
     size: int
     sha256: str
     url: str
+    # The publisher offers the file inside a ZIP archive at `url`: the file's path in it, and the archive's own
+    # size and digest (checked before anything is read from it).
+    member: str = ''
+    archive_size: int = 0
+    archive_sha256: str = ''
+
+    @property
+    def transfer(self):
+        """What `url` delivers, as a file of its own."""
+        return self if not self.member else ModelFile(self.name + '.zip', self.archive_size, self.archive_sha256, self.url)
 
 
 @dataclass(frozen=True)
@@ -37,6 +48,8 @@ class ModelVersion:
     memory_mib: int
     bundled: str | None = None
     paper: str | None = None
+    # Weights under terms the user has to read and accept before Huewright downloads them; never in a package.
+    consent: bool = False
 
     @property
     def size(self):
@@ -100,7 +113,16 @@ MODNET = ModelVersion(
                   f'{_MODNET}/resolve/{_MODNET_REV}/onnx/model.onnx'),
     ), 'Apache-2.0', _MODNET, 1024, paper='https://arxiv.org/abs/2011.11961',
 )
-REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, MODNET)
+RAWNIND = ModelVersion(
+    'raw_denoise', 'rawnind-linear-df957efa', 'RawNIND UtNet2 · RAW 降噪（保留細節）', (
+        ModelFile('model_linear.onnx', 31053823,
+                  'df957efadcc152c007d5d3b0917bdff9e41c0d4a0efe56584ef30b36393cd181',
+                  'https://github.com/darktable-org/darktable-ai/releases/download/release-5.6.0/rawdenoise-nind.dtmodel',
+                  'rawdenoise-nind/model_linear.onnx', 57700134, 'd71b5f1e727c85a359e6f74dca9e2016c9d8fc3e2f7ac3e9b347d80ceca969af'),
+    ), 'GPL-3.0', 'https://github.com/trougnouf/rawnind_jddc', 1024, paper='https://arxiv.org/abs/2501.08924',
+    consent=True,
+)
+REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, MODNET, RAWNIND)
 FULL_PACKAGE_MODELS = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, BIREFNET)
 QUALITY_PROFILES = {
     'lite': ('Lite', DEPTH_Q4, SUBJECT, LAMA_COMPACT),
@@ -369,6 +391,7 @@ class ModelStore:
             for part in model.files:
                 (folder / part.name).unlink(missing_ok=True)
                 (folder / (part.name + '.part')).unlink(missing_ok=True)
+                (folder / (part.name + '.zip.part')).unlink(missing_ok=True)
 
     def install(self, model, *, source=None, progress=lambda *_: None, cancelled=lambda: False):
         with self._mutation():
@@ -381,7 +404,10 @@ class ModelStore:
                 destination = folder / part.name
                 if not _verify(destination, part):
                     temporary = destination.with_suffix(destination.suffix + '.part')
-                    if source is None:
+                    if source is None and part.member:
+                        self._download_member(part, temporary, lambda share: progress(
+                            complete + round(share * part.size), model.size), cancelled)
+                    elif source is None:
                         self._download(part, temporary, lambda chunk: progress(complete + chunk, model.size),
                                        cancelled)
                     else:
@@ -397,6 +423,26 @@ class ModelStore:
                 complete += part.size
                 progress(complete, model.size)
             self._activate(model)
+
+    @classmethod
+    def _download_member(cls, part, temporary, progress, cancelled):
+        """Fetch the publisher's archive, check it, and take the one file out of it."""
+        archive = part.transfer
+        packed = temporary.with_name(archive.name + '.part')
+        cls._download(archive, packed, lambda chunk: progress(chunk / archive.size), cancelled)
+        if not _verify(packed, archive):
+            packed.unlink(missing_ok=True)
+            raise ValueError(f'{part.name} 的 SHA-256 校驗不符')
+        try:
+            with ZipFile(packed) as source:
+                if source.getinfo(part.member).file_size != part.size:
+                    raise ValueError(f'{part.name} 的大小或 SHA-256 校驗不符')
+                with source.open(part.member) as stream, temporary.open('wb') as out:
+                    shutil.copyfileobj(stream, out, 1 << 20)
+        except (BadZipFile, KeyError) as error:
+            raise ValueError(f'{part.name} 的大小或 SHA-256 校驗不符') from error
+        finally:
+            packed.unlink(missing_ok=True)
 
     @staticmethod
     def _download(part, temporary, progress, cancelled):

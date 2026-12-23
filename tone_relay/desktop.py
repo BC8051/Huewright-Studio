@@ -69,6 +69,8 @@ from .portrait_pose import lower_leg_segments
 from . import live_view
 from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
+from . import raw_denoise
+from .raw_denoise_ui import RawDenoiseRow
 from .raw_engine import CLEAN_FIELDS, LEGACY, RawOptions
 from .removal import spot_selection
 from .removal_panel import RemovalPanel
@@ -202,7 +204,7 @@ def _same_frame(before, after):
 
 def _clean_amounts(raw):
     """The settings of the develop's cleaning steps (noise amounts, hot-site strength) in some RAW options."""
-    return {name: getattr(raw, name) for name in CLEAN_FIELDS}
+    return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise')}
 
 
 def _comparison_options(options):
@@ -559,6 +561,7 @@ class MainWindow(QMainWindow):
         self.models = configure_store(data_path / 'models')
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
+        raw_denoise.configure_cache(data_path / 'raw-denoise')
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
@@ -1447,13 +1450,15 @@ class MainWindow(QMainWindow):
         self.noise_knobs = {}
         for field, name, top, default, tip in (
                 ('sharpen', '銳利化', 150, 40, '顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。'),
+                ('ai_denoise', 'AI RAW 降噪', 100, 0, '用 AI 模型去除 RAW 的雜訊，保留細紋理。建議 70 到 100；0 為關閉。'
+                                                    '第一次套用要計算一次，之後調整強度很快。'),
                 ('luma_noise', '亮度雜訊減少', 100, 0, '減少顆粒狀的亮度雜訊。數值越高畫面越平滑，細微紋理也會變少。'),
                 ('colour_noise', '顏色雜訊減少', 100, 25, '去除暗部與高 ISO 的彩色雜點；亮度細節不變。0 為關閉。'),
                 ('false_colour', '偽色抑制', 100, 50, '去除細紋理上的彩色雜點（去馬賽克產生的偽色）；亮度細節不變。'
                                                      '紋理上極細的彩色細節（亮片、單根色線）會變成周圍的顏色；0 為關閉。'),
                 ('hot_pixels', '熱點去除', 100, 25, '修補感光元件上單獨發亮的點（熱點）。數值越高越容易判定為熱點，'
                                                    '極細小的光點也可能被當成熱點；0 為關閉。')):
-            if field == 'luma_noise':
+            if field == 'ai_denoise':
                 detail.addWidget(SubHead('雜色減少'))
             knob = Knob(name, 0, top, default, suffix='%')
             knob.changed.connect(lambda knob=knob: self._raw_noise_changed(knob))
@@ -1461,6 +1466,9 @@ class MainWindow(QMainWindow):
             set_tooltip(knob, tip)
             self.noise_knobs[field] = knob
             detail.addWidget(knob)
+            if field == 'ai_denoise':
+                self.raw_denoise_row = RawDenoiseRow(self)
+                detail.addWidget(self.raw_denoise_row)
         self.noise_note = label('相機 RAW（Legacy 顯影）適用；放開滑桿後重新顯影。', 'Meta', True)
         detail.addWidget(self.noise_note)
         optical(detail, [('denoise', 'AI 降噪', 0, 0, 100)])
@@ -3710,6 +3718,8 @@ class MainWindow(QMainWindow):
         for knob in (*self.noise_knobs.values(), self.look_combo, self.lens_combo):
             knob.setEnabled(applies)
         self.noise_note.setVisible(not applies)
+        self.raw_denoise_row.setEnabled(applies)
+        self.raw_denoise_row.refresh(shot.raw.ai_denoise if applies else 0.)
         self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
@@ -4454,8 +4464,25 @@ class MainWindow(QMainWindow):
         shot = self.current
         if self.syncing or shot is None or shot.photo is None or (knob.slider.isSliderDown() and not released):
             return
+        ai = self.noise_knobs['ai_denoise']
+        if knob is ai and knob.value > 0 and shot.raw.ai_denoise <= 0 and not raw_denoise.available():
+            wanted = knob.value / 100           # nothing to work with yet: offer the model, then come back to this
+            self.syncing = True
+            try:
+                knob.set_value(0)
+            finally:
+                self.syncing = False
+            self.raw_denoise_row.get_model(wanted)
+            return
         raw = replace(shot.raw, **{name: control.value / 100 for name, control in self.noise_knobs.items()})
         if self._change_photo(knob.name, raw=raw):
+            self.raw_denoise_row.refresh(raw.ai_denoise)
+            self._queue_preview()
+
+    def _set_raw_denoise(self, amount):
+        """The model has just arrived: apply the strength that was asked for."""
+        if self._change_photo('AI RAW 降噪', raw=replace(self.current.raw, ai_denoise=amount)):
+            self._sync()
             self._queue_preview()
 
     def _raw_look_changed(self, _index=None):

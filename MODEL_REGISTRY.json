@@ -158,5 +158,33 @@
     "installation": "experimental-on-demand",
     "purpose": "Opt-in portrait alpha for background cutouts",
     "provider_status": "ONNX Runtime CPU path tested on Linux."
+  },
+  {
+    "family": "raw_denoise",
+    "version": "rawnind-linear-df957efa",
+    "label": "RawNIND UtNet2 · RAW 降噪（保留細節）",
+    "files": [
+      {
+        "name": "model_linear.onnx",
+        "size": 31053823,
+        "sha256": "df957efadcc152c007d5d3b0917bdff9e41c0d4a0efe56584ef30b36393cd181",
+        "url": "https://github.com/darktable-org/darktable-ai/releases/download/release-5.6.0/rawdenoise-nind.dtmodel",
+        "member": "rawdenoise-nind/model_linear.onnx",
+        "archive_size": 57700134,
+        "archive_sha256": "d71b5f1e727c85a359e6f74dca9e2016c9d8fc3e2f7ac3e9b347d80ceca969af"
+      }
+    ],
+    "license": "GPL-3.0",
+    "source": "https://github.com/trougnouf/rawnind_jddc",
+    "converted_by": "https://github.com/darktable-org/darktable-ai (release-5.6.0)",
+    "paper": "https://arxiv.org/abs/2501.08924",
+    "memory_mib": 1024,
+    "bundled": null,
+    "installation": "on-demand after the user accepts the terms; never in a package",
+    "purpose": "Noise reduction of the Legacy camera-RAW develop that keeps fine texture",
+    "input": "input float32 [1,3,512,512], linear Rec. 2020 RGB, camera white balance",
+    "output": "output float32 [1,3,512,512], linear Rec. 2020 at an arbitrary gain (matched to the input's mean over the frame)",
+    "provider_status": "Verified ONNX Runtime CPU on Linux. Core ML, DirectML and CUDA await physical devices.",
+    "training_review": "RawNIND photographs. The model card names CC BY 4.0 / CC0 per image; the dataset record names CC BY-SA 4.0. Open."
   }
 ]

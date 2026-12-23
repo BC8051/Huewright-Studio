@@ -17,7 +17,7 @@ import png
 import rawpy
 import tifffile
 
-from .libraw_threads import demosaic_options, deterministic
+from .libraw_threads import demosaic_options, deterministic, xtrans_passes
 from .bloom import diffuse
 from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
@@ -31,7 +31,7 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import lens_profile
+from . import lens_profile, raw_clean, raw_denoise
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from .raw_engine import DETAIL_FIELDS, LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -852,16 +852,26 @@ def thumbnail_photo(path, side=112):
 
 def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
              hot_pixels=.25, sharpen=.4, look='standard', false_colour=.5, lens_correction='embedded',
-             lens_source=None):
-    """`lens_source`: the RAW file whose own lens tables the develop uses (`lens_correction`), or None for none."""
+             ai_denoise=0., lens_source=None, progress=None):
+    """`lens_source`: the RAW file whose own lens tables the develop uses (`lens_correction`), or None for none; it
+    also names the photo in the cache of the AI noise reduction."""
     sizes = raw.sizes
     w, h = sizes.width, sizes.height
     if sizes.flip in (5, 6):
         w, h = h, w
     if camera_raw:
+        if ai_denoise > 0 and not raw_denoise.available():
+            # As with an engine that is not there: the photo stays usable, but no export goes out without it.
+            if not preview_side:
+                raise raw_denoise.ModelMissing(raw_denoise.MISSING)
+            ai_denoise = 0.
+        ai_key = (raw_denoise.cache_key(lens_source, half=bool(preview_side), hot_pixels=round(float(hot_pixels), 4),
+                                        gains=None if wb_gains is None else [round(float(v), 6) for v in wb_gains],
+                                        passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled())
+                  if ai_denoise > 0 and lens_source else None)
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
-                                   false_colour=false_colour,
+                                   false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
                                    lens=lens_profile.read(lens_source, lens_correction) if lens_source else None)
     else:
         # A rendered linear DNG already contains its intended tone.
@@ -916,10 +926,10 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
     if diagnostic is not None:
         with open_raw(decode_path or path) as fallback:
             image, size = _develop(fallback, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                                   lens_source=path, **{name: getattr(options, name) for name in DETAIL_FIELDS})
+                                   lens_source=path, progress=progress, **{name: getattr(options, name) for name in DETAIL_FIELDS})
     else:
         image, size = _develop(raw, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                               lens_source=path, **{name: getattr(options, name) for name in DETAIL_FIELDS})
+                               lens_source=path, progress=progress, **{name: getattr(options, name) for name in DETAIL_FIELDS})
     if negative.mode != 'off' and preview_side:
         image = resize_photo(image, preview_side)
     return invert_negative(image, negative, progress=progress), size, camera_raw, diagnostic

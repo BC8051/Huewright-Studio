@@ -71,7 +71,8 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(set(table), {(model.family, model.version) for model in REGISTRY})
         for model in REGISTRY:
             item = table[model.family, model.version]
-            expected = [{k: v for k, v in asdict(part).items() if k != 'url' or v}
+            optional = 'url', 'member', 'archive_size', 'archive_sha256'      # left out where a file has none
+            expected = [{k: v for k, v in asdict(part).items() if k not in optional or v}
                         for part in model.files]
             self.assertEqual(item['files'], expected)
             self.assertEqual(item['license'], model.license)

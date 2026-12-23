@@ -238,7 +238,7 @@ class Settings(unittest.TestCase):
     def test_the_option(self):
         self.assertEqual(LEGACY.lens_correction, 'embedded')
         self.assertEqual(raw_engine.LENS_CORRECTIONS, ('embedded', 'vignetting', 'off'))
-        self.assertEqual(raw_engine.DETAIL_FIELDS, (*raw_engine.CLEAN_FIELDS, 'lens_correction'))
+        self.assertEqual(raw_engine.DETAIL_FIELDS, (*raw_engine.CLEAN_FIELDS, 'lens_correction', 'ai_denoise'))
         self.assertEqual(raw_engine.CLEAN_FIELDS, ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'))
         self.assertEqual(tuple(asdict(LEGACY))[-len(raw_engine.DETAIL_FIELDS):], raw_engine.DETAIL_FIELDS)   # field order
         with self.assertRaises(ValueError):

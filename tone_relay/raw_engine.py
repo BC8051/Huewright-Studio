@@ -44,13 +44,14 @@ class RawOptions:
     # The lens corrections the RAW file itself carries (lens_profile.MODES): 'embedded' = its vignetting and its
     # distortion, 'vignetting' = the vignetting only (no pixel moves), 'off' = none, as up to 2.5.0-dev.1.
     lens_correction: str = 'embedded'
+    ai_denoise: float = 0.  # how much of the frame the RawNIND network cleaned replaces the develop's own (raw_denoise)
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
             raise ValueError('未辨識的 RAW 顯影方式')
         if not all(np.isfinite(value) and 0 <= value <= 1
                    for value in (self.recovery, self.shadows, self.noise, self.colour_noise, self.luma_noise,
-                                 self.hot_pixels, self.false_colour)):
+                                 self.hot_pixels, self.false_colour, self.ai_denoise)):
             raise ValueError('RAW 調整需介於 0 與 1')
         if not (np.isfinite(self.sharpen) and 0 <= self.sharpen <= 1.5) or self.look not in LOOKS:
             raise ValueError('未辨識的 RAW 顯影風格或銳利化數值')
@@ -66,7 +67,7 @@ LEGACY = RawOptions()
 CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'
 # Those and the lens correction, which is set in the same panel but moves the picture's content: what was placed
 # on the photo (masks, strokes, lights) and what was analysed from it does not stay valid across a change of it.
-DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction'
+DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction', 'ai_denoise'
 # What the records made before a setting existed were made with, where that is not the setting's default.
 FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 

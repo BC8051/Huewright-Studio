@@ -13,7 +13,7 @@ import rawpy
 from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
-from . import lens_profile, raw_clean
+from . import lens_profile, raw_clean, raw_denoise
 from .raw_engine import LOOKS        # 'standard', 'camera'
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
@@ -237,13 +237,15 @@ def _tone_curve(prophoto, preview, baseline_ev, look='camera'):
 
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
                        luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT, look='camera', sharpen=0., false_colour=0.,
-                       lens=None):
+                       lens=None, ai_denoise=0., ai_key=None, progress=None):
     """`colour_noise`, `luma_noise`: 0 to 1, how much colour and luminance noise the develop removes
     (`raw_clean.finish`); `hot_pixels`: 0 to 1, how readily single hot photosites are repaired first
     (`raw_clean.repair_outliers`); `look`: one of LOOKS; `sharpen`: 0 to 1.5, capture sharpening (0.4 is the
     default of the Detail panel); `false_colour`: 0 to 1, how much of the colour the interpolation invents on fine
     texture is taken out (`raw_clean.suppress_false_colour`; 0.5 is the Detail panel's default); `lens`: the
-    lens tables of the file (`lens_profile.read`) whose vignetting and distortion are taken out, or None. The
+    lens tables of the file (`lens_profile.read`) whose vignetting and distortion are taken out, or None;
+    `ai_denoise`: 0 to 1, how much of the interpolated frame is replaced by the RawNIND network's
+    (`raw_denoise`), `ai_key`: names that frame in its cache, `progress`: told about the network's tiles. The
     stages' seconds are kept for `stage_times()`."""
     times, mark = dict(getattr(_times, 'before', None) or {}), perf_counter()
     _times.before = None
@@ -273,6 +275,16 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
     lap('LibRaw')
+    if ai_denoise > 0:
+        # The network wants the frame as it was interpolated: only the margin under the black level comes off first.
+        # The steps below then work on the mixture and on what noise it still has.
+        if floor is not None:
+            raw_clean.finish(image, floor, 0., luma=PROPHOTO_LUMINANCE)
+            floor = None
+        cleaned = raw_denoise.clean(image, luma=PROPHOTO_LUMINANCE, half_size=half_size, key=ai_key, progress=progress)
+        raw_denoise.mix(image, cleaned, ai_denoise)
+        del cleaned
+        lap('AI denoise')
     if clean and false_colour > 0:
         raw_clean.suppress_false_colour(image, false_colour, luma=PROPHOTO_LUMINANCE, half_size=half_size)
         lap('false colour')

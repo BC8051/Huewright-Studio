@@ -21,6 +21,8 @@ from .color_gpu import accelerator
 from .compute import CPU, LABELS
 from .depth import clear_sessions, depth_map
 from .lama import SIDE, clear_session as clear_inpaint_session, inpaint_patch
+from . import raw_denoise
+from .raw_denoise_ui import ask_consent
 from .model_store import BIREFNET, DownloadPaused, ModelVersion, QUALITY_PROFILES, REGISTRY, physical_memory_mib
 from .widgets import label
 
@@ -59,7 +61,7 @@ _BUILTINS = (
     BuiltinModel('FFDNet', '色彩與亮度降噪', 'ffdnet_color.onnx', 'MIT', 'https://huggingface.co/deepinv/FFDNet'),
 )
 _PURPOSE = {'depth': '深度遮罩', 'subject': '主體與背景遮罩', 'inpaint': '背景修復、去雜毛',
-            'portrait_alpha': '人像去背與半透明邊緣'}
+            'portrait_alpha': '人像去背與半透明邊緣', 'raw_denoise': 'RAW 降噪（保留細節）'}
 
 
 def _t(hant, hans, english):
@@ -82,7 +84,7 @@ def _categories():
 
 def _groups(item):
     if isinstance(item, ModelVersion):
-        return (item.family,)
+        return ('other',) if item.family == 'raw_denoise' else (item.family,)
     if item.family == 'people':
         return ('people', 'instances', 'portrait')
     if item.filename == 'face.onnx':
@@ -314,7 +316,7 @@ class ModelDialog(QDialog):
         managed = isinstance(item, ModelVersion)
         local, bundled = present.get(item, (False, False))
         if managed:
-            backend = tr('依模型與已安裝後端自動選擇') if item is BIREFNET or item.family == 'depth' else LABELS[CPU]
+            backend = tr('依模型與已安裝後端自動選擇') if item is BIREFNET or item.family in ('depth', 'raw_denoise') else LABELS[CPU]
             details = [f'{item.version} · {item.size / 2**20:.1f} MiB · {item.license}',
                        f'{tr("模型 RAM 預算")} · {item.memory_mib} MiB · {backend}',
                        item.source]
@@ -353,13 +355,14 @@ class ModelDialog(QDialog):
         runnable = (active[item.family] is item and self.store.model_fits(item) if managed else
                     item.family == 'people' and all((self.store.assets / entry.filename).is_file()
                                                    for entry in _BUILTINS if entry.family == 'people'))
-        self.bench.setEnabled(idle and runnable and self.image is not None)
+        self.bench.setEnabled(idle and runnable and item.family != 'raw_denoise' and self.image is not None)
 
     @staticmethod
     def _release_cache():
         clear_sessions()
         clear_model_sessions()
         clear_inpaint_session()
+        raw_denoise.clear_sessions()
 
     def _run(self, work, *, pause=False):
         self.operation = True
@@ -387,6 +390,8 @@ class ModelDialog(QDialog):
 
     def _install(self, folder=None):
         model = self._selected()
+        if model.consent and folder is None and not ask_consent(self, model):
+            return
 
         def work(report):
             try:
