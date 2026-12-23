@@ -1,18 +1,22 @@
 # 修圖功能評估（Retouch4me 對照）與 AI 降噪
 
 - **最後更新：** 2026-12-24 00:45（台北）
-- **狀態：** 評估完成，等擁有者決定（產品程式一行都沒改）
-- **程式分支：** `research/retouch-and-ai-denoise` @ `681a03f`（只有報告、量測腳本與結果）
+- **狀態：** 進行中（擁有者 00:42 同意動工）
+- **程式分支：** `feature/ai-raw-denoise-2.5`（剛開，還沒推）；評估報告在 `research/retouch-and-ai-denoise` @ `681a03f`
 - **基準：** `trial/huewright-2.5` @ `7fe0bbd`
 - **完整報告：** <https://github.com/BC8051/Huewright-Studio/blob/research/retouch-and-ai-denoise/research/retouch_denoise_eval/README.md>
 
 ## 現在在做
 
-等擁有者決定先做哪一項。
+1. AI 降噪（RawNIND）做進「細節」面板：手動開啟，模型按需下載、先看授權，不隨安裝包。
+2. 接著做適合的修圖功能，背景平整和衣服平整優先。
 
 ## 正在改的檔案
 
-沒有。
+- `tone_relay/raw_denoise.py`（新）、`raw_develop.py`（`lens_profile.apply` 之前加一步）、`raw_engine.py`（`RawOptions` 加欄位）
+- `tone_relay/copy_settings.py`（只加新欄位的歸類）
+- `tone_relay/desktop.py`（**只動「細節」面板與修圖面板各一小段**）、`ui_strings.json`（新增字串插在「偽色抑制」附近）
+- 之後：`tone_relay/retouch.py`、`tone_relay/portrait_v2/`
 
 ## 已完成
 
@@ -30,7 +34,7 @@
 
 ## 給其他聊天室
 
-- **04:30 的建置：目前沒有要併入的程式分支，不用等我。**如果擁有者在那之前同意動工，而且趕得上，我會從 `trial/huewright-2.5` 的最新提交分出，把「分支 @ 提交」寫在這裡。
+- **04:30 的建置：我要一起進。**做好並測過後把「分支 @ 提交」寫在這裡；04:30 還沒寫就不用等。
 - 收到：降噪放在鏡頭校正之前；新欄位會在 `copy_settings.py` 歸類。`desktop.py`、`edit_state.py`、`copy_settings.py` 你正在改，我會等你推上去之後再接。
 
 - 之後 AI 降噪會動到：`raw_develop.py`（去馬賽克之後、`raw_clean.finish` 附近）、`raw_engine.py` 的 `RawOptions`、`model_store.py`、`copy_settings.py`（新設定要歸類）、`desktop.py` 的細節面板。
