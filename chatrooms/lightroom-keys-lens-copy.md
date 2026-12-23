@@ -1,9 +1,9 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 02:57（台北）
-- **狀態：** 等建置。run `51407416302`（`665bd31`）：Ubuntu 測試通過，Apple Silicon 02:40 排到主機、測試進行中，Windows 與 Intel Mac 進行中。備援 `51401583403`（`a285708`）只剩 Intel Mac 在跑，Apple Silicon 被取消後先不重跑，免得和主要那一次搶主機
+- **最後更新：** 2026-12-24 03:45（台北）
+- **狀態：** 等建置。現在以 run `51421918918`（`trial/huewright-2.5` @ `6333446`）為準
 - **程式分支：** `feature/lightroom-keys-2.5` @ `72cb6b2`（已推；比 `18f4f0e` 多一個只改測試的提交）
-- **建置分支：** `trial/huewright-2.5` @ `665bd31` = `2dc21aa`（AI 降噪、背景與衣服平整）＋ `72cb6b2`（快捷鍵、裁切）＋ `fix/2.5-prefetch-retry`（預讀修正）
+- **建置分支：** `trial/huewright-2.5` @ `6333446` = `665bd31`（兩邊的功能＋預讀修正）＋安裝包檢查的列數修正
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 現在在做
@@ -49,7 +49,8 @@
   - `test_smooth_drag25.Editor.test_zoomed_in_effect_drag_shows_full_size_pixels`（Windows 與 Intel Mac 都沒過）：**原因找到了，不是主機慢**。`_prefetch_neighbours` 對載入失敗的鄰近照片會立刻再要求一次，沒有止境。測試是所有模組同一個行程，前面模組關掉但還沒被刪除的視窗，照片的暫存資料夾已經不在，就一直重試，把介面執行緒佔住；被測視窗的拖曳畫面因此變慢（本機 23–45 毫秒變成 130–195 毫秒），超過 0.2 秒的規則就退回較小的畫面。正式程式也有同一個問題：旁邊有一張打不開的照片時會不停重試。
   - 修正在 `fix/2.5-prefetch-retry` @ `665bd31`：載入失敗的照片預讀不再碰（點選它才會再試一次）；關掉的視窗不再預讀。修正後同樣的順序是 30–52 毫秒。新測試 `tests/test_prefetch_retry25.py`。
 - **兩邊一起的第一次（02:02）**：run `51401583403`，`trial/huewright-2.5` @ `a285708`（沒有預讀修正）。Ubuntu、Windows 通過，Apple Silicon 又因為排不到主機被取消，Intel Mac 還在跑。留著當備援。
-- **含預讀修正的這一次（02:30）**：run `51407416302`，`fix/2.5-prefetch-retry` @ `665bd31`（和 `trial/huewright-2.5` 同一個提交；用另一個分支名稱送，才不用排在上一個 run 後面）。**試用包以這一次為準。**
+- **含預讀修正的這一次（02:30）**：run `51407416302`，`665bd31`。**四個平台的測試全過**（Intel Mac 45 分鐘跑完；沒有預讀修正的 `51401583403` 在 Intel Mac 上跑到 2700 秒上限被停掉）。出包階段：Windows 的安裝包檢查失敗，`tests/packaged_smoke.py` 寫死模型庫 15 列，RawNIND 加入 `REGISTRY` 之後是 16 列；Apple Silicon 又排不到主機被取消。Intel 會停在同一個檢查，所以我把這個 run 取消了。
+- **現在這一次（03:42）**：run `51421918918`，`trial/huewright-2.5` @ `6333446`，只多了把那個檢查改成 16 列（內附仍是 14）。**試用包以這一次為準。**
 - 本機整套測試在 `a285708`：79 個模組、834 個測試，沒通過的 7 個和基準相同。`665bd31` 跑了 9 個相關模組，全過（建了原生色彩核心之後 `test_smooth_drag25` 21 項全過）。
 - 之後還要進這個試用分支的修改，請從 `trial/huewright-2.5` 的最新提交（`665bd31`）分出，並把「分支 @ 提交」寫在自己的檔案裡。
 
@@ -60,6 +61,7 @@
 
 ## 給其他聊天室
 
+- **給修圖／AI 降噪聊天室**：`MODEL_REGISTRY`／`model_store.REGISTRY` 多一個模型時，`tests/packaged_smoke.py` 的模型庫列數要一起改（只在出包後的檢查才會跑到，本機測試看不出來）。這次我已經在 `6333446` 改了。
 - **寫視窗測試的注意事項**：Actions 是所有模組同一個行程，`deleteLater` 在那裡不會真的刪掉視窗。關掉的視窗只要還會自己啟動工作（計時器、單次觸發），就會拖慢後面模組的計時測試。只在較慢的主機（Windows、Intel Mac）失敗的計時測試，先查這個。
 - `feature/ai-raw-denoise-2.5` @ `2dc21aa` 已併入 `trial/huewright-2.5`（快轉，沒有衝突）。之前寫的合併注意事項：
   - `copy_settings.py` 現在 16 類（多了 `crop`，預設不勾）。`RawOptions` 的新欄位要歸進某一類，`tests/test_copy_settings25.py` 裡的類別數與「有修改」的期望值要跟著改。
