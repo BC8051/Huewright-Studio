@@ -188,6 +188,13 @@ at 0 and keeps its luminance with the default.
   same commit (to be asked of the owner). **No package of this code on any platform** (the package jobs need all
   four test jobs).
 
+- 51198382025 (`0e9c2ea`: the code of `54ac46e` plus record files only), started 2026-12-22 23:31 UTC after the
+  owner agreed to another run (07:31 Taipei). **All four test jobs passed** (Linux 14 min, Windows 20, Apple
+  silicon 18 once a runner took it at 23:36, Intel Mac 28). Packages built and verified from the download:
+  Windows_x64 (artifact 17609737203) and Mac_Intel (17609088690). The Mac_AppleSilicon package job waited from
+  23:59 and was cancelled at 00:14 without a runner. Rerun of that job alone at 00:46 UTC (first of two); result
+  to be added.
+
 ## Not verified
 
 - The M4: speed there, the look on the owner's screen, his night folder. Hosted runners and packages.
