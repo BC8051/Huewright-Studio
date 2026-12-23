@@ -5,6 +5,8 @@ __pycache__/
 build/
 dist/
 seeds/
+/weights/
+.build-venv/
 *.zip
 *.zip.partial
 .env
