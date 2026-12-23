@@ -1557,5 +1557,18 @@
     "branch": "trial/huewright-2.5",
     "what": "the tip of the stacked 2.5 branches, for the owner's local Apple-silicon build (scripts/build_trial_mac.sh; never run on a Mac before); moved forward only, no merges",
     "at": "see the branch; first set to 407a3e0 on 2026-12-23"
+  },
+  "lightroom_keys_25": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/lightroom-keys-2.5",
+    "base": "feature/copy-settings-2.5 @ 7fe0bbd",
+    "request": "Owner 2026-12-24 00:14-00:20 (Taipei): the Lightroom shortcuts he uses should work here (Delete to delete a photo is missing); follow what Lightroom already does; do all three batches of the plan; Delete exactly as Lightroom; build with GitHub Actions together with the other chat's work; if the Apple-silicon package is not ready by 07:00 give him the local build commands.",
+    "plan": "project doc claude/Huewright_Lightroom式快捷鍵與操作_規劃_2.5_2026-12-24.md; board: branch sync/chatrooms, chatrooms/lightroom-keys-lens-copy.md",
+    "done": "tone_relay/shortcuts.py: COMMANDS (42 commands, Lightroom desktop's keys from Adobe's list) made into window actions; overview dialog (? and Help menu). Views G / D / E, arrows, backslash for the original, Space and Ctrl+= / Ctrl+- for zoom, 0-5 ratings, flags Z / X / U (CatalogMark.flag, table photo_flags, filter, list prefix), Delete with a confirmation into a Deleted list (table deleted_photos; restore, or delete for good = move the file to the system trash after a second question; nothing is ever removed from disk by itself), F full screen, I information panel from EXIF (a RAF's from its embedded JPEG), Shift+A Auto (a histogram rule, not Lightroom's model), Ctrl+, Preferences, Ctrl+E export with the previous settings and Shift+E the dialog (was Ctrl+E), tools H / B / L / R / W / J, brush size [ ], panels Ctrl+1-4, Shift+P presets, / and P panels, Ctrl+D select none, Ctrl+Shift+I add, Ctrl+F search.",
+    "changed_behaviour": "Ctrl+E no longer opens the export dialog once an export has been made: it exports with the kept settings (Lightroom); the dialog is Shift+E.",
+    "not_done": "crop and rotate (C, Ctrl+[ / ]); mask overlay key O; brush feather keys; Shift+M versions; stacks; keywords; merge",
+    "tests": "tests/test_shortcuts25.py 27; test_copy_settings25 23, test_wheel_guard25 9, test_workspaces25 9, test_edit_feedback25 15, test_photo_grid25 11, test_export_simple25 13, test_ui24_beta2 7 pass (Linux)",
+    "not_run": "whole suite at this commit; macOS and Windows (Command and Delete/Backspace keys are Qt's mapping, not pressed on a Mac); the trash on a real system (QFile.moveToTrash is replaced in the test)",
+    "checkpoints": []
   }
 }
