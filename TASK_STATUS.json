@@ -1453,13 +1453,34 @@
     "base": "feature/raw-colour-noise-2.5 @ 86b0d4d",
     "request": "owner 2026-12-23 10:00-10:08 Taipei on the package of run 51198382025: colour and detail still behind Lightroom's default, export 5-6 s a photo against about 3 s, an export dialog like Lightroom's beside the classic one with the user choosing, develop still slow",
     "record": "docs/studio/LR-PARITY-2.5.md",
-    "measured": "Lightroom (Adobe Color, sharpening 40) against ours on nine photos: shadows 2-4 L deeper, our highlights 3-4 L low and the brightest tones of a low-key photo far short, chroma 0.72-0.95 of Lightroom's, fine contrast 1.35x at 1-2 px",
+    "measured": "Lightroom (Adobe Color, sharpening 40) against ours on nine photos: shadows 2-4 L deeper, our highlights 3-4 L low and the brightest tones of a low-key photo far short, chroma 0.72-0.95 of Lightroom's, fine contrast 1.35x at 1-2 px; after the standard look: median dE00 to Lightroom 3.22 -> 2.67 (lower in 7 of 9), chroma 0.84 -> 0.95 of Lightroom, shadows +1.70 -> -0.02 L, highlights -1.86 -> -1.14 L; ColorChecker chroma 0.78/0.88 -> 0.93/1.03 (X-T5 / a7R V daylight)",
     "export_sheet": {
       "change": "tone_relay/export_simple.py SimpleExportDialog, Formats.plain_names, exports.output_tail(s), MainWindow._ask_export, a button to the other dialog in each, export/interface stored (default simple)",
       "reuse": "export of the photo on screen takes the zoomed view's full-size frame (export_photo developed=)",
       "tests": "tests/test_export_simple25.py 13/13; test_lens_panel 10, test_workspaces25 9, test_ui24_beta2 7, test_known_issues241 12 (2 skipped), test_rename_huewright25 11, test_edit_feedback25 15 pass; tests/qt_smoke.py --raw passes"
     },
-    "open": "owner's answer on changing the default look (deeper shadows, brighter highlights, contrast given to colour, default sharpening) with a switch back; his session log for the develop times on the M4",
-    "not_run": "hosted runners, packages, M4"
+    "open": "the stage lines of the owner's M4 log with the next package; his eye on the standard look and on sharpening 40; one-pass X-Trans as the default; the same steps for FP32 and Native F; AI denoise that keeps detail (owner 10:43): candidates with licences, measured detail and noise on his night photos and M4 time before any model is added",
+    "not_run": "hosted runners and packages for b46396d and later (dispatched after this record); M4; Windows",
+    "checkpoints": [
+      "e8b7426 export sheet, frame reuse",
+      "b46396d standard look, capture sharpening, stage times, faster tone and sharpening steps"
+    ],
+    "look": {
+      "approval": "owner 2026-12-23 10:36 Taipei: '可以' to a new default look (deeper shadows, brighter highlights, more saturated, sharpened by default; photos already edited change too) with a switch back",
+      "change": "RawOptions.look ('standard' default, 'camera' = the rendering up to 2.5.0-dev.1) and RawOptions.sharpen (0.4); raw_develop: _refit, _shoulder, TOE, _look_tables, _standard_stripe, _sharpen_stripe, _detail_noise; Detail panel: look box and sharpening slider (0-150, 40); edit_state defaults; same_scene.decode_digest leaves the look out only while it is 'camera'",
+      "sharpening": "Lightroom over ours at 0.7/1.4/2.8 px on three full-size photos: 1.25/1.22/1.11 unsharpened, 0.99/1.04/1.03 at 40 (one photo above Lightroom)",
+      "consistency": "half-size preview against full size on three photos: luminance percentiles within 0.5 L, mean chroma within 1.3 %"
+    },
+    "speed": {
+      "log": "every Legacy camera-RAW develop writes its stages to the session log ('full-size develop ...', 'preview develop ...'): raw_develop.stage_times, note_time, desktop._perf_develop",
+      "here_two_cores_40MP_one_pass": "full size 18.4-19.9 s standard with sharpening against 20.6-22.3 s former look without; tone step 2.9 -> 1.0-1.1 s; tone fit of an upright frame 1.23 -> 0.35 s; sharpening 1.8-2.3 -> 0.5-0.6 s; noise step 4.7 -> 3.9-4.4 s; LibRaw one pass 9.3-10.3 s (18.5 s on one thread)",
+      "threads": "raw_clean.workers: all but two cores, 8 at most, for the noise, tone and sharpening steps (was 4)",
+      "m4": "owner's log of the package of run 51198382025: full-size develop 4.98 and 4.75 s, one pass; no stage split yet"
+    },
+    "tests": {
+      "new_or_changed": "tests/test_raw_look25.py 34/34, tests/test_noise_sliders25.py 5/5, tests/test_raw_clean25.py 42/42, tests/test_export_simple25.py 13/13, each with the stock and the patched RawPy build",
+      "suite": "whole suite at b46396d (patched RawPy build, Linux, two cores): 71 modules, 668 tests, 43 skipped, 7 failures: test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native and six of test_smooth_drag25 (Editor x2, GpuCube x1, NativeColourCore x3); the same seven fail on 86b0d4d, before this branch",
+      "smoke": "tests/qt_smoke.py --raw <X-T5.RAF> passes"
+    }
   }
 }
