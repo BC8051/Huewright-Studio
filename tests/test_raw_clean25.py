@@ -459,12 +459,13 @@ class Options(unittest.TestCase):
         from tone_relay import same_scene
         from tone_relay.film_negative import Negative
         former = asdict(LEGACY)
-        for name in ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'):
+        for name in ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour', 'lens_correction'):
             del former[name]
         text = json.dumps({'raw': former, 'negative': asdict(Negative())}, sort_keys=True, default=str)
         # The records made before the looks existed were fitted to the former look: with it their digest holds;
-        # with the standard look of 2.5 (other tones and colour) the match says it needs a new analysis.
-        before = replace(LEGACY, look='camera')
+        # with the standard look of 2.5 (other tones and colour) the match says it needs a new analysis. The same
+        # for the lens correction, which those records were made without.
+        before = replace(LEGACY, look='camera', lens_correction='off')
         self.assertEqual(same_scene.decode_digest(before, Negative()), sha256(text.encode()).hexdigest())
         self.assertNotEqual(same_scene.decode_digest(LEGACY, Negative()), same_scene.decode_digest(before, Negative()))
         for changed in (replace(before, colour_noise=.5), replace(before, luma_noise=.5), replace(before, hot_pixels=.5),

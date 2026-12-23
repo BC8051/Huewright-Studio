@@ -419,7 +419,9 @@ class Options(unittest.TestCase):
 
     def test_the_detail_settings_are_the_last_fields_in_order(self):
         """The develop dialog hands them on by position."""
-        self.assertEqual(tuple(field.name for field in fields(RawOptions))[-len(CLEAN_FIELDS):], CLEAN_FIELDS)
+        from tone_relay.raw_engine import DETAIL_FIELDS        # those and the lens correction, added later
+        self.assertEqual(tuple(field.name for field in fields(RawOptions))[-len(DETAIL_FIELDS):], DETAIL_FIELDS)
+        self.assertEqual(DETAIL_FIELDS[:len(CLEAN_FIELDS)], CLEAN_FIELDS)
         self.assertEqual(CLEAN_FIELDS[3:5], ('sharpen', 'look'))
 
     def test_values_outside_the_range_are_refused(self):

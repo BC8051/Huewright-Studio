@@ -1,3 +1,14 @@
+## 2.5 lens corrections from the RAW file — feature/lens-correction-2.5 (2026-12-23/24, Claude)
+
+- Owner 2026-12-23 22:31-23:03 (Taipei): full-size comparison of his export of a night photo with Lightroom's, then "plan the fixes for the known problems" and "start fixing directly". Record: [LENS-CORRECTION-2.5.md](docs/studio/LENS-CORRECTION-2.5.md); ledger `lens_correction_25`. From `feature/lr-parity-2.5` @ `91ca69c`. **Default pixels change** for camera RAW files that carry lens tables; `off` restores the former pixels.
+- Found: the RAF carries the lens's distortion and vignetting tables, also for his Sigma 17-40mm F1.8 (corner at f/1.8: 32 % of the light, drawn 9 % nearer the centre). Lightroom (profile `Camera Settings`, embedded) and the camera apply them; the develop did not. The frames differed by 22 px rms, 50 px at most.
+- `tone_relay/lens_profile.py`: reads the tables, applies gain and one bicubic resampling to the linear frame before the tone fit. The meaning of the table was settled by measurement against Lightroom's frame (three readings, three unit radii): by the sensor radius, true = sensor / (1 + d), radius 1 at the corner of the camera's picture; median radial residual 0.0-1.2 px.
+- `RawOptions.lens_correction`: `embedded` (default) / `vignetting` / `off`; 細節 › 鏡頭校正. A record saved without it that placed something on the photo (masks, strokes, lights, sampled film base, Lens Blur, Rays, portrait) gets `vignetting`, so nothing moves under what was placed.
+- Against Lightroom on that photo: dE00 on 128-px tiles median 0.53 -> 0.44, mean 1.06 -> 0.63, 90th 2.31 -> 1.16; the L difference no longer depends on the distance from the centre. Stage time here 0.86 s (40 megapixels, two threads).
+- Not done: lateral chromatic aberration. The file's table gives 0.06-0.42 px for red where the files show 0.6-1.7 px; it needs an estimate from the picture.
+- Also measured that evening, not changed yet: JPEG at 100 is twice Lightroom's size because all divisors are 1 (Lightroom's are 1-3); sharpening adds about a fifth to the grain of flat areas; isolated coloured pixels are 2-15 times Lightroom's at the default colour-noise amount; the tone difference to Lightroom at mid-tones ranges from -6 to +5 L over nine photos; one X-Trans pass gives the same grain and detail as three on that photo.
+- Local: 26 new tests (both RawPy builds) and the five neighbouring modules pass. Not run: whole suite, hosted runners, packages, M4.
+
 ## 2.5 colour noise, hot photosites and the cut at black — feature/raw-colour-noise-2.5 (2026-12-23, Claude)
 
 - Owner's decision 2026-12-22 23:45 after his reports of coloured speckle and bright dots on X-T5 night photos. Record: [RAW-NOISE-2.5.md](docs/studio/RAW-NOISE-2.5.md); ledger `raw_noise_25`. From `fix/2.5-grid-open-raw` @ `b89f9d5`. **Default pixels of the Legacy camera-RAW develop change.**

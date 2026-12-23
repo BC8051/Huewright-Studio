@@ -1431,6 +1431,15 @@ class MainWindow(QMainWindow):
         look_row.addWidget(label('顯影風格'))
         look_row.addWidget(self.look_combo, 1)
         detail.addLayout(look_row)
+        # The lens corrections the RAW file carries (lens_profile): on for a new photo; a record that placed
+        # something on the uncorrected picture keeps its geometry (edit_state.decode_state).
+        self.lens_combo = combo([('內嵌資料（暗角與變形）', 'embedded'), ('只修暗角', 'vignetting'), ('不校正', 'off')])
+        self.lens_combo.activated.connect(self._raw_lens_changed)
+        set_tooltip(self.lens_combo, '使用 RAW 檔內嵌的鏡頭資料（Fujifilm RAF）：補回周邊減光，並把鏡頭的變形拉直。校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。檔案沒有內嵌資料時沒有作用。')
+        lens_row = QHBoxLayout()
+        lens_row.addWidget(label('鏡頭校正'))
+        lens_row.addWidget(self.lens_combo, 1)
+        detail.addLayout(lens_row)
         self.noise_knobs = {}
         for field, name, top, default, tip in (
                 ('sharpen', '銳利化', 150, 40, '顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。'),
@@ -3658,6 +3667,7 @@ class MainWindow(QMainWindow):
             for field_name, knob in self.noise_knobs.items():
                 knob.set_value(round(getattr(shot.raw, field_name) * 100))
             self.look_combo.setCurrentIndex(max(0, self.look_combo.findData(shot.raw.look)))
+            self.lens_combo.setCurrentIndex(max(0, self.lens_combo.findData(shot.raw.lens_correction)))
             for field_name, knob in self.retouch_knobs.items():
                 knob.set_value(getattr(shot.portrait, field_name) * 100)
             self.portrait_v2_panel.display(shot.portrait.v2)
@@ -3665,7 +3675,7 @@ class MainWindow(QMainWindow):
         for block in self.fine_blocks:
             block.setEnabled(ready)
         applies = bool(ready and shot.photo.is_raw and shot.raw.engine == 'legacy')
-        for knob in (*self.noise_knobs.values(), self.look_combo):
+        for knob in (*self.noise_knobs.values(), self.look_combo, self.lens_combo):
             knob.setEnabled(applies)
         self.noise_note.setVisible(not applies)
         self._fill_profiles()
@@ -4422,6 +4432,16 @@ class MainWindow(QMainWindow):
         if self.syncing or shot is None or shot.photo is None or self.look_combo.currentData() == shot.raw.look:
             return
         if self._change_photo('顯影風格', raw=replace(shot.raw, look=self.look_combo.currentData())):
+            self._queue_preview()
+
+    def _raw_lens_changed(self, _index=None):
+        """The lens correction of the RAW develop is a develop setting; unlike the others of the Detail panel it
+        moves the picture's content, so the photo is loaded again as for a change of the engine."""
+        shot = self.current
+        mode = self.lens_combo.currentData()
+        if self.syncing or shot is None or shot.photo is None or mode == shot.raw.lens_correction:
+            return
+        if self._change_photo('鏡頭校正', raw=replace(shot.raw, lens_correction=mode)):
             self._queue_preview()
 
     def _grade_changed(self, knob):

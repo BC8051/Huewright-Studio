@@ -21,7 +21,7 @@ from .optical_diffusion import DIFFUSION_MODES
 from .lens_blur import decode_lens
 from .creative_rays import decode_rays
 from .portrait_v2.studio import decode as decode_v2
-from .raw_engine import LEGACY, LOOKS, RAW_METHODS, RawOptions
+from .raw_engine import LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
@@ -293,18 +293,27 @@ def decode_state(encoded, notes=None):
                            decode_selection(s['selection']) if s['kind'] == 'region' else None)
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
+    lens_blur, rays = decode_lens(optics.get('lens')), decode_rays(optics.get('rays'))
+    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2')), v2=decode_v2(portrait.get('v2')),
+                      shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
+                                    protect_clothes=bool(shape.get('protect_clothes', True))))
+    # A record made before the develop corrected the lens (2.5.0-dev.1 and earlier) says nothing about it. What it
+    # placed on the photo (masks, strokes, lights, the sampled film base) and what it set for features that read
+    # the photo's geometry was placed on the uncorrected picture, and correcting the distortion would move the
+    # picture under it: such a record gets the vignetting only. A record with none of that gets the default.
+    placed = bool(masks or strokes or studio_lights or light_shafts != decode_studio_lighting({})[1]
+                  or negative.get('sample') is not None
+                  or lens_blur != decode_lens(None) or rays != decode_rays(None) or retouch != Retouch())
     return EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
                                          'diffusion_mode', 'diffusion_scope', 'lens', 'rays'), optics_limits),
-               lens=decode_lens(optics.get('lens')), rays=decode_rays(optics.get('rays')),
+               lens=lens_blur, rays=rays,
                masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',
                diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),
-        Retouch(**_fields(Retouch, portrait, ('shape', 'v2')), v2=decode_v2(portrait.get('v2')),
-                shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
-                              protect_clothes=bool(shape.get('protect_clothes', True)))),
+        retouch,
         strokes, _load_match(data.get('match')),
         *(round(_number(data.get(key, value), 0, 100)) for key, value in (('tone', 65), ('chroma', 85), ('skin', 40))),
         data.get('match_mode') if data.get('match_mode') in MODES else 'scene',
@@ -318,7 +327,9 @@ def decode_state(encoded, notes=None):
                    _number(develop.get('colour_noise', .25), 0, 1), _number(develop.get('luma_noise', 0.), 0, 1),
                    _number(develop.get('hot_pixels', .25), 0, 1), _number(develop.get('sharpen', .4), 0, 1.5),
                    develop.get('look') if develop.get('look') in LOOKS else 'standard',
-                   _number(develop.get('false_colour', .5), 0, 1)),
+                   _number(develop.get('false_colour', .5), 0, 1),
+                   develop.get('lens_correction') if develop.get('lens_correction') in LENS_CORRECTIONS
+                   else 'vignetting' if placed else 'embedded'),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),

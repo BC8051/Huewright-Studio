@@ -1383,6 +1383,12 @@
     "銳利化": "Sharpening",
     "顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。": "Sharpening applied by the develop. Detail within the noise is not strengthened; 0 turns it off.",
     "未辨識的 RAW 顯影風格或銳利化數值": "Unrecognised RAW look or sharpening value",
+    "鏡頭校正": "Lens Corrections",
+    "內嵌資料（暗角與變形）": "From the file (vignetting and distortion)",
+    "只修暗角": "Vignetting only",
+    "不校正": "Off",
+    "使用 RAW 檔內嵌的鏡頭資料（Fujifilm RAF）：補回周邊減光，並把鏡頭的變形拉直。校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。檔案沒有內嵌資料時沒有作用。": "Uses the lens data stored in the RAW file (Fujifilm RAF): restores the light lost towards the edges and straightens the lens's distortion. Correcting distortion moves the picture's content; masks, strokes and lights already placed on the photo do not move with it, so use “Vignetting only” for such photos. Has no effect when the file carries no lens data.",
+    "未辨識的鏡頭校正方式": "Unrecognised lens correction",
     "偽色抑制": "False Colour Suppression",
     "去除細紋理上的彩色雜點（去馬賽克產生的偽色）；亮度細節不變。紋理上極細的彩色細節（亮片、單根色線）會變成周圍的顏色；0 為關閉。": "Removes coloured speckle on fine texture (false colour from demosaicing); luminance detail is unchanged. Very fine colour detail on texture (sequins, a single coloured thread) takes the colour around it; 0 turns it off."
   },
@@ -2770,6 +2776,12 @@
     "銳利化": "锐化",
     "顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。": "显影时的锐化。噪点以下的细节不会被加强；0 为关闭。",
     "未辨識的 RAW 顯影風格或銳利化數值": "无法识别的 RAW 显影风格或锐化数值",
+    "鏡頭校正": "镜头校正",
+    "內嵌資料（暗角與變形）": "内嵌数据（暗角与畸变）",
+    "只修暗角": "只修暗角",
+    "不校正": "不校正",
+    "使用 RAW 檔內嵌的鏡頭資料（Fujifilm RAF）：補回周邊減光，並把鏡頭的變形拉直。校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。檔案沒有內嵌資料時沒有作用。": "使用 RAW 文件内嵌的镜头数据（Fujifilm RAF）：补回周边减光，并把镜头的畸变拉直。校正畸变会移动画面内容，已放在照片上的蒙版、笔刷与打光不会跟着移动，这类照片请用“只修暗角”。文件没有内嵌数据时没有作用。",
+    "未辨識的鏡頭校正方式": "无法识别的镜头校正方式",
     "偽色抑制": "伪色抑制",
     "去除細紋理上的彩色雜點（去馬賽克產生的偽色）；亮度細節不變。紋理上極細的彩色細節（亮片、單根色線）會變成周圍的顏色；0 為關閉。": "去除细纹理上的彩色杂点（去马赛克产生的伪色）；亮度细节不变。纹理上极细的彩色细节（亮片、单根色线）会变成周围的颜色；0 为关闭。"
   }

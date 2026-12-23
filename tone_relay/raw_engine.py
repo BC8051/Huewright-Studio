@@ -6,6 +6,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .lens_profile import FORMER as FORMER_LENS, MODES as LENS_CORRECTIONS     # 'embedded', 'vignetting', 'off'
+
 
 RAW_METHODS = ('auto', 'edge', 'linear', 'ahd', 'lmmse')
 XYZ_FROM_SRGB = np.array([
@@ -39,6 +41,9 @@ class RawOptions:
     sharpen: float = .4  # capture sharpening of the Legacy camera-RAW develop (0 to 1.5; 0.4 is Lightroom's default 40)
     look: str = 'standard'  # raw_develop.LOOKS: 'standard', or 'camera' for the rendering up to 2.5.0-dev.1
     false_colour: float = .5  # how much of the colour the interpolation invents on fine texture is taken out, 0 = none
+    # The lens corrections the RAW file itself carries (lens_profile.MODES): 'embedded' = its vignetting and its
+    # distortion, 'vignetting' = the vignetting only (no pixel moves), 'off' = none, as up to 2.5.0-dev.1.
+    lens_correction: str = 'embedded'
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -49,6 +54,8 @@ class RawOptions:
             raise ValueError('RAW 調整需介於 0 與 1')
         if not (np.isfinite(self.sharpen) and 0 <= self.sharpen <= 1.5) or self.look not in LOOKS:
             raise ValueError('未辨識的 RAW 顯影風格或銳利化數值')
+        if self.lens_correction not in LENS_CORRECTIONS:
+            raise ValueError('未辨識的鏡頭校正方式')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
             raise ValueError('RAW 色溫需介於 1667 與 25000 K，或為 As Shot (0)')
 
@@ -57,6 +64,11 @@ LEGACY = RawOptions()
 # The settings of the Legacy camera-RAW develop set in the Detail panel: the cleaning steps and the false-colour
 # step (raw_clean), the capture sharpening and the look (raw_develop). In the order of the fields, which the develop dialog relies on.
 CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'
+# Those and the lens correction, which is set in the same panel but moves the picture's content: what was placed
+# on the photo (masks, strokes, lights) and what was analysed from it does not stay valid across a change of it.
+DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction'
+# What the records made before a setting existed were made with, where that is not the setting's default.
+FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 
 
 class UnsupportedSensor(ValueError):

@@ -13,7 +13,7 @@ import rawpy
 from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
-from . import raw_clean
+from . import lens_profile, raw_clean
 from .raw_engine import LOOKS        # 'standard', 'camera'
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
@@ -236,13 +236,15 @@ def _tone_curve(prophoto, preview, baseline_ev, look='camera'):
 
 
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
-                       luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT, look='camera', sharpen=0., false_colour=0.):
+                       luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT, look='camera', sharpen=0., false_colour=0.,
+                       lens=None):
     """`colour_noise`, `luma_noise`: 0 to 1, how much colour and luminance noise the develop removes
     (`raw_clean.finish`); `hot_pixels`: 0 to 1, how readily single hot photosites are repaired first
     (`raw_clean.repair_outliers`); `look`: one of LOOKS; `sharpen`: 0 to 1.5, capture sharpening (0.4 is the
     default of the Detail panel); `false_colour`: 0 to 1, how much of the colour the interpolation invents on fine
-    texture is taken out (`raw_clean.suppress_false_colour`; 0.5 is the Detail panel's default). The stages'
-    seconds are kept for `stage_times()`."""
+    texture is taken out (`raw_clean.suppress_false_colour`; 0.5 is the Detail panel's default); `lens`: the
+    lens tables of the file (`lens_profile.read`) whose vignetting and distortion are taken out, or None. The
+    stages' seconds are kept for `stage_times()`."""
     times, mark = dict(getattr(_times, 'before', None) or {}), perf_counter()
     _times.before = None
 
@@ -278,6 +280,11 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         raw_clean.finish(image, floor, colour_noise, luma=PROPHOTO_LUMINANCE, coarse=3 if half_size else 4,
                          luminance=luma_noise)
         lap('noise')
+    if lens:
+        # After the cleaning steps, which take the frame as the sensor recorded it, and before the tone is fitted
+        # to the camera's preview, which the camera has corrected in the same way.
+        image = lens_profile.apply(image, lens, raw_clean.workers(image.shape[0] * image.shape[1]))
+        lap('lens')
     x, y = _tone_curve(image, preview, baseline_ev, look)
     lap('tone fit')
     standard = look == 'standard'

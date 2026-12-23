@@ -8,7 +8,8 @@ analysis stay as they are, as for a change of the RAW white balance.
 
 Later the same day, after his comparison with Lightroom: the develop's look ('standard', or the one before 2.5)
 and its capture sharpening (`RawOptions.look`, `sharpen`; 40 by default as Lightroom's) sit above them; and after
-his question about the cord on the chest, the false-colour amount (`false_colour`, 50) among them.
+his question about the cord on the chest, the false-colour amount (`false_colour`, 50) among them. That evening,
+after his full-size comparison: the lens correction (`lens_correction`), a selector below the look.
 """
 import os
 from pathlib import Path
@@ -103,6 +104,9 @@ class Sliders(unittest.TestCase):
         looks = self.w.look_combo
         self.assertEqual([looks.itemData(index) for index in range(looks.count())], ['standard', 'camera'])
         self.assertFalse(looks.isEnabled())
+        lens = self.w.lens_combo
+        self.assertEqual([lens.itemData(index) for index in range(lens.count())], ['embedded', 'vignetting', 'off'])
+        self.assertFalse(lens.isEnabled())
 
     def test_a_photo_that_is_not_a_camera_raw_has_them_disabled(self):
         target = self.folder / 'plain.jpg'
@@ -111,6 +115,7 @@ class Sliders(unittest.TestCase):
         self.settled()
         self.assertFalse(any(knob.isEnabled() for knob in self.w.noise_knobs.values()))
         self.assertFalse(self.w.look_combo.isEnabled())
+        self.assertFalse(self.w.lens_combo.isEnabled())
         self.assertFalse(self.w.noise_note.isHidden())
 
     @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
@@ -122,6 +127,8 @@ class Sliders(unittest.TestCase):
         self.assertTrue(w.noise_note.isHidden())
         self.assertTrue(w.look_combo.isEnabled())
         self.assertEqual(w.look_combo.currentData(), 'standard')
+        self.assertTrue(w.lens_combo.isEnabled())
+        self.assertEqual(w.lens_combo.currentData(), 'embedded')
         self.assertEqual([knob.value for knob in knobs.values()], [40, 0, 25, 50, 25])
         first, selected = shot.photo, []
         with patch.object(w, '_show_photo', side_effect=lambda *a, **k: selected.append(a)):
@@ -241,11 +248,36 @@ class Sliders(unittest.TestCase):
         w.look_combo.setCurrentIndex(w.look_combo.findData('camera'))
         w.look_combo.activated.emit(w.look_combo.currentIndex())
         self.settled()
+        w.lens_combo.setCurrentIndex(w.lens_combo.findData('vignetting'))
+        w.lens_combo.activated.emit(w.lens_combo.currentIndex())
+        self.settled()
         dialog = DevelopDialog(w, w.current, 1)
         self.addCleanup(dialog.deleteLater)
         raw, _ = dialog.changes()
         self.assertEqual((raw.colour_noise, raw.luma_noise, raw.hot_pixels), (.7, 0., .6))
         self.assertEqual((raw.sharpen, raw.look, raw.false_colour), (1.1, 'camera', .3))
+        self.assertEqual(raw.lens_correction, 'vignetting')
+
+    @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
+    def test_the_lens_correction_is_a_develop_setting_and_off_comes_back_to_the_same_picture(self):
+        w = self.w
+        self.open_raw()
+        shot = w.current
+        corrected = shot.photo.image.copy()
+        self.assertEqual(self.loads[-1][1].lens_correction, 'embedded')
+        w.lens_combo.setCurrentIndex(w.lens_combo.findData('off'))
+        w.lens_combo.activated.emit(w.lens_combo.currentIndex())
+        self.settled()
+        self.assertEqual(shot.raw.lens_correction, 'off')
+        self.assertEqual(self.loads[-1][1].lens_correction, 'off')
+        plain = shot.photo.image.copy()
+        self.assertEqual(plain.shape, corrected.shape)
+        self.assertGreater(float(np.abs(plain.astype(np.int32) - corrected).mean()), 200.)      # of 65535
+        w.lens_combo.setCurrentIndex(w.lens_combo.findData('embedded'))
+        w.lens_combo.activated.emit(w.lens_combo.currentIndex())
+        self.settled()
+        self.assertLess(float(np.abs(shot.photo.image.astype(np.int32) - corrected).mean()), 20.)
+        self.assertEqual(w.lens_combo.currentData(), 'embedded')
 
 
 if __name__ == '__main__':

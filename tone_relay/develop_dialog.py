@@ -13,7 +13,7 @@ from .i18n import set_text
 from . import native_f
 from .film_negative import Negative
 from .imaging import load_photo
-from .raw_engine import CLEAN_FIELDS, LEGACY, RawOptions
+from .raw_engine import DETAIL_FIELDS, LEGACY, RawOptions
 from .widgets import Canvas, Knob, label, photo_image
 
 
@@ -22,7 +22,7 @@ class DevelopDialog(QDialog):
         super().__init__(parent)
         self.path = shot.path
         self.wb_kelvin = shot.raw.wb_kelvin
-        self.clean_amounts = [getattr(shot.raw, name) for name in CLEAN_FIELDS]     # set in the Detail panel, kept here
+        self.clean_amounts = [getattr(shot.raw, name) for name in DETAIL_FIELDS]     # set in the Detail panel, kept here
         self.sample = shot.negative.sample
         self.cancel = Event()
         self.base = self.result = None

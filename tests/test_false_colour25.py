@@ -283,11 +283,13 @@ class InTheDevelop(unittest.TestCase):
 
 
 class Options(unittest.TestCase):
-    def test_the_default_is_half_and_it_is_the_last_detail_setting(self):
+    def test_the_default_is_half_and_it_is_the_last_cleaning_setting(self):
         self.assertEqual(LEGACY.false_colour, raw_clean.FALSE_COLOUR)
         self.assertEqual(LEGACY.false_colour, .5)
         self.assertEqual(CLEAN_FIELDS, ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'))
-        self.assertEqual(tuple(field.name for field in fields(RawOptions))[-len(CLEAN_FIELDS):], CLEAN_FIELDS)
+        # In the options they are followed by the lens correction only (the develop dialog hands them on by position).
+        names = tuple(field.name for field in fields(RawOptions))
+        self.assertEqual(names[-len(CLEAN_FIELDS) - 1:], (*CLEAN_FIELDS, 'lens_correction'))
 
     def test_values_outside_the_range_are_refused(self):
         for bad in (-.1, 1.1, float('nan')):
