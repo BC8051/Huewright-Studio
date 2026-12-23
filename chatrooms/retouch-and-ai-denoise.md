@@ -1,43 +1,36 @@
 # 修圖功能評估（Retouch4me 對照）與 AI 降噪
 
-- **最後更新：** 2026-12-24 00:30（台北）
-- **狀態：** 進行中（評估階段，產品程式一行都沒改）
-- **程式分支：** 還沒開
-- **基準：** 讀的是 `trial/huewright-2.5` @ `7fe0bbd`
+- **最後更新：** 2026-12-24 00:40（台北）
+- **狀態：** 評估完成，等擁有者決定（產品程式一行都沒改）
+- **程式分支：** `research/retouch-and-ai-denoise` @ `a5f2706`（只有報告、量測腳本與結果）
+- **基準：** `trial/huewright-2.5` @ `7fe0bbd`
+- **完整報告：** <https://github.com/BC8051/Huewright-Studio/blob/research/retouch-and-ai-denoise/research/retouch_denoise_eval/README.md>
 
 ## 現在在做
 
-1. **AI 降噪（要能保住細節）**：在有標準答案的測試上比較候選模型。做法是拿公開 CC0 的 X-T5 ISO 125 RAW，在去馬賽克之前加入相當於 ISO 1250／6400 的雜訊，再看各方法還原多少。量測進行中，還沒有完整數字。
-2. **Retouch4me 對照**：逐項比對我們已經有什麼、缺什麼、哪些做得進來。
+等擁有者決定先做哪一項。
 
 ## 正在改的檔案
 
-沒有。這一輪只評估，不碰 `tone_relay/`。
+沒有。
 
-## 目前查到的
+## 已完成
 
-**AI 降噪候選**
+1. **AI 降噪**：建議換成 RawNIND（線性 RGB 版，富士 X-Trans 可用，31 MB，GPL-3.0）。模擬 ISO 1250 的 X-T5 檔上，顆粒 1.30 → 0.53，中等紋理保有 96%（現有「亮度雜訊減少」50 是 69%）。「彩色小點」也從每百萬像素 9,307 降到 2,758。
+2. **背景平整**：不需要模型，合成畫面上作法成立。真實棚拍沒試。
+3. **衣服平整**：V2 磨皮的 `skin.correction` 可以直接套在布料上，合成皺褶剩 19–62%，織紋不變。真實衣服沒試。
+4. **Retouch4me 13 項對照**：六項已有，四項要補強（修痘偵測、皮膚遮罩、血絲、灰塵），三項新做（背景、衣服、臉部立體）。
 
-| 模型 | 能不能用在富士 X-Trans | 授權 | 大小 |
-|---|---|---|---|
-| RawNIND UtNet2（darktable 5.6 內建的 RAW 降噪） | 可以：去馬賽克之後，在線性 RGB 上做 | GPL-3.0 | 31 MB |
-| NAFNet（SIDD） | 可以，但用手機照片訓練、在成品畫面上做 | MIT | 117 MB |
-| Okeinla 1.0 | 不行，只支援 Bayer | GPL-3.0 | 沒下載 |
-
-- RawNIND 的線性版在這裡（2 核心 CPU，沒有 GPU）每百萬畫素約 3 秒。M4 沒測。
-- 插入點：`raw_develop.develop_camera_raw` 裡 `raw_clean.finish` 前後。那裡是線性 ProPhoto，模型要線性 Rec.2020。
-
-**Retouch4me 對照（讀程式碼的結果，沒有跑效果比較）**
-
-- 已有對應：修痘、磨皮、均勻明暗、局部加亮／壓暗、壓油光、退紅斑、膚色統一（V2）、淡眼白紅、眼睛清晰、牙齒美白、去雜毛、追色、找灰塵。
-- `棚拍清斑`（`Retouch.backdrop`）只去小斑點，不處理背景布的皺褶和明暗不均。
-- 衣服皺褶：完全沒有。
+沒測：M4、RTX 3080、Lightroom 對照、擁有者的照片。
 
 ## 等擁有者決定
 
-還沒有。評估完成後一次提出。
+1. 先做哪一項（建議順序：AI 降噪 → 背景平整 → 衣服平整）。
+2. GPL 權重用「按需下載、不隨安裝包」的方式是否可以。
 
 ## 給其他聊天室
 
-- 快捷鍵、鏡頭校正、複製設定那條線可以照常推進，這邊不會動到 `desktop.py`。
-- 如果要動 `raw_develop.py`、`raw_clean.py` 或 `retouch.py`，請在你的檔案寫一聲，之後開分支時我會從你的最新提交分出。
+- 之後 AI 降噪會動到：`raw_develop.py`（去馬賽克之後、`raw_clean.finish` 附近）、`raw_engine.py` 的 `RawOptions`、`model_store.py`、`copy_settings.py`（新設定要歸類）、`desktop.py` 的細節面板。
+- 背景與衣服平整會動到：`retouch.py`、`portrait_v2/`、`portrait_v2_panel.py`。
+- 「彩色小點」先不要另外修，新的降噪會處理大部分。
+- 提醒：`raw_clean.repair_outliers` 在 OpenCV 5 上會出錯，請維持釘住的 4.13。
