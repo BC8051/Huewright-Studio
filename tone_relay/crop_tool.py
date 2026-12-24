@@ -113,7 +113,8 @@ class CropCommands:
         self.guided_button.clicked.connect(lambda on: self._guided(on))
         upright.addWidget(self.guided_button, 1, 2)
         column.addLayout(upright)
-        self.guided_note = label('在照片上沿著應該垂直或水平的線拖曳，畫 2 到 4 條。', 'Muted', True)
+        self.guided_note = label('在照片上沿著應該垂直或水平的線拖曳，畫 2 到 4 條。拖曳線的端點可以移動；'
+                                 '點選一條線後按 Delete，或在線上按右鍵，可以移除。', 'Muted', True)
         self.guided_note.hide()
         column.addWidget(self.guided_note)
         for name, text, low, high, plain, steps, suffix in SLIDERS:
@@ -247,6 +248,9 @@ class CropCommands:
     def _guided(self, on):
         """Guided Upright: lines drawn on the photo say what is vertical or horizontal."""
         on = bool(on) and self.current is not None and self.current.photo is not None
+        if self.canvas.guide_draw and not on:
+            self.canvas.guide_selected = self.canvas.guide_grab = self.canvas.guide_line = None
+            self.canvas.unsetCursor()
         self.canvas.guide_draw = on
         self.guided_note.setVisible(on)
         self.guided_button.setChecked(on)
@@ -262,6 +266,34 @@ class CropCommands:
         plain = replace(shot.geometry, angle=0., vertical=0., horizontal=0., rotate=0.)
         found = from_guides(guides, *self._frame()) if len(guides) >= 2 else None
         self._set_geometry('引導式 Upright', replace(plain if found else shot.geometry, upright='guided', guides=guides, **(found or {})))
+        self.canvas.guide_selected = len(guides) - 1        # the line just drawn: Delete takes it away again
+        self.canvas.update()
+
+    def _guides_edited(self, guides, selected):
+        """2.8: an end of a line was moved, or a line removed (right-click on it, or Delete / Backspace with it
+        selected). The sliders follow the lines that are left; fewer than two say nothing, so the sliders go back
+        to 0. One step of the history each."""
+        shot = self.current
+        if shot is None or shot.photo is None:
+            return
+        from .upright import from_guides
+        guides = tuple(guides)
+        removed = len(guides) < len(shot.geometry.guides)
+        plain = replace(shot.geometry, angle=0., vertical=0., horizontal=0., rotate=0.)
+        found = from_guides(guides, *self._frame()) if len(guides) >= 2 else None
+        self._set_geometry('移除引導線' if removed else '移動引導線',
+                           replace(plain, upright='guided' if guides else 'off', guides=guides, **(found or {})))
+        self.canvas.guide_selected = selected if selected is not None and selected < len(guides) else None
+        self.canvas.update()
+
+    def _delete_pressed(self):
+        """Delete / Backspace (the window's key for deleting photos): while the lines of Guided Upright are being
+        drawn it takes the selected line away, and never the photo."""
+        if self.canvas.guide_draw:
+            if not self.canvas.remove_guide():
+                self._message('先點選一條引導線，再按 Delete 移除。')
+            return
+        self._delete_photos()
 
     def _sync_geometry_controls(self):
         shot = self.current
@@ -318,6 +350,7 @@ class CropCommands:
                               for key, done in (('Return', True), ('Enter', True), ('Escape', False))]
             self.canvas.crop_drawn.connect(self._crop_drawn)
             self.canvas.guide_drawn.connect(self._guide_drawn)
+            self.canvas.guides_edited.connect(self._guides_edited)
         for shortcut in self.crop_keys:
             shortcut.setEnabled(True)
         self.crop_origin = self.crop_free = shot.crop
@@ -350,16 +383,20 @@ class CropCommands:
     def _commit_crop(self):
         """Keep the crop being made and close the tool (before another tool, another photo, an export, undo)."""
         if self.canvas.crop_edit is not None:
+            guided = self.current if self.canvas.guide_draw else None
             self.crop_hold = True
             try:
                 self._finish_crop(any(shot is self.current for shot in self.photos))
             finally:
                 self.crop_hold = False
-            QTimer.singleShot(0, self._reopen_crop)         # still on the tool's page afterwards: open again
+            # Still on the tool's page afterwards: open again.
+            QTimer.singleShot(0, self, lambda: self._reopen_crop(guided))
 
-    def _reopen_crop(self):
+    def _reopen_crop(self, guided=None):
         if self.crop_page and not getattr(self, 'closed', False):
             self._sync_crop()
+            if guided is not None and guided is self.current and self.canvas.crop_edit is not None:
+                self._guided(True)                          # 2.8: a line taken back with Ctrl+Z: still drawing lines
 
     def _finish_crop(self, keep, leave=False):
         """Close the tool, keeping the window drawn or not. `leave`: also leave the tool's page."""

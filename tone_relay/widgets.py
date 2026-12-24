@@ -488,6 +488,9 @@ class Canvas(QWidget):
     grade_tool_cancelled = Signal()
     crop_drawn = Signal(object)         # the crop window after the user moved it
     guide_drawn = Signal(object)        # a line drawn for Guided Upright, in fractions of the developed frame
+    guides_edited = Signal(object, object)  # 2.8: the lines after one was moved or removed, and the one selected now
+    GUIDE_GRAB = 12.                    # px around an end of a line in which a press takes hold of that end
+    GUIDE_NEAR = 6.                     # px beside a line in which a press selects it
 
     def __init__(self):
         super().__init__()
@@ -542,8 +545,10 @@ class Canvas(QWidget):
         # `photo_rect` is where that frame would lie, and `_warp` takes a position there to where it is drawn.
         self.geometry = Geometry()
         self.guide_draw = False         # Guided Upright: a drag on the photo draws a line
-        self.guides = ()                # the lines drawn so far
-        self.guide_line = None          # the line being drawn
+        self._guides = ()               # the lines drawn so far (`guides`)
+        self.guide_line = None          # the line being drawn, or the moved line while one of its ends is held
+        self.guide_selected = None      # 2.8: the index of the selected line (Delete removes it)
+        self.guide_grab = None          # 2.8: (index, end 0 or 1) while an end of a line is moved
         self.setMinimumSize(340, 240)
 
     def set_images(self, before, after, native_size=None):
@@ -772,6 +777,126 @@ class Canvas(QWidget):
 
     def _view_point(self, pt, rect):
         return QPointF(rect.x() + pt[0] * rect.width(), rect.y() + pt[1] * rect.height())
+
+    # --- Guided Upright: the lines (2.8: an end can be moved, a line selected and removed) --------------
+    @property
+    def guides(self):
+        return self._guides
+
+    @guides.setter
+    def guides(self, lines):
+        lines = tuple(lines)
+        if lines != self._guides:
+            self._guides = lines
+            self.guide_selected = self.guide_grab = None    # (whoever changed them says which one is selected)
+            self.update()
+
+    def _guide_pos(self, point):
+        """Where a position of the developed frame (fractions) is drawn in the widget."""
+        place, warp = self._view_point(point, self.photo_rect()), self._warp()
+        return place if warp is None else warp.map(place)
+
+    def guide_at(self, pos):
+        """The line at a widget position: (index, 0 or 1) on one of its ends, (index, None) on the line between
+        them, or None. Ends come first, and of two that are equally near the line drawn last."""
+        pos = QPointF(pos)
+        best = None
+        for index, line in enumerate(self._guides):
+            ends = [self._guide_pos(point) for point in line]
+            for end, place in enumerate(ends):
+                distance = math.hypot(pos.x() - place.x(), pos.y() - place.y())
+                if distance <= self.GUIDE_GRAB and (best is None or best[0] != 0 or distance <= best[1]):
+                    best = 0, distance, (index, end)
+            if best is None or best[0] != 0:
+                (ax, ay), (bx, by) = ((place.x(), place.y()) for place in ends)
+                length = (bx - ax) ** 2 + (by - ay) ** 2
+                along = 0. if length <= 0 else min(max(((pos.x() - ax) * (bx - ax) + (pos.y() - ay) * (by - ay)) / length, 0.), 1.)
+                distance = math.hypot(pos.x() - ax - along * (bx - ax), pos.y() - ay - along * (by - ay))
+                if distance <= self.GUIDE_NEAR and (best is None or distance <= best[1]):
+                    best = 1, distance, (index, None)
+        return best[2] if best is not None else None
+
+    def remove_guide(self, index=None):
+        """Take one line away (the selected one by default). False when there is none to take."""
+        index = self.guide_selected if index is None else index
+        if not self.guide_draw or index is None or not 0 <= index < len(self._guides):
+            return False
+        self.guide_line = self.guide_grab = None
+        self.guides_edited.emit(self._guides[:index] + self._guides[index + 1:], None)
+        return True
+
+    def _draw_guides(self, painter, box):
+        """The lines through the painter's transform, as the photo is drawn; their ends as handles of one size."""
+        lines = list(self._guides)
+        if self.guide_grab is not None and self.guide_line is not None and self.guide_grab[0] < len(lines):
+            lines[self.guide_grab[0]] = self.guide_line             # the line as it is being moved
+        elif self.guide_line is not None:
+            lines.append(self.guide_line)                           # the line being drawn
+        world = painter.worldTransform()
+        for index, (start, end) in enumerate(lines):
+            a, b = self._view_point(start, box), self._view_point(end, box)
+            chosen = index == self.guide_selected
+            painter.setPen(QPen(QColor(16, 17, 19, 200), 4.4 if chosen else 3.4))
+            painter.drawLine(a, b)
+            painter.setPen(QPen(QColor('#ffe27a' if chosen else '#6ef9de'), 2.2 if chosen else 1.6))
+            painter.drawLine(a, b)
+        painter.save()
+        painter.resetTransform()                                    # (a handle stays round under a perspective)
+        for index, line in enumerate(lines):
+            chosen = index == self.guide_selected
+            for point in line:
+                place = world.map(self._view_point(point, box))
+                painter.setPen(QPen(QColor(16, 17, 19, 220), 1.6))
+                painter.setBrush(QColor('#ffe27a' if chosen else '#6ef9de'))
+                painter.drawEllipse(place, 6.5 if chosen else 5., 6.5 if chosen else 5.)
+        painter.restore()
+
+    def _guide_press(self, event):
+        pos, hit = event.position(), self.guide_at(event.position())
+        self.setFocus(Qt.FocusReason.MouseFocusReason)              # Delete and Backspace come here first
+        if event.button() == Qt.MouseButton.RightButton:
+            if hit is not None:
+                self.remove_guide(hit[0])
+            return
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        self.guide_line = self.guide_grab = None
+        if hit is not None:
+            self.guide_selected = hit[0]
+            if hit[1] is not None:
+                self.guide_grab = hit
+                self.guide_line = self._guides[hit[0]]
+        else:
+            self.guide_selected = None
+            point = self._frame_point(pos)
+            self.guide_line = (point, point) if point else None
+        self.update()
+
+    def _guide_move(self, pos):
+        if self.guide_line is None:
+            hit = self.guide_at(pos)
+            self.setCursor(QCursor(Qt.CursorShape.CrossCursor if hit is None else Qt.CursorShape.SizeAllCursor
+                                   if hit[1] is not None else Qt.CursorShape.PointingHandCursor))
+            return
+        point = self._frame_point(pos, clamp=True)
+        if self.guide_grab is not None:
+            line = list(self.guide_line)
+            line[self.guide_grab[1]] = point
+            self.guide_line = tuple(line)
+        else:
+            self.guide_line = (self.guide_line[0], point)
+        self.update()
+
+    def _guide_release(self):
+        line, grab, self.guide_line, self.guide_grab = self.guide_line, self.guide_grab, None, None
+        long_enough = line is not None and abs(line[0][0] - line[1][0]) + abs(line[0][1] - line[1][1]) > .03
+        if grab is not None:
+            # An end pulled onto the other one would leave no direction: the line then stays as it was.
+            if long_enough and grab[0] < len(self._guides) and line != self._guides[grab[0]]:
+                self.guides_edited.emit(self._guides[:grab[0]] + (line,) + self._guides[grab[0] + 1:], grab[0])
+        elif long_enough:
+            self.guide_drawn.emit(line)
+        self.update()
 
     def _draw_tag(self, painter, x, y, text, *, right=False):
         text = tr(text)
@@ -1028,20 +1153,14 @@ class Canvas(QWidget):
             self.light_gizmo.paint(painter)
         if self.guide_draw:
             painter.setClipping(False)
-            for start, end in (*self.guides, *((self.guide_line,) if self.guide_line else ())):
-                a, b = self._view_point(start, box), self._view_point(end, box)
-                painter.setPen(QPen(QColor(16, 17, 19, 200), 3.4))
-                painter.drawLine(a, b)
-                painter.setPen(QPen(QColor('#6ef9de'), 1.6))
-                painter.drawLine(a, b)
+            self._draw_guides(painter, box)
         painter.setWorldTransform(plain_world)
         if self.crop_edit is not None and not self.guide_draw:
             self._draw_crop(painter)
 
     def mousePressEvent(self, event):
-        if self.guide_draw:                         # Guided Upright: a line from here
-            point = self._frame_point(event.position()) if event.button() == Qt.MouseButton.LeftButton else None
-            self.guide_line = (point, point) if point else None
+        if self.guide_draw:                         # Guided Upright: a line from here, or an end of one taken hold of
+            self._guide_press(event)
             return
         if self.crop_edit is not None:              # the crop tool has the pointer while it is open
             handle = self._crop_handle(event.position()) if event.button() == Qt.MouseButton.LeftButton else None
@@ -1081,9 +1200,7 @@ class Canvas(QWidget):
         seen = event.position()                     # where the pointer is in the widget (panning goes by this)
         self.pointer = self.virtual_pos(seen)       # where it is for the tools
         if self.guide_draw:
-            if self.guide_line is not None:
-                self.guide_line = (self.guide_line[0], self._frame_point(seen, clamp=True))
-                self.update()
+            self._guide_move(seen)
             return
         if self.crop_edit is not None:
             from .crop import drag
@@ -1117,10 +1234,8 @@ class Canvas(QWidget):
 
     def mouseReleaseEvent(self, event):
         if self.guide_draw:
-            line, self.guide_line = self.guide_line, None
-            if line is not None and abs(line[0][0] - line[1][0]) + abs(line[0][1] - line[1][1]) > .03:
-                self.guide_drawn.emit(line)
-            self.update()
+            if event.button() == Qt.MouseButton.LeftButton:
+                self._guide_release()
             return
         if self.crop_edit is not None:
             if self.crop_drag is not None and self.crop_edit != self.crop_drag[2]:
@@ -1140,7 +1255,19 @@ class Canvas(QWidget):
             self.unsetCursor()
         self.update()
 
+    def event(self, event):
+        # Delete and Backspace are the window's "delete photo" keys. While the lines of Guided Upright are being
+        # drawn they belong to the lines: the canvas takes the key before the window's shortcut sees it.
+        if (event.type() == QEvent.Type.ShortcutOverride and self.guide_draw
+                and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace)):
+            event.accept()
+            return True
+        return super().event(event)
+
     def keyPressEvent(self, event):
+        if self.guide_draw and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+            self.remove_guide()                     # (never the photo while lines are being drawn)
+            return
         if event.key() == Qt.Key.Key_Escape and self.light_gizmo is not None and self.light_gizmo.drag:
             self.light_gizmo.finish(cancel=True)
             return
