@@ -149,6 +149,74 @@ class Numbers(unittest.TestCase):
         self.assertEqual(odd.guides, (((0., 0.), (1., 1.)),))
 
 
+class Distortion(unittest.TestCase):
+    """Lightroom's manual Distortion: the one Geometry slider that is not a projective transform. It bends the
+    loaded frame of any photo (raw_engine.RawOptions.distortion, imaging.load_photo)."""
+
+    def lined(self):
+        frame = np.full((400, 600, 3), 200, np.uint8)
+        frame[:, 100:103] = 0                                       # a straight line, a sixth in from the left
+        return frame
+
+    def line_at(self, frame, row):
+        return float(np.average(np.arange(300), weights=np.maximum(190. - frame[row, :300, 0], 0)))
+
+    def test_it_bends_straight_lines_and_keeps_the_frame_filled(self):
+        frame = self.lined()
+        self.assertIs(geo.distort(frame, 0), frame)
+        out = geo.distort(frame, 60)                                # takes out barrel: the middle is drawn smaller
+        self.assertEqual((out.shape, out.dtype), (frame.shape, frame.dtype))
+        self.assertGreater(self.line_at(out, 200), self.line_at(out, 5) + 4)       # the line bows towards the middle
+        back = geo.distort(frame, -60)
+        self.assertLess(self.line_at(back, 200), self.line_at(back, 5) - 4)        # and away from it
+        flat = np.full((300, 500, 3), 30000, np.uint16)
+        for amount in (-100, -35, 35, 100):                         # nothing from outside the frame comes in
+            bent = geo.distort(flat, amount)
+            self.assertEqual((int(bent.min()), int(bent.max())), (30000, 30000), amount)
+        marked = np.zeros((301, 501), np.uint8)
+        marked[150, 250] = 255
+        self.assertEqual(np.unravel_index(geo.distort(marked, 80).argmax(), marked.shape), (150, 250))    # the centre stays
+        tall = np.random.default_rng(3).integers(0, 255, (700, 90, 3), dtype=np.uint8)                    # more rows than one pass
+        self.assertEqual(geo.distort(tall, 20).shape, tall.shape)
+
+    def test_it_is_a_setting_of_the_photo_that_older_records_do_not_have(self):
+        from tone_relay.raw_engine import LEGACY, RawOptions
+        from tone_relay.same_scene import decode_digest
+        from tone_relay.film_negative import Negative
+        self.assertEqual(LEGACY.distortion, 0.)
+        for bad in (101, -100.5, float('nan')):
+            with self.assertRaises(ValueError):
+                RawOptions(distortion=bad)
+        state = EditSettings(raw=replace(LEGACY, distortion=-35.))
+        self.assertEqual(edit_state.decode_state(edit_state.encode_state(state)).raw.distortion, -35.)
+        data = json.loads(zlib.decompress(edit_state.encode_state(state)))
+        del data['settings']['raw']['distortion']
+        self.assertEqual(edit_state.decode_state(zlib.compress(json.dumps(data).encode())).raw, LEGACY)
+        # A stored match stays valid for photos without it, and is asked again for a photo that has it.
+        plain = {name: value for name, value in LEGACY.__dict__.items() if name != 'distortion'}
+        self.assertEqual(decode_digest(LEGACY, Negative()), decode_digest(replace(LEGACY, **plain), Negative()))
+        self.assertNotEqual(decode_digest(LEGACY, Negative()), decode_digest(replace(LEGACY, distortion=10.), Negative()))
+        # It is copied with the geometry, not with the develop's detail settings.
+        self.assertEqual(copy_settings.complete(), [])
+        source = EditSettings(raw=replace(LEGACY, distortion=20.))
+        self.assertEqual(copy_settings.modified(source), {'geometry'})
+        self.assertEqual(copy_settings.chosen(source, EditSettings(), {'geometry'})['raw'].distortion, 20.)
+        self.assertEqual(copy_settings.chosen(source, EditSettings(), {'detail'})['raw'].distortion, 0.)
+
+    def test_any_photo_is_loaded_bent(self):
+        from tone_relay.imaging import load_photo
+        from tone_relay.raw_engine import LEGACY
+        with TemporaryDirectory() as folder:
+            Image.fromarray(self.lined()).save(Path(folder) / 'a.png')
+            plain = load_photo(Path(folder) / 'a.png').image
+            bent = load_photo(Path(folder) / 'a.png', raw_options=replace(LEGACY, distortion=60.)).image
+            np.testing.assert_array_equal(bent, geo.distort(plain, 60.))
+            self.assertFalse(np.array_equal(bent, plain))
+            small = load_photo(Path(folder) / 'a.png', 300, raw_options=replace(LEGACY, distortion=60.)).image
+            self.assertEqual(max(small.shape[:2]), 300)
+            self.assertGreater(self.line_at((small >> 8).astype(np.uint8), 100), self.line_at((small >> 8).astype(np.uint8), 3) + 1.5)
+
+
 class Records(unittest.TestCase):
     def test_the_geometry_is_kept_and_an_earlier_record_has_none(self):
         g = Geometry(turns=1, angle=3.5, vertical=-20, constrain=True, guides=(((.1, .2), (.15, .9)),))
@@ -165,7 +233,8 @@ class Records(unittest.TestCase):
         self.assertIn('geometry', copy_settings.IDS)
         self.assertNotIn('geometry', copy_settings.DEFAULT)
         source = EditSettings(geometry=Geometry(turns=2))
-        self.assertEqual(copy_settings.chosen(source, EditSettings(), {'geometry'}), {'geometry': Geometry(turns=2)})
+        pasted = copy_settings.chosen(source, EditSettings(), {'geometry'})        # (with the Distortion, kept with the develop)
+        self.assertEqual((pasted['geometry'], pasted['raw'], sorted(pasted)), (Geometry(turns=2), EditSettings().raw, ['geometry', 'raw']))
         self.assertEqual(copy_settings.modified(source), {'geometry'})
 
     def test_an_export_is_turned_straightened_and_then_cropped(self):
@@ -526,6 +595,34 @@ class Window(unittest.TestCase):
         self.settled()
         self.assertEqual(w.geometry_knobs['horizontal'].value, 30)
         self.assertEqual(canvas.geometry, shot.geometry)
+        w._finish_crop(False, leave=True)
+
+    def test_the_distortion_slider_bends_the_photo_when_it_is_let_go(self):
+        w = self.w
+        shot = w.current
+        self.key('crop')
+        before = np.array(w.preview_pixels)
+        knob = w.geometry_knobs['distortion']
+        steps = len(w.undo_history)
+        knob.slider.setSliderDown(True)
+        for value in (20, 45, 60):
+            knob.slider.setValue(value)
+        knob.slider.setSliderDown(False)
+        self.assertEqual((shot.raw.distortion, len(w.undo_history)), (60., steps + 1))
+        self.assertEqual(shot.geometry, Geometry())                 # (it is not one of the projective sliders)
+        self.wait(lambda: shot.decoded_options == (shot.raw, shot.negative), 'the photo loaded again')
+        self.settled()
+        after = np.array(w.preview_pixels)
+        self.assertEqual(after.shape, before.shape)
+        self.assertGreater(float(np.abs(after.astype(int) - before.astype(int)).mean()), 200)
+        self.assertTrue(shot.edited)
+        w.geometry_knobs['vertical'].slider.setValue(-20)           # the other sliders go on working beside it
+        self.assertEqual((shot.geometry.vertical, shot.raw.distortion), (-20., 60.))
+        w.geometry_reset.click()
+        self.assertEqual((shot.geometry, shot.raw.distortion, knob.value), (Geometry(), 0., 0))
+        self.wait(lambda: shot.decoded_options == (shot.raw, shot.negative), 'the photo loaded again')
+        self.settled()
+        np.testing.assert_array_equal(np.array(w.preview_pixels), before)
         w._finish_crop(False, leave=True)
 
     def test_upright_puts_what_it_finds_on_the_sliders(self):

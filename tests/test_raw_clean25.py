@@ -460,7 +460,7 @@ class Options(unittest.TestCase):
         from tone_relay.film_negative import Negative
         former = asdict(LEGACY)
         for name in ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour', 'lens_correction',
-                     'ai_denoise'):
+                     'ai_denoise', 'distortion'):
             del former[name]
         text = json.dumps({'raw': former, 'negative': asdict(Negative())}, sort_keys=True, default=str)
         # The records made before the looks existed were fitted to the former look: with it their digest holds;

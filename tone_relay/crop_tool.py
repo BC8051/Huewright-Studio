@@ -57,7 +57,7 @@ def _stored_aspect(text):
 
 PAGE = 8            # the tool's page among the window's tool pages
 # (field of Geometry, name, lowest, highest, plain, slider steps per unit, suffix)
-SLIDERS = (('vertical', '垂直', -100, 100, 0, 1, ''), ('horizontal', '水平', -100, 100, 0, 1, ''),
+SLIDERS = (('distortion', '變形', -100, 100, 0, 1, ''), ('vertical', '垂直', -100, 100, 0, 1, ''), ('horizontal', '水平', -100, 100, 0, 1, ''),
            ('rotate', '旋轉', -10, 10, 0, 10, '°'), ('aspect', '外觀比例', -100, 100, 0, 1, ''),
            ('scale', '縮放', 50, 150, 100, 1, '%'), ('x', 'X 位移', -100, 100, 0, 1, ''), ('y', 'Y 位移', -100, 100, 0, 1, ''))
 UPRIGHT = (('off', '關閉'), ('auto', '自動'), ('level', '水平校正'), ('vertical', '垂直校正'), ('full', '完整'))
@@ -183,6 +183,13 @@ class CropCommands:
         if shot is None or shot.photo is None or self.syncing:
             return
         values = {name: item.value / item.divisor for name, item in self.geometry_knobs.items()}
+        bend = values.pop('distortion')
+        if bend != shot.raw.distortion:
+            # Distortion bends the frame itself (raw_engine.RawOptions.distortion): the photo is loaded again,
+            # as for the lens correction, when the slider is let go.
+            if self._change_photo('變形', knob=knob, raw=replace(shot.raw, distortion=bend)):
+                self._queue_preview()
+            return
         g = replace(shot.geometry, **values)
         if any(getattr(g, name) != getattr(shot.geometry, name) for name in ('vertical', 'horizontal', 'rotate')):
             g = replace(g, upright='off', guides=())         # a slider moved by hand: no longer what Upright found
@@ -200,6 +207,8 @@ class CropCommands:
         back = Geometry(turns=shot.geometry.turns, flip=shot.geometry.flip)      # turns and the mirror stay
         self._guided(False)
         self._set_geometry('重設幾何', back)
+        if shot.raw.distortion and self._change_photo('重設幾何', raw=replace(shot.raw, distortion=0.)):
+            self._queue_preview()
 
     def _turn_photo(self, quarter):
         """Ctrl+[ / Ctrl+]: turn the photo a quarter turn; its crop turns with it."""
@@ -260,7 +269,8 @@ class CropCommands:
         ready = shot is not None and shot.photo is not None
         for name, knob in self.geometry_knobs.items():
             if not knob.slider.isSliderDown():
-                knob.set_value(getattr(g, name) * knob.divisor)
+                value = getattr(g, name) if name != 'distortion' else (shot.raw.distortion if shot is not None else 0.)
+                knob.set_value(value * knob.divisor)
             knob.setEnabled(ready)
         self.constrain_box.blockSignals(True)
         self.constrain_box.setChecked(g.constrain)

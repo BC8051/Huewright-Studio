@@ -1030,6 +1030,10 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
             if preview_side:
                 image = resize_photo(image, preview_side)
             image = invert_negative(image, negative, progress=progress)
+    if raw_options.distortion:
+        # Lightroom's manual Distortion: the frame of any photo, bent before anything is measured from it.
+        from .geometry import distort
+        image = distort(image, raw_options.distortion)
     wide = None
     if preview_side:
         if keep_wide and suffix in RAW_EXTS and max(image.shape[:2]) >= preview_side * WIDE_MIN:

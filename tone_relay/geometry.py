@@ -182,6 +182,41 @@ def apply_pixels(image, g, fill=None):
                                borderMode=cv2.BORDER_CONSTANT, borderValue=(fill,) * min(channels, 4))
 
 
+BEND = .22                      # of the frame's half diagonal, at a Distortion of 100
+DISTORT_ROWS = 256              # rows bent at a time (the maps of a whole frame would take a few hundred MB)
+
+
+def distortion_map(amount, width, height, xs, ys):
+    """Where the bent frame takes its pixels from: source positions (x, y) for output positions (pixel
+    centres, arrays). A positive `amount` (Lightroom's Distortion, -100 to 100) takes out barrel distortion: the
+    middle is drawn smaller against the corners. The frame stays filled: it is enlarged just enough for that."""
+    bend = -amount / 100 * BEND
+    cx, cy = (width - 1) / 2, (height - 1) / 2
+    reach = float(cx * cx + cy * cy) or 1.
+    factor = lambda x, y: 1 + bend * ((x * x + y * y) / reach - 1)        # 1 at the corners
+    # With the middle drawn smaller the middles of the sides would reach outside the frame: scale to stay inside.
+    fill = 1 / max(1., factor(cx, 0.), factor(0., cy))
+    dx, dy = xs - cx, ys - cy
+    scale = fill * factor(dx, dy)
+    return cx + dx * scale, cy + dy * scale
+
+
+def distort(image, amount):
+    """A frame (rows, columns, channels) bent by Lightroom's manual Distortion `amount`; itself at 0."""
+    if not amount:
+        return image
+    height, width = image.shape[:2]
+    out = np.empty_like(image)
+    xs = np.arange(width, dtype=np.float32)[None, :]
+    for top in range(0, height, DISTORT_ROWS):
+        ys = np.arange(top, min(top + DISTORT_ROWS, height), dtype=np.float32)[:, None]
+        map_x, map_y = distortion_map(amount, width, height, xs, ys)
+        out[top:top + ys.shape[0]] = cv2.remap(image, np.ascontiguousarray(np.broadcast_to(map_x, (ys.shape[0], width)), np.float32),
+                                               np.ascontiguousarray(map_y, np.float32), cv2.INTER_CUBIC,
+                                               borderMode=cv2.BORDER_REPLICATE).reshape(ys.shape[0], width, *image.shape[2:])
+    return out
+
+
 def picture(g, width, height):
     """The four corners of the picture in fractions of the output frame (the frame's corners, in order), or None
     when a corner lies behind the camera."""

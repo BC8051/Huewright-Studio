@@ -4,7 +4,8 @@
 - The crop tool is a tool page (rail button, tab, key C). On it: turns and mirrors (Ctrl+[ / ]), straighten, Upright (Auto, Level, Vertical, Full, Guided), Vertical, Horizontal, Rotate, Aspect, Scale, X / Y offset, constrain crop, reset.
 - `geometry.py`: one projective transform of the finished picture, before the crop; the canvas draws through it (`Canvas._warp`), exports and thumbnails warp pixels. `upright.py`: lines, meeting points, the camera turn that makes them upright.
 - Bug fixed: the window's exports (through `batch.process_batch`) ignored the crop of 8d47822; they apply crop and geometry now.
-- Not done: the Distortion slider; editing single Guided lines. Not run: macOS, Windows, real photographs with Upright.
+- Distortion (`feature/geometry-distortion-2.5`): `RawOptions.distortion`, applied by `imaging.load_photo` to the loaded frame of any photo (`geometry.distort`); the photo is loaded again when the slider is let go.
+- Not done: editing single Guided lines; a Distortion that follows the drag. Not run: macOS, Windows, real photographs with Upright.
 
 ## 2.5 the "edited" badge and the thumbnail of an edited photo — feature/edited-badge-2.5 (2026-12-24, Claude)
 

@@ -400,7 +400,7 @@ def decode_digest(raw, negative):
     """Digest of the decode settings that produced the original (RAW options, negative)."""
     from dataclasses import asdict, fields
     import json
-    from .raw_engine import DETAIL_FIELDS, FORMER_SETTINGS
+    from .raw_engine import DETAIL_FIELDS, FORMER_SETTINGS, FRAME_FIELDS
     settings = asdict(raw)
     # A setting added after 2.4 is left out while it has its default, so the records made before it existed keep
     # their digest (a different digest switches the stored match off as 'decode-changed'). The look is left out
@@ -409,7 +409,7 @@ def decode_digest(raw, negative):
     # The lens correction likewise: it changes the frame the match was fitted to (vignetting, geometry).
     for field in fields(raw):
         same = FORMER_SETTINGS.get(field.name, field.default)
-        if field.name in DETAIL_FIELDS and settings.get(field.name) == same:
+        if field.name in (*DETAIL_FIELDS, *FRAME_FIELDS) and settings.get(field.name) == same:
             del settings[field.name]
     text = json.dumps({'raw': settings, 'negative': asdict(negative)}, sort_keys=True, default=str)
     return sha256(text.encode()).hexdigest()

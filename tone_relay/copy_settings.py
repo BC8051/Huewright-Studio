@@ -63,7 +63,8 @@ OPTICS = {
 }
 RAW = {
     'white_balance': ('wb_kelvin',),
-    'detail': tuple(item.name for item in fields(RawOptions) if item.name != 'wb_kelvin'),
+    'detail': tuple(item.name for item in fields(RawOptions) if item.name not in ('wb_kelvin', 'distortion')),
+    'geometry': ('distortion',),            # (Lightroom's Distortion is a Geometry slider; it is kept with the develop)
 }
 # Whole settings of the photo.
 WHOLE = {

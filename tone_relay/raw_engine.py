@@ -45,6 +45,10 @@ class RawOptions:
     # distortion, 'vignetting' = the vignetting only (no pixel moves), 'off' = none, as up to 2.5.0-dev.1.
     lens_correction: str = 'embedded'
     ai_denoise: float = 0.  # how much of the frame the RawNIND network cleaned replaces the develop's own (raw_denoise)
+    # Lightroom's manual Distortion (Geometry panel), -100 to 100: positive takes out barrel distortion. Not a
+    # RAW setting only: `imaging.load_photo` bends the frame of any photo by it (geometry.distort), so everything
+    # that follows - masks, strokes, the preview, an export - works on the frame as it is seen.
+    distortion: float = 0.
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -57,6 +61,8 @@ class RawOptions:
             raise ValueError('未辨識的 RAW 顯影風格或銳利化數值')
         if self.lens_correction not in LENS_CORRECTIONS:
             raise ValueError('未辨識的鏡頭校正方式')
+        if not (np.isfinite(self.distortion) and -100 <= self.distortion <= 100):
+            raise ValueError('變形校正需介於 -100 與 100')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
             raise ValueError('RAW 色溫需介於 1667 與 25000 K，或為 As Shot (0)')
 
@@ -68,6 +74,8 @@ CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'f
 # Those and the lens correction, which is set in the same panel but moves the picture's content: what was placed
 # on the photo (masks, strokes, lights) and what was analysed from it does not stay valid across a change of it.
 DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction', 'ai_denoise'
+# Settings that are not the develop's own (they are applied to the loaded frame of any photo).
+FRAME_FIELDS = ('distortion',)
 # What the records made before a setting existed were made with, where that is not the setting's default.
 FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 
