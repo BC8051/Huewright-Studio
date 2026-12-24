@@ -1758,5 +1758,27 @@
     "branch": "feature/thumbs-filter-histogram-2.8 @ 4d489a1",
     "done": "A line under 細節保留 while AI RAW 降噪 and AI 降噪 are both above 0 for the RAW on screen. No change of behaviour.",
     "tests": "tests/test_denoise_both_note28.py 5"
+  },
+  "colour_dots_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/colour-dots-ca-2.8 @ b4ea403",
+    "base": "7783d1e",
+    "done": "raw_clean.finish asks 2.5 times the height (LONE) of finest-scale colour detail that the 2-px scale does not back (_backing, reach one pixel along rows and columns), and limits a 2-px difference to 4 times its neighbours' mean square (NEIGHBOURS). Part of the colour-noise amount (0 still does nothing); no new setting; luminance untouched.",
+    "measured": "Owner's DSCF0278 (ISO 1250), defaults, isolated coloured pixels per megapixel (a*b* more than 8 from the 5 x 5 median): whole frame 2050 -> 351 (Lightroom's export 495); hair 11963 -> 2424 (Lightroom 1263); apron 3359 -> 366 (3373); skirt 834 -> 133 (227); half size 1435 -> 312. finish on 40 MP 2.89 -> 2.99 s on two threads. Strong structured fine colour kept 0.990 to 0.999 on three daylight frames; a synthetic colour edge keeps its sharpness (0.98).",
+    "pixels": "The default rendering of every camera-RAW photo with a colour-noise amount above 0 changes (approved by the owner). LONE = 1 gives the former step.",
+    "tests": "tests/test_colour_dots28.py 13 (synthetic; fails without the change)",
+    "open": "Strong dots in the hair area are still 13 times Lightroom's (398 against 31 per MP); faint colour detail 1 to 2 px across keeps less (a 7-sigma line: 0.48 -> 0.33). The slider-50 figure was measured one variant earlier."
+  },
+  "lateral_ca_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/colour-dots-ca-2.8 @ 50c618f",
+    "base": "b4ea403",
+    "done": "lens_profile.find_fringes measures on the frame as LibRaw gave it how far the camera's red and blue lie from green along the radius (7 x 11 windows, phase correlation, (a + b rho^2) x radius); lens_profile.apply(..., fringes) adds what the two planes, read at their own places, differ; luminance is held, only colour moves. Mode 'embedded' only; TONERELAY_LENS_CA=0 switches it off; no stored setting, no visible text.",
+    "rules": "Applied only when the windows support it (at least 30 that count, 8 in the outer part, three quarters of the frame, spread at most 0.4 px, the two halves agree, 0.3 to 3 px, a second measurement leaves less than half). A full-size frame gets 0.7 of the measured line (fitted on two frames, checked on a third), a half-size frame all of it. Otherwise the former code path, same pixels.",
+    "measured": "Red, median displacement, three daylight X-T5 files (two lenses): full size 0.76-0.84 -> 0.17-0.21 px, half size 0.68-0.88 -> 0.11-0.16 px; no ring or band worse. Night photo DSCF0278: not supported (15 of 117 windows count), untouched; in its coarser detail red is within about 0.1 px of green. Cost on two threads: +1.55 to +1.9 s per 40 MP develop, +0.3 s per half-size develop.",
+    "pixels": "Camera-RAW photos developed with lens_correction 'embedded' whose frame supports a measurement change in colour near edges towards the corners (approved by the owner); luminance differs only where a channel is at black or white (0.003 to 0.045 % of pixels).",
+    "tests": "tests/test_lateral_ca28.py 27 (synthetic; a frame without fringes equals the former lens step)",
+    "open": "One camera, two lenses, no Bayer file; blue corrected in one frame of six; the share 0.7; preview and export decide separately; speed on the M4 not measured; the visual check was one crop sheet.",
+    "docs": "docs/studio/LENS-CORRECTION-2.5.md, section 2.8"
   }
 }

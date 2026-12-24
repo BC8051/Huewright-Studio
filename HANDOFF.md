@@ -8,6 +8,7 @@
 - `geometry.redistort` is an on-screen approximation only; nothing stored comes from it.
 - Background thumbnails: `look_thumbnail.render`, started from the window's idle looks; anything new that keeps a window busy must count as "not idle" there, and nothing may start once `MainWindow.closed` is set. `TONERELAY_BACKGROUND_THUMBS=0` switches it off.
 - The histogram gets the frame through geometry and crop (`_show_histogram`, `_follow_histogram`); scopes still get the whole frame.
+- Coloured dots: `raw_clean.LONE`, `NEIGHBOURS`, `REACH`, `_backing`; `LONE = 1` is the former colour-noise step. Lateral CA: `lens_profile.find_fringes` right after LibRaw, handed to `lens_profile.apply(..., fringes)`; mode `embedded` only; `TONERELAY_LENS_CA=0` off; a full-size frame gets 0.7 of the measured line. Keep the luminance held when touching it (two existing luminance tests depend on it).
 - Reproduce: `TR_RAW_QA=<fixtures> python -m unittest discover -s tests -p "test_*28.py"`.
 - Rollback: revert the merge of the branch concerned; no catalog or settings format changed (new look ids are read as unknown by an older version).
 
