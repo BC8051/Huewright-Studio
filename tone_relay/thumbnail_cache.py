@@ -2,7 +2,12 @@
 
 Entries are small JPEGs keyed by the photo's absolute path, size, modification time and thumbnail side,
 so an edited or replaced file is never shown with a stale picture. The cache lives in the app's local
-data folder (never next to the photos) and is trimmed to `limit` files, oldest first."""
+data folder (never next to the photos) and is trimmed to `limit` files, oldest first.
+
+Studio 2.5 (2026-12-24): beside that picture of the file, a photo can have one picture of itself as edited
+(`get_look`, `put_look`). It is kept with a digest of the settings it shows, written after the JPEG's end
+(decoders stop at the end marker), and is only returned for those settings: one file per photo, replaced at
+every edit, never a picture of other settings."""
 from __future__ import annotations
 
 from hashlib import sha1
@@ -10,10 +15,13 @@ import os
 from pathlib import Path
 import threading
 
+from io import BytesIO
+
 import numpy as np
 from PIL import Image
 
 VERSION = 1
+LOOK_TAG = b'\nHWLOOK:'
 
 
 class ThumbnailCache:
@@ -23,9 +31,9 @@ class ThumbnailCache:
         self._lock = threading.Lock()
         self._writes = 0
 
-    def _file(self, path, signature, side):
+    def _file(self, path, signature, side, kind=''):
         size, mtime = signature
-        key = f'{VERSION}|{Path(path).resolve()}|{size}|{mtime}|{side}'.encode('utf-8', 'surrogatepass')
+        key = f'{VERSION}|{Path(path).resolve()}|{size}|{mtime}|{side}{kind}'.encode('utf-8', 'surrogatepass')
         digest = sha1(key).hexdigest()
         return self.folder / digest[:2] / f'{digest}.jpg'
 
@@ -40,15 +48,37 @@ class ThumbnailCache:
         except (OSError, ValueError):
             return None
 
-    def put(self, path, signature, side, image):
+    def get_look(self, path, signature, side, digest):
+        """The photo as edited with the settings of `digest`: uint16 RGB, or None when no picture of exactly
+        those settings is kept."""
+        if signature is None or not digest:
+            return None
+        try:
+            data = self._file(path, signature, side, '|look').read_bytes()
+            body, tag, kept = data.rpartition(LOOK_TAG)
+            if not tag or kept != digest.encode('ascii'):
+                return None
+            with Image.open(BytesIO(body)) as image:
+                return np.asarray(image.convert('RGB')).astype(np.uint16) * 257
+        except (OSError, ValueError):
+            return None
+
+    def put_look(self, path, signature, side, image, digest):
+        if digest:
+            self.put(path, signature, side, image, look=digest)
+
+    def put(self, path, signature, side, image, look=None):
         if signature is None or image is None:
             return
-        file = self._file(path, signature, side)
+        file = self._file(path, signature, side, '|look' if look else '')
         try:
             file.parent.mkdir(parents=True, exist_ok=True)
             pixels = (np.asarray(image) >> 8).astype(np.uint8) if image.dtype == np.uint16 else np.asarray(image)
             temporary = file.with_suffix(f'.{os.getpid()}.{threading.get_ident()}.tmp')
             Image.fromarray(np.ascontiguousarray(pixels[..., :3])).save(temporary, 'JPEG', quality=88)
+            if look:
+                with open(temporary, 'ab') as stream:
+                    stream.write(LOOK_TAG + look.encode('ascii'))
             os.replace(temporary, file)
         except (OSError, ValueError):
             return

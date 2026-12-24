@@ -1,4 +1,5 @@
 """Portable photo adjustments and the local folder editor's catalog."""
+from hashlib import sha1
 from base64 import b64decode, b64encode
 from contextlib import closing
 from dataclasses import asdict, dataclass, fields, replace
@@ -257,6 +258,13 @@ def encode_state(state):
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
+
+
+def look_digest(state):
+    """A name for exactly these settings (the thumbnail of an edited photo is kept under it). It is taken from
+    the settings as the catalog gives them back (limits applied, numbers as it reads them), so the next session
+    finds the same name for what this one saved."""
+    return sha1(encode_state(decode_state(encode_state(state)))).hexdigest()
 
 
 def _decode_kelvin(value):

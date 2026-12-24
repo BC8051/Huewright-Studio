@@ -1,3 +1,11 @@
+## 2.5 the "edited" badge and the thumbnail of an edited photo — feature/edited-badge-2.5 (2026-12-24, Claude)
+
+- Owner: a small sign on edited photos in the grid and the single view; the thumbnail shows the edit at once and after a restart. Ledger `edited_badge_25`.
+- Badge: `photo_grid.EDITED_ROLE` on the item, painted by the grid's `PhotoCells` and the film strip's new `StripCells`. "Edited" is `copy_settings.modified` of the photo's settings.
+- Thumbnail: the settled preview of the photo on screen (`_thumbnail_from_preview`), kept per photo in the thumbnail cache with the digest of its settings (`get_look` / `put_look`, `edit_state.look_digest`) and shown by the next session without opening the photo.
+- Limit: settings changed without showing the photo (paste onto a selection) give the badge at once and the plain thumbnail until the photo is opened; nothing renders in the background.
+- Local: `tests/test_edited_badge25.py` 9 and eighteen neighbouring modules pass. Not run: macOS, Windows.
+
 ## 2.5 trial build of 2026-12-24 — trial/huewright-2.5 @ 6333446 (Claude)
 
 - Owner: build the Lightroom keys / crop work and the retouch / AI denoise chat's work together with GitHub Actions; local build commands if the Apple-silicon package is not ready by 07:00 (Taipei). Ledger `trial_build_2026_12_24`.

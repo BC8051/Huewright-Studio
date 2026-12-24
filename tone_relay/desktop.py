@@ -45,9 +45,10 @@ from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
-from .edit_state import CatalogMark, EditSettings, EditStore, file_signature
+from .edit_state import CatalogMark, EditSettings, EditStore, file_signature, look_digest
 from . import copy_settings, shortcuts
 from .shortcuts import LightroomCommands
+from .crop import crop_pixels
 from .crop_tool import CropCommands
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
@@ -197,6 +198,12 @@ class Edit:
     decoded_options: tuple[RawOptions, Negative] | None = None
     # As Shot comparison source, independent of the current Kelvin edit.
     compare_photo: Photo | None = None
+    # 2026-12-24: the badge and the thumbnail of an edited photo. `edited`: the settings are not the plain ones;
+    # `edit_stamp` counts the changes of the settings in this session, `thumb_stamp` is the count the thumbnail
+    # shows (they differ while the thumbnail is out of date).
+    edited: bool = False
+    edit_stamp: int = 0
+    thumb_stamp: int = -1
 
 
 def _same_frame(before, after):
@@ -1025,6 +1032,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.gallery.setModel(self.list.model())
         self.gallery.setSelectionModel(self.list.selectionModel())
         self.gallery_cells = photo_grid.install(self.gallery)     # whole-cell items; pictures centred
+        self.strip_cells = photo_grid.StripCells(self.list)       # the "edited" badge on the film strip
+        self.list.setItemDelegate(self.strip_cells)
         self.list.currentRowChanged.connect(self._select)
         self.list.itemSelectionChanged.connect(self._sync_photo_menu)
         self.list.customContextMenuRequested.connect(self._photo_context_menu)
@@ -2865,6 +2874,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if path in stored:
                 PhotoChange.apply(shot, **stored[path].changes())
                 shot.settings_ready = True
+                self._mark_edited(shot)
             self.photo_index[path] = shot
 
     @staticmethod
@@ -3221,6 +3231,35 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._display_photos(path for path in self.display_paths if path not in removed)
         self._message(f'已從照片清單移除 {len(removed)} 張')
 
+    def _mark_edited(self, shot):
+        """The photo's settings have changed (or have just been read): keep its "edited" badge in step and have
+        its thumbnail made again."""
+        edited = shot.settings_ready and bool(copy_settings.modified(EditSettings.from_edit(shot)))
+        shot.edit_stamp += 1
+        if edited != shot.edited:
+            shot.edited = edited
+            shot.entry.setData(photo_grid.EDITED_ROLE, True if edited else None)
+        self._queue_thumbnails()
+
+    def _own_look(self, shot):
+        """True when the preview shows the photo's own settings: no preset being tried, no depth view."""
+        return (self._hover_film(shot) or self._trial_film(shot)) is None and not self.lens_panel.view_mode()
+
+    def _thumbnail_from_preview(self, shot, pixels):
+        """The settled preview of the photo on screen is its thumbnail: at once, cropped as the photo is, and
+        for an edited photo kept on disk so that the next session shows it too."""
+        view = crop_pixels(pixels, shot.crop)
+        height, width = view.shape[:2]
+        scale = 168 / max(height, width)
+        small = (cv2.resize(view, (max(1, round(width * scale)), max(1, round(height * scale))),
+                            interpolation=cv2.INTER_AREA) if scale < 1 else np.ascontiguousarray(view))
+        shot.entry.setIcon(QIcon(photo_pixmap(small)))
+        shot.thumb_stamp = shot.edit_stamp
+        if shot.edited and shot.signature is not None:
+            cache, path, signature, settings = self.thumb_cache, shot.path, shot.signature, EditSettings.from_edit(shot)
+            self._job(lambda _: cache.put_look(path, signature, 168, small, look_digest(settings)),
+                      lambda _result, _error: None, busy=False, pool=self.thumbnail_pool)
+
     def _queue_thumbnails(self, *_):
         if not self.thumbnail_timer.isActive() and not self.closing:
             self.thumbnail_timer.start(40 if self.thumbnail_running else 80)
@@ -3232,8 +3271,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         view = self.gallery if self.gallery_open else self.list
         workers = self.thumbnail_pool.maxThreadCount()
         while self.thumbnail_running < workers:
-            missing = [(row, shot) for row, shot in enumerate(self.photos)
-                       if shot not in self.thumbnail_requested and shot.entry.icon().isNull()]
+            # A thumbnail is wanted where there is none, and where the settings have changed since it was made;
+            # the photo on screen gets its own from the preview when that settles (_thumbnail_from_preview).
+            shown = None if self.gallery_open or self.current is None or self.current.photo is None else self.current
+            if (shown is not None and shown.thumb_stamp != shown.edit_stamp and self.preview_pixels is not None
+                    and not self.preview_running and self.last_preview == self.preview_revision
+                    and self.drag_edit is None and self._own_look(shown)):
+                # A change that needs no new preview (a crop): the settled frame is still the photo.
+                self._thumbnail_from_preview(shown, self.preview_pixels)
+            missing = [(row, shot) for row, shot in enumerate(self.photos) if shot not in self.thumbnail_requested
+                       and (shot.entry.icon().isNull() or (shot.thumb_stamp != shot.edit_stamp and shot is not shown))]
             if not missing:
                 return
             viewport = view.viewport().rect() if view.isVisible() else None
@@ -3253,11 +3300,19 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.thumbnail_requested.update(shots)
         self.thumbnail_running += 1
         cache = self.thumb_cache
-        work = [(shot, shot.path, shot.signature) for shot in shots]
+        # An edited photo: the picture kept of exactly these settings, if there is one (else the plain one).
+        work = [(shot, shot.path, shot.signature, EditSettings.from_edit(shot) if shot.edited else None) for shot in shots]
+        stamps = {shot: shot.edit_stamp for shot in shots}
 
         def read(_):
             images = {}
-            for shot, path, signature in work:
+            for shot, path, signature, settings in work:
+                image = None
+                if settings is not None:
+                    image = cache.get_look(path, signature, 168, look_digest(settings))
+                    if image is not None:
+                        images[shot] = image
+                        continue
                 image = cache.get(path, signature, 168)
                 if image is None:
                     try:
@@ -3272,8 +3327,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.thumbnail_running -= 1
             if not error:
                 for shot, image in images.items():
-                    if shot.entry.icon().isNull():
+                    if shot.entry.icon().isNull() or shot.thumb_stamp < stamps[shot]:
                         shot.entry.setIcon(QIcon(photo_pixmap(image, 168)))
+                        shot.thumb_stamp = stamps[shot]
+                    # Read again only if the settings have changed meanwhile; a photo that gave no picture
+                    # stays "requested" and is not asked for again.
+                    self.thumbnail_requested.discard(shot)
             self._queue_thumbnails()
 
         self._job(read, complete, busy=False, pool=self.thumbnail_pool)
@@ -3302,6 +3361,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             expired.analysis = None
 
     def _mark_saved(self, shots):
+        shots = tuple(shots)
+        for shot in shots:
+            self._mark_edited(shot)
         if self.catalog is None:
             return
         for shot in shots:
@@ -3598,6 +3660,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     if metadata is not None:
                         PhotoChange.apply(shot, **metadata.changes())
                     shot.settings_ready = True
+                    self._mark_edited(shot)
                 if (shot.raw, shot.negative) != options:
                     if self.current is shot and not self.gallery_open:
                         self._select(self.photos.index(shot))
@@ -3606,7 +3669,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 shot.compare_photo = original
                 shot.decoded_options = options
                 self._cache_preview(shot)
-                shot.entry.setIcon(QIcon(photo_pixmap(photo.image, 168)))
+                if not shot.edited:             # (an edited photo keeps the thumbnail that shows its edits)
+                    shot.entry.setIcon(QIcon(photo_pixmap(photo.image, 168)))
+                    shot.thumb_stamp = shot.edit_stamp
                 if self.current is shot and not self.gallery_open:
                     self._show_photo(shot)
                     self._message('來源照片已載入')
@@ -5732,6 +5797,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         kelvin = source_changed and self._kelvin_change(shot) is not None
         renderer = self.preview_renderer
         lens_view = self.lens_panel.view_mode()
+        # The frame shows the photo's own settings (no preset being tried, no depth view): it can be its thumbnail.
+        own_look = self._own_look(shot)
 
         def work(report):
             def stage(event):
@@ -5775,6 +5842,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                         self.canvas.live_after = None
                     self.display_hair = (shot.analysis, shot.portrait.flyaway, hair_plan)
                     self.preview_pixels = pixels
+                    if own_look:
+                        self._thumbnail_from_preview(shot, pixels)
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
                     if decoded_photo is not None:
                         # Publish the exact RAW source and rendered frame together.
