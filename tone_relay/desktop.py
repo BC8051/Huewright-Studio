@@ -116,6 +116,7 @@ GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保�
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
 LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', **AI_MASK_LABELS}
 RESET_PHOTO_TITLE = '還原原始設定'
+DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
 IMAGE_GLOBS = ' '.join(f'*{x}' for x in sorted(PHOTO_EXTS)) + ' *.HIF'
@@ -1537,6 +1538,15 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         set_tooltip(self.optical_knobs['denoise'], 'FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
         set_tooltip(self.optical_knobs['denoise_detail'], 'AI 降噪去掉的細節還回多少：蕾絲、髮絲等有紋理的地方還回細節，'
                                                            '其他地方還回一點細顆粒，避免塗抹感。0 為完全不還回。')
+        # 2.8: both denoisers on one photo add up and soften it (measured 2026-12-24 on the owner's photo: the
+        # 1.5 to 4 px band drops only with both on). Both stay; this line says so while both are above 0.
+        self.denoise_both_note = label(DENOISE_BOTH_NOTE, 'Notice', True)
+        self.denoise_both_note.hide()
+        detail.addWidget(self.denoise_both_note)
+        for knob in (self.noise_knobs['ai_denoise'], self.optical_knobs['denoise']):
+            # (after the knobs' own handlers, so the photo's settings are already the new ones)
+            knob.changed.connect(self._sync_denoise_note)
+            knob.slider.sliderReleased.connect(self._sync_denoise_note)
         self.denoise_status = label('AI 降噪待使用', 'Meta')
         detail.addWidget(self.denoise_status)
         detail.addWidget(label('輸出銳利化在「匯出…」設定。', 'Meta', True))
@@ -3325,6 +3335,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self.edit_filter_timer.start(0)     # the list follows (see _follow_edit_filter)
         if self.look_job is not None and self.look_job[0] is shot:
             self._stop_look()               # the render under way is of the settings before this change
+        if shot is self.current and hasattr(self, 'denoise_both_note'):
+            self._sync_denoise_note()
         self._queue_thumbnails()
 
     def _own_look(self, shot):
@@ -3990,6 +4002,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.noise_note.setVisible(not applies)
         self.raw_denoise_row.setEnabled(applies)
         self.raw_denoise_row.refresh(shot.raw.ai_denoise if applies else 0.)
+        self._sync_denoise_note()
         self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
@@ -4731,6 +4744,15 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         grade = replace(shot.grade, warmth=0.)
         if self._change_photo('RAW 色溫', knob=knob, raw=raw, grade=grade):
             self._queue_preview()
+
+    def _sync_denoise_note(self):
+        """The line under the AI denoise is shown only while the photo on screen has both denoisers above 0: the
+        AI RAW denoise (a RAW developed by the Legacy develop, where that slider applies) and the AI denoise."""
+        shot = self.current
+        both = bool(shot is not None and shot.photo is not None and shot.photo.is_raw and shot.raw.engine == 'legacy'
+                    and shot.raw.ai_denoise > 0 and shot.optics.denoise > 0)
+        if both == self.denoise_both_note.isHidden():
+            self.denoise_both_note.setVisible(both)
 
     def _raw_noise_changed(self, knob, released=False):
         """The noise amounts belong to the RAW develop: the photo is developed again when the slider is let go
