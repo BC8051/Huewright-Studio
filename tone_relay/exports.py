@@ -349,6 +349,39 @@ def safe_stem(stem):
     return stem
 
 
+_JPEG_BASE = []
+_JPEG_TOP = {99: 3.5, 100: 3.}
+
+
+def jpeg_tables(quality):
+    """Quantisation tables for the two highest JPEG qualities; None below them (the encoder's own scale applies).
+
+    The encoder's 100 divides every coefficient by 1 and its 99 by at most 2: files twice the size of what other
+    editors write at their highest setting, for a difference nobody can see (owner's 40 MP photo, 2026-12-23: 38.9 MB
+    against Lightroom's 19.5 MB; measured error 53.8 dB against 47.2 dB). 100 and 99 therefore use the standard
+    tables at 3 % and 3.5 % of their size, between the encoder's 98 (4 %) and 99 (2 %): on that photo 100 gives
+    the size and the error of Lightroom's highest setting (8.95 MB and 47.0 dB against 9.12 MB and 47.2 dB for a
+    12 MP crop; 14.1 MB before). The tables are the JPEG standard's, scaled the way the encoder scales them."""
+    scale = _JPEG_TOP.get(int(quality))
+    if scale is None:
+        return None
+    if not _JPEG_BASE:
+        from io import BytesIO
+        from PIL import Image
+        data = BytesIO()
+        Image.new('RGB', (8, 8)).save(data, 'JPEG', quality=50)        # quality 50 is the unscaled standard pair
+        with Image.open(BytesIO(data.getvalue())) as image:
+            _JPEG_BASE.extend([list(image.quantization[0]), list(image.quantization[1])])
+    return [[int(min(255, max(1, (value * int(scale * 10) + 500) // 1000))) for value in table] for table in _JPEG_BASE]
+
+
+def jpeg_arguments(encoding):
+    """`save` arguments for the JPEG of an export: the quality, or the tables that stand for 99 and 100."""
+    tables = jpeg_tables(encoding.jpeg_quality)
+    quality = {'quality': encoding.jpeg_quality} if tables is None else {'qtables': tables}
+    return {**quality, 'subsampling': encoding.jpeg_subsampling}
+
+
 def _encoder_rgb8(image):
     output = np.empty(image.shape, dtype=np.uint8)
     for start in range(0, len(image), 128):
@@ -493,8 +526,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 if formats.jpeg:
                     progress('正在寫入 JPEG…')
                     target = stage / (stem + output_tail('_Rendered.jpg', formats))
-                    rgb.save(target, quality=encoding.jpeg_quality, subsampling=encoding.jpeg_subsampling,
-                             **metadata)
+                    rgb.save(target, 'JPEG', **jpeg_arguments(encoding), **metadata)
                     outputs.append(target)
                 if formats.webp:
                     progress('正在寫入 WebP…')
