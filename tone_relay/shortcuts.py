@@ -375,8 +375,9 @@ class LightroomCommands:
         self._click(self.add_light_button)
 
     def _brush_size(self, direction):
-        knob = self.removal.radius
-        if knob.isVisibleTo(self) and knob.isEnabled():
+        # (2.8: the mask brush's size while that brush is in use)
+        knob = self.light_brush_size if self.canvas.brush == 'light' else self.removal.radius
+        if knob is self.light_brush_size or (knob.isVisibleTo(self) and knob.isEnabled()):
             step = max(1, round(knob.value * .12))
             knob.slider.setValue(knob.value + direction * step)
 

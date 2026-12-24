@@ -18,7 +18,8 @@ from .geometry import Geometry, decode as decode_geometry, encode as encode_geom
 from .curves import Curves, Levels
 from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
-from .imaging import MASK_GRADES, MASK_OPERATIONS, LightMask, Optics
+from .imaging import (BRUSH_STROKES, MASK_GRADES, MASK_OPERATIONS, MASK_PART_MODES, MASK_SHAPES, LightMask, MaskPart,
+                      Optics)
 from .lut_input import CubeLook
 from .optical_diffusion import DIFFUSION_MODES
 from .lens_blur import decode_lens
@@ -197,6 +198,30 @@ def _pair(value):
     return _number(x, 0, 1), _number(y, 0, 1)
 
 
+def _reach(value):
+    """A point of a gradient: its handles may lie outside the frame (2.8; _pair until then)."""
+    x, y = value
+    return _number(x, -1, 2), _number(y, -1, 2)
+
+
+def _strokes(value):
+    """The strokes of a brush: ((radius, erase, ((x, y), ...)), ...)."""
+    strokes = []
+    for radius, erase, points in list(value or ())[-BRUSH_STROKES:]:
+        points = tuple(_reach(point) for point in list(points)[:4000])
+        if points:
+            strokes.append((_number(radius, .0005, .5), bool(erase), points))
+    return tuple(strokes)
+
+
+def _mask_parts(value):
+    kinds = (*MASK_SHAPES, *AI_MASK_LABELS)
+    return tuple(MaskPart(p['kind'], p['mode'] if p.get('mode') in MASK_PART_MODES else 'add',
+                          _reach(p.get('start', (.5, .5))), _reach(p.get('end', (.75, .5))),
+                          _number(p.get('feather', .5), 0, 1), bool(p.get('inverted')), _strokes(p.get('strokes')))
+                 for p in list(value or ())[:16] if isinstance(p, dict) and p.get('kind') in kinds)
+
+
 def _load_grade(data):
     default = Color()
     special = ('hsl', 'curves', 'levels', 'wheels', 'points', 'neutral_balance')
@@ -232,14 +257,19 @@ def _load_grade(data):
 # Feature levels this build understands, written into an edit only when it uses something newer than 2.4.0,
 # so edits that do not are encoded exactly as before. 2.4.0 ignores the key (it cannot be changed any more);
 # later builds read it and tell the user when an edit came from a newer Huewright.
-FEATURES = {'lens': 2}   # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
+# lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
+# masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
+FEATURES = {'lens': 2, 'masks': 2}
 
 
 def feature_levels(state):
     lens = state.optics.lens
     newer = (getattr(lens, 'auto_focus', 1) != 1 or getattr(lens, 'falloff', 1) != 1
              or getattr(lens, 'subject_select', 1) != 1 or getattr(lens, 'grain', 1) != 1)
-    return {'lens': 2} if newer else {}
+    levels = {'lens': 2} if newer else {}
+    if any(mask.parts or mask.kind == 'brush' for mask in state.optics.masks):
+        levels['masks'] = 2
+    return levels
 
 
 def newer_features(data):
@@ -289,12 +319,13 @@ def decode_state(encoded, notes=None):
     if notes is not None:
         notes.update(newer_features(data))
     optics = data.get('optics', {})
-    masks = tuple(LightMask(m['kind'], _pair(m['start']), _pair(m['end']), _number(m['exposure'], -4, 4),
+    masks = tuple(LightMask(m['kind'], _reach(m['start']), _reach(m['end']), _number(m['exposure'], -4, 4),
                             _number(m['feather'], 0, 1), bool(m['inverted']),
                             operation=m.get('operation') if m.get('operation') in MASK_OPERATIONS else 'none',
                             operand=m.get('operand') if m.get('operand') in AI_MASK_LABELS else '',
+                            strokes=_strokes(m.get('strokes')), parts=_mask_parts(m.get('parts')),
                             **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]})
-                  for m in optics.get('masks', ())[:12] if m['kind'] in ('linear', 'radial', *AI_MASK_LABELS))
+                  for m in optics.get('masks', ())[:12] if m['kind'] in (*MASK_SHAPES, *AI_MASK_LABELS))
     optics_limits = {**RELIGHT_LIMITS,
                      **dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius',
                                       'diffusion_amount', 'diffusion_radius'), (0., 1.))}

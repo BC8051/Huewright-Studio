@@ -58,10 +58,10 @@ from .export_simple import SimpleExportDialog, interface as export_interface
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
-from .grade_widgets import ColorScopes, ColorWheel, CurveEditor
+from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from .ai_masks import AI_MASK_LABELS
 from .memory_budget import recent_bytes
-from .imaging import (LightMask, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
+from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
                       quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
 from .thumbnail_cache import ThumbnailCache
 from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, localize,
@@ -114,7 +114,9 @@ LOOK_QUIET_MOST = 4800
 GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保護強度'), ('person', '人物及膚色'),
                   ('hair', '頭髮'), ('clothes', '衣物'), ('sky', '天空'), ('vegetation', '植被'),
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
-LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', **AI_MASK_LABELS}
+LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', 'brush': '筆刷', **AI_MASK_LABELS}
+# 2.8: what a component does to the mask it belongs to, and the sign it has in the list of components
+MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－'), ('intersect', '相交', '∩'))
 RESET_PHOTO_TITLE = '還原原始設定'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
@@ -717,6 +719,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.warm_full = (os.environ.get('TONERELAY_WARM_FULL', '1') != '0' and (os.cpu_count() or 1) >= 4
                           and QApplication.platformName() not in ('offscreen', 'minimal'))
         self.redraw_light_index = None
+        # 2.8: a gradient drawn or moved on the photo is shown while the button is held. `light_drag`: the photo
+        # and its optics before that drag (Esc, or a drag too short to be a gradient, goes back to them).
+        self.light_drag = None
+        self._light_gesture = object()      # what _change_photo takes those steps for: one history entry a drag
+        self._light_inputs = None           # (what they were prepared from, the mattes `coverage` takes)
+        self.light_part_mode = None         # 'add' / 'subtract' / 'intersect' while a gradient is drawn as a component
+        self._light_parts_of = None         # (photo, row) of the mask the list of components shows
         accelerator.set_enabled(self.settings.value('color_compute', 'auto') != 'cpu')
         # 2026-12-18 owner decision: the Lens Blur GPU option is shelved (RTX 3080 and M4 both slower than
         # the CPU). Always off, whatever an earlier test build stored; TONERELAY_LENS_GPU=1 still works for development.
@@ -746,6 +755,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.drag_edit = None
         self.preview_renderer = PreviewRenderer(defer_v2=True)
         self.live_renderer = PreviewRenderer(live=True)
+        self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
         self.live_pace = live_view.Pace()
         self.live_display = live_view.DisplaySource()
         self.live_cube = None               # (settings key, cube) of the newest interactive frame
@@ -950,6 +960,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.canvas.sample_chosen.connect(self._clone_selected)
         self.canvas.color_picked.connect(self._sample_point_color)
         self.canvas.light_mask_drawn.connect(self._drawn_light_mask)
+        self.canvas.light_mask_drawing.connect(self._drawing_light_mask)
+        self.canvas.light_mask_moving.connect(self._moving_light_mask)
+        self.canvas.light_mask_moved.connect(self._moved_light_mask)
+        self.canvas.stroke_moved.connect(lambda points: self._light_stroke(points, False)
+                                         if self.canvas.brush == 'light' and self.current else None)
         self.canvas.grade_tool_cancelled.connect(self._cancel_grade_tool)
         self.canvas.photos_dropped.connect(self.add_files)
         self.canvas.zoom_changed.connect(self._zoom_changed)
@@ -1503,12 +1518,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         effects = fold('effects', '效果', reset=lambda: self._reset_grade_group('effects'), expanded=False)
         optical(effects, [('texture', '紋理', 0, -100, 100), ('clarity', '清晰度', 0, -100, 100),
                           ('dehaze', '去朦朧', 0, -100, 100)])
-        effects.addWidget(SubHead('暈影'))
+        effects.addWidget(SubHead('暗角'))
         optical(effects, [('vignette', '總量', 0, -100, 100), ('vignette_midpoint', '中點', 50, 0, 100),
                           ('vignette_feather', '羽化', 60, 0, 100)])
         effects.addWidget(SubHead('顆粒'))
         optical(effects, [('grain', '總量', 0, 0, 100), ('grain_size', '大小', 40, 0, 100)])
-        for key, full in (('vignette', '暈影總量'), ('vignette_midpoint', '暈影中點'), ('vignette_feather', '暈影羽化'),
+        for key, full in (('vignette', '暗角總量'), ('vignette_midpoint', '暗角中點'), ('vignette_feather', '暗角羽化'),
                           ('grain', '顆粒總量'), ('grain_size', '顆粒大小')):
             self.optical_knobs[key].name = full           # history / accessibility say which slider moved
             self.optical_knobs[key].slider.setAccessibleName(full)
@@ -1793,6 +1808,38 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         row.addWidget(self.redraw_light_button)
         row.addWidget(self.remove_light_button)
         layout.addLayout(row)
+        # 2.8 (owner 2026-12-24: "as in Lightroom, every mask can be added to and subtracted from: I select the
+        # person, and brush away what I do not want"): the selected mask is its own shape and then its
+        # components; 加入 / 減去 / 相交 put one more after them (a brush, a gradient or an AI selection). The
+        # component chosen in the list is the one 羽化, 反轉遮罩 and the handles on the photo belong to.
+        self.light_parts = combo([])
+        self.light_parts.setAccessibleName('遮罩組成')
+        self.light_parts.currentIndexChanged.connect(self._light_part_chosen)
+        layout.addWidget(self.light_parts)
+        parts = QHBoxLayout()
+        self.part_buttons = {}
+        for mode, name, _ in MASK_PART_MODE_LABELS:
+            control = button(name)
+            menu = QMenu(control)
+            for kind, title in LOCAL_MASK_LABELS.items():
+                action = menu.addAction(mask_type_icon(kind), title)
+                action.triggered.connect(lambda _=False, mode=mode, kind=kind: self._add_light_part(mode, kind))
+            control.setMenu(menu)
+            self.part_buttons[mode] = control
+            parts.addWidget(control)
+        self.remove_part_button = button('移除組成', self._remove_light_part)
+        parts.addWidget(self.remove_part_button)
+        layout.addLayout(parts)
+        brush = QHBoxLayout()
+        self.light_brush_button = button('塗抹', self._arm_light_brush, checkable=True)
+        self.light_brush_erase = QCheckBox('擦除')
+        set_tooltip(self.light_brush_erase, '塗抹時改為擦掉；按住 Alt／Option 塗抹也是擦除。')
+        brush.addWidget(self.light_brush_button)
+        brush.addWidget(self.light_brush_erase, 1)
+        layout.addLayout(brush)
+        self.light_brush_size = Knob('筆刷大小', 5, 300, 40, divisor=10, suffix='%')
+        self.light_brush_size.changed.connect(self._light_brush_sized)
+        layout.addWidget(self.light_brush_size)
         self.light_status = label('', 'Meta', True)
         layout.addWidget(self.light_status)
         self.invert_light = QCheckBox('反轉遮罩')
@@ -3175,6 +3222,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         idle = self.batch_job is None and self.export_job is None
         name = (self.folder.name or str(self.folder)) if self.folder else '已加入照片'
         set_text(self.strip_status, f'{name} · {len(self.photos)} 張 · 已選 {len(selected)}')
+        # 2.8: 匯出… is for the selected photos, and says how many when there are several.
+        set_text(self.export_button, f'匯出 {len(selected)} 張…' if len(selected) > 1 else '匯出…')
         set_tooltip(self.strip_status, str(self.folder) if self.folder else '')
         self.select_all_action.setEnabled(bool(self.photos))
         self.copy_action.setEnabled(bool(self.current and self.current.settings_ready))
@@ -5069,13 +5118,21 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _cancel_grade_tool(self):
         self._commit_crop()                     # another tool, page or photo: an open crop is kept first
+        self._light_drag_end(undo=True)         # a gradient half drawn (Esc, another tool) is not kept
+        self.light_part_mode = None
+        if self.canvas.brush == 'light':        # the mask brush is a tool of this kind too
+            self.canvas.brush = None
+            self.canvas.stroke = []
+            if self.canvas.drag_kind == 'brush':
+                self.canvas.drag_kind = None
         self.canvas.pick_color = False
         self.canvas.draw_light = None
         self.canvas.light_start = self.canvas.light_end = None
         self.redraw_light_index = None
         if self.canvas.drag_kind == 'light_mask':
             self.canvas.drag_kind = None
-        for control in (self.neutral_button, self.sample_point_button, self.add_light_button, self.redraw_light_button):
+        for control in (self.neutral_button, self.sample_point_button, self.add_light_button, self.redraw_light_button,
+                        self.light_brush_button):
             control.setChecked(False)
         self.canvas.unsetCursor()
         self.canvas.update()
@@ -5173,26 +5230,85 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.add_light_button.setEnabled(bool(self.current and self.current.photo and self.light_picker.count() < 12))
         self._sync_light_controls()
 
+    def _light_part_index(self):
+        """Which component of the selected mask is chosen: None for its own shape, else the index in its parts."""
+        mask, index = self._active_light_mask(), self.light_parts.currentIndex() - 1
+        return index if mask is not None and 0 <= index < len(mask.parts) else None
+
+    def _light_shape(self):
+        """The chosen component of the selected mask (the mask itself for its own shape), or None."""
+        mask, part = self._active_light_mask(), self._light_part_index()
+        return mask if part is None or mask is None else mask.parts[part]
+
+    @staticmethod
+    def _with_shape(mask, part, **changes):
+        """`mask` with these values of its own shape (`part` None) or of that component."""
+        if part is None:
+            return replace(mask, **changes)
+        parts = list(mask.parts)
+        parts[part] = replace(parts[part], **changes)
+        return replace(mask, parts=tuple(parts))
+
+    def _sync_light_parts(self, mask):
+        """The list of components shows the selected mask; the chosen one is kept while it is the same mask."""
+        row = self.light_picker.currentRow() if mask is not None else None
+        held = self._light_parts_of
+        chosen = self.light_parts.currentIndex() if held is not None and held[0] is self.current and held[1] == row else 0
+        self._light_parts_of = self.current, row
+        names = []
+        if mask is not None:
+            names.append(tr(LOCAL_MASK_LABELS[mask.kind]))
+            signs = {mode: sign for mode, _, sign in MASK_PART_MODE_LABELS}
+            names += [f'{signs[part.mode]} {tr(LOCAL_MASK_LABELS[part.kind])}' for part in mask.parts]
+        with QSignalBlocker(self.light_parts):
+            if [self.light_parts.itemText(i) for i in range(self.light_parts.count())] != names:
+                self.light_parts.clear()
+                self.light_parts.addItems(names)
+                for i, shape in enumerate((mask, *mask.parts) if mask is not None else ()):
+                    self.light_parts.setItemIcon(i, mask_type_icon(shape.kind))
+            self.light_parts.setCurrentIndex(min(max(0, chosen), len(names) - 1) if names else -1)
+
+    def _light_part_chosen(self):
+        if self.canvas.brush == 'light' or self.canvas.draw_light:
+            self._cancel_grade_tool()               # the tool belonged to the component chosen before
+        self._sync_light_controls()
+
     def _sync_light_controls(self):
         mask = self._active_light_mask()
+        self._sync_light_parts(mask)
+        shape = self._light_shape()
         controls = (*self.light_knobs.values(), self.light_feather, self.invert_light,
-                    self.show_light_range, self.remove_light_button)
+                    self.show_light_range, self.remove_light_button, self.light_parts)
         for control in controls:
             control.setEnabled(mask is not None)
-        self.redraw_light_button.setEnabled(mask is not None and not mask.is_ai)
+        full = mask is not None and len(mask.parts) >= 16
+        for control in self.part_buttons.values():
+            control.setEnabled(mask is not None and not full)
+        self.remove_part_button.setEnabled(self._light_part_index() is not None)
+        painted = shape is not None and shape.kind == 'brush'
+        for control in (self.light_brush_button, self.light_brush_erase, self.light_brush_size):
+            control.setVisible(painted)
+        if not painted and self.canvas.brush == 'light':
+            self._cancel_grade_tool()
+        # 重畫 draws the mask's own gradient again; a component that is a gradient is moved by its handles.
+        self.redraw_light_button.setEnabled(mask is not None and shape is mask and mask.kind in ('linear', 'radial'))
         with QSignalBlocker(self.light_operation), QSignalBlocker(self.light_operand):
             self.light_operation.setCurrentIndex(self.light_operation.findData(mask.operation) if mask else 0)
             operand = self.light_operand.findData(mask.operand) if mask else -1
             self.light_operand.setCurrentIndex(max(0, operand))
+        # 2.8: the one operand of 2.4 is kept for the masks that have one; new ones are put together above.
+        legacy = bool(mask and mask.operation != 'none')
+        self.light_operation.setVisible(legacy)
+        self.light_operand.setVisible(legacy)
         self.light_operation.setEnabled(mask is not None)
-        self.light_operand.setEnabled(bool(mask and mask.operation != 'none'))
+        self.light_operand.setEnabled(legacy)
         self.light_exposure.default = 0 if mask and mask.is_ai else 50
-        self.light_feather.default = 28 if mask and mask.is_ai else 70
+        self.light_feather.default = 28 if shape is not None and shape.is_ai else 50 if shape is not mask else 70
         for key, knob in self.light_knobs.items():
             knob.set_value(getattr(mask, key) * 100 if mask else knob.default)
-        self.light_feather.set_value(mask.feather * 100 if mask else self.light_feather.default)
+        self.light_feather.set_value(shape.feather * 100 if shape is not None else self.light_feather.default)
         with QSignalBlocker(self.invert_light):
-            self.invert_light.setChecked(bool(mask and mask.inverted))
+            self.invert_light.setChecked(bool(shape is not None and shape.inverted))
         self._refresh_grade_overlay()
 
     def _arm_light_mask(self, checked, redraw):
@@ -5205,6 +5321,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         kind = mask.kind if mask else self.light_kind.currentData()
         if kind in DEPTH_KINDS and not depth_ready():
             self._message('請先在模型庫安裝 Depth Anything V2 Small。')
+            return
+        if kind == 'brush':                         # 2.8: a mask that is painted; it is there at once, empty
+            masks = (*self.current.optics.masks, LightMask('brush', (0., 0.), (1., 1.), feather=.5))
+            if self._change_photo('筆刷遮罩', optics=replace(self.current.optics, masks=masks)):
+                self._sync_light_masks(len(masks) - 1)
+                self._arm_light_brush(True)
+                self._queue_preview(1)
             return
         if kind in AI_MASK_LABELS:
             entry = LightMask(kind, (.5, .5), (.75, .5), exposure=0., feather=.28)
@@ -5229,26 +5352,246 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                        else '從調整最強的位置拖向漸層終點。')
         self._message(instruction)
 
+    # --- 2.8: a gradient is seen while it is drawn or moved (owner 2026-12-24: as in Lightroom) -----------
+    # Until now a gradient was drawn blind: a dashed line, and the picture changed after the button was let go;
+    # to correct it one ticked 顯示遮罩, pressed 重畫 and drew again. Now every step of the drag is an edit of the
+    # photo under one gesture (as a slider's drag is): the drag preview shows the adjustment, the coverage is
+    # tinted over it while the button is held, and the handles of the selected gradient are moved where they
+    # lie. One history entry a drag. The strokes of the mask brush are painted the same way.
+    LIGHT_OVERLAY_SIDE = 420            # px of the coverage tint while a gradient is held (scaled by the canvas)
+
+    def _light_drag_step(self, index, start, end, kind=None, *, part=None, mode=None, strokes=None):
+        """One step of that drag, on mask `index` of the optics the drag began with. Its own gradient (a new mask
+        of `kind` when there is none) or its component `part` runs from `start` to `end`; with `mode`, a new
+        component of `kind` does; with `strokes`, its brush (`part`, or its own) has these strokes. The mask
+        as it is now."""
+        shot = self.current
+        if self.light_drag is None or self.light_drag[0] is not shot:
+            self.light_drag = shot, shot.optics
+        masks = list(self.light_drag[1].masks)
+        title = '局部遮罩調整'
+        if strokes is not None:
+            masks[index] = self._with_shape(masks[index], part, strokes=strokes)
+            shape, title = None, '遮罩筆刷'
+        elif mode is not None:
+            masks[index] = replace(masks[index], parts=(*masks[index].parts, MaskPart(kind, mode, start, end)))
+            shape, title = masks[index].parts[-1], '遮罩組成'
+        elif part is not None:
+            masks[index] = self._with_shape(masks[index], part, start=start, end=end)
+            shape = masks[index].parts[part]
+        elif index >= len(masks):
+            index = len(masks)
+            masks.append(LightMask(kind, start, end))
+            shape = masks[index]
+        else:
+            shape = masks[index] = replace(masks[index], start=start, end=end)
+        if kind is not None and mode is None:
+            title = '線性漸層' if shape.kind == 'linear' else '放射漸層'
+        if self._change_photo(title, gesture=self._light_gesture, optics=replace(shot.optics, masks=tuple(masks))):
+            self._queue_preview()
+        self.canvas.light_outline = shape
+        self.canvas.grade_overlay = self._light_tint(masks[index], self.LIGHT_OVERLAY_SIDE)
+        self.canvas.update()
+        return masks[index]
+
+    def _light_drag_end(self, undo=False):
+        """The button was let go (or, `undo`, the drag is given up: the photo is as it was before it)."""
+        held, self.light_drag = self.light_drag, None
+        if held is None:
+            return False
+        shot, before = held
+        mine = self.drag_edit is not None and self.drag_edit[0] is self._light_gesture
+        if undo and mine and self.current is shot and shot.optics != before:
+            self._change_photo(self.drag_edit[1], gesture=self._light_gesture, optics=before)
+        if mine:
+            self._finish_drag_edit()
+        return True
+
+    def _light_matte_inputs(self, mask):
+        """`mask.matte_inputs` of the photo's AI selections, kept while the mask asks for the same ones: a
+        gradient moved or a stroke painted does not soften them again at every step."""
+        if not mask.ai_kinds:
+            return mask.matte_inputs({})
+        mattes = self.display_ai_mattes
+        used = tuple(mattes.get(kind) for kind in mask.ai_kinds)
+        key = (mask.kind, mask.feather, mask.operation, mask.operand,
+               tuple((part.kind, part.feather) for part in mask.parts))
+        held = self._light_inputs
+        if held is None or held[0] != key or len(held[1]) != len(used) or any(a is not b for a, b in zip(held[1], used)):
+            held = self._light_inputs = key, used, mask.matte_inputs(mattes)
+        return held[2]
+
+    def _light_tint(self, mask, side=None):
+        """The coverage of `mask` as the tint 顯示遮罩 lays over the photo; at most `side` px while it is held."""
+        h, w = self.current.photo.image.shape[:2]
+        if side is not None and max(h, w) > side:
+            scale = side / max(h, w)
+            h, w = max(1, round(h * scale)), max(1, round(w * scale))
+        primary, operand = self._light_matte_inputs(mask)
+        opacity = mask.coverage((h, w), matte=primary, operand=operand)
+        rgba = np.empty((h, w, 4), np.uint8)
+        rgba[..., :3] = (52, 211, 178)
+        rgba[..., 3] = (np.clip(opacity, 0, 1) * 130).astype(np.uint8)
+        return QPixmap.fromImage(QImage(rgba.data, w, h, rgba.strides[0], QImage.Format.Format_RGBA8888).copy())
+
+    def _drawing_light_mask(self, positions):
+        """The drag that draws a gradient, at every step."""
+        start, end = positions
+        if not self.canvas.draw_light or start is None or end is None or self.current is None:
+            return
+        if self.light_drag is None and np.hypot(start[0] - end[0], start[1] - end[1]) < .014:
+            return                                  # (not a gradient yet)
+        before = self.light_drag[1] if self.light_drag is not None else self.current.optics
+        if self.light_part_mode is not None:        # a component of the selected mask
+            row = self.light_picker.currentRow()
+            if 0 <= row < len(before.masks):
+                self._light_drag_step(row, start, end, self.canvas.draw_light, mode=self.light_part_mode)
+            return
+        index = self.redraw_light_index
+        self._light_drag_step(len(before.masks) if index is None else index, start, end, self.canvas.draw_light)
+
     def _drawn_light_mask(self, positions):
         start, end = positions
         if not self.canvas.draw_light or start is None or end is None or self.current is None:
             return
         if np.hypot(start[0] - end[0], start[1] - end[1]) < .014:
+            if self._light_drag_end(undo=True):
+                self._refresh_grade_overlay()
             self._message('請拖曳更長的距離來設定調光範圍。')
             return
-        masks = list(self.current.optics.masks)
-        index = self.redraw_light_index
-        if index is None:
-            index = len(masks)
-            masks.append(LightMask(self.canvas.draw_light, start, end))
+        before = self.light_drag[1] if self.light_drag is not None else self.current.optics
+        mode, row = self.light_part_mode, self.light_picker.currentRow()
+        if mode is not None:
+            if not 0 <= row < len(before.masks):
+                self._cancel_grade_tool()
+                return
+            index = row
+            self._light_drag_step(index, start, end, self.canvas.draw_light, mode=mode)
         else:
-            masks[index] = replace(masks[index], start=start, end=end)
+            index = self.redraw_light_index
+            index = len(before.masks) if index is None else index
+            self._light_drag_step(index, start, end, self.canvas.draw_light)
+        made = self.current.optics != before
+        self._light_drag_end()
         self._cancel_grade_tool()
-        title = '線性漸層' if masks[index].kind == 'linear' else '放射漸層'
-        if self._change_photo(title, optics=replace(self.current.optics, masks=tuple(masks))):
+        if made:
             self._sync_light_masks(index)
-            self._message('已設定局部調光。')
+            if mode is not None:
+                self.light_parts.setCurrentIndex(len(self.current.optics.masks[index].parts))
+            self._message('已設定局部調光。可以直接拖曳照片上的控制點調整。')
             self._queue_preview()
+        else:
+            self._refresh_grade_overlay()
+
+    def _moving_light_mask(self, positions):
+        """A handle, the line or the outline of the chosen gradient is held and moved."""
+        shot = self.current
+        if shot is None or shot.photo is None:
+            return None
+        index, part = self.light_picker.currentRow(), self._light_part_index()
+        masks = self.light_drag[1].masks if self.light_drag is not None else shot.optics.masks
+        if not 0 <= index < len(masks):
+            return None
+        shape = masks[index] if part is None else masks[index].parts[part] if part < len(masks[index].parts) else None
+        if shape is None or shape.kind not in ('linear', 'radial'):
+            return None
+        self._light_drag_step(index, *positions, part=part)
+        return index
+
+    def _moved_light_mask(self, positions):
+        index = self._moving_light_mask(positions)
+        self._light_drag_end()
+        if index is not None:
+            self._refresh_light_thumbnails(index)
+        self._refresh_grade_overlay()
+
+    # --- 2.8: the components of a mask, and the mask brush ----------------------------------------------
+    def _add_light_part(self, mode, kind):
+        """加入 / 減去 / 相交: one more component after those the selected mask has."""
+        mask, row = self._active_light_mask(), self.light_picker.currentRow()
+        self._cancel_grade_tool()
+        if mask is None or len(mask.parts) >= 16 or not self.current.photo:
+            return
+        if kind in DEPTH_KINDS and not depth_ready():
+            self._message('請先在模型庫安裝 Depth Anything V2 Small。')
+            return
+        self.modes.button(2).setChecked(True)
+        self._set_view(2)
+        if kind in ('linear', 'radial'):            # drawn on the photo, seen while it is drawn
+            self.light_part_mode = mode
+            self.canvas.draw_light = kind
+            self.canvas.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+            self._message('從中心拖到橢圓邊緣。' if kind == 'radial' else '從調整最強的位置拖向漸層終點。')
+            return
+        part = MaskPart(kind, mode, feather=.28 if kind in AI_MASK_LABELS else .5)
+        masks = list(self.current.optics.masks)
+        masks[row] = replace(mask, parts=(*mask.parts, part))
+        if self._change_photo('遮罩組成', optics=replace(self.current.optics, masks=tuple(masks))):
+            self._sync_light_masks(row)
+            self.light_parts.setCurrentIndex(len(masks[row].parts))
+            self.show_light_range.setChecked(True)
+            if kind == 'brush':
+                self._arm_light_brush(True)
+            self._queue_preview(1)
+
+    def _remove_light_part(self):
+        mask, part, row = self._active_light_mask(), self._light_part_index(), self.light_picker.currentRow()
+        if mask is None or part is None:
+            return
+        self._cancel_grade_tool()
+        masks = list(self.current.optics.masks)
+        masks[row] = replace(mask, parts=mask.parts[:part] + mask.parts[part + 1:])
+        if self._change_photo('移除遮罩組成', optics=replace(self.current.optics, masks=tuple(masks))):
+            self._sync_light_masks(row)
+            self._queue_preview()
+
+    def _arm_light_brush(self, checked=True):
+        """塗抹: strokes on the photo go to the chosen component, a brush."""
+        shape = self._light_shape()
+        self._cancel_grade_tool()
+        if not checked or shape is None or shape.kind != 'brush' or not self.current.photo:
+            return
+        self.canvas.brush = 'light'
+        self.canvas.radius = self.light_brush_size.value / 1000
+        self.light_brush_button.setChecked(True)
+        self.show_light_range.setChecked(True)      # what has been painted is seen, as in Lightroom
+        self.modes.button(2).setChecked(True)
+        self._set_view(2)
+        self._message('在照片上塗抹。按住 Alt／Option 或勾選「擦除」可以擦掉。')
+
+    def _light_brush_sized(self):
+        if self.canvas.brush == 'light':
+            self.canvas.radius = self.light_brush_size.value / 1000
+            self.canvas.update()
+
+    def _light_stroke(self, points, done):
+        """A stroke of the mask brush, while it is painted and (`done`) when the button is let go."""
+        shot = self.current
+        row, part = self.light_picker.currentRow(), self._light_part_index()
+        masks = self.light_drag[1].masks if self.light_drag is not None else shot.optics.masks
+        valid = 0 <= row < len(masks) and (part is None or part < len(masks[row].parts))
+        shape = (masks[row] if part is None else masks[row].parts[part]) if valid else None
+        if shape is None or shape.kind != 'brush' or not points:
+            self._light_drag_end(undo=True)
+            return
+        if len(shape.strokes) >= BRUSH_STROKES:
+            if done:
+                self._message(f'這個筆刷已有 {BRUSH_STROKES} 筆，請另外加入一個筆刷組成。')
+            return
+        radius = self.canvas.radius
+        # Positions closer than a fifth of the radius add nothing to the stroke; the last one is where it ends.
+        kept = [points[0]]
+        for point in points[1:-1]:
+            if np.hypot(point[0] - kept[-1][0], point[1] - kept[-1][1]) >= radius * .2:
+                kept.append(point)
+        kept += points[-1:] if len(points) > 1 else []
+        erase = self.light_brush_erase.isChecked() != bool(self.canvas.stroke_alt)
+        stroke = (round(radius, 5), erase, tuple((round(x, 5), round(y, 5)) for x, y in kept[:4000]))
+        self._light_drag_step(row, None, None, part=part, strokes=(*shape.strokes, stroke))
+        if done:
+            self._light_drag_end()
+            self._refresh_light_thumbnails(row)
+            self._refresh_grade_overlay()
 
     def _light_adjusted(self, knob=None):
         mask = self._active_light_mask()
@@ -5258,9 +5601,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         operation = self.light_operation.currentData()
         operand = self.light_operand.currentData() if operation != 'none' else ''
         self.light_operand.setEnabled(operation != 'none')
+        # 羽化 and 反轉遮罩 are of the chosen component (the mask's own shape, or one of its parts: 2.8).
+        mask = self._with_shape(mask, self._light_part_index(), feather=self.light_feather.value / 100,
+                                inverted=self.invert_light.isChecked())
         masks[self.light_picker.currentRow()] = replace(
-            mask, feather=self.light_feather.value / 100, inverted=self.invert_light.isChecked(),
-            operation=operation, operand=operand,
+            mask, operation=operation, operand=operand,
             **{key: control.value / 100 for key, control in self.light_knobs.items()})
         if self._change_photo('局部遮罩調整', knob=knob, optics=replace(self.current.optics, masks=tuple(masks))):
             self._queue_preview()
@@ -5297,12 +5642,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._refresh_light_thumbnails()
         if tab == 4 and (mask := self._active_light_mask()) is not None:
             matte = self.display_ai_mattes.get(mask.kind)
-            self.canvas.light_outline = None if mask.is_ai else mask
-            set_text(self.light_status, '需要下載 Depth Anything V2 Small' if mask.kind in DEPTH_KINDS and not depth_ready() else
-                                      '偵測中…' if mask.is_ai and matte is None else
+            # The handles on the photo are of the chosen component, when that is a gradient (2.8).
+            shape = self._light_shape()
+            self.canvas.light_outline = shape if shape is not None and shape.kind in ('linear', 'radial') else None
+            waiting = any(self.display_ai_mattes.get(kind) is None for kind in mask.ai_kinds)
+            set_text(self.light_status, '需要下載 Depth Anything V2 Small'
+                                      if any(kind in DEPTH_KINDS for kind in mask.ai_kinds) and not depth_ready() else
+                                      '偵測中…' if waiting else
                                       '這張照片未辨識到此區域' if mask.is_ai and not np.any(matte > .50) else '')
             if self.show_light_range.isChecked() and (matte is not None or not mask.is_ai):
-                primary, secondary = mask.matte_inputs(self.display_ai_mattes)
+                primary, secondary = self._light_matte_inputs(mask)
                 opacity = mask.coverage((h, w), matte=primary, operand=secondary)
         else:
             self.light_status.clear()
@@ -5512,6 +5861,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if not self.current or not self.current.photo or not self.canvas.brush or not points:
             return
         brush = self.canvas.brush
+        if brush == 'light':                        # 2.8: the mask brush (positions in the frame, as the gradients)
+            self._light_stroke(tuple(points), True)
+            return
         if brush == 'clone' and self.clone_point is None:
             self._message('先按住 Alt／Option 點選仿製來源。')
             return
@@ -5742,6 +6094,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if any(before[name] != self.models.model_path(name) for name in families):
             self.preview_renderer = PreviewRenderer(defer_v2=True)
             self.live_renderer = PreviewRenderer(live=True)
+            self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
             self.detail_renderer = None
             self.display_ai_mattes = {}
             self._queue_preview(1)
@@ -5973,7 +6326,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         # Freeze all settings before dispatching the worker. The cached image
         # remains immutable until an exact source/frame is ready.
         temperatures = self._kelvin_change(shot)
-        renderer = self.live_renderer
+        renderer, scope_renderer = self.live_renderer, self.scope_renderer
         kind = plan[0] if plan is not None else None
         watch = live_view.Stopwatch()
 
@@ -5997,7 +6350,15 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 image, pixels = live_view.colour_frame(frame, cube)
                 if whole and tile is not None:
                     image = reduced_image(image, *tile[1].grid) or image
-                return cube, image, live_view.histogram_counts(sample, cube, stride=1)
+                samples = live_view.histogram_counts(sample, cube, stride=1)
+                # The scopes over the sliders count the pixels the settled preview's do (ScopeData.sample).
+                step = ScopeData.step(base.image.shape)
+                if step == 4:
+                    counted = samples
+                else:
+                    counted = np.ascontiguousarray(base.image[::step, ::step])
+                    counted = live_view.histogram_counts(counted if pre is None else pre.apply(counted), cube, stride=1)
+                return cube, image, samples, ScopeData.sample(counted)
         elif kind == 'based':
             _, base, tile, side = plan
             pre = live_view.KelvinPreview.between(*temperatures) if temperatures else None
@@ -6018,7 +6379,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     pixels = output[0]
                     if tile[1].size != (w, h):
                         pixels = cv2.resize(pixels, tile[1].size, interpolation=cv2.INTER_AREA)
-                    return output, live_view.frame_image(pixels), None
+                    image, spent = live_view.frame_image(pixels), watch.seconds()
+                    # The frame is a part of the picture; the scopes are of all of it: the preview frame at
+                    # their size, by a renderer of its own (this one keeps the full-size frame's maps).
+                    small = scope_renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape, base=base,
+                                                  side=ScopeData.SIDE, workers=min(2, os.cpu_count() or 1))[0]
+                    return output, image, None, spent, small
                 if tile is not None:
                     if held is not None and held[0] is tile[0] and held[1] == tile[1]:
                         frame = held[2]
@@ -6027,7 +6393,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 output = renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape,
                                          lens_view=lens_view, base=frame, side=side, pre=pre,
                                          workers=min(4, os.cpu_count() or 1))
-                return output, live_view.frame_image(output[0]), frame
+                return output, live_view.frame_image(output[0]), frame, watch.seconds(), output[0]
         else:
             def work(_):
                 if temperatures is not None:
@@ -6036,10 +6402,26 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                                            lens_view=lens_view, origin=snapshot[0])
                 return renderer.render(*snapshot, cached_ai=cached_ai, frame_shape=frame_shape, lens_view=lens_view)
 
+        if kind != 'colour':
+            # 2.8 (owner 2026-12-24: "the graph above the sliders should change while I drag, not after the
+            # render; I have to guess whether a channel clips"): every drag frame brings the scopes of the whole
+            # picture with it, counted on the worker. Until now only the settled preview did.
+            frame_work = work
+
+            def work(status):
+                output = frame_work(status)
+                whole = output[4] if kind == 'based' else output[0]
+                return output, ScopeData.sample(whole), np.ascontiguousarray(whole[::Histogram.STRIDE, ::Histogram.STRIDE])
+
         def complete(output, error):
             self.live_running = False
             current = (self.current is shot and not error and revision > self.live_revision
                        and (self.drag_edit is drag or kind == 'colour' or tile is not None))
+            scope_data = None
+            if not error and kind == 'colour':
+                *output, scope_data = output
+            elif not error:
+                output, scope_data, samples = output
             if current and kind == 'colour':
                 cube, image, samples = output
                 self.live_cube = cube_key, cube
@@ -6052,10 +6434,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self.canvas.detail_after = None
                 self.live_exact = temperatures is None and tile is not None
                 self._show_histogram(shot, samples)
+                self._show_scopes(scope_data)
                 self.canvas.update()
             elif current and kind == 'based':
-                (pixels, self.display_warp, _, _, _), image, frame = output
-                self.live_pace.record(watch.seconds(), pixels.shape[0] * pixels.shape[1])
+                (pixels, self.display_warp, _, _, _), image, frame, spent, _ = output
+                self.live_pace.record(spent, pixels.shape[0] * pixels.shape[1])
+                self._show_histogram(shot, samples)
+                self._show_scopes(scope_data)
                 self.live_revision = revision
                 if tile is None:
                     self.canvas.live_after = None
@@ -6071,6 +6456,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self.live_revision = revision
                 self.canvas.live_after = None
                 self.canvas.after = photo_image(pixels)
+                self._show_histogram(shot, samples)
+                self._show_scopes(scope_data)
                 self.canvas.update()
             elif error and (kind == 'colour' or tile is not None):
                 self.canvas.live_after = self.canvas.detail_after = None
@@ -6081,6 +6468,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self.live_timer.start(0)
 
         self._job(work, complete, busy=False, pool=self.live_pool)
+
+    def _show_scopes(self, data):
+        """The scopes over the sliders, the clipped shares beside them and the histogram behind the curve."""
+        self.scopes.set_data(data)
+        set_text(self.clip_readout, f'黑 {data.blacks:.1%}   白 {data.whites:.1%}')
+        self.curve_editor.histogram = data.histogram
+        self.curve_editor.update()
 
     def _show_histogram(self, shot, samples):
         """Give the histogram a sample of the photo's whole developed frame (every 4th pixel of the settled
@@ -6224,10 +6618,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                         self.canvas.after = photo_image(pixels)
                         self.canvas.update()
                     self._show_histogram(shot, np.ascontiguousarray(pixels[::Histogram.STRIDE, ::Histogram.STRIDE]))
-                    self.scopes.set_data(scope_data)
-                    set_text(self.clip_readout, f'黑 {scope_data.blacks:.1%}   白 {scope_data.whites:.1%}')
-                    self.curve_editor.histogram = scope_data.histogram
-                    self.curve_editor.update()
+                    self._show_scopes(scope_data)
                     self._refresh_mask()
                     self._refresh_grade_overlay()
                     if not self._queue_detail():
@@ -6451,6 +6842,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             set_text(self.status, '等待目前運算停止…')
 
     def _export(self):
+        # 2.8 (owner 2026-12-24: "I have selected all, and still have to press Batch export"): as in Lightroom,
+        # Export is for the selected photos. With several selected it is the batch export of those; 批次匯出…
+        # stays for every photo in the list when one photo (or none) is selected.
+        if len(self._selected_photos()) > 1:
+            self._export_batch(only_selected=True)
+            return
         shot = self.current
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
             return

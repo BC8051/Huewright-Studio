@@ -31,6 +31,13 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 - **Preset browser.** Import several .xmp / .cube files or a whole folder. Each thumbnail is your current photo with that look, and pointing at one previews it on the photo. An .xmp made of slider values can be expanded to sliders and adjusted.
 - **Copy Settings (Ctrl+C / Ctrl+V).** Choose which groups to copy; Modified Only ticks the ones you changed.
 - **Simple export sheet**, with a preview on the left and one column of settings. The full dialog is still there and you can switch at any time.
+- **Export is for the selected photos**: with several photos selected, Export… exports those, and the button says how many.
+- **Live histogram**: while you drag Exposure, Contrast and the other sliders, the histogram above them and the clipped shares follow; you no longer wait for the release.
+
+### Masks
+- **You see a gradient while you draw it**: the covered area and the adjustment follow the pointer. Afterwards, drag the handles on the photo to move it, turn it or change its size; there is no need to draw it again.
+- **Masks can be added to and subtracted from**: any mask takes further components with Add, Subtract or Intersect: a brush, a gradient or an AI selection. For example, select the person, then brush away what was selected by mistake.
+- **Brush mask**: paint on the photo; hold Alt/Option or tick Erase to remove. **[** and **]** change the brush size.
 
 ### Portrait, beams and blur
 - **Even Backdrop and Smooth Clothes** (Portrait › Skin › Backdrop & Clothes).

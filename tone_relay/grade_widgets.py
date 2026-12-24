@@ -33,9 +33,16 @@ class ScopeData:
     blacks: float
     whites: float
 
+    SIDE = 560                      # the scopes count a frame of at most this size
+
+    @classmethod
+    def step(cls, shape):
+        """Every which pixel of a frame of `shape` is counted."""
+        return max(1, math.ceil(max(shape[:2]) / cls.SIDE))
+
     @classmethod
     def sample(cls, image):
-        step = max(1, math.ceil(max(image.shape[:2]) / 560))
+        step = cls.step(image.shape)
         sampled = image[::step, ::step]
         rgb = sampled.astype(np.float32) / 65535.
         y = rgb @ LUMA

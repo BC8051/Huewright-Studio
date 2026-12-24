@@ -96,6 +96,11 @@ def mask_type_icon(kind):
         elif kind == 'radial':
             painter.drawEllipse(QRectF(-26, -15, 52, 30))
             painter.drawEllipse(QRectF(-14, -8, 28, 16))
+        elif kind == 'brush':
+            stroke = QPainterPath(QPointF(-25, 10))
+            stroke.cubicTo(-12, -22, 2, 24, 25, -11)
+            painter.setPen(QPen(QColor('#78c5b4'), 7., Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            painter.drawPath(stroke)
         elif kind == 'linear':
             for shift in (-9, 0, 9):
                 painter.drawLine(QPointF(-22, shift + 9), QPointF(22, shift - 9))
@@ -159,25 +164,27 @@ class MaskThumbnails(QListWidget):
                         entry.setText(name)
                 entry.setToolTip(name)
                 matte = mattes.get(mask.kind) if mask.is_ai else None
-                operand = mattes.get(mask.operand) if mask.operation != 'none' else None
+                # 2.8: the AI selections of its operand and of its parts (compared one by one, by identity)
+                others = tuple(mattes.get(kind) for kind in mask.ai_kinds if kind != mask.kind)
                 signature = (mask.kind, mask.start, mask.end, mask.feather, mask.inverted,
-                             mask.operation, mask.operand)
+                             mask.operation, mask.operand, mask.strokes, mask.parts)
                 if slot >= len(self._cached):
-                    self._cached.append((None, None, None))
-                old, previous, previous_operand = self._cached[slot]
-                if old != signature or previous is not matte or previous_operand is not operand:
-                    entry.setIcon(self._thumbnail(mask, matte, operand))
-                    self._cached[slot] = (signature, matte, operand)
+                    self._cached.append((None, None, ()))
+                old, previous, previous_others = self._cached[slot]
+                if (old != signature or previous is not matte or len(previous_others) != len(others)
+                        or any(a is not b for a, b in zip(previous_others, others))):
+                    entry.setIcon(self._thumbnail(mask, matte, mattes))
+                    self._cached[slot] = (signature, matte, others)
             self.setCurrentRow(min(max(0, row), len(masks) - 1) if masks else -1)
         self.setVisible(bool(masks))
         if masks:
             self.setFixedHeight(min(238, 58*len(masks) + 6))
 
-    def _thumbnail(self, mask, matte, operand):
+    def _thumbnail(self, mask, matte, mattes):
         if self._gray is None or (mask.is_ai and matte is None):
             return mask_type_icon(mask.kind)
-        alpha = mask.coverage(self._gray.shape, matte=mask.prepare_matte(matte),
-                              operand=mask.prepare_matte(operand)).astype(np.float32)[..., None]
+        primary, operand = mask.matte_inputs(mattes)
+        alpha = mask.coverage(self._gray.shape, matte=primary, operand=operand).astype(np.float32)[..., None]
         lifted = _TEAL * .69 + self._gray[..., None] * .34
         rgb = np.ascontiguousarray(np.clip(self._gray[..., None] * (1 - alpha) + lifted * alpha, 0, 255),
                                    dtype=np.uint8)

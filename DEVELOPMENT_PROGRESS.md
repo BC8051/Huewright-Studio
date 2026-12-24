@@ -1,3 +1,10 @@
+## 2.8.0: masks as in Lightroom, live scopes, export of the selection — release/2.8.0 (2026-12-24 night, Claude)
+
+- Owner's five requests of 23:03 to 23:11 after editing a set with the build: ledger `lightroom_parity_28`.
+- A gradient is seen while it is drawn and its handles are moved on the photo; a mask takes components (brush, gradient, AI selection) that are added, subtracted or intersected; there is a mask brush.
+- 匯出… exports the selected photos; the scopes follow a drag; 暈影 is 暗角.
+- Pushed without `[release-28]`: no package run. The release is on hold until the owner has tried these.
+
 ## 2.8.0: the beach ball after a while in the background — release/2.8.0 (2026-12-24, Claude)
 
 - Owner's hang report of 20:34: ledger `stall_watch_hang_28`. The stall watch's faulthandler watchdog deadlocked the interface thread; it is replaced by `ui_watch.Watchdog`, and the background is no stall.

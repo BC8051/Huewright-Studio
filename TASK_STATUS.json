@@ -1841,5 +1841,29 @@
     "limits": "A stall during which a worker keeps the GIL is dumped as it ends, not while it lasts (the watchdog cannot run either). An interface thread that waits, in the frame that runs the event loop, for something that uses no processor is taken for idle. Not run on macOS here: the owner's M4 is the check (leave the app in the background for ten minutes and come back).",
     "also_found": "By the sweep of the same day, not changed: RawNIND's ONNX Runtime session may be created with Core ML inside the editor process (raw_denoise._infer), which keeps the GIL for a compile of unknown length on a Mac; lama._WorkerSession._read and color_gpu's read_buffer have no deadline; closeEvent waits for every job without a limit; add_files reads the catalog on the interface thread (SQLite timeout 5 s).",
     "other_branches": "trial/huewright-2.5 and feature/film-frame-crop-2.8 still have the faulthandler watchdog: merge this commit before the next build from them."
+  },
+  "lightroom_parity_28": {
+    "owner": "2026-12-24 23:03 to 23:11, after editing a set of photos with the 2.8.0 build: stop the release output; (1) a gradient or radial mask has no live preview of where it is as Lightroom has, one draws a line, ticks Show mask, presses Redraw and draws again: it should be changed directly; all operations are to follow Lightroom; (2) with all photos selected, Export should export the selected ones without pressing Batch export; (3) rename 暈影 to 暗角; (4) the graph above the sliders should change while exposure, contrast etc. are dragged, not after the render; (5) as in Lightroom a mask can be added to and subtracted from with other masks, e.g. the person is selected and the brush removes what is not wanted: every mask can be added to or subtracted from.",
+    "branch": "release/2.8.0 (pushed without [release-28]: no package run; the owner builds on his own machines to try it)",
+    "done": {
+      "gradient_seen": "Canvas emits light_mask_drawing / light_mask_moving / light_mask_moved; every step is the photo's edit under one gesture (desktop._light_drag_step, one history entry a drag), the coverage is tinted while the button is held (LIGHT_OVERLAY_SIDE 420 px), Esc or a too short drag leaves the photo as it was. Handles of the chosen gradient are taken hold of on the photo (Canvas._light_part): linear start / end / middle or line (move); radial centre (move), four side handles (rx, ry), outline (scale). A handle may lie up to half a frame outside (edit_state._reach; earlier builds clamp to the frame).",
+      "mask_parts": "imaging.MaskPart and LightMask.parts / LightMask.strokes; MASK_SHAPES, MASK_PART_MODES (add = max, subtract = times 1 - part, intersect = min, in order). brush_matte paints strokes (radius in short sides, erase flag, points in frame fractions) at BRUSH_SIDE 768 px, kept by strokes so one more stroke lays one layer. LightMask.matte_inputs returns (own matte, (legacy operand, parts' mattes)); coverage takes that as operand. render_mask_requests asks for the AI selections of parts (LightMask.ai_kinds). Settings: masks 2 in edit_state.FEATURES; a build without it drops brush masks and ignores parts.",
+      "panel": "遮罩: 遮罩組成 list (own shape, then ＋ / － / ∩ parts), 加入 / 減去 / 相交 menus (brush, gradients, AI selections), 移除組成, 塗抹 / 擦除 / 筆刷大小 for a brush (Alt erases; [ and ] size it while it is in use). 羽化, 反轉遮罩 and the handles are of the chosen component. 筆刷 is also a mask type of its own. The 2.4 operand combos show only for masks that have one.",
+      "export_selected": "desktop._export: with more than one photo selected it is _export_batch(only_selected=True); the button reads 匯出 N 張….",
+      "live_scopes": "Every drag frame brings ScopeData of the whole picture (colour, based, plain and zoomed-in frames; the last by scope_renderer at ScopeData.SIDE): desktop._show_scopes sets the scopes, the clipped shares and the curve's histogram.",
+      "rename": "暈影 -> 暗角 in the 效果 section and its slider names (English Vignette, Simplified 暗角 unchanged)."
+    },
+    "tests": [
+      "tests/test_mask_live28.py (5)",
+      "tests/test_mask_parts28.py (10)",
+      "tests/test_live_scopes28.py (4)"
+    ],
+    "also": "tests/test_heif_thumb24.py: the 0.25 s limit of the embedded-preview thumbnail failed on macos-15-intel in run 51603162865 (0.29 s); it is now that or half of the decode it replaces. That run built no package and made no draft.",
+    "limits": [
+      "Not run on macOS or Windows; nothing here was tried by hand on a real display.",
+      "A brush's feather is one value for all its strokes; flow and density are not there.",
+      "The tint while a gradient or brush is held is 420 px on its long side; the full-size tint returns on release when 顯示遮罩 is on.",
+      "Adobe XMP export does not carry masks (as before)."
+    ]
   }
 }

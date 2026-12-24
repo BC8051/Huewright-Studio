@@ -480,11 +480,20 @@ class DetailImage:
 
 class Canvas(QWidget):
     stroke_done = Signal(object)
+    stroke_moved = Signal(object)       # 2.8: the stroke so far, at every step of the mask brush ('light')
     sample_chosen = Signal(object)
     zoom_changed = Signal(float)
     photos_dropped = Signal(object)
     color_picked = Signal(object)
     light_mask_drawn = Signal(object)
+    # 2.8: a gradient is shown while it is made (owner 2026-12-24: as in Lightroom, not drawn blind). (start, end)
+    # at every step of the drag that draws one, and of the drag that holds a part of the selected one.
+    light_mask_drawing = Signal(object)
+    light_mask_moving = Signal(object)
+    light_mask_moved = Signal(object)   # the held part was let go
+    LIGHT_GRAB = 11.                    # px around a handle of the selected gradient in which a press takes hold of it
+    LIGHT_NEAR = 7.                     # px beside its line or outline
+    LIGHT_REACH = .5                    # how far outside the frame (in frame sizes) a handle may be taken
     grade_tool_cancelled = Signal()
     crop_drawn = Signal(object)         # the crop window after the user moved it
     guide_drawn = Signal(object)        # a line drawn for Guided Upright, in fractions of the developed frame
@@ -533,6 +542,10 @@ class Canvas(QWidget):
         self.lens_panel = None
         self.rays_panel = None
         self.light_start = self.light_end = None
+        self.stroke_alt = False         # 2.8: Alt was down when the stroke began (the mask brush erases)
+        self.light_grab = None          # 2.8: (part, start, end, pointer) of the selected gradient when it was taken hold of
+        self.light_edit = None          # 2.8: (start, end) of that gradient while it is held
+        self._light_hover = False
         # The photo's crop: (left, top, right, bottom) as fractions of the frame (crop.py). The view shows this
         # window of the photo; every position the tools use stays a position in the whole frame. `crop_edit` is
         # the window being drawn while the crop tool is open, when the whole frame is shown.
@@ -922,21 +935,123 @@ class Canvas(QWidget):
         if self.draw_light and self.light_start is not None and self.light_end is not None:
             kind, start, end = self.draw_light, self.light_start, self.light_end
         elif self.light_outline is not None:
-            kind, start, end = self.light_outline.kind, self.light_outline.start, self.light_outline.end
+            kind = self.light_outline.kind
+            start, end = self.light_edit or (self.light_outline.start, self.light_outline.end)
         else:
             return
         origin, stop = self._view_point(start, box), self._view_point(end, box)
-        painter.setPen(QPen(QColor('#f5d39f'), 1.4, Qt.PenStyle.DashLine))
+        gold, dark = QColor('#f5d39f'), QColor(17, 19, 21, 150)
         painter.setBrush(Qt.BrushStyle.NoBrush)
+        handles = [origin, stop]
         if kind == 'radial':
-            painter.drawEllipse(origin, max(abs(origin.x() - stop.x()), box.width() * .013),
-                                max(abs(origin.y() - stop.y()), box.height() * .013))
+            # `end` is a corner of the box around the ellipse (the drag that drew it). The handles are where
+            # Lightroom has them: the centre, and one on the outline at each side.
+            rx, ry = radii = self._light_radii(origin, stop, box)
+            for pen in (QPen(dark, 3.2), QPen(gold, 1.4, Qt.PenStyle.DashLine)):
+                painter.setPen(pen)
+                painter.drawEllipse(origin, *radii)
+            handles = [origin, *(origin + QPointF(x, y) for x, y in ((rx, 0), (-rx, 0), (0, ry), (0, -ry)))]
         else:
+            # The gradient runs from the line through `start` (full strength) to the line through `end` (none);
+            # both are drawn across the picture, with the middle one between them, as Lightroom shows them.
+            along = stop - origin
+            length = math.hypot(along.x(), along.y())
+            middle = (origin + stop) / 2
+            painter.save()
+            painter.setClipRect(box, Qt.ClipOperation.IntersectClip)
+            if length > 1e-6:
+                reach = (box.width() + box.height()) * 2
+                across = QPointF(-along.y() / length * reach, along.x() / length * reach)
+                for point, style in ((origin, Qt.PenStyle.SolidLine), (middle, Qt.PenStyle.DashLine),
+                                     (stop, Qt.PenStyle.SolidLine)):
+                    for pen in (QPen(dark, 3.2), QPen(gold, 1.3, style)):
+                        painter.setPen(pen)
+                        painter.drawLine(point - across, point + across)
+            painter.setPen(QPen(gold, 1.2, Qt.PenStyle.DotLine))
             painter.drawLine(origin, stop)
-        painter.setPen(QPen(QColor('#f5d39f'), 1.5))
-        painter.setBrush(QColor(17, 19, 21, 180))
-        painter.drawEllipse(origin, 4, 4)
-        painter.drawEllipse(stop, 4, 4)
+            painter.restore()
+            handles.append(middle)
+        painter.setPen(QPen(gold, 1.5))
+        painter.setBrush(QColor(17, 19, 21, 200))
+        for point in handles:
+            painter.drawEllipse(point, 4.5, 4.5)
+
+    @staticmethod
+    def _light_radii(origin, stop, box):
+        return (max(abs(origin.x() - stop.x()), box.width() * .013),
+                max(abs(origin.y() - stop.y()), box.height() * .013))
+
+    def _light_part(self, pos):
+        """The part of the selected gradient (`light_outline`) a press at widget position `pos` takes hold of:
+        'start' or 'end' (that point of a linear one alone), 'rx' or 'ry' (a side handle of a radial one: that
+        radius), 'move' (the whole gradient), 'scale' (elsewhere on the outline of a radial one: larger or
+        smaller about its centre), or None."""
+        mask = self.light_outline
+        if (mask is None or self.draw_light or self.pick_color or self.brush or self.before.isNull()
+                or self.mode == 'before'):
+            return None
+        box, at = self.photo_rect(), self.virtual_pos(pos)
+        if box.isEmpty():
+            return None
+        origin, stop = self._view_point(mask.start, box), self._view_point(mask.end, box)
+
+        def apart(a, b):
+            return math.hypot(a.x() - b.x(), a.y() - b.y())
+
+        if mask.kind == 'radial':
+            rx, ry = self._light_radii(origin, stop, box)
+            for part, (x, y) in (('rx', (rx, 0)), ('rx', (-rx, 0)), ('ry', (0, ry)), ('ry', (0, -ry))):
+                if apart(at, origin + QPointF(x, y)) <= self.LIGHT_GRAB:
+                    return part
+            if apart(at, origin) <= self.LIGHT_GRAB:
+                return 'move'
+            ray = apart(at, origin)
+            reach = math.hypot((at.x() - origin.x()) / rx, (at.y() - origin.y()) / ry)
+            # (along the ray from the centre the outline is at ray / reach)
+            return 'scale' if reach > 0 and abs(ray - ray / reach) <= self.LIGHT_NEAR else None
+        if apart(at, stop) <= self.LIGHT_GRAB:
+            return 'end'
+        if apart(at, origin) <= self.LIGHT_GRAB:
+            return 'start'
+        along = stop - origin
+        length = apart(stop, origin)
+        if length < 1e-6:
+            return None
+        t = ((at.x() - origin.x()) * along.x() + (at.y() - origin.y()) * along.y()) / (length * length)
+        beside = apart(at, origin + along * min(1., max(0., t)))
+        return 'move' if beside <= (self.LIGHT_GRAB if abs(t - .5) < .12 else self.LIGHT_NEAR) else None
+
+    def _light_pointer(self):
+        """The pointer in fractions of the developed frame, also outside it."""
+        box = self.photo_rect()
+        return (self.pointer.x() - box.x()) / box.width(), (self.pointer.y() - box.y()) / box.height()
+
+    def _light_held(self):
+        """The selected gradient with its held part at the pointer."""
+        part, start, end, pressed = self.light_grab
+        low, high = -self.LIGHT_REACH, 1 + self.LIGHT_REACH
+        x, y = self._light_pointer()
+        at = min(high, max(low, x)), min(high, max(low, y))
+        if part == 'start':
+            return at, end
+        if part == 'end':
+            return start, at
+        if part in ('rx', 'ry'):                    # one radius: the side handle goes to the pointer's distance
+            axis = part == 'ry'
+            sign = -1. if end[axis] < start[axis] else 1.
+            moved = start[axis] + sign * min(1 + self.LIGHT_REACH, max(.013, abs((x, y)[axis] - start[axis])))
+            return start, ((end[0], moved) if axis else (moved, end[1]))
+        if part == 'scale':
+            def reach(point):
+                return math.hypot((point[0] - start[0]) / max(abs(end[0] - start[0]), .013),
+                                  (point[1] - start[1]) / max(abs(end[1] - start[1]), .013))
+            factor = min(8., max(.05, reach((x, y)) / max(reach(pressed), 1e-6)))
+            return start, (start[0] + (end[0] - start[0]) * factor, start[1] + (end[1] - start[1]) * factor)
+        # The whole gradient: its centre (a radial one) or its middle (a linear one) stays in the frame.
+        anchor = start if self.light_outline.kind == 'radial' else ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+        dx = min(1 - anchor[0], max(-anchor[0], x - pressed[0]))
+        dy = min(1 - anchor[1], max(-anchor[1], y - pressed[1]))
+        return (start[0] + dx, start[1] + dy), (end[0] + dx, end[1] + dy)
 
     def _prepare_detail_tiles(self):
         if self.before.isNull() or not self.needs_detail() or not self.isVisible():
@@ -1128,7 +1243,7 @@ class Canvas(QWidget):
                 painter.drawEllipse(mark, 6, 6)
                 painter.drawLine(mark + QPointF(-9, 0), mark + QPointF(9, 0))
                 painter.drawLine(mark + QPointF(0, -9), mark + QPointF(0, 9))
-            if self.stroke:
+            if self.stroke and self.brush != 'light':       # (the mask brush shows its tint instead)
                 painter.setPen(QPen(QColor(236, 178, 108, 120), max(2, radius * 2),
                                     Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                                     Qt.PenJoinStyle.RoundJoin))
@@ -1174,6 +1289,14 @@ class Canvas(QWidget):
             self.drag_kind = 'pan'
             self.drag_start = event.position() - self.pan
             self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))
+        elif event.button() == Qt.MouseButton.LeftButton and (part := self._light_part(event.position())):
+            # 2.8: a handle, the line or the outline of the selected gradient: it is moved where it lies.
+            self.pointer = self.virtual_pos(event.position())
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+            self.drag_kind = 'light_edit'
+            self.light_grab = part, self.light_outline.start, self.light_outline.end, self._light_pointer()
+            self.light_edit = self.light_outline.start, self.light_outline.end
+            self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))
         elif event.button() == Qt.MouseButton.LeftButton and point:
             if self.pick_color:
                 self.color_picked.emit(point)
@@ -1188,6 +1311,9 @@ class Canvas(QWidget):
                 else:
                     self.drag_kind = 'brush'
                     self.stroke = [point]
+                    self.stroke_alt = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+                    if self.brush == 'light':
+                        self.stroke_moved.emit(tuple(self.stroke))
             elif self.mode == 'split':
                 self.drag_kind = 'split'
                 self.split = point[0]
@@ -1228,8 +1354,25 @@ class Canvas(QWidget):
             box = self.photo_rect()
             self.light_end = (min(1., max(0., (self.pointer.x() - box.x()) / box.width())),
                               min(1., max(0., (self.pointer.y() - box.y()) / box.height())))
+            self.light_mask_drawing.emit((self.light_start, self.light_end))
+        elif self.drag_kind == 'light_edit':
+            held = self._light_held()
+            if held != self.light_edit:
+                self.light_edit = held
+                self.light_mask_moving.emit(held)
+        elif self.drag_kind is None and not event.buttons():
+            # Over a part of the selected gradient that can be taken hold of, the pointer says so.
+            over = self._light_part(seen) is not None
+            if over != self._light_hover:
+                self._light_hover = over
+                if over:
+                    self.setCursor(QCursor(Qt.CursorShape.OpenHandCursor))
+                elif not self.pick_color and not self.draw_light:
+                    self.unsetCursor()
         elif self.drag_kind == 'brush' and point != self.stroke[-1] and point is not None:
             self.stroke.append(point)
+            if self.brush == 'light':
+                self.stroke_moved.emit(tuple(self.stroke))
         self.update()
 
     def mouseReleaseEvent(self, event):
@@ -1250,6 +1393,14 @@ class Canvas(QWidget):
         elif self.drag_kind == 'light_mask' and event.button() == Qt.MouseButton.LeftButton:
             self.light_mask_drawn.emit((self.light_start, self.light_end))
             self.light_start = self.light_end = None
+        elif self.drag_kind == 'light_edit' and event.button() == Qt.MouseButton.LeftButton:
+            held, grabbed = self.light_edit, self.light_grab
+            self.light_grab = self.light_edit = None
+            self._light_hover = False
+            if held is not None and held != grabbed[1:3]:
+                self.light_mask_moved.emit(held)
+        elif self.drag_kind == 'light_edit':
+            return                                  # another button while the gradient is held: still held
         self.drag_kind = None
         if not self.pick_color and not self.draw_light:
             self.unsetCursor()

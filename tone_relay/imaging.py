@@ -1,4 +1,5 @@
 """Load camera and rendered photos, and render full-resolution color and light."""
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from io import BytesIO
@@ -8,6 +9,7 @@ from pathlib import Path
 import shutil
 import struct
 import tempfile
+from threading import Lock
 from time import perf_counter
 
 import cv2
@@ -356,6 +358,116 @@ class Photo:
     # because the model is not installed. The window says so and develops the photo again once the model is there.
     ai_missing: bool = False
 
+# --- 2.8: a mask is put together from components (owner 2026-12-24: "as in Lightroom: I select the person, it is
+# not selected well, so I take the brush and remove what I do not want; every mask can be added to and subtracted
+# from") -------------------------------------------------------------------------------------------------------
+# A LightMask is its own shape (a gradient, an AI selection or, new, brush strokes) and then, in order, its
+# `parts`: each a shape of its own that is added to it, subtracted from it or intersected with it.
+MASK_SHAPES = ('linear', 'radial', 'brush')
+MASK_PART_MODES = ('add', 'subtract', 'intersect')
+BRUSH_SIDE = 768                    # px of the long side the strokes of a brush are painted at
+BRUSH_STROKES = 400                 # strokes kept in one brush (the oldest are painted first)
+_BRUSH_MATTES = OrderedDict()       # (strokes, feather, size) -> painted matte; the last few, and their prefixes
+_BRUSH_LOCK = Lock()
+
+
+def _lay_stroke(matte, stroke, feather, size):
+    """`matte` with one more stroke on it: (radius in short sides, erase, ((x, y), ...) in frame fractions)."""
+    radius, erase, points = stroke
+    width, height = size
+    reach = max(.6, radius * min(width, height))
+    layer = np.zeros((height, width), np.uint8)
+    # 1/16 px positions: a small brush does not snap to the pixel grid.
+    spots = np.round(np.asarray(points, np.float64) * (width, height) * 16).astype(np.int32)
+    thickness = max(1, round(reach * 2))
+    if len(spots) > 1:
+        cv2.polylines(layer, [spots.reshape(-1, 1, 2)], False, 255, thickness, cv2.LINE_AA, 4)
+    for x, y in (spots[0], spots[-1]):
+        cv2.circle(layer, (int(x), int(y)), max(1, round(reach * 16)), 255, -1, cv2.LINE_AA, 4)
+    layer = layer.astype(np.float32) / 255.
+    sigma = reach * feather * .55
+    if sigma >= .3:
+        layer = cv2.GaussianBlur(layer, (0, 0), sigma)
+    return matte * (1 - layer) if erase else np.maximum(matte, layer)
+
+
+def brush_matte(strokes, feather, shape):
+    """The strokes of a brush as a matte (float32, long side BRUSH_SIDE) for a frame of `shape` (h, w). Kept
+    with the strokes it was painted from: one more stroke at the end only lays that stroke on the last one."""
+    height, width = shape[:2]
+    scale = BRUSH_SIDE / max(height, width)
+    size = max(1, round(width * scale)), max(1, round(height * scale))
+    key = strokes, round(feather, 4), size
+    with _BRUSH_LOCK:
+        held = _BRUSH_MATTES.get(key)
+        if held is not None:
+            _BRUSH_MATTES.move_to_end(key)
+            return held
+        before = _BRUSH_MATTES.get((strokes[:-1], key[1], size)) if strokes else None
+    matte, rest = (before, strokes[-1:]) if before is not None else (np.zeros(size[::-1], np.float32), strokes)
+    for stroke in rest:
+        matte = _lay_stroke(matte, stroke, key[1], size)
+    matte.setflags(write=False)
+    with _BRUSH_LOCK:
+        _BRUSH_MATTES[key] = matte
+        while len(_BRUSH_MATTES) > 10:
+            _BRUSH_MATTES.popitem(last=False)
+    return matte
+
+
+def _shape_coverage(kind, start, end, feather, strokes, shape, y, stop, matte):
+    """Rows y..stop of one shape's coverage of a frame of `shape`: a gradient, brush strokes, or the AI
+    selection `matte` (a PIL image; none yet: nothing is covered)."""
+    height, width = shape
+    if kind == 'brush':
+        if not strokes:
+            return np.zeros((stop - y, width), dtype=np.float32)
+        return scale_map(Image.fromarray(brush_matte(strokes, feather, shape)), shape, y, stop)
+    if kind not in MASK_SHAPES:
+        if matte is None:
+            return np.zeros((stop - y, width), dtype=np.float32)
+        return scale_map(matte, shape, y, stop)
+    x = (np.arange(width, dtype=np.float32) + .5) / width - start[0]
+    yy = ((np.arange(y, stop, dtype=np.float32) + .5) / height - start[1])[:, None]
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    feather = max(.015, feather)
+    if kind == 'radial':
+        position = np.hypot(x / max(abs(dx), .013), yy / max(abs(dy), .013))
+        return 1 - smoothstep(1 - feather, 1., position)
+    dx, dy = dx * width, dy * height
+    position = (x * width * dx + yy * height * dy) / max(dx * dx + dy * dy, 1.)
+    return 1 - smoothstep(.5 - feather * .5, .5 + feather * .5, position)
+
+
+def _soft_matte(matte, feather):
+    if matte is None:
+        return None
+    sigma = max(matte.shape) * feather * .009
+    if sigma >= .20:
+        matte = cv2.GaussianBlur(matte, (0, 0), sigma)
+    return Image.fromarray(matte)
+
+
+@dataclass(frozen=True)
+class MaskPart:
+    """One component of a mask after its own shape: added to it, subtracted from it or intersected with it."""
+    kind: str
+    mode: str = 'add'
+    start: tuple[float, float] = (.5, .5)
+    end: tuple[float, float] = (.75, .5)
+    feather: float = .5
+    inverted: bool = False
+    strokes: tuple = ()             # a brush: ((radius, erase, ((x, y), ...)), ...)
+
+    @property
+    def is_ai(self):
+        return self.kind in AI_MASK_LABELS
+
+    def coverage(self, shape, y, stop, matte=None):
+        mask = _shape_coverage(self.kind, self.start, self.end, self.feather, self.strokes, shape, y, stop, matte)
+        return 1 - mask if self.inverted else mask
+
+
 @dataclass(frozen=True)
 class LightMask:
     kind: str
@@ -372,6 +484,8 @@ class LightMask:
     tint: float = 0.
     operation: str = 'none'
     operand: str = ''
+    strokes: tuple = ()             # 2.8, kind 'brush': ((radius, erase, ((x, y), ...)), ...)
+    parts: tuple[MaskPart, ...] = ()    # 2.8: what is added to, subtracted from or intersected with it, in order
 
     @property
     def is_ai(self):
@@ -381,52 +495,52 @@ class LightMask:
     def active(self):
         return any(getattr(self, field) for field in MASK_GRADES)
 
+    @property
+    def ai_kinds(self):
+        """The AI selections this mask is made of (its own, its operand's, its parts')."""
+        kinds = [self.kind, self.operand if self.operation != 'none' else '', *(part.kind for part in self.parts)]
+        return tuple(dict.fromkeys(kind for kind in kinds if kind in AI_MASK_LABELS))
+
     def prepare_matte(self, matte):
-        if matte is None:
-            return None
-        sigma = max(matte.shape) * self.feather * .009
-        if sigma >= .20:
-            matte = cv2.GaussianBlur(matte, (0, 0), sigma)
-        return Image.fromarray(matte)
+        return _soft_matte(matte, self.feather)
 
     def matte_inputs(self, mattes):
-        return (self.prepare_matte(mattes.get(self.kind)),
-                self.prepare_matte(mattes.get(self.operand)) if self.operation != 'none' else None)
+        """(its own matte, what `coverage` takes as `operand`) from the AI selections of the photo."""
+        operand = self.prepare_matte(mattes.get(self.operand)) if self.operation != 'none' else None
+        if self.parts:
+            operand = operand, tuple(_soft_matte(mattes.get(part.kind), part.feather) if part.is_ai else None
+                                     for part in self.parts)
+        return self.prepare_matte(mattes.get(self.kind)), operand
 
     def coverage(self, shape, y=0, stop=None, *, matte=None, operand=None, cols=None):
+        """`operand`: the prepared matte of the operand, or (that, the prepared mattes of the parts): the second
+        value of `matte_inputs`."""
         if cols is not None:
             return self.coverage(shape, y, stop, matte=matte, operand=operand)[:, cols]
+        operand, parts = operand if isinstance(operand, tuple) else (operand, ())
         result = self._coverage(shape, y, stop, matte)
-        if operand is None:
-            return result
-        other = scale_map(operand, shape, y, shape[0] if stop is None else stop)
-        if self.operation == 'union':
-            return np.maximum(result, other)
-        if self.operation == 'intersection':
-            return np.minimum(result, other)
-        if self.operation == 'subtract':
-            return np.maximum(result - other, 0.)
+        end = shape[0] if stop is None else stop
+        if operand is not None:
+            other = scale_map(operand, shape, y, end)
+            if self.operation == 'union':
+                result = np.maximum(result, other)
+            elif self.operation == 'intersection':
+                result = np.minimum(result, other)
+            elif self.operation == 'subtract':
+                result = np.maximum(result - other, 0.)
+        for index, part in enumerate(self.parts):
+            other = part.coverage(shape, y, end, parts[index] if index < len(parts) else None)
+            if part.mode == 'subtract':
+                result = result * (1 - other)
+            elif part.mode == 'intersect':
+                result = np.minimum(result, other)
+            else:
+                result = np.maximum(result, other)
         return result
 
     def _coverage(self, shape, y, stop, matte):
-        height, width = shape
-        stop = height if stop is None else stop
-        if self.is_ai:
-            if matte is None:
-                return np.zeros((stop - y, width), dtype=np.float32)
-            mask = scale_map(matte, shape, y, stop)
-            return 1 - mask if self.inverted else mask
-        x = (np.arange(width, dtype=np.float32) + .5) / width - self.start[0]
-        yy = ((np.arange(y, stop, dtype=np.float32) + .5) / height - self.start[1])[:, None]
-        dx, dy = self.end[0] - self.start[0], self.end[1] - self.start[1]
-        feather = max(.015, self.feather)
-        if self.kind == 'radial':
-            position = np.hypot(x / max(abs(dx), .013), yy / max(abs(dy), .013))
-            mask = 1 - smoothstep(1 - feather, 1., position)
-        else:
-            dx, dy = dx * width, dy * height
-            position = (x * width * dx + yy * height * dy) / max(dx * dx + dy * dy, 1.)
-            mask = 1 - smoothstep(.5 - feather * .5, .5 + feather * .5, position)
+        stop = shape[0] if stop is None else stop
+        mask = _shape_coverage(self.kind, self.start, self.end, self.feather, self.strokes, shape, y, stop, matte)
         return 1 - mask if self.inverted else mask
 
 @dataclass(frozen=True)
@@ -482,7 +596,7 @@ _SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
 def render_mask_requests(optics, *, include_overlays=False, include_optional=True):
     """Include the subject matte needed for light placement or shaft occlusion."""
     masks = optics.masks if include_overlays else tuple(mask for mask in optics.masks if mask.active)
-    extra = tuple(mask.operand for mask in masks if mask.operation != 'none' and mask.operand in AI_MASK_LABELS)
+    extra = tuple(kind for mask in masks for kind in mask.ai_kinds if kind != mask.kind)
     shafts = optics.light_shafts
     needs_subject = (studio_needs_subject(optics) or (shafts.active and not shafts.procedural)
                      or (include_optional and shaft_uses_subject(shafts)))

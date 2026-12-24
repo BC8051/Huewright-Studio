@@ -71,11 +71,15 @@ class HeifThumbnailTests(unittest.TestCase):
         thumb = thumbnail_photo(path, 168)
         fast = perf_counter() - started
         self.assertEqual(thumb.shape, (107, 160, 3))          # 160x120 preview, letterbox removed (3:2)
+        started = perf_counter()
         full = load_photo(path, 160).image
+        decoded = perf_counter() - started
         reference = np.asarray(Image.fromarray((full >> 8).astype(np.uint8)).resize((160, 107), Image.Resampling.BILINEAR))
         error = np.abs(reference.astype(int) - (thumb >> 8).astype(int)).mean()
         self.assertLess(error, 22, error)                     # same picture and orientation as the decoded primary
-        self.assertLess(fast, 0.25, fast)
+        # A quarter of a second, or on a slow machine well under the decode it stands in for (macos-15-intel,
+        # run 51603162865: 0.29 s).
+        self.assertLess(fast, max(.25, decoded * .5), (fast, decoded))
 
 
 if __name__ == '__main__':

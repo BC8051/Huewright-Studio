@@ -1,3 +1,10 @@
+# 2.8.0: masks have components (release/2.8.0)
+
+- Ledger `lightroom_parity_28`. `LightMask.coverage(..., operand=)` takes the second value of `matte_inputs`, which is a tuple (legacy operand, parts' mattes) once a mask has parts: always go through `matte_inputs` (the window: `_light_matte_inputs`, which keeps the softened AI selections during a drag).
+- A drag on the photo that changes a mask (drawing, a handle, a brush stroke) is `_light_drag_step` under `self._light_gesture`; `_cancel_grade_tool` undoes one that is in progress and puts the mask brush down (`canvas.brush == 'light'`).
+- Reproduce: `python -m unittest tests.test_mask_live28 tests.test_mask_parts28 tests.test_live_scopes28` (from `tests/`, offscreen).
+- Rollback: revert the commit; settings written with parts or a brush mask then lose those (an earlier build reads the rest).
+
 # 2.8.0: never `faulthandler.dump_traceback_later` in the editor (release/2.8.0)
 
 - Ledger `stall_watch_hang_28`; the account is the docstring of `tone_relay/ui_watch.py`. Its watchdog thread can spin for ever on macOS and whoever re-arms or cancels it then waits for ever, with the GIL. Use `ui_watch.Watchdog` (or `ui_watch.stacks()`) for stacks; `faulthandler.enable` for crashes is fine.

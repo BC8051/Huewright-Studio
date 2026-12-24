@@ -164,7 +164,8 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 
 ### 8. Masks and portraits
 
-- **Masks**: click Mask on the right edge, choose AI subject, people, background or sky, and click Add Mask. Press **L** for a linear gradient or **R** for a radial one, **O** to show the mask, and **[** or **]** to change the brush size.
+- **Masks**: click Mask on the right edge, choose AI subject, people, background, sky or Brush, and click Add Mask. Press **L** for a linear gradient or **R** for a radial one; the covered area shows while you draw, and afterwards you drag the handles on the photo to adjust it. Press **O** to show the mask, and **[** or **]** to change the brush size.
+- **Adding to and subtracting from a mask**: with a mask selected, click Add, Subtract or Intersect and choose a brush, a gradient or an AI selection. For example, select the person, then Subtract › Brush and paint over what was selected by mistake; holding Alt/Option while painting erases.
 - **Portrait**: click Detect Main Person, then adjust skin, face or body. For studio photos, try Even Backdrop and Smooth Clothes under Skin › Backdrop & Clothes, starting at 50.
 - **Remove**: paint over or circle passers-by, wires and clutter. An on-device model fills in the background.
 
@@ -201,7 +202,7 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 
 1. Click **Export…** at the top right (**Shift+E**) and choose the file type, size, quality and folder.
 2. After that, **Ctrl+E** exports with the same settings right away.
-3. For several photos, select them and click **Batch Export…** (**Ctrl+Shift+E**).
+3. With several photos selected, **Export…** exports those. **Batch Export…** (**Ctrl+Shift+E**) exports every photo in the list when only one is selected.
 4. For several formats at once, DNG or .cube, click Classic Export Dialog at the bottom of the window.
 
 ## Keyboard shortcuts
