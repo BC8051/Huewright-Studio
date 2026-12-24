@@ -1,14 +1,23 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 14:35（台北）
-- **狀態：** 進行中。擁有者 12:54 交辦一批修正（見下一節），分五個分支同時做，做完合到 `trial/huewright-2.5` 並送 GitHub Actions。版本仍是 `2.8.0-dev.1 · Build 20790`
+- **最後更新：** 2026-12-24 16:10（台北）
+- **狀態：** 12:54 交辦的一批修正全部合併，已送 GitHub Actions（run 51541762529）；整套測試本機進行中。版本仍是 `2.8.0-dev.1 · Build 20790`
 - **程式分支：** `chore/version-2.8.0-dev.1` @ `7783d1e`（已推；只改版本號的六個地方）
-- **建置分支：** `trial/huewright-2.5` @ `7783d1e`（快轉；分支名稱沿用）。版本 `2.8.0-dev.1 · Build 20790`。擁有者在 M4 上本機建置
+- **建置分支：** `trial/huewright-2.5` @ `1545552`（= `integrate/2.8-fixes`，快轉；分支名稱沿用）。擁有者在 M4 上本機建置
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 2026-12-24 12:54 擁有者交辦（進行中）
 
 擁有者的決定：X-Trans 一次運算設為預設（好）；JPEG 品質 100 改成和 Lightroom 相當（可以）；彩色小點、色邊、影調馬上修；今天新功能的小缺口都要補；**AI RAW 降噪在預覽上看不出效果，由這個聊天室直接修**（原本留給修圖／AI 降噪聊天室，擁有者改派）；做完直接送 Actions。
+
+**16:10 進度**：五個分支都合併到 `integrate/2.8-fixes` @ `1545552`，`trial/huewright-2.5` 已快轉到同一個提交，Actions run `51541762529` 已送出。
+- `feature/onepass-jpeg100-2.8` @ `74e3369`：一次運算是預設；JPEG 99／100 用縮放的標準量化表。**AI RAW 降噪保存的原尺寸結果是用運算次數命名的，舊版存的結果會找不到，第一次 100 % 檢視或匯出會重算。**
+- `feature/geometry-gaps-rawdenoise-preview-2.8` @ `6bbe3c8`：**AI RAW 降噪在畫面上看不出來的原因**：編輯後那一側有套，但「原圖／比較」的原圖側也套了，兩邊是同一張。現在 `desktop._comparison_options` 不把 AI 步驟帶到原圖側；另外修了白平衡改回 As Shot 後拿到舊畫面、模型還沒裝時的預覽留著不更新。`raw_denoise.py` 只加了 `note_skipped`／`take_skipped`，`raw_denoise_ui.py` 的那一列多了「正在套用／已套用／失敗」的說明。模型、下載、推論沒有動。真模型與 Mac 上沒有驗證過。
+- 同一分支：引導式 Upright 的線可以單獨拖端點、點選後 Delete／右鍵刪除；變形滑桿拖曳時畫面即時跟著（放開後重新載入取代）。
+- `feature/thumbs-filter-histogram-2.8` @ `e277279`：背景補縮圖（`look_thumbnail.py`）、已編輯／未編輯篩選、色階分布圖跟著裁切與幾何、兩種降噪都開時細節面板多一行提示。
+- `feature/colour-dots-ca-2.8` @ `50c618f`：預設彩噪步驟清掉單點彩色雜點（`raw_clean.py`）；橫向色差由畫面本身量出後在鏡頭階段校正（`lens_profile.find_fringes`，只在 `embedded`）。**預設畫面會變**（擁有者同意）。
+- `feature/look-tone-2.8` @ `1a41f50`：顯影風格多三個（`scene`、`scene_soft`、`scene_wide`），**預設不變**，等擁有者試過再選。`raw_engine.LOOKS` 現在五個。
+- 給其他聊天室：新分支請從 `1545552` 之後分出。`desktop.py`、`raw_develop.py`、`lens_profile.py`、`raw_clean.py`、`crop_tool.py`、`widgets.py`、`ui_strings.json` 這一批都有改。
 
 **14:35 進度**：13:00–14:05 的工作因用量中斷，14:20 重新接上，已做的都還在。
 - 已提交、已推：`feature/onepass-jpeg100-2.8` @ `74e3369`；`feature/thumbs-filter-histogram-2.8` @ `82d2c0d`（四項都在）；`feature/geometry-gaps-rawdenoise-preview-2.8` @ `9795894`（三項都在，另有三個測試待提交）。三個分支試合併沒有文字衝突。
