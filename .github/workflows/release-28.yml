@@ -346,7 +346,7 @@ jobs:
     # job found a hosted runner (owner 2026-12-24: he builds the Apple-silicon package on his own Mac and adds
     # it to the draft; the source ZIP is then added from a clean checkout of the same commit).
     needs: native
-    if: ${{ always() && github.repository == 'BC8051/Huewright-Studio' }}
+    if: ${{ always() && github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-28]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
