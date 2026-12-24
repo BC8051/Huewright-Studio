@@ -1,3 +1,9 @@
+## 2.8 film frame crop and Auto straighten — feature/film-frame-crop-2.8 (2026-12-24, Claude)
+
+- Owner 18:48: Lightroom's Auto for the straighten angle; the frame of a film scan found and cut out (135 and 120). Ledger `film_frame_crop_28`, record [FILM-FRAME-CROP-2.8.md](docs/studio/FILM-FRAME-CROP-2.8.md).
+- `tone_relay/film_frame.py`; crop page: 自動拉直, section 底片自動裁切; more proportions in the crop tool.
+- Drawn scans only: found in every case with four visible sides, corners within 0.02 to 0.06 % of the short side. No real scan tried. Not run: whole suite, hosted runners.
+
 ## 2.8 fixes of 2026-12-24 — integrate/2.8-fixes (Claude, with four agents at the owner's wish)
 
 - Owner's decisions and requests of the afternoon: ledger `fixes_28_request`. Five branches from `7783d1e`, merged here.

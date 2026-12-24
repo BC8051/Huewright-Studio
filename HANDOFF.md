@@ -1,3 +1,11 @@
+# 2.8 film frame crop, Auto straighten (feature/film-frame-crop-2.8) — pushed 2026-12-24, waiting for real scans
+
+- Read [FILM-FRAME-CROP-2.8.md](docs/studio/FILM-FRAME-CROP-2.8.md) first: the method, what was measured (drawn scans only) and what is not known.
+- `film_frame.find(image, kind)` works on any finished frame (8 / 16 bit, colour or grey) and returns corners in fractions of it; `film_frame.cut` turns that into `Geometry.angle` and a crop through `geometry.matrix`. The constants at the top of the module (GUESSED, OPENING, INNER, RING, GAP, ACCEPT) were set on drawn scans: expect to revisit them with the owner's real ones, and keep the drawn tests passing.
+- The window's side is in `crop_tool.py` (`_film_crop`, `_film_found`, `_auto_straighten`); the search is a pool job, and a result for a photo no longer shown, or for a closed window, is dropped.
+- Open: real scans; a whole roll in one go; 自動判斷 with a side in deep shadow.
+- Reproduce: `python -m unittest discover -s tests -p "test_film_frame28.py"` (no fixture needed).
+
 # 2.8 fixes of 2026-12-24 (integrate/2.8-fixes -> trial/huewright-2.5)
 
 - Ledger: `fixes_28_request` and the entries it names. Agents' full reports are not in the repository (they contain numbers from private photos only, but live in the work environment); the ledger carries the substance.
