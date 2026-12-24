@@ -1,14 +1,16 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 18:40（台北）
-- **狀態：** 完成，等擁有者試用。12:54 交辦的一批修正全部合併；Actions run `51550661079`（`5256c22`）第一次就全部成功：四個平台測試通過，Windows／Intel Mac／Apple Silicon 三個安裝包都建置並驗證。版本 `2.8.0-dev.1 · Build 20790`。等擁有者：選顯影風格的預設、在 M4 上看 AI RAW 降噪
+- **最後更新：** 2026-12-24 20:20（台北）
+- **狀態：** 擁有者 18:48 的新要求（自動拉直、底片自動裁切）已做完並推到 `trial/huewright-2.5` @ `8e91593`；本機整套測試進行中，Actions 還沒送（等擁有者說）。上一批（12:54 交辦）已由 run `51550661079` 全部驗證。版本 `2.8.0-dev.1 · Build 20790`
 - **程式分支：** `chore/version-2.8.0-dev.1` @ `7783d1e`（已推；只改版本號的六個地方）
-- **建置分支：** `trial/huewright-2.5` @ `5256c22`（= `integrate/2.8-fixes`；程式和 `1545552` 相同，多的是測試執行方式與紀錄）。擁有者在 M4 上本機建置
+- **建置分支：** `trial/huewright-2.5` @ `8e91593`（= `integrate/2.8-fixes` = `feature/film-frame-crop-2.8`）。`5256c22` 是 Actions 驗證過安裝包的提交
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 2026-12-24 12:54 擁有者交辦（進行中）
 
 擁有者的決定：X-Trans 一次運算設為預設（好）；JPEG 品質 100 改成和 Lightroom 相當（可以）；彩色小點、色邊、影調馬上修；今天新功能的小缺口都要補；**AI RAW 降噪在預覽上看不出效果，由這個聊天室直接修**（原本留給修圖／AI 降噪聊天室，擁有者改派）；做完直接送 Actions。
+
+**20:20 自動拉直、底片自動裁切（`feature/film-frame-crop-2.8`）**：新檔 `tone_relay/film_frame.py`、`tests/test_film_frame28.py`、`docs/studio/FILM-FRAME-CROP-2.8.md`；改到 `crop_tool.py`（裁切頁面多「自動拉直」按鈕與「底片自動裁切」區塊）、`crop.py`（`ASPECTS` 多了底片比例，前九項不變）、`ui_strings.json`（27 條，接在「這張照片找不到足夠的直線，沒有變更。」後面）。沒有新增儲存欄位，結果就是一般的拉直角度與裁切。只用合成的翻拍畫面驗證過，還沒有真實底片檔。
 
 **17:00 給其他聊天室（測試執行方式改了）**：`harness/tools/verify.py` 多了 `--parts N`，`beta-24.yml` 用 `--parts 4`：測試模組照字母順序切成四段，各自一個行程。原因：整套在單一行程跑時，每個關掉的測試視窗都還抓著照片和畫面，Linux 上跑到第 297 個測試就 5.8 GB（單一模組結束後留下 250–1350 MB），Ubuntu 測試機在 run `51541762529` 跑到 22 分鐘被關掉。根本原因（關掉的 `MainWindow` 不放掉畫面）還沒修，記在 `TASK_STATUS.json` 的 `unit_run_in_parts_28`。新的視窗測試請記得 `addCleanup(w.close)`，並盡量少載入原尺寸畫面。
 
