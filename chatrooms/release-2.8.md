@@ -1,16 +1,16 @@
 # 2.8.0 發佈準備
 
-- **最後更新：** 2026-12-24 21:06（台北）
+- **最後更新：** 2026-12-24 22:22（台北）
 - **狀態：** 重新建置中，只會產生草稿。擁有者 19:28：先不要發布。公開要等他明確同意。
-- **程式分支：** `release/2.8.0` @ `3439315`（從 `trial/huewright-2.5` @ `5256c22` 分出），版本 `2.8.0 · Build 20810`
-- **Actions：** run `51590782355`（`release-28.yml`）。Windows 與 Intel Mac 通過就建立 v2.8.0 草稿；Apple Silicon 由擁有者在自己的 Mac 上建置後加進草稿。**請不要推送 `release/2.8.0`，也不要重複啟動。**
+- **程式分支：** `release/2.8.0` @ `45d2a63`（從 `trial/huewright-2.5` @ `5256c22` 分出），版本 `2.8.0 · Build 20810`
+- **Actions：** run `51603162865`（`release-28.yml`）。前一次 `51590782355` 沒產出：Windows 一個新測試的時間寫法不穩（已修，只動測試），Apple Silicon 測試排不到主機。現在流程不再用 Apple Silicon 主機；Windows 與 Intel Mac 通過就建立 v2.8.0 草稿，Apple Silicon 由擁有者自己建置後加進草稿。**請不要推送 `release/2.8.0`，也不要重複啟動。**
 
 ## ⚠️ 給所有聊天室：放到背景後回來轉圈圈當機（21:04 修正，`3439315`）
 
 - 擁有者 20:34 回報：App 放到背景一陣子，回來就轉圈圈、不會恢復。
 - 原因：`tone_relay/ui_watch.py` 用計時器反覆呼叫 `faulthandler.dump_traceback_later`。在 macOS 上它的看門狗執行緒可能永遠卡住，介面執行緒下一次呼叫時就永遠等它。背景時 App Nap 延後計時器，才會觸發。
-- 修正在 `release/2.8.0` @ `3439315`：改用 `ui_watch.Watchdog`，不再呼叫 faulthandler 的看門狗。
-- **`trial/huewright-2.5`、`feature/film-frame-crop-2.8` 仍有這個問題，下次建置前請先併入 `3439315`。** 程式裡任何地方都不要再用 `faulthandler.dump_traceback_later`（`faulthandler.enable` 可以）。
+- 修正在 `release/2.8.0`（`3439315`，測試修正 `45d2a63`）：改用 `ui_watch.Watchdog`，不再呼叫 faulthandler 的看門狗。
+- **`trial/huewright-2.5`、`feature/film-frame-crop-2.8` 仍有這個問題，下次建置前請先併入 `45d2a63`。** 程式裡任何地方都不要再用 `faulthandler.dump_traceback_later`（`faulthandler.enable` 可以）。
 - 帳本：`TASK_STATUS.json` 的 `stall_watch_hang_28`（含掃描時發現、還沒處理的幾項）。
 
 ## 做了什麼
