@@ -21,7 +21,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, macos-15, macos-15-intel, windows-2022]
+        # No macos-15 (Apple silicon) here or below: on 2026-12-24 no hosted runner took those jobs in two runs,
+        # and a test job that never starts keeps every package from being built. The owner builds that package
+        # on his own Mac (scripts/build_trial_mac.sh) and adds it to the draft. Apple-silicon tests last passed
+        # on 9721a97; the stall watch that changed since is tested on the Intel Mac runner.
+        runner: [ubuntu-24.04, macos-15-intel, windows-2022]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 70          # 7 minutes of set-up, up to 45 of tests, the smoke and diagnostic steps after them
     env:
@@ -178,8 +182,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
-            target: Mac_AppleSilicon
           - runner: macos-15-intel
             target: Mac_Intel
           - runner: windows-2022

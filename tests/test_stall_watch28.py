@@ -90,12 +90,15 @@ class Watch(Base):
         watch = self.watch()
         self.pump(.2)
         for _ in range(3):                                      # (the old watchdog was re-armed, and joined, each time)
-            worker = threading.Thread(target=keep_the_lock, args=(.9,))
+            # The worker takes the lock while the interface thread is in its event loop, and the loop runs on
+            # until a tick has followed the stall: started back to back, two of them are one stall to the watch
+            # (windows-2022, 2026-12-24: 2 stalls, the first of 1.78 s).
+            worker = threading.Thread(target=keep_the_lock_soon, args=(.9,))
             worker.start()
             began = monotonic()
-            self.pump(.3)
+            self.pump(1.6)
             worker.join()
-            self.assertLess(monotonic() - began, 2.5)
+            self.assertLess(monotonic() - began, 3.)
         self.pump(.2)
         self.assertEqual(len(watch.stalls), 3, watch.stalls)
         began = monotonic()
