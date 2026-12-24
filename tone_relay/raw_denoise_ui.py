@@ -27,6 +27,13 @@ def ask_consent(parent, model):
     return box.exec() == QMessageBox.StandardButton.Yes
 
 
+FIRST = '第一次套用要計算一次，之後調整強度只混合結果。'
+# 2.8: what the picture on screen has of it, said under the slider (owner: 80 and "exactly like the original").
+SHOWN = {'pending': '正在套用到畫面：第一次要計算一次，進度顯示在照片下方。',
+         'applied': '已套用到畫面。「原圖」與「比較」的原圖側是降噪前的畫面。',
+         'failed': '沒有套用到畫面：計算失敗或已取消，請看照片下方的訊息。'}
+
+
 class RawDenoiseRow(QWidget):
     """Under the slider: a button to get the model while it is missing, and one line on the state."""
 
@@ -54,7 +61,7 @@ class RawDenoiseRow(QWidget):
         self.button.setVisible(not ready)
         set_text(self.button, '下載 AI RAW 降噪模型…')
         text = ('' if ready and amount <= 0 else
-                '第一次套用要計算一次，之後調整強度只混合結果。' if ready else
+                SHOWN.get(self._shown(), FIRST) if ready else
                 '這張照片設定了 AI RAW 降噪，但模型未安裝：預覽沒有套用，也無法匯出原尺寸。' if amount > 0 else
                 '需要先下載模型（約 58 MB）。')
         set_text(self.note, text)
@@ -91,9 +98,23 @@ class RawDenoiseRow(QWidget):
             raw_denoise.clear_sessions()
             if amount > 0 and self.editor.current is shot:
                 self.editor._set_raw_denoise(amount)
+            # 2.8: a photo that already asked for it was developed without; now it can have it.
+            self.editor._raw_denoise_model_arrived()
 
         self.editor._job(work, finished, busy=False, progress=progress)
 
     def _wanted(self):
         shot = self.editor.current
         return shot.raw.ai_denoise if shot is not None else 0.
+
+    def _shown(self):
+        """What the photo on screen has of the noise reduction its settings ask for: 'applied', 'pending' (being
+        developed, or developed without the model and waiting to be developed again), 'failed', or None."""
+        editor = self.editor
+        shot = editor.current
+        photo, decoded = getattr(shot, 'photo', None), getattr(shot, 'decoded_options', None)
+        if photo is None or decoded is None:
+            return None
+        if decoded != (shot.raw, shot.negative) or getattr(photo, 'ai_missing', False):
+            return 'failed' if editor.preview_failed else 'pending'
+        return 'applied'

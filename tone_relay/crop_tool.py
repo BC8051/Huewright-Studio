@@ -72,6 +72,7 @@ class CropCommands:
     crop_free = FULL            # the crop as the user last drew it (what a constraint starts from)
     crop_origin = FULL          # the photo's crop when the tool opened on it
     crop_hold = False           # the tool is being closed for something else: it does not open again at once
+    bend_drag = None            # 2.8: what the canvas showed when a drag of the Distortion slider began (`_bend_preview`)
 
     # --- the page ---------------------------------------------------------------------------------
     def _geometry_panel(self):
@@ -113,7 +114,8 @@ class CropCommands:
         self.guided_button.clicked.connect(lambda on: self._guided(on))
         upright.addWidget(self.guided_button, 1, 2)
         column.addLayout(upright)
-        self.guided_note = label('在照片上沿著應該垂直或水平的線拖曳，畫 2 到 4 條。', 'Muted', True)
+        self.guided_note = label('在照片上沿著應該垂直或水平的線拖曳，畫 2 到 4 條。拖曳線的端點可以移動；'
+                                 '點選一條線後按 Delete，或在線上按右鍵，可以移除。', 'Muted', True)
         self.guided_note.hide()
         column.addWidget(self.guided_note)
         for name, text, low, high, plain, steps, suffix in SLIDERS:
@@ -122,6 +124,8 @@ class CropCommands:
             column.addWidget(knob)
         for knob in self.geometry_knobs.values():
             self._bind_edit_knob(knob, self._geometry_changed)
+        # (After the binding above: the drag has been recorded and the photo is being loaded again by then.)
+        self.geometry_knobs['distortion'].slider.sliderReleased.connect(self._bend_released)
         self.constrain_box = QCheckBox('限制裁切')
         self.constrain_box.setToolTip('讓裁切框保持在照片範圍內，不留白邊。')
         self.constrain_box.toggled.connect(self._constrain_toggled)
@@ -186,14 +190,65 @@ class CropCommands:
         bend = values.pop('distortion')
         if bend != shot.raw.distortion:
             # Distortion bends the frame itself (raw_engine.RawOptions.distortion): the photo is loaded again,
-            # as for the lens correction, when the slider is let go.
+            # as for the lens correction, when the slider is let go. 2.8: until then the canvas follows the drag
+            # with the picture it has, bent as far as the slider says.
+            dragging = knob.slider.isSliderDown()
             if self._change_photo('變形', knob=knob, raw=replace(shot.raw, distortion=bend)):
-                self._queue_preview()
+                if not (dragging and self._bend_preview(shot, bend)):
+                    self._queue_preview()
             return
         g = replace(shot.geometry, **values)
         if any(getattr(g, name) != getattr(shot.geometry, name) for name in ('vertical', 'horizontal', 'rotate')):
             g = replace(g, upright='off', guides=())         # a slider moved by hand: no longer what Upright found
         self._set_geometry('幾何', g, knob=knob)
+
+    def _bend_preview(self, shot, bend):
+        """Show the settled preview bent to the Distortion `bend` (`geometry.redistort`: an approximation made from
+        the picture on screen; nothing is loaded or recorded here). False when there is no settled picture of the
+        photo to bend, and the drag then goes on as before 2.8."""
+        from .preview import PreviewProgress
+        from .widgets import photo_image
+        held, canvas = self.bend_drag, self.canvas
+        if held is None or held['shot'] is not shot or held['photo'] is not shot.photo:
+            pixels, decoded = self.preview_pixels, shot.decoded_options
+            if (pixels is None or decoded is None or shot.photo is None or self.gallery_open
+                    or self.stage_stack.currentWidget() is not canvas
+                    or pixels.shape[:2] != shot.photo.image.shape[:2]):
+                self.bend_drag = None
+                return False
+            held = self.bend_drag = {
+                'shot': shot, 'photo': shot.photo, 'pixels': pixels, 'shown': decoded[0].distortion,
+                'before': canvas.before, 'compare': shot.compare_photo.image if shot.compare_photo is not None else None}
+        # A frame of the unbent picture that is still on its way (a drag frame, a settled render) is not shown.
+        self._cancel_running_preview()
+        self.preview_revision += 1
+        self.live_revision = self.preview_revision
+        for timer in (self.preview_timer, self.live_timer, self.detail_timer):
+            timer.stop()
+        canvas.after = photo_image(geo.redistort(held['pixels'], held['shown'], bend))
+        if canvas.mode != 'after' and held['compare'] is not None:
+            canvas.before = photo_image(geo.redistort(held['compare'], held['shown'], bend))
+        canvas.live_after = canvas.detail_after = canvas.detail_before = None
+        canvas.update()
+        self._show_preview_progress(PreviewProgress('快速預覽 · 鬆開後處理'), active=False)
+        return True
+
+    def _bend_released(self):
+        """The Distortion slider was let go. The drag is recorded and, if the value changed, the photo is being
+        loaded again: the bent picture stays on the canvas until the loaded one replaces it (not the camera's
+        preview, which is not bent). If the value is where it was, the canvas gets its picture back."""
+        held, self.bend_drag = self.bend_drag, None
+        if held is None or getattr(self, 'closed', False):
+            return
+        shot, canvas = held['shot'], self.canvas
+        if self.current is not shot:
+            return
+        if shot.photo is None:
+            if self.stage_stack.currentWidget() is self.quick_look and not self.gallery_open:
+                self.stage_stack.setCurrentWidget(canvas)
+        elif shot.photo is held['photo']:
+            canvas.before = held['before']
+            canvas.update()
 
     def _constrain_toggled(self, on):
         shot = self.current
@@ -247,6 +302,9 @@ class CropCommands:
     def _guided(self, on):
         """Guided Upright: lines drawn on the photo say what is vertical or horizontal."""
         on = bool(on) and self.current is not None and self.current.photo is not None
+        if self.canvas.guide_draw and not on:
+            self.canvas.guide_selected = self.canvas.guide_grab = self.canvas.guide_line = None
+            self.canvas.unsetCursor()
         self.canvas.guide_draw = on
         self.guided_note.setVisible(on)
         self.guided_button.setChecked(on)
@@ -262,6 +320,34 @@ class CropCommands:
         plain = replace(shot.geometry, angle=0., vertical=0., horizontal=0., rotate=0.)
         found = from_guides(guides, *self._frame()) if len(guides) >= 2 else None
         self._set_geometry('引導式 Upright', replace(plain if found else shot.geometry, upright='guided', guides=guides, **(found or {})))
+        self.canvas.guide_selected = len(guides) - 1        # the line just drawn: Delete takes it away again
+        self.canvas.update()
+
+    def _guides_edited(self, guides, selected):
+        """2.8: an end of a line was moved, or a line removed (right-click on it, or Delete / Backspace with it
+        selected). The sliders follow the lines that are left; fewer than two say nothing, so the sliders go back
+        to 0. One step of the history each."""
+        shot = self.current
+        if shot is None or shot.photo is None:
+            return
+        from .upright import from_guides
+        guides = tuple(guides)
+        removed = len(guides) < len(shot.geometry.guides)
+        plain = replace(shot.geometry, angle=0., vertical=0., horizontal=0., rotate=0.)
+        found = from_guides(guides, *self._frame()) if len(guides) >= 2 else None
+        self._set_geometry('移除引導線' if removed else '移動引導線',
+                           replace(plain, upright='guided' if guides else 'off', guides=guides, **(found or {})))
+        self.canvas.guide_selected = selected if selected is not None and selected < len(guides) else None
+        self.canvas.update()
+
+    def _delete_pressed(self):
+        """Delete / Backspace (the window's key for deleting photos): while the lines of Guided Upright are being
+        drawn it takes the selected line away, and never the photo."""
+        if self.canvas.guide_draw:
+            if not self.canvas.remove_guide():
+                self._message('先點選一條引導線，再按 Delete 移除。')
+            return
+        self._delete_photos()
 
     def _sync_geometry_controls(self):
         shot = self.current
@@ -318,6 +404,7 @@ class CropCommands:
                               for key, done in (('Return', True), ('Enter', True), ('Escape', False))]
             self.canvas.crop_drawn.connect(self._crop_drawn)
             self.canvas.guide_drawn.connect(self._guide_drawn)
+            self.canvas.guides_edited.connect(self._guides_edited)
         for shortcut in self.crop_keys:
             shortcut.setEnabled(True)
         self.crop_origin = self.crop_free = shot.crop
@@ -350,16 +437,20 @@ class CropCommands:
     def _commit_crop(self):
         """Keep the crop being made and close the tool (before another tool, another photo, an export, undo)."""
         if self.canvas.crop_edit is not None:
+            guided = self.current if self.canvas.guide_draw else None
             self.crop_hold = True
             try:
                 self._finish_crop(any(shot is self.current for shot in self.photos))
             finally:
                 self.crop_hold = False
-            QTimer.singleShot(0, self._reopen_crop)         # still on the tool's page afterwards: open again
+            # Still on the tool's page afterwards: open again.
+            QTimer.singleShot(0, self, lambda: self._reopen_crop(guided))
 
-    def _reopen_crop(self):
+    def _reopen_crop(self, guided=None):
         if self.crop_page and not getattr(self, 'closed', False):
             self._sync_crop()
+            if guided is not None and guided is self.current and self.canvas.crop_edit is not None:
+                self._guided(True)                          # 2.8: a line taken back with Ctrl+Z: still drawing lines
 
     def _finish_crop(self, keep, leave=False):
         """Close the tool, keeping the window drawn or not. `leave`: also leave the tool's page."""

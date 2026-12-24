@@ -25,7 +25,7 @@ import logging
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from threading import Event, Lock
+from threading import Event, Lock, local
 from time import perf_counter
 
 import cv2
@@ -56,6 +56,7 @@ _LOADED = None
 _REFUSED = set()                # providers that failed or returned nonsense in this run of the program
 _CACHE = None
 _STOP = Event()
+_NOTE = local()                 # per thread: whether the develop that just ran here left the step out
 
 
 class ModelMissing(ValueError):
@@ -81,6 +82,19 @@ def model_path():
 
 def available():
     return model_path() is not None
+
+
+def note_skipped():
+    """The develop on this thread was asked for the noise reduction and went on without it (no model, a preview)."""
+    _NOTE.skipped = True
+
+
+def take_skipped():
+    """Whether a develop on this thread left the step out since the last call (`imaging.load_photo` asks before
+    and after a photo, so that what it returns says whether the picture has what its settings ask for)."""
+    skipped = getattr(_NOTE, 'skipped', False)
+    _NOTE.skipped = False
+    return skipped
 
 
 def clear_sessions():

@@ -50,7 +50,7 @@ COMMANDS = (
     ('pick', '照片', '標記為留用', ('Z',), lambda w: w._set_photo_mark(flag=1)),
     ('reject', '照片', '標記為排除', ('X',), lambda w: w._set_photo_mark(flag=-1)),
     ('unflag', '照片', '取消旗標', ('U',), lambda w: w._set_photo_mark(flag=0)),
-    ('delete', '照片', '刪除照片', ('Delete', 'Backspace'), lambda w: w._delete_photos()),
+    ('delete', '照片', '刪除照片', ('Delete', 'Backspace'), lambda w: w._delete_pressed()),
     ('select_none', '照片', '取消選取', ('Ctrl+D',), lambda w: w.list.clearSelection()),
     ('add', '照片', '加入照片', ('Ctrl+Shift+I',), lambda w: w.open_photos()),
     ('auto', '編輯', '自動色調', ('Shift+A',), lambda w: w._auto_tone()),

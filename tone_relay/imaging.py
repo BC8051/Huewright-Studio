@@ -351,6 +351,9 @@ class Photo:
     # developing the photo a second time at full size. Only with `load_photo(keep_wide=True)`.
     wide: np.ndarray | None = None
     wide_shape: tuple | None = None     # (h, w) of `wide`; stays when the pixels are dropped to save memory
+    # 2.8: the settings ask for the AI RAW noise reduction and this (preview) frame was developed without it,
+    # because the model is not installed. The window says so and develops the photo again once the model is there.
+    ai_missing: bool = False
 
 @dataclass(frozen=True)
 class LightMask:
@@ -868,6 +871,7 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
             if not preview_side:
                 raise raw_denoise.ModelMissing(raw_denoise.MISSING)
             ai_denoise = 0.
+            raw_denoise.note_skipped()          # (`Photo.ai_missing`: the window says so and develops again later)
         ai_key = (raw_denoise.cache_key(lens_source, half=bool(preview_side), hot_pixels=round(float(hot_pixels), 4),
                                         gains=None if wb_gains is None else [round(float(v), 6) for v in wb_gains],
                                         passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled())
@@ -1017,8 +1021,11 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
     is_raw = suffix in RAW_EXTS
     diagnostics = None
     wb = None
+    ai_missing = False
     if is_raw:
+        raw_denoise.take_skipped()
         image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress, native_cancel)
+        ai_missing = raw_denoise.take_skipped()
         if preview_side is None and is_raw and raw_options.wb_kelvin and (wb is None or not wb.adjustable):
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
@@ -1043,7 +1050,7 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
             wide = owned_rgb16(image)
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
-                 wide.shape[:2] if wide is not None else None)
+                 wide.shape[:2] if wide is not None else None, ai_missing)
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None):
     if light is not None:

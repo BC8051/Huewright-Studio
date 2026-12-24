@@ -217,6 +217,55 @@ def distort(image, amount):
     return out
 
 
+def _radial(amount, width, height):
+    """The radial rule of `distortion_map` for a frame: f(r2) = what an output position's distance from the centre
+    is multiplied by to find its source, r2 being that distance squared over the half diagonal squared."""
+    bend = -amount / 100 * BEND
+    cx, cy = (width - 1) / 2, (height - 1) / 2
+    reach = float(cx * cx + cy * cy) or 1.
+    fill = 1 / max(1., 1 + bend * (cx * cx / reach - 1), 1 + bend * (cy * cy / reach - 1))
+    return lambda r2: fill * (1 + bend * (r2 - 1))
+
+
+REDISTORT_STEPS = 8192          # entries of the look-up table over the squared radius (under 0.1 px at 40 MP)
+
+
+def redistort(image, shown, wanted):
+    """The frame bent by the Distortion `wanted`, made from the frame already bent by `shown` (2.8: what the
+    canvas shows while the slider is dragged; the photo is loaded again when it is let go).
+
+    Both bends are rules of the distance from the centre alone, so the picture bent by `wanted` takes its pixel at
+    radius r from the unbent frame at b(r), which the frame bent by `shown` holds at the radius s with a(s) = b(r):
+    a is inverted through a table. An approximation in two ways: the pixels are interpolated a second time, and
+    what `shown` pushed out of the frame is not there to come back (the border repeats)."""
+    if shown == wanted or min(image.shape[:2]) < 2:
+        return image
+    height, width = image.shape[:2]
+    a, b = _radial(shown, width, height), _radial(wanted, width, height)
+    # a's radius rule s * a(s^2) rises up to about 1.36 half diagonals at the strongest bend: the table ends before.
+    held = np.linspace(0., 1.3, 4097)
+    r2 = np.linspace(0., 1., REDISTORT_STEPS)
+    r = np.sqrt(r2)
+    source = np.interp(r * b(r2), held * a(held * held), held)
+    scale = np.empty_like(r2)
+    scale[1:] = source[1:] / r[1:]
+    scale[0] = b(0.) / a(0.)                    # (the limit at the centre)
+    scale = scale.astype(np.float32)
+    cx, cy = (width - 1) / 2, (height - 1) / 2
+    reach = float(cx * cx + cy * cy) or 1.
+    out = np.empty_like(image)
+    dx = np.arange(width, dtype=np.float32)[None, :] - np.float32(cx)
+    dx2 = dx * dx
+    for top in range(0, height, DISTORT_ROWS):
+        dy = np.arange(top, min(top + DISTORT_ROWS, height), dtype=np.float32)[:, None] - np.float32(cy)
+        index = ((dx2 + dy * dy) * np.float32((REDISTORT_STEPS - 1) / reach) + np.float32(.5)).astype(np.int32)
+        np.clip(index, 0, REDISTORT_STEPS - 1, out=index)
+        factor = scale[index]
+        out[top:top + dy.shape[0]] = cv2.remap(image, cx + dx * factor, cy + dy * factor, cv2.INTER_LINEAR,
+                                               borderMode=cv2.BORDER_REPLICATE).reshape(dy.shape[0], width, *image.shape[2:])
+    return out
+
+
 def picture(g, width, height):
     """The four corners of the picture in fractions of the output frame (the frame's corners, in order), or None
     when a corner lies behind the camera."""
