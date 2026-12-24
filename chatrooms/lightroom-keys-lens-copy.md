@@ -1,9 +1,9 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 11:35（台北）
-- **狀態：** 進行中：裁切工具頁、幾何、Upright 已併入 `trial/huewright-2.5`（`4c351ff`，整套測試 867 項，沒通過的 1 項和基準相同）。Distortion 滑桿在 `feature/geometry-distortion-2.5` @ `20c179d`，整套測試跑完就併入
-- **程式分支：** `feature/geometry-distortion-2.5` @ `20c179d`（已推；含 `feature/geometry-2.5` 與 `feature/edited-badge-2.5`）
-- **建置分支：** `trial/huewright-2.5` @ `4c351ff`（快轉）。擁有者在 M4 上本機建置
+- **最後更新：** 2026-12-24 12:02（台北）
+- **狀態：** 等擁有者試用。裁切工具頁、幾何、Upright、Distortion 都已併入試用分支；本機整套測試 871 項，沒通過的 1 項（`test_lens_native`）和基準相同。沒有送 Actions
+- **程式分支：** `feature/geometry-distortion-2.5` @ `02906e2`（已推）
+- **建置分支：** `trial/huewright-2.5` @ `02906e2`（快轉）。擁有者在 M4 上本機建置
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 現在在做
