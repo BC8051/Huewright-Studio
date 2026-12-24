@@ -8,7 +8,8 @@ thumbnail in the background (`MainWindow._background_look`), with what is here:
 `plan`     decides per photo whether its settings can be drawn cheaply, and with which settings;
 `render`   draws them: the file loaded small (`imaging.load_photo`), the settled preview's own renderer
            (`preview.PreviewRenderer`), then geometry and crop as an export applies them;
-`view`     the last step alone (geometry, crop, size), shared with the thumbnail made from the preview.
+`view`     the last step alone (geometry, crop, size), shared with the thumbnail made from the preview;
+`shown`    geometry and crop alone, at the size given: what the histogram counts.
 
 Nothing here touches Qt; `render` runs in a pool job.
 """
@@ -28,6 +29,13 @@ SIDE = 168              # the thumbnail's longer side (the film strip and the gr
 SOURCE_SIDE = 520       # the photo is loaded and drawn at this size: three times the thumbnail
 WARP_SIDE = 420         # a straightened or perspective picture is resampled at this size (as since 2.5)
 MODEL_STROKES = ('ai_remove', 'region')     # strokes that are filled in by a network (LaMa)
+
+
+def shown(pixels, geometry, crop):
+    """A finished frame, or a regular sample of one (every nth row and column), as the photo is shown and
+    exported: through its geometry, then inside its crop. The array itself when there is neither. What a
+    straightened or perspective picture leaves empty is white, as in the export."""
+    return crop_pixels(apply_geometry(pixels, geometry), crop)
 
 
 def view(pixels, geometry, crop, side=SIDE):
