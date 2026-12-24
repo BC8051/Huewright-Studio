@@ -1800,8 +1800,9 @@
     "merged": "feature/onepass-jpeg100-2.8 74e3369, feature/thumbs-filter-histogram-2.8 e277279, feature/geometry-gaps-rawdenoise-preview-2.8 6bbe3c8, feature/colour-dots-ca-2.8 50c618f, feature/look-tone-2.8 1a41f50; no textual conflict",
     "tests": "Whole suite at 1545552 on Linux (two cores, patched RawPy, colour core built, one process per module): 94 modules, 1065 tests, 43 skipped, 1 not passing (test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native, as on the base). At 8ccb45d it was 880 tests.",
     "hosted": "Run 51541762529 on 1545552 (2026-12-24 16:04 Taipei, owner's go-ahead): test (windows-2022) passed; test (ubuntu-24.04) ended with 'The runner has received a shutdown signal' 22 minutes into the unit run (it needed 14 minutes on 6333446), no test result; test (macos-15) cancelled for want of a runner; test (macos-15-intel) still running when the run was cancelled in favour of the next commit. No package job started. See unit_run_in_parts_28.",
-    "not_run": "Nothing of this on macOS or Windows before that run; the package checks; the real RawNIND model; the owner's M4.",
-    "version": "2.8.0-dev.1 Build 20790, unchanged"
+    "not_run": "The package checks until the packaging jobs of run 51550661079 end; the real RawNIND model; the owner's M4.",
+    "version": "2.8.0-dev.1 Build 20790, unchanged",
+    "hosted_2": "Run 51550661079 on 5256c22 (1545552 plus the unit run in four parts and records; application code identical), 2026-12-24 16:58 Taipei: the four test jobs passed - ubuntu-24.04 (16.6 min), windows-2022 (29.7 min), macos-15 (30.7 min), macos-15-intel (41.4 min). Packaging jobs started 17:42: results are added when they end."
   },
   "unit_run_in_parts_28": {
     "owner": "Claude (claude.ai project chat FUJI tonerelay)",
