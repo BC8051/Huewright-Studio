@@ -1,9 +1,9 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 06:12（台北）
-- **狀態：** 收工（等擁有者試用）。run `51421918918`（`6333446`）：四個平台測試全過；**Windows 與 Intel Mac 的包建好並驗證通過**；Apple Silicon 的出包工作三次都排不到主機（兩次重跑用完），沒有 Actions 的包，已給擁有者本機建置指令
-- **程式分支：** `feature/lightroom-keys-2.5` @ `72cb6b2`（已推；比 `18f4f0e` 多一個只改測試的提交）
-- **建置分支：** `trial/huewright-2.5` @ `35c4309`（建置用的提交是 `6333446`，之後只多了紀錄）
+- **最後更新：** 2026-12-24 09:50（台北）
+- **狀態：** 進行中：擁有者 09:16 要求「已編輯」符號與編輯後的縮圖。`feature/edited-badge-2.5` @ `97dd00e` 已推，正在跑本機整套測試；沒有新問題就快轉 `trial/huewright-2.5`
+- **程式分支：** `feature/edited-badge-2.5` @ `97dd00e`（已推；從 `trial/huewright-2.5` @ `29246e5` 分出）
+- **建置分支：** `trial/huewright-2.5` @ `29246e5`（`6333446` 之後只多紀錄與 `scripts/build_trial_mac.sh` 的修正：同一個資料夾建第二次不再被 `seeds/native_f` 擋住）。擁有者在 M4 上本機建置
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 現在在做
@@ -20,6 +20,14 @@
 現在：等兩邊一起的那次建置（見「建置」）；有平台測試沒過就修，修完會再推並更新這裡。
 
 **沒做**：旋轉與拉直（Cmd+[、Cmd+]、角度）。縮圖、格狀檢視、色階分布圖仍顯示沒裁切的畫面。
+
+## 已編輯符號與縮圖（`feature/edited-badge-2.5`）
+
+- 改到的檔案：`tone_relay/desktop.py`（`Edit` 多三個欄位、`_mark_edited`、`_thumbnail_from_preview`、`_visible_thumbnails`、`_start_thumbnails`、`_mark_saved`、`_start_preview` 完成的那一段）、`photo_grid.py`、`thumbnail_cache.py`、`edit_state.py`（`look_digest`）。
+- 給其他聊天室：
+  - 設定照片圖示（`shot.entry.setIcon`）時要一起設 `shot.thumb_stamp = shot.edit_stamp`，否則縮圖會被當成過期重讀。
+  - 新增不經過復原紀錄就改設定的路徑時，要呼叫 `_mark_edited(shot)`（經過 `_mark_saved` 的不用）。
+  - `EditSettings` 的新欄位要能原樣通過 `decode_state(encode_state(...))`，否則那些照片每次開程式都找不到保存的縮圖。
 
 ## 正在改的檔案
 
