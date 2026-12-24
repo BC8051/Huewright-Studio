@@ -158,3 +158,7 @@ The owner accepted one pass as the default ("X-Trans 一次運算設為預設": 
   `tests/test_xtrans_fast_switch25.py` (7) were changed to hold the new default.
 - Not measured again here: the timings above stand. Not run yet at the time of writing: a hosted runner, a package,
   the M4.
+- The number of passes is deliberately NOT part of `same_scene.decode_digest` (stage 1 had listed that as a
+  follow-up). A same-scene match is a colour table fitted to the picture as a whole, on frames that are mostly
+  half-size develops, which the passes do not touch; the full-size difference is a few codes at single pixels near
+  edges. Adding it would switch every stored match of an X-Trans photo off as "decode-changed" for no gain.
