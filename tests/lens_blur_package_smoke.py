@@ -36,7 +36,7 @@ def digest(path):
 
 
 def main(raw, receipt):
-    assert (__release__, __build__) == ('2.5.0-dev.2', 20491)
+    assert (__release__, __build__) == ('2.8.0-dev.1', 20790)
     before = digest(raw)
     assert before == 'b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3'
     accelerator.set_enabled(False)

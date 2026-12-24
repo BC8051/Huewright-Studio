@@ -1,3 +1,9 @@
+## Version 2.8.0-dev.1, Build 20790 — chore/version-2.8.0-dev.1 (2026-12-24, Claude)
+
+- Owner: the version becomes 2.8 (after 2.5.0-dev.2 had been set the same day). Ledger `version_2_8_0_dev_1`.
+- Changed: `tone_relay/__init__.py` and the version the five package checks expect. Names of branches, records and documents written under 2.5 stay.
+- Both denoise features stay (owner). Not run: the whole suite at this commit, the hosted package checks.
+
 ## 2.5 the AI denoise gives detail back — feature/denoise-detail-2.5 (2026-12-24, Claude)
 
 - Owner: the AI denoise (FFDNet) smears; keep it, with more detail. Ledger `denoise_detail_25` (with the measurements of his three exports).

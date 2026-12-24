@@ -1679,6 +1679,16 @@
     "request": "Owner 2026-12-24 11:42 (Taipei): with this much added, keep 2.5 or raise the version number: 'you decide'",
     "decision": "The line stays 2.5: no 2.5 has been published, the branches, records and documents are all named 2.5, and everything added is still one unreleased version. The development counter goes up: 2.5.0-dev.1 Build 20490 -> 2.5.0-dev.2 Build 20491, so a trial package from now on (lens correction, Lightroom keys, crop, geometry, Upright, edited badge, AI RAW denoise, surfaces, denoise detail) can be told from the earlier ones by its name and its About line.",
     "changed": "tone_relay/__init__.py; the expected version in scripts/verify_beta_24.py, tests/packaged_smoke.py, tests/upgrade24_smoke.py, tests/studio24_package_smoke.py, tests/lens_blur_package_smoke.py. Comments that say 'up to 2.5.0-dev.1' describe that build and stay.",
-    "not_run": "the package checks (they run only in the hosted packaging jobs; no hosted run was started) and a local Mac build with the new name"
+    "not_run": "the package checks (they run only in the hosted packaging jobs; no hosted run was started) and a local Mac build with the new name",
+    "superseded": "by 2.8.0-dev.1 Build 20790 the same day (owner's wish), see version_2_8_0_dev_1"
+  },
+  "version_2_8_0_dev_1": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "chore/version-2.8.0-dev.1",
+    "request": "Owner 2026-12-24 12:23 (Taipei), after 2.5.0-dev.2 had been chosen for him: '版本我在想要不要改成2.8'. Also: both denoise features stay ('可以都留著').",
+    "decision": "2.8.0-dev.1, Build 20790 (the build number follows the scheme in use: 2.3.3 is 20303 and the development builds of 2.5 were 20490 and 20491, so the development builds of 2.8 start at 20790). It fits the earlier plan, in which lens correction was 2.6 and denoise 2.7: both are in. Branches, records and documents written under 2.5 keep their names; they are history.",
+    "changed": "tone_relay/__init__.py; the expected version in scripts/verify_beta_24.py, tests/packaged_smoke.py, tests/upgrade24_smoke.py, tests/studio24_package_smoke.py, tests/lens_blur_package_smoke.py",
+    "tests": "test_updates23 14, test_rename_huewright25 11, test_workspaces25 9, test_shortcuts25 28 pass (Linux); the update check ranks 2.8.0-dev.1 above 2.5.0-dev.2",
+    "not_run": "the whole suite at this commit (the change is the six lines above; the suite ran at 8ccb45d: 880 tests, 1 not passing as on the base); the package checks, which run only in the hosted packaging jobs; a local Mac build with the new name"
   }
 }
