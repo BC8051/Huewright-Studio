@@ -122,12 +122,9 @@ class Record(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_a_long_stall_writes_every_threads_stack_while_it_lasts(self):
-        def keep_the_lock(seconds):
-            """A native call that does not release Python's lock (what an ONNX Runtime session creation does)."""
-            if os.name == 'nt':
-                ctypes.PyDLL('kernel32').Sleep(int(seconds * 1000))
-            else:
-                ctypes.PyDLL(None).usleep(int(seconds * 1_000_000))
+        def decode_on_the_interface_thread(seconds):
+            """Work that keeps the interface thread (a decode in a native call that lets go of Python's lock)."""
+            sleep(seconds)
 
         with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             path = Path(folder) / 'session.log'
@@ -141,17 +138,17 @@ class Record(unittest.TestCase):
                     while monotonic() < end:
                         self.app.processEvents()
                         sleep(.005)
-                pump(.3)                                                        # the watchdog is armed by the first ticks
-                holder = threading.Thread(target=keep_the_lock, args=(1.8,), name='holder')
-                holder.start()
-                pump(.2)
-                holder.join()
+                pump(.3)
+                decode_on_the_interface_thread(1.8)
+                during = path.read_text(encoding='utf-8')                       # written while the stall lasted
                 pump(.3)
                 watch.stop()
                 pump(1.2)                                                       # stopped: no dump for the idle time after
             text = path.read_text(encoding='utf-8')
+        self.assertEqual(during.count('Timeout'), 1, during)
         self.assertEqual(text.count('Timeout'), 1, text)
-        self.assertIn('keep_the_lock', text)                                    # the thread that kept the lock is named
+        self.assertIn('decode_on_the_interface_thread', text)                   # what kept the thread is named
+        self.assertIn('[interface thread]', text)
         self.assertIn('interface thread held for', text)
         self.assertIn('decoding', text)
         self.assertGreaterEqual(watch.longest, 1.)

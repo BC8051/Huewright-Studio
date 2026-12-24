@@ -1,3 +1,8 @@
+## 2.8.0: the beach ball after a while in the background — release/2.8.0 (2026-12-24, Claude)
+
+- Owner's hang report of 20:34: ledger `stall_watch_hang_28`. The stall watch's faulthandler watchdog deadlocked the interface thread; it is replaced by `ui_watch.Watchdog`, and the background is no stall.
+- Found by a sweep on the way and left for a decision: the same ledger entry, `also_found`.
+
 ## Release 2.8.0, Build 20810 — release/2.8.0 (2026-12-24, Claude)
 
 - Owner's requests of 19:07 to 19:28 and what was done: ledger `release_28`. Draft only until he says to publish.

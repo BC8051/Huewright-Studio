@@ -4,7 +4,6 @@ thread's Python stack. Prints what it found; never fails a job.
 
 The hosted macOS runners show one interface stall of about one second the first time a photo opens after start
 (2.5 lens hang record: 0.8-1.2 s, cause not isolated). This names the code that holds the thread."""
-import faulthandler
 import os
 from pathlib import Path
 import sys
@@ -23,6 +22,7 @@ def main():
         return
     app = QApplication([])
     from tone_relay.desktop import MainWindow
+    from tone_relay.ui_watch import Watchdog
     folder = Path(tempfile.mkdtemp(prefix='tr-diag-'))
     dump = (folder / 'stacks.txt').open('w', encoding='utf-8')
     last = [monotonic()]
@@ -33,7 +33,7 @@ def main():
         if now - last[0] > .15:
             gaps.append(round(now - last[0], 2))
         last[0] = now
-        faulthandler.dump_traceback_later(.4, file=dump)
+        dog.beat()
 
     window = MainWindow(settings=QSettings(str(folder / 'p.ini'), QSettings.Format.IniFormat), data_dir=folder)
     window.resize(1500, 950)
@@ -47,7 +47,8 @@ def main():
     timer.timeout.connect(tick)
     timer.start(10)
     last[0] = monotonic()
-    faulthandler.dump_traceback_later(.4, file=dump)
+    # (Not faulthandler.dump_traceback_later: its watchdog can hang the thread that re-arms it, see ui_watch.)
+    dog = Watchdog(dump.fileno(), .4, limit=60)
     began = monotonic()
     window.add_files([str(photo)])
     while monotonic() - began < 120:
@@ -57,7 +58,7 @@ def main():
         if (current is not None and current.photo is not None and not window.preview_running
                 and not window.jobs and window.last_preview == window.preview_revision):
             break
-    faulthandler.cancel_dump_traceback_later()
+    dog.stop()
     timer.stop()
     dump.close()
     print(f'diag_first_open: photo ready after {monotonic() - began:.1f} s; interface gaps over 0.15 s: {gaps}; '

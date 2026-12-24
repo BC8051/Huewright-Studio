@@ -82,6 +82,9 @@ class RawDenoiseRow(QWidget):
         def work(report):
             manager.install(RAWNIND, progress=lambda done, total: report((done, total)),
                             cancelled=lambda: cancel.is_set() or self.editor.closing)
+            # Here, on the worker: it waits for the model's lock, which a develop keeps for a whole tile or a
+            # whole session start. The interface thread must not wait for that.
+            raw_denoise.clear_sessions()
 
         def progress(event):
             done, total = event
@@ -95,7 +98,6 @@ class RawDenoiseRow(QWidget):
                     set_text(self.note, tr('模型下載失敗：{error}').format(error=error))
                     self.note.show()
                 return
-            raw_denoise.clear_sessions()
             if amount > 0 and self.editor.current is shot:
                 self.editor._set_raw_denoise(amount)
             # 2.8: a photo that already asked for it was developed without; now it can have it.

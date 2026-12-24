@@ -1,3 +1,10 @@
+# 2.8.0: never `faulthandler.dump_traceback_later` in the editor (release/2.8.0)
+
+- Ledger `stall_watch_hang_28`; the account is the docstring of `tone_relay/ui_watch.py`. Its watchdog thread can spin for ever on macOS and whoever re-arms or cancels it then waits for ever, with the GIL. Use `ui_watch.Watchdog` (or `ui_watch.stacks()`) for stacks; `faulthandler.enable` for crashes is fine.
+- `StallWatch` keeps the frame that runs the event loop (`_loop`) to tell an idle interface thread from a held one: compare frames by identity, never by `id()` (a frame object's address is reused at once).
+- The other branches (`trial/huewright-2.5`, `feature/film-frame-crop-2.8`) need this commit before their next build.
+- Reproduce: `python -m unittest tests.test_stall_watch28 tests.test_ui_watch25 tests.test_raw_open25`.
+
 # Release 2.8.0 (release/2.8.0, from 5256c22)
 
 - Ledger `release_28`. A push with `[release-28]` in its message runs `release-28.yml`, which ends in a DRAFT v2.8.0 (it replaces an older draft, never a published release). Publishing: `gh api -X PATCH repos/BC8051/Huewright-Studio/releases/<id> -F draft=false`, only with the owner's word.
@@ -118,7 +125,7 @@
 - Branch from `feature/workspaces-presets-2.5` @ `b0e0c83`; see `TASK_STATUS.json` → `raw_open_speed_25` and [RAW-OPEN-SPEED-2.5.md](docs/studio/RAW-OPEN-SPEED-2.5.md).
 - The window's sharp frame has two levels (`MainWindow.detail_level`): `wide` = `Photo.wide` (half-size Legacy frame, kept only with `load_photo(keep_wide=True)`), `full` = `FullFrame` (shared by the zoom and the background warm-up). Code that drops `detail_source` should also reset `detail_level`.
 - Status text that needs available memory on the interface thread: `memory_budget.recent_bytes()`, never `available_bytes()` (a process on macOS).
-- `StallWatch(record=...)` arms faulthandler's watchdog; only one such watchdog exists per process, so do not use `faulthandler.dump_traceback_later` elsewhere in the application.
+- (2.8.0: superseded.) `StallWatch(record=...)` no longer arms faulthandler's watchdog; see the section on `faulthandler.dump_traceback_later` at the top. Do not use it anywhere in the application.
 - Reproduce: `TR_RAW_QA=<fixtures> python -m unittest tests.test_raw_open25`.
 - No uncommitted changes after the checkpoint commit. Rollback: revert the branch commits.
 

@@ -340,8 +340,11 @@ jobs:
 
   draft:
     # Creates the v2.8.0 DRAFT from the ZIPs that this run built, read back from GitHub and verified on
-    # their own platform. Four assets only: three platform ZIPs and the source ZIP.
+    # their own platform: the Windows and Intel Mac ZIPs always, the Apple-silicon and source ZIPs when that
+    # job found a hosted runner (owner 2026-12-24: he builds the Apple-silicon package on his own Mac and adds
+    # it to the draft; the source ZIP is then added from a clean checkout of the same commit).
     needs: native
+    if: ${{ always() && github.repository == 'BC8051/Huewright-Studio' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -361,25 +364,31 @@ jobs:
           pattern: release28-receipt-*
           path: receipts/
           merge-multiple: true
-      - name: Check the four ZIPs against the receipts of their native verification
+      - name: Check the ZIPs against the receipts of their native verification
         shell: bash
         run: |
           set -euo pipefail
-          test "$(ls assets | wc -l)" -eq 4
+          mkdir -p assets receipts
           python3 - <<'PY'
           import hashlib, json, os, pathlib, sys
           assets = pathlib.Path('assets')
           expected = {}
-          for target in ('Mac_AppleSilicon', 'Mac_Intel', 'Windows_x64'):
+          verified = [t for t in ('Mac_AppleSilicon', 'Mac_Intel', 'Windows_x64') if os.path.isfile(f'receipts/{t}.json')]
+          assert {'Mac_Intel', 'Windows_x64'} <= set(verified), f'verified packages: {verified}'
+          for target in verified:
               r = json.load(open(f'receipts/{target}.json'))
               assert r['commit'] == os.environ['GITHUB_SHA'], (target, r['commit'])
               assert (r['release'], r['build']) == ('2.8.0', 20810), (target, r['release'], r['build'])
               for f in r['files']:
                   expected[f['file']] = (f['size_bytes'], f['sha256'])
+          for extra in [p for p in assets.iterdir() if p.name not in expected]:
+              print('not verified in this run, left out:', extra.name)
+              extra.unlink()
           names = sorted(p.name for p in assets.iterdir())
-          want = sorted(['Huewright_2.8.0_Mac_AppleSilicon.zip', 'Huewright_2.8.0_Mac_Intel.zip',
-                         'Huewright_2.8.0_Windows_x64.zip', 'Huewright_2.8.0_Source.zip'])
-          assert names == want, names
+          want = ['Huewright_2.8.0_Mac_Intel.zip', 'Huewright_2.8.0_Windows_x64.zip']
+          if 'Mac_AppleSilicon' in verified:
+              want += ['Huewright_2.8.0_Mac_AppleSilicon.zip', 'Huewright_2.8.0_Source.zip']
+          assert names == sorted(want) == sorted(expected), (names, sorted(expected))
           lines = []
           for name in names:
               data = (assets / name).read_bytes()
@@ -415,7 +424,8 @@ jobs:
             printf '```\n'
           } > notes.md
           cd assets
+          if [ ! -f Huewright_2.8.0_Mac_AppleSilicon.zip ]; then
+            printf '\n(Draft: the Apple-silicon and source ZIPs and their SHA-256 are still to be added.)\n' >> ../notes.md
+          fi
           gh release create v2.8.0 --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-            --title 'Huewright Studio 2.8.0 · Build 20810' --notes-file ../notes.md \
-            Huewright_2.8.0_Mac_AppleSilicon.zip Huewright_2.8.0_Mac_Intel.zip \
-            Huewright_2.8.0_Windows_x64.zip Huewright_2.8.0_Source.zip
+            --title 'Huewright Studio 2.8.0 · Build 20810' --notes-file ../notes.md Huewright_2.8.0_*.zip
