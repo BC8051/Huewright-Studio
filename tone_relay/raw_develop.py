@@ -108,6 +108,12 @@ def note_time(name, seconds):
     _times.before = before
 
 
+def last_fringes():
+    """The lateral chromatic aberration this thread's last `develop_camera_raw` measured and took out
+    (`lens_profile.Fringes`), or None when it took none out."""
+    return getattr(_times, 'fringes', None)
+
+
 def _analysis_crop(image, aspect=None):
     """The part of the frame the tone analysis looks at (landscape, the preview's shape, 2 % in from the edges)."""
     if image.shape[0] > image.shape[1]:
@@ -407,6 +413,17 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
     lap('LibRaw')
+    fringes = None
+    if lens and lens.fringes:
+        # Lateral chromatic aberration is measured on the frame itself (the file's own table does not describe
+        # it) and taken out in the lens step, which then moves the colour and leaves the luminance; nothing is
+        # done where the frame does not support the measurement. On the frame as LibRaw gave it: no setting of
+        # a later step then changes what is measured.
+        fringes = lens_profile.find_fringes(image, raw_clean.to_camera(raw, SRGB_TO_PROPHOTO),
+                                            raw_clean.workers(image.shape[0] * image.shape[1]), half_size,
+                                            PROPHOTO_LUMINANCE)
+        lap('fringes')
+    _times.fringes = fringes
     if ai_denoise > 0:
         # The network wants the frame as it was interpolated: only the margin under the black level comes off first.
         # The steps below then work on the mixture and on what noise it still has.
@@ -427,7 +444,7 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     if lens:
         # After the cleaning steps, which take the frame as the sensor recorded it, and before the tone is fitted
         # to the camera's preview, which the camera has corrected in the same way.
-        image = lens_profile.apply(image, lens, raw_clean.workers(image.shape[0] * image.shape[1]))
+        image = lens_profile.apply(image, lens, raw_clean.workers(image.shape[0] * image.shape[1]), fringes)
         lap('lens')
     # The 'scene' look has its own curve; a frame it cannot place (no stated exposure, no JPEG) and the other
     # looks take theirs from the camera's preview.
