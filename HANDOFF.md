@@ -7,7 +7,7 @@
 - Guide lines: `Canvas.guides`, `guide_at`, `remove_guide`, signal `guides_edited`; Delete goes through `crop_tool._delete_pressed` while `guide_draw` is on.
 - `geometry.redistort` is an on-screen approximation only; nothing stored comes from it.
 - Background thumbnails: `look_thumbnail.render`, started from the window's idle looks; anything new that keeps a window busy must count as "not idle" there, and nothing may start once `MainWindow.closed` is set. `TONERELAY_BACKGROUND_THUMBS=0` switches it off.
-- The histogram gets the frame through geometry and crop (`_histogram_pixels`); scopes still get the whole frame.
+- The histogram gets the frame through geometry and crop (`_show_histogram`, `_follow_histogram`); scopes still get the whole frame.
 - Reproduce: `TR_RAW_QA=<fixtures> python -m unittest discover -s tests -p "test_*28.py"`.
 - Rollback: revert the merge of the branch concerned; no catalog or settings format changed (new look ids are read as unknown by an older version).
 
