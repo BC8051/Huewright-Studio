@@ -336,6 +336,81 @@ class Synthetic(unittest.TestCase):
         exposure.slider.setSliderDown(False)
         self.sharp()
 
+    def test_a_drag_of_the_raw_white_balance_works_on_the_frame_that_has_it(self):
+        """The fast path of a Kelvin drag (`quick_kelvin_preview`, `KelvinPreview`) starts from the developed photo."""
+        w, shot, desktop = self.w, self.shot, self.desktop
+        self.let_go_at(self.knob, 80)
+        self.sharp()
+        developed, sources = shot.photo.image, []
+        real = desktop.quick_kelvin_preview
+        with patch.object(desktop, 'quick_kelvin_preview', lambda image, *rest: sources.append(image) or real(image, *rest)):
+            self.assertFalse(w.kelvin_knob.isHidden())
+            w.kelvin_knob.slider.setSliderDown(True)
+            self.addCleanup(w.kelvin_knob.slider.setSliderDown, False)
+            revision = w.live_revision
+            w.kelvin_knob.slider.setValue(4200)
+            self.wait(lambda: w.live_revision > revision and not w.live_running, 'drag frame')
+            self.assertEqual(w._kelvin_change(shot), (5600, 4200))
+            self.assertIs(shot.photo.image, developed)              # nothing is developed during the drag
+            self.assertIs(w.preview_renderer.base.image, developed)
+            self.assertTrue(all(image is developed for image in sources))
+            w.kelvin_knob.slider.setSliderDown(False)
+            self.sharp()
+        np.testing.assert_array_equal(shot.photo.image, self.frame(ai_denoise=.8, wb_kelvin=4200))  # let go: both
+        np.testing.assert_array_equal(shot.compare_photo.image, self.frame())                       # 原圖: neither
+        self.assertEqual(self.previews()[-1], (1560, .8, 4200, .25))
+
+    def test_a_photo_read_ahead_has_it_and_a_photo_kept_is_shown_with_it(self):
+        w, first, sensor = self.w, self.shot, self.sensor
+        self.let_go_at(self.knob, 80)
+        self.sharp()
+        # A second photo whose settings ask for it (from the catalog, say) is read ahead of the view.
+        path = (self.folder / 'DSCF0002.RAF').resolve()
+        w._register_photos((path,), {}, {})
+        second = w.photo_index[path]
+        second.raw, second.settings_ready = replace(LEGACY, ai_denoise=.6), True
+        w._display_photos((*w.display_paths, path))                 # in the strip, beside the photo on screen
+        self.assertIs(w.current, first)
+        self.assertEqual(w.photos, [first, second])
+        w._prefetch_neighbours()
+        self.wait(lambda: second.photo is not None and not w.loading, 'read ahead')
+        np.testing.assert_array_equal(second.photo.image, self.frame(ai_denoise=.6))
+        np.testing.assert_array_equal(second.compare_photo.image, self.frame())
+        self.assertEqual(second.compare_options, (LEGACY, second.negative))
+        count = len(sensor.loads)
+        w.list.setCurrentItem(second.entry)
+        self.wait(lambda: w.current is second, 'second photo')
+        self.sharp()
+        self.assertLess(grain(w.preview_pixels), .7 * grain(self.frame()))
+        # Back to the first: its kept preview is shown, with the step, without developing anything.
+        w.list.setCurrentItem(first.entry)
+        self.wait(lambda: w.current is first, 'first photo')
+        self.sharp()
+        np.testing.assert_array_equal(first.photo.image, self.frame(ai_denoise=.8))
+        np.testing.assert_array_equal(first.compare_photo.image, self.frame())
+        self.assertLess(grain(w.preview_pixels), .5 * grain(self.frame()))
+        self.assertEqual(len(sensor.loads), count)
+
+    def test_the_one_pass_x_trans_switch_shows_the_photo_again_with_it(self):
+        w, shot, sensor = self.w, self.shot, self.sensor
+        self.addCleanup(os.environ.__setitem__ if 'TONERELAY_XTRANS_PASSES' in os.environ else os.environ.pop,
+                        'TONERELAY_XTRANS_PASSES', os.environ.get('TONERELAY_XTRANS_PASSES'))
+        self.let_go_at(self.knob, 80)
+        self.sharp()
+        w.canvas.actual_size()
+        self.sharp()
+        full = [load for load in sensor.loads if load[0] == 'full']
+        self.assertEqual(sorted(load[1] for load in full), [0., .8])
+        # The other way of developing full-size frames, whichever is the default: the frames are dropped.
+        w._set_xtrans_fast(not w.xtrans_fast_action.isChecked())
+        self.sharp()
+        w.canvas.actual_size()
+        self.sharp()
+        np.testing.assert_array_equal(shot.photo.image, self.frame(ai_denoise=.8))
+        np.testing.assert_array_equal(w.canvas.detail_after.pixels, sensor.develop('full', replace(LEGACY, ai_denoise=.8)))
+        np.testing.assert_array_equal(w.canvas.detail_before.pixels, sensor.develop('full', LEGACY))
+        self.assertEqual(len([load for load in sensor.loads if load[0] == 'full']), 2 * len(full))
+
     def test_the_white_balance_going_back_to_as_shot_keeps_the_noise_reduction(self):
         """Kelvin edit, then the amount, then Kelvin back to As Shot: the frame from before the amount was shown."""
         w, shot, sensor = self.w, self.shot, self.sensor
@@ -460,6 +535,9 @@ class LargeView(Synthetic):
     test_without_the_model_the_picture_says_so_and_is_developed_again_when_the_model_arrives = None
     test_a_photo_kept_from_before_the_model_arrived_is_developed_again_when_it_is_shown = None
     test_a_closed_window_starts_nothing = None
+    test_a_drag_of_the_raw_white_balance_works_on_the_frame_that_has_it = None
+    test_a_photo_read_ahead_has_it_and_a_photo_kept_is_shown_with_it = None
+    test_the_one_pass_x_trans_switch_shows_the_photo_again_with_it = None
 
 
 class Pieces(unittest.TestCase):
@@ -703,6 +781,9 @@ class CameraFile(Synthetic):
     test_without_the_model_the_picture_says_so_and_is_developed_again_when_the_model_arrives = None
     test_a_photo_kept_from_before_the_model_arrived_is_developed_again_when_it_is_shown = None
     test_a_closed_window_starts_nothing = None
+    test_a_drag_of_the_raw_white_balance_works_on_the_frame_that_has_it = None
+    test_a_photo_read_ahead_has_it_and_a_photo_kept_is_shown_with_it = None
+    test_the_one_pass_x_trans_switch_shows_the_photo_again_with_it = None
 
 
 if __name__ == '__main__':
