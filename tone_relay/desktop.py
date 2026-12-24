@@ -668,10 +668,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         lens_gpu.set_enabled(False)
         from . import lens_blur as _lens_blur
         _lens_blur.PARALLEL_TILES[0] = self.settings.value('lens_parallel', True, type=bool)
-        # Owner trial 2026-12-22: 運算 › 富士 RAW 快速顯影. The develop reads the environment, so batch and export
-        # follow it too; a value set outside the application is left as it is.
-        if self.settings.value('raw/xtrans_fast', False, type=bool):
-            os.environ['TONERELAY_XTRANS_PASSES'] = '1'
+        # 運算 › 富士 RAW 快速顯影 (one LibRaw pass). On by default since 2.8 (owner decision 2026-12-24); the
+        # develop reads the environment, so batch and export follow it too, and a value set outside the application
+        # is left as it is. The trial builds kept the choice under 'raw/xtrans_fast', where "never chosen" and
+        # "off" looked the same: that key is no longer read.
+        if not self.settings.value('raw/xtrans_one_pass', True, type=bool):
+            os.environ['TONERELAY_XTRANS_PASSES'] = '3'
         self.auto_demo_path = None
         self.clone_point = None
         self.display_warp = None
@@ -2471,11 +2473,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.lens_parallel_action.setToolTip('同時處理多個區塊，結果逐像素相同。只在可用記憶體足夠時加開區塊；'
                                              '記憶體不足時自動改回一次一塊，單一區塊失敗會單獨重算。')
         self.lens_parallel_action.triggered.connect(self._set_lens_parallel)
-        self.xtrans_fast_action = compute.addAction('富士 RAW 快速顯影（放大與匯出較快，試驗）')
+        self.xtrans_fast_action = compute.addAction('富士 RAW 快速顯影（放大與匯出較快）')
         self.xtrans_fast_action.setCheckable(True)
         self.xtrans_fast_action.setChecked(xtrans_passes() == 1)
-        self.xtrans_fast_action.setToolTip('富士 X-Trans 的原尺寸顯影改用單趟運算：放大到 100% 與匯出約快四成，'
-                                           '細紋理的顆粒會有極小差異。一般大小的預覽與其他相機不受影響。')
+        self.xtrans_fast_action.setToolTip('富士 X-Trans 的原尺寸顯影使用單趟運算：放大到 100% 與匯出約快四成，'
+                                           '細紋理的顆粒會有極小差異。一般大小的預覽與其他相機不受影響。'
+                                           '預設開啟；關閉後改用三趟運算。')
         self.xtrans_fast_action.triggered.connect(self._set_xtrans_fast)
         compute.addSeparator()
         compute.addAction('開啟模型庫…', self._model_center)
@@ -4641,16 +4644,17 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._queue_preview(1)
 
     def _set_xtrans_fast(self, on):
-        """One LibRaw pass instead of three for full-size X-Trans develops (docs/studio/RAW-EXPORT-SPEED-2.5.md).
+        """One LibRaw pass (the default since 2.8) or three for full-size X-Trans develops
+        (docs/studio/RAW-EXPORT-SPEED-2.5.md).
 
         The preview is a half-size develop and does not change; full-size frames developed the other way do, so
         they are dropped and the photo is shown again."""
         on = bool(on)
-        self.settings.setValue('raw/xtrans_fast', on)
+        self.settings.setValue('raw/xtrans_one_pass', on)
         if on:
-            os.environ['TONERELAY_XTRANS_PASSES'] = '1'
-        else:
             os.environ.pop('TONERELAY_XTRANS_PASSES', None)
+        else:
+            os.environ['TONERELAY_XTRANS_PASSES'] = '3'
         self.xtrans_fast_action.setChecked(on)
         self.full_frames = {}
         if self.current is not None and not self.gallery_open:

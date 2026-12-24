@@ -92,6 +92,7 @@ class OutputFinishControls(QWidget):
         encoder = QGroupBox('輸出編碼')
         encoding = QFormLayout(encoder)
         self.jpeg_quality = self._spin(encoding, 'JPEG 品質', 'export_jpeg_quality', 1, 100, 96)
+        self.jpeg_quality.setToolTip('99 與 100 是最高的兩級：檔案大小與畫質和 Lightroom 的 100 相當。')
         self.jpeg_sampling = self._choice(encoding, 'JPEG 色度取樣', 'export_jpeg_subsampling',
                                          [('4:4:4', 0), ('4:2:2', 1), ('4:2:0', 2)])
         self.webp_mode = self._choice(encoding, 'WebP 壓縮', 'export_webp_lossless',

@@ -141,3 +141,24 @@ denoise work, not for this switch (Lightroom's default applies colour noise redu
 
 Unset `TONERELAY_XTRANS_PASSES` (the default), or revert the branch commits. No catalog, recipe or settings format
 changed.
+
+## 2.8 (2026-12-24): one pass is the default
+
+The owner accepted one pass as the default ("X-Trans 一次運算設為預設": 好). Since `feature/onepass-jpeg100-2.8`:
+
+- `libraw_threads.xtrans_passes()` returns 1 unless `TONERELAY_XTRANS_PASSES=3`.
+- The switch 運算 › 富士 RAW 快速顯影 (and the same box in the preferences) is on by default and is kept under the new
+  key `raw/xtrans_one_pass`. The trial builds' key `raw/xtrans_fast` is no longer read: there "never chosen" and
+  "switched off" were the same value.
+- Pixels: every full-size X-Trans develop (the 100 % view, export, batch) of every photo changes by the measured
+  difference above (50.6 to 63.9 dB against three passes on the owner's eight photos). Previews are half-size
+  develops and do not change. Bayer files do not change. Switching the menu item off gives the former pixels
+  bit for bit (`tests/test_raw_export_speed25.py`: three passes equal the call without the switch).
+- Tests: `tests/test_raw_export_speed25.py` (11, with the full-size develops of the public X-T5 sample) and
+  `tests/test_xtrans_fast_switch25.py` (7) were changed to hold the new default.
+- Not measured again here: the timings above stand. Not run yet at the time of writing: a hosted runner, a package,
+  the M4.
+- The number of passes is deliberately NOT part of `same_scene.decode_digest` (stage 1 had listed that as a
+  follow-up). A same-scene match is a colour table fitted to the picture as a whole, on frames that are mostly
+  half-size develops, which the passes do not touch; the full-size difference is a few codes at single pixels near
+  edges. Adding it would switch every stored match of an X-Trans photo off as "decode-changed" for no gain.

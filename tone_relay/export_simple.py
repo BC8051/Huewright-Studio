@@ -177,6 +177,7 @@ class SimpleExportDialog(QDialog):
         self.quality = QSlider(Qt.Orientation.Horizontal)
         self.quality.setRange(10, 100)
         self.quality.setValue(self.settings.value('export_simple/quality', 95, type=int))
+        self.quality.setToolTip('99 與 100 是最高的兩級：檔案大小與畫質和 Lightroom 的 100 相當。')
         self.quality_value = label('', 'Muted')
         self.quality_value.setMinimumWidth(42)
         self.quality_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)

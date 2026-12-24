@@ -1,7 +1,8 @@
 """Studio 2.5 (2026-12-22): 運算 › 富士 RAW 快速顯影, the visible switch for the one-pass X-Trans develop.
 
-The owner looked for the switch in the application; until now it was an environment variable only. It is off unless
-chosen, remembered, and takes effect for the next full-size develop (the 100 % view, export, batch).
+The owner looked for the switch in the application; until then it was an environment variable only. Since 2.8
+(owner decision 2026-12-24) it is on unless switched off, remembered, and takes effect for the next full-size develop
+(the 100 % view, export, batch).
 """
 import os
 from tempfile import TemporaryDirectory
@@ -55,28 +56,36 @@ class Switch(unittest.TestCase):
         w.deleteLater()
         self.app.processEvents()
 
-    def test_it_is_off_until_chosen(self):
+    def test_it_is_on_until_switched_off(self):
         w = self.window()
-        self.assertFalse(w.xtrans_fast_action.isChecked())
+        self.assertTrue(w.xtrans_fast_action.isChecked())
         self.assertNotIn(KEY, os.environ)
-        self.assertEqual(L.xtrans_passes(), 3)
-        self.assertFalse(w.settings.value('raw/xtrans_fast', False, type=bool))
+        self.assertEqual(L.xtrans_passes(), 1)
+        self.assertTrue(w.settings.value('raw/xtrans_one_pass', True, type=bool))
 
-    def test_choosing_it_switches_the_develop_and_drops_full_size_frames(self):
+    def test_what_a_trial_build_stored_is_not_read(self):
+        settings = QSettings(os.path.join(self.folder, 'preferences.ini'), QSettings.Format.IniFormat)
+        settings.setValue('raw/xtrans_fast', False)
+        settings.sync()
+        w = self.window()
+        self.assertTrue(w.xtrans_fast_action.isChecked())
+        self.assertEqual(L.xtrans_passes(), 1)
+
+    def test_switching_it_changes_the_develop_and_drops_full_size_frames(self):
         w = self.window()
         w.full_frames = {'stale': object()}
         w.xtrans_fast_action.trigger()
-        self.assertTrue(w.xtrans_fast_action.isChecked())
-        self.assertEqual(os.environ.get(KEY), '1')
-        self.assertEqual(L.xtrans_passes(), 1)
-        self.assertTrue(w.settings.value('raw/xtrans_fast', False, type=bool))
+        self.assertFalse(w.xtrans_fast_action.isChecked())
+        self.assertEqual(os.environ.get(KEY), '3')
+        self.assertEqual(L.xtrans_passes(), 3)
+        self.assertFalse(w.settings.value('raw/xtrans_one_pass', True, type=bool))
         self.assertEqual(w.full_frames, {})
         w.full_frames = {'stale': object()}
         w.xtrans_fast_action.trigger()
-        self.assertFalse(w.xtrans_fast_action.isChecked())
+        self.assertTrue(w.xtrans_fast_action.isChecked())
         self.assertNotIn(KEY, os.environ)
-        self.assertEqual(L.xtrans_passes(), 3)
-        self.assertFalse(w.settings.value('raw/xtrans_fast', True, type=bool))
+        self.assertEqual(L.xtrans_passes(), 1)
+        self.assertTrue(w.settings.value('raw/xtrans_one_pass', False, type=bool))
         self.assertEqual(w.full_frames, {})
 
     def test_an_open_photo_is_shown_again(self):
@@ -113,13 +122,13 @@ class Switch(unittest.TestCase):
         first.settings.sync()
         os.environ.pop(KEY, None)
         second = self.window()
-        self.assertEqual(os.environ.get(KEY), '1')
-        self.assertTrue(second.xtrans_fast_action.isChecked())
+        self.assertEqual(os.environ.get(KEY), '3')
+        self.assertFalse(second.xtrans_fast_action.isChecked())
 
-    def test_a_value_set_outside_the_application_shows_as_on(self):
-        os.environ[KEY] = '1'
+    def test_a_value_set_outside_the_application_shows_as_off(self):
+        os.environ[KEY] = '3'
         w = self.window()
-        self.assertTrue(w.xtrans_fast_action.isChecked())
+        self.assertFalse(w.xtrans_fast_action.isChecked())
 
 
 class TimingLines(unittest.TestCase):

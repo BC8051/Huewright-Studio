@@ -226,7 +226,7 @@ class PreferencesDialog(QDialog):
         self.export.addItem('簡潔（Lightroom 式）', 'simple')
         self.export.addItem('經典（多種格式）', 'classic')
         self.export.setCurrentIndex(max(0, self.export.findData(window.settings.value('export/interface', 'simple', type=str))))
-        self.fast = QCheckBox('富士 RAW 快速顯影（放大與匯出較快，試驗）')
+        self.fast = QCheckBox('富士 RAW 快速顯影（放大與匯出較快）')
         self.fast.setChecked(window.xtrans_fast_action.isChecked())
         self.parallel = QCheckBox('鏡頭模糊平行處理（依可用記憶體自動調整）')
         self.parallel.setChecked(window.lens_parallel_action.isChecked())

@@ -15,6 +15,9 @@ schedule (scripts/patches/libraw-0.22.2-xtrans-wavefront.patch). That build says
 
 2.5 export speed (2026-12-22): `demosaic_options` can ask LibRaw for its one-pass X-Trans interpolation at full size
 (`TONERELAY_XTRANS_PASSES=1`). The default stays three passes, so pixels do not change unless that is set.
+
+2.8 (owner decision 2026-12-24): one pass is the default for every full-size X-Trans develop. Three passes remain
+available (`TONERELAY_XTRANS_PASSES=3`, and the switch in the Compute menu and the preferences).
 """
 from __future__ import annotations
 
@@ -177,12 +180,13 @@ def _half_size_phase(raw, half_size):
 
 
 def xtrans_passes():
-    """Markesteijn passes for a full-size X-Trans develop: 3 (LibRaw's default, and ours) or 1.
+    """Markesteijn passes for a full-size X-Trans develop: 1 (ours since 2.8) or 3 (LibRaw's default).
 
     One pass is LibRaw's own faster variant of the same interpolation (about half the demosaic time; see
-    docs/studio/RAW-EXPORT-SPEED-2.5.md for the measured difference). It changes pixels, so it is opt-in through
-    `TONERELAY_XTRANS_PASSES=1` until the owner accepts it; any other value means 3."""
-    return 1 if os.environ.get('TONERELAY_XTRANS_PASSES', '3').strip() == '1' else 3
+    docs/studio/RAW-EXPORT-SPEED-2.5.md for the measured difference: 50.6 to 63.9 dB against three passes on eight
+    photos, the same sharpness, no pixel further than 2 px from an edge changed visibly). The owner accepted it as
+    the default on 2026-12-24. `TONERELAY_XTRANS_PASSES=3` asks for three passes; any other value means 1."""
+    return 3 if os.environ.get('TONERELAY_XTRANS_PASSES', '1').strip() == '3' else 1
 
 
 def demosaic_options(raw, *, half_size=False, algorithm=None):

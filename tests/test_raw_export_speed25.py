@@ -1,9 +1,10 @@
-"""Studio 2.5 export speed (2026-12-22): the opt-in one-pass X-Trans develop.
+"""Studio 2.5 export speed (2026-12-22): the one-pass X-Trans develop.
 
 Owner report: the same eight X-T5 RAF take Lightroom about 6 s and Huewright about 23 s to export. Most of an export
-is LibRaw's three-pass X-Trans interpolation. `TONERELAY_XTRANS_PASSES=1` asks LibRaw for its one-pass variant at
-full size. It changes pixels, so it is off unless set: these tests hold the default to the pixels it had, and hold
-the switch to X-Trans files developed at full size.
+is LibRaw's three-pass X-Trans interpolation; LibRaw's one-pass variant takes about half the time. It was opt-in
+(`TONERELAY_XTRANS_PASSES=1`) until the owner accepted it as the default on 2026-12-24 (2.8): now one pass is what
+a full-size X-Trans develop uses, and `TONERELAY_XTRANS_PASSES=3` gives the three passes back. These tests hold the
+switch to X-Trans files developed at full size, and three passes to the pixels they always had.
 """
 import hashlib
 import os
@@ -35,29 +36,35 @@ class Switch(unittest.TestCase):
         if self._saved is not None:
             os.environ['TONERELAY_XTRANS_PASSES'] = self._saved
 
-    def test_the_default_is_three_passes_and_adds_no_argument(self):
-        self.assertEqual(L.xtrans_passes(), 3)
-        self.assertEqual(L.demosaic_options(Fake(6)), {})
+    def test_the_default_is_one_pass_for_x_trans_and_nothing_for_bayer(self):
+        self.assertEqual(L.xtrans_passes(), 1)
+        self.assertEqual(L.demosaic_options(Fake(6)), {'demosaic_algorithm': rawpy.DemosaicAlgorithm.PPG})
         self.assertEqual(L.demosaic_options(Fake(2)), {})
 
-    def test_only_the_value_1_asks_for_one_pass(self):
-        for value, passes in (('1', 1), (' 1 ', 1), ('3', 3), ('2', 3), ('0', 3), ('', 3), ('fast', 3)):
+    def test_only_the_value_3_asks_for_three_passes(self):
+        for value, passes in (('3', 3), (' 3 ', 3), ('1', 1), ('2', 1), ('0', 1), ('', 1), ('slow', 1)):
             with patch.dict(os.environ, {'TONERELAY_XTRANS_PASSES': value}):
                 self.assertEqual(L.xtrans_passes(), passes, value)
 
-    def test_one_pass_applies_to_full_size_x_trans_only(self):
-        with patch.dict(os.environ, {'TONERELAY_XTRANS_PASSES': '1'}):
-            self.assertEqual(L.demosaic_options(Fake(6)), {'demosaic_algorithm': rawpy.DemosaicAlgorithm.PPG})
-            self.assertEqual(L.demosaic_options(Fake(6), half_size=True), {})
+    def test_three_passes_add_no_argument(self):
+        with patch.dict(os.environ, {'TONERELAY_XTRANS_PASSES': '3'}):
+            self.assertEqual(L.demosaic_options(Fake(6)), {})
             self.assertEqual(L.demosaic_options(Fake(2)), {})
+
+    def test_one_pass_applies_to_full_size_x_trans_only(self):
+        for environment in ({}, {'TONERELAY_XTRANS_PASSES': '1'}):
+            with patch.dict(os.environ, environment):
+                self.assertEqual(L.demosaic_options(Fake(6)), {'demosaic_algorithm': rawpy.DemosaicAlgorithm.PPG})
+                self.assertEqual(L.demosaic_options(Fake(6), half_size=True), {})
+                self.assertEqual(L.demosaic_options(Fake(2)), {})
 
     def test_a_requested_algorithm_is_kept_unless_one_pass_replaces_it(self):
         ahd = rawpy.DemosaicAlgorithm.AHD
-        self.assertEqual(L.demosaic_options(Fake(6), algorithm=ahd), {'demosaic_algorithm': ahd})
-        with patch.dict(os.environ, {'TONERELAY_XTRANS_PASSES': '1'}):
-            self.assertEqual(L.demosaic_options(Fake(2), algorithm=ahd), {'demosaic_algorithm': ahd})
-            self.assertEqual(L.demosaic_options(Fake(6), algorithm=ahd),
-                             {'demosaic_algorithm': rawpy.DemosaicAlgorithm.PPG})
+        self.assertEqual(L.demosaic_options(Fake(2), algorithm=ahd), {'demosaic_algorithm': ahd})
+        self.assertEqual(L.demosaic_options(Fake(6), algorithm=ahd),
+                         {'demosaic_algorithm': rawpy.DemosaicAlgorithm.PPG})
+        with patch.dict(os.environ, {'TONERELAY_XTRANS_PASSES': '3'}):
+            self.assertEqual(L.demosaic_options(Fake(6), algorithm=ahd), {'demosaic_algorithm': ahd})
 
     def test_every_full_size_libraw_develop_goes_through_the_switch(self):
         root = Path(L.__file__).resolve().parent
@@ -79,7 +86,7 @@ class Pixels(unittest.TestCase):
         from tone_relay.imaging import load_photo, open_raw
         cls._saved = os.environ.pop('TONERELAY_XTRANS_PASSES', None)
         path = QA / 'X-T5.RAF'
-        # What the default produced before the switch existed: the same call without the new argument.
+        # What three passes produced before the switch existed: the same call without the new argument.
         with open_raw(path) as raw:
             raw.unpack()
             with L.deterministic(raw):
@@ -87,6 +94,7 @@ class Pixels(unittest.TestCase):
                                             highlight_mode=rawpy.HighlightMode.Blend, output_bps=16,
                                             half_size=False, gamma=(1., 1.), output_color=rawpy.ColorSpace.ProPhoto)
             cls.reference = digest(reference)
+            os.environ['TONERELAY_XTRANS_PASSES'] = '3'
             with L.deterministic(raw):
                 default = raw.postprocess(no_auto_bright=True, use_camera_wb=True,
                                           highlight_mode=rawpy.HighlightMode.Blend, output_bps=16,
@@ -94,23 +102,30 @@ class Pixels(unittest.TestCase):
                                           **L.demosaic_options(raw))
             cls.default = digest(default)
             del reference, default
-        cls.three = load_photo(path).image
-        os.environ['TONERELAY_XTRANS_PASSES'] = '1'
         try:
-            cls.one = load_photo(path).image
-            cls.one_again = digest(load_photo(path).image)
-            cls.preview_one = digest(load_photo(path, 1560).image)
+            cls.three = load_photo(path).image
+            cls.preview_three = digest(load_photo(path, 1560).image)
         finally:
             os.environ.pop('TONERELAY_XTRANS_PASSES', None)
-        cls.preview_three = digest(load_photo(path, 1560).image)
+        cls.one = load_photo(path).image                    # the default
+        cls.one_again = digest(load_photo(path).image)
+        cls.preview_one = digest(load_photo(path, 1560).image)
+        os.environ['TONERELAY_XTRANS_PASSES'] = '1'
+        try:
+            cls.one_asked = digest(load_photo(path).image)
+        finally:
+            os.environ.pop('TONERELAY_XTRANS_PASSES', None)
 
     @classmethod
     def tearDownClass(cls):
         if cls._saved is not None:
             os.environ['TONERELAY_XTRANS_PASSES'] = cls._saved
 
-    def test_the_default_develop_is_bit_identical_to_the_call_without_the_switch(self):
+    def test_three_passes_are_bit_identical_to_the_call_without_the_switch(self):
         self.assertEqual(self.default, self.reference)
+
+    def test_the_default_is_the_one_pass_develop(self):
+        self.assertEqual(digest(self.one), self.one_asked)
 
     def test_one_pass_is_a_different_but_close_frame_of_the_same_size(self):
         self.assertEqual(self.one.shape, self.three.shape)
