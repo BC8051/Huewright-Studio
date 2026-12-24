@@ -41,9 +41,10 @@ class PreviewProgress:
 
 
 class PreviewRenderer:
-    def __init__(self, live=False, *, scopes=True, defer_v2=False):
+    def __init__(self, live=False, *, scopes=True, defer_v2=False, gpu=True):
         self.live = live
         self.scopes = scopes and not live
+        self.gpu = gpu              # False: the colour step stays on the CPU (2.8, small background thumbnails)
         self.source = None
         self.origin = None
         self.working = None
@@ -294,7 +295,7 @@ class PreviewRenderer:
                 # The whole frame at the size the effect maps are built from, kept for the drag.
                 self.live_maps = adjusted, resize_photo(adjusted, 1100)
             maps_source = self.live_maps[1]
-        pixels = render_color(adjusted, self.cube, effective, use_gpu=not self.live, workers=workers,
+        pixels = render_color(adjusted, self.cube, effective, use_gpu=self.gpu and not self.live, workers=workers,
                               region=region if based else None, maps_source=maps_source,
                               ai_mattes=mattes, guard=guard_plan,
                               depth=depth, frame_shape=frame_shape or source.shape[:2],

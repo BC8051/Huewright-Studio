@@ -260,6 +260,9 @@ class Window(unittest.TestCase):
     def test_settings_changed_without_a_preview_show_the_badge_and_never_a_picture_of_other_settings(self):
         from tone_relay.desktop import PhotoChange
         w = self.window()
+        # 2.8 draws such a photo's thumbnail in the background a moment later (tests/test_background_thumbs28.py);
+        # this test is about the time before that, and about a photo that is not drawn that way.
+        w.background_looks = False
         self.show(w, 1)
         self.grey(w)
         self.show(w, 0)

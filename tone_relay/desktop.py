@@ -47,6 +47,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, file_signature, look_digest
 from . import copy_settings, shortcuts
+from . import look_thumbnail
 from .shortcuts import LightroomCommands
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
@@ -105,11 +106,17 @@ PREVIEW = 1560
 # X-T5: from the half-size frame 42.5 dB against the full-size frame at 2200 px wide, 40.5 dB at 3000 px.
 WIDE_VIEW = .8
 WARM_DELAY = 1500       # ms a photo rests before its full-size frame is developed in the background
+# 2.8: thumbnails of photos whose settings changed without being shown are drawn in the background, one at a
+# time, after the editor has been quiet for LOOK_QUIET ms; each render that had to stop because work began
+# doubles the wait (up to LOOK_QUIET_MOST), a finished one sets it back.
+LOOK_QUIET = 600
+LOOK_QUIET_MOST = 4800
 GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保護強度'), ('person', '人物及膚色'),
                   ('hair', '頭髮'), ('clothes', '衣物'), ('sky', '天空'), ('vegetation', '植被'),
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
 LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', **AI_MASK_LABELS}
 RESET_PHOTO_TITLE = '還原原始設定'
+DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
 IMAGE_GLOBS = ' '.join(f'*{x}' for x in sorted(PHOTO_EXTS)) + ' *.HIF'
@@ -206,6 +213,10 @@ class Edit:
     edited: bool = False
     edit_stamp: int = 0
     thumb_stamp: int = -1
+    # 2.8: the thumbnail was made from the photo's settings (its preview, the picture kept of exactly these
+    # settings, or a background render) and not from the file alone. An edited photo whose thumbnail is up to
+    # date but plain is what the background render looks for (MainWindow._background_look).
+    thumb_look: bool = False
 
 
 def _same_frame(before, after):
@@ -628,6 +639,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.thumbnail_timer = QTimer(self)
         self.thumbnail_timer.setSingleShot(True)
         self.thumbnail_timer.timeout.connect(self._visible_thumbnails)
+        # 2.8: the thumbnail of an edited photo that was not shown with its settings, drawn in the background.
+        self.background_looks = os.environ.get('TONERELAY_BACKGROUND_THUMBS', '1') != '0'
+        self.look_timer = QTimer(self)
+        self.look_timer.setSingleShot(True)
+        self.look_timer.timeout.connect(self._background_look)
+        self.look_job = None                # (photo, Event that stops it) of the render under way
+        self.look_failed = set()            # photos whose render failed: not tried again in this window
+        self.look_skipped = {}              # photo -> edit_stamp of settings that are not drawn in the background
+        self.look_quiet = False             # the editor was idle at the last look: the next one may start
+        self.look_wait = LOOK_QUIET
         self.current = None
         self.reference = None
         self.reference_file = None
@@ -650,6 +671,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.detail_abort = None
         self.stage_clock = None
         self.preview_pixels = None
+        # 2.8: the histogram is of the picture as the canvas shows it (geometry, crop). `histogram_frame`: the
+        # photo and the sample of its whole developed frame it was last given; `histogram_key`: the geometry
+        # and crop it shows that sample through (see _follow_histogram).
+        self.histogram_frame = None
+        self.histogram_key = None
+        self.histogram_turned = None        # (sample, geometry, that sample through the geometry)
         self.detail_source = None
         self.detail_target = None
         self.detail_revision = -1
@@ -890,6 +917,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         workspace.setSpacing(0)
         self.stage_stack = QStackedWidget()
         self.canvas = Canvas()
+        self.canvas.installEventFilter(self)                # (its repaints tell the histogram what is shown)
         self.canvas.stroke_done.connect(self._add_stroke)
         self.canvas.sample_chosen.connect(self._clone_selected)
         self.canvas.color_picked.connect(self._sample_point_color)
@@ -1059,10 +1087,22 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.tag_filter.setPlaceholderText('篩選標籤')
         self.flag_filter = combo([('所有旗標', None), ('已留用', 1), ('未加旗標', 0), ('已排除', -1)])
         self.flag_filter.setAccessibleName('旗標篩選')
+        # 2.8: edited or not (Edit.edited, the rule of the badge). See _follow_edit_filter for what an edit
+        # made while the filter is on does to the list.
+        self.edit_filter = combo([('已編輯與未編輯', None), ('已編輯', True), ('未編輯', False)])
+        self.edit_filter.setAccessibleName('編輯狀態篩選')
+        set_tooltip(self.edit_filter, '只顯示已編輯或未編輯的照片。正在編輯或選取的照片不會因為編輯而馬上從清單消失；'
+                                      '再選一次這個項目可重新整理清單。')
+        self.edit_filter.currentIndexChanged.connect(self._filter_catalog)
+        self.edit_filter.activated.connect(self._apply_edit_filter)        # (the same entry chosen again)
+        self.edit_filter_timer = QTimer(self)
+        self.edit_filter_timer.setSingleShot(True)
+        self.edit_filter_timer.timeout.connect(self._follow_edit_filter)
         self.flag_filter.currentIndexChanged.connect(self._filter_catalog)
         self.rating_filter.currentIndexChanged.connect(self._filter_catalog)
         self.tag_filter.textChanged.connect(self._filter_catalog)
         filter_row.addWidget(self.flag_filter)
+        filter_row.addWidget(self.edit_filter)
         filter_row.addWidget(self.rating_filter)
         filter_row.addWidget(self.tag_filter, 1)
         catalog_layout.addLayout(filter_row)
@@ -1500,6 +1540,15 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         set_tooltip(self.optical_knobs['denoise'], 'FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
         set_tooltip(self.optical_knobs['denoise_detail'], 'AI 降噪去掉的細節還回多少：蕾絲、髮絲等有紋理的地方還回細節，'
                                                            '其他地方還回一點細顆粒，避免塗抹感。0 為完全不還回。')
+        # 2.8: both denoisers on one photo add up and soften it (measured 2026-12-24 on the owner's photo: the
+        # 1.5 to 4 px band drops only with both on). Both stay; this line says so while both are above 0.
+        self.denoise_both_note = label(DENOISE_BOTH_NOTE, 'Notice', True)
+        self.denoise_both_note.hide()
+        detail.addWidget(self.denoise_both_note)
+        for knob in (self.noise_knobs['ai_denoise'], self.optical_knobs['denoise']):
+            # (after the knobs' own handlers, so the photo's settings are already the new ones)
+            knob.changed.connect(self._sync_denoise_note)
+            knob.slider.sliderReleased.connect(self._sync_denoise_note)
         self.denoise_status = label('AI 降噪待使用', 'Meta')
         detail.addWidget(self.denoise_status)
         detail.addWidget(label('輸出銳利化在「匯出…」設定。', 'Meta', True))
@@ -2593,6 +2642,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def eventFilter(self, watched, event):
         kind = event.type()
+        if kind == QEvent.Type.Paint and watched is getattr(self, 'canvas', None):
+            self._follow_histogram()        # the canvas draws another crop or geometry: the histogram follows
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
                 and hasattr(self, 'mode_caption')):
             self._fit_header()
@@ -2784,6 +2835,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         return f"{', '.join(names) or 'idle'} | {status.text() if status is not None else ''}"
 
     def _job(self, work, complete, busy=True, *, pool=None, progress=None):
+        self._stop_look()                   # the editor has work to do: the background thumbnail gives way
         self.next_job += 1
         key = self.next_job
         task = Task(key, work)
@@ -2987,15 +3039,50 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.folder = None
         self._display_photos(self.imported_paths, focus=focus)
 
-    def _display_photos(self, paths, focus=None):
-        self.display_paths = tuple(paths)
+    def _filtered(self, paths, keep=()):
+        """The photos of `paths` that pass the filter bar. `keep`: photos that stay even though their edit
+        state no longer fits the edit filter (see _follow_edit_filter)."""
         minimum = self.rating_filter.currentData() or 0
         tag = self.tag_filter.text().strip()
+        flag, edited = self.flag_filter.currentData(), self.edit_filter.currentData()
+        photos = (self.photo_index[path] for path in paths if path in self.photo_index)
+        return [shot for shot in photos if shot.catalog_mark.matches(minimum, tag, flag)
+                and (edited is None or shot.edited == edited or shot in keep)]
+
+    def _apply_edit_filter(self, *_):
+        """The edit filter chosen by hand, also the entry it already shows: the list is exactly the filter's
+        again (photos kept by _follow_edit_filter leave)."""
+        if self._filtered(self.display_paths) != self.photos:
+            self._filter_catalog()
+
+    def _follow_edit_filter(self):
+        """The edit filter follows edits as they happen, except that a photo does not leave the list because
+        of an edit while it is the photo on screen or selected: it would vanish from under the user in the
+        middle of an edit (or just after a paste onto a selection). Such a photo stays, with its badge, and
+        leaves when the list is next put together and it is no longer the one being worked on: at the next
+        photo whose edit state changes, or when a filter or the folder is changed. Nothing moves during a
+        slider drag."""
+        if self.edit_filter.currentData() is None or self.closing or self.closed:
+            return
+        if self.drag_edit is not None:
+            self.edit_filter_timer.start(200)       # (a drag ends; the timer does not outlive it)
+            return
+        selected = self._selected_photos()
+        keep = {shot for shot in (self.current, *selected) if shot is not None}
+        if self._filtered(self.display_paths, keep) == self.photos:
+            return
+        self._display_photos(self.display_paths, keep=keep)
+        model = self.list.selectionModel()
+        for shot in selected:                       # the selection the user made stays his
+            if shot in keep and shot in self.photos and shot is not self.current:
+                model.select(self.list.model().index(self.photos.index(shot), 0),
+                             QItemSelectionModel.SelectionFlag.Select)
+
+    def _display_photos(self, paths, focus=None, keep=()):
+        self.display_paths = tuple(paths)
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
-        photos = [self.photo_index[path] for path in self.display_paths
-                  if path in self.photo_index
-                  and self.photo_index[path].catalog_mark.matches(minimum, tag, self.flag_filter.currentData())]
+        photos = self._filtered(self.display_paths, keep)
         row = next((i for i, shot in enumerate(photos) if shot.path == target), 0 if photos else -1)
         with QSignalBlocker(self.list):
             while self.list.count():
@@ -3247,6 +3334,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if edited != shot.edited:
             shot.edited = edited
             shot.entry.setData(photo_grid.EDITED_ROLE, True if edited else None)
+            if self.edit_filter.currentData() is not None and not self.closing and not self.closed:
+                self.edit_filter_timer.start(0)     # the list follows (see _follow_edit_filter)
+        if self.look_job is not None and self.look_job[0] is shot:
+            self._stop_look()               # the render under way is of the settings before this change
+        if shot is self.current and hasattr(self, 'denoise_both_note'):
+            self._sync_denoise_note()
         self._queue_thumbnails()
 
     def _own_look(self, shot):
@@ -3256,18 +3349,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _thumbnail_from_preview(self, shot, pixels):
         """The settled preview of the photo on screen is its thumbnail: at once, cropped as the photo is, and
         for an edited photo kept on disk so that the next session shows it too."""
-        height, width = pixels.shape[:2]
-        if not shot.geometry.plain:                  # (on a small copy: the thumbnail needs no more)
-            scale = min(1., 420 / max(height, width))
-            pixels = apply_geometry(cv2.resize(pixels, (max(1, round(width * scale)), max(1, round(height * scale))),
-                                               interpolation=cv2.INTER_AREA), shot.geometry)
-        view = crop_pixels(pixels, shot.crop)
-        height, width = view.shape[:2]
-        scale = 168 / max(height, width)
-        small = (cv2.resize(view, (max(1, round(width * scale)), max(1, round(height * scale))),
-                            interpolation=cv2.INTER_AREA) if scale < 1 else np.ascontiguousarray(view))
+        small = look_thumbnail.view(pixels, shot.geometry, shot.crop)
         shot.entry.setIcon(QIcon(photo_pixmap(small)))
         shot.thumb_stamp = shot.edit_stamp
+        shot.thumb_look = True
         if shot.edited and shot.signature is not None:
             cache, path, signature, settings = self.thumb_cache, shot.path, shot.signature, EditSettings.from_edit(shot)
             self._job(lambda _: cache.put_look(path, signature, 168, small, look_digest(settings)),
@@ -3295,6 +3380,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             missing = [(row, shot) for row, shot in enumerate(self.photos) if shot not in self.thumbnail_requested
                        and (shot.entry.icon().isNull() or (shot.thumb_stamp != shot.edit_stamp and shot is not shown))]
             if not missing:
+                self._queue_looks()         # every thumbnail is up to date: the plain ones of edited photos next
                 return
             viewport = view.viewport().rect() if view.isVisible() else None
             visible = [shot for row, shot in missing if viewport is not None
@@ -3316,6 +3402,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         # An edited photo: the picture kept of exactly these settings, if there is one (else the plain one).
         work = [(shot, shot.path, shot.signature, EditSettings.from_edit(shot) if shot.edited else None) for shot in shots]
         stamps = {shot: shot.edit_stamp for shot in shots}
+        kept = set()                        # photos whose picture is the one kept of their settings
 
         def read(_):
             images = {}
@@ -3325,6 +3412,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     image = cache.get_look(path, signature, 168, look_digest(settings))
                     if image is not None:
                         images[shot] = image
+                        kept.add(shot)
                         continue
                 image = cache.get(path, signature, 168)
                 if image is None:
@@ -3343,12 +3431,103 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     if shot.entry.icon().isNull() or shot.thumb_stamp < stamps[shot]:
                         shot.entry.setIcon(QIcon(photo_pixmap(image, 168)))
                         shot.thumb_stamp = stamps[shot]
+                        shot.thumb_look = shot in kept
                     # Read again only if the settings have changed meanwhile; a photo that gave no picture
                     # stays "requested" and is not asked for again.
                     self.thumbnail_requested.discard(shot)
             self._queue_thumbnails()
 
         self._job(read, complete, busy=False, pool=self.thumbnail_pool)
+
+    # 2.8: thumbnails of photos whose settings changed without being shown ------------------------------------
+    def _editor_idle(self):
+        """Nothing is being worked on: no job of any kind, no render or catalog save waiting for its timer, no
+        drag, no export or batch, no mouse button held."""
+        return not (self.closing or self.closed or self.jobs or self.loading or self.preview_running
+                    or self.live_running or self.thumbnail_running or self.warming or self.detecting or self.matching
+                    or self.drag_edit is not None or self.detail_target is not None
+                    or self.export_job is not None or self.batch_job is not None
+                    or self.preview_timer.isActive() or self.live_timer.isActive() or self.detail_timer.isActive()
+                    or self.thumbnail_timer.isActive() or self.save_timer.isActive()
+                    or QApplication.mouseButtons() != Qt.MouseButton.NoButton)
+
+    def _look_wanted(self):
+        """The next photo to draw in the background: edited, its thumbnail up to date but made from the file
+        alone, not on screen (that photo's preview is its thumbnail), not failed before, and with settings that
+        can be drawn cheaply (look_thumbnail.plan). A visible one first."""
+        shown = None if self.gallery_open else self.current
+        view = self.gallery if self.gallery_open else self.list
+        viewport = view.viewport().rect() if view.isVisible() else None
+        first = None
+        for row, shot in enumerate(self.photos):
+            if (not shot.edited or shot.thumb_look or shot.thumb_stamp != shot.edit_stamp or shot is shown
+                    or shot.signature is None or shot in self.look_failed
+                    or self.look_skipped.get(shot) == shot.edit_stamp):
+                continue
+            if look_thumbnail.plan(EditSettings.from_edit(shot))[0] is None:
+                self.look_skipped[shot] = shot.edit_stamp       # (asked once for these settings)
+                continue
+            if viewport is None or viewport.intersects(view.visualRect(view.model().index(row, 0))):
+                return shot
+            if first is None:
+                first = shot
+        return first
+
+    def _queue_looks(self, soon=False):
+        """Look for a thumbnail to draw in the background once the editor has been quiet for a while (`soon`:
+        right away, after a render that was not disturbed)."""
+        if (self.background_looks and not self.closing and not self.closed and self.look_job is None
+                and not self.look_timer.isActive()):
+            self.look_quiet = soon
+            self.look_timer.start(30 if soon else self.look_wait)
+
+    def _stop_look(self):
+        """Work has begun (or the window is closing): the render under way stops at its next step."""
+        if self.look_job is not None:
+            self.look_job[1].set()
+
+    def _background_look(self):
+        """Draw one waiting thumbnail (see _look_wanted) in a pool job, if the editor has been idle since the
+        last look; otherwise look again later, as long as a photo is waiting. A closed window does nothing."""
+        if self.closing or self.closed or not self.background_looks or self.look_job is not None:
+            return
+        idle = self._editor_idle()
+        shot = self._look_wanted()
+        if shot is None:
+            return                          # nothing waits: no timer runs until a photo's settings change
+        if not (idle and self.look_quiet):
+            self.look_quiet = idle
+            self.look_timer.start(self.look_wait)
+            return
+        abort = Event()
+        stamp, path, signature = shot.edit_stamp, shot.path, shot.signature
+        settings, cache = EditSettings.from_edit(shot), self.thumb_cache
+
+        def draw(_):
+            small = look_thumbnail.render(path, settings, cancelled=abort.is_set)
+            if not abort.is_set():
+                cache.put_look(path, signature, look_thumbnail.SIDE, small, look_digest(settings))
+            return small
+
+        def drawn(small, error):
+            self.look_job = None
+            stopped = abort.is_set()
+            if stopped:
+                # Stopped for the editor's work: this photo waits, and the next try waits longer.
+                self.look_wait = min(self.look_wait * 2, LOOK_QUIET_MOST)
+            elif error or small is None:
+                self.look_failed.add(shot)
+                logging.info('Background thumbnail of %s failed: %s', path.name, (error or '')[:200])
+            else:
+                self.look_wait = LOOK_QUIET
+                if shot.edit_stamp == stamp:
+                    shot.entry.setIcon(QIcon(photo_pixmap(small)))
+                    shot.thumb_stamp = stamp
+                    shot.thumb_look = True
+            self._queue_looks(soon=not stopped)     # (the next one follows at once if nothing else has begun)
+
+        self._job(draw, drawn, busy=False, pool=self.thumbnail_pool)
+        self.look_job = shot, abort         # (after _job: starting any other job stops this one)
 
     def _cache_preview(self, shot):
         if shot in self.loaded_previews:
@@ -3685,6 +3864,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 if not shot.edited:             # (an edited photo keeps the thumbnail that shows its edits)
                     shot.entry.setIcon(QIcon(photo_pixmap(photo.image, 168)))
                     shot.thumb_stamp = shot.edit_stamp
+                    shot.thumb_look = False
                 if self.current is shot and not self.gallery_open:
                     self._show_photo(shot)
                     self._message('來源照片已載入')
@@ -3825,6 +4005,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.noise_note.setVisible(not applies)
         self.raw_denoise_row.setEnabled(applies)
         self.raw_denoise_row.refresh(shot.raw.ai_denoise if applies else 0.)
+        self._sync_denoise_note()
         self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
@@ -4566,6 +4747,15 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         grade = replace(shot.grade, warmth=0.)
         if self._change_photo('RAW 色溫', knob=knob, raw=raw, grade=grade):
             self._queue_preview()
+
+    def _sync_denoise_note(self):
+        """The line under the AI denoise is shown only while the photo on screen has both denoisers above 0: the
+        AI RAW denoise (a RAW developed by the Legacy develop, where that slider applies) and the AI denoise."""
+        shot = self.current
+        both = bool(shot is not None and shot.photo is not None and shot.photo.is_raw and shot.raw.engine == 'legacy'
+                    and shot.raw.ai_denoise > 0 and shot.optics.denoise > 0)
+        if both == self.denoise_both_note.isHidden():
+            self.denoise_both_note.setVisible(both)
 
     def _raw_noise_changed(self, knob, released=False):
         """The noise amounts belong to the RAW develop: the photo is developed again when the slider is let go
@@ -5531,6 +5721,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _queue_preview(self, delay=24):
         self._cancel_running_preview()
+        self._stop_look()
         self.preview_revision += 1
         self.preview_failed = self.detail_failed = False
         self.detail_timer.stop()
@@ -5765,7 +5956,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     self.canvas.live_after = DetailImage.tile(image, tile[0].image.shape, tile[1])
                 self.canvas.detail_after = None
                 self.live_exact = temperatures is None and tile is not None
-                self.histogram.set_samples(samples)
+                self._show_histogram(shot, samples)
                 self.canvas.update()
             elif current and kind == 'based':
                 (pixels, self.display_warp, _, _, _), image, frame = output
@@ -5795,6 +5986,34 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self.live_timer.start(0)
 
         self._job(work, complete, busy=False, pool=self.live_pool)
+
+    def _show_histogram(self, shot, samples):
+        """Give the histogram a sample of the photo's whole developed frame (every 4th pixel of the settled
+        preview, or of a drag's frame); it shows the part the canvas shows."""
+        self.histogram_frame = shot, samples
+        self.histogram_key = None
+        self._follow_histogram()
+
+    def _follow_histogram(self):
+        """The histogram counts the picture as it is shown: the developed frame through the photo's geometry,
+        inside its crop. While the crop tool is open the whole frame is on screen and the histogram is of the
+        window being drawn: of what will be kept. A crop, a turn or a Geometry slider needs no new preview, so
+        this is called whenever the canvas repaints and does nothing unless the canvas shows another geometry
+        or crop than the histogram (two tuples compared)."""
+        held = self.histogram_frame
+        if held is None or held[0] is not self.current:
+            return
+        canvas = self.canvas
+        key = canvas.geometry, tuple(canvas.crop_edit if canvas.crop_edit is not None else canvas.crop)
+        if key != self.histogram_key:
+            self.histogram_key = key
+            turned = self.histogram_turned
+            if turned is None or turned[0] is not held[1] or turned[1] != key[0]:
+                # The sample through the geometry is kept: a crop handle dragged on a straightened picture
+                # then only cuts a window out of it (0.3 ms instead of 3.4 ms a step, measured).
+                turned = self.histogram_turned = (held[1], key[0],
+                                                  look_thumbnail.shown(held[1], key[0], (0., 0., 1., 1.)))
+            self.histogram.set_samples(crop_pixels(turned[2], key[1]))
 
     def _start_preview(self):
         shot = self.current
@@ -5886,7 +6105,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     else:
                         self.canvas.after = photo_image(pixels)
                         self.canvas.update()
-                    self.histogram.set_values(pixels)
+                    self._show_histogram(shot, np.ascontiguousarray(pixels[::Histogram.STRIDE, ::Histogram.STRIDE]))
                     self.scopes.set_data(scope_data)
                     set_text(self.clip_readout, f'黑 {scope_data.blacks:.1%}   白 {scope_data.whites:.1%}')
                     self.curve_editor.histogram = scope_data.histogram
@@ -6206,6 +6425,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.detail_timer.stop()
         self.warm_timer.stop()
         self.thumbnail_timer.stop()
+        self.edit_filter_timer.stop()
+        self.look_timer.stop()
+        self._stop_look()
         self.save_timer.stop()
         self._save_catalog()
         if self.jobs:
@@ -6215,6 +6437,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             event.ignore()
             return
         self.closed = True
+        self.look_job = None                # (its job has ended; a closing window is not told so)
         self.updates.stop()
         self.ui_watch.stop()                # no stack dump for a window that has gone
         self.settings.setValue('workspace/splitter', self.workspace_splitter.saveState())
