@@ -1,0 +1,81 @@
+# Huewright Studio 2.8.0 · Build 20810
+
+[繁體中文](RELEASE-2.8.0.md) · [简体中文](RELEASE-2.8.0.zh-CN.md) · **English**
+
+The first stable release named **Huewright** (formerly ToneRelay). It has a reworked interface, crop and geometry tools, AI RAW noise reduction, lens corrections, Lightroom-style shortcuts and a new default look for RAW photos.
+
+> **Before you upgrade, read the first three items under "Changed"**: the default look of RAW photos, some shortcuts and the way export works are different.
+
+## New
+
+### Interface and browsing
+- **Two workspaces.** Simple keeps the tools on the right edge and opens one panel at a time. Classic keeps the folders on the left and the tabs across the top. Switch at the top right, or with Ctrl+Alt+1 / 2.
+- **Lightroom-style shortcuts.** G / D for grid and photo, C to crop, 0–5 to rate, Z / X / U for flags, arrow keys to move between photos, Space to zoom, and more. Press **?** for the full list.
+- **Deleting photos.** Delete moves a photo to the Deleted Photos list, where you can restore it. The file goes to the system trash only if you choose to delete it permanently there and confirm again.
+- **Edited badge.** Edited photos carry a small badge, and their thumbnails show the edit. The filter bar can show edited or unedited photos, or filter by flag.
+- **Full screen (F), photo information (I), Auto Tone (Shift+A) and Preferences (Ctrl+,).**
+
+### Crop and geometry
+- **Crop (C)** with fixed or free aspect ratios. You can change it again at any time.
+- **Rotate, flip and straighten**, plus sliders for Distortion, Vertical, Horizontal, Rotate, Aspect, Scale and offset.
+- **Upright**: Auto, Level, Vertical and Full. With Guided you draw two to four lines on the photo; their ends can be moved and each line can be removed on its own.
+
+### RAW development (Edit › Detail)
+- **Five looks**: Standard, three Scene exposure looks, and Before 2.8 to keep the earlier rendering.
+- **Lens Corrections** read the data inside Fujifilm RAF files to correct vignetting and distortion, and reduce red and blue fringes automatically.
+- **AI RAW Denoise**, a noise-reduction model that keeps detail. It shows its GPL-3.0 licence first and downloads (about 58 MB) only after you agree.
+- Sliders for **Sharpening, Luminance Noise Reduction, Colour Noise Reduction, False Colour Suppression and Hot Pixel Removal**.
+- The existing **AI Denoise** has a new Detail slider that reduces smearing.
+
+### Presets, copying and export
+- **Preset browser.** Import several .xmp / .cube files or a whole folder. Each thumbnail is your current photo with that look, and pointing at one previews it on the photo. An .xmp made of slider values can be expanded to sliders and adjusted.
+- **Copy Settings (Ctrl+C / Ctrl+V).** Choose which groups to copy; Modified Only ticks the ones you changed.
+- **Simple export sheet**, with a preview on the left and one column of settings. The full dialog is still there and you can switch at any time.
+
+### Portrait, beams and blur
+- **Even Backdrop and Smooth Clothes** (Portrait › Skin › Backdrop & Clothes).
+- **Creative Rays**: set the width and intensity of the top column and stage spotlight, or drag the beam's edge lines on the photo.
+- **Lens Blur** (experimental): finer subject selection, and blurred areas get the photo's own grain back.
+- **Portrait V2** (research) can show its masks and can use a MediaPipe parser instead.
+
+## Fixed
+- The interface froze for seconds when browsing RAW folders and on the first AI removal.
+- The app kept retrying, and slowed down, next to a photo that could not be opened.
+- Some Fujifilm night photos had a green preview (exports were correct).
+- Colour noise, single coloured dots, hot pixels and tinted shadows in high-ISO photos.
+- False colour on fine texture.
+- The picture turned blurry while a slider was dragged and jumped on release.
+- The mouse wheel changed sliders it passed over. It now only scrolls the panel.
+- Misaligned grid view, and double-clicks that sometimes did not open the photo.
+- The app jumped back to the first photo after one was removed from the list or filtered out. It now goes to the next photo, or the previous one at the end. Deleting works the same way.
+- Eye and mouth masks were misplaced on tilted faces, and distant people were not selected.
+- Portrait V2 sliders lagged, and one photo's analysis could be applied to the next.
+- Resetting the Develop page also cleared Lens Blur and Creative Rays. Each category now has its own Reset.
+- Some headings and notes were untranslated in the English and Simplified Chinese interface.
+
+## Changed
+1. **RAW photos look different by default** (Legacy engine). Shadows are deeper, highlights brighter and colours more saturated, with Sharpening 40, Colour Noise Reduction 25, False Colour Suppression 50 and lens corrections on. **RAW photos you have already edited change too.** To get close to the earlier look, set Look to "Before 2.8 (follows the camera JPEG's brightness)", set Lens Corrections to Off and set those sliders to 0. Older photos with masks, brush strokes or portrait edits get the vignetting correction only, so nothing moves out of place.
+2. **Ctrl+E now exports with the previous settings.** The export dialog is on **Shift+E**.
+3. **Delete now deletes photos** (it asks first, and the file stays on disk).
+4. Fast Fuji RAW develop is on by default for full-size X-Trans photos, and the Mac app now uses several cores. Turn it off in the Compute menu to go back to the slower three-pass develop.
+5. JPEG quality 99 and 100 use compression close to Lightroom's highest quality. A test photo at 100 is about 37% smaller. Quality 98 and below is unchanged.
+6. The edit panel is regrouped into Profile, Light, Color, Effects, Detail and Mask. The Film Lab tab is now called Presets.
+7. The Simple workspace is the default (switch back to Classic at the top right). Photos open on the Edited view, and the histogram shows the cropped and rotated picture.
+8. Saved same-scene color matches have to be analysed again once.
+9. The app and its files are named Huewright and have a new icon.
+
+## Install and roll back
+1. Quit the old version and back up your catalog, XMP files, presets, models and settings.
+2. Extract the ZIP to a **new folder** and open `Huewright.app` or `Huewright.exe`. Your existing edits carry over.
+3. The Mac app has an ad-hoc signature and is not notarized by Apple. If macOS blocks the first launch, open System Settings › Privacy & Security and click Open Anyway.
+4. To roll back, quit 2.8, open the old version and restore the backup from step 1.
+5. Versions from before the rename (ToneRelay) are not notified of this update. Download it manually.
+
+## Known limitations
+- Lens corrections, looks and AI RAW Denoise work with the Legacy engine only and were checked mainly on the Fujifilm X-T5. Lens corrections support Fujifilm RAF files only.
+- The fringe correction does nothing when it cannot measure a photo reliably. Noticeable coloured dots can remain in fine detail such as hair.
+- AI RAW Denoise takes a while the first time on each photo (about 2 minutes for 40 megapixels on a two-core test machine without a GPU); changing its amount afterwards is quick. Using it together with AI Denoise makes the picture soft, so use one at a time.
+- Upright, Auto Tone and the .xmp conversion are our own methods. Results are not identical to Lightroom's.
+- Lens Blur is still **experimental**. Hair and body edges can be blurred by mistake, so check them at 100% before exporting.
+- Some Portrait V2 research models allow non-commercial use only. Their terms are shown before you turn it on.
+- The packages were verified on GitHub's Mac and Windows test machines. Full acceptance on a physical Apple M4 and an NVIDIA RTX 3080 is still open.

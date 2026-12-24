@@ -1,0 +1,168 @@
+Huewright Studio 2.8.0 (formerly ToneRelay)
+Quick start
+
+OPENING THE APP
+Mac       Extract the ZIP, drag Huewright.app to Applications and open it.
+          Apple silicon needs macOS 13 or later, Intel macOS 14 or later.
+          The app has an ad-hoc signature and is not notarized by Apple. If macOS cannot
+          verify the developer, open System Settings > Privacy & Security, check the name
+          and click Open Anyway.
+Windows   Extract the whole ZIP to one folder and open Huewright.exe (Windows 10/11 x64).
+The app works offline and never overwrites your original photos. See INSTALL.en.md for
+upgrading and rolling back, and RELEASE-2.8.0.en.md for what is new, fixed and changed.
+
+TUTORIAL
+
+Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
+
+1. Find your way around
+────────────────────────
+
+- The right edge holds the tools: Edit, Crop, Presets, Match, Portrait, Remove, Mask, Optics, Blur and Beams. Click one to open its panel and click it again to close it.
+- The left edge holds Photo, Folder, Filter and Model.
+- The top center switches between Grid, Photo and Compare. The top right switches between the Simple and Classic workspaces. Choose Classic if you prefer folders on the left and tabs across the top.
+- To find a function, press Ctrl+K and search, or press ? for every shortcut.
+
+2. Add and pick photos
+────────────────────────
+
+1. Drag photos into the window, or click Folder on the left edge and choose a folder.
+2. Press G to see all photos. Double-click one or press D to see it alone, and use ← → to move between photos.
+3. Press Z to pick, X to reject and U to remove the flag. Press 1–5 to rate and 0 to clear the rating.
+4. Filter by flag, rating, tag, or edited and unedited in the bar at the bottom. Edited photos have a small badge at the lower right.
+5. Press Delete to delete a photo. After you confirm, it moves to Photo › Deleted Photos…, where you can restore it. The file stays on disk.
+
+3. Basic adjustments
+────────────────────────
+
+1. Click Edit on the right edge, or press E.
+2. Use Light for exposure, contrast, highlights and shadows; Color for white balance, vibrance and saturation; and Effects for texture, clarity and dehaze. For a starting point, press Shift+A for Auto Tone.
+3. Press \ to see the original, or use Original / Compare / Edited below the photo.
+4. Double-click a slider to reset it. Reset on a category heading resets only that category. Ctrl+Z undoes.
+
+4. RAW detail, noise and lens corrections
+────────────────────────
+
+Select a RAW photo and open Edit › Detail:
+
+- Look sets the basic brightness and contrast of a RAW photo.
+
+    Option — When to use it
+    Standard — The default; follows the brightness of the camera's JPEG
+    Scene exposure (brightness in line with Lightroom) — You want brightness close to Lightroom's default
+    Scene exposure + protected highlights — The same, with more color kept in the highlights
+    Scene exposure + lowered highlights — Backlight, windows or pale clothes, when highlights matter most
+    Before 2.8 — To keep the look of earlier versions
+
+- Lens Corrections fix vignetting and distortion automatically for Fujifilm RAF files. If the photo already has masks or brush strokes, you can use Vignetting only.
+- Sharpening starts at 40 and Colour Noise Reduction at 25. If fine texture shows coloured speckles, raise False Colour Suppression.
+- AI RAW Denoise is for high-ISO photos. The first time you move it, its licence is shown, and the model (about 58 MB) downloads after you agree. Try 70–100, release the slider and wait for "Applied to the picture". The first run on each photo takes longer.
+- AI Denoise works on JPEG and RAW. If the result is too smooth, raise its Detail slider. Use one of the two AI denoisers at a time.
+
+5. Crop, straighten and correct perspective
+────────────────────────
+
+1. Press C and drag the frame on the photo. Choose an aspect ratio below it.
+2. Level the horizon with Straighten, or rotate by 90° with Ctrl+[ and Ctrl+].
+3. For leaning buildings, click Auto, Level, Vertical or Full under Upright.
+4. If that does not give a good result, click Guided and drag along lines that should be vertical or horizontal. Draw two to four. You can move their ends, or click a line and press Delete to remove it.
+5. Tick Constrain Crop to keep white edges out. Press Enter to apply or Esc to cancel.
+
+6. Presets and film looks
+────────────────────────
+
+1. Press Shift+P. Each thumbnail is your current photo with that look. Point at one to preview it on the photo.
+2. Select one and click Apply to Current or Apply to Selection, then adjust Amount.
+3. Add your own with Import files… or Import folder…, or drop .xmp / .cube files on the panel.
+4. If an .xmp is made of slider values, click Expand to sliders to continue in the Edit panel.
+5. Photographed film: click Negative Conversion and RAW Development… to turn color or black-and-white negatives into positives.
+
+7. Match the color of another photo
+────────────────────────
+
+1. Click Match on the right edge, then Choose Reference or LUT… and pick a photo you like.
+2. Click Analyze and Match. For several photos, select them first and click Batch Color Match.
+3. Adjust with Match Brightness, Match Color and Protect Skin Tones.
+
+For a different scene, keep the default Cross-scene · Preserve Scene Colors. It does not force the reference's sky or clothing colors onto your photo.
+
+8. Masks and portraits
+────────────────────────
+
+- Masks: click Mask on the right edge, choose AI subject, people, background or sky, and click Add Mask. Press L for a linear gradient or R for a radial one, O to show the mask, and [ or ] to change the brush size.
+- Portrait: click Detect Main Person, then adjust skin, face or body. For studio photos, try Even Backdrop and Smooth Clothes under Skin › Backdrop & Clothes, starting at 50.
+- Remove: paint over or circle passers-by, wires and clutter. An on-device model fills in the background.
+
+9. Lens Blur (experimental)
+────────────────────────
+
+1. Click Blur on the right edge and tick Apply Lens Blur. The first time, depth analysis takes a few seconds.
+2. Adjust Blur Amount and Bokeh. If the focus is wrong, use Subject Focus or Point or Area.
+3. Grain matching gives blurred areas the photo's own grain back.
+4. Correct edges with the Focus and Blur brushes.
+
+Note: Lens Blur is not at Lightroom's level yet. Hair and body edges can be blurred by mistake, so check them at 100% before exporting.
+
+10. Creative Rays
+────────────────────────
+
+1. Click Beams on the right edge, tick Enable Creative Rays and choose a light mode.
+2. Drag the dot on the photo to move the light and the arrow to change its direction.
+3. For the top light column and stage spotlight, use Beam width and Intensity, or drag the beam's edges on the photo.
+4. Set Light Color by color temperature or with the color wheel. You can use up to four lights.
+
+11. Apply edits to other photos
+────────────────────────
+
+1. On the finished photo, press Ctrl+C and tick the groups to copy. Modified Only ticks the ones you changed.
+2. Select other photos and press Ctrl+V.
+3. To copy everything at once, press Ctrl+Shift+C.
+
+12. Export
+────────────────────────
+
+1. Click Export… at the top right (Shift+E) and choose the file type, size, quality and folder.
+2. After that, Ctrl+E exports with the same settings right away.
+3. For several photos, select them and click Batch Export… (Ctrl+Shift+E).
+4. For several formats at once, DNG or .cube, click Classic Export Dialog at the bottom of the window.
+
+KEYBOARD SHORTCUTS
+
+On a Mac, Ctrl is ⌘. Press ? in the app for the full list.
+
+  Shortcut — Action
+  G / D / E — Grid view / single photo / Edit panel
+  ← / → — Previous / next photo
+  \ — Show the original
+  Space — Switch between fit and 100%
+  F / I / J — Full screen / photo information / clipping warnings
+  0–5 — Rate
+  Z / X / U — Pick / reject / remove flag
+  Delete — Delete the photo (can be restored)
+  C — Crop
+  Ctrl+[ / Ctrl+] — Rotate left / right by 90°
+  Shift+A / W — Auto Tone / White Balance Selector
+  H / B / L / R — Heal / brush / linear gradient / radial gradient
+  O — Show the mask
+  [ / ] — Smaller / larger brush
+  Ctrl+1–4 — Light, Color, Effects and Detail panels
+  Shift+P — Presets
+  Ctrl+C / Ctrl+V — Choose and copy settings / paste onto the selected photos
+  Ctrl+E / Shift+E — Export with previous settings / open the export dialog
+  Ctrl+Z — Undo (redo: Ctrl+Y on Windows, ⌘⇧Z on a Mac)
+  Ctrl+K — Search tools
+  Ctrl+Alt+1 / 2 — Simple / Classic workspace
+  F6 / F7 / F8 — Hide the filmstrip / left folders / right panel
+
+EXPORTING TO ADOBE LIGHTROOM, CAMERA RAW OR PHOTOSHOP
+TIFF, PNG, PSD   Full size, 16-bit, with an sRGB ICC profile, for further editing.
+JPEG, WebP       8-bit delivery formats.
+_RAW.dng         Keeps the sensor data and carries settings Adobe apps can read.
+_Editable.dng    A linear base image. Reopen it in Huewright to go on editing.
+_Rendered.dng    A linear DNG with every effect applied.
+.xmp             Photo > the command that saves XMP for selected RAW files writes it beside
+                 the original. An existing XMP is backed up first.
+.cube            An sRGB 3D LUT.
+Crop and rotation are not applied to DNG files. DNG and .cube are in the Classic Export Dialog.
+
+Licences of third-party components and models are in LICENSES.md.

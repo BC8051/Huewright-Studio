@@ -1811,5 +1811,22 @@
     "done": "harness/tools/verify.py --parts N: the test modules in discovery order, cut into N runs of neighbours, each its own process; one shared log, one shared time limit (not longer than before), counts and skips added up, a failed part ends the check. Default 1: unittest's discovery as before (the other workflows are unchanged). beta-24.yml uses --parts 4. harness/tools/selftest.py: one more test (4).",
     "kept": "Neighbouring modules still share a process, so a closed window that keeps working still slows the tests after it within a part (the reason the one process found prefetch_retry_25).",
     "open": "The cause itself: a closed MainWindow should give its pictures back (and tests should let windows go). Not done here. verify.yml, release-24.yml and lens-blur.yml still run one process."
+  },
+  "release_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay, release)",
+    "branch": "release/2.8.0, from trial/huewright-2.5 @ 5256c22",
+    "request": "Owner 2026-12-24 (Taipei) 19:07: publish 2.8 now; the notes say what is new, fixed and changed, and the tutorial is updated. 19:08: in all three languages. 19:10, 19:13: everything is about 2.8. 19:28: do NOT publish yet; first fix that Delete jumps back to the first photo, then put the files up.",
+    "version": "2.8.0 Build 20810 (scheme of 2.4.0: 20410)",
+    "changed": [
+      "version identity and the five package checks",
+      "desktop._display_photos / _neighbour_row: a photo that leaves the list hands over to the next one, else the one before (tests/test_delete_next28.py, 5 of 6 failed before)",
+      "interface text: about 85 messages that had no English or Simplified Chinese (section headings of the edit page, Lens Blur options and backend status, light presets); headings are one message each; Lens Blur, Presets and Portrait panels fit their width in English; Upright 關閉 is 不校正 (its English read Close); look '2.5 之前' reads '2.8 之前'; tests/test_languages28.py",
+      "快速上手 dialog: crop, RAW detail, copying settings; the removed Tyndall tool is gone from it",
+      "docs/studio/RELEASE-2.8.0 (zh-TW, zh-CN, en), three changelogs, INSTALL (3), README (3) with screenshots of 2.8.0 in each language (docs/readme/2.8), 快速使用.txt, 快速使用.zh-CN.txt, Quick_Start.txt; build_desktop.py ships these instead of the 2.4.0 notes",
+      ".github/workflows/release-28.yml: beta-24.yml's build and checks, then a DRAFT release"
+    ],
+    "not_included": "feature/film-frame-crop-2.8 (automatic film-frame crop and auto level), in progress in another chat, not pushed on 2026-12-24 19:06",
+    "tests_local": "Linux: test_delete_next28 6, test_languages28 2, test_shortcuts25 28, test_scene_look28 55, test_geometry25 25, test_edit_feedback25 15, test_workspaces25 9, test_updates23 14, test_ui24_beta2 7, test_edited_filter28 10, test_background_thumbs28 17, qt_smoke, color22_smoke; upgrade24_smoke's replay from the 2.4.0 source to this one and back",
+    "publish": "only after the owner says so; then README files and docs/readme/2.8 go to main"
   }
 }

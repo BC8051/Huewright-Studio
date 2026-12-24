@@ -2,9 +2,11 @@
 
 [繁體中文](INSTALL.zh-TW.md) · [简体中文](INSTALL.zh-CN.md) · **English**
 
-## Huewright Studio 2.5 (formerly ToneRelay)
+## Huewright Studio 2.8.0 · Build 20810 (formerly ToneRelay)
 
-From 2.5 the app is `Huewright.app` or `Huewright.exe`. Extract it to a new folder and leave the old `ToneRelay.app` or folder in place. Both use the same edit catalog and settings, so run one at a time. The sections below keep the file names of their releases.
+Download the ZIP for your computer from [Releases](https://github.com/BC8051/Huewright-Studio/releases/latest): `Huewright_2.8.0_Mac_AppleSilicon.zip`, `Huewright_2.8.0_Mac_Intel.zip` or `Huewright_2.8.0_Windows_x64.zip`. Quit the old version and back up your catalog, settings, presets, XMP files and models. Extract the ZIP to a new folder and open `Huewright.app` or `Huewright.exe`. Leave the old `ToneRelay.app` or folder in place. Both use the same edit catalog and settings, so run one at a time.
+
+The Mac app has an ad-hoc signature and is not notarized by Apple. If macOS blocks the first launch, open System Settings › Privacy & Security and click Open Anyway. Versions from before the rename are not notified of this update. To roll back, quit 2.8, open the old version and restore the backup. See the [2.8.0 release notes](RELEASE-2.8.0.en.md) for what is new, fixed and changed. The sections below keep the file names of their releases.
 
 ## ToneRelay Studio 2.3.1 · Build 20301
 

@@ -2,9 +2,11 @@
 
 [繁體中文](INSTALL.zh-TW.md) · **简体中文** · [English](INSTALL.en.md)
 
-## Huewright Studio 2.5（原名 ToneRelay）
+## Huewright Studio 2.8.0 · Build 20810（原名 ToneRelay）
 
-从 2.5 起，App 名称是 `Huewright.app`／`Huewright.exe`。请解压到新文件夹，不要覆盖旧的 `ToneRelay.app` 或文件夹；两者共用同一份编辑目录与设置，请一次只打开一个。下方旧版段落保留当时的文件名。
+到 [Releases](https://github.com/BC8051/Huewright-Studio/releases/latest) 下载与电脑相符的 ZIP：`Huewright_2.8.0_Mac_AppleSilicon.zip`、`Huewright_2.8.0_Mac_Intel.zip` 或 `Huewright_2.8.0_Windows_x64.zip`。关闭旧版并备份照片目录、设置、预设、XMP 与模型，再把 ZIP 解压到新文件夹，打开 `Huewright.app` 或 `Huewright.exe`。不要覆盖旧的 `ToneRelay.app` 或文件夹；两者共用同一份编辑目录与设置，请一次只开一个。
+
+Mac 版采用 ad-hoc 签名，未经 Apple 公证；第一次打开若被拦下，请到「系统设置 › 隐私与安全性」点「仍要打开」。改名前的旧版收不到这次的更新通知。要回退时，关闭 2.8、打开旧版并还原升级前的备份。新增、修复与改动见 [2.8.0 版本说明](RELEASE-2.8.0.zh-CN.md)。下方旧版段落保留当时的文件名。
 
 ## ToneRelay Studio 2.3.1 · Build 20301
 

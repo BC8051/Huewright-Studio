@@ -1,3 +1,10 @@
+# Release 2.8.0 (release/2.8.0, from 5256c22)
+
+- Ledger `release_28`. A push with `[release-28]` in its message runs `release-28.yml`, which ends in a DRAFT v2.8.0 (it replaces an older draft, never a published release). Publishing: `gh api -X PATCH repos/BC8051/Huewright-Studio/releases/<id> -F draft=false`, only with the owner's word.
+- After publishing: README.md, README.zh-CN.md, README.en.md and docs/readme/2.8 go to `main` (it keeps the Build 20009 source; do not merge the release branch).
+- `Fold` headings are whole messages ('▾  效果'), because '效果' alone is the edited view. New interface text needs `en` and `zh-Hans` in ui_strings.json: `tests/test_languages28.py` fails otherwise. Long English widens a panel and cuts its sliders: keep check-box labels under about 40 characters.
+- Rollback: revert the commit; no catalog or settings format changed.
+
 # 2.8 fixes of 2026-12-24 (integrate/2.8-fixes -> trial/huewright-2.5)
 
 - Ledger: `fixes_28_request` and the entries it names. Agents' full reports are not in the repository (they contain numbers from private photos only, but live in the work environment); the ledger carries the substance.

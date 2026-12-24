@@ -1,0 +1,421 @@
+name: Huewright 2.8.0 release (draft only; publishing is a separate step)
+# Owner instruction 2026-12-24 19:07 (Taipei): publish 2.8 now, with what is new, fixed and changed and the tutorial
+# in three languages. Same build and verification as beta-24.yml, then one final job that creates a DRAFT release
+# from the exact ZIPs that passed the clean-download verification in this run. It never publishes.
+on:
+  push:
+    branches: [release/2.8.0]
+  workflow_dispatch:
+
+concurrency:
+  group: huewright-28-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    if: github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-28]'))
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15, macos-15-intel, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 70          # 7 minutes of set-up, up to 45 of tests, the smoke and diagnostic steps after them
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONPATH: .
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+      - name: Build RawPy from source on macOS (OpenMP, deterministic X-Trans schedule; Studio 2.5)
+        if: runner.os == 'macOS'
+        run: python scripts/build_rawpy_mac.py wheelhouse
+      - if: runner.os == 'macOS'
+        run: python -m pip install --no-index --no-deps --find-links wheelhouse rawpy==0.28.0
+      - run: python -m pip install -r requirements.txt
+      - name: Which LibRaw the tests use
+        run: python -c "import rawpy; from tone_relay import libraw_threads as L; print('RawPy', rawpy.__version__, 'OpenMP', (rawpy.flags or {}).get('OPENMP'), 'deterministic X-Trans schedule', L.wavefront(), 'open_file without the GIL', getattr(rawpy._rawpy, 'TONERELAY_OPEN_FILE_NOGIL', False))"
+      - run: python -m pip check
+      - run: python scripts/audit_sources.py
+      - run: python -W error::SyntaxWarning -m compileall -q tone_relay scripts tests
+      - name: Native cores for this runner (Lens Blur F7, Creative Rays P8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Windows ] && ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
+          python scripts/build_lens_native.py --check
+          python scripts/build_rays_native.py --check
+          python scripts/build_color_native.py --check
+      - name: Fetch the pinned subject fixture for the clean-checkout tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if python scripts/fetch_ci_subject.py; then exit 0; fi
+            sleep "$((attempt * 3))"
+          done
+          exit 1
+      - name: Stage pinned assets, QA photos and Portrait V2 research weights (so no test skips)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir source-zip --clobber \
+                --pattern ToneRelay_2.3.3_Source.zip &&
+               python scripts/stage_test_assets.py --source-zip source-zip/ToneRelay_2.3.3_Source.zip \
+                --portrait-models models/portrait_v2 &&
+               python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((attempt * 5))"
+          done
+          exit 1
+      - run: python harness/tools/selftest.py
+      # 2700 s: the Intel Mac runner needed 1000 to 1130 s of the first 1200 on 2026-12-22 and ran out once 28
+      # tests were added (runs 51090057750, 51095269928); it then needed 1571 s of 1800 on 2026-12-23 and ran out
+      # again one commit later, in the last test module (run 51262918511, after tests/test_false_colour25.py and
+      # the develops added to tests/test_noise_sliders25.py). Neither time did a test fail: the run was stopped
+      # at the limit. The other three runners need 600 to 1100 s.
+      # Four processes of neighbouring test modules since 2026-12-24: as one process the suite kept every closed test
+      # window's pictures (5.8 GB after 297 of 1065 tests on Linux) and the Ubuntu runner was shut down 22 minutes
+      # into the unit run (run 51541762529). The 2700 s are for the four together, as before.
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 2700 --parts 4
+        env:
+          TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
+          TR_RAW_QA: ${{ github.workspace }}/fixtures
+      - run: python tests/qt_smoke.py
+      - run: python tests/color22_smoke.py
+      - name: Smooth drag measurements on this runner (Studio 2.5; informational, never fails the job)
+        # Hosted runners are virtual machines without a display or GPU: these numbers show how the drag path
+        # scales on this CPU. They are not acceptance evidence for a physical M4 or RTX 3080.
+        if: matrix.runner != 'macos-15-intel'
+        continue-on-error: true
+        timeout-minutes: 14
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-results
+          python benchmarks/smooth_drag25_stages.py fixtures/X-T5.RAF qa-results/smooth-drag-stages.json
+          python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-1x.json
+          QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x.json
+          python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-1x-zoom100.json --zoom 100
+          QT_SCALE_FACTOR=2 python benchmarks/smooth_drag25_bench.py . fixtures/X-T5.RAF qa-results/smooth-drag-2x-zoom100.json --zoom 100
+      - name: First RAW open, interface stalls and their stacks (Studio 2.5; informational, never fails the job)
+        if: always() && runner.os != 'Linux'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          TR_RAW_QA: ${{ github.workspace }}/fixtures
+        run: python tests/diag_first_open.py
+      - name: Timings printed by the unit run (informational)
+        if: always()
+        shell: python
+        run: |
+          # (Not the "interface thread held" lines: in a one-process run they come from windows that earlier
+          # tests left open and only measure how long the tests without a window took in between.)
+          import re
+          from pathlib import Path
+          log = Path('qa-results/unit.log')
+          text = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
+          test = ''
+          for line in text.splitlines():
+              name = re.match(r'(test_\w+) \(([\w.]+)\)', line)
+              if name:
+                  test = name.group(2)
+              timing = re.search(r'(full-size V2 frame|raw open timing:|x-trans timing:) .*', line)
+              if timing:
+                  print(f'::notice title=timing::{test}: {timing.group(0)}')
+          ran = re.findall(r'Ran (\d+) tests? in ([0-9.]+)s', text)
+          print('unit run:', ran[-1] if ran else 'no totals (stopped before the end)')
+      - name: Publish failing test names as annotations (readable without signing in)
+        if: failure()
+        shell: python
+        run: |
+          import re
+          from pathlib import Path
+          log = Path('qa-results/unit.log')
+          text = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
+          blocks = re.split(r'\n={20,}\n', text)
+          shown = 0
+          for block in blocks:
+              head = block.strip().splitlines()[:1]
+              if head and head[0].startswith(('FAIL:', 'ERROR:')) and shown < 20:
+                  body = re.split(r'\n-{20,}\nRan \d+ tests?', block)[0]      # the last block also holds the totals
+                  tail = [l for l in body.strip().splitlines() if l.strip()][-4:]
+                  message = (head[0] + ' | ' + ' | '.join(tail)).replace('%', '%25').replace('\r', '').replace('\n', ' ')
+                  print(f'::error title=unit test::{message[:900]}')
+                  shown += 1
+          if not shown:
+              # The run ended without a unittest report (a crash or a kill): say where it was.
+              last = [l for l in text.splitlines() if l.strip()][-14:]
+              message = ' | '.join(last).replace('%', '%25').replace('\r', '')
+              print(f'::error title=unit test::no FAIL/ERROR block; last lines of unit.log: {message[-900:]}')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: release28-tests-${{ matrix.runner }}
+          path: qa-results/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  native:
+    needs: test
+    if: github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-28]'))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: Mac_AppleSilicon
+          - runner: macos-15-intel
+            target: Mac_Intel
+          - runner: windows-2022
+            target: Windows_x64
+    name: Build and verify downloaded ${{ matrix.target }} 2.8.0
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    env:
+      TR_TARGET: ${{ matrix.target }}
+      TR_RAW_QA: ${{ github.workspace }}/fixtures
+      TONERELAY_OFFLINE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Build-host Python packages for the native core self tests
+        run: python -m pip install numpy==2.3.5 opencv-python-headless==4.13.0.92
+      - name: Build the native RAW CPU runtime on the target architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = macOS ]; then
+            command -v pkg-config >/dev/null || brew install pkgconf
+            command -v ninja >/dev/null || brew install ninja
+          fi
+          if [ "$RUNNER_OS" = Windows ] && ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
+          python scripts/build_native_f.py "$TR_TARGET" seeds
+      - name: Build and verify RawPy for this Mac (OpenMP, deterministic X-Trans schedule; Studio 2.5)
+        if: runner.os == 'macOS'
+        run: python scripts/build_rawpy_mac.py seeds
+      - name: Fetch pinned runtime seeds and the published 2.3.3 upgrade baseline
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gh release download v1.8.1 --repo "$GITHUB_REPOSITORY" --dir seeds --clobber \
+                --pattern "ToneRelay_1.8.1_$TR_TARGET.zip" --pattern ToneRelay_1.8.1_Mac_AppleSilicon.zip &&
+               gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir previous --clobber \
+                --pattern "ToneRelay_2.3.3_$TR_TARGET.zip"; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep "$((5 * attempt))"
+          done
+          # GitHub's own asset digest of the published 2.3.3 package (checked again after download).
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v2.3.3" \
+            --jq ".assets[] | select(.name == \"ToneRelay_2.3.3_$TR_TARGET.zip\") | .digest" | sed 's/^sha256://' > previous/digest.txt
+          test "$(wc -c < previous/digest.txt)" -ge 64
+      - name: Restore pinned, licensed models and QA photos
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/stage_models.py weights
+          for attempt in 1 2 3; do
+            if python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+            sleep "$((3 * attempt))"
+          done
+          exit 1
+      - name: Build, sign (ad-hoc on Mac) and hash complete ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist evidence
+          version="$(python -c 'import tone_relay as t; print(t.__version__)')"
+          args=(--seeds seeds --out dist --target "$TR_TARGET" --full-models weights --commit "$GITHUB_SHA")
+          files=("dist/Huewright_${version}_$TR_TARGET.zip")
+          if [ "$TR_TARGET" = Mac_AppleSilicon ]; then
+            args+=(--include-source)
+            files+=("dist/Huewright_${version}_Source.zip")
+          fi
+          python scripts/build_desktop.py "${args[@]}" 2>&1 | tee "evidence/$TR_TARGET-build.log"
+          python harness/tools/release_manifest.py --output "evidence/$TR_TARGET-build.json" "${files[@]}"
+          echo "TR_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Stage the complete program as an Actions artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: desktop
+        with:
+          name: Huewright-${{ env.TR_VERSION }}-${{ matrix.target }}
+          path: dist/Huewright_${{ env.TR_VERSION }}_${{ matrix.target }}.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Stage the rebuildable source as its own Actions artifact
+        if: matrix.target == 'Mac_AppleSilicon'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Huewright-${{ env.TR_VERSION }}-Source
+          path: dist/Huewright_${{ env.TR_VERSION }}_Source.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Discard generated build inputs and local ZIPs before clean readback
+        shell: python
+        run: |
+          import shutil, subprocess
+          from pathlib import Path
+          generated = ('seeds', 'weights', 'dist')
+          if subprocess.check_output(['git', 'ls-files', '--', *generated]):
+              raise RuntimeError('Refusing to clean a tracked input')
+          for name in generated:
+              path = Path(name)
+              if path.is_symlink() or not path.is_dir():
+                  raise RuntimeError(f'Expected a generated directory: {name}')
+              shutil.rmtree(path)
+          print(f'{shutil.disk_usage(".").free / 2**30:.1f} GiB free for clean readback')
+      - name: Download a fresh copy from GitHub
+        id: readback1
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Huewright-${{ env.TR_VERSION }}-${{ matrix.target }}
+          path: downloads
+      - name: Wait for the artifact service before retry
+        if: steps.readback1.outcome == 'failure'
+        shell: bash
+        run: sleep 120
+      - name: Download a fresh copy from GitHub (retry)
+        if: steps.readback1.outcome == 'failure'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Huewright-${{ env.TR_VERSION }}-${{ matrix.target }}
+          path: downloads
+      - name: Download the source ZIP
+        if: matrix.target == 'Mac_AppleSilicon'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Huewright-${{ env.TR_VERSION }}-Source
+          path: downloads
+      - name: Verify downloads, clean startup, RAW, Lens Blur, Creative Rays, upgrade and rollback
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/verify_beta_24.py "$TR_TARGET" downloads "evidence/$TR_TARGET-build.json" \
+            "previous/ToneRelay_2.3.3_$TR_TARGET.zip" "$(cat previous/digest.txt)" "$GITHUB_SHA" \
+            "evidence/$TR_TARGET.json" 2>&1 | tee "evidence/$TR_TARGET-native.log"
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          r = json.load(open(f"evidence/{os.environ['TR_TARGET']}.json"))
+          print(f"### {r['target']} {r['release']} Build {r['build']}")
+          for f in r['files']:
+              print(f"- `{f['file']}` {f['size_bytes']:,} bytes, SHA-256 `{f['sha256']}`")
+          print(f"- Creative Rays + Lens Blur timings (hosted runner): `{json.dumps(r['studio24']['timings'])}`")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: release28-receipt-${{ matrix.target }}
+          path: evidence/
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: warn
+
+  draft:
+    # Creates the v2.8.0 DRAFT from the ZIPs that this run built, read back from GitHub and verified on
+    # their own platform. Four assets only: three platform ZIPs and the source ZIP.
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: Huewright-2.8.0-*
+          path: assets/
+          merge-multiple: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: release28-receipt-*
+          path: receipts/
+          merge-multiple: true
+      - name: Check the four ZIPs against the receipts of their native verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(ls assets | wc -l)" -eq 4
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, sys
+          assets = pathlib.Path('assets')
+          expected = {}
+          for target in ('Mac_AppleSilicon', 'Mac_Intel', 'Windows_x64'):
+              r = json.load(open(f'receipts/{target}.json'))
+              assert r['commit'] == os.environ['GITHUB_SHA'], (target, r['commit'])
+              assert (r['release'], r['build']) == ('2.8.0', 20810), (target, r['release'], r['build'])
+              for f in r['files']:
+                  expected[f['file']] = (f['size_bytes'], f['sha256'])
+          names = sorted(p.name for p in assets.iterdir())
+          want = sorted(['Huewright_2.8.0_Mac_AppleSilicon.zip', 'Huewright_2.8.0_Mac_Intel.zip',
+                         'Huewright_2.8.0_Windows_x64.zip', 'Huewright_2.8.0_Source.zip'])
+          assert names == want, names
+          lines = []
+          for name in names:
+              data = (assets / name).read_bytes()
+              size, sha = expected[name]
+              assert len(data) == size and hashlib.sha256(data).hexdigest() == sha, name
+              lines.append(f'{sha}  {name}')
+          pathlib.Path('SHA256SUMS.txt').write_text('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          PY
+      - name: Create the v2.8.0 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v2.8.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # A superseded DRAFT from an earlier run of this workflow may be replaced; a published release never.
+            if [ "$(gh release view v2.8.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+              gh release delete v2.8.0 --repo "$GITHUB_REPOSITORY" --yes
+            else
+              echo "v2.8.0 is already published; refusing to modify it"; exit 1
+            fi
+          fi
+          {
+            # The three languages one after another; the first is the one the update center quotes.
+            sed '1,4d' docs/studio/RELEASE-2.8.0.md
+            printf '\n---\n\n# 简体中文\n\n'
+            sed '1,4d' docs/studio/RELEASE-2.8.0.zh-CN.md
+            printf '\n---\n\n# English\n\n'
+            sed '1,4d' docs/studio/RELEASE-2.8.0.en.md
+            printf '\n---\n\n來源 / Source: `%s`\n\nSHA-256\n```\n' "$GITHUB_SHA"
+            cat SHA256SUMS.txt
+            printf '```\n'
+          } > notes.md
+          cd assets
+          gh release create v2.8.0 --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title 'Huewright Studio 2.8.0 · Build 20810' --notes-file ../notes.md \
+            Huewright_2.8.0_Mac_AppleSilicon.zip Huewright_2.8.0_Mac_Intel.zip \
+            Huewright_2.8.0_Windows_x64.zip Huewright_2.8.0_Source.zip

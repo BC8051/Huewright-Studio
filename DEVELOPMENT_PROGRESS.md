@@ -1,3 +1,10 @@
+## Release 2.8.0, Build 20810 — release/2.8.0 (2026-12-24, Claude)
+
+- Owner's requests of 19:07 to 19:28 and what was done: ledger `release_28`. Draft only until he says to publish.
+- Delete (also: remove from the list, or a filter taking the photo away) went back to the first photo; it goes to the next one, else the one before (`MainWindow._neighbour_row`).
+- Untranslated interface text in English and Simplified Chinese; release notes, tutorial, quick start and screenshots of 2.8 in three languages.
+- Not in this release: the film-frame crop and auto level of `feature/film-frame-crop-2.8`.
+
 ## 2.8 fixes of 2026-12-24 — integrate/2.8-fixes (Claude, with four agents at the owner's wish)
 
 - Owner's decisions and requests of the afternoon: ledger `fixes_28_request`. Five branches from `7783d1e`, merged here.

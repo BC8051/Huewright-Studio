@@ -384,7 +384,14 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
                 shutil.copy2(ROOT / ('Run_LensGPU_Acceptance_Mac.command' if is_mac
                                      else 'Run_LensGPU_Acceptance_Windows.cmd'), docs)
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
-            if BUILD >= 20400:
+            if BUILD >= 20800:
+                # The release notes and the quick start in the three languages of the interface.
+                for name in ('RELEASE-2.8.0.md', 'RELEASE-2.8.0.zh-CN.md', 'RELEASE-2.8.0.en.md'):
+                    shutil.copy2(ROOT / 'docs/studio' / name, docs)
+                for name in ('快速使用.zh-CN.txt', 'Quick_Start.txt'):
+                    shutil.copy2(ROOT / name, docs)
+                shutil.copy2(ROOT / 'docs/studio/LENS-GPU-241.md', docs)
+            elif BUILD >= 20400:
                 shutil.copy2(ROOT / ('docs/studio/RELEASE-2.4.0.md' if BUILD >= 20410 else 'docs/studio/BETA-2.4.md'), docs)
                 if (ROOT / 'docs/studio/LENS-GPU-241.md').is_file():
                     shutil.copy2(ROOT / 'docs/studio/LENS-GPU-241.md', docs)
@@ -540,7 +547,8 @@ def source(out, *, assets_from=ROOT, commit=None):
                                                               'lens_core*.so', 'lens_core*.dylib', 'lens_core*.dll',
                                                               'lens_core.json', 'color_core.so', 'color_core.dylib',
                                                               'color_core.dll', 'color_core.json'))
-            for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '第三方來源.txt',
+            for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '快速使用.zh-CN.txt',
+                         'Quick_Start.txt', '第三方來源.txt',
                          'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',
                          'MODEL_REGISTRY.json', 'TEST_REPORT.md', 'LICENSES.md', 'BASELINE.json',
                          'CHANGELOG.zh-TW.md', 'CHANGELOG.zh-CN.md',

@@ -85,7 +85,8 @@ class Fold(QWidget):
             self.header.setChecked(on)
 
     def _apply(self, on):
-        self.header.setText(('▾  ' if on else '▸  ') + tr(self.title))
+        # The whole caption is one message ('效果' alone is also the name of the edited view).
+        set_text(self.header, ('▾  ' if on else '▸  ') + self.title)
         self.body.setVisible(on)
 
     def _toggled(self, on):

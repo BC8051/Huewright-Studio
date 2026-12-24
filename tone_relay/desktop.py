@@ -1526,14 +1526,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.look_combo = combo([('標準', 'standard'), ('場景曝光（亮度比照 Lightroom）', 'scene'),
                                  ('場景曝光＋保護亮部（色版不頂到上限）', 'scene_soft'),
                                  ('場景曝光＋壓低亮部（只有飽和處是白）', 'scene_wide'),
-                                 ('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')])
+                                 ('2.8 之前（跟隨相機 JPEG 的亮度）', 'camera')])
         self.look_combo.activated.connect(self._raw_look_changed)
         set_tooltip(self.look_combo, '標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
                                      '三種「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（中間調與 Lightroom 預設一致）。'
                                      '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
                                      '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'
                                      '「壓低亮部」每張照片的亮部都壓低，只有感光元件飽和處才是白色，亮部最暗、反差較平。'
-                                     '「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
+                                     '「2.8 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
         look_row = QHBoxLayout()
         look_row.addWidget(label('顯影風格'))
         look_row.addWidget(self.look_combo, 1)
@@ -2802,15 +2802,18 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _quick_start(self):
         dialog = QDialog(self)
         dialog.setWindowTitle('快速上手')
-        dialog.resize(520, 440)
+        dialog.resize(560, 620)
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(10)
         for title, hint in (
                 ('開啟照片', '拖曳 RAW 或其他影像到視窗。使用格狀檢視瀏覽資料夾，雙擊一張照片開始修圖。'),
-                ('找到工具', '點擊上方的搜尋工具，可直接跳到丁達爾、去背、人物移除或曲線。'),
+                ('找到工具', '點擊上方的搜尋工具，可直接跳到裁切、曲線、降噪或人物移除。按 ? 可看全部快捷鍵。'),
                 ('選擇工作區', '右上角可在「簡潔」與「經典」之間切換：簡潔把工具放在右緣、一次開一個面板；經典保留左側資料夾與上方工具分頁。'),
+                ('裁切與校正', '按 C 開啟裁切。同一頁可以旋轉、拉直，並用 Upright 校正歪斜的水平線與建築。'),
+                ('調整 RAW 細節', '在「編輯 › 細節」選擇顯影風格，調整銳利化、降噪與鏡頭校正。'),
                 ('套用預設集', '在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。'),
+                ('套用到其他照片', '按 Ctrl+C（Mac 為 ⌘C）選擇要複製的設定，選取其他照片後按 Ctrl+V 貼上。'),
                 ('查看與復原', '使用原圖、比較與效果檢查變更。雙擊滑桿恢復預設值，使用上方復原與重做逐步調整。'),
                 ('匯出複本', '在匯出面板設定畫質、大小與浮水印。Huewright 將編輯儲存在目錄中，來源照片保持原樣。')):
             layout.addWidget(label(title, 'Section'))
@@ -2863,6 +2866,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         localize(self)
         self.updates.retranslate()
         self.removal.retranslate()
+        self.lens_panel.refresh_backend()
         self._refresh_light_thumbnails()
         self.canvas.update()
 
@@ -3131,7 +3135,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
         photos = self._filtered(self.display_paths, keep)
-        row = next((i for i, shot in enumerate(photos) if shot.path == target), 0 if photos else -1)
+        row = next((i for i, shot in enumerate(photos) if shot.path == target), None)
+        if row is None:
+            row = self._neighbour_row(photos)
         with QSignalBlocker(self.list):
             while self.list.count():
                 self.list.takeItem(self.list.count()-1)
@@ -3145,6 +3151,18 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._select(row)
         self._sync()
         self._queue_thumbnails()
+
+    def _neighbour_row(self, photos):
+        """The row in `photos`, the list about to be shown, when the photo on screen is not in it (deleted,
+        removed, or taken away by a filter): the nearest one that followed it, else the nearest one before it,
+        as in Lightroom. The first photo when nothing of the former list is left (another folder)."""
+        row = next((i for i, shot in enumerate(self.photos) if shot is self.current), None)
+        if row is not None:
+            rows = {id(shot): i for i, shot in enumerate(photos)}
+            for shot in (*self.photos[row + 1:], *reversed(self.photos[:row])):
+                if id(shot) in rows:
+                    return rows[id(shot)]
+        return 0 if photos else -1
 
     def _selected_photos(self):
         rows = sorted(self.list.row(item) for item in self.list.selectedItems())

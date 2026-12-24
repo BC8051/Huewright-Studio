@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QHBoxLayout,
                                QPushButton, QVBoxLayout, QWidget)
 
-from .i18n import set_text
+from .i18n import set_text, tr
 from . import lens_backends
 from .lens_analysis import DEVICE, pin_models
 from .lens_blur import Correction, LensBlur, SHAPES, STYLES, focus_range, subject_focus_v2
@@ -335,8 +335,10 @@ class LensPanel(QWidget):
         """2.4.1: what each stage actually ran on (depth, subject, convolution, compositing, colour)."""
         maps = self.maps if maps is None else maps
         try:
-            set_text(self.backend, lens_backends.text(maps))
-            self.backend.setToolTip(lens_backends.tooltip(maps))
+            # Line by line: which stages are listed depends on what has run.
+            self.backend.setText('\n'.join(map(tr, lens_backends.text(maps).split('\n'))))
+            self.backend.setToolTip('\n'.join(line[:len(line) - len(line.lstrip())] + tr(line.lstrip())
+                                              for line in lens_backends.tooltip(maps).split('\n')))
         except Exception as error:      # noqa: BLE001 - a status line must never break the panel
             set_text(self.backend, f'後端狀態無法讀取 · {error}')
 

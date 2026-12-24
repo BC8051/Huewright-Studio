@@ -60,7 +60,7 @@ PAGE = 8            # the tool's page among the window's tool pages
 SLIDERS = (('distortion', '變形', -100, 100, 0, 1, ''), ('vertical', '垂直', -100, 100, 0, 1, ''), ('horizontal', '水平', -100, 100, 0, 1, ''),
            ('rotate', '旋轉', -10, 10, 0, 10, '°'), ('aspect', '外觀比例', -100, 100, 0, 1, ''),
            ('scale', '縮放', 50, 150, 100, 1, '%'), ('x', 'X 位移', -100, 100, 0, 1, ''), ('y', 'Y 位移', -100, 100, 0, 1, ''))
-UPRIGHT = (('off', '關閉'), ('auto', '自動'), ('level', '水平校正'), ('vertical', '垂直校正'), ('full', '完整'))
+UPRIGHT = (('off', '不校正'), ('auto', '自動'), ('level', '水平校正'), ('vertical', '垂直校正'), ('full', '完整'))
 
 
 class CropCommands:
