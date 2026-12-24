@@ -3438,14 +3438,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     # 2.8: thumbnails of photos whose settings changed without being shown ------------------------------------
     def _editor_idle(self):
-        """Nothing is being worked on: no job of any kind, no render waiting for its timer, no drag, no export
-        or batch, no mouse button held."""
+        """Nothing is being worked on: no job of any kind, no render or catalog save waiting for its timer, no
+        drag, no export or batch, no mouse button held."""
         return not (self.closing or self.closed or self.jobs or self.loading or self.preview_running
                     or self.live_running or self.thumbnail_running or self.warming or self.detecting or self.matching
                     or self.drag_edit is not None or self.detail_target is not None
                     or self.export_job is not None or self.batch_job is not None
                     or self.preview_timer.isActive() or self.live_timer.isActive() or self.detail_timer.isActive()
-                    or self.thumbnail_timer.isActive()
+                    or self.thumbnail_timer.isActive() or self.save_timer.isActive()
                     or QApplication.mouseButtons() != Qt.MouseButton.NoButton)
 
     def _look_wanted(self):
@@ -6433,6 +6433,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             event.ignore()
             return
         self.closed = True
+        self.look_job = None                # (its job has ended; a closing window is not told so)
         self.updates.stop()
         self.ui_watch.stop()                # no stack dump for a window that has gone
         self.settings.setValue('workspace/splitter', self.workspace_splitter.saveState())

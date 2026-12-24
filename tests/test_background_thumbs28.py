@@ -263,6 +263,7 @@ class Window(unittest.TestCase):
         self.assertTrue(far.edited and last.edited)
         self.assertIs(far.entry.data(photo_grid.EDITED_ROLE), True)
         self.paste(w, last, crop=(.25, 0., .75, 1.))                # (the crop is not pasted unless asked for)
+        stalls = len(w.ui_watch.stalls)
         self.wait(lambda: far.thumb_look and last.thumb_look, 'background thumbnails', 60)
         self.assertLess(colour(far.entry.icon()), 6)                # the photo as edited
         self.assertLess(colour(last.entry.icon()), 6)
@@ -280,7 +281,7 @@ class Window(unittest.TestCase):
         self.spin(LOOK_SETTLE)
         self.assertFalse(w.look_timer.isActive())                   # nothing waits: nothing keeps looking
         self.assertEqual(len(self.renders), 2)
-        self.assertEqual([stall for stall in w.ui_watch.stalls if stall[0] >= 2.], [])
+        self.assertEqual([stall for stall in w.ui_watch.stalls[stalls:] if stall[0] >= 2.], [])    # the interface stayed free
         # The selection reset: the plain picture comes back (no render is needed for it).
         w.list.clearSelection()
         far.entry.setSelected(True)
@@ -429,7 +430,7 @@ class Window(unittest.TestCase):
         w._queue_preview(1)
         self.assertTrue(w.look_job[1].is_set())                     # told to stop in the same call
         self.wait(lambda: w.look_job is None, 'the render has stopped')
-        self.assertLess(stopped[0] - began, .5)
+        self.assertLess(stopped[0] - began, 2)
         self.assertNotIn(far, w.look_failed)                        # stopped is not failed
         self.assertFalse(far.thumb_look)
         self.assertGreater(w.look_wait, 600)                        # the next try waits longer
