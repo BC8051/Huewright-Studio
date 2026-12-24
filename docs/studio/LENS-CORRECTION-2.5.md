@@ -63,7 +63,7 @@ Colour difference to Lightroom on the same tiles (dE00): median 0.53 -> 0.44, me
 Lightroom's eight exports of 2026-12-22 were made with the lens profile off (`LensProfileEnable` 0): their geometry
 equals the uncorrected develop (2.0 px rms, a constant offset), so they say nothing about this step.
 
-## Lateral chromatic aberration: not done
+## Lateral chromatic aberration: the table in the file is not used
 
 The file's table does not describe what the files show. Red against green along the radius, measured by phase
 correlation on LibRaw's linear interpolation (200 windows, daylight photo, the Sigma): +0.6 px near the centre to
@@ -71,7 +71,58 @@ correlation on LibRaw's linear interpolation (200 windows, daylight photo, the S
 near the centre (0.73 against 0.74 px) and falls behind outwards (1.2 against 2.3 px); blue does not agree. The
 measurement itself is biased by the interpolation of the sparse red and blue sites, by an unknown amount. Lightroom's
 rendering of the night photo shows red displaced inwards by 0.7-1.2 px, the other way. A correction therefore needs
-its own estimate from the picture and is left for later; the red and cyan edges on high-contrast borders remain.
+its own estimate from the picture (2.5: left for later; the red and cyan edges on high-contrast borders remained).
+
+### 2.8 (2026-12-24): measured on the frame and taken out
+
+`lens_profile.find_fringes` measures the displacement on the frame as LibRaw interpolated it (before the cleaning
+steps, so that none of their settings changes what is measured). `lens_profile.apply` resamples the frame as
+before and then adds what the camera's red and blue, read where the lens drew them, differ from that; the develop
+has the same amount taken off all three channels that this adds to the luminance, so the luminance of the frame
+is the one without the step, pixel for pixel, and only the colour moves (the steps before it that promise to keep
+the luminance still do at the end of the develop). Only with the mode `embedded`; `TONERELAY_LENS_CA=0` turns it
+off; no stored setting. `raw_develop.last_fringes()` tells what the last develop on the thread took out.
+
+How it is measured: 7 x 11 windows (256 px in a frame of 5000 px and more, 128 px from 2000 px, none below), the
+fine detail of red and blue against green's by phase correlation in the camera's own channels, the part along the
+radius fitted with (a + b rho^2) times the radius. A plane is corrected only if at least 30 windows count, 8 of
+them beyond 0.6 of the half diagonal, in three quarters of the frame; if their spread around the line is at most
+0.4 px and nothing moves across the radius (0.25 px); if two halves of the windows give the same line; if the line
+is at least 0.3 px somewhere (0.15 px in a 128-px window) and, cut to 3 px, still explains the windows; and if
+measuring the windows again with the plane resampled leaves less than half. What that second measurement leaves
+corrects the line once (the correlation reads a displacement between two whole pixels towards the nearer one).
+
+What the frames show (three daylight photos, two lenses, X-T5; an independent set of 9 x 13 windows on the result):
+
+- The half-size develop shows one displacement whatever the detail's size: red 0.7 to 0.9 of its pixels at the
+  median, which is 1.6 to 2 times what the full-size frame shows as a share of the frame.
+- The full-size develop shows less the coarser the detail: red 0.8 px in detail of 1.5 to 8 px, 0.6 px at 2.5 to
+  12 px, 0.4 px at 4 to 16 px (LibRaw's X-Trans interpolation takes red and blue detail from green). Taking out all
+  that the finest band reads left the outer half displaced the other way by up to 0.44 px, so a full-size frame
+  gets 0.7 of it (`FRINGE_SHARE`).
+- Median displacement of red before and after, in the three bands. Full size: 0.76 / 0.62 / 0.46 -> 0.17 / 0.13 /
+  0.19 px, 0.84 / 0.64 / 0.39 -> 0.22 / 0.17 / 0.15 px, fixture 0.77 / 0.57 / 0.36 -> 0.20 / 0.16 / 0.16 px; no
+  part of the frame further out than 0.23 px either way afterwards. Half size: 0.88 -> 0.11, 0.76 -> 0.16, fixture
+  0.68 -> 0.14 px.
+- Blue was corrected in one of the six frames (0.11 -> 0.07 px); elsewhere its windows did not agree and it stays
+  (up to 0.6 px in the corners of the fixture's half-size frame).
+- The night photo (ISO 1250) supports no line (15 windows of 117 count in the full-size frame) and is not
+  touched. In its coarser detail red lies within 0.1 px of green: the fringes seen there are not of this kind.
+
+The displacements above are those of the camera's planes with red and blue replaced (`Fringes.luma` None); the
+develop's result has the same colour differences and the luminance of the frame without the step: on the three
+half-size frames it differs by more than 1.5 of 65535 at 0.003 to 0.045 % of the pixels, every one of them with
+a channel at black or white.
+
+Cost here (two threads, 40 megapixels): 0.7 to 0.8 s for the measurement and 0.8 s (one plane) to 1.2 s (both)
+more in the lens step, 1.55 to 1.9 s in all; 0.3 s in all for the half-size frame. A frame that supports no line
+costs the first measurement only (0.2 to 0.5 s; 0.06 to 0.15 s at half size). Stage `fringes` in the timing line.
+
+Not verified: other cameras (a Bayer sensor's full-size frame may need the whole line, and gets 0.7 of it), other
+lenses than these two, how the result looks on a calibrated display, the speed on the owner's machines. The
+preview and the full-size develop are each corrected by what they show, so they do not use the same numbers. A
+file whose frame supports a line at one size and not at the other is corrected at one size only (not seen on
+the four files measured).
 
 ## What the develop does
 

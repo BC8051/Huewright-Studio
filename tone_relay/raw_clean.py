@@ -358,6 +358,27 @@ def lift_darks(raw, wb_gains, output):
     return Floor(margin, top, run, tuple(map(tuple, np.linalg.inv(from_sites))), tuple(map(tuple, from_sites)))
 
 
+def to_camera(raw, output):
+    """The 3 x 3 matrix that takes the developed frame's colours back to the camera's three channels (each
+    scaled by its white balance), or None where the arithmetic is not known to hold (as in `lift_darks`: a
+    sensor with four colours, a colour matrix stored in the file). `output`: the matrix from linear sRGB to the
+    develop's output space, as LibRaw applies it."""
+    try:
+        if raw.num_colors != 3 or np.any(np.asarray(raw.color_matrix)):
+            return None
+        camera = np.asarray(raw.rgb_xyz_matrix, np.float64)[:3]
+    except Exception:       # noqa: BLE001
+        return None
+    if camera.shape != (3, 3):
+        return None
+    mixed = camera @ XYZ_FROM_SRGB
+    sums = mixed.sum(1, keepdims=True)
+    if not np.all(np.isfinite(mixed)) or np.any(sums < 1.e-5) or abs(np.linalg.det(mixed)) < 1.e-9:
+        return None
+    matrix = (mixed / sums) @ np.linalg.inv(np.asarray(output, np.float64))
+    return matrix if np.all(np.isfinite(matrix)) else None
+
+
 # ---- colour noise ----------------------------------------------------------------------------------------------------
 
 def _halve(part):
