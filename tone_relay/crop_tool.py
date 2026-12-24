@@ -10,10 +10,10 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea,
                                QVBoxLayout, QWidget)
 
-from . import geometry as geo
+from . import film_frame, geometry as geo
 from .crop import ASPECTS, FULL, to_ratio, valid
 from .geometry import Geometry
-from .i18n import localize
+from .i18n import localize, set_text
 from .widgets import Knob, label
 
 
@@ -61,6 +61,14 @@ SLIDERS = (('distortion', '變形', -100, 100, 0, 1, ''), ('vertical', '垂直',
            ('rotate', '旋轉', -10, 10, 0, 10, '°'), ('aspect', '外觀比例', -100, 100, 0, 1, ''),
            ('scale', '縮放', 50, 150, 100, 1, '%'), ('x', 'X 位移', -100, 100, 0, 1, ''), ('y', 'Y 位移', -100, 100, 0, 1, ''))
 UPRIGHT = (('off', '關閉'), ('auto', '自動'), ('level', '水平校正'), ('vertical', '垂直校正'), ('full', '完整'))
+# 2.8: the film frame (film_frame.py). Texts with a name in braces are filled in; ui_strings.json has them so.
+FILM_HINT = '翻拍底片時，自動找出片格的四邊並裁掉片夾、片邊與齒孔。偵測後可以拖曳裁切框微調，按 Enter 套用。'
+FILM_SEARCHING = '正在尋找片格的邊緣…'
+FILM_FOUND = '找到片格：{kind}，長寬比 {ratio}，傾斜 {angle}°。'
+FILM_PLACED = '{side}沒有明顯的邊緣，位置依片幅比例推算。'
+FILM_CHOOSE = '如果位置不對，請在「片幅」選擇實際的規格後再偵測一次。'
+FILM_MISSING = '找不到片格的邊緣，沒有變更。可以換一個片幅設定再試，或手動拖曳裁切框。'
+FILM_SIDES = {'l': '左邊', 't': '上邊', 'r': '右邊', 'b': '下邊'}
 
 
 class CropCommands:
@@ -98,6 +106,40 @@ class CropCommands:
         straighten = Knob('拉直', -450, 450, 0, 10, '°')
         self.geometry_knobs['angle'] = straighten
         column.addWidget(straighten)
+        # 2.8 (owner): Lightroom's Auto beside the angle: the photo's own lines say what is level.
+        self.level_button = QPushButton('自動拉直')
+        self.level_button.setToolTip('依照片裡的水平線與垂直線自動設定拉直角度（和 Lightroom 裁切面板的「自動」相同）。')
+        self.level_button.clicked.connect(self._auto_straighten)
+        column.addWidget(self.level_button)
+        column.addWidget(label('底片自動裁切', 'Section'))
+        column.addWidget(label(FILM_HINT, 'Muted', True))
+        kind_row = QHBoxLayout()
+        kind_row.addWidget(label('片幅'))
+        self.film_kind = QComboBox()
+        for key, title, _ in film_frame.FORMATS:
+            self.film_kind.addItem(title, key)
+        self.film_kind.setCurrentIndex(max(0, self.film_kind.findData(self.settings.value('film_crop/kind', 'auto'))))
+        self.film_kind.setToolTip('底片的規格。選定規格後，沒有明顯邊緣的那一邊（例如緊貼片邊的夜空）會依比例推算；'
+                                  '「自動判斷」適合四邊都清楚的翻拍。')
+        kind_row.addWidget(self.film_kind, 1)
+        column.addLayout(kind_row)
+        self.film_inset = Knob('內縮', 0, 30, 4, 10, '%')
+        self.film_inset.setToolTip('裁切框比量到的片格邊緣往內多少（片格短邊的百分比），用來切掉邊緣的黑邊或亮邊。')
+        try:
+            self.film_inset.set_value(min(max(float(self.settings.value('film_crop/inset', 4)), 0.), 30.))
+        except (TypeError, ValueError):
+            pass
+        column.addWidget(self.film_inset)
+        self.film_straighten = QCheckBox('同時拉直片格')
+        self.film_straighten.setChecked(str(self.settings.value('film_crop/straighten', 'true')).lower() != 'false')
+        self.film_straighten.setToolTip('依片格本身的四邊把照片轉正。關閉時不旋轉照片，只取片格內最大的正矩形。')
+        column.addWidget(self.film_straighten)
+        self.film_button = QPushButton('偵測底片並裁切')
+        self.film_button.clicked.connect(self._film_crop)
+        column.addWidget(self.film_button)
+        self.film_note = label('', 'Muted', True)
+        self.film_note.hide()
+        column.addWidget(self.film_note)
         column.addWidget(label('幾何', 'Section'))
         column.addWidget(label('Upright', 'Muted'))
         upright = QGridLayout()
@@ -299,6 +341,83 @@ class CropCommands:
             return
         self._set_geometry('Upright', replace(plain, upright=mode, **found))
 
+    def _auto_straighten(self):
+        """Lightroom's Auto of the crop tool: the straighten angle from the photo's own lines (what Upright's Level
+        finds, put on the angle, so that the crop follows it and stays inside the picture)."""
+        shot = self.current
+        if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
+            return
+        from .upright import solve
+        found = solve(shot.photo.image, 'level')
+        if found is None:
+            self._message('這張照片找不到足夠的直線，沒有變更。')
+            return
+        self._guided(False)
+        angle = min(max(float(found['rotate']), -45.), 45.)
+        if abs(angle) < .005:
+            self._message('照片已經是水平的。')
+        self._set_geometry('自動拉直', replace(shot.geometry, angle=angle, rotate=0., upright='off', guides=()))
+
+    # --- the film frame -----------------------------------------------------------------------------
+    film_job = None
+    film_shown = None           # the photo the note under the button is about
+
+    def _film_crop(self):
+        """Find the film frame of the photo shown and put the crop on it (the search runs beside the interface)."""
+        shot = self.current
+        if (shot is None or shot.photo is None or self.film_job is not None or self.batch_job is not None
+                or self.export_job is not None):
+            return
+        kind = self.film_kind.currentData()
+        margin, straighten = self.film_inset.value / self.film_inset.divisor / 100, self.film_straighten.isChecked()
+        self.settings.setValue('film_crop/kind', kind)
+        self.settings.setValue('film_crop/inset', self.film_inset.value)
+        self.settings.setValue('film_crop/straighten', 'true' if straighten else 'false')
+        image = shot.photo.image
+        self.film_shown = shot
+        set_text(self.film_note, FILM_SEARCHING)
+        self.film_note.show()
+        self.film_button.setEnabled(False)
+        self.film_job = self._job(lambda _: film_frame.find(image, kind),
+                                  lambda found, error: self._film_found(shot, image, kind, margin, straighten, found, error),
+                                  busy=False)
+
+    def _film_found(self, shot, image, kind, margin, straighten, found, error):
+        self.film_job = None
+        self.film_button.setEnabled(True)
+        if getattr(self, 'closed', False):
+            return
+        if shot is not self.current or shot.photo is None or shot.photo.image is not image:
+            self.film_note.hide()                   # another photo is shown by now: nothing is changed
+            return
+        if error or found is None:
+            set_text(self.film_note, FILM_MISSING)
+            self._message(FILM_MISSING if not error else error)
+            return
+        frame = self._frame()
+        if frame is None:
+            return
+        g, window = film_frame.cut(found, shot.geometry, *frame, margin=margin, straighten=straighten)
+        self._guided(False)
+        if self.canvas.crop_edit is not None and self.crop_bar is not None:
+            # The frame has its own proportions: the tool holds none (the choice is not kept as the user's own).
+            free = self.crop_bar.aspect.findData(None)
+            self.crop_bar.aspect.blockSignals(True)
+            self.crop_bar.aspect.setCurrentIndex(free)
+            self.crop_bar.aspect.blockSignals(False)
+        self._set_geometry('底片自動裁切', g, crop=window)
+        if self.canvas.crop_edit is None and valid(window) != shot.crop:
+            self._change_photo('底片自動裁切', crop=valid(window))
+            self.canvas.set_crop(shot.crop)
+        title = dict((key, name) for key, name, _ in film_frame.FORMATS)[found.kind]
+        text = FILM_FOUND.format(kind=title, ratio=f'{found.ratio:.3f}', angle=f'{found.angle:+.2f}')
+        if found.placed:
+            text += FILM_PLACED.format(side=FILM_SIDES[found.placed])
+            if kind == 'auto':
+                text += FILM_CHOOSE
+        set_text(self.film_note, text)
+        self._message(text)
+
     def _guided(self, on):
         """Guided Upright: lines drawn on the photo say what is vertical or horizontal."""
         on = bool(on) and self.current is not None and self.current.photo is not None
@@ -365,8 +484,13 @@ class CropCommands:
         for mode, item in self.upright_buttons.items():
             item.setChecked(g.upright == mode)
             item.setEnabled(ready)
-        for item in (*self.turn_buttons.values(), self.guided_button, self.geometry_reset, self.geometry_done):
+        for item in (*self.turn_buttons.values(), self.guided_button, self.geometry_reset, self.geometry_done,
+                     self.level_button, self.film_kind, self.film_inset, self.film_straighten):
             item.setEnabled(ready)
+        self.film_button.setEnabled(ready and self.film_job is None)
+        if shot is not self.film_shown:             # what was said about another photo's frame
+            self.film_shown = None
+            self.film_note.hide()
         self.canvas.guides = g.guides
 
     # --- the crop tool ------------------------------------------------------------------------------

@@ -11,8 +11,13 @@ import numpy as np
 FULL = (0., 0., 1., 1.)
 LEAST = .03                     # the smallest side of a crop, as a fraction of the frame's
 # (shown, ratio of width to height; 'original' = the photo's own, None = free)
+# 2.8: the proportions of the usual film frames too (owner: 135 and 120). 3 : 2 is 135 and 6x9, 1 : 1 is 6x6,
+# 4 : 3 is 6x4.5, 6x8 and the half frame; the others have a row of their own, lying and standing.
 ASPECTS = (('原始比例', 'original'), ('自由', None), ('1 : 1', 1.), ('4 : 5', .8), ('5 : 4', 1.25), ('3 : 2', 1.5),
-           ('2 : 3', 2 / 3), ('16 : 9', 16 / 9), ('9 : 16', 9 / 16))
+           ('2 : 3', 2 / 3), ('16 : 9', 16 / 9), ('9 : 16', 9 / 16),
+           ('4 : 3', 4 / 3), ('3 : 4', 3 / 4), ('7 : 6（6×7）', 7 / 6), ('6 : 7（6×7）', 6 / 7),
+           ('2 : 1（6×12）', 2.), ('1 : 2（6×12）', .5), ('3 : 1（6×17）', 3.), ('1 : 3（6×17）', 1 / 3),
+           ('65 : 24（135 寬幅）', 65 / 24), ('24 : 65（135 寬幅）', 24 / 65))
 
 
 def valid(crop):
