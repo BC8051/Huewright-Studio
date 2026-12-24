@@ -34,6 +34,24 @@ MARGIN_SHARE = 64               # the range kept below black, as a share of the 
 # what the eye misses least and where single outliers survive a low threshold; the coarse scales are the blotches.
 STRENGTH = (3.8, 3.4, 3.2, 3.0, 3.0)
 FULL = 1.6                      # a colour difference this many thresholds high is kept whole
+# Coloured dots (2.8). The noise of a frame has more large values than its measured spread allows for, and the
+# spread itself is fitted to the frame's quietest parts: at a threshold of 3.8 deviations a few of every hundred
+# pixels of a dark high-ISO area still pass, each kept whole among cleaned neighbours: single coloured pixels.
+# A sensor records each colour at every second or third site only, so colour detail one pixel wide that has no
+# counterpart at two pixels is not something it recorded. At the finest scale a colour difference therefore
+# counts in full only where the 2-px scale keeps colour detail of its own at that place or within `REACH` of that
+# scale's pixels along its rows and columns (an edge that falls inside a pair of columns is one pixel beside its
+# detail at the 2-px scale; without this such an edge came out half as sharp),
+# and elsewhere has to be `LONE` times as high (in between: by the share of its detail the 2-px scale keeps). At
+# the 2-px scale, where the same noise comes as specks of one or two pixels of the reduced frame, a difference
+# counts for no more than `NEIGHBOURS` times the mean of its eight neighbours' squares (a line one pixel wide has
+# two neighbours as high as itself and keeps all of it), or again for what a difference `LONE` times lower would.
+# Edges, lines and anything a few pixels across that is well above the noise pass both rules unchanged; a line or
+# a patch of two pixels between one and `FULL` thresholds keeps somewhat less than it did (tests/
+# test_colour_dots28.py measures it). `LONE` = 1 is the step as it was up to 2.8.0-dev.1.
+LONE = 2.5
+NEIGHBOURS = 4.
+REACH = 1
 # Colour is handled as (channel - luminance) / (luminance + EASE): light and shade scale every channel alike, so
 # the shading of a coloured surface is not a colour difference in this form (as channel - luminance alone it is, and
 # removing it there leaves the colour following the brightness). EASE, in 16-bit units, keeps the division calm
@@ -405,25 +423,57 @@ def _scaled(points, curve):
     return curve[0] * ratio, curve[1] * ratio
 
 
-def _shrink(detail, luminance, curves, strength):
+def _shrink(detail, luminance, curves, strength, support=None, neighbours=False):
     """What is left of two planes of colour detail once the part below the noise is removed: nothing of a
     difference below the threshold t = strength x sigma(luminance), all of one above `FULL` x t, and a smooth
-    share between (so an edge well above the noise keeps its whole height)."""
+    share between (so an edge well above the noise keeps its whole height).
+
+    `support`: a plane of factors (1 / LONE^2 to 1, from `_backing`) on the squared height of a difference over
+    its threshold: where the next scale keeps no colour detail, one has to be `LONE` times as high.
+    `neighbours`: a difference counts for no more than `NEIGHBOURS` times the mean of its eight neighbours'
+    squared heights, though never for less than one `LONE` times lower would.
+    Returns the planes and, with `neighbours`, the larger of the two squared heights as they were counted (what
+    `_backing` makes the factors of the next finer scale from; None otherwise)."""
     if curves[0] is None and curves[1] is None:
-        return detail
+        return detail, None
     bright = np.maximum(luminance, 0.)
     scale = bright + EASE
     scale *= scale
+    if support is not None:
+        scale *= support
     k = strength * strength
     # no curve for a plane: a threshold of zero keeps all of it
     limit = cv2.transform(bright, np.array([[c[1] * k, c[0] * k + 1.e-12] if c is not None else [0., 1.e-30]
                                             for c in curves], np.float32))
     share = cv2.multiply(cv2.multiply(detail, detail), cv2.merge([scale, scale]))
     share = cv2.divide(share, limit)                                                # (d / t)^2
+    counted = None
+    if neighbours:
+        # the mean of the eight neighbours is (9 x the 3 x 3 mean - the value itself) / 8
+        around = cv2.addWeighted(cv2.blur(share, (3, 3)), NEIGHBOURS * 9 / 8, share, -NEIGHBOURS / 8, 0.)
+        np.minimum(around, share, out=around)
+        share *= 1. / (LONE * LONE)
+        share = cv2.max(around, share)
+        counted = cv2.max(share[..., 0], share[..., 1])
     share -= 1.
     share *= 1. / (FULL * FULL - 1.)
     np.clip(share, 0., 1., out=share)
-    return cv2.multiply(detail, share)
+    return cv2.multiply(detail, share), counted
+
+
+def _backing(counted):
+    """The factors for the next finer scale's squared heights, from this scale's (`_shrink`): 1 where this scale
+    keeps its colour detail whole there or within `REACH` pixels along its row or column, 1 / LONE^2 where it
+    keeps none, by the share it keeps between."""
+    if counted is None:
+        return None
+    if REACH:
+        side = 2 * REACH + 1
+        counted = cv2.dilate(counted, cv2.getStructuringElement(cv2.MORPH_CROSS, (side, side)))
+    rest = 1. / (LONE * LONE)
+    rise = (1. - rest) / (FULL * FULL - 1.)
+    factor = cv2.addWeighted(counted, rise, counted, 0., rest - rise)
+    return np.clip(factor, rest, 1., out=factor)
 
 
 def _shrink_plain(detail, luminance, curve, strength):
@@ -584,9 +634,10 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
         return levels
 
     def refine(index):
-        """The cleaned colour planes of a level, and its cleaned luminance (None: luminance is left alone)."""
+        """The cleaned colour planes of a level, its cleaned luminance (None: luminance is left alone), and, from
+        the 2-px level, the factors on the finest scale's colour differences (`_backing`; None from the others)."""
         if index == len(lights) - 1:
-            return colours[index], (lights[index] if fine_light is not None else None)
+            return colours[index], (lights[index] if fine_light is not None else None), None
         size = lights[index].shape[1], lights[index].shape[0]
         smooth = cv2.pyrUp(lights[index + 1], dstsize=size)
         detail = colours[index] - cv2.pyrUp(colours[index + 1], dstsize=size)
@@ -594,15 +645,16 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
         noise = (measured(smooth, own, detail) if curves is None else
                  curves[index + 1] if index + 1 < len(curves) else (None, None, None))
         level = min(index + 1, len(STRENGTH) - 1)
-        detail = _shrink(detail, smooth, noise[:2] if scale > 0 else (None, None), STRENGTH[level] * scale)
-        colour, light = refine(index + 1)
+        detail, counted = _shrink(detail, smooth, noise[:2] if scale > 0 else (None, None), STRENGTH[level] * scale,
+                                  neighbours=index == 0)
+        colour, light, _ = refine(index + 1)
         colour = cv2.add(detail, cv2.pyrUp(colour, dstsize=size))
         if light is not None:
             own = _shrink_plain(own, smooth, noise[2], LUMA_STRENGTH[level])
             light = cv2.add(own, cv2.pyrUp(light, dstsize=size))
-        return colour, light
+        return colour, light, _backing(counted)
 
-    better, better_light = refine(0)
+    better, better_light, backing = refine(0)
 
     def apply(start):
         stop = min(start + STRIPE, height)
@@ -611,7 +663,8 @@ def finish(image, floor=None, amount=DEFAULT_AMOUNT, *, luma, coarse=4, luminanc
         cut = (slice(start - 2 * first, stop - 2 * first), slice(0, width))
         smooth = np.ascontiguousarray(_double(half_light[first:last])[cut])
         detail = cv2.subtract(colour, np.ascontiguousarray(_double(half_colour[first:last])[cut]))
-        detail = _shrink(detail, smooth, fine, STRENGTH[0] * scale)
+        support = None if backing is None else np.ascontiguousarray(_double(backing[first:last])[cut])
+        detail = _shrink(detail, smooth, fine, STRENGTH[0] * scale, support)[0]
         colour = cv2.add(detail, np.ascontiguousarray(_double(better[first:last])[cut]))
         if better_light is not None:
             own = _shrink_plain(cv2.subtract(light, smooth), smooth, fine_light, LUMA_STRENGTH[0])
