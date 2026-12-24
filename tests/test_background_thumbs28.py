@@ -22,8 +22,9 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtCore import QSettings, Qt  # noqa: E402
 from PySide6.QtGui import QImage  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from tone_relay import look_thumbnail, photo_grid  # noqa: E402
@@ -407,6 +408,24 @@ class Window(unittest.TestCase):
         self.assertFalse(w._editor_idle())
         w.loading.discard(far)
         self.assertTrue(w._editor_idle())
+        from PySide6.QtWidgets import QDialog
+        dialog = QDialog(w)                                         # a dialog is open (export, develop): not idle
+        dialog.setModal(True)
+        dialog.show()
+        self.app.processEvents()
+        self.assertFalse(w._editor_idle())
+        dialog.close()
+        dialog.deleteLater()
+        self.app.processEvents()
+        self.assertTrue(w._editor_idle())
+        other = QDialog()                                           # (another window's dialog is not its work)
+        other.setModal(True)
+        other.show()
+        self.app.processEvents()
+        self.assertTrue(w._editor_idle())
+        other.close()
+        other.deleteLater()
+        self.app.processEvents()
 
     def test_it_stops_at_once_when_the_user_starts_working_and_comes_back_later(self):
         w = self.window()
@@ -447,7 +466,8 @@ class Window(unittest.TestCase):
         far = w.photos[2]
 
         def slow(path, settings, *, cancelled, **kwargs):
-            while not cancelled():
+            end = monotonic() + 30                                  # (a failing test must not leave it running)
+            while not cancelled() and monotonic() < end:
                 sleep(.002)
             raise CancelledError('stopped')
         self.render = slow
@@ -457,6 +477,13 @@ class Window(unittest.TestCase):
         w._job(lambda _: 1, lambda result, error: done.append(result), busy=False)
         self.assertTrue(w.look_job[1].is_set())
         self.wait(lambda: done and w.look_job is None, 'both jobs end')
+        # A press on the picture starts no job (a crop handle, a brush stroke): the render stops for it too.
+        self.wait(lambda: w.look_job is not None and len(self.renders) == 2, 'the render is under way again', 60)
+        QTest.mousePress(w.canvas, Qt.MouseButton.LeftButton, pos=w.canvas.rect().center())
+        self.assertTrue(w.look_job[1].is_set())
+        QTest.mouseRelease(w.canvas, Qt.MouseButton.LeftButton, pos=w.canvas.rect().center())
+        self.wait(lambda: w.look_job is None, 'the render has stopped')
+        self.assertFalse(far.thumb_look)
         self.render = look_thumbnail_render
         self.wait(lambda: far.thumb_look, 'drawn afterwards', 60)
 
@@ -466,7 +493,8 @@ class Window(unittest.TestCase):
         far, last = w.photos[2], w.photos[3]
 
         def slow(path, settings, *, cancelled, **kwargs):
-            while not cancelled():
+            end = monotonic() + 30                                  # (a failing test must not leave it running)
+            while not cancelled() and monotonic() < end:
                 sleep(.002)
             raise CancelledError('stopped')
         self.render = slow
@@ -488,6 +516,33 @@ class Window(unittest.TestCase):
         self.assertEqual(len(self.renders), asked)
         self.assertFalse(w.look_timer.isActive())
         self.assertFalse(far.thumb_look or last.thumb_look)
+
+    def test_choosing_the_next_photo_reads_settings_only_where_the_answer_is_needed(self):
+        # The choice runs on the interface thread before every render. With many photos waiting outside the
+        # view it looked at the settings of every one of them each time (65 to 150 ms a look with 3000, measured).
+        from PySide6.QtCore import QRect
+        w = self.window()
+        w.background_looks = False                                  # (the choice alone: nothing is drawn)
+        self.show(w, 0)
+        waiting = w.photos[1:]
+        for shot in waiting:
+            self.paste(w, shot, grade=replace(shot.grade, saturation=-1.))
+        self.wait(lambda: all(shot.thumb_stamp == shot.edit_stamp for shot in waiting), 'thumbnails read again')
+        self.idle(w)
+        self.assertTrue(w.list.isVisible())
+        asked = []
+        real = look_thumbnail.plan
+        look_thumbnail.plan = lambda settings: asked.append(1) or real(settings)
+        self.addCleanup(setattr, look_thumbnail, 'plan', real)
+        away, here = QRect(-900, -900, 10, 10), QRect(0, 0, 10, 10)
+        w.list.visualRect = lambda index: away                      # as with every waiting photo scrolled away
+        self.assertIs(w._look_wanted(), waiting[0])
+        self.assertEqual(len(asked), 1)                             # not once for each waiting photo
+        del asked[:]
+        w.list.visualRect = lambda index: here if index.row() == 3 else away
+        self.assertIs(w._look_wanted(), w.photos[3])                # a visible one first
+        self.assertEqual(len(asked), 2)
+        del w.list.visualRect
 
     def test_the_switch_turns_it_off(self):
         switch = patch.dict(os.environ, {'TONERELAY_BACKGROUND_THUMBS': '0'})
