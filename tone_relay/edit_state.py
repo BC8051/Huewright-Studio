@@ -345,6 +345,8 @@ def decode_state(encoded, notes=None):
                    _decode_kelvin(develop.get('wb_kelvin', 0)),
                    _number(develop.get('colour_noise', .25), 0, 1), _number(develop.get('luma_noise', 0.), 0, 1),
                    _number(develop.get('hot_pixels', .25), 0, 1), _number(develop.get('sharpen', .4), 0, 1.5),
+                   # A record keeps the look it names. One that names none (or an unknown one) is 'standard',
+                   # whatever the look of a new photo is (`RawOptions.look`): it keeps its pixels.
                    develop.get('look') if develop.get('look') in LOOKS else 'standard',
                    _number(develop.get('false_colour', .5), 0, 1),
                    develop.get('lens_correction') if develop.get('lens_correction') in LENS_CORRECTIONS

@@ -1453,9 +1453,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         # The settings of the RAW develop (raw_develop, raw_clean). As in Lightroom: sharpening at 40, luminance
         # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel;
         # false-colour suppression has no counterpart there (Lightroom shows no control for it).
-        self.look_combo = combo([('標準', 'standard'), ('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')])
+        self.look_combo = combo([('標準', 'standard'), ('場景曝光（亮度比照 Lightroom）', 'scene'),
+                                 ('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')])
         self.look_combo.activated.connect(self._raw_look_changed)
-        set_tooltip(self.look_combo, '標準：暗部較深、高光較亮、顏色隨對比加強。'
+        set_tooltip(self.look_combo, '標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
+                                     '「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（與 Lightroom 預設一致）；'
+                                     '有些照片的亮部會比「標準」更接近全白。'
                                      '「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
         look_row = QHBoxLayout()
         look_row.addWidget(label('顯影風格'))
@@ -4592,7 +4595,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._queue_preview()
 
     def _raw_look_changed(self, _index=None):
-        """The rendering of the RAW develop ('standard', or the one up to 2.5.0-dev.1) is a develop setting."""
+        """The rendering of the RAW develop (one of `raw_engine.LOOKS`) is a develop setting."""
         shot = self.current
         if self.syncing or shot is None or shot.photo is None or self.look_combo.currentData() == shot.raw.look:
             return

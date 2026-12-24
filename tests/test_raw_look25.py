@@ -414,7 +414,7 @@ class Develop(unittest.TestCase):
 class Options(unittest.TestCase):
     def test_the_defaults_are_the_standard_look_and_lightrooms_sharpening(self):
         self.assertEqual((LEGACY.look, LEGACY.sharpen), ('standard', .4))
-        self.assertEqual(LOOKS, ('standard', 'camera'))
+        self.assertEqual(LOOKS, ('standard', 'scene', 'camera'))        # 2.8: a third, tests/test_scene_look28.py
         self.assertEqual(FORMER_LOOK, 'camera')
 
     def test_the_detail_settings_are_the_last_fields_in_order(self):
