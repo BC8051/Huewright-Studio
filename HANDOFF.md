@@ -10,6 +10,7 @@
 - The histogram gets the frame through geometry and crop (`_show_histogram`, `_follow_histogram`); scopes still get the whole frame.
 - Coloured dots: `raw_clean.LONE`, `NEIGHBOURS`, `REACH`, `_backing`; `LONE = 1` is the former colour-noise step. Lateral CA: `lens_profile.find_fringes` right after LibRaw, handed to `lens_profile.apply(..., fringes)`; mode `embedded` only; `TONERELAY_LENS_CA=0` off; a full-size frame gets 0.7 of the measured line. Keep the luminance held when touching it (two existing luminance tests depend on it).
 - Looks: `raw_engine.LOOKS` has five ids ('standard' default, 'scene', 'scene_soft', 'scene_wide', 'camera'); the owner has not chosen a default yet (ledger `look_tone_28`). Switching it means `RawOptions.look`, the selector's order and names, and the default assertions in `test_raw_look25`, `test_noise_sliders25`, `test_scene_look28`; a record without a look must keep decoding to 'standard'. `raw_exposure.lift` reads the RAF's stated exposure.
+- Hosted unit run: `beta-24.yml` calls `harness/tools/verify.py --parts 4` (ledger `unit_run_in_parts_28`): as one process the suite outgrew the Ubuntu runner's memory, because closed test windows keep their pictures. Open: let a closed `MainWindow` release its photos, frames and renderers; then one process is possible again.
 - Reproduce: `TR_RAW_QA=<fixtures> python -m unittest discover -s tests -p "test_*28.py"`.
 - Rollback: revert the merge of the branch concerned; no catalog or settings format changed (new look ids are read as unknown by an older version).
 

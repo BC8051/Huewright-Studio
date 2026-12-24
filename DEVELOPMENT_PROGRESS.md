@@ -7,6 +7,7 @@
 - Background thumbnails for edited photos never shown (`background_thumbs_28`); edited / not edited filter (`edit_filter_28`); the histogram is of the picture as shown (`histogram_shown_28`); a note while both denoisers are on (`denoise_both_note_28`).
 - Coloured dots, lateral chromatic aberration, the looks: see `colour_dots_28`, `lateral_ca_28`, `look_tone_28`.
 - Whole suite, hosted run: see `fixes_28_integration`.
+- The hosted unit run is four processes now (`unit_run_in_parts_28`): the Ubuntu runner was shut down in run 51541762529.
 
 ## Version 2.8.0-dev.1, Build 20790 — chore/version-2.8.0-dev.1 (2026-12-24, Claude)
 

@@ -18,31 +18,70 @@ def git_head(root):
         return None
 
 
-def run_check(name, command, root, output, env, timeout, prerequisite=None):
-    result = {'name': name, 'command': command}
+def unit_commands(root, parts):
+    """The unit run as commands, each one process. One part: unittest's own discovery, as always. More: the test
+    modules in the order of that discovery, cut into `parts` runs of neighbours, each its own process.
+
+    Why parts (2026-12-24, run 51541762529): a closed test window keeps its pictures until the process ends, so
+    the one process of the whole suite grew with every window test: measured on Linux, 5.8 GB after 297 of 1065
+    tests, and single modules keep 250 to 1350 MB. The 16 GB Ubuntu runner was shut down 22 minutes into the
+    unit run. Neighbouring modules still share a process, so a closed window that keeps working still slows the
+    tests that follow it within a part."""
+    discover = [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v']
+    modules = sorted(path.stem for path in (root/'tests').glob('test*.py')) if (root/'tests').is_dir() else []
+    parts = min(parts, len(modules))
+    if parts <= 1:
+        return [discover]
+    cuts = [round(index * len(modules) / parts) for index in range(parts + 1)]
+    return [[sys.executable, '-m', 'unittest', '-v', *modules[start:stop]] for start, stop in zip(cuts, cuts[1:])]
+
+
+def run_check(name, commands, root, output, env, timeout, prerequisite=None):
+    """`commands`: one command, or for the unit run a list of them that share the log and the time limit."""
+    import re
+    commands = commands if isinstance(commands[0], list) else [commands]
+    result = {'name': name, 'command': commands[0] if len(commands) == 1 else commands}
     if prerequisite and not prerequisite.is_file() and not prerequisite.is_dir():
         return dict(result, status='BLOCKED', reason=f'Missing {prerequisite.name}')
     log = output / (name + '.log')
     start = time.monotonic()
+    counts, skipped_count, parts = [], 0, []
     with log.open('wb') as f:
-        try:
-            p = subprocess.run(command, cwd=root, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=timeout)
-            result.update(status='PASS' if p.returncode == 0 else 'FAIL', returncode=p.returncode)
-        except subprocess.TimeoutExpired:
-            result.update(status='FAIL', reason='Timed out')
-        except OSError as e:
-            result.update(status='BLOCKED', reason=str(e))
+        for index, command in enumerate(commands):
+            at = f.tell()
+            left = timeout - (time.monotonic() - start)
+            part = {'modules': len(command) - 4} if len(commands) > 1 else {}
+            began = time.monotonic()
+            try:
+                if left <= 0:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                p = subprocess.run(command, cwd=root, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=left)
+                result.update(status='PASS' if p.returncode == 0 else 'FAIL', returncode=p.returncode)
+            except subprocess.TimeoutExpired:
+                result.update(status='FAIL', reason='Timed out')
+            except OSError as e:
+                result.update(status='BLOCKED', reason=str(e))
+            f.flush()
+            with log.open('rb') as written:
+                written.seek(at)
+                text = written.read()
+            match = re.search(rb'Ran (\d+) tests? in ', text)
+            counts.append(int(match.group(1)) if match else 0)
+            skipped = re.search(rb'skipped=(\d+)', text)
+            skipped_count += int(skipped.group(1)) if skipped else 0
+            parts.append(dict(part, tests=counts[-1], status=result['status'], elapsed_s=round(time.monotonic() - began, 3)))
+            if result['status'] != 'PASS':
+                if len(commands) > 1:
+                    result.update(failed_part=index + 1)
+                break               # the parts after a failed one are not run: the job has failed already
     result.update(elapsed_s=round(time.monotonic()-start, 3), log=log.name)
+    if len(commands) > 1:
+        result.update(parts=parts)
     if name == 'unit' and result['status'] == 'PASS':
-        import re
-        match = re.search(rb'Ran (\d+) tests? in ', log.read_bytes())
-        if not match or int(match.group(1)) == 0:
+        if not all(counts):
             result.update(status='BLOCKED', reason='No executed unittest count found')
         else:
-            count = int(match.group(1))
-            skipped = re.search(rb'skipped=(\d+)', log.read_bytes())
-            skipped_count = int(skipped.group(1)) if skipped else 0
-            result.update(tests_reported=count, skipped_reported=skipped_count)
+            result.update(tests_reported=sum(counts), skipped_reported=skipped_count)
             if skipped_count:
                 result.update(status='BLOCKED', reason='Some tests skipped; review log and scope')
     return result
@@ -53,11 +92,12 @@ def main(argv=None):
     p.add_argument('--project', required=True, type=pathlib.Path)
     p.add_argument('--output', required=True, type=pathlib.Path, help='New local output directory; existing files are not overwritten.')
     p.add_argument('--raw', type=pathlib.Path, help='Authorized local RAW for optional Qt offscreen smoke')
-    p.add_argument('--timeout', type=int, default=600)
+    p.add_argument('--timeout', type=int, default=600, help='Seconds for each check; the parts of the unit run share one such limit.')
+    p.add_argument('--parts', type=int, default=1, help='Run the unit tests as this many processes of neighbouring modules (default: one process).')
     args = p.parse_args(argv)
     root, output = args.project.resolve(), args.output.resolve()
-    if not root.is_dir() or args.timeout <= 0:
-        p.error('Project must exist and timeout must be positive')
+    if not root.is_dir() or args.timeout <= 0 or args.parts <= 0:
+        p.error('Project must exist; timeout and parts must be positive')
     if args.raw and not args.raw.is_file():
         p.error('RAW fixture must exist')
     try:
@@ -66,7 +106,9 @@ def main(argv=None):
         p.error(f'Cannot create a new output directory: {e}')
     env = os.environ.copy()
     env['PYTHONPATH'] = str(root) + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
-    checks = [run_check('unit', [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'], root, output, env, args.timeout, root/'tests')]
+    commands = unit_commands(root, args.parts)
+    unit_env = env if len(commands) == 1 else dict(env, PYTHONPATH=str(root/'tests') + os.pathsep + env['PYTHONPATH'])   # as discovery: the tests folder first
+    checks = [run_check('unit', commands, root, output, unit_env, args.timeout, root/'tests')]
     if args.raw:
         env['QT_QPA_PLATFORM'] = 'offscreen'
         checks.append(run_check('qt_offscreen', [sys.executable, 'tests/qt_smoke.py', '--raw', str(args.raw.resolve())], root, output, env, args.timeout, root/'tests/qt_smoke.py'))
