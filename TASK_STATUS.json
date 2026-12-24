@@ -1793,5 +1793,14 @@
     "pixels": "No stored photo changes: records that name a look keep it, records without one stay 'standard'; the public X-T5 sample develops to the numbers of 7783d1e (tests/test_scene_look28.py, StoredPhotos).",
     "tests": "tests/test_scene_look28.py 55; test_raw_look25 34 and test_noise_sliders25 7 changed only for the longer list of looks (one window test added)",
     "open": "Targets not met by the variants: fine contrast in bright areas is below 'scene' (both), bright chroma on the backlit photo for scene_soft (0.58 of Lightroom's against standard's 0.82), dE00 on that photo above standard's for both. Strengths were set on the same nine photos. No picture of the variants was inspected by eye. One camera, DR100 and DR200 only; other makers rest on two Sony chart files. The names are long and were not checked in a real window. The pinned sample numbers were measured on Linux only."
+  },
+  "fixes_28_integration": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "integrate/2.8-fixes @ 1545552 = trial/huewright-2.5 (fast-forward from 7783d1e)",
+    "merged": "feature/onepass-jpeg100-2.8 74e3369, feature/thumbs-filter-histogram-2.8 e277279, feature/geometry-gaps-rawdenoise-preview-2.8 6bbe3c8, feature/colour-dots-ca-2.8 50c618f, feature/look-tone-2.8 1a41f50; no textual conflict",
+    "tests": "Whole suite at 1545552 on Linux (two cores, patched RawPy, colour core built, one process per module): 94 modules, 1065 tests, 43 skipped, 1 not passing (test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native, as on the base). At 8ccb45d it was 880 tests.",
+    "hosted": "Run 51541762529 on 1545552, started 2026-12-24 16:04 (Taipei) with the owner's go-ahead; results are added here when it ends.",
+    "not_run": "Nothing of this on macOS or Windows before that run; the package checks; the real RawNIND model; the owner's M4.",
+    "version": "2.8.0-dev.1 Build 20790, unchanged"
   }
 }
