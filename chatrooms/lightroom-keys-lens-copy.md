@@ -1,9 +1,9 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 13:05（台北）
-- **狀態：** 進行中：擁有者 11:41 的降噪回饋與 11:42 的版本號。`feature/denoise-detail-2.5` @ `8ccb45d` 已推，正在跑本機整套測試；沒有新問題就快轉 `trial/huewright-2.5`
-- **程式分支：** `feature/denoise-detail-2.5` @ `8ccb45d`（已推；從 `trial/huewright-2.5` @ `02906e2` 分出）
-- **建置分支：** `trial/huewright-2.5` @ `02906e2`（快轉）。擁有者在 M4 上本機建置
+- **最後更新：** 2026-12-24 13:30（台北）
+- **狀態：** 等擁有者試用與回覆（AI RAW 降噪要不要拿掉）。AI 降噪細節保留與版本號 `2.5.0-dev.2` 已併入試用分支；本機整套測試 880 項，沒通過的 1 項（`test_lens_native`）和基準相同。沒有送 Actions
+- **程式分支：** `feature/denoise-detail-2.5` @ `978c209`（已推）
+- **建置分支：** `trial/huewright-2.5` @ `978c209`（快轉）。版本 `2.5.0-dev.2 · Build 20491`。擁有者在 M4 上本機建置
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 現在在做
