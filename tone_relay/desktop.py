@@ -1076,10 +1076,22 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.tag_filter.setPlaceholderText('篩選標籤')
         self.flag_filter = combo([('所有旗標', None), ('已留用', 1), ('未加旗標', 0), ('已排除', -1)])
         self.flag_filter.setAccessibleName('旗標篩選')
+        # 2.8: edited or not (Edit.edited, the rule of the badge). See _follow_edit_filter for what an edit
+        # made while the filter is on does to the list.
+        self.edit_filter = combo([('已編輯與未編輯', None), ('已編輯', True), ('未編輯', False)])
+        self.edit_filter.setAccessibleName('編輯狀態篩選')
+        set_tooltip(self.edit_filter, '只顯示已編輯或未編輯的照片。正在編輯或選取的照片不會因為編輯而馬上從清單消失；'
+                                      '再選一次這個項目可重新整理清單。')
+        self.edit_filter.currentIndexChanged.connect(self._filter_catalog)
+        self.edit_filter.activated.connect(self._apply_edit_filter)        # (the same entry chosen again)
+        self.edit_filter_timer = QTimer(self)
+        self.edit_filter_timer.setSingleShot(True)
+        self.edit_filter_timer.timeout.connect(self._follow_edit_filter)
         self.flag_filter.currentIndexChanged.connect(self._filter_catalog)
         self.rating_filter.currentIndexChanged.connect(self._filter_catalog)
         self.tag_filter.textChanged.connect(self._filter_catalog)
         filter_row.addWidget(self.flag_filter)
+        filter_row.addWidget(self.edit_filter)
         filter_row.addWidget(self.rating_filter)
         filter_row.addWidget(self.tag_filter, 1)
         catalog_layout.addLayout(filter_row)
@@ -3004,15 +3016,50 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.folder = None
         self._display_photos(self.imported_paths, focus=focus)
 
-    def _display_photos(self, paths, focus=None):
-        self.display_paths = tuple(paths)
+    def _filtered(self, paths, keep=()):
+        """The photos of `paths` that pass the filter bar. `keep`: photos that stay even though their edit
+        state no longer fits the edit filter (see _follow_edit_filter)."""
         minimum = self.rating_filter.currentData() or 0
         tag = self.tag_filter.text().strip()
+        flag, edited = self.flag_filter.currentData(), self.edit_filter.currentData()
+        photos = (self.photo_index[path] for path in paths if path in self.photo_index)
+        return [shot for shot in photos if shot.catalog_mark.matches(minimum, tag, flag)
+                and (edited is None or shot.edited == edited or shot in keep)]
+
+    def _apply_edit_filter(self, *_):
+        """The edit filter chosen by hand, also the entry it already shows: the list is exactly the filter's
+        again (photos kept by _follow_edit_filter leave)."""
+        if self._filtered(self.display_paths) != self.photos:
+            self._filter_catalog()
+
+    def _follow_edit_filter(self):
+        """The edit filter follows edits as they happen, except that a photo does not leave the list because
+        of an edit while it is the photo on screen or selected: it would vanish from under the user in the
+        middle of an edit (or just after a paste onto a selection). Such a photo stays, with its badge, and
+        leaves when the list is next put together and it is no longer the one being worked on: at the next
+        photo whose edit state changes, or when a filter or the folder is changed. Nothing moves during a
+        slider drag."""
+        if self.edit_filter.currentData() is None or self.closing or self.closed:
+            return
+        if self.drag_edit is not None:
+            self.edit_filter_timer.start(200)       # (a drag ends; the timer does not outlive it)
+            return
+        selected = self._selected_photos()
+        keep = {shot for shot in (self.current, *selected) if shot is not None}
+        if self._filtered(self.display_paths, keep) == self.photos:
+            return
+        self._display_photos(self.display_paths, keep=keep)
+        model = self.list.selectionModel()
+        for shot in selected:                       # the selection the user made stays his
+            if shot in keep and shot in self.photos and shot is not self.current:
+                model.select(self.list.model().index(self.photos.index(shot), 0),
+                             QItemSelectionModel.SelectionFlag.Select)
+
+    def _display_photos(self, paths, focus=None, keep=()):
+        self.display_paths = tuple(paths)
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
-        photos = [self.photo_index[path] for path in self.display_paths
-                  if path in self.photo_index
-                  and self.photo_index[path].catalog_mark.matches(minimum, tag, self.flag_filter.currentData())]
+        photos = self._filtered(self.display_paths, keep)
         row = next((i for i, shot in enumerate(photos) if shot.path == target), 0 if photos else -1)
         with QSignalBlocker(self.list):
             while self.list.count():
@@ -3264,6 +3311,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if edited != shot.edited:
             shot.edited = edited
             shot.entry.setData(photo_grid.EDITED_ROLE, True if edited else None)
+            if self.edit_filter.currentData() is not None and not self.closing and not self.closed:
+                self.edit_filter_timer.start(0)     # the list follows (see _follow_edit_filter)
         if self.look_job is not None and self.look_job[0] is shot:
             self._stop_look()               # the render under way is of the settings before this change
         self._queue_thumbnails()
@@ -6312,6 +6361,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.detail_timer.stop()
         self.warm_timer.stop()
         self.thumbnail_timer.stop()
+        self.edit_filter_timer.stop()
         self.look_timer.stop()
         self._stop_look()
         self.save_timer.stop()
