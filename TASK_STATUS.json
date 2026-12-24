@@ -1671,7 +1671,8 @@
     "tried_and_dropped": "giving back only where the removed power exceeds a noise curve by brightness: almost nothing exceeds it (mask mean 0.005 on the lace crop), what the network smears is below the noise; a structure mask alone leaves cloth patchy.",
     "not_done": "the AI RAW denoise (RawNIND, the other chat's feature/ai-raw-denoise-2.5) is untouched: slider, model download and code are as they were; whether it is removed or hidden is the owner's decision (asked). Its effect in the preview could not be checked here (no model in this workspace). Measured on one photo only.",
     "tests": "tests/test_denoise_detail25.py 9 (a stand-in for the network; the real FFDNet ran in the measurement above); test_copy_settings25 23, test_edit_feedback25 15, test_smooth_drag25 21, test_edited_badge25 9, test_geometry25 25 pass (Linux)",
-    "private": "the owner's RAF, exports and the comparison sheet are in the work environment only and were sent to him directly; nothing of them is in the repository"
+    "private": "the owner's RAF, exports and the comparison sheet are in the work environment only and were sent to him directly; nothing of them is in the repository",
+    "suite_8ccb45d": "whole suite at 8ccb45d (denoise detail and 2.5.0-dev.2; patched RawPy build, Linux, two cores, colour core built): 83 modules, 880 tests, 43 skipped, 1 not passing: test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native, which also fails on the base"
   },
   "version_2_5_0_dev_2": {
     "owner": "Claude (claude.ai project chat FUJI tonerelay)",
