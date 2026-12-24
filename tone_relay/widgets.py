@@ -6,13 +6,15 @@ import math
 import cv2
 import numpy as np
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal, QSignalBlocker
-from PySide6.QtGui import QColor, QColorSpace, QCursor, QImage, QKeySequence, QPainter, QPen, QPixmap, QWheelEvent
+from PySide6.QtGui import (QColor, QColorSpace, QCursor, QImage, QKeySequence, QMouseEvent, QPainter, QPen, QPixmap,
+                           QPolygonF, QTransform, QWheelEvent)
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox,
                                QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QScrollBar, QSizePolicy, QSlider,
                                QVBoxLayout, QWidget)
 
 from . import color_native
 from .buffers import owned_rgb16
+from .geometry import Geometry, unit_matrix
 from .i18n import tr
 
 ACCENT = '#e7b678'
@@ -484,6 +486,8 @@ class Canvas(QWidget):
     color_picked = Signal(object)
     light_mask_drawn = Signal(object)
     grade_tool_cancelled = Signal()
+    crop_drawn = Signal(object)         # the crop window after the user moved it
+    guide_drawn = Signal(object)        # a line drawn for Guided Upright, in fractions of the developed frame
 
     def __init__(self):
         super().__init__()
@@ -533,6 +537,13 @@ class Canvas(QWidget):
         self.crop_edit = None
         self.crop_ratio = None
         self.crop_drag = None
+        # The photo's geometry (geometry.py): turns, mirror, straighten, perspective. The frame is drawn through
+        # it; the crop is a window of the result. The tools go on working in the frame as it was developed:
+        # `photo_rect` is where that frame would lie, and `_warp` takes a position there to where it is drawn.
+        self.geometry = Geometry()
+        self.guide_draw = False         # Guided Upright: a drag on the photo draws a line
+        self.guides = ()                # the lines drawn so far
+        self.guide_line = None          # the line being drawn
         self.setMinimumSize(340, 240)
 
     def set_images(self, before, after, native_size=None):
@@ -549,12 +560,62 @@ class Canvas(QWidget):
         """The part of the frame the view shows: the crop, or everything while the crop tool is open."""
         return (0., 0., 1., 1.) if self.crop_edit is not None else self.crop
 
+    def frame_size(self):
+        """(width, height) of the picture as it is shown: the developed frame's, swapped by a quarter turn."""
+        width, height = self.native_size.width(), self.native_size.height()
+        return (height, width) if self.geometry.turns % 2 else (width, height)
+
     def _fit_scale(self):
         if self.native_size.isEmpty():
             return 1.
         x0, y0, x1, y1 = self._window()
-        return min(max(10, self.width() - 32) / (self.native_size.width() * (x1 - x0)),
-                   max(10, self.height() - 32) / (self.native_size.height() * (y1 - y0)))
+        width, height = self.frame_size()
+        return min(max(10, self.width() - 32) / (width * (x1 - x0)), max(10, self.height() - 32) / (height * (y1 - y0)))
+
+    def set_geometry(self, geometry):
+        if geometry != self.geometry:
+            turned = geometry.turns % 2 != self.geometry.turns % 2
+            self.geometry = geometry
+            if turned:                              # the frame has another shape: fit it again
+                self.zoom, self.pan, self.one_to_one = 1., QPointF(), False
+                self.zoom_changed.emit(self.zoom)
+            self.update()
+
+    def _warp(self):
+        """The transform from a position the tools use (in `photo_rect`) to where it is drawn, or None when the
+        photo is drawn as it was developed."""
+        if self.geometry.plain or self.before.isNull():
+            return None
+        box, frame = self.photo_rect(), self.frame_rect()
+        if box.isEmpty() or frame.isEmpty():
+            return None
+        m = unit_matrix(self.geometry, self.native_size.width(), self.native_size.height())
+        m = (np.array([[frame.width(), 0, frame.x()], [0, frame.height(), frame.y()], [0, 0, 1.]]) @ m
+             @ np.array([[1 / box.width(), 0, -box.x() / box.width()], [0, 1 / box.height(), -box.y() / box.height()],
+                         [0, 0, 1.]]))
+        return QTransform(m[0, 0], m[1, 0], m[2, 0], m[0, 1], m[1, 1], m[2, 1], m[0, 2], m[1, 2], m[2, 2])
+
+    def virtual_pos(self, pos):
+        """A widget position as the tools see it: the place in `photo_rect` that is drawn there."""
+        warp = self._warp()
+        if warp is None:
+            return QPointF(pos)
+        inverse, fine = warp.inverted()
+        return inverse.map(QPointF(pos)) if fine else QPointF(pos)
+
+    def _virtual_event(self, event):
+        if self.geometry.plain:
+            return event
+        return QMouseEvent(event.type(), self.virtual_pos(event.position()), event.globalPosition(), event.button(),
+                           event.buttons(), event.modifiers())
+
+    def _visible(self, warp, clip, box):
+        """The part of `box` (tool positions) that is drawn inside the widget rectangle `clip`."""
+        drawn = warp.map(QPolygonF(box)).intersected(QPolygonF(clip))
+        inverse, fine = warp.inverted()
+        if drawn.isEmpty() or not fine:
+            return QRectF()
+        return inverse.map(drawn).boundingRect().intersected(box)
 
     def set_crop(self, crop):
         if tuple(crop) != self.crop:
@@ -584,7 +645,7 @@ class Canvas(QWidget):
 
     def crop_rect(self):
         """Where the shown window of the photo lies in the widget."""
-        box = self.photo_rect()
+        box = self.frame_rect()
         x0, y0, x1, y1 = self.crop_edit if self.crop_edit is not None else self.crop
         return QRectF(box.x() + x0 * box.width(), box.y() + y0 * box.height(), (x1 - x0) * box.width(), (y1 - y0) * box.height())
 
@@ -601,7 +662,7 @@ class Canvas(QWidget):
         return side or ('move' if frame.contains(pos) else None)
 
     def _draw_crop(self, painter):
-        frame, box = self.crop_rect(), self.photo_rect()
+        frame, box = self.crop_rect(), self.frame_rect()
         painter.setClipping(False)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(0, 0, 0, 150))
@@ -664,9 +725,20 @@ class Canvas(QWidget):
         self.zoom_to(1.)
 
     def photo_rect(self):
+        """Where the frame as it was developed lies for the tools. With a geometry this is not where it is
+        drawn (see `_warp`): it is the frame at the drawn scale about the centre of `frame_rect`."""
+        frame = self.frame_rect()
+        if self.geometry.plain or frame.isEmpty():
+            return frame
+        scale = frame.width() / self.frame_size()[0]
+        width, height = self.native_size.width() * scale, self.native_size.height() * scale
+        return QRectF(frame.center().x() - width / 2, frame.center().y() - height / 2, width, height)
+
+    def frame_rect(self):
+        """Where the picture's frame, as it is shown (after the geometry), lies in the widget."""
         if self.before.isNull():
             return QRectF()
-        width, height = self.native_size.width(), self.native_size.height()
+        width, height = self.frame_size()
         scale = self._fit_scale() * self.zoom
         w, h = width * scale, height * scale
         x0, y0, x1, y1 = self._window()            # the shown window is centred, not the frame
@@ -678,10 +750,25 @@ class Canvas(QWidget):
         return QRectF(left, top, w, h)
 
     def image_point(self, pos):
+        """The position in the developed frame (fractions) that is drawn at a widget position, or None."""
         box = self.photo_rect()
-        if not box.contains(pos) or not self.crop_rect().contains(pos):         # outside the frame or the crop
+        if not self.crop_rect().contains(pos):                                  # outside the crop
+            return None
+        pos = self.virtual_pos(pos)
+        if not box.contains(pos):                                               # outside the picture
             return None
         return ((pos.x() - box.x()) / box.width(), (pos.y() - box.y()) / box.height())
+
+    def _frame_point(self, pos, clamp=False):
+        """The position in the developed frame (fractions) drawn at a widget position, whatever the crop; None
+        outside the picture unless `clamp`."""
+        box, pos = self.photo_rect(), self.virtual_pos(pos)
+        if box.isEmpty():
+            return None
+        x, y = (pos.x() - box.x()) / box.width(), (pos.y() - box.y()) / box.height()
+        if clamp:
+            return min(max(x, 0.), 1.), min(max(y, 0.), 1.)
+        return (x, y) if 0 <= x <= 1 and 0 <= y <= 1 else None
 
     def _view_point(self, pt, rect):
         return QPointF(rect.x() + pt[0] * rect.width(), rect.y() + pt[1] * rect.height())
@@ -691,6 +778,15 @@ class Canvas(QWidget):
         w = painter.fontMetrics().horizontalAdvance(text) + 16
         if right:
             x -= w
+        world = painter.worldTransform()
+        if not world.isIdentity():                  # under a geometry: the tag stays upright, at its place
+            place = world.map(QPointF(x, y))
+            painter.save()
+            painter.resetTransform()
+            painter.setClipping(False)
+            self._draw_tag(painter, place.x(), place.y(), text)
+            painter.restore()
+            return
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(13, 14, 15, 184))
         painter.drawRoundedRect(QRectF(x, y, w, 24), 5, 5)
@@ -720,12 +816,10 @@ class Canvas(QWidget):
     def _prepare_detail_tiles(self):
         if self.before.isNull() or not self.needs_detail() or not self.isVisible():
             return
-        box = self.photo_rect()
-        visible = box.intersected(QRectF(self.rect()))
+        box, visible, dpr = self.view()
         if visible.isEmpty():
             return
         changed = False
-        dpr = self.devicePixelRatioF()
         details = (self.detail_before, self.detail_after)
         for index, detail in enumerate(details):
             if detail is None or (index == 1 and detail is details[0]):
@@ -736,8 +830,10 @@ class Canvas(QWidget):
 
     def view(self):
         """(photo box, visible part, device pixel ratio) of the current view: enough to cut a tile elsewhere."""
-        box = self.photo_rect()
-        return box, box.intersected(QRectF(self.rect())), self.devicePixelRatioF()
+        box, warp = self.photo_rect(), self._warp()
+        if warp is None:
+            return box, box.intersected(QRectF(self.rect())), self.devicePixelRatioF()
+        return box, self._visible(warp, self.frame_rect().intersected(QRectF(self.rect())), box), self.devicePixelRatioF()
 
     def live_tile(self, shape, margin=48):
         """TileSpec for an interactive frame of a `shape` (h, w) base in the current view, or None."""
@@ -802,11 +898,23 @@ class Canvas(QWidget):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         box = self.photo_rect()
-        shown = box if self.crop_edit is not None else self.crop_rect()
+        shown = self.frame_rect() if self.crop_edit is not None else self.crop_rect()
         outside = shown.intersected(QRectF(self.rect()))
         if outside.isEmpty():
             return
         painter.setClipRect(outside)
+        plain_world, warp = painter.worldTransform(), self._warp()
+        if warp is not None:
+            # What lies outside the picture is white, as an export leaves it. From here on the painter draws in
+            # the tools' positions; `outside` is the part of the frame that is needed.
+            painter.fillRect(outside, QColor('#ffffff'))
+            outside = self._visible(warp, outside, box)
+            painter.setWorldTransform(warp, True)
+            if outside.isEmpty():
+                painter.setWorldTransform(plain_world)
+                if self.crop_edit is not None:
+                    self._draw_crop(painter)
+                return
         after = self.after if not self.after.isNull() else self.before
         original = self.before
         dpr = self.devicePixelRatioF()
@@ -918,15 +1026,28 @@ class Canvas(QWidget):
         if self.light_gizmo is not None:
             painter.setClipping(False)
             self.light_gizmo.paint(painter)
-        if self.crop_edit is not None:
+        if self.guide_draw:
+            painter.setClipping(False)
+            for start, end in (*self.guides, *((self.guide_line,) if self.guide_line else ())):
+                a, b = self._view_point(start, box), self._view_point(end, box)
+                painter.setPen(QPen(QColor(16, 17, 19, 200), 3.4))
+                painter.drawLine(a, b)
+                painter.setPen(QPen(QColor('#6ef9de'), 1.6))
+                painter.drawLine(a, b)
+        painter.setWorldTransform(plain_world)
+        if self.crop_edit is not None and not self.guide_draw:
             self._draw_crop(painter)
 
     def mousePressEvent(self, event):
+        if self.guide_draw:                         # Guided Upright: a line from here
+            point = self._frame_point(event.position()) if event.button() == Qt.MouseButton.LeftButton else None
+            self.guide_line = (point, point) if point else None
+            return
         if self.crop_edit is not None:              # the crop tool has the pointer while it is open
             handle = self._crop_handle(event.position()) if event.button() == Qt.MouseButton.LeftButton else None
             self.crop_drag = (handle, event.position(), self.crop_edit) if handle else None
             return
-        if self.light_gizmo is not None and self.light_gizmo.press(event):
+        if self.light_gizmo is not None and self.light_gizmo.press(self._virtual_event(event)):
             return
         point = self.image_point(event.position())
         if event.button() == Qt.MouseButton.MiddleButton or (
@@ -957,12 +1078,18 @@ class Canvas(QWidget):
         self.update()
 
     def mouseMoveEvent(self, event):
-        self.pointer = event.position()
+        seen = event.position()                     # where the pointer is in the widget (panning goes by this)
+        self.pointer = self.virtual_pos(seen)       # where it is for the tools
+        if self.guide_draw:
+            if self.guide_line is not None:
+                self.guide_line = (self.guide_line[0], self._frame_point(seen, clamp=True))
+                self.update()
+            return
         if self.crop_edit is not None:
             from .crop import drag
             if self.crop_drag is not None:
                 handle, start, window = self.crop_drag
-                box = self.photo_rect()
+                box = self.frame_rect()
                 moved = event.position() - start
                 self.crop_edit = drag(window, handle, moved.x() / box.width(), moved.y() / box.height(), self.crop_ratio)
                 self.update()
@@ -974,9 +1101,9 @@ class Canvas(QWidget):
             return
         if self.light_gizmo is not None and self.light_gizmo.move(self.pointer):
             return
-        point = self.image_point(self.pointer)
+        point = self.image_point(seen)
         if self.drag_kind == 'pan':
-            self.pan = self.pointer - self.drag_start
+            self.pan = seen - self.drag_start
         elif self.drag_kind == 'split':
             box = self.photo_rect()
             self.split = min(.98, max(.02, (self.pointer.x() - box.x()) / box.width()))
@@ -989,10 +1116,18 @@ class Canvas(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, event):
+        if self.guide_draw:
+            line, self.guide_line = self.guide_line, None
+            if line is not None and abs(line[0][0] - line[1][0]) + abs(line[0][1] - line[1][1]) > .03:
+                self.guide_drawn.emit(line)
+            self.update()
+            return
         if self.crop_edit is not None:
+            if self.crop_drag is not None and self.crop_edit != self.crop_drag[2]:
+                self.crop_drawn.emit(self.crop_edit)
             self.crop_drag = None
             return
-        if self.light_gizmo is not None and self.light_gizmo.release(event):
+        if self.light_gizmo is not None and self.light_gizmo.release(self._virtual_event(event)):
             return
         if self.drag_kind == 'brush' and event.button() == Qt.MouseButton.LeftButton:
             self.stroke_done.emit(tuple(self.stroke))

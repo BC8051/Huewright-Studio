@@ -131,9 +131,9 @@ class Rails(unittest.TestCase):
         for key, text, page in TOOLS:
             self.assertIn(key, ICONS)
             self.assertFalse(icon_path(key).isEmpty())
-            self.assertIn(page, range(8))
+            self.assertIn(page, range(9))
             self.assertTrue(text)
-        self.assertEqual(sorted({page for _, _, page in TOOLS}), list(range(8)))   # every page is reachable
+        self.assertEqual(sorted({page for _, _, page in TOOLS}), list(range(9)))   # every page is reachable
         for key, _ in SOURCES:
             self.assertFalse(icon_path(key).isEmpty())
 

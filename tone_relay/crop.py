@@ -3,7 +3,8 @@
 Owner 2026-12-24: all three batches of the Lightroom plan, crop among them. A crop is a window on the photo:
 `(left, top, right, bottom)` as fractions of the frame, kept in the photo's settings. Nothing else of the edit
 moves - masks, strokes and lights stay in the coordinates of the whole frame; the canvas shows the window and an
-export cuts it out of the finished picture. Rotating and straightening are not part of this first version.
+export cuts it out of the finished picture. Turns, straighten and perspective are in geometry.py: they are
+applied to the finished picture first, and the crop is a window of their result.
 """
 import numpy as np
 

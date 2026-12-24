@@ -49,7 +49,8 @@ from .edit_state import CatalogMark, EditSettings, EditStore, file_signature, lo
 from . import copy_settings, shortcuts
 from .shortcuts import LightroomCommands
 from .crop import crop_pixels
-from .crop_tool import CropCommands
+from .geometry import Geometry, apply_pixels as apply_geometry
+from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
 from .export_simple import SimpleExportDialog, interface as export_interface
@@ -193,6 +194,7 @@ class Edit:
     match_p1: dict | None = None
     match_guard: ContentGuard | None = None
     crop: tuple = (0., 0., 1., 1.)      # crop.py: the window of the photo that is shown and exported
+    geometry: Geometry = Geometry()     # geometry.py: turns, mirror, straighten, perspective (before the crop)
     # Settings that produced the cached Photo (not necessarily the current
     # target while a Kelvin edit is being rendered).
     decoded_options: tuple[RawOptions, Negative] | None = None
@@ -794,7 +796,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
         for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '預設集', '光學效果', 'AI 移除與修復', '鏡頭模糊',
-                                       '創意光束')):
+                                       '創意光束', '裁切')):
             tab = button(name, role='WorkspaceTab', checkable=True)
             if index == 6:
                 set_tooltip(tab, '實驗性：尚未達到 Lightroom 散景水準，請謹慎使用。')
@@ -838,7 +840,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.rail_group.addButton(self.tool_rail.buttons[key])
             self.tool_rail.buttons[key].clicked.connect(lambda _=False, name=key: self._rail_tool(name))
         # The short rail names are the classic tabs' tools; the tip gives the full name.
-        for key, hint in (('edit', '細部調色'), ('presets', '設定檔與預設集'), ('match', '參考追色'), ('portrait', '人像修飾'),
+        for key, hint in (('edit', '細部調色'), ('crop', '裁切、旋轉與幾何（C）'), ('presets', '設定檔與預設集'), ('match', '參考追色'), ('portrait', '人像修飾'),
                           ('remove', 'AI 移除與修復'), ('mask', 'AI 遮罩'), ('optics', '光學效果'), ('rays', '創意光束')):
             set_tooltip(self.tool_rail.buttons[key], hint)
         set_tooltip(self.tool_rail.buttons['blur'], '鏡頭模糊（實驗性）：尚未達到 Lightroom 散景水準，請謹慎使用。')
@@ -1094,6 +1096,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         layout_rays.addWidget(self.rays_panel)
         layout_rays.addStretch()
         self.pages.addWidget(rays_page)
+        self.pages.addWidget(self._geometry_panel())        # page 8 (crop_tool.PAGE): crop, turns, Geometry
         sidebar.addWidget(self.pages)
         self.workspace_splitter.addWidget(right)
         self.workspace_splitter.setStretchFactor(1, 1)
@@ -3248,6 +3251,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _thumbnail_from_preview(self, shot, pixels):
         """The settled preview of the photo on screen is its thumbnail: at once, cropped as the photo is, and
         for an edited photo kept on disk so that the next session shows it too."""
+        height, width = pixels.shape[:2]
+        if not shot.geometry.plain:                  # (on a small copy: the thumbnail needs no more)
+            scale = min(1., 420 / max(height, width))
+            pixels = apply_geometry(cv2.resize(pixels, (max(1, round(width * scale)), max(1, round(height * scale))),
+                                               interpolation=cv2.INTER_AREA), shot.geometry)
         view = crop_pixels(pixels, shot.crop)
         height, width = view.shape[:2]
         scale = 168 / max(height, width)
@@ -3877,6 +3885,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         film_was_visible = self.pages.currentIndex() == 3
         if index != 3 and film_was_visible:
             self._film_hover_end()
+        if index == CROP_PAGE and self.pages.currentIndex() != CROP_PAGE:
+            self.crop_return = self.pages.currentIndex()
+        self.crop_page = index == CROP_PAGE      # (the crop tool opens on whatever photo is shown on its page)
         self._cancel_grade_tool()
         self.nav.button(index).setChecked(True)
         if index != 6:
@@ -3887,6 +3898,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if index != 7:
             self.rays_panel.leave()
         self.pages.setCurrentIndex(index)
+        self._sync_crop()
         self._sync_rail()
         self._portrait_page_changed(self.portrait_tabs.checkedId())
         self.removal.sync()
@@ -5899,7 +5911,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                           tuple(shot.strokes), shot.analysis, self._effective_match(shot),
                           shot.tone/100, shot.chroma/100, shot.skin/100, shot.match_mode, shot.fitted_mode, shot.film,
                           shot.raw, shot.negative,
-                          None if self._same_scene_problem(shot) else shot.match_p1, shot.match_guard)
+                          None if self._same_scene_problem(shot) else shot.match_p1, shot.match_guard,
+                          shot.crop, shot.geometry)
 
     def _batch_reference(self, shot):
         if self.reference is None or self.reference_loading:

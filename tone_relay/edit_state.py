@@ -14,6 +14,7 @@ import numpy as np
 from .ai_masks import AI_MASK_LABELS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
+from .geometry import Geometry, decode as decode_geometry, encode as encode_geometry
 from .curves import Curves, Levels
 from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
@@ -58,6 +59,9 @@ class EditSettings:
     # 2.5: the crop, (left, top, right, bottom) as fractions of the frame (crop.py). A window on the finished
     # picture: nothing else in the settings is measured from it.
     crop: tuple = CROP_FULL
+    # 2.5: turns, mirror, straighten and the Geometry sliders (geometry.py): one transform of the finished
+    # picture, applied before the crop. Like the crop, nothing else in the settings is measured from it.
+    geometry: Geometry = Geometry()
 
     @classmethod
     def from_edit(cls, photo):
@@ -251,7 +255,7 @@ def encode_state(state):
     settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
                     film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
-                    match_guard=encode_guard(state.match_guard))
+                    match_guard=encode_guard(state.match_guard), geometry=encode_geometry(state.geometry))
     levels = feature_levels(state)
     if levels:
         settings['features'] = levels
@@ -349,6 +353,7 @@ def decode_state(encoded, notes=None):
         _load_match_p1(data.get('match_p1')),
         _load_guard(data.get('match_guard')),
         valid_crop(data.get('crop', CROP_FULL)),
+        decode_geometry(data.get('geometry')),
     )
 
 

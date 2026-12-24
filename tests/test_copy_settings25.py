@@ -102,15 +102,15 @@ class Groups(unittest.TestCase):
 
     def test_an_unknown_group_is_refused(self):
         with self.assertRaises(ValueError):
-            chosen(edited(), EditSettings(), {'tone', 'geometry'})
+            chosen(edited(), EditSettings(), {'tone', 'no_such_group'})
 
     def test_what_is_placed_on_one_picture_is_off_at_first(self):
-        self.assertEqual(set(IDS) - DEFAULT, {'crop', 'lighting', 'masks', 'strokes', 'negative'})
+        self.assertEqual(set(IDS) - DEFAULT, {'crop', 'geometry', 'lighting', 'masks', 'strokes', 'negative'})
         self.assertEqual(len(IDS), len(set(IDS)))
 
     def test_the_groups_a_photo_was_edited_in(self):
         self.assertEqual(copy_settings.modified(EditSettings()), frozenset())
-        self.assertEqual(copy_settings.modified(edited()), set(IDS) - {'curves', 'lens_blur', 'rays', 'crop'})
+        self.assertEqual(copy_settings.modified(edited()), set(IDS) - {'curves', 'lens_blur', 'rays', 'crop', 'geometry'})
         plain = EditSettings()
         self.assertEqual(copy_settings.modified(replace(plain, grade=replace(plain.grade, exposure=.1))), {'tone'})
         self.assertEqual(copy_settings.modified(replace(plain, raw=replace(LEGACY, wb_kelvin=5200))), {'white_balance'})
@@ -133,8 +133,8 @@ class Groups(unittest.TestCase):
         self.assertEqual(stored(''), DEFAULT)
         self.assertEqual(stored(None), DEFAULT)
         self.assertEqual(stored('tone,colour'), {'tone', 'colour'})
-        self.assertEqual(stored('tone,geometry,,masks'), {'tone', 'masks'})
-        self.assertEqual(stored('geometry'), DEFAULT)
+        self.assertEqual(stored('tone,no_such_group,,masks'), {'tone', 'masks'})
+        self.assertEqual(stored('no_such_group'), DEFAULT)
 
 
 class Dialog(unittest.TestCase):

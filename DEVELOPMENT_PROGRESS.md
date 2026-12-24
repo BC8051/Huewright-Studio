@@ -1,3 +1,11 @@
+## 2.5 a visible crop tool, geometry and Upright — feature/geometry-2.5 (2026-12-24, Claude)
+
+- Owner: the crop had no button; Lightroom's Geometry is wanted. Ledger `geometry_25`.
+- The crop tool is a tool page (rail button, tab, key C). On it: turns and mirrors (Ctrl+[ / ]), straighten, Upright (Auto, Level, Vertical, Full, Guided), Vertical, Horizontal, Rotate, Aspect, Scale, X / Y offset, constrain crop, reset.
+- `geometry.py`: one projective transform of the finished picture, before the crop; the canvas draws through it (`Canvas._warp`), exports and thumbnails warp pixels. `upright.py`: lines, meeting points, the camera turn that makes them upright.
+- Bug fixed: the window's exports (through `batch.process_batch`) ignored the crop of 8d47822; they apply crop and geometry now.
+- Not done: the Distortion slider; editing single Guided lines. Not run: macOS, Windows, real photographs with Upright.
+
 ## 2.5 the "edited" badge and the thumbnail of an edited photo — feature/edited-badge-2.5 (2026-12-24, Claude)
 
 - Owner: a small sign on edited photos in the grid and the single view; the thumbnail shows the edit at once and after a restart. Ledger `edited_badge_25`.

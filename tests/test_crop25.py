@@ -212,11 +212,12 @@ class Window(unittest.TestCase):
         w, canvas = self.w, self.w.canvas
         self.key('crop')
         canvas.edit_crop((.3, .3, .6, .6))
-        w._finish_crop(False)
+        w._finish_crop(False, leave=True)                           # Esc / Cancel
         self.assertEqual((w.current.crop, canvas.crop, canvas.crop_edit), (FULL, FULL, None))
+        self.assertNotEqual(w.pages.currentIndex(), 8)
         self.key('crop')
         canvas.edit_crop((.3, .3, .6, .6))
-        w._finish_crop(True)
+        w._finish_crop(True, leave=True)                            # Enter / Done
         w.list.setCurrentRow(1)
         self.wait(lambda: w.current is w.photos[1], 'second photo')
         self.settled()
@@ -234,31 +235,32 @@ class Window(unittest.TestCase):
         w.list.setCurrentRow(1)                                     # another photo
         self.wait(lambda: w.current is w.photos[1], 'second photo')
         self.settled()
-        self.assertIsNone(canvas.crop_edit)
-        self.assertFalse(w.crop_bar.isVisible())
-        self.assertEqual((first.crop, w.current.crop, canvas.crop), ((.2, .2, .8, .8), FULL, FULL))
-        self.key('crop')
+        # The first photo keeps what was drawn; on the tool's page the tool is open on the photo now shown.
+        self.assertEqual((first.crop, w.current.crop), ((.2, .2, .8, .8), FULL))
+        self.assertEqual(canvas.crop_edit, FULL)
+        self.assertTrue(w.crop_bar.isVisible())
         canvas.edit_crop((.1, .1, .5, .5))
         w.undo_action.trigger()                                     # Ctrl+Z takes back the crop just made
         self.app.processEvents()
-        self.assertIsNone(canvas.crop_edit)
-        self.assertEqual((w.current.crop, canvas.crop), (FULL, FULL))
+        self.assertEqual((w.current.crop, canvas.crop_edit), (FULL, FULL))
         w.redo_action.trigger()
         self.app.processEvents()
-        self.assertEqual(w.current.crop, (.1, .1, .5, .5))
-        self.key('crop')
+        self.assertEqual((w.current.crop, canvas.crop_edit), ((.1, .1, .5, .5), (.1, .1, .5, .5)))
         canvas.edit_crop((.3, .1, .9, .5))
-        self.key('linear')                                          # a mask is about to be drawn
+        self.key('linear')                                          # a mask is about to be drawn: another page
         self.assertIsNone(canvas.crop_edit)
+        self.assertFalse(w.crop_bar.isVisible())
         self.assertEqual(w.current.crop, (.3, .1, .9, .5))
         self.assertEqual(canvas.draw_light, 'linear')
         w._cancel_grade_tool()
         self.key('crop')
         canvas.edit_crop((.3, .1, .9, .6))
         w._set_gallery(True)                                        # the grid
+        self.app.processEvents()
         self.assertIsNone(canvas.crop_edit)
         self.assertEqual(w.current.crop, (.3, .1, .9, .6))
         w._set_gallery(False)
+        self.wait(lambda: canvas.crop_edit == (.3, .1, .9, .6), 'back from the grid, the tool is open again')
 
     def test_opening_the_crop_puts_an_armed_sampler_away_and_the_ratio_choice_is_kept(self):
         from tone_relay.crop_tool import _stored_aspect

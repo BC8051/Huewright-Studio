@@ -61,7 +61,11 @@ class _Overlay(QWidget):
         box = canvas.photo_rect()
         with QPainter(self) as p:
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.setClipRect(box)
+            warp = canvas._warp()
+            if warp is not None:                    # the photo is drawn through its geometry: so is this
+                p.setClipRect(canvas.crop_rect())
+                p.setWorldTransform(warp, True)
+            p.setClipRect(box, Qt.ClipOperation.IntersectClip if warp is not None else Qt.ClipOperation.ReplaceClip)
             if not self.image.isNull():
                 p.drawImage(box, self.image)
             for item, pin, keep in self.pins:
@@ -624,7 +628,7 @@ class RemovalPanel(QScrollArea):
             return False
         point = watched.image_point(event.position())
         if kind == QEvent.Type.MouseMove:
-            self.overlay.cursor_point = event.position() if point else None
+            self.overlay.cursor_point = watched.virtual_pos(event.position()) if point else None
             if self.overlay.path and point:
                 self.overlay.path.append(point)
             elif self.overlay.path:
@@ -635,7 +639,8 @@ class RemovalPanel(QScrollArea):
             return False
         if kind == QEvent.Type.MouseButtonPress and point:
             for index, pin, _ in self.overlay.pins:
-                if (watched._view_point(pin, watched.photo_rect()) - event.position()).manhattanLength() < 15:
+                if (watched._view_point(pin, watched.photo_rect())
+                        - watched.virtual_pos(event.position())).manhattanLength() < 15:
                     self._toggle(index)
                     return True
             if self.tabs.currentIndex() == 1 and self.method.currentData() == 'clone' and (

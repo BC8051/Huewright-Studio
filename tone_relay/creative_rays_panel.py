@@ -622,7 +622,7 @@ class RaysPanel(QWidget):
         box = obj.photo_rect()
         if box.isEmpty():
             return False
-        pos = event.position()
+        pos = obj.virtual_pos(event.position())    # (the photo may be drawn through a geometry)
         if kind == QEvent.Type.MouseMove and self.drag is None:
             # Over an edge of a beam the pointer says "drag me sideways"; elsewhere the canvas keeps its own.
             hit = self._hit(pos, box)

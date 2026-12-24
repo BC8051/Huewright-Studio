@@ -56,6 +56,8 @@ COMMANDS = (
     ('auto', '編輯', '自動色調', ('Shift+A',), lambda w: w._auto_tone()),
     ('white_balance', '編輯', '白平衡選取工具', ('W',), lambda w: w._click(w.neutral_button)),
     ('crop', '編輯', '裁切', ('C',), lambda w: w._toggle_crop()),
+    ('rotate_left', '編輯', '向左旋轉 90°', ('Ctrl+[',), lambda w: w._turn_photo(-1)),
+    ('rotate_right', '編輯', '向右旋轉 90°', ('Ctrl+]',), lambda w: w._turn_photo(1)),
     ('heal', '工具', '修復筆刷', ('H',), lambda w: w._open_tool('heal')),
     ('brush', '工具', '筆刷', ('B',), lambda w: w._open_tool('brush')),
     ('linear', '工具', '線性漸層遮罩', ('L',), lambda w: w._new_mask('linear')),

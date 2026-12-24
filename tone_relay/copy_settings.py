@@ -34,6 +34,7 @@ GROUPS = (
     ('lens_blur', '鏡頭模糊', True),
     ('rays', '創意光線', True),
     ('crop', '裁切', False),
+    ('geometry', '幾何', False),
     ('lighting', '打光（重新打光、棚燈、光束）', False),
     ('masks', '遮罩', False),
     ('strokes', '修補、筆刷與液化', False),
@@ -71,6 +72,7 @@ WHOLE = {
     'portrait': ('portrait',),
     'strokes': ('strokes',),
     'crop': ('crop',),
+    'geometry': ('geometry',),
     'negative': ('negative',),
 }
 PARTS = (('grade', Color, GRADE), ('optics', Optics, OPTICS), ('raw', RawOptions, RAW))

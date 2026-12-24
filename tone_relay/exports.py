@@ -20,6 +20,7 @@ from .adobe import adobe_look, editable_packet, rendered_packet
 from .color import as_float, srgb_to_linear, to_u16
 from .color_gpu import accelerator
 from .crop import crop_pixels
+from .geometry import apply_pixels as apply_geometry
 from .edit_state import EditSettings
 from .export_metadata import embed_export_metadata, read_metadata
 from .raw_engine import LEGACY
@@ -449,7 +450,8 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                                  lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'),
                                  rays_progress=progress)
             if state is not None:
-                image = crop_pixels(image, state.crop)        # the crop is a window on the finished picture
+                image = apply_geometry(image, state.geometry)  # turns, straighten, perspective: of the finished picture
+                image = crop_pixels(image, state.crop)        # the crop is a window on that
             packet = rendered_packet()
             if formats.linear_dng:
                 progress('正在寫入 16-bit 線性 DNG…')

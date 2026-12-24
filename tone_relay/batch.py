@@ -6,6 +6,8 @@ from threading import Lock
 
 import numpy as np
 
+from .crop import FULL as CROP_FULL
+from .geometry import Geometry
 from .color import Color, Match, build_cube, fit_match
 from .edit_state import EditSettings
 from .exports import Formats, OUTPUT_SUFFIXES, export_photo, output_tails, safe_stem
@@ -38,6 +40,9 @@ class BatchPhoto:
     negative: Negative = Negative()
     match_p1: dict | None = None
     match_guard: object = None
+    # The photo's crop and geometry (crop.py, geometry.py): applied to the finished picture of an export.
+    crop: tuple = CROP_FULL
+    geometry: Geometry = Geometry()
 
 @dataclass(frozen=True)
 class SameSceneBatch:
@@ -197,7 +202,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                 state = EditSettings(photo.grade, photo.optics, photo.portrait, photo.strokes,
                                      applied, round(tone*100), round(chroma*100), round(protect*100),
                                      mode, mode if refitted else photo.fitted_mode, photo.film,
-                                     photo.raw, photo.negative, record, guard)
+                                     photo.raw, photo.negative, record, guard, photo.crop, photo.geometry)
                 export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
         except Exception as error:
             result.problems.append(str(error) or type(error).__name__)
