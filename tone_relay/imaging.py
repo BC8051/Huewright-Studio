@@ -461,6 +461,9 @@ class Optics:
     lens: LensBlur = LensBlur()
     # Studio 2.4 Creative Rays (P8 engine). Older catalogs have no 'rays' key and keep it off.
     rays: RaysEdit = RaysEdit()
+    # 2.5: how much of what the AI denoise (`denoise`) removed is given back as luminance detail and fine grain
+    # (denoise.keep_detail), 0 to 1. A record made before it existed reads as 0 where it used the denoise.
+    denoise_detail: float = .5
 
     @property
     def active(self):
@@ -1167,7 +1170,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     if optics.denoise:
         from .denoise import denoise_rgb
 
-        image = denoise_rgb(image, optics.denoise, gpu=use_gpu and accelerator.enabled)
+        image = denoise_rgb(image, optics.denoise, detail=optics.denoise_detail, gpu=use_gpu and accelerator.enabled)
     h, w = image.shape[:2]
     axis = np.linspace(0., 1., len(cube), dtype=np.float32)
     identity = all(np.all(cube[..., c] == axis.reshape(tuple(len(cube) if j == c else 1 for j in range(3))))

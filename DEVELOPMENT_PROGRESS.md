@@ -1,3 +1,10 @@
+## 2.5 the AI denoise gives detail back — feature/denoise-detail-2.5 (2026-12-24, Claude)
+
+- Owner: the AI denoise (FFDNet) smears; keep it, with more detail. Ledger `denoise_detail_25` (with the measurements of his three exports).
+- `denoise.keep_detail` returns the removed luminance where the cleaned picture has structure and a fine grain elsewhere; `Optics.denoise_detail` (default 0.5; 0 for a record that used the denoise before), slider 細節保留.
+- On his night photo at amount 50: lace 72 % of the undenoised fine detail without it, 81 % at 50, 95 % at 100; grain of a flat dark area 5 %, 22 %, 42 %.
+- The AI RAW denoise of the other chat is untouched; the owner was asked whether to remove it.
+
 ## 2.5 a visible crop tool, geometry and Upright — feature/geometry-2.5 (2026-12-24, Claude)
 
 - Owner: the crop had no button; Lightroom's Geometry is wanted. Ledger `geometry_25`.

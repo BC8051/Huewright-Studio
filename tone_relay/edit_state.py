@@ -323,8 +323,11 @@ def decode_state(encoded, notes=None):
     return EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
-                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays'), optics_limits),
+                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail'), optics_limits),
                lens=lens_blur, rays=rays,
+               # A record from before the detail setting: its denoised photo stays as it was (0); a photo that
+               # never used the denoise has the default, so that it does not count as edited.
+               denoise_detail=_number(optics.get('denoise_detail', 0. if optics.get('denoise') else Optics().denoise_detail), 0, 1),
                masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',

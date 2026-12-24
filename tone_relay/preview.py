@@ -6,7 +6,7 @@ from .buffers import owned_rgb16
 from . import content_guard
 from .color import build_cube
 from .color_gpu import accelerator
-from .denoise import denoise_rgb
+from .denoise import denoise_key, denoise_rgb
 from .grade_widgets import ScopeData
 from .imaging import render_color, resize_photo, resolve_render_depth, resolve_render_mattes
 from .relight import LightShafts
@@ -210,10 +210,10 @@ class PreviewRenderer:
         effective = film.apply_optics(optics) if film is not None else optics
         adjusted = self.adjusted
         if effective.denoise and not self.live:
-            settings = effective.denoise, accelerator.enabled
+            settings = effective.denoise, effective.denoise_detail, accelerator.enabled
             if self.denoise_settings != settings:
                 self.denoised = denoise_rgb(
-                    adjusted, effective.denoise, gpu=accelerator.enabled,
+                    adjusted, effective.denoise, detail=effective.denoise_detail, gpu=accelerator.enabled,
                     progress=(lambda done, total: report('AI 降噪', done, total)) if progress else None)
                 self.denoise_settings = settings
             adjusted = self.denoised
@@ -222,7 +222,7 @@ class PreviewRenderer:
             self.denoised = None
         if not self.live:
             # Published as one attribute write; the GUI thread only ever sees a complete record.
-            self.base = BaseFrame(source, portrait, tuple(strokes), analysis, float(effective.denoise), adjusted,
+            self.base = BaseFrame(source, portrait, tuple(strokes), analysis, denoise_key(effective), adjusted,
                                   self.warp)
             self.base_v2 = (BaseFrame(source, replace(portrait, v2=type(portrait.v2)()), tuple(strokes), analysis, 0.,
                                       self.before_v2, self.warp, live_v2=True)

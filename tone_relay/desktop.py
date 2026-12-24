@@ -42,7 +42,7 @@ from . import photo_grid
 from .libraw_threads import xtrans_passes
 from .raw_develop import stage_times
 from .curves import CHANNELS, IDENTITY, Levels
-from .denoise import backend_label
+from .denoise import backend_label, denoise_key
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, file_signature, look_digest
@@ -1494,8 +1494,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 detail.addWidget(self.raw_denoise_row)
         self.noise_note = label('相機 RAW（Legacy 顯影）適用；放開滑桿後重新顯影。', 'Meta', True)
         detail.addWidget(self.noise_note)
-        optical(detail, [('denoise', 'AI 降噪', 0, 0, 100)])
+        optical(detail, [('denoise', 'AI 降噪', 0, 0, 100), ('denoise_detail', '細節保留', 50, 0, 100)])
         set_tooltip(self.optical_knobs['denoise'], 'FFDNet。拖曳後處理照片。適用於 JPEG 與已顯影的 RAW。')
+        set_tooltip(self.optical_knobs['denoise_detail'], 'AI 降噪去掉的細節還回多少：蕾絲、髮絲等有紋理的地方還回細節，'
+                                                           '其他地方還回一點細顆粒，避免塗抹感。0 為完全不還回。')
         self.denoise_status = label('AI 降噪待使用', 'Meta')
         detail.addWidget(self.denoise_status)
         detail.addWidget(label('輸出銳利化在「匯出…」設定。', 'Meta', True))
@@ -1617,7 +1619,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                   'blending', 'balance'),
         'effects': ('texture', 'clarity', 'dehaze', 'vignette', 'vignette_midpoint', 'vignette_feather', 'grain',
                     'grain_size', 'glow', 'halation', 'radius', 'threshold'),
-        'detail': ('denoise',),
+        'detail': ('denoise', 'denoise_detail'),
         'mask': ('masks',),
         'optical': ('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius', 'diffusion_mode', 'diffusion_amount',
                     'diffusion_radius', 'diffusion_scope'),
@@ -5601,7 +5603,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             return None
         _, color, optics, portrait, strokes, analysis, film = self._render_snapshot(shot)
         effective = film.apply_optics(optics) if film is not None else optics
-        key = portrait, tuple(strokes), analysis, float(effective.denoise)
+        key = portrait, tuple(strokes), analysis, denoise_key(effective)
         if not base.matches(shot.photo.image, *key):
             # 2.5: a Portrait V2 drag. The settled render kept its frame from before V2; V2 is applied to that at
             # the preview's own size. A V2 frame costs the same at 520 px as at 1560 (measured 152 against 182 ms
@@ -5609,7 +5611,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             before = self.preview_renderer.base_v2
             if (before is not None and portrait.v2.active and before.matches(
                     shot.photo.image, replace(portrait, v2=type(portrait.v2)()), tuple(strokes), analysis,
-                    float(effective.denoise))):
+                    denoise_key(effective))):
                 self.live_pace.side(max(before.image.shape[:2]), ('portrait-v2',))     # its own pacing record
                 return 'based', before, None, None
             return None

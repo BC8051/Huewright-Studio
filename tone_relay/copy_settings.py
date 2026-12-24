@@ -54,7 +54,7 @@ OPTICS = {
     'effects': ('glow', 'halation', 'radius', 'threshold', 'vignette', 'vignette_midpoint', 'vignette_feather',
                 'texture', 'clarity', 'dehaze', 'grain', 'grain_size', 'bloom', 'bloom_threshold', 'bloom_knee',
                 'bloom_radius', 'diffusion_mode', 'diffusion_amount', 'diffusion_radius', 'diffusion_scope'),
-    'detail': ('denoise',),
+    'detail': ('denoise', 'denoise_detail'),
     'lighting': ('relight', 'relight_x', 'relight_y', 'relight_radius', 'relight_distance', 'relight_warmth',
                  'relight_shadows', 'studio_lights', 'light_shafts'),
     'masks': ('masks',),
