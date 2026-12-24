@@ -1,3 +1,16 @@
+# 2.8 fixes of 2026-12-24 (integrate/2.8-fixes -> trial/huewright-2.5)
+
+- Ledger: `fixes_28_request` and the entries it names. Agents' full reports are not in the repository (they contain numbers from private photos only, but live in the work environment); the ledger carries the substance.
+- One pass is the X-Trans default (`libraw_threads.xtrans_passes`); `TONERELAY_XTRANS_PASSES=3` or the menu switch gives the former pixels. Kept AI RAW denoise answers are named with the pass count.
+- JPEG 99 / 100: `exports.jpeg_tables`. Empty `_JPEG_TOP` to go back.
+- 原圖 / 比較 never have the AI RAW denoise (`desktop._comparison_options`); `Edit.compare_options` says what the comparison frame was developed with: compare it before reusing that frame. `Photo.ai_missing` marks a frame developed without the model.
+- Guide lines: `Canvas.guides`, `guide_at`, `remove_guide`, signal `guides_edited`; Delete goes through `crop_tool._delete_pressed` while `guide_draw` is on.
+- `geometry.redistort` is an on-screen approximation only; nothing stored comes from it.
+- Background thumbnails: `look_thumbnail.render`, started from the window's idle looks; anything new that keeps a window busy must count as "not idle" there, and nothing may start once `MainWindow.closed` is set. `TONERELAY_BACKGROUND_THUMBS=0` switches it off.
+- The histogram gets the frame through geometry and crop (`_histogram_pixels`); scopes still get the whole frame.
+- Reproduce: `TR_RAW_QA=<fixtures> python -m unittest discover -s tests -p "test_*28.py"`.
+- Rollback: revert the merge of the branch concerned; no catalog or settings format changed (new look ids are read as unknown by an older version).
+
 # 2.5 AI RAW noise reduction, plain backdrop, clothes (feature/ai-raw-denoise-2.5) — pushed 2026-12-24, not merged
 
 - From `trial/huewright-2.5` @ `7fe0bbd` with `feature/lightroom-keys-2.5` @ `8d47822` merged; see `TASK_STATUS.json` → `ai_raw_denoise_25`, [AI-RAW-DENOISE-2.5.md](docs/studio/AI-RAW-DENOISE-2.5.md) and [SURFACES-2.5.md](docs/studio/SURFACES-2.5.md).

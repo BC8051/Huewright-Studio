@@ -1,3 +1,13 @@
+## 2.8 fixes of 2026-12-24 — integrate/2.8-fixes (Claude, with four agents at the owner's wish)
+
+- Owner's decisions and requests of the afternoon: ledger `fixes_28_request`. Five branches from `7783d1e`, merged here.
+- One-pass X-Trans develop is the default; JPEG 99 and 100 use scaled standard tables (`onepass_jpeg100_28`).
+- AI RAW denoise on screen: the 原圖 side had the step too, so the comparison showed nothing (`raw_denoise_preview_28`).
+- Guided Upright lines can be moved and removed singly (`guided_lines_28`); the Distortion slider follows the drag (`live_distortion_28`).
+- Background thumbnails for edited photos never shown (`background_thumbs_28`); edited / not edited filter (`edit_filter_28`); the histogram is of the picture as shown (`histogram_shown_28`); a note while both denoisers are on (`denoise_both_note_28`).
+- Coloured dots, lateral chromatic aberration, the looks: see `colour_dots_28`, `lateral_ca_28`, `look_tone_28`.
+- Whole suite, hosted run: see `fixes_28_integration`.
+
 ## Version 2.8.0-dev.1, Build 20790 — chore/version-2.8.0-dev.1 (2026-12-24, Claude)
 
 - Owner: the version becomes 2.8 (after 2.5.0-dev.2 had been set the same day). Ledger `version_2_8_0_dev_1`.

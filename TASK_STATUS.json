@@ -1690,5 +1690,73 @@
     "changed": "tone_relay/__init__.py; the expected version in scripts/verify_beta_24.py, tests/packaged_smoke.py, tests/upgrade24_smoke.py, tests/studio24_package_smoke.py, tests/lens_blur_package_smoke.py",
     "tests": "test_updates23 14, test_rename_huewright25 11, test_workspaces25 9, test_shortcuts25 28 pass (Linux); the update check ranks 2.8.0-dev.1 above 2.5.0-dev.2",
     "not_run": "the whole suite at this commit (the change is the six lines above; the suite ran at 8ccb45d: 880 tests, 1 not passing as on the base); the package checks, which run only in the hosted packaging jobs; a local Mac build with the new name"
+  },
+  "fixes_28_request": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "request": "Owner 2026-12-24 (Taipei), answering the list of what could still be corrected: one-pass X-Trans as the default '好'; JPEG 100 '可以'; coloured dots, colour fringes and tone '這邊馬上做修復'; the gaps of the day's features '這裡也要做修復'; the AI RAW denoise preview '你這邊直接做修復'; '全部同時開始進行，可以多開agent(4個)，做完直接送github actions'",
+    "how": "Five branches from 7783d1e, one by the lead and four by agents started by the lead (owner's wish), merged into integrate/2.8-fixes. The work was cut off twice (quota at about 14:05, a restart of the session's server at about 15:45) and resumed from what was on disk; each agent's report says what it verified itself and what it took over.",
+    "branches": "feature/onepass-jpeg100-2.8, feature/thumbs-filter-histogram-2.8, feature/geometry-gaps-rawdenoise-preview-2.8, feature/colour-dots-ca-2.8, feature/look-tone-2.8"
+  },
+  "onepass_jpeg100_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/onepass-jpeg100-2.8 @ 74e3369",
+    "base": "7783d1e",
+    "done": "libraw_threads.xtrans_passes() returns 1 unless TONERELAY_XTRANS_PASSES=3; the Compute menu switch and the preference are on by default, kept under raw/xtrans_one_pass (raw/xtrans_fast of the trial builds is not read). exports.jpeg_tables / jpeg_arguments: qualities 99 and 100 are written with the standard tables at 3.5 % and 3 % of their size (between the encoder's 98 and 99); 1 to 98 as before; 4:4:4 unchanged.",
+    "pixels": "Every full-size X-Trans develop (100 % view, export, batch) changes by the difference measured on 2026-12-22 (50.6 to 63.9 dB against three passes); previews and Bayer files do not. The menu switch off gives the former pixels bit for bit. JPEG files at 99 and 100 are quantised a little more (47.0 dB against the 8-bit pixels instead of 53.8).",
+    "measured": "Owner's DSCF0278 export, 4000x3000 crop: encoder 100 14.14 MB, new 100 8.95 MB, Lightroom's tables 9.12 MB; two more crops 12.89 -> 8.00 and 12.53 -> 7.77 MB. Timings of one pass: as measured on 2026-12-22/23, not measured again.",
+    "tests": "test_jpeg_top_quality28 6, test_xtrans_fast_switch25 7, test_raw_export_speed25 11, test_shortcuts25 28 pass (Linux)",
+    "note": "The kept full-size answers of the AI RAW denoise are named with the number of passes: answers kept by earlier builds are not found, so the first 100 % view or export of such a photo computes the network again.",
+    "docs": "docs/studio/JPEG-TOP-QUALITY-2.8.md, docs/studio/RAW-EXPORT-SPEED-2.5.md (section 2.8)"
+  },
+  "raw_denoise_preview_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/geometry-gaps-rawdenoise-preview-2.8 @ 6bbe3c8 (d664806, 6bbe3c8)",
+    "base": "7783d1e",
+    "request": "Owner 11:41: AI RAW 降噪 at 80 'exactly like the original' on screen (his export had 60 % less grain). Reassigned to this chat by the owner.",
+    "cause": "The edited side had the step on every ordinary route. (1) 原圖 / 比較 were developed with the same develop settings, AI step included: both sides were the same picture. (2) After a Kelvin edit a change of a noise amount did not develop the comparison frame again, and with the white balance back at As Shot that old frame was taken for the developed photo (older than the AI step). (3) A preview developed while the model was missing stayed after the model arrived. Which one the owner hit cannot be proven here; (1) fits his words without further steps.",
+    "done": "desktop._comparison_options leaves the AI step out of the original side; Edit.compare_options; imaging.Photo.ai_missing with raw_denoise.note_skipped / take_skipped; feedback under the slider (pending / applied / failed), status line while the first pass runs and when the model is missing; a zoomed view hears the warm-up's develop.",
+    "pixels": "Exports unchanged. On screen the 原圖 side of a photo with the AI RAW denoise above 0 is now without that step (the ordinary noise sliders still apply to both sides).",
+    "tests": "tests/test_raw_denoise_preview28.py 25 (stand-in network; the real develop of the CC0 X-T5 file); fails with the old rules put back",
+    "not_verified": "The real RawNIND model, Core ML, a Mac: nothing ran with them."
+  },
+  "guided_lines_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/geometry-gaps-rawdenoise-preview-2.8 @ 8a94a7d",
+    "done": "Guided Upright: an end of a line can be dragged (within 12 px), a line selected by a click (yellow) and removed with Delete / Backspace or a right-click; the sliders follow through upright.from_guides (fewer than two lines: 0; none: Upright off), one history step per change. While lines are drawn Delete never deletes the photo (Canvas ShortcutOverride; crop_tool._delete_pressed).",
+    "tests": "tests/test_guided_lines28.py 6",
+    "not_verified": "a real macOS keyboard"
+  },
+  "live_distortion_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/geometry-gaps-rawdenoise-preview-2.8 @ 9795894",
+    "done": "geometry.redistort(image, shown, wanted); crop_tool._bend_preview puts the settled preview, bent that way, on the canvas at every step of a drag of the Distortion slider; the reload on release replaces it; nothing is loaded or recorded beyond what the drag records.",
+    "measured": "One step with repaint at 1560 px: 33 to 69 ms (one side), 77 to 133 ms (comparison) on two shared cores; on the interface thread. Not measured on the M4.",
+    "tests": "tests/test_live_distortion28.py 6 (the settled photo equals a fresh load bit for bit)"
+  },
+  "background_thumbs_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/thumbs-filter-histogram-2.8 @ e277279 (ec6ca1f, 82d2c0d, e277279)",
+    "done": "An edited photo that was never shown with its settings (paste onto a selection, a catalog whose kept picture was trimmed) gets its thumbnail in the background: look_thumbnail.render (520 px load, the preview's renderer on the CPU, geometry, crop), one at a time after two idle looks 600 ms apart, stopped by any job, a queued preview, a press on the picture, an open dialog and close; a failed photo is not retried; a closed window starts nothing. TONERELAY_BACKGROUND_THUMBS=0 turns it off.",
+    "skipped": "AI denoise and AI RAW denoise are left out of the thumbnail; Lens Blur, Creative Rays, portrait retouch, Portrait V2, AI masks, depth lights, AI removal and a spatial content guard keep the plain thumbnail with the badge until the photo is opened.",
+    "measured": "JPEG 0.4 s, X-T5 RAF 3.5 to 3.8 s a thumbnail here; a RAW render stops within 2.4 s; longest interface gap 23 ms; choosing the next photo with 3000 waiting 7 to 14 ms. No cap per session.",
+    "tests": "tests/test_background_thumbs28.py 17; one-process check with test_smooth_drag25 and test_heif_thumb24 after the new modules: 34 closed windows silent, no failure"
+  },
+  "edit_filter_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/thumbs-filter-histogram-2.8 @ e277279 (9130b00, e277279)",
+    "done": "Filter 已編輯與未編輯 / 已編輯 / 未編輯 beside flag, rating and tag. The photo on screen and the selection do not leave the list because of an edit or a rating; they leave at the next photo whose edit state flips, a filter or folder change, or the same entry chosen again. Not remembered between sessions (like the other filters).",
+    "tests": "tests/test_edited_filter28.py 10"
+  },
+  "histogram_shown_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/thumbs-filter-histogram-2.8 @ c13f4f5",
+    "done": "The histogram counts the developed frame through the photo's geometry and inside its crop and follows crop / turn / mirror / Geometry sliders without a new preview; with the crop tool open it is of the draft crop. Scopes and the clip read-out are unchanged (whole frame).",
+    "tests": "tests/test_histogram_crop28.py 11"
+  },
+  "denoise_both_note_28": {
+    "owner": "Claude (claude.ai project chat FUJI tonerelay)",
+    "branch": "feature/thumbs-filter-histogram-2.8 @ 4d489a1",
+    "done": "A line under 細節保留 while AI RAW 降噪 and AI 降噪 are both above 0 for the RAW on screen. No change of behaviour.",
+    "tests": "tests/test_denoise_both_note28.py 5"
   }
 }
