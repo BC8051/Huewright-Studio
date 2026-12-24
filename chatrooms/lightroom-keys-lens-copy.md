@@ -1,9 +1,9 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 09:50（台北）
-- **狀態：** 進行中：擁有者 09:16 要求「已編輯」符號與編輯後的縮圖。`feature/edited-badge-2.5` @ `97dd00e` 已推，正在跑本機整套測試；沒有新問題就快轉 `trial/huewright-2.5`
-- **程式分支：** `feature/edited-badge-2.5` @ `97dd00e`（已推；從 `trial/huewright-2.5` @ `29246e5` 分出）
-- **建置分支：** `trial/huewright-2.5` @ `29246e5`（`6333446` 之後只多紀錄與 `scripts/build_trial_mac.sh` 的修正：同一個資料夾建第二次不再被 `seeds/native_f` 擋住）。擁有者在 M4 上本機建置
+- **最後更新：** 2026-12-24 10:12（台北）
+- **狀態：** 等擁有者試用。「已編輯」符號與編輯後的縮圖已併入試用分支；本機整套測試 846 項，沒通過的 1 項（`test_lens_native`）和基準相同。沒有送 Actions
+- **程式分支：** `feature/edited-badge-2.5` @ `ab0d86b`（已推）
+- **建置分支：** `trial/huewright-2.5` @ `ab0d86b`（快轉）。擁有者在 M4 上本機建置
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 現在在做
