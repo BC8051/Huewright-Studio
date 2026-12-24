@@ -568,7 +568,9 @@ class Fixture(unittest.TestCase):
 
 # The X-T5 fixture as 7783d1e (2.8.0-dev.1, before this look existed) developed it through `load_photo(path, 1560)`
 # with the settings of an untouched photo, sharpening off: the mean of the green channel in 4 x 6 tiles, of 65535.
-# The same numbers with the patched and with the stock RawPy. The 'scene' look is 4 to 1356 away from the first.
+# Measured on Linux (x86-64), the same with the patched and with the stock RawPy 0.28; the margins below leave room
+# for another platform's decoder. The 'scene' look of the file is up to 1194 away from the first (479 on average),
+# the two looks of 2.5 up to 1341 from each other.
 STANDARD_AT_7783D1E = (47519, 52146, 52137, 54777, 58966, 57841, 29787, 34335, 30860, 30082, 18318, 20941,
                        6863, 18877, 16506, 11891, 12901, 10424, 7071, 15653, 13050, 28447, 28144, 28675)
 CAMERA_AT_7783D1E = (47525, 52053, 52037, 54668, 58844, 57713, 30319, 34731, 31407, 30697, 19289, 21822,
@@ -652,8 +654,8 @@ class StoredPhotos(unittest.TestCase):
         for name, wanted in (('standard', STANDARD_AT_7783D1E), ('camera', CAMERA_AT_7783D1E)):
             self.assertEqual(self.frames[name].shape, (1042, 1560, 3))
             off = np.abs(green_tiles(self.frames[name]) - wanted)
-            self.assertLess(float(off.max()), 200., (name, off.round()))
-            self.assertLess(float(off.mean()), 60., (name, off.round()))
+            self.assertLess(float(off.max()), 300., (name, off.round()))
+            self.assertLess(float(off.mean()), 100., (name, off.round()))
 
     def test_the_numbers_tell_the_looks_apart(self):
         """The check above is not one any look passes: the scene look of the same file is outside it."""
