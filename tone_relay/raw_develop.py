@@ -14,7 +14,7 @@ from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
 from . import lens_profile, raw_clean, raw_denoise
-from .raw_engine import LOOKS        # 'standard', 'scene', 'camera'
+from .raw_engine import LOOKS, SCENE_LOOKS      # 'standard', the scene looks, 'camera'
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
 PROPHOTO_TO_SRGB = np.array([
@@ -83,6 +83,24 @@ SCENE_JOIN, SCENE_SHOULDER = -2.25, (1.78, 2.40)
 SCENE_BRIGHT, SCENE_TOP = (.5, .002, .02), .999
 SCENE_MID = 22., 60.            # L* of the camera's JPEG between which a file's exposure is read from it
 SCENE_AGREE = 1.                # stops: a stated exposure further than this from the JPEG's is not believed
+# --- the variants with protected highlights (owner 2026-12-24: 'scene' takes more of some photos' highlights to
+# the display's limit than 'standard' does; he tries the variants and chooses)
+# 'scene' ends its colours where 'standard' does: a colour too strong for its lightness is pulled toward grey
+# until its largest channel is exactly at the display's limit, so whole areas of a light, strong colour lie with
+# one channel at 255, and what is lighter still turns white. The variants (`_scene_stripe`):
+#   - white is SCENE_WHITE of the display's range (253 of 255, where 'standard' holds its whites): the curve's top
+#     from SCENE_CAP_FROM on is laid under it;
+#   - a colour comes near the room its lightness leaves without reaching it: of what it asks (r times the room) it
+#     gets r / (1 + r^3)^(1/3);
+#   - a share SCENE_KEEP of the way there is gone by making the pixel darker with its channels in proportion
+#     (the colour stays), the rest by paling it at its lightness. Only where the sensor's data are whole: from the
+#     luminance at which a channel reaches the sensor's limit (2^-`_balance_stops` of the frame's range) to half a
+#     stop above it the share falls to none, because what LibRaw blends in there is not the scene's colour.
+# 'scene_wide' also takes the softer shoulder for every frame, with white where the sensor is saturated (half a
+# stop above that luminance, or the frame's own top if that is higher) instead of at the frame's top.
+SCENE_WHITE, SCENE_CAP_FROM = .98, .90
+SCENE_KEEP = {'scene_soft': .25, 'scene_wide': .5}
+SCENE_UNKNOWN = .90, .97        # display luminance over which the share falls when the sensor's limit is not known
 _times = threading.local()
 # The 'standard' stripe's arithmetic: 16-bit ProPhoto straight to linear sRGB, its luminance as a table index,
 # and the display encode as a table over the square root of the linear value (within one 16-bit step of the
@@ -336,10 +354,11 @@ def _preview_exposure(small, preview):
     return None
 
 
-def _scene_curve(prophoto, preview, exposure=None):
-    """The 'scene' look's curve (x, y) from scene luminance to display luminance, in 65536 steps, or None when
+def _scene_curve(prophoto, preview, exposure=None, look='scene', balance=None):
+    """The curve (x, y) of a scene look from scene luminance to display luminance, in 65536 steps, or None when
     neither the file (`exposure`: its stated stops and the white-balance scale together) nor a camera JPEG says
-    how far the frame is to be lifted."""
+    how far the frame is to be lifted. `balance`: `_balance_stops` of the frame or None ('scene_wide' puts white
+    where the sensor is saturated)."""
     aspect = None if preview is None else max(preview.shape[:2]) / min(preview.shape[:2])
     small = _to_srgb_linear(_analysis_image(prophoto, aspect, True))
     seen = None if preview is None else _preview_exposure(small, preview)
@@ -358,17 +377,41 @@ def _scene_curve(prophoto, preview, exposure=None):
     at, none, full = SCENE_BRIGHT
     weight = float(np.clip((float((sample > at).mean()) - none) / (full - none), 0, 1))
     weight = weight * weight * (3 - 2 * weight)
+    if look == 'scene_wide':
+        weight = 1.
     light = plain
     if weight > 0:
         strength, end = SCENE_SHOULDER
         soft = np.where(stops >= SCENE_JOIN, np.minimum(plain, 100 - strength * np.maximum(end - stops, 0) ** 2), plain)
         top = float(np.quantile(sample, SCENE_TOP))
+        if look == 'scene_wide' and balance is not None:
+            top = max(top, exposure - balance + .5)
         reach = np.clip(stops - (top - 1.), 0, 1)
         soft = np.minimum(100., soft + (100 - float(np.interp(top, stops, soft))) * reach * reach)
         light = np.maximum.accumulate(plain + weight * (soft - plain))
     display = np.clip(_luminance_of(light), 0, 1)
+    if look != 'scene':
+        # the top of the curve under SCENE_WHITE: the same slope where it leaves the curve, monotone to the end
+        reach = np.clip((display - SCENE_CAP_FROM) / (1 - SCENE_CAP_FROM), 0, 1)
+        bend = 1 - (SCENE_WHITE - SCENE_CAP_FROM) / (1 - SCENE_CAP_FROM)
+        display = np.where(display > SCENE_CAP_FROM, SCENE_CAP_FROM + (1 - SCENE_CAP_FROM) * (reach - bend * reach * reach),
+                           display)
     display[0] = 0.
     return scene, display
+
+
+def _scene_keep(look, balance, display):
+    """By scene luminance in 65536 steps: the share of a colour's way into the display's range that is gone by
+    making the pixel darker instead of paler (`_scene_stripe`). None for 'scene', which has no such step."""
+    if look not in SCENE_KEEP:
+        return None
+    if balance is None:
+        low, high = SCENE_UNKNOWN
+        t = np.clip((display - low) / (high - low), 0, 1)
+    else:
+        scene = np.arange(65536, dtype=np.float64) / 65535.
+        t = np.clip((np.log2(np.maximum(scene, 1.e-12)) + balance) / .5, 0, 1)
+    return (SCENE_KEEP[look] * (1 - t * t * (3 - 2 * t))).astype(np.float32)
 
 
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
@@ -448,10 +491,12 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         lap('lens')
     # The 'scene' look has its own curve; a frame it cannot place (no stated exposure, no JPEG) and the other
     # looks take theirs from the camera's preview.
-    curve = None
-    if look == 'scene':
-        balance = None if exposure is None else _balance_stops(raw, wb_gains)
-        curve = _scene_curve(image, preview, None if balance is None else exposure + balance)
+    curve = keep = None
+    if look in SCENE_LOOKS:
+        balance = None if exposure is None and look == 'scene' else _balance_stops(raw, wb_gains)
+        curve = _scene_curve(image, preview, None if exposure is None or balance is None else exposure + balance,
+                             look, balance)
+        keep = None if curve is None else _scene_keep(look, balance, curve[1])
     x, y = curve or _tone_curve(image, preview, baseline_ev, 'camera' if look == 'camera' else 'standard')
     lap('tone fit')
     standard = look != 'camera'
@@ -464,7 +509,9 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     count = raw_clean.workers(image.shape[0] * image.shape[1])
 
     def tone(start):
-        if standard:
+        if keep is not None:
+            _scene_stripe(image[start:start + STANDARD_ROWS], tables, keep)
+        elif standard:
             _standard_stripe(image[start:start + STANDARD_ROWS], tables)
         else:
             _tone_stripe(image[start:start + 96], x, y)
@@ -554,6 +601,66 @@ def _standard_stripe(stripe, tables):
     for plane in planes:
         plane *= low
         plane += light
+        np.clip(plane, 0, 1, out=plane)
+        np.sqrt(plane, out=plane)
+        plane *= 65535
+        plane += .5
+        encoded.append(np.take(_ENCODE, plane.astype(np.uint16)))
+    stripe[:] = cv2.merge(encoded)
+
+
+def _scene_stripe(stripe, tables, keep_of):
+    """`stripe` toned in place as `_standard_stripe` tones it, with the bright end of the scene looks' variants:
+    a colour too strong for its lightness comes near the room under SCENE_WHITE without reaching it, by the share
+    `keep_of` (at the pixel's scene luminance) through a darker pixel of the same colour and for the rest through
+    a paler one of the same lightness. Toward black as in `_standard_stripe`."""
+    light_of, scale_of, shift_of = tables
+    linear = cv2.transform(stripe.astype(np.float32), _TO_LINEAR)
+    index = cv2.transform(linear, _TO_INDEX)
+    np.clip(index, 0, 65535, out=index)
+    index += .5
+    index = index.astype(np.uint16)
+    light, scale, shift = np.take(light_of, index), np.take(scale_of, index), np.take(shift_of, index)
+    keep = np.take(keep_of, index)
+    planes = [linear[..., channel] * scale for channel in range(3)]
+    for plane in planes:
+        plane += shift
+    low = np.minimum(planes[0], planes[1])
+    np.minimum(low, planes[2], out=low)
+    high = np.maximum(planes[0], planes[1])
+    np.maximum(high, planes[2], out=high)
+    np.negative(low, out=low)
+    np.maximum(low, 1.e-8, out=low)
+    np.divide(light, low, out=low)
+    np.minimum(low, 1., out=low)                     # toward black: as far as the colour may go
+    high *= low
+    np.maximum(high, 1.e-8, out=high)                # what the colour asks above its lightness
+    room = np.subtract(SCENE_WHITE, light, out=scale)
+    np.maximum(room, 1.e-6, out=room)
+    ratio = np.divide(high, room, out=shift)
+    np.minimum(ratio, 1.e3, out=ratio)
+    pale = ratio * ratio
+    pale *= ratio
+    pale += 1.
+    np.cbrt(pale, out=pale)
+    np.divide(1., pale, out=pale)                    # of what it asks, the colour gets this share
+    # the darker pixel of the same colour that has the same largest channel: (light + high * pale) / (light + high)
+    dark = high * pale
+    dark += light
+    high += light
+    np.maximum(high, 1.e-8, out=high)
+    dark /= high
+    pale *= low
+    low *= dark
+    encoded = []
+    for plane in planes:
+        kept = plane * low                           # darker, the colour whole
+        kept += light * dark
+        plane *= pale                                # paler, the lightness whole
+        plane += light
+        kept -= plane
+        kept *= keep
+        plane += kept
         np.clip(plane, 0, 1, out=plane)
         np.sqrt(plane, out=plane)
         plane *= 65535

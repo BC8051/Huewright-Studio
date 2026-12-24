@@ -14,6 +14,9 @@ to 5.9 points of the frame), and on one backlit photo 14.7 % of the frame is wit
 where 'standard' has 11.3 % and Lightroom 11.9 %. So 'standard' stays the default and every stored photo keeps
 the look it was made with; `RawOptions.look` is the one place that says which look a new photo gets.
 
+The same day the owner asked for that to be mended and for several versions to try: 'scene_soft' and 'scene_wide'
+(class Variants) have the same mid tones and a bright end at which no channel reaches the display's limit.
+
 Everything here is made by the test itself except the last class, which develops the X-T5 fixture.
 """
 from dataclasses import asdict, replace
@@ -32,7 +35,7 @@ import numpy as np
 from tone_relay import copy_settings, edit_state, raw_clean, raw_develop, raw_exposure, same_scene
 from tone_relay.color import linear_to_srgb, srgb_to_linear
 from tone_relay.film_negative import Negative
-from tone_relay.raw_engine import DETAIL_FIELDS, FORMER_LOOK, FRAME_FIELDS, LEGACY, LOOKS, RawOptions
+from tone_relay.raw_engine import DETAIL_FIELDS, FORMER_LOOK, FRAME_FIELDS, LEGACY, LOOKS, SCENE_LOOKS, RawOptions
 
 QA = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
 WEIGHTS = raw_develop.LUMINANCE.astype(np.float64)[0]
@@ -419,6 +422,166 @@ class Develop(unittest.TestCase):
         self.assertTrue(np.array_equal(develop(frame, None, look='scene', exposure=.72), wanted))
 
 
+def coloured(light, tint):
+    """A frame of one colour (`tint` in linear sRGB, of luminance 1) at the scene luminances `light`."""
+    tint = np.asarray(tint, np.float64)
+    tint = tint / float(tint @ WEIGHTS)
+    prophoto = (light[..., None] * tint) @ raw_develop.SRGB_TO_PROPHOTO.T
+    return np.rint(np.clip(prophoto, 0, 1) * 65535).astype(np.uint16)
+
+
+def written_out(frame, tables, keep_of):
+    """The variants' tone step, pixel by pixel in double precision (`raw_develop._scene_stripe`)."""
+    light_of, scale_of, shift_of = (np.asarray(table, np.float64) for table in tables)
+    linear = frame.reshape(-1, 3).astype(np.float64) / 65535 @ raw_develop.PROPHOTO_TO_SRGB.astype(np.float64).T
+    index = np.rint(np.clip(linear @ WEIGHTS, 0, 1) * 65535).astype(int)
+    light, keep = light_of[index], np.asarray(keep_of, np.float64)[index]
+    colour = linear * scale_of[index][:, None] + shift_of[index][:, None]
+    toward_black = np.minimum(light / np.maximum(-colour.min(1), 1.e-8), 1.)
+    asked = np.maximum(colour.max(1) * toward_black, 1.e-8)
+    room = np.maximum(raw_develop.SCENE_WHITE - light, 1.e-6)
+    ratio = np.minimum(asked / room, 1.e3)
+    share = 1 / np.cbrt(1 + ratio ** 3)
+    darker = (light + asked * share) / (light + asked)
+    pale = light[:, None] + colour * (toward_black * share)[:, None]
+    kept = (light[:, None] + colour * toward_black[:, None]) * darker[:, None]
+    shown = np.clip(pale + keep[:, None] * (kept - pale), 0, 1)
+    encoded = np.where(shown <= .0031308, 12.92 * shown, 1.055 * shown ** (1 / 2.4) - .055)
+    return np.rint(encoded * 65535).reshape(frame.shape)
+
+
+class Variants(unittest.TestCase):
+    """'scene_soft' and 'scene_wide': the scene look with a bright end that stays inside the display's range."""
+
+    BALANCE = 1.                       # the multipliers 2 : 1 : 1.5 of `develop`
+
+    @classmethod
+    def setUpClass(cls):
+        cls.light = scene(high=.12, seed=21)
+        cls.dim = grey_frame(cls.light)
+        # a light, strong orange and pink, from the mid tones to two stops over the lifted white
+        cls.bright = np.exp(np.linspace(np.log(.02), np.log(.45), 416))[:, None] * np.ones((1, 624))
+        cls.orange = coloured(cls.bright, (1., .45, .12))
+
+    def curve(self, frame, look, exposure=1.72):
+        return raw_develop._scene_curve(frame, None, exposure, look, self.BALANCE)
+
+    def test_the_curves_are_the_scene_curve_up_to_the_lights(self):
+        x, plain = self.curve(self.dim, 'scene')
+        soft = self.curve(self.dim, 'scene_soft')[1]
+        below = plain <= raw_develop.SCENE_CAP_FROM
+        self.assertTrue(np.array_equal(soft[below], plain[below]))
+        self.assertTrue(np.all(np.diff(soft) >= 0))
+        self.assertAlmostEqual(float(soft.max()), raw_develop.SCENE_WHITE, delta=1.e-3)    # white: 253 of 255
+        self.assertLessEqual(float(soft.max()), raw_develop.SCENE_WHITE)
+        self.assertTrue(np.all(soft <= plain + 1.e-12))
+        self.assertEqual((raw_develop.SCENE_WHITE, raw_develop.SCENE_CAP_FROM), (.98, .90))
+
+    def test_the_wide_variant_has_the_softer_shoulder_for_every_frame_and_white_at_the_sensors_limit(self):
+        x, plain = self.curve(self.dim, 'scene')                # a frame without bright content: the plain curve
+        wide = self.curve(self.dim, 'scene_wide')[1]
+        stops = np.log2(np.maximum(x, 1.e-12)) + 1.72
+        self.assertTrue(np.array_equal(wide[stops < raw_develop.SCENE_JOIN - .01], plain[stops < raw_develop.SCENE_JOIN - .01]))
+        strength, end = raw_develop.SCENE_SHOULDER
+        for at in (-1., -.25):
+            got = float(lightness(np.interp(2. ** (at - 1.72), x, wide)))
+            self.assertAlmostEqual(got, 100 - strength * (end - at) ** 2, delta=.6, msg=at)
+            self.assertLess(got, float(lightness(np.interp(2. ** (at - 1.72), x, plain))) - 2.)
+        # the sensor's first channel is full at 2^-balance of the range (stops 0.72): white half a stop above
+        self.assertAlmostEqual(float(np.interp(2. ** (-self.BALANCE + .5), x, wide)), raw_develop.SCENE_WHITE, delta=2.e-3)
+        under = [float(lightness(np.interp(2. ** (-self.BALANCE - .5), x, y))) for y in (wide, plain)]
+        self.assertLess(under[0], 96.)                          # a stop under white: the plain curve is nearly there
+        self.assertGreater(under[1], under[0] + 1.)
+
+    def test_the_share_kept_by_darkening_ends_where_the_sensor_is_full(self):
+        display = self.curve(self.dim, 'scene_soft')[1]
+        self.assertIsNone(raw_develop._scene_keep('scene', self.BALANCE, display))
+        self.assertEqual(raw_develop.SCENE_KEEP, {'scene_soft': .25, 'scene_wide': .5})
+        for look, share in raw_develop.SCENE_KEEP.items():
+            keep = raw_develop._scene_keep(look, self.BALANCE, display)
+            self.assertEqual((keep.shape, keep.dtype), ((65536,), np.float32))
+            limit = round(65535 * 2. ** -self.BALANCE)
+            self.assertTrue(np.all(keep[:limit] == np.float32(share)))
+            self.assertTrue(np.all(np.diff(keep) <= 0))
+            self.assertTrue(np.all(keep[round(65535 * 2. ** (-self.BALANCE + .5)) + 1:] == 0))
+            # a reader that does not know the multipliers: by the display's lightness
+            unknown = raw_develop._scene_keep(look, None, display)
+            self.assertTrue(np.all(unknown[display <= raw_develop.SCENE_UNKNOWN[0]] == np.float32(share)))
+            self.assertTrue(np.all(unknown[display >= raw_develop.SCENE_UNKNOWN[1]] == 0))
+
+    def test_the_tone_step_is_the_written_out_one(self):
+        for look in ('scene_soft', 'scene_wide'):
+            curve = self.curve(self.orange, look)
+            tables = raw_develop._look_tables(*curve, deep=False)
+            keep = raw_develop._scene_keep(look, self.BALANCE, curve[1])
+            got = self.orange[::16, ::48].copy()
+            wanted = written_out(got, tables, keep)
+            raw_develop._scene_stripe(got, tables, keep)
+            self.assertLessEqual(float(np.abs(got - wanted).max()), 24., look)        # of 65535: single precision
+            self.assertLess(float(np.abs(got - wanted).mean()), 4., look)
+            self.assertTrue(np.array_equal(develop(self.orange, None, look=look, exposure=.72)[::16, ::48], got))
+
+    def test_no_channel_reaches_the_limit_where_the_scene_look_lays_whole_areas_on_it(self):
+        limit = 65024                                            # 254 of 255
+        pinned = {look: float((develop(self.orange, None, look=look, exposure=.72).max(-1) >= limit).mean())
+                  for look in SCENE_LOOKS}
+        self.assertGreater(pinned['scene'], .4)
+        self.assertEqual((pinned['scene_soft'], pinned['scene_wide']), (0., 0.))
+        white = np.rint((1.055 * raw_develop.SCENE_WHITE ** (1 / 2.4) - .055) * 65535)
+        for look in ('scene_soft', 'scene_wide'):
+            self.assertLessEqual(int(develop(self.orange, None, look=look, exposure=.72).max()), white + 2)
+
+    def test_a_light_colour_keeps_more_of_itself_and_is_darker(self):
+        """Rows where the sensor's data are whole and the orange is too strong for its lightness."""
+        rows = (self.bright[:, 0] > .2) & (self.bright[:, 0] < .45)
+        strength, light = {}, {}
+        for look in SCENE_LOOKS:
+            shown = to_linear(develop(self.orange, None, look=look, exposure=.72)[rows])
+            strength[look] = float(((shown.max(-1) - shown.min(-1)) / shown.max(-1)).mean())
+            light[look] = float(lightness(shown @ WEIGHTS).mean())
+        self.assertGreater(strength['scene_soft'], strength['scene'] * 1.2)
+        self.assertGreater(strength['scene_wide'], strength['scene_soft'] * 1.2)
+        self.assertLess(light['scene_soft'], light['scene'] - 1.)
+        self.assertLess(light['scene_wide'], light['scene_soft'] - 3.)
+
+    def test_the_mid_tones_and_a_grey_frame_are_those_of_the_scene_look(self):
+        plain = develop(self.dim, None, look='scene', exposure=.72)
+        soft = develop(self.dim, None, look='scene_soft', exposure=.72)
+        middle = lightness(to_linear(plain) @ WEIGHTS) < 85
+        self.assertGreater(float(middle.mean()), .9)
+        self.assertLessEqual(int(np.abs(soft.astype(np.int32) - plain)[middle].max()), 3)
+        wide = develop(self.dim, None, look='scene_wide', exposure=.72)
+        low = lightness(to_linear(plain) @ WEIGHTS) < 55                     # under the shoulder's join
+        self.assertLessEqual(int(np.abs(wide.astype(np.int32) - plain)[low].max()), 3)
+        self.assertLessEqual(int(np.abs(soft.astype(np.int32) - soft[..., 1:2]).max()), 2)       # grey stays grey
+
+    def test_where_the_sensor_is_full_a_cast_is_paled_and_not_kept(self):
+        """What LibRaw blends in above the sensor's limit is not the scene's colour: there the variants pale a
+        pixel toward white as the scene look does, and do not darken it to keep the colour."""
+        light = np.full((64, 96), 2. ** (-self.BALANCE + .6))
+        cast = coloured(light, (1.08, 1., .9))
+        for look in ('scene_soft', 'scene_wide'):
+            curve = self.curve(cast, look, exposure=1.72)
+            tables = raw_develop._look_tables(*curve, deep=False)
+            got, none = cast.copy(), cast.copy()
+            raw_develop._scene_stripe(got, tables, raw_develop._scene_keep(look, self.BALANCE, curve[1]))
+            raw_develop._scene_stripe(none, tables, np.zeros(65536, np.float32))
+            self.assertTrue(np.array_equal(got, none), look)
+            shown = to_linear(got)
+            self.assertLess(float(((shown.max(-1) - shown.min(-1)) / shown.max(-1)).max()), .03, look)
+
+    def test_without_a_statement_and_with_nothing_to_go_by_they_do_as_the_scene_look(self):
+        light = scene(seed=11)
+        frame, preview = grey_frame(light), jpeg_of(light, 1.8)
+        for look in ('scene_soft', 'scene_wide'):
+            with mock.patch.object(raw_develop, '_scene_curve', wraps=raw_develop._scene_curve) as curve:
+                develop(frame, preview, look=look)                      # no statement: placed by the JPEG
+            self.assertEqual((curve.call_args.args[2], curve.call_args.args[3]), (None, look))
+            self.assertIsNotNone(raw_develop._scene_curve(frame, preview, None, look, 1.))
+            self.assertTrue(np.array_equal(develop(frame, None, None, look=look, exposure=.72),
+                                           develop(frame, None, None, look='standard')), look)
+
+
 class Options(unittest.TestCase):
     """The looks to choose from, the one of a new photo, and what the photos stored before keep."""
 
@@ -431,7 +594,8 @@ class Options(unittest.TestCase):
         return edit_state.decode_state(zlib.compress(json.dumps(data).encode())).raw
 
     def test_scene_is_a_look_to_choose_and_standard_stays_the_look_of_a_new_photo(self):
-        self.assertEqual(LOOKS, ('standard', 'scene', 'camera'))
+        self.assertEqual(LOOKS, ('standard', 'scene', 'scene_soft', 'scene_wide', 'camera'))
+        self.assertEqual(SCENE_LOOKS, ('scene', 'scene_soft', 'scene_wide'))
         self.assertEqual(RawOptions().look, 'standard')
         self.assertEqual(edit_state.EditSettings().raw.look, 'standard')
         self.assertEqual(LEGACY.look, 'standard')
@@ -469,8 +633,9 @@ class Options(unittest.TestCase):
         before = replace(LEGACY, look='camera', lens_correction='off')
         self.assertEqual(same_scene.decode_digest(before, Negative()), digest())
         self.assertEqual(same_scene.decode_digest(replace(before, look='standard'), Negative()), digest(look='standard'))
-        self.assertEqual(same_scene.decode_digest(replace(before, look='scene'), Negative()), digest(look='scene'))
-        self.assertEqual(len({digest(), digest(look='standard'), digest(look='scene')}), 3)
+        for look in SCENE_LOOKS:
+            self.assertEqual(same_scene.decode_digest(replace(before, look=look), Negative()), digest(look=look))
+        self.assertEqual(len({digest(), digest(look='standard'), *(digest(look=look) for look in SCENE_LOOKS)}), 5)
 
     def test_the_look_is_copied_with_the_detail_settings_and_marks_a_photo_as_changed(self):
         self.assertEqual(copy_settings.complete(), [])
@@ -484,21 +649,27 @@ class Options(unittest.TestCase):
         source = Path(raw_develop.__file__).with_name('desktop.py').read_text(encoding='utf-8')
         start = source.index('self.look_combo = combo(')
         block = source[start:source.index('look_row = QHBoxLayout()', start)]
-        name = '場景曝光（亮度比照 Lightroom）'
-        self.assertLess(block.index("('標準', 'standard')"), block.index("('%s', 'scene')" % name))
-        self.assertLess(block.index("('%s', 'scene')" % name),
-                        block.index("('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')"))
+        names = {'scene': '場景曝光（亮度比照 Lightroom）', 'scene_soft': '場景曝光＋保護亮部（色版不頂到上限）',
+                 'scene_wide': '場景曝光＋壓低亮部（只有飽和處是白）'}
+        entries = ["('標準', 'standard')", *("('%s', '%s')" % (names[look], look) for look in SCENE_LOOKS),
+                   "('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')"]
+        places = [block.index(entry) for entry in entries]
+        self.assertEqual(places, sorted(places))
+        self.assertEqual(block.count("', '"), len(LOOKS))                # an entry for every look, no other
         tip = ('標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
-               '「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（與 Lightroom 預設一致）；'
-               '有些照片的亮部會比「標準」更接近全白。'
+               '三種「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（中間調與 Lightroom 預設一致）。'
+               '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
+               '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'
+               '「壓低亮部」每張照片的亮部都壓低，只有感光元件飽和處才是白色，亮部最暗、反差較平。'
                '「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
         self.assertIn(tip[:24], block)
         self.assertIn(tip[-28:], block)
         catalog = json.loads(Path(raw_develop.__file__).with_name('ui_strings.json').read_text(encoding='utf-8'))
         for language in ('en', 'zh-Hans'):
-            for text in ('標準', name, '2.5 之前（跟隨相機 JPEG 的亮度）', '顯影風格', tip):
+            for text in ('標準', *names.values(), '2.5 之前（跟隨相機 JPEG 的亮度）', '顯影風格', tip):
                 self.assertIn(text, catalog[language], (language, text))
-        self.assertEqual(catalog['en'][name], 'Scene exposure (brightness in line with Lightroom)')
+        self.assertEqual(catalog['en'][names['scene']], 'Scene exposure (brightness in line with Lightroom)')
+        self.assertEqual(len({catalog['en'][name] for name in names.values()}), 3)
 
 
 @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
@@ -521,18 +692,30 @@ class Fixture(unittest.TestCase):
                           for name, options, negative in (
                               ('scene', plain, Negative()),
                               ('standard', replace(plain, look='standard'), Negative()),
-                              ('negative', plain, Negative('color')))}
+                              ('negative', plain, Negative('color')),
+                              ('soft', replace(plain, look='scene_soft'), Negative()),
+                              ('wide negative', replace(plain, look='scene_wide'), Negative('color')))}
 
     def test_the_file_states_its_exposure(self):
         self.assertAlmostEqual(raw_exposure.lift(QA / 'X-T5.RAF'), .72)
 
     def test_the_statement_reaches_the_develop_of_the_scene_look_only(self):
-        self.assertEqual([call['look'] for call in self.calls], ['scene', 'standard', 'standard'])
+        self.assertEqual([call['look'] for call in self.calls], ['scene', 'standard', 'standard', 'scene_soft', 'standard'])
+        self.assertAlmostEqual(self.calls[3]['exposure'], .72)
         self.assertAlmostEqual(self.calls[0]['exposure'], .72)
         self.assertIsNone(self.calls[1]['exposure'])
 
     def test_a_negative_keeps_the_look_its_conversion_was_made_for(self):
         self.assertEqual((self.calls[2]['look'], self.calls[2]['exposure']), ('standard', None))
+        self.assertEqual((self.calls[4]['look'], self.calls[4]['exposure']), ('standard', None))
+
+    def test_the_variant_of_the_fixture_has_the_scene_looks_mid_tones_and_no_channel_at_the_limit(self):
+        scene_look, soft = self.frames['scene'], self.frames['soft']
+        light = [lightness(to_linear(frame) @ WEIGHTS) for frame in (scene_look, soft)]
+        at = np.linspace(5, 60, 12)
+        self.assertLess(float(np.abs(np.percentile(light[1], at) - np.percentile(light[0], at)).max()), .5)
+        self.assertEqual(int((soft.max(-1) >= 65024).sum()), 0)
+        self.assertGreater(int((scene_look.max(-1) >= 65024).sum()), 100)
 
     def test_the_tones_of_the_fixture(self):
         """Its lightness by rank, as measured when the look was made (two cores, patched and stock RawPy)."""

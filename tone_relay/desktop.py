@@ -1524,11 +1524,15 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel;
         # false-colour suppression has no counterpart there (Lightroom shows no control for it).
         self.look_combo = combo([('標準', 'standard'), ('場景曝光（亮度比照 Lightroom）', 'scene'),
+                                 ('場景曝光＋保護亮部（色版不頂到上限）', 'scene_soft'),
+                                 ('場景曝光＋壓低亮部（只有飽和處是白）', 'scene_wide'),
                                  ('2.5 之前（跟隨相機 JPEG 的亮度）', 'camera')])
         self.look_combo.activated.connect(self._raw_look_changed)
         set_tooltip(self.look_combo, '標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
-                                     '「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（與 Lightroom 預設一致）；'
-                                     '有些照片的亮部會比「標準」更接近全白。'
+                                     '三種「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（中間調與 Lightroom 預設一致）。'
+                                     '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
+                                     '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'
+                                     '「壓低亮部」每張照片的亮部都壓低，只有感光元件飽和處才是白色，亮部最暗、反差較平。'
                                      '「2.5 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
         look_row = QHBoxLayout()
         look_row.addWidget(label('顯影風格'))

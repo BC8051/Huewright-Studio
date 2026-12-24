@@ -34,7 +34,7 @@ from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_sh
 from . import lens_profile, raw_clean, raw_denoise
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
-from .raw_engine import DETAIL_FIELDS, LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
+from .raw_engine import DETAIL_FIELDS, LEGACY, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
 # UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
@@ -881,8 +881,8 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
                                    false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
                                    lens=lens_profile.read(lens_source, lens_correction) if lens_source else None,
-                                   # what the file says its data lie below the camera's rendering (the 'scene' look)
-                                   exposure=raw_exposure.lift(lens_source) if lens_source and look == 'scene' else None)
+                                   # what the file says its data lie below the camera's rendering (the scene looks)
+                                   exposure=raw_exposure.lift(lens_source) if lens_source and look in SCENE_LOOKS else None)
     else:
         # A rendered linear DNG already contains its intended tone.
         with deterministic(raw, half_size=bool(preview_side)):   # RAW Lab K1: X-Trans OpenMP race
@@ -934,8 +934,8 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
     if progress:
         progress('Legacy RAW 顯影', 0, 0)
     detail = {name: getattr(options, name) for name in DETAIL_FIELDS}
-    if negative.mode != 'off' and detail['look'] == 'scene':
-        # The 'scene' look renders a scene's exposure. A film negative is none, and its conversion was set up on
+    if negative.mode != 'off' and detail['look'] in SCENE_LOOKS:
+        # The scene looks render a scene's exposure. A film negative is none, and its conversion was set up on
         # the frame the 'standard' look gives: it keeps that.
         detail['look'] = 'standard'
     if diagnostic is not None:

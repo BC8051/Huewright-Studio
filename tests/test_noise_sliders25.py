@@ -11,8 +11,8 @@ and its capture sharpening (`RawOptions.look`, `sharpen`; 40 by default as Light
 his question about the cord on the chest, the false-colour amount (`false_colour`, 50) among them. That evening,
 after his full-size comparison: the lens correction (`lens_correction`), a selector below the look.
 
-2.8 (2026-12-24): the selector has a third look to choose, 'scene' (tests/test_scene_look28.py); a photo starts
-with 'standard' as before.
+2.8 (2026-12-24): the selector also has the scene looks to choose, 'scene' and its two variants
+(tests/test_scene_look28.py); a photo starts with 'standard' as before.
 """
 import os
 from pathlib import Path
@@ -106,7 +106,8 @@ class Sliders(unittest.TestCase):
         self.assertEqual(knobs['sharpen'].slider.maximum(), 150)
         self.assertFalse(any(knob.isEnabled() for knob in knobs.values()))
         looks = self.w.look_combo
-        self.assertEqual([looks.itemData(index) for index in range(looks.count())], ['standard', 'scene', 'camera'])
+        self.assertEqual([looks.itemData(index) for index in range(looks.count())],
+                         ['standard', 'scene', 'scene_soft', 'scene_wide', 'camera'])
         self.assertFalse(looks.isEnabled())
         lens = self.w.lens_combo
         self.assertEqual([lens.itemData(index) for index in range(lens.count())], ['embedded', 'vignetting', 'off'])
