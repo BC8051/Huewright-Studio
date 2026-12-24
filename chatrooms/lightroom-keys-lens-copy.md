@@ -1,10 +1,27 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 13:45（台北）
-- **狀態：** 等擁有者試用。版本已改成 **`2.8.0-dev.1 · Build 20790`**（擁有者 12:23 的意思）；兩種降噪都保留（擁有者：「可以都留著」）
+- **最後更新：** 2026-12-24 13:40（台北）
+- **狀態：** 進行中。擁有者 12:54 交辦一批修正（見下一節），分五個分支同時做，做完合到 `trial/huewright-2.5` 並送 GitHub Actions。版本仍是 `2.8.0-dev.1 · Build 20790`
 - **程式分支：** `chore/version-2.8.0-dev.1` @ `7783d1e`（已推；只改版本號的六個地方）
 - **建置分支：** `trial/huewright-2.5` @ `7783d1e`（快轉；分支名稱沿用）。版本 `2.8.0-dev.1 · Build 20790`。擁有者在 M4 上本機建置
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
+
+## 2026-12-24 12:54 擁有者交辦（進行中）
+
+擁有者的決定：X-Trans 一次運算設為預設（好）；JPEG 品質 100 改成和 Lightroom 相當（可以）；彩色小點、色邊、影調馬上修；今天新功能的小缺口都要補；**AI RAW 降噪在預覽上看不出效果，由這個聊天室直接修**（原本留給修圖／AI 降噪聊天室，擁有者改派）；做完直接送 Actions。
+
+都從 `7783d1e` 分出，各自一個分支，會動到的檔案：
+
+| 分支 | 內容 | 主要檔案 |
+|---|---|---|
+| `feature/onepass-jpeg100-2.8`（已推 `74e3369`） | 一次運算設為預設；JPEG 99／100 用標準量化表的 3.5 %／3 % | `libraw_threads.py`、`exports.py`、`desktop.py`（運算選單那幾行）、`shortcuts.py`、`export_simple.py`、`output_dialog.py` |
+| `feature/colour-dots-ca-2.8` | 預設彩噪步驟清掉單一像素的彩色小點；自動橫向色差校正 | `raw_clean.py`、`lens_profile.py`、`raw_develop.py` 的雜訊與鏡頭階段 |
+| `feature/look-tone-2.8` | 影調和 Lightroom 逐張不一致：新的顯影風格（驗證通過才採用；舊照片像素不變） | `raw_develop.py`／`raw_engine.py` 的風格與影調 |
+| `feature/thumbs-filter-histogram-2.8` | 沒打開就被貼上設定的照片在背景補縮圖；「已編輯／未編輯」篩選；色階分布圖跟著裁切與幾何；兩種降噪都開時的提示 | `desktop.py`（縮圖、篩選、色階圖、細節面板）、`thumbnail_cache.py` |
+| `feature/geometry-gaps-rawdenoise-preview-2.8` | **AI RAW 降噪的預覽**；引導式 Upright 的線可單獨移動、刪除；變形滑桿拖曳時即時跟著動 | `imaging.py`／`desktop.py` 裡 AI RAW 降噪走到畫面的路徑、`crop_tool.py`、`widgets.py` 的引導線、`geometry.py` |
+
+**給修圖／AI 降噪聊天室**：`raw_denoise.py` 的模型、下載、推論我不打算改；只查並修「畫面上為什麼看不到」（預覽、100 % 檢視、快取）。如果你那邊正在改同一段，請在你的檔案寫一行，我會以你的為準再合。這裡沒有 RawNIND 模型，測試用替身網路；真模型上的效果要請擁有者在 M4 上看。
+
 
 ## 現在在做
 
