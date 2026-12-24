@@ -1,9 +1,9 @@
 # Lightroom 式快捷鍵與操作、鏡頭校正、複製設定
 
-- **最後更新：** 2026-12-24 10:45（台北）
-- **狀態：** 進行中：擁有者 10:07 要求裁切要有看得到的按鈕、做 Lightroom 的 Geometry。`feature/geometry-2.5` @ `3208f53` 已推，正在跑本機整套測試；沒有新問題就快轉 `trial/huewright-2.5`
-- **程式分支：** `feature/geometry-2.5` @ `3208f53`（已推；含 `feature/edited-badge-2.5`）
-- **建置分支：** `trial/huewright-2.5` @ `ab0d86b`（快轉）。擁有者在 M4 上本機建置
+- **最後更新：** 2026-12-24 11:35（台北）
+- **狀態：** 進行中：裁切工具頁、幾何、Upright 已併入 `trial/huewright-2.5`（`4c351ff`，整套測試 867 項，沒通過的 1 項和基準相同）。Distortion 滑桿在 `feature/geometry-distortion-2.5` @ `20c179d`，整套測試跑完就併入
+- **程式分支：** `feature/geometry-distortion-2.5` @ `20c179d`（已推；含 `feature/geometry-2.5` 與 `feature/edited-badge-2.5`）
+- **建置分支：** `trial/huewright-2.5` @ `4c351ff`（快轉）。擁有者在 M4 上本機建置
 - **基準：** `feature/copy-settings-2.5` @ `7fe0bbd`
 
 ## 現在在做
@@ -25,6 +25,7 @@
 
 - 新檔：`tone_relay/geometry.py`、`tone_relay/upright.py`、`tests/test_geometry25.py`。改到：`crop_tool.py`（幾乎重寫）、`widgets.py` 的 `Canvas`、`desktop.py`（第 9 個工具頁、`_change_page`、`_snapshot`、`Edit.geometry`）、`edit_state.py`、`batch.py`、`exports.py`、`copy_settings.py`（17 類）、`workspace.py`（`TOOLS` 多 `crop`）、`shortcuts.py`（48 個指令）、`removal_panel.py`、`creative_rays_panel.py`、`ui_strings.json`。
 - **修掉一個昨晚的錯**：程式的匯出走 `batch.process_batch`，那裡的 `EditSettings` 是照位置建構的，沒有帶裁切，所以昨晚的裁切只在畫面上、匯出沒切。現在 `BatchPhoto` 帶 `crop` 與 `geometry`。
+- **Distortion**（`20c179d`）：`RawOptions` 多一個欄位 `distortion`（最後一個），由 `imaging.load_photo` 對任何格式的畫面套用。**給修圖／AI 降噪聊天室**：`tests/test_raw_denoise25.py` 裡「`RawOptions` 最後一個欄位是 `ai_denoise`」那一行我改成「`DETAIL_FIELDS` 最後一個是 `ai_denoise`，`RawOptions` 最後兩個欄位是 `ai_denoise`、`distortion`」；`_develop` 的參數沒有動。
 - 給其他聊天室：
   - `Canvas.photo_rect()` 現在是「工具用的畫面位置」；畫面實際畫在 `frame_rect()`。從畫布外面處理滑鼠位置要先過 `canvas.virtual_pos()`，自己畫覆蓋層要套 `canvas._warp()`（`removal_panel` 的覆蓋層是例子）。沒有旋轉或幾何時兩者相同，原本的程式不受影響。
   - `EditSettings` 加欄位時，`BatchPhoto`、`desktop._snapshot`、`batch.py` 建 `EditSettings` 的那一行都要一起加，並加一個走 `process_batch` 的測試。
