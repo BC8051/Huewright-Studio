@@ -247,6 +247,31 @@ class Window(unittest.TestCase):
         self.assertEqual([shot.path.name for shot in w._selected_photos()], ['p1.jpg', 'p4.jpg'])
         self.assertIs(w.current, self.all[4])
 
+    def test_rating_the_photo_being_edited_does_not_take_it_out_of_the_list(self):
+        # With a rating, tag or flag filter beside the edit filter a new rating puts the list together again:
+        # the photo that stays although it has just been edited must not leave because it is rated.
+        w = self.w
+        w.list.selectAll()
+        w._set_photo_mark(rating=3)
+        w.list.setCurrentRow(0)
+        self.wait(lambda: w.current is self.all[0] and len(w._selected_photos()) == 1, 'first photo alone')
+        self.settled()
+        w.rating_filter.setCurrentIndex(w.rating_filter.findData(3))
+        self.choose(False)
+        self.assertEqual(len(w.photos), 5)
+        first = w.current
+        self.edit()
+        self.spin()
+        self.assertIn(first, w.photos)
+        w._set_photo_mark(rating=5)                                 # edited, then rated: still on screen and listed
+        self.spin()
+        self.assertEqual(self.names(), ['p0.jpg', 'p1.jpg', 'p2.jpg', 'p3.jpg', 'p4.jpg'])
+        self.assertIs(w.current, first)
+        self.assertEqual(w._selected_photos(), [first])
+        w._set_photo_mark(rating=1)                                 # below the rating filter: that filter decides
+        self.spin()
+        self.assertEqual(self.names(), ['p1.jpg', 'p2.jpg', 'p3.jpg', 'p4.jpg'])
+
     def test_nothing_moves_during_a_slider_drag(self):
         w = self.w
         self.choose(False)

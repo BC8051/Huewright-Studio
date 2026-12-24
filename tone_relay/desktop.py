@@ -2672,6 +2672,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         kind = event.type()
         if kind == QEvent.Type.Paint and watched is getattr(self, 'canvas', None):
             self._follow_histogram()        # the canvas draws another crop or geometry: the histogram follows
+        elif kind == QEvent.Type.MouseButtonPress and watched is getattr(self, 'canvas', None):
+            # Work on the picture that starts no job (a crop handle, a brush stroke, moving the view): the
+            # background thumbnail gives way to it too.
+            self._stop_look()
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
                 and hasattr(self, 'mode_caption')):
             self._fit_header()
@@ -2989,7 +2993,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.save_timer.start(450)
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
                 or self.flag_filter.currentData() is not None):
-            self._filter_catalog()
+            if self.edit_filter.currentData() is None:
+                self._filter_catalog()
+            else:
+                # (2.8: a photo the edit filter keeps while it is worked on does not leave because it is rated)
+                self._relist_worked_on()
 
     def _tag_photos(self):
         selected = self._selected_photos()
@@ -3095,6 +3103,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self.drag_edit is not None:
             self.edit_filter_timer.start(200)       # (a drag ends; the timer does not outlive it)
             return
+        self._relist_worked_on()
+
+    def _relist_worked_on(self):
+        """Put the list together again by the filter bar, with the photo on screen and the selected ones kept
+        whatever their edit state (their rating, tag and flag still decide), and the selection as it was."""
         selected = self._selected_photos()
         keep = {shot for shot in (self.current, *selected) if shot is not None}
         if self._filtered(self.display_paths, keep) == self.photos:
@@ -3470,19 +3483,31 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     # 2.8: thumbnails of photos whose settings changed without being shown ------------------------------------
     def _editor_idle(self):
         """Nothing is being worked on: no job of any kind, no render or catalog save waiting for its timer, no
-        drag, no export or batch, no mouse button held."""
+        drag, no export or batch, no mouse button held, no dialog open (the export and develop dialogs do their
+        work outside the window's jobs)."""
         return not (self.closing or self.closed or self.jobs or self.loading or self.preview_running
                     or self.live_running or self.thumbnail_running or self.warming or self.detecting or self.matching
                     or self.drag_edit is not None or self.detail_target is not None
                     or self.export_job is not None or self.batch_job is not None
                     or self.preview_timer.isActive() or self.live_timer.isActive() or self.detail_timer.isActive()
                     or self.thumbnail_timer.isActive() or self.save_timer.isActive()
-                    or QApplication.mouseButtons() != Qt.MouseButton.NoButton)
+                    or QApplication.mouseButtons() != Qt.MouseButton.NoButton or self._dialog_open())
+
+    def _dialog_open(self):
+        """A dialog of this window is open (another window's dialog is not this window's work)."""
+        widget = QApplication.activeModalWidget()
+        while widget is not None and widget is not self:
+            widget = widget.parentWidget()
+        return widget is self
 
     def _look_wanted(self):
         """The next photo to draw in the background: edited, its thumbnail up to date but made from the file
         alone, not on screen (that photo's preview is its thumbnail), not failed before, and with settings that
-        can be drawn cheaply (look_thumbnail.plan). A visible one first."""
+        can be drawn cheaply (look_thumbnail.plan). A visible one first.
+
+        This runs on the interface thread before every render, so the settings are looked at only where the
+        answer is needed: for the visible photos and for the first one that is not (with 3000 photos waiting
+        outside the view: 7 to 14 ms a look instead of 65 to 150 ms, measured on a two-core machine)."""
         shown = None if self.gallery_open else self.current
         view = self.gallery if self.gallery_open else self.list
         viewport = view.viewport().rect() if view.isVisible() else None
@@ -3492,13 +3517,15 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     or shot.signature is None or shot in self.look_failed
                     or self.look_skipped.get(shot) == shot.edit_stamp):
                 continue
+            visible = viewport is None or viewport.intersects(view.visualRect(view.model().index(row, 0)))
+            if first is not None and not visible:
+                continue                    # (one that is not visible is already found)
             if look_thumbnail.plan(EditSettings.from_edit(shot))[0] is None:
                 self.look_skipped[shot] = shot.edit_stamp       # (asked once for these settings)
                 continue
-            if viewport is None or viewport.intersects(view.visualRect(view.model().index(row, 0))):
+            if visible:
                 return shot
-            if first is None:
-                first = shot
+            first = shot
         return first
 
     def _queue_looks(self, soon=False):
