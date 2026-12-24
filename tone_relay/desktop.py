@@ -200,6 +200,10 @@ class Edit:
     decoded_options: tuple[RawOptions, Negative] | None = None
     # As Shot comparison source, independent of the current Kelvin edit.
     compare_photo: Photo | None = None
+    # 2.8: the settings `compare_photo` was developed with (`_comparison_options` of the settings of that moment).
+    # When the noise amounts change beside a Kelvin edit or the AI noise reduction, it is developed again; before,
+    # the old frame stayed and was later taken for the developed photo itself.
+    compare_options: tuple | None = None
     # 2026-12-24: the badge and the thumbnail of an edited photo. `edited`: the settings are not the plain ones;
     # `edit_stamp` counts the changes of the settings in this session, `thumb_stamp` is the count the thumbnail
     # shows (they differ while the thumbnail is out of date).
@@ -220,9 +224,11 @@ def _clean_amounts(raw):
 
 
 def _comparison_options(options):
-    """Keep other develop settings, but compare against camera As Shot WB."""
+    """What the 原圖 side is developed with: the other develop settings kept, the camera's As Shot white balance and,
+    since 2.8, no AI RAW noise reduction (the owner set it to 80 and the picture was "exactly like the original":
+    both sides had it, so the comparison showed nothing of the one effect of the develop the user asks for)."""
     raw, negative = options
-    return replace(raw, wb_kelvin=0), negative
+    return replace(raw, wb_kelvin=0, ai_denoise=0.), negative
 
 
 @dataclass
@@ -262,15 +268,37 @@ class FullFrame:
         self.path, self.options = path, options
         self.pixels = None
         self._lock = Lock()
+        self._watch = None              # the `progress` of the caller that asked last, also while it waits
 
     def get(self, progress=None):
-        with self._lock:
-            if self.pixels is None:
-                began = monotonic()
-                self.pixels = load_photo(self.path, raw_options=self.options[0], negative=self.options[1],
-                                         progress=progress).image
-                _perf_develop('full-size develop', self.pixels, monotonic() - began)
-            return self.pixels
+        """`progress(*event)` is told about the develop also when another caller (the warm-up) runs it: with the
+        AI RAW noise reduction a frame takes minutes the first time, and the zoomed view said nothing meanwhile.
+        Only the caller that develops can stop it by raising from `progress`."""
+        if progress is not None:
+            self._watch = progress
+
+        def report(*event):
+            watch = self._watch
+            if watch is progress:
+                if progress is not None:
+                    progress(*event)
+            elif watch is not None:
+                try:
+                    watch(*event)
+                except Exception:       # noqa: BLE001 - the one waiting gave up; the frame is still wanted
+                    self._watch = None
+
+        try:
+            with self._lock:
+                if self.pixels is None:
+                    began = monotonic()
+                    self.pixels = load_photo(self.path, raw_options=self.options[0], negative=self.options[1],
+                                             progress=report).image
+                    _perf_develop('full-size develop', self.pixels, monotonic() - began)
+                return self.pixels
+        finally:
+            if progress is not None and self._watch is progress:
+                self._watch = None
 
 
 class TaskSignals(QObject):
@@ -3566,7 +3594,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.stage_stack.setCurrentIndex(0)
             return
         if shot.photo is not None and (shot.compare_photo is None
-                                       or shot.decoded_options != (shot.raw, shot.negative)):
+                                       or shot.decoded_options != (shot.raw, shot.negative)
+                                       or shot.compare_options != _comparison_options((shot.raw, shot.negative))):
             # Only a real selection change may discard a stale cached source.
             shot.photo = None
             shot.compare_photo = None
@@ -3677,6 +3706,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     return
                 shot.photo = photo
                 shot.compare_photo = original
+                shot.compare_options = _comparison_options(options)
                 shot.decoded_options = options
                 self._cache_preview(shot)
                 if not shot.edited:             # (an edited photo keeps the thumbnail that shows its edits)
@@ -4172,6 +4202,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.warm_timer.start(WARM_DELAY)
         detail = self.canvas.needs_detail() and self._detail_full()
         text = ('原尺寸預覽失敗' if self.detail_failed else '原尺寸預覽完成') if detail else '預覽處理完成'
+        shot = self.current
+        if shot is not None and shot.photo is not None and shot.photo.ai_missing:
+            # 2.8: said where the eye is, not only under the slider: this picture is without the noise reduction.
+            text += ' · AI RAW 降噪未套用（模型未安裝）'
         self._show_preview_progress(PreviewProgress(text), active=False)
 
     def _preview_event(self, shot, revision, event, *, detail=False):
@@ -4590,6 +4624,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self._change_photo('AI RAW 降噪', raw=replace(self.current.raw, ai_denoise=amount)):
             self._sync()
             self._queue_preview()
+
+    def _raw_denoise_model_arrived(self):
+        """The model is there now: the photo on screen, if it was developed without the noise reduction it asks
+        for, is developed again (`_start_preview`); the others are when they are shown."""
+        shot = self.current
+        if (shot is not None and shot.photo is not None and shot.photo.ai_missing and raw_denoise.available()
+                and not self.gallery_open and not self.closing and not self.closed):
+            self._queue_preview(1)
 
     def _raw_look_changed(self, _index=None):
         """The rendering of the RAW develop ('standard', or the one up to 2.5.0-dev.1) is a develop setting."""
@@ -5457,6 +5499,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.detail_renderer = None
             self.display_ai_mattes = {}
             self._queue_preview(1)
+        self._raw_denoise_model_arrived()
 
     def _undo_can_cancel_match(self):
         request = self.matching.get(self.current)
@@ -5805,27 +5848,43 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         snapshot = self._render_snapshot(shot)
         frame_shape = shot.photo.size[::-1]
         options = shot.raw, shot.negative
-        source_changed = shot.decoded_options != options
-        original = (shot.compare_photo if shot.decoded_options is not None
-                    and _comparison_options(shot.decoded_options) == options else None)
+        # 2.8: a frame developed while the AI noise reduction's model was missing is developed again once the
+        # model is there (it kept the settings' name and stayed on screen without the step; the export had it).
+        source_changed = shot.decoded_options != options or (shot.photo.ai_missing and raw_denoise.available())
+        # The 原圖 side has its own settings. 2.8: it is developed again when they change (noise amounts beside a
+        # Kelvin edit or the AI noise reduction), and it stands in for the photo only when it is those settings'
+        # frame; before, a frame from before such a change was shown as the developed photo after the white
+        # balance went back to As Shot, without the noise amounts the photo has.
+        compare_options = _comparison_options(options)
+        compare_ready = shot.compare_photo is not None and shot.compare_options == compare_options
+        original = shot.compare_photo if compare_ready and compare_options == options else None
         kelvin = source_changed and self._kelvin_change(shot) is not None
         renderer = self.preview_renderer
         lens_view = self.lens_panel.view_mode()
         # The frame shows the photo's own settings (no preset being tried, no depth view): it can be its thumbnail.
         own_look = self._own_look(shot)
+        current_photo = shot.photo
 
         def work(report):
             def stage(event):
                 if abort.is_set():
                     raise CancelledError('已取消預覽')
                 report(event)
-            decoded_photo = None
+            decoded_photo = compared = None
+
+            def develop(pair):
+                return load_photo(shot.path, PREVIEW, raw_options=pair[0], negative=pair[1], keep_wide=True,
+                                  progress=lambda *event: stage(PreviewProgress(*event)))
             if source_changed:
                 stage(PreviewProgress('RAW 色溫精確顯影…' if kelvin else 'RAW 重新顯影…'))
-                decoded_photo = (original if original is not None else
-                                 load_photo(shot.path, PREVIEW, raw_options=options[0],
-                                            negative=options[1], keep_wide=True,
-                                            progress=lambda *event: stage(PreviewProgress(*event))))
+                decoded_photo = original if original is not None else develop(options)
+            if not compare_ready:
+                if compare_options == options:
+                    compared = decoded_photo if decoded_photo is not None else current_photo
+                else:
+                    stage(PreviewProgress('RAW 重新顯影…'))
+                    compared = develop(compare_options)
+            if source_changed:
                 stage(PreviewProgress('更新色溫預覽…' if kelvin else '更新預覽…'))
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
             shape = decoded_photo.size[::-1] if decoded_photo is not None else frame_shape
@@ -5833,7 +5892,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                                      lens_view=lens_view, lens_path=shot.path)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
-            return decoded_photo, result
+            return decoded_photo, compared, result
         def completed(output, error):
             self.preview_running = False
             self.preview_abort = None
@@ -5847,7 +5906,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     self._show_preview_progress(PreviewProgress(note), active=False)
                     self._message('預覽失敗 · ' + error[:130])
                 else:
-                    decoded_photo, rendered = output
+                    decoded_photo, compared, rendered = output
                     pixels, self.display_warp, scope_data, hair_plan, self.display_ai_mattes = rendered
                     if decoded_photo is not None or not (self.live_exact or self.canvas.needs_detail()):
                         # The interactive tile was provisional (RAW white balance) or is not the settled
@@ -5859,16 +5918,23 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     if own_look:
                         self._thumbnail_from_preview(shot, pixels)
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
+                    if compared is not None and compared is not shot.compare_photo:
+                        # The comparison side for these settings (other noise amounts): developed with them.
+                        shot.compare_photo = compared
+                        self.canvas.before = photo_image(compared.image)
+                        self.canvas.detail_before = None
+                    if compared is not None:
+                        shot.compare_options = compare_options
+                        if decoded_photo is None:
+                            # (Not reached by the editor's own paths: the two frames are published together.)
+                            self.detail_source = self.detail_renderer = None
+                            self.detail_revision = -1
+                            self.detail_level = None
                     if decoded_photo is not None:
                         # Publish the exact RAW source and rendered frame together.
                         # Do not call _select/_show_photo: both clear preview state.
                         shot.photo = decoded_photo
                         shot.decoded_options = options
-                        if _comparison_options(options) == options and shot.compare_photo is not decoded_photo:
-                            # As shot with other noise amounts: this frame is the comparison source as well.
-                            shot.compare_photo = decoded_photo
-                            self.canvas.before = photo_image(decoded_photo.image)
-                            self.canvas.detail_before = None
                         self._cache_preview(shot)
                         self.detail_source = self.detail_renderer = None
                         self.detail_revision = -1
@@ -5892,6 +5958,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     if not self._queue_detail():
                         self._show_preview_ready()
                         self._portrait_v2_repair(shot)       # (with a full-size frame on its way: after that)
+                if shot.raw.ai_denoise > 0 and self.raw_denoise_row.isEnabled():
+                    self.raw_denoise_row.refresh(shot.raw.ai_denoise)   # applied, or failed: said under the slider
             self._sync_engine_status()
             if self.last_preview != self.preview_revision and self.drag_edit is None:
                 self.preview_timer.start(0)
