@@ -72,6 +72,7 @@ class CropCommands:
     crop_free = FULL            # the crop as the user last drew it (what a constraint starts from)
     crop_origin = FULL          # the photo's crop when the tool opened on it
     crop_hold = False           # the tool is being closed for something else: it does not open again at once
+    bend_drag = None            # 2.8: what the canvas showed when a drag of the Distortion slider began (`_bend_preview`)
 
     # --- the page ---------------------------------------------------------------------------------
     def _geometry_panel(self):
@@ -123,6 +124,8 @@ class CropCommands:
             column.addWidget(knob)
         for knob in self.geometry_knobs.values():
             self._bind_edit_knob(knob, self._geometry_changed)
+        # (After the binding above: the drag has been recorded and the photo is being loaded again by then.)
+        self.geometry_knobs['distortion'].slider.sliderReleased.connect(self._bend_released)
         self.constrain_box = QCheckBox('限制裁切')
         self.constrain_box.setToolTip('讓裁切框保持在照片範圍內，不留白邊。')
         self.constrain_box.toggled.connect(self._constrain_toggled)
@@ -187,14 +190,65 @@ class CropCommands:
         bend = values.pop('distortion')
         if bend != shot.raw.distortion:
             # Distortion bends the frame itself (raw_engine.RawOptions.distortion): the photo is loaded again,
-            # as for the lens correction, when the slider is let go.
+            # as for the lens correction, when the slider is let go. 2.8: until then the canvas follows the drag
+            # with the picture it has, bent as far as the slider says.
+            dragging = knob.slider.isSliderDown()
             if self._change_photo('變形', knob=knob, raw=replace(shot.raw, distortion=bend)):
-                self._queue_preview()
+                if not (dragging and self._bend_preview(shot, bend)):
+                    self._queue_preview()
             return
         g = replace(shot.geometry, **values)
         if any(getattr(g, name) != getattr(shot.geometry, name) for name in ('vertical', 'horizontal', 'rotate')):
             g = replace(g, upright='off', guides=())         # a slider moved by hand: no longer what Upright found
         self._set_geometry('幾何', g, knob=knob)
+
+    def _bend_preview(self, shot, bend):
+        """Show the settled preview bent to the Distortion `bend` (`geometry.redistort`: an approximation made from
+        the picture on screen; nothing is loaded or recorded here). False when there is no settled picture of the
+        photo to bend, and the drag then goes on as before 2.8."""
+        from .preview import PreviewProgress
+        from .widgets import photo_image
+        held, canvas = self.bend_drag, self.canvas
+        if held is None or held['shot'] is not shot or held['photo'] is not shot.photo:
+            pixels, decoded = self.preview_pixels, shot.decoded_options
+            if (pixels is None or decoded is None or shot.photo is None or self.gallery_open
+                    or self.stage_stack.currentWidget() is not canvas
+                    or pixels.shape[:2] != shot.photo.image.shape[:2]):
+                self.bend_drag = None
+                return False
+            held = self.bend_drag = {
+                'shot': shot, 'photo': shot.photo, 'pixels': pixels, 'shown': decoded[0].distortion,
+                'before': canvas.before, 'compare': shot.compare_photo.image if shot.compare_photo is not None else None}
+        # A frame of the unbent picture that is still on its way (a drag frame, a settled render) is not shown.
+        self._cancel_running_preview()
+        self.preview_revision += 1
+        self.live_revision = self.preview_revision
+        for timer in (self.preview_timer, self.live_timer, self.detail_timer):
+            timer.stop()
+        canvas.after = photo_image(geo.redistort(held['pixels'], held['shown'], bend))
+        if canvas.mode != 'after' and held['compare'] is not None:
+            canvas.before = photo_image(geo.redistort(held['compare'], held['shown'], bend))
+        canvas.live_after = canvas.detail_after = canvas.detail_before = None
+        canvas.update()
+        self._show_preview_progress(PreviewProgress('快速預覽 · 鬆開後處理'), active=False)
+        return True
+
+    def _bend_released(self):
+        """The Distortion slider was let go. The drag is recorded and, if the value changed, the photo is being
+        loaded again: the bent picture stays on the canvas until the loaded one replaces it (not the camera's
+        preview, which is not bent). If the value is where it was, the canvas gets its picture back."""
+        held, self.bend_drag = self.bend_drag, None
+        if held is None or getattr(self, 'closed', False):
+            return
+        shot, canvas = held['shot'], self.canvas
+        if self.current is not shot:
+            return
+        if shot.photo is None:
+            if self.stage_stack.currentWidget() is self.quick_look and not self.gallery_open:
+                self.stage_stack.setCurrentWidget(canvas)
+        elif shot.photo is held['photo']:
+            canvas.before = held['before']
+            canvas.update()
 
     def _constrain_toggled(self, on):
         shot = self.current
