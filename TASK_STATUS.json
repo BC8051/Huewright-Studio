@@ -1822,7 +1822,8 @@
     "done": "tone_relay/film_frame.py (find, cut, inset, nearest, FORMATS); crop page: 自動拉直 (upright level on Geometry.angle) and the section 底片自動裁切 (format, inset 0 to 3 %, straighten, button; pool job; result is the open crop tool's box and the straighten angle); crop.ASPECTS gains 4:3, 7:6, 2:1, 3:1, 65:24 both ways; 27 strings in en and zh-Hans. Nothing new is stored: the result is an ordinary angle and crop; three choices in the settings (film_crop/*).",
     "measured": "Drawn scans with known frames only. 60 random ones and 50 more as a check: all four sides visible: 43/43 and 35/35 found within 0.3 % of the short side, with the format chosen and with 自動判斷 alike; one side in deep shadow: 16/17 and 14/15 with the format chosen, 7/17 and 4/15 with 自動判斷. Where found: corners within 0.023 % of the short side (median), 0.056 % (95th percentile); lean within 0.01 degrees. 0.4 to 0.6 s for a 1560 px frame on two cores.",
     "tests": "tests/test_film_frame28.py 25; test_crop25 14, test_geometry25 25, test_guided_lines28 6, test_live_distortion28 6, test_shortcuts25 28, test_workspaces25 9, test_copy_settings25 23, test_rename_huewright25 11, test_histogram_crop28 11, test_ui_watch25 5, test_edited_badge25 9, test_smooth_drag25 21 pass (Linux)",
-    "not_verified": "No real film scan was tried (none at hand; the owner was asked for some). The whole suite and the hosted runners have not run this commit. With 自動判斷 a side in deep shadow is placed wrongly more often than not (the note says so and asks for the format).",
-    "docs": "docs/studio/FILM-FRAME-CROP-2.8.md"
+    "not_verified": "No real film scan was tried (none at hand; the owner was asked for some). No hosted run of this commit (not asked for yet); macOS and Windows have not run the new tests. With 自動判斷 a side in deep shadow is placed wrongly more often than not (the note says so and asks for the format).",
+    "docs": "docs/studio/FILM-FRAME-CROP-2.8.md",
+    "suite": "Whole suite at 8e91593 on Linux (one process per module): 95 modules, 1090 tests, 43 skipped, 1 not passing (test_lens_native.NativeFallbackTest.test_failed_self_test_disables_native, as on the base)."
   }
 }
