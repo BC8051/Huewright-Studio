@@ -1,3 +1,9 @@
+# 2.8.0: `faulthandler.enable(all_threads=True)` is not for Windows (release/2.8.0)
+
+- Ledger `windows_dialog_crash_28`. On Windows the handler runs for handled structured exceptions too (a native file dialog raises hundreds). `desktop._enable_crash_log` asks for the excepting thread alone there and `_watch_unhandled` writes all threads at a real crash.
+- A session log full of `Windows fatal exception: code 0x8001010e` lines without stacks is the file dialog, not a crash. A crash has `Unhandled Windows exception` after it.
+- `tests/test_crash_log28.py` (`Session`) runs on Windows only.
+
 # 2.8.0: masks have components (release/2.8.0)
 
 - Ledger `lightroom_parity_28`. `LightMask.coverage(..., operand=)` takes the second value of `matte_inputs`, which is a tuple (legacy operand, parts' mattes) once a mask has parts: always go through `matte_inputs` (the window: `_light_matte_inputs`, which keeps the softened AI selections during a drag).

@@ -1865,5 +1865,16 @@
       "The tint while a gradient or brush is held is 420 px on its long side; the full-size tint returns on release when 顯示遮罩 is on.",
       "Adobe XMP export does not carry masks (as before)."
     ]
+  },
+  "windows_dialog_crash_28": {
+    "owner": "2026-12-25 00:15: the Windows build closed by itself; he sent the folder of session logs (private, not in the repository).",
+    "log": "Huewright 2.8.0, session of 00:08:09, the code of f9fb720 or later (main at desktop.py 7044). The interface thread is in open_reference -> QFileDialog.getOpenFileNames (the native dialog) in all 22 stack dumps. 910 lines 'Windows fatal exception: code 0x8001010e' (RPC_E_WRONG_THREAD), none of them from a Python thread (no 'Current thread'), and the log ends in them: no access violation, no other code. Two 2.4.0 logs of 12-20 and 12-21 have the header line only.",
+    "reading": "faulthandler's vectored handler is called for every structured exception with the error bit, handled or not; the dialog's own threads raise and handle that COM exception. With all_threads=True each call that gets past its (non-atomic) re-entry flag walks the frames of every Python thread from a thread without the interpreter lock while those threads run: the hazard of stall_watch_hang_28. What ended the process is not in the log; this is the only thing the application did there. LIKELY, not proven: the Windows event log (Application Error, faulting module) would say.",
+    "done": "desktop._enable_crash_log: on Windows faulthandler.enable(all_threads=False) (the excepting thread's own stack; nothing for a thread that is not Python's), and _watch_unhandled: SetUnhandledExceptionFilter with a Python callback that writes every thread's stack with the lock held, to the file descriptor, and returns EXCEPTION_CONTINUE_SEARCH. TONERELAY_CRASH_FILTER=0 leaves the filter out.",
+    "tests": "tests/test_crash_log28.py: 3 run anywhere; 2 start a session on Windows (40 handled exceptions, then a real access violation) and have NOT been run: this environment is Linux.",
+    "open": [
+      "The owner's event log entry for the crash, to confirm or refute the reading.",
+      "The first stack dump of every session is the window being built (2.2 s on his PC): the stall watch counts from its creation, not from the first turn of the event loop."
+    ]
   }
 }

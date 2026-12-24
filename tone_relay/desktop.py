@@ -6986,6 +6986,35 @@ def _perf(text):
             pass
 
 
+_WINDOWS = os.name == 'nt'
+_unhandled = None                   # the Windows callback below (kept: Windows holds only its address)
+
+
+def _watch_unhandled(fd):
+    """Windows: before the system ends the process for an exception that nothing handled, write every
+    thread's Python stack to the session's log. The callback is Python's own, so it holds the interpreter lock
+    while it reads the frames; it writes to the file descriptor, never through a stream that has a lock of its
+    own. What Windows does next is unchanged."""
+    global _unhandled
+    import ctypes
+    from ctypes import wintypes
+
+    def crashed(_information):
+        try:
+            os.write(fd, b'\nUnhandled Windows exception. Every thread, read with the interpreter lock held:\n')
+            faulthandler.dump_traceback(file=fd, all_threads=True)
+        except BaseException:           # (nothing may leave a callback of the system's)
+            pass
+        return 0                        # EXCEPTION_CONTINUE_SEARCH
+
+    kinds = ctypes.WINFUNCTYPE(wintypes.LONG, ctypes.c_void_p)
+    kernel = ctypes.WinDLL('kernel32')
+    kernel.SetUnhandledExceptionFilter.argtypes = [kinds]
+    kernel.SetUnhandledExceptionFilter.restype = ctypes.c_void_p
+    _unhandled = kinds(crashed)
+    kernel.SetUnhandledExceptionFilter(_unhandled)
+
+
 def _enable_crash_log():
     """Keep native-fault Python stacks locally, even without a terminal."""
     global _crash_file
@@ -6994,7 +7023,7 @@ def _enable_crash_log():
     try:
         if sys.platform == 'darwin':
             folder = Path.home() / 'Library' / 'Logs' / 'ToneRelay'
-        elif os.name == 'nt':
+        elif _WINDOWS:
             folder = Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'ToneRelay' / 'Logs'
         else:
             folder = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'ToneRelay' / 'Logs'
@@ -7005,7 +7034,16 @@ def _enable_crash_log():
         try:
             stream.write(f'Huewright {__version__} / Python {sys.version} / {sys.platform}\n')
             stream.flush()
-            faulthandler.enable(file=stream, all_threads=True)
+            # Windows (2.8, the owner's log of 2026-12-25): faulthandler answers every structured exception
+            # with the error bit, also those Windows raises and catches itself. The native file dialog did so
+            # 910 times from its own threads (code 0x8001010e), each time with a walk through every Python
+            # thread's frames from a thread that does not hold the interpreter lock, while those threads ran;
+            # the session ended there without another line. So on Windows it writes the stack of the thread
+            # the exception is in alone (nothing for a thread that is not Python's), and the stacks of all
+            # threads are written, with the lock held, only for an exception nothing handled: a real crash.
+            faulthandler.enable(file=stream, all_threads=not _WINDOWS)
+            if _WINDOWS and os.environ.get('TONERELAY_CRASH_FILTER', '1') != '0':
+                _watch_unhandled(stream.fileno())
         except Exception:
             stream.close()
             return

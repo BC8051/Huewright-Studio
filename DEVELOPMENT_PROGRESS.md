@@ -1,3 +1,8 @@
+## 2.8.0: the Windows build closed in a file dialog — release/2.8.0 (2026-12-25, Claude)
+
+- Owner's log of 00:08: ledger `windows_dialog_crash_28`. faulthandler answered 910 handled COM exceptions of the native file dialog, walking all Python threads from foreign threads. On Windows it now writes the excepting thread alone; all threads are written for an unhandled exception, with the lock held.
+- The cause is the likely one, not a proven one; the two tests that need Windows have not run.
+
 ## 2.8.0: masks as in Lightroom, live scopes, export of the selection — release/2.8.0 (2026-12-24 night, Claude)
 
 - Owner's five requests of 23:03 to 23:11 after editing a set with the build: ledger `lightroom_parity_28`.
