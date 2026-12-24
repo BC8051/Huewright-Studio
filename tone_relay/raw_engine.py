@@ -28,7 +28,12 @@ _XTRANS = np.array([list(row) for row in (
 # photo; not the default because it takes more of some photos' highlights to the display's limit) and 'camera'
 # (up to 2.5.0-dev.1). A stored photo keeps the look it names; one that names none is 'standard'
 # (`edit_state.decode_state`).
-LOOKS = 'standard', 'scene', 'camera'
+LOOKS = 'standard', 'scene', 'scene_soft', 'scene_wide', 'camera'
+# The scene looks: 'scene' and two variants of it for the owner to try (2026-12-24), each an id of its own so that
+# a photo remembers which it has. 'scene_soft': the same curve with protected highlights (no channel runs into
+# the display's limit, white held at 253 of 255 as 'standard' holds it); 'scene_wide': that, with the softer
+# shoulder for every frame and white only where the sensor is saturated (most highlight detail, darker lights).
+SCENE_LOOKS = 'scene', 'scene_soft', 'scene_wide'
 FORMER_LOOK = 'camera'               # the only rendering up to 2.5.0-dev.1: what records without a look were made with
 
 
