@@ -10,6 +10,9 @@ Later the same day, after his comparison with Lightroom: the develop's look ('st
 and its capture sharpening (`RawOptions.look`, `sharpen`; 40 by default as Lightroom's) sit above them; and after
 his question about the cord on the chest, the false-colour amount (`false_colour`, 50) among them. That evening,
 after his full-size comparison: the lens correction (`lens_correction`), a selector below the look.
+
+2.8 (2026-12-24): the selector has a third look to choose, 'scene' (tests/test_scene_look28.py); a photo starts
+with 'standard' as before.
 """
 import os
 from pathlib import Path
@@ -103,7 +106,7 @@ class Sliders(unittest.TestCase):
         self.assertEqual(knobs['sharpen'].slider.maximum(), 150)
         self.assertFalse(any(knob.isEnabled() for knob in knobs.values()))
         looks = self.w.look_combo
-        self.assertEqual([looks.itemData(index) for index in range(looks.count())], ['standard', 'camera'])
+        self.assertEqual([looks.itemData(index) for index in range(looks.count())], ['standard', 'scene', 'camera'])
         self.assertFalse(looks.isEnabled())
         lens = self.w.lens_combo
         self.assertEqual([lens.itemData(index) for index in range(lens.count())], ['embedded', 'vignetting', 'off'])
@@ -232,6 +235,28 @@ class Sliders(unittest.TestCase):
         again = shot.photo.image
         # the same look again: the same picture (the X-Trans develop on several threads is not bit-exact)
         self.assertLess(float(np.abs(again.astype(np.int32) - standard).mean()), 20.)
+
+    @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
+    def test_the_scene_look_of_2_8_is_chosen_like_the_others_and_undone(self):
+        w = self.w
+        self.open_raw()
+        shot = w.current
+        self.assertEqual((shot.raw.look, w.look_combo.currentData()), ('standard', 'standard'))
+        standard = shot.photo.image.copy()
+        w.look_combo.setCurrentIndex(w.look_combo.findData('scene'))
+        w.look_combo.activated.emit(w.look_combo.currentIndex())
+        self.assertEqual(shot.raw.look, 'scene')
+        self.settled()
+        self.assertEqual(self.loads[-1], (self.desktop.PREVIEW, shot.raw))
+        self.assertEqual(self.loads[-1][1].look, 'scene')
+        self.assertEqual(w.look_combo.currentData(), 'scene')
+        self.assertEqual(shot.photo.image.shape, standard.shape)
+        self.assertGreater(float(np.abs(shot.photo.image.astype(np.int32) - standard).mean()), 150.)     # of 65535
+        w._undo()
+        self.assertEqual(shot.raw.look, 'standard')
+        self.settled()
+        self.assertEqual(w.look_combo.currentData(), 'standard')
+        self.assertLess(float(np.abs(shot.photo.image.astype(np.int32) - standard).mean()), 20.)
 
     @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
     def test_the_develop_dialog_keeps_the_amounts(self):

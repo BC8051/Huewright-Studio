@@ -33,6 +33,7 @@ from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_sh
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
 from . import lens_profile, raw_clean, raw_denoise
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
+from . import raw_exposure
 from .raw_engine import DETAIL_FIELDS, LEGACY, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
@@ -879,7 +880,9 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
                                    false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
-                                   lens=lens_profile.read(lens_source, lens_correction) if lens_source else None)
+                                   lens=lens_profile.read(lens_source, lens_correction) if lens_source else None,
+                                   # what the file says its data lie below the camera's rendering (the 'scene' look)
+                                   exposure=raw_exposure.lift(lens_source) if lens_source and look == 'scene' else None)
     else:
         # A rendered linear DNG already contains its intended tone.
         with deterministic(raw, half_size=bool(preview_side)):   # RAW Lab K1: X-Trans OpenMP race
@@ -930,13 +933,18 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
         diagnostic = None
     if progress:
         progress('Legacy RAW 顯影', 0, 0)
+    detail = {name: getattr(options, name) for name in DETAIL_FIELDS}
+    if negative.mode != 'off' and detail['look'] == 'scene':
+        # The 'scene' look renders a scene's exposure. A film negative is none, and its conversion was set up on
+        # the frame the 'standard' look gives: it keeps that.
+        detail['look'] = 'standard'
     if diagnostic is not None:
         with open_raw(decode_path or path) as fallback:
             image, size = _develop(fallback, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                                   lens_source=path, progress=progress, **{name: getattr(options, name) for name in DETAIL_FIELDS})
+                                   lens_source=path, progress=progress, **detail)
     else:
         image, size = _develop(raw, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
-                               lens_source=path, progress=progress, **{name: getattr(options, name) for name in DETAIL_FIELDS})
+                               lens_source=path, progress=progress, **detail)
     if negative.mode != 'off' and preview_side:
         image = resize_photo(image, preview_side)
     return invert_negative(image, negative, progress=progress), size, camera_raw, diagnostic

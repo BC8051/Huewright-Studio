@@ -23,7 +23,12 @@ _XTRANS = np.array([list(row) for row in (
 )])
 
 
-LOOKS = 'standard', 'camera'         # the Legacy camera-RAW develop's renderings (raw_develop)
+# The Legacy camera-RAW develop's renderings (raw_develop): 'standard' (2.5, the default: the curve follows the
+# camera's JPEG), 'scene' (2.8, to be chosen: one curve of the scene's exposure, the same brightness from photo to
+# photo; not the default because it takes more of some photos' highlights to the display's limit) and 'camera'
+# (up to 2.5.0-dev.1). A stored photo keeps the look it names; one that names none is 'standard'
+# (`edit_state.decode_state`).
+LOOKS = 'standard', 'scene', 'camera'
 FORMER_LOOK = 'camera'               # the only rendering up to 2.5.0-dev.1: what records without a look were made with
 
 
@@ -39,7 +44,7 @@ class RawOptions:
     luma_noise: float = 0.  # the same for luminance noise; off unless asked for, as in Lightroom
     hot_pixels: float = .25  # how readily single hot photosites are repaired before the interpolation, 0 = never
     sharpen: float = .4  # capture sharpening of the Legacy camera-RAW develop (0 to 1.5; 0.4 is Lightroom's default 40)
-    look: str = 'standard'  # raw_develop.LOOKS: 'standard', or 'camera' for the rendering up to 2.5.0-dev.1
+    look: str = 'standard'  # raw_develop.LOOKS: 'standard'; 'scene' (2.8) when chosen; 'camera' for the rendering up to 2.5.0-dev.1
     false_colour: float = .5  # how much of the colour the interpolation invents on fine texture is taken out, 0 = none
     # The lens corrections the RAW file itself carries (lens_profile.MODES): 'embedded' = its vignetting and its
     # distortion, 'vignetting' = the vignetting only (no pixel moves), 'off' = none, as up to 2.5.0-dev.1.

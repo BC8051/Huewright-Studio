@@ -14,7 +14,7 @@ from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
 from . import lens_profile, raw_clean, raw_denoise
-from .raw_engine import LOOKS        # 'standard', 'camera'
+from .raw_engine import LOOKS        # 'standard', 'scene', 'camera'
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
 PROPHOTO_TO_SRGB = np.array([
@@ -56,6 +56,33 @@ REFIT_PIXELS = 3_000_000                # pixels looked at when the curve is fit
 # detail 25): at the default amount 0.4 the detail of 0.7 / 1.4 / 2.8 pixels comes within 0.99 / 1.04 / 1.03 of
 # Lightroom's on average (1.25 / 1.22 / 1.11 unsharpened; one of the three photos ends above Lightroom).
 SHARPEN_RADIUS, SHARPEN_GAIN, SHARPEN_LIMIT = 1.25, .85, .12
+# --- the 'scene' look (2.8, owner 2026-12-24: the brightness against Lightroom differed from photo to photo)
+# The two looks above take the tone curve from the camera's JPEG, photo by photo, by matching luminance ranks. The
+# camera does not render luminance alone (a film simulation makes some colours lighter and others darker), so the
+# same scene exposure came out at a different lightness from one photo to the next: against Lightroom's default
+# (Adobe Color) of nine photos, -6.0 to +5.2 L at our L 50. Lightroom's own rendering of them is one fixed curve
+# of the sensor's exposure times what the file states it was held back by (a RAF's 'raw exposure bias',
+# `raw_exposure.lift`: 0.72 stops at DR100, 1.72 at DR200), within 0.05 stops from photo to photo. 'scene' does
+# the same:
+#   - the frame's luminance is lifted by the file's stated stops and by LibRaw's own white-balance scale
+#     (`_balance_stops`); a file that states nothing gets the lift read from where the camera's JPEG shows the
+#     frame's mid tones (`_preview_exposure`), and a frame with no JPEG either is rendered as in 'standard';
+#   - one curve, SCENE_CURVE: CIE L* at every quarter stop of the lifted luminance from SCENE_FIRST on, fitted to
+#     the nine exports (leave-one-out: -0.8 to +1.1 L at our L 50); below the first point the display luminance is
+#     proportional to the scene's;
+#   - a photo with much bright content gets a softer shoulder, as Lightroom's highlight recovery gives it: from
+#     SCENE_JOIN stops up L* = 100 - a (end - stops)^2 (SCENE_SHOULDER), by the share of the frame above
+#     SCENE_BRIGHT[0] stops (none of it below a share of SCENE_BRIGHT[1], all above SCENE_BRIGHT[2]), with white at
+#     the frame's own top (its SCENE_TOP quantile);
+#   - colour as in the 'standard' look (`_look_tables` without the toe: the curve has Lightroom's shadows).
+SCENE_FIRST, SCENE_STEP = -8., .25
+SCENE_CURVE = (.91, 1.11, 1.34, 1.63, 2.00, 2.43, 2.94, 3.60, 4.53, 5.84, 7.69, 10.08, 12.77, 15.75, 19.07, 22.67,
+               26.51, 30.37, 34.20, 38.45, 43.28, 48.37, 53.41, 58.45, 63.54, 68.54, 73.50, 78.36, 82.73, 86.57,
+               90.19, 93.28, 95.51, 97.11, 98.19, 98.79, 99.19, 99.60, 99.90, 100.)
+SCENE_JOIN, SCENE_SHOULDER = -2.25, (1.78, 2.40)
+SCENE_BRIGHT, SCENE_TOP = (.5, .002, .02), .999
+SCENE_MID = 22., 60.            # L* of the camera's JPEG between which a file's exposure is read from it
+SCENE_AGREE = 1.                # stops: a stated exposure further than this from the JPEG's is not believed
 _times = threading.local()
 # The 'standard' stripe's arithmetic: 16-bit ProPhoto straight to linear sRGB, its luminance as a table index,
 # and the display encode as a table over the square root of the linear value (within one 16-bit step of the
@@ -235,15 +262,120 @@ def _tone_curve(prophoto, preview, baseline_ev, look='camera'):
     return x, gain * x / (1 + (gain - 1) * x)
 
 
+def _lightness(luminance):
+    """CIE L* of a relative luminance."""
+    luminance = np.asarray(luminance, np.float64)
+    return np.where(luminance > 216 / 24389, 116 * np.cbrt(np.maximum(luminance, 0)) - 16, 24389 / 27 * luminance)
+
+
+def _luminance_of(lightness):
+    lightness = np.asarray(lightness, np.float64)
+    return np.where(lightness > 8, ((lightness + 16) / 116) ** 3, lightness * 27 / 24389)
+
+
+def _scene_stops():
+    return SCENE_FIRST + SCENE_STEP * np.arange(len(SCENE_CURVE))
+
+
+def _balance_stops(raw, wb_gains):
+    """The stops LibRaw's white balance leaves the frame below the sensor's data: with a highlight mode other than
+    clipping it scales the channels so that the largest multiplier is 1, where a renderer that counts exposure
+    from the sensor leaves the smallest (green, in most light) at 1. 1.07 to 1.09 stops for an X-T5 in daylight,
+    1.59 under tungsten: without it the same exposure comes out half a stop darker there. None when the
+    multipliers are not known."""
+    try:
+        gains = np.asarray(raw.camera_whitebalance if wb_gains is None else wb_gains, np.float64).ravel()[:3]
+    except (AttributeError, TypeError, ValueError, rawpy.LibRawError):
+        return None
+    if gains.size < 3 or not np.all(np.isfinite(gains)) or not np.all(gains > 0):
+        return None
+    return float(np.log2(gains.max() / gains.min()))
+
+
+def _preview_exposure(small, preview):
+    """The stops a frame lies below the rendering its camera meant, read from the camera's own JPEG: the lift that
+    puts SCENE_CURVE where the JPEG shows the frame's mid tones. `small`: the analysis image of the frame in linear
+    sRGB. None when the two pictures cannot be laid on each other or have no mid tones in common.
+
+    Tile by tile, on the root mean square of the three channels: of the measures tried it follows the camera's
+    colour rendering least (a film simulation moves the luminance of a coloured tile by up to a third of a stop).
+    On nine X-T5 photos it is within -0.18 to +0.14 stops of what their files state."""
+    rows, cols = small.shape[0] // 4, small.shape[1] // 4
+    if rows < 8 or cols < 8:
+        return None
+    shown = srgb_to_linear(_analysis_image(preview).astype(np.float32) / 255)
+
+    def tiles(picture):
+        picture = cv2.resize(np.ascontiguousarray(picture), (cols, rows), interpolation=cv2.INTER_AREA)
+        return np.sqrt(np.square(np.maximum(picture, 0).astype(np.float64)).mean(-1))
+
+    scene, camera = tiles(small), tiles(shown)
+    if float(scene.std()) < 1.e-6 or float(camera.std()) < 1.e-6:
+        return None
+    # An upright frame lies turned in its analysis image, and which way is the file's business: the JPEG is laid
+    # on it the way the two agree best.
+    ways = [camera, camera[::-1, ::-1], camera[:, ::-1], camera[::-1]]
+    agreement = [float(np.corrcoef(scene.ravel(), way.ravel())[0, 1]) for way in ways]
+    best = int(np.argmax(agreement))
+    if not agreement[best] > .5:
+        return None
+    camera = ways[best]
+    lightness = _lightness(camera)
+    stops = _scene_stops()
+    for low, high in (SCENE_MID, (10., 80.)):
+        pick = (lightness > low) & (lightness < high) & (scene > 1.e-4)
+        if pick.sum() >= 50:
+            lift = np.interp(lightness[pick], SCENE_CURVE, stops) - np.log2(scene[pick])
+            return float(np.clip(np.median(lift), -2., 5.))
+    return None
+
+
+def _scene_curve(prophoto, preview, exposure=None):
+    """The 'scene' look's curve (x, y) from scene luminance to display luminance, in 65536 steps, or None when
+    neither the file (`exposure`: its stated stops and the white-balance scale together) nor a camera JPEG says
+    how far the frame is to be lifted."""
+    aspect = None if preview is None else max(preview.shape[:2]) / min(preview.shape[:2])
+    small = _to_srgb_linear(_analysis_image(prophoto, aspect, True))
+    seen = None if preview is None else _preview_exposure(small, preview)
+    if exposure is None or (seen is not None and abs(exposure - seen) > SCENE_AGREE):
+        exposure = seen
+    if exposure is None or not np.isfinite(exposure):
+        return None
+    scene = np.arange(65536, dtype=np.float64) / 65535.
+    stops = np.log2(np.maximum(scene, 1.e-12)) + exposure
+    knots = _scene_stops()
+    plain = np.interp(stops, knots, SCENE_CURVE)
+    below = stops < knots[0]
+    plain[below] = _lightness(_luminance_of(SCENE_CURVE[0]) * 2. ** (stops[below] - knots[0]))
+    # How much of the frame is bright: that much of Lightroom's softer shoulder.
+    sample = np.log2(np.maximum(_luminance(small), 1.e-12)) + exposure
+    at, none, full = SCENE_BRIGHT
+    weight = float(np.clip((float((sample > at).mean()) - none) / (full - none), 0, 1))
+    weight = weight * weight * (3 - 2 * weight)
+    light = plain
+    if weight > 0:
+        strength, end = SCENE_SHOULDER
+        soft = np.where(stops >= SCENE_JOIN, np.minimum(plain, 100 - strength * np.maximum(end - stops, 0) ** 2), plain)
+        top = float(np.quantile(sample, SCENE_TOP))
+        reach = np.clip(stops - (top - 1.), 0, 1)
+        soft = np.minimum(100., soft + (100 - float(np.interp(top, stops, soft))) * reach * reach)
+        light = np.maximum.accumulate(plain + weight * (soft - plain))
+    display = np.clip(_luminance_of(light), 0, 1)
+    display[0] = 0.
+    return scene, display
+
+
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
                        luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT, look='camera', sharpen=0., false_colour=0.,
-                       lens=None, ai_denoise=0., ai_key=None, progress=None):
+                       lens=None, ai_denoise=0., ai_key=None, progress=None, exposure=None):
     """`colour_noise`, `luma_noise`: 0 to 1, how much colour and luminance noise the develop removes
     (`raw_clean.finish`); `hot_pixels`: 0 to 1, how readily single hot photosites are repaired first
     (`raw_clean.repair_outliers`); `look`: one of LOOKS; `sharpen`: 0 to 1.5, capture sharpening (0.4 is the
     default of the Detail panel); `false_colour`: 0 to 1, how much of the colour the interpolation invents on fine
     texture is taken out (`raw_clean.suppress_false_colour`; 0.5 is the Detail panel's default); `lens`: the
     lens tables of the file (`lens_profile.read`) whose vignetting and distortion are taken out, or None;
+    `exposure`: the stops the file says its data lie below the camera's rendering (`raw_exposure.lift`), which
+    the 'scene' look lifts the frame by, or None when it does not say;
     `ai_denoise`: 0 to 1, how much of the interpolated frame is replaced by the RawNIND network's
     (`raw_denoise`), `ai_key`: names that frame in its cache, `progress`: told about the network's tiles. The
     stages' seconds are kept for `stage_times()`."""
@@ -297,11 +429,18 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         # to the camera's preview, which the camera has corrected in the same way.
         image = lens_profile.apply(image, lens, raw_clean.workers(image.shape[0] * image.shape[1]))
         lap('lens')
-    x, y = _tone_curve(image, preview, baseline_ev, look)
+    # The 'scene' look has its own curve; a frame it cannot place (no stated exposure, no JPEG) and the other
+    # looks take theirs from the camera's preview.
+    curve = None
+    if look == 'scene':
+        balance = None if exposure is None else _balance_stops(raw, wb_gains)
+        curve = _scene_curve(image, preview, None if balance is None else exposure + balance)
+    x, y = curve or _tone_curve(image, preview, baseline_ev, 'camera' if look == 'camera' else 'standard')
     lap('tone fit')
-    standard = look == 'standard'
-    # The camera's preview gave the curve unless it is the plain gain curve of 257 points.
-    tables = _look_tables(x, y, deep=len(x) != 257) if standard else None
+    standard = look != 'camera'
+    # The standard look's toe: only under a curve the camera's preview gave (not the plain gain curve of 257
+    # points, nor the scene curve, which has its shadows from Lightroom).
+    tables = _look_tables(x, y, deep=curve is None and len(x) != 257) if standard else None
     starts = range(0, len(image), STANDARD_ROWS if standard else 96)
     # The stripes do not depend on each other and NumPy leaves the interpreter lock inside each step, so a
     # full-size frame is toned on several threads: the same stripes, the same arithmetic, the same pixels.
