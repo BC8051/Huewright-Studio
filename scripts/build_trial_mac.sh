@@ -97,6 +97,8 @@ py="$root/.build-venv/bin/python"
 export TR_TARGET="$target" TONERELAY_OFFLINE=1 PYTHONUTF8=1
 
 say 'Native RAW CPU runtime for this architecture (scripts/build_native_f.py)'
+# build_native_f.py only writes to a new folder; the one an earlier build left in this clone is made again.
+rm -rf "$root/seeds/native_f/$target"
 "$py" scripts/build_native_f.py "$target" seeds
 
 say 'RawPy for this Mac: OpenMP and the deterministic X-Trans schedule (scripts/build_rawpy_mac.py)'
