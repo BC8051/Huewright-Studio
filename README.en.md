@@ -285,7 +285,7 @@ Full notes and SHA-256 values are on each [release page](https://github.com/BC80
 - **Creative Rays** tab: 7 light effects × Natural/Dramatic, up to 4 lights, each with a color temperature (CIE Planckian locus) or custom color, draggable on the photo.
 - **Lens Blur**: native CPU acceleration; new foreground blur, background blur and focus transition; a low-confidence depth marker.
 - **Portrait V2** (research, optional): models download only after you accept their terms; sliders for skin, 28 face and feature controls, 13 body controls.
-- **AI color matching**: precise same-scene matching (research) and gentle style suggestions, both off by default.
+- **AI color matching**: when the reference is the same photo, its look is applied exactly (on by default); gentle style suggestions are off by default.
 - Fujifilm X-Trans Legacy decoding now uses a single thread, so the same RAF gives the same result every time (slightly slower).
 
 ### 2.3.3 · Build 20303 (2026-12-16) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.3)

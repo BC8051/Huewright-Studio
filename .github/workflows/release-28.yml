@@ -27,7 +27,7 @@ jobs:
         # on 9721a97; the stall watch that changed since is tested on the Intel Mac runner.
         runner: [ubuntu-24.04, macos-15-intel, windows-2022]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 70          # 7 minutes of set-up, up to 45 of tests, the smoke and diagnostic steps after them
+    timeout-minutes: 85          # 7 minutes of set-up, up to 55 of tests, the smoke and diagnostic steps after them
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONPATH: .

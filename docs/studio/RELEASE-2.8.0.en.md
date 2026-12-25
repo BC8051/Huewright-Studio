@@ -14,6 +14,7 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 - **Deleting photos.** Delete moves a photo to the Deleted Photos list, where you can restore it. The file goes to the system trash only if you choose to delete it permanently there and confirm again.
 - **Edited badge.** Edited photos carry a small badge, and their thumbnails show the edit. The filter bar can show edited or unedited photos, or filter by flag.
 - **Full screen (F), photo information (I), Auto Tone (Shift+A) and Preferences (Ctrl+,).**
+- **Renamed or moved photos keep their edits.** Opening a folder asks once whether to apply the earlier edits. Photos › After a photo is renamed or moved can make that always or never. Edits, ratings, flags and tags are brought over.
 
 ### Crop and geometry
 - **Crop (C)** with fixed or free aspect ratios. You can change it again at any time.
@@ -44,6 +45,8 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 
 ### Portrait, beams and blur
 - **Even Backdrop and Smooth Clothes** (Portrait › Skin › Backdrop & Clothes).
+- **Reference color match** recognises a reference that is the same photo (graded again or cropped) and applies its look exactly; an ungraded reference changes nothing. References of other scenes have more effect than before, and the panel says how much the photo changed and which control makes the match stronger.
+- **Clothes protection**: when clothes keep a leg slider from working, a button beside it turns the protection off for that photo.
 - **Creative Rays**: set the width and intensity of the top column and stage spotlight, or drag the beam's edge lines on the photo.
 - **Lens Blur** (experimental): finer subject selection, and blurred areas get the photo's own grain back.
 - **Portrait V2** (research) can show its masks and can use a MediaPipe parser instead.
@@ -61,7 +64,19 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 - Eye and mouth masks were misplaced on tilted faces, and distant people were not selected.
 - Portrait V2 sliders lagged, and one photo's analysis could be applied to the next.
 - Resetting the Develop page also cleared Lens Blur and Creative Rays. Each category now has its own Reset.
-- Some headings and notes were untranslated in the English and Simplified Chinese interface.
+- Some headings, notes and messages were untranslated in the English and Simplified Chinese interface.
+- **Edits could be lost** after one failed save, while the catalog was in use by another program or damaged, after the clock was set back, in a crash during quick adjustments, and for photos on a memory card after a change of time zone. Saving is now tried again, and the app says so when it cannot read the catalog.
+- The app closed when a file dialog opened (Windows).
+- The app waited forever for a graphics driver that did not answer, on the first use of AI RAW Denoise, or when closing with work still running.
+- A RAW file that was not copied completely used up all memory. The app now says that the file is incomplete.
+- Changing photos with a key while a slider, curve or mask handle was held also edited the next photo.
+- One AI model that could not run made the whole preview and export fail.
+- Cut-out PNGs ignored crop and rotation.
+- Grainy film scans were exported lighter than the preview after conversion.
+- Batch export overwrote color matches made photo by photo. It now matches only photos that have none.
+- Strong height or leg sliders weakened the other reshaping sliders; the chest was misplaced on people turned sideways or away; and face retouching was misplaced on people lying down and on upside-down photos.
+- Blemish removal took eyelashes, eyebrows and nostrils for blemishes.
+- Scatter Density and Haze of Creative Rays had almost no effect.
 
 ## Changed
 1. **RAW photos look different by default** (Legacy engine). Shadows are deeper, highlights brighter and colours more saturated, with Sharpening 40, Colour Noise Reduction 25, False Colour Suppression 50 and lens corrections on. **RAW photos you have already edited change too.** To get close to the earlier look, set Look to "Before 2.8 (follows the camera JPEG's brightness)", set Lens Corrections to Off and set those sliders to 0. Older photos with masks, brush strokes or portrait edits get the vignetting correction only, so nothing moves out of place.
@@ -72,7 +87,10 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 6. The edit panel is regrouped into Profile, Light, Color, Effects, Detail and Mask. The Film Lab tab is now called Presets.
 7. The Simple workspace is the default (switch back to Classic at the top right). Photos open on the Edited view, and the histogram shows the cropped and rotated picture.
 8. Saved same-scene color matches have to be analysed again once.
-9. The app and its files are named Huewright and have a new icon.
+9. The app, its files and its folders are named Huewright and have a new icon. The first start copies your edits, settings and models from the ToneRelay folder to the new one; the old folder stays as it is.
+10. **B is now the mask brush** (AI Removal is H). Ratings, flags and tags can be undone with Ctrl+Z.
+11. Older edits with several reshaping sliders look stronger, because the sliders no longer weaken each other.
+12. The most saturated colors differ very slightly after any edit (by up to 4/255), because an edit that changes nothing no longer moves them.
 
 ## Install and roll back
 1. Quit the old version and back up your catalog, XMP files, presets, models and settings.
