@@ -10,7 +10,7 @@
 
 ## 质量配置
 
-可选择 Lite、Balanced、Professional 或 Maximum Quality。Balanced 沿用 U²-Net-P。Professional 和 Maximum Quality 可使用 BiRefNet Lite，并按可用内存保留兼容的备用模型。可以手动切换并查看最近一次测试和实际推理后端。
+可选择 Lite、Balanced、Professional 或 Maximum Quality。2.8 起除了 Lite（U²-Net-P）以外都使用 BiRefNet Lite 选取主体与背景，并按可用内存保留兼容的备用模型。可以手动切换并查看最近一次测试和实际推理后端。
 
 在 [GitHub Releases](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1) 下载适合系统的完整 ZIP。解压后启动软件，在主界面右上角点击“模型库”。完整包预载 14 个模型版本，并显示用途、来源、许可证和启用状态。内置和已安装的模型可离线推理。
 
@@ -28,3 +28,7 @@
 - **开发自定义模型**。新增格式或 I/O 接口前，需要实现推理适配、固定版本和哈希，并审核代码与权重授权。
 
 打光参数支持撤销、重做和编辑记录。16-bit TIFF、PNG、PSD、显影 DNG、JPEG 和 WebP 可包含打光效果。保留传感器数据的 DNG 和 3D LUT 按各自格式输出。
+
+## 场景模型（2.8）
+
+EoMT Small（TU/e，MIT，96 MB）识别人物、天空、建筑、植物、山、水面与地面，供 AI 蒙版使用，在 CPU 上运行。权重是作者公开的原文件，未经转换。没有安装时，「AI 人物」「AI 天空」退回旧模型，其他五种选取无法使用。

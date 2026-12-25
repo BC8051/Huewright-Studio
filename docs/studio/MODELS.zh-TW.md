@@ -10,7 +10,7 @@
 
 ## 品質配置
 
-Lite、Balanced、Professional 與 Maximum Quality 可切換。Balanced 沿用 U²-Net-P。Professional 與 Maximum Quality 可選用 BiRefNet Lite，依可用記憶體保留相容的備用模型。可手動切換並查看最近一次測試與實際推論後端。
+Lite、Balanced、Professional 與 Maximum Quality 可切換。2.8 起除了 Lite（U²-Net-P）以外都使用 BiRefNet Lite 選取主體與背景，依可用記憶體保留相容的備用模型。可手動切換並查看最近一次測試與實際推論後端。
 
 從 [GitHub Releases](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1) 下載適合平台的完整 ZIP。解壓後啟動程式，在主畫面右上角點「模型庫」。完整包預載 14 個模型版本，列出用途、來源、授權及使用狀態。內附及已安裝的模型可離線推論。
 
@@ -28,3 +28,7 @@ Lite、Balanced、Professional 與 Maximum Quality 可切換。Balanced 沿用 U
 - **自訂版開發**。新增模型格式或不同 I/O 的模型時，須先寫對應推論介接、固定版本、大小及雜湊，並審查權重和程式授權。
 
 打光參數可撤銷、重做及保存於 Huewright 編輯紀錄。16-bit TIFF、PNG、PSD、顯影 DNG、JPEG 與 WebP 可輸出打光後的影像。保留感光元件資料的 DNG 與 3D LUT 依各自的格式輸出。
+
+## 場景模型（2.8）
+
+EoMT Small（TU/e，MIT，96 MB）辨識人物、天空、建築、植物、山、水面與地面，供 AI 遮罩使用，在 CPU 上執行。權重是作者公開的原檔，未經轉換。沒有安裝時，「AI 人物」「AI 天空」退回舊模型，其他五種選取無法使用。

@@ -76,6 +76,10 @@ def main():
         data = path.read_bytes()
         for label in scan_bytes(data):
             problems.append(f'{path.relative_to(ROOT)}: potential {label}')
+        # The scene model's graph is source: scripts/make_scene_graph.py writes it, and it holds no weights
+        # (they are read from the pinned file of MODEL_REGISTRY.json). Its size keeps it so.
+        if path.relative_to(ROOT).as_posix() == 'tone_relay/assets/scene_eomt.onnx' and len(data) < 300_000:
+            continue
         if path.suffix in ('.onnx', '.onnx_data', '.safetensors', '.pth', '.pt', '.ckpt'):
             problems.append(f'Model weight tracked instead of manifest: {path.relative_to(ROOT)}')
         if path.parent == ROOT / '.github/workflows':

@@ -100,6 +100,12 @@
   https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing
   https://huggingface.co/JianyuanWang/skyseg
 
+EoMT Small（2.8 起；人物、天空、建築、植物、山、水面、地面的 AI 選取）
+  Kerssies 等，TU Eindhoven Mobile Perception Systems Lab，CVPR 2025。
+  使用作者公開的 coco_panoptic_eomt_small_640_2x 原始權重，版本 10f5326794a8ce7e0e975791033ae1c13aec3767，未修改。
+  授權：MIT，附於 assets/LICENSE-EoMT.txt。骨幹為 Meta 的 DINOv2（Apache-2.0）。
+  https://github.com/tue-mps/eomt
+
 底片模擬資料
 • Jan Lohse · Spectral Film LUT（MIT）。在色表生成階段使用資料表與光譜轉換，
   產生 sRGB 底片／相紙 LUT 與各色放大機濾光的取樣響應。

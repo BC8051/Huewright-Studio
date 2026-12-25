@@ -10,7 +10,7 @@
 
 ## Quality profiles
 
-Choose Lite, Balanced, Professional or Maximum Quality. Balanced retains U²-Net-P. Professional and Maximum Quality can select BiRefNet Lite with a compatible fallback when memory is limited. You can override defaults and view the most recent benchmark and execution provider.
+Choose Lite, Balanced, Professional or Maximum Quality. Since 2.8 every profile except Lite (U²-Net-P) selects the subject and the background with BiRefNet Lite, with a compatible fallback when memory is limited. You can override defaults and view the most recent benchmark and execution provider.
 
 Get the full ZIP for your platform from [GitHub Releases](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.2.0-rc.1). Extract it, launch the app, and open **Model Library** from the main toolbar. The full release includes 14 model variants. Each row shows its use and availability. Model details identify its source and license. Included and installed models run offline.
 
@@ -28,3 +28,7 @@ Get the full ZIP for your platform from [GitHub Releases](https://github.com/BC8
 - **Developing a custom model**. New formats or input/output contracts require an inference adapter, pinned files and digests, and a code and weight license review.
 
 Relight adjustments are saved as reversible Huewright edits. Rendered TIFF, PNG, PSD, DNG, JPEG, and WebP can include the result. Sensor-preserving DNG and 3D LUT exports follow their existing format contracts.
+
+## Scene model (2.8)
+
+EoMT Small (TU/e, MIT, 96 MB) finds people, sky, buildings, plants, mountains, water and ground for the AI masks; it runs on the CPU. The weights are the authors' published file, unconverted. Without it AI Person and AI Sky fall back to the earlier models and the other five selections are not available.

@@ -33,7 +33,7 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 | **Edit panel** | Profile, Light, Color, Effects, Detail and Mask, in an order close to Lightroom's |
 | **Presets** | More than 200 film and darkroom looks; imports .xmp and .cube; color and black-and-white negative conversion |
 | **Color Match** | Take the look from one to eight reference photos and apply it to one photo or a batch |
-| **AI masks** | Subject, people, background, sky, near and far; combine with union, intersect and subtract |
+| **AI masks** | Subject, people, background, sky, architecture, vegetation, mountains, water, ground, near and far; add to, subtract from or intersect any mask |
 | **Portrait** | Skin smoothing, flyaway hair, face and body shape, even backdrops, smooth clothes and more |
 | **AI Removal & Repair** | Remove passers-by, wires and clutter with an on-device model |
 | **Lens Blur (experimental)** | Bokeh from on-device depth estimation |

@@ -38,6 +38,9 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 - **You see a gradient while you draw it**: the covered area and the adjustment follow the pointer. Afterwards, drag the handles on the photo to move it, turn it or change its size; there is no need to draw it again.
 - **Masks can be added to and subtracted from**: any mask takes further components with Add, Subtract or Intersect: a brush, a gradient or an AI selection. For example, select the person, then brush away what was selected by mistake.
 - **Brush mask**: paint on the photo; hold Alt/Option or tick Erase to remove. **[** and **]** change the brush size.
+- **More accurate AI selections**: AI Person and AI Sky use a new scene model, and the edges of people (hair, fingers, clothes) are refined separately; things beside the person, tree trunks and floors are no longer taken in. AI Subject and AI Background use the fine model by default and leave out the walls, ground and sky around the subject.
+- **New selections**: AI Architecture, AI Vegetation, AI Mountains, AI Water, AI Ground.
+- **No feather on a new AI mask**: its edge is the outline that was found; pull Feather for a softer one.
 
 ### Portrait, beams and blur
 - **Even Backdrop and Smooth Clothes** (Portrait › Skin › Backdrop & Clothes).
