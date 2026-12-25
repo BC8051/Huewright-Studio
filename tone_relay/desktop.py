@@ -7315,6 +7315,21 @@ def _leave(window, result):
     exports.discard_unfinished()
     lama.end_helpers()
     window.settings.sync()
+    _perf('session ended')
+    _end_process(result)
+
+
+def _end_process(result):
+    """The process is gone when this is called, whatever its threads are doing. On Windows os._exit is ExitProcess:
+    it ends the other threads where they stand and then runs the detach code of every library, which waits for ever
+    when one of those threads held a lock it needs. Microsoft's documentation asks for TerminateProcess when the
+    state of the threads is not known, and this is called because some are in the middle of native work."""
+    if _WINDOWS:
+        import ctypes
+        kernel = ctypes.WinDLL('kernel32')
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        kernel.TerminateProcess(kernel.GetCurrentProcess(), result)
     os._exit(result)
 class Application(QApplication):
     """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and

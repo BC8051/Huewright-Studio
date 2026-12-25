@@ -932,6 +932,27 @@ class QuitDuringABatch(unittest.TestCase):
 
 
 class TheProgramEnds(unittest.TestCase):
+    def test_on_windows_the_process_is_terminated(self):
+        """ExitProcess (os._exit) runs the libraries' detach code after ending the other threads and can wait for a
+        lock one of them held. Run here with a kernel that only records; NOT run on Windows."""
+        import ctypes
+        from tone_relay import desktop
+        calls = []
+
+        class Kernel:
+            class Call:
+                def __init__(self, *name):
+                    self.name = name
+
+                def __call__(self, *arguments):
+                    calls.append((*self.name, *arguments))
+                    return 77
+            GetCurrentProcess, TerminateProcess = Call('current'), Call('terminate')
+        with patch.object(ctypes, 'WinDLL', lambda name: Kernel, create=True), patch.object(desktop, '_WINDOWS', True), \
+                patch.object(desktop.os, '_exit', lambda code: calls.append(('exit', code))):
+            desktop._end_process(3)
+        self.assertEqual(calls, [('current',), ('terminate', 77, 3), ('exit', 3)])
+
     def test_with_a_job_that_never_does(self):
         """From start to exit in a process of its own: a regular exit would wait for the job's thread."""
         with TemporaryDirectory(ignore_cleanup_errors=True) as name:
