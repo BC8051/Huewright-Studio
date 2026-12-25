@@ -3051,15 +3051,24 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._relist()
 
     def _set_photo_mark(self, **changes):
-        selected = self._selected_photos()
-        for shot in selected:
-            info = replace(shot.catalog_mark, **changes)
-            if info == shot.catalog_mark:
-                continue
-            shot.catalog_mark = info
+        changed = [PhotoChange.apply(shot, catalog_mark=replace(shot.catalog_mark, **changes))
+                   for shot in self._selected_photos()]
+        changed = tuple(change for change in changed if change is not None)
+        if changed:
+            # One step of the history, as in Lightroom: Ctrl+Z after a wrong X took back an adjustment instead.
+            self._let_go()
+            title = '照片評分' if 'rating' in changes else '照片旗標' if 'flag' in changes else '照片標籤'
+            self.undo_history.append(HistoryEntry(title, changed))
+            self.redo_history.clear()
+            self._sync_history()
+            self._marks_changed([change.shot for change in changed])
+
+    def _marks_changed(self, shots):
+        """The rating, flag or tag of these photos has changed: their names in the list, the catalogue, the filter."""
+        for shot in shots:
             self._mark_label(shot)
             if self.catalog is not None and shot.signature is not None:
-                self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), info)
+                self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), shot.catalog_mark)
         if self.pending_marks:
             self.save_timer.start(450)
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
@@ -6235,14 +6244,18 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._invalidate_match(change.shot)
             for name, value in settings.items():
                 setattr(change.shot, name, value)
-        self._mark_saved(change.shot for change in entry.changes)
+        marked = [change.shot for change in entry.changes if 'catalog_mark' in change.after]
+        edited = [change.shot for change in entry.changes if change.after.keys() - {'catalog_mark'}]
+        self._mark_saved(edited)
         self._reload_changed_development(entry.changes)
+        if marked:                              # (a rating, a flag or a tag)
+            self._marks_changed(marked)
         shown = next((change.shot for change in entry.changes if change.shot.entry.listWidget() is self.list), None)
         seen = (self.current, *self._selected_photos())     # (a paste onto several: they stay selected)
         if shown is not None and not any(change.shot is shot for change in entry.changes for shot in seen):
             self.list.setCurrentItem(shown.entry)
         self._sync()
-        if self.current is not None:
+        if self.current is not None and edited:
             if self.current.portrait != Retouch():
                 self._request_detection()
             self._queue_preview(1)

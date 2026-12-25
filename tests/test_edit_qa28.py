@@ -322,6 +322,27 @@ class Marks(Driven):
         w.rating_filter.setCurrentIndex(4)
         self.assertEqual(len(w._selected_photos()), 1)
 
+    def test_undo_takes_a_flag_or_rating_back_from_every_photo(self):
+        w = self.w
+        w.grade_knobs['contrast'].slider.setValue(30)
+        w.list.selectAll()
+        self.key('reject')
+        self.key('rate5')
+        self.assertEqual(self.marks(), [(5, -1)] * 3)
+        w._undo()
+        self.assertEqual(self.marks(), [(0, -1)] * 3)
+        w._undo()
+        self.assertEqual((self.marks(), w.current.grade.contrast), ([(0, 0)] * 3, .3))   # (the adjustment stays)
+        self.assertEqual(w.photos[1].entry.text(), 'photo1.jpg')
+        w._redo()
+        self.assertEqual(self.marks(), [(0, -1)] * 3)
+        w._save_catalog()
+        self.wait(lambda: not w.jobs, 'saved')
+        self.assertEqual({mark.flag for mark in w.catalog.read_marks(self.paths).values()}, {-1})
+        w._undo()
+        w._undo()
+        self.assertEqual(w.current.grade.contrast, 0.)
+
 
 class SeveralPhotos(Driven):
     def test_undoing_a_paste_keeps_the_selection(self):
