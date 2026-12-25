@@ -6,7 +6,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 import threading
 from time import monotonic, sleep, time, time_ns
 from types import SimpleNamespace
@@ -1096,21 +1096,23 @@ class CrashLog(unittest.TestCase):
             SetUnhandledExceptionFilter = SetUnhandledExceptionFilter()
 
         for FORMER, expected in ((0x12340, 0x12340), (None, None)):
-            read, write = os.pipe()
-            self.addCleanup(os.close, read)
+            # A file, as the program uses. A pipe holds 4 kB on Windows: with enough threads the stacks do not fit, and
+            # the write waited for a reader for ever (15 minutes on the hosted Windows machine, 2026-12-26).
+            log = TemporaryFile()
+            self.addCleanup(log.close)
             set_filters.clear(), at_exit.clear()
             with patch.object(ctypes, 'WINFUNCTYPE', ctypes.CFUNCTYPE, create=True), \
                     patch.object(ctypes, 'WinDLL', lambda name: Kernel, create=True), \
                     patch.object(desktop.atexit, 'register', lambda *call: at_exit.append(call)), \
                     patch.object(desktop, '_unhandled', None):
-                desktop._watch_unhandled(write)
+                desktop._watch_unhandled(log.fileno())
                 self.assertEqual(set_filters, [ctypes.cast(desktop._unhandled, ctypes.c_void_p).value])
                 self.assertEqual(desktop._unhandled(None), 0)               # what Windows calls: continue the search
-                os.close(write)
                 (function, *arguments), = at_exit
                 function(*arguments)
                 self.assertEqual(set_filters[1:], [expected])
-            text = os.read(read, 1 << 16).decode()
+            log.seek(0)
+            text = log.read().decode()
             self.assertIn('Unhandled Windows exception', text)
             self.assertIn('test_the_windows_filter_is_taken_out', text)
 

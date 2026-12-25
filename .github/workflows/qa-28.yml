@@ -27,7 +27,7 @@ jobs:
         # on 9721a97; the stall watch that changed since is tested on the Intel Mac runner.
         runner: [ubuntu-24.04, macos-15-intel, windows-2022]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 85          # 7 minutes of set-up, up to 55 of tests, the smoke and diagnostic steps after them
+    timeout-minutes: 115         # 7 minutes of set-up, 35 to 60 of tests (hosted Macs differ by 1.6 times), then the smoke and diagnostic steps
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONPATH: .
@@ -96,12 +96,14 @@ jobs:
       # Eight processes of neighbouring test modules (four on 2026-12-24, eight since the 2.8 QA round added 250 tests): as one process the suite kept every closed test
       # window's pictures (5.8 GB after 297 of 1065 tests on Linux) and the Ubuntu runner was shut down 22 minutes
       # into the unit run (run 51541762529). The 3300 s are for all of them together.
-      - run: python harness/tools/verify.py --project . --output qa-results --timeout 3300 --parts 8 --keep-going --part-timeout 900
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 5000 --parts 10 --keep-going --part-timeout 1500
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures
-      - run: python tests/qt_smoke.py
-      - run: python tests/color22_smoke.py
+      - if: "!cancelled()"
+        run: python tests/qt_smoke.py
+      - if: "!cancelled()"
+        run: python tests/color22_smoke.py
       - name: Smooth drag measurements on this runner (Studio 2.5; informational, never fails the job)
         # Hosted runners are virtual machines without a display or GPU: these numbers show how the drag path
         # scales on this CPU. They are not acceptance evidence for a physical M4 or RTX 3080.
