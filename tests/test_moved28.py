@@ -73,7 +73,7 @@ class Store(unittest.TestCase):
         self.assertEqual(self.find(b), ({}, 0))
 
     def test_another_photo_or_one_without_edits(self):
-        a, c = photo(self.root / 'a.jpg', 1), photo(self.root / 'c.jpg', 2)
+        a, c = photo(self.root / 'a.jpg', 1, 10**18), photo(self.root / 'c.jpg', 2, 10**18 + 10**9)
         self.save(a, edited())
         self.save(c, EditSettings())
         a.unlink()
@@ -178,7 +178,8 @@ class Window(unittest.TestCase):
 
     def open_and_edit(self):
         for index in range(3):
-            photo(self.photos / f'p{index}.jpg', index)
+            # (a time for each: two of them have the same size, and the clock of Windows gave both the same time)
+            photo(self.photos / f'p{index}.jpg', index, 10**18 + index * 10**9)
         w = self.window()
         w.browse_folder(self.photos)
         self.wait(lambda: len(w.photos) == 3, 'folder')
