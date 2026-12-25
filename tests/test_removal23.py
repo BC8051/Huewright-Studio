@@ -100,6 +100,28 @@ class RegionTests(unittest.TestCase):
             self.assertTrue(np.all(result[self.mask == 255] == 51000))
             np.testing.assert_array_equal(result[self.mask == 0], self.rgb[self.mask == 0, ::-1])
 
+    def test_the_cutout_has_the_photos_turn_and_crop(self):
+        from tone_relay.crop import crop_pixels
+        from tone_relay.geometry import Geometry, apply_pixels
+        crop = (.25, .1, .75, .9)
+
+        def saved(**options):
+            with TemporaryDirectory() as tmp:
+                path = Path(tmp) / 'test.png'
+                write_cutout(path, self.rgb, self.mask, crop=crop, **options)
+                return cv2.imdecode(np.frombuffer(path.read_bytes(), np.uint8), -1)
+        turned = Geometry(turns=1, flip=True)
+        pixels, alpha = (crop_pixels(apply_pixels(plane, turned), crop) for plane in (self.rgb, self.mask))
+        found = saved(geometry=turned)
+        np.testing.assert_array_equal(found[..., 3], np.uint16(255 - alpha) * 257)
+        np.testing.assert_array_equal(found[alpha == 0, :3], pixels[alpha == 0, ::-1])
+        self.assertEqual(saved(geometry=turned, backdrop=np.full((20, 80, 3), 51000, np.uint16)).shape, pixels.shape)
+        with TemporaryDirectory() as tmp:               # straightened: the empty corners are transparent
+            path = Path(tmp) / 'test.png'
+            write_cutout(path, self.rgb, np.zeros_like(self.mask), geometry=replace(Geometry(), rotate=20.))
+            corner = cv2.imdecode(np.frombuffer(path.read_bytes(), np.uint8), -1)[0, 0]
+        self.assertEqual(corner[3], 0)
+
     def test_dust_rejects_lines_and_limits_candidates(self):
         from tone_relay.removal import dust_candidates
         rgb = np.full_like(self.rgb, 33000)
