@@ -592,6 +592,29 @@ class AnIdleWindowIsIdle(Window):
             self.assertLessEqual(room, max(w.width(), w.minimumWidth()))        # (and it still fits)
 
 
+class AFolderOnASlowDrive(Window):
+    """The size and time of every photo of a folder were asked for on the interface thread, one after another: with
+    3000 photos on a drive that takes a millisecond for each the window stood still for five seconds."""
+
+    def test_the_files_are_asked_on_a_worker(self):
+        for index in range(80):
+            photo(self.folder / f'p{index:02}.jpg', 60, size=(32, 24))
+        asked, real = [], self.desktop.file_signature
+
+        def signature(path):
+            asked.append(threading.current_thread() is threading.main_thread())
+            return real(path)
+        with patch.object(self.desktop, 'file_signature', signature):
+            self.w.browse_folder(self.folder)
+            self.wait(lambda: len(self.w.photos) == 80, 'the folder')
+            self.assertEqual((len(asked), any(asked)), (80, False))
+            asked.clear()
+            self.w.add_files([str(path) for path in self.folder.glob('*.jpg')])
+            self.wait(lambda: self.w.folder is None, 'the photos')
+            self.assertEqual(len(asked), 80)
+        self.assertEqual({shot.signature for shot in self.w.photos}, {real(shot.path) for shot in self.w.photos})
+
+
 class TheFolderPanelComesBack(Window):
     """Left open in the simple workspace, the folder panel was closed again at the next start."""
 

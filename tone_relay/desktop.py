@@ -415,6 +415,17 @@ def _stored_settings(catalog, paths, wait=15.):
         return {}, {}
 
 
+def _signatures(paths):
+    """path -> file_signature, without the files that are gone."""
+    found = {}
+    for path in paths:
+        try:
+            found[path] = file_signature(path)
+        except OSError:
+            continue
+    return found
+
+
 def _save_records(catalog, edits, marks):
     """Write the waiting edits and marks (path -> record) to the catalog, on a worker. A failure of the catalog
     itself is raised (everything is tried again); a record that cannot be stored at all must not hold up the
@@ -3083,7 +3094,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             except ValueError:
                 pass                        # (the catalog is locked: wait for it, but not here)
             else:
-                self._add_photos(paths, *stored)
+                self._add_photos(paths, *stored, _signatures(paths))
                 return
 
         def completed(stored, error):
@@ -3092,7 +3103,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             else:
                 self._add_photos(paths, *stored)
 
-        self._job(lambda _: _stored_settings(self.catalog, candidates), completed, busy=False)
+        self._job(lambda _: (*_stored_settings(self.catalog, candidates), _signatures(paths)), completed, busy=False)
 
     def _tell_unreadable(self):
         """Once a session: the photos show no edits because the catalog's file is damaged, not because there are
@@ -3115,11 +3126,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._show_imported(first_new)
         self._tell_unreadable()
 
-    def _register_photos(self, paths, stored, marks):
+    def _register_photos(self, paths, stored, marks, signatures=None):
+        """`signatures`: of the files that are there, asked for on the worker that read the folder: each is a round
+        trip to a network drive, and three thousand of them held the window for seconds."""
+        signatures = _signatures(paths) if signatures is None else signatures
         for path in paths:
-            try:
-                signature = file_signature(path)
-            except OSError:
+            signature = signatures.get(path)
+            if signature is None:
                 continue
             existing = self.photo_index.get(path)
             if existing is not None and existing.signature == signature:
@@ -3206,7 +3219,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                                   if path.is_file() and path.suffix.lower() in PHOTO_EXTS),
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
-            return paths, *_stored_settings(catalog, tuple(path for path in paths if path not in known))
+            return (paths, *_stored_settings(catalog, tuple(path for path in paths if path not in known)),
+                    _signatures(paths))
 
         def completed(result, error):
             if request != self.folder_request:
@@ -3214,14 +3228,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if error:
                 self._alert('無法讀取照片資料夾', error)
                 return
-            paths, stored, marks = result
+            paths, stored, marks, signatures = result
             self.folder = directory
             self.settings.setValue('last_photo_folder', str(directory))
             if root:
                 self.settings.setValue('browse_root', str(directory.parent))
                 self.folder_tree.setRootIndex(self.folder_model.setRootPath(str(directory.parent)))
                 self._highlight_folder(str(directory.parent))
-            self._register_photos(paths, stored, marks)
+            self._register_photos(paths, stored, marks, signatures)
             self._set_gallery(True)
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
             self._display_photos(path for path in paths if path not in hidden)
