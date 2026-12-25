@@ -96,11 +96,11 @@ class Fold(QWidget):
         self.toggled.emit(on)
 
     def _double_click(self, event):
+        # The first click of the two opened or closed the section: the second does the same, as for any other
+        # button, so that it is as it was (it stayed closed, over the sliders that had just been reset).
+        QPushButton.mouseDoubleClickEvent(self.header, event)
         if self.reset is not None:
             self.reset()
-            event.accept()
-        else:
-            QPushButton.mouseDoubleClickEvent(self.header, event)
 
     def retranslate(self):
         self._apply(self.expanded)
