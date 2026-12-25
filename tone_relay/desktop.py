@@ -755,6 +755,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.redo_history = []
         self.drag_edit = None
         self.letting_go = False             # (see _let_go)
+        self.tool_waiting = None            # (photo, what to do) of a tool key pressed while it was being opened
+        self.header_fitted = None           # what the header's controls were last fitted to (_header_state)
         self.preview_renderer = PreviewRenderer(defer_v2=True)
         self.live_renderer = PreviewRenderer(live=True)
         self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
@@ -2715,11 +2717,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     (self.batch_export_button,), (self.search_button,)]
         if self.workspace_mode == 'classic':        # its header also has the model library (説明 › 模型庫 too)
             optional.insert(4, (self.model_library_button,))
-        row = self.header.layout()
+        row, room = self.header.layout(), self._header_room
         row.invalidate()
-        def room(item):                     # a style's min-width lets a layout shrink a button below its text
-            return max(item.sizeHint().width(), item.minimumSizeHint().width(), item.minimumWidth())
-
         cost = [sum(room(item) + row.spacing() for item in group) for group in optional]
         need = row.minimumSize().width() + sum(c for group, c in zip(optional, cost) if group[0].isHidden())
         for index in range(row.count()):
@@ -2733,6 +2732,17 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             for item in group:
                 if item.isHidden() == shown:
                     item.setVisible(shown)
+        self.header_fitted = self._header_state()
+
+    @staticmethod
+    def _header_room(item):                 # a style's min-width lets a layout shrink a button below its text
+        return max(item.sizeHint().width(), item.minimumSizeHint().width(), item.minimumWidth())
+
+    def _header_state(self):
+        """What the fit goes by: the window's width, and which controls the header shows and how wide they are."""
+        row = self.header.layout()
+        items = [row.itemAt(index).widget() for index in range(row.count())]
+        return self.width(), self.workspace_mode, tuple((item.isHidden(), self._header_room(item)) for item in items if item)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -2747,7 +2757,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             # background thumbnail gives way to it too.
             self._stop_look()
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
-                and hasattr(self, 'mode_caption')):
+                and hasattr(self, 'mode_caption') and self._header_state() != self.header_fitted):
+            # (Only when something is different: the fit itself asks for a layout, whose request came back here.
+            # The header was laid out again for ever, a hundred times a second and more, also in an idle window.)
             self._fit_header()
         elif kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick) and (
                 getattr(self, 'gallery', None) is not None and watched is self.gallery.viewport()

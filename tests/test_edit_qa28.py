@@ -12,7 +12,7 @@ import unittest
 
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel, QMessageBox, QScrollArea, QStyle, QStyleOptionSlider
 
@@ -738,6 +738,32 @@ class Compare(Driven):
         w._change_photo('t', crop=(.1, 0., .5, 1.))
         w._sync()
         self.assertAlmostEqual(canvas.split, .2, places=2)  # (it stays while it is in the picture)
+
+
+class Idle(Driven):
+    def test_an_idle_window_does_not_lay_itself_out_again_and_again(self):
+        w, seen = self.w, []
+        self.wait(lambda: not w.jobs and not w.thumbnail_running, 'jobs')
+
+        class Watch(QObject):
+            def eventFilter(self, watched, event):
+                if event.type() == QEvent.Type.LayoutRequest:
+                    seen.append(watched)
+                return False
+        watch = Watch()
+        for width, language in ((1500, 'zh-Hant'), (1100, 'en')):
+            self.addCleanup(set_language, 'zh-Hant')
+            w.resize(width, 850)
+            w._select_language(language)
+            self.pump(30)
+            seen.clear()
+            self.app.installEventFilter(watch)
+            self.pump(60)
+            self.app.removeEventFilter(watch)
+            self.assertLess(len(seen), 12)
+        w.resize(2200, 850)                                 # (and it is still fitted when there is room again)
+        self.pump(10)
+        self.assertFalse(w.mode_caption.isHidden() or w.brand_label.isHidden())
 
 
 class Beams(Driven):
