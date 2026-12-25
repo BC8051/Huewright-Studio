@@ -2906,7 +2906,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             actions[key]()
             return
 
-        fine = {'exposure': 'light', 'curve': 'curve', 'hsl': 'mixer', 'denoise': 'detail', 'mask': 'mask'}
+        fine = {'exposure': 'light', 'curve': 'curve', 'hsl': 'mixer', 'denoise': 'detail', 'mask': 'mask',
+                'grading': 'grading', 'effects': 'effects'}
         if key in fine:
             self._open_fine(fine[key])
         elif key in ('skin', 'hair', 'body'):
@@ -2914,6 +2915,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.portrait_tabs.button(2 if key == 'body' else 0).click()
             if key == 'hair':
                 self.pages.currentWidget().ensureWidgetVisible(self.retouch_knobs['flyaway'], 0, 40)
+        elif key == 'crop':
+            self._change_page(8)
         elif key == 'lens':
             self._change_page(6)
         elif key == 'rays':

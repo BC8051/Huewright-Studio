@@ -20,6 +20,7 @@ import test_shortcuts25 as keys
 from tone_relay.crop import crop_pixels
 from tone_relay.geometry import Geometry, apply_pixels, mirror_crop, turn_crop
 from tone_relay.i18n import set_language, tr
+from tone_relay.tool_search import matching_tools
 
 LEFT, RIGHT, PLAIN = Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier
 CTRL = Qt.KeyboardModifier.ControlModifier
@@ -753,6 +754,39 @@ class Texts(Driven):
         w._select_language('zh-Hant')
         self.assertEqual(w.nav.button(5).text(), 'AI 移除與修復')
         self.assertIn('CineStill 800T 風格', [w.film_list.item(row).text() for row in range(w.film_list.count())])
+
+    def test_the_history_calls_a_category_what_its_header_says(self):
+        w = self.w
+        self.addCleanup(set_language, 'zh-Hant')
+        for language, wanted in (('zh-Hant', '重設效果'), ('en', 'Reset Effects')):     # ('Reset Edited')
+            w._select_language(language)
+            w._open_fine('effects')
+            w.optical_knobs['texture'].slider.setValue(30)
+            self.click(self.place(w.fine_folds['effects'].reset_button))
+            self.assertEqual((w.current.optics.texture, w.undo_history[-1].title), (0., wanted))
+
+    def test_a_double_click_on_a_section_resets_it_and_leaves_it_open(self):
+        w = self.w
+        w._open_fine('light')
+        w.grade_knobs['contrast'].slider.setValue(30)
+        steps = len(w.undo_history)
+        QTest.mouseDClick(w.windowHandle(), LEFT, PLAIN, self.place(w.fine_folds['light'].header))
+        self.pump()
+        self.assertEqual((w.current.grade.contrast, len(w.undo_history)), (0., steps + 1))
+        self.assertTrue(w.fine_folds['light'].expanded)
+
+    def test_the_tool_search_finds_the_tools_by_what_they_do(self):
+        w = self.w
+        for word, page, open_section in (('裁切', 8, None), ('upright', 8, None), ('旋轉', 8, None), ('漸層', 1, 'mask'),
+                                         ('筆刷', 1, 'mask'), ('暗角', 1, 'effects'), ('色輪', 1, 'grading'),
+                                         ('銳利化', 1, 'detail'), ('陰影', 1, 'light')):
+            keys_found = [tool.key for tool in matching_tools(word)]
+            wanted = next(key for key in keys_found if key not in ('rays', 'brush', 'heal'))
+            w._change_page(0)
+            w._open_tool(wanted)
+            self.assertEqual(w.pages.currentIndex(), page, word)
+            if open_section:
+                self.assertTrue(w.fine_folds[open_section].expanded, word)
 
 
 class Messages(unittest.TestCase):

@@ -1857,7 +1857,9 @@
     "批次追色已停止": "Batch Match Stopped",
     "批次追色失敗": "Batch Match Failed",
     "RAW 色溫需介於 1667 與 25000 K，或為 As Shot (0)": "The RAW color temperature must be between 1667 and 25000 K, or As Shot (0)",
-    "黑／白電平 {levels}": "Black / white level {levels}"
+    "黑／白電平 {levels}": "Black / white level {levels}",
+    "效果（紋理、暗角、顆粒）": "Effects (texture, vignetting, grain)",
+    "自動對焦 v2 · 臉部 {count} 張 · ⚠ {note}": "Autofocus v2 · {count} face(s) · ⚠ {note}"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3717,6 +3719,8 @@
     "批次追色已停止": "批量追色已停止",
     "批次追色失敗": "批量追色失败",
     "RAW 色溫需介於 1667 與 25000 K，或為 As Shot (0)": "RAW 色温需介于 1667 与 25000 K，或为 As Shot (0)",
-    "黑／白電平 {levels}": "黑／白电平 {levels}"
+    "黑／白電平 {levels}": "黑／白电平 {levels}",
+    "效果（紋理、暗角、顆粒）": "效果（纹理、暗角、颗粒）",
+    "自動對焦 v2 · 臉部 {count} 張 · ⚠ {note}": "自动对焦 v2 · 脸部 {count} 张 · ⚠ {note}"
   }
 }
