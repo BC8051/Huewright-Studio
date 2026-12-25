@@ -139,5 +139,27 @@ class HighBitPng(Folder):
             load_photo(path)
 
 
+class Profiles(Folder):
+    def test_a_gray_photo_in_a_gray_space_opens_with_its_tones(self):
+        ramp = np.linspace(0, 65535, 256).astype(np.uint16)[None].repeat(20, 0)
+        linear = (ramp[0] / 65535) ** 1.8
+        wanted = np.where(linear <= .0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - .055) * 65535
+        tifffile.imwrite(self.folder / 'g16.tif', ramp, photometric='minisblack', iccprofile=GRAY)
+        tifffile.imwrite(self.folder / 'g8.tif', (ramp >> 8).astype(np.uint8), photometric='minisblack', iccprofile=GRAY)
+        cv2.imwrite(str(self.folder / 'g.png'), ramp)
+        data = (self.folder / 'g.png').read_bytes()
+        (self.folder / 'g.png').write_bytes(data[:33] + _png_chunk(b'iCCP', b'g\0\0' + zlib.compress(GRAY)) + data[33:])
+        for name, room in (('g16.tif', 40), ('g.png', 40), ('g8.tif', 400)):
+            image = load_photo(self.folder / name).image
+            self.assertLess(np.abs(image[0, :, 1].astype(float) - wanted).max(), room, name)
+            self.assertTrue((image[..., 0] == image[..., 2]).all())
+
+    def test_junk_in_place_of_a_profile_does_not_close_the_photo(self):
+        image = Image.new('RGB', (60, 40), (200, 90, 40))
+        for junk in (b'not a profile at all', b'\0' * 500, ADOBE[:200]):
+            image.save(self.folder / 'a.jpg', quality=100, subsampling=0, icc_profile=junk)
+            self.assertLess(np.abs(load_photo(self.folder / 'a.jpg').image[20, 20] / 257 - (200, 90, 40)).max(), 2)
+
+
 if __name__ == '__main__':
     unittest.main()

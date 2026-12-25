@@ -718,7 +718,28 @@ def _matrix_icc(image, profile):
         out[y:y + 128] = to_u16(linear_to_srgb(linear @ matrix))
     return out
 
+def _real_icc(profile):
+    """The profile when it is one at all. A photo with junk where its profile should be used to be refused
+    ("cannot open profile from string"); like other editors, it is taken as sRGB."""
+    return profile if profile and len(profile) > 132 and profile[36:40] == b'acsp' else None
+
+
+def _gray_icc(image, profile):
+    """A gray photo in the profile of a gray space (Gray Gamma 2.2, Dot Gain 20 %): its curve, to sRGB."""
+    try:
+        count, = struct.unpack_from('>I', profile, 128)
+        entries = (struct.unpack_from('>4s2I', profile, 132 + i * 12) for i in range(min(count, 1000)))
+        data = next(profile[offset:offset + size] for key, offset, size in entries if key == b'kTRC')
+        curve = _curve(data, np.linspace(0, 1, 65536, dtype=np.float32)).astype(np.float32)
+        if not np.isfinite(curve).all():
+            raise ValueError('ICC 曲線資料無效。')
+    except (ValueError, StopIteration, ZeroDivisionError, struct.error):
+        return image                                # without a readable curve: as if it had no profile
+    return to_u16(linear_to_srgb(curve))[image]
+
+
 def _rgb16(array, profile=None):
+    profile = _real_icc(profile)
     if array.ndim == 2:
         array = np.repeat(array[..., None], 3, axis=-1)
     elif array.ndim == 3 and array.shape[2] in (1, 2):
@@ -730,6 +751,8 @@ def _rgb16(array, profile=None):
         array = np.ascontiguousarray(array, dtype=np.uint16)
     else:
         array = to_u16(as_float(array))
+    if profile and profile[16:20] == b'GRAY':
+        return _gray_icc(array, profile)
     if profile and profile[128:] != SRGB_TAGS:
         return _matrix_icc(array, profile)
     return array
@@ -746,7 +769,13 @@ def _read_tiff(path):
             values = np.moveaxis(values, 0, -1)
         if page.photometric == 0:
             values = np.iinfo(values.dtype).max - values if values.dtype.kind == 'u' else 1 - values
-        return _orientation(_rgb16(values, icc.value if icc else None), orientation.value if orientation else 1)
+        try:
+            values = _rgb16(values, icc.value if icc else None)
+        except ValueError:
+            if values.dtype != np.uint8 or icc is None:
+                raise
+            return _read_pillow(path)       # 8 bits: the colour engine takes any profile (scanners, table profiles)
+        return _orientation(values, orientation.value if orientation else 1)
 
 def _read_png16(path, pil):
     # OpenCV's decoder (2.8.1): the former one, in Python, took 55 s for a 24 MP file (this application's own PNG
@@ -758,6 +787,20 @@ def _read_png16(path, pil):
         values = values[..., 2::-1]                 # BGR(A) to RGB
     return _orientation(_rgb16(values, pil.info.get('icc_profile')), pil.getexif().get(274, 1))
 
+def _to_srgb(image, icc):
+    """A PIL image through its profile to sRGB; the image as it is when it has no profile that can be used."""
+    icc = _real_icc(icc)
+    if icc is None:
+        return image
+    for candidate in (lambda: image, lambda: image.convert('RGB')):
+        try:
+            return ImageCms.profileToProfile(candidate(), ImageCms.ImageCmsProfile(BytesIO(icc)), SRGB_PROFILE,
+                                             outputMode='RGB')
+        except (ImageCms.PyCMSError, OSError, ValueError):
+            continue
+    return image
+
+
 def _read_pillow(path):
     with Image.open(path) as pil:
         if pil.format == 'PNG':
@@ -767,15 +810,9 @@ def _read_pillow(path):
                 return _read_png16(path, pil)
         icc = pil.info.get('icc_profile')
         image = ImageOps.exif_transpose(pil)
-        if icc:
-            try:
-                image = ImageCms.profileToProfile(image, ImageCms.ImageCmsProfile(BytesIO(icc)),
-                                                  SRGB_PROFILE, outputMode='RGB')
-            except ImageCms.PyCMSError:
-                image = ImageCms.profileToProfile(image.convert('RGB'), ImageCms.ImageCmsProfile(BytesIO(icc)),
-                                                  SRGB_PROFILE, outputMode='RGB')
         if image.mode == 'I;16':
-            return _rgb16(np.asarray(image))
+            return _rgb16(np.asarray(image), icc)
+        image = _to_srgb(image, icc)
         return np.ascontiguousarray(np.asarray(image.convert('RGB')).astype(np.uint16) * 257)
 
 def _read_heif(path):
