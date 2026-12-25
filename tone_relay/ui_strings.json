@@ -271,7 +271,7 @@
     "匯入底片預設": "Import Film Presets",
     "匯出…": "Export…",
     "匯出仍在進行。": "Export is still running.",
-    "匯出前，用目前的參考照追色": "Match the current reference before export",
+    "匯出前，幫還沒追色的照片追色": "Match unmatched photos to the reference first",
     "匯出失敗": "Export Failed",
     "匯出完成": "Export Complete",
     "匯出格式": "Export Formats",
@@ -1203,12 +1203,10 @@
     "缺少可對位的裝置深度圖": "No registered device depth found",
     "修飾後請使用 AI 深度": "Use AI depth after retouching",
     "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · Install or repair in the Model Library",
-    "同場景精準追色（研究）": "Same-scene precise match (research)",
+    "同場景精準追色": "Same-scene precise match",
     "參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。": "When the reference is the same photo (re-cropped, resized, an earlier edit or a regrade), it is registered pixel by pixel and a color table is fitted. An identical reference leaves the photo unchanged; other photos use the regular match.",
     "參考與原圖是同一張照片且沒有調色，沒有可追的風格，照片未改色。": "The reference is the same photo without a grade. There is no style to match, so the photo is unchanged.",
     "不是同一張照片，已改用一般追色。": "Not the same photo. The regular match was used.",
-    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。": "Same photo · color table fitted from paired pixels (ECC {ecc} · noise {noise} · residual {residual}).",
-    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。已忽略不同場景的參考。": "Same photo · color table fitted from paired pixels (ECC {ecc} · noise {noise} · residual {residual}). References of other scenes were ignored.",
     "同場景追色": "Same-scene match",
     "同場景記錄的版本不受支援，已停用這組追色。請重新分析。": "This same-scene record has an unsupported version. The match is disabled. Analyze again.",
     "同場景記錄無法驗證，已停用這組追色。請重新分析。": "This same-scene record cannot be verified. The match is disabled. Analyze again.",
@@ -1948,7 +1946,10 @@
     "{name}（色溫快捷設定，不是完整光譜模擬）": "{name} (color temperature shortcut, not a full spectral simulation)",
     "重設 曲線": "Reset Curve",
     "沒有符合篩選條件的照片。": "No photo matches the filter.",
-    "主體選取失敗": "The subject could not be selected"
+    "主體選取失敗": "The subject could not be selected",
+    "只幫還沒有追色的照片套用目前的參考照。已經個別追色的照片保留自己的追色與強度。": "Applies the current reference only to photos without a color match. Photos you matched one by one keep their match and its strength.",
+    "參考是同一張照片，已精準套用它的色調。可拖曳分割線比較。": "The reference is the same photo: its look was applied exactly. Drag the divider to compare.",
+    "參考是同一張照片，已精準套用它的色調；其他場景的參考沒有使用。": "One reference is the same photo: its look was applied exactly, and the references of other scenes were not used."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -2222,7 +2223,7 @@
     "匯入底片預設": "导入底片缺省",
     "匯出…": "导出…",
     "匯出仍在進行。": "导出仍在进行。",
-    "匯出前，用目前的參考照追色": "导出前，用目前的参考照追色",
+    "匯出前，幫還沒追色的照片追色": "导出前，给还没追色的照片追色",
     "匯出失敗": "导出失败",
     "匯出完成": "导出完成",
     "匯出格式": "导出格式",
@@ -3154,12 +3155,10 @@
     "缺少可對位的裝置深度圖": "缺少可对齐的设备深度图",
     "修飾後請使用 AI 深度": "修饰后请使用 AI 深度",
     "Lens Blur · {model} · 請在模型庫安裝或修復模型": "Lens Blur · {model} · 请在模型库安装或修复模型",
-    "同場景精準追色（研究）": "同场景精准追色（研究）",
+    "同場景精準追色": "同场景精准追色",
     "參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。": "参考照是同一张照片（重新裁切、缩放、先前的编辑或重新调色）时，逐像素对位后拟合色表。完全相同的参考不改色；不是同一张照片时改用一般追色。",
     "參考與原圖是同一張照片且沒有調色，沒有可追的風格，照片未改色。": "参考与原图是同一张照片且没有调色，没有可追的风格，照片未改色。",
     "不是同一張照片，已改用一般追色。": "不是同一张照片，已改用一般追色。",
-    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。": "同一张照片 · 已用逐像素配对拟合色表（ECC {ecc} · 噪点 {noise} · 残差 {residual}）。",
-    "同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。已忽略不同場景的參考。": "同一张照片 · 已用逐像素配对拟合色表（ECC {ecc} · 噪点 {noise} · 残差 {residual}）。已忽略不同场景的参考。",
     "同場景追色": "同场景追色",
     "同場景記錄的版本不受支援，已停用這組追色。請重新分析。": "同场景记录的版本不受支持，已停用这组追色。请重新分析。",
     "同場景記錄無法驗證，已停用這組追色。請重新分析。": "同场景记录无法验证，已停用这组追色。请重新分析。",
@@ -3899,6 +3898,9 @@
     "{name}（色溫快捷設定，不是完整光譜模擬）": "{name}（色温快捷设置，不是完整光谱模拟）",
     "重設 曲線": "重置 曲线",
     "沒有符合篩選條件的照片。": "没有符合筛选条件的照片。",
-    "主體選取失敗": "主体选取失败"
+    "主體選取失敗": "主体选取失败",
+    "只幫還沒有追色的照片套用目前的參考照。已經個別追色的照片保留自己的追色與強度。": "只帮还没有追色的照片应用目前的参考照。已经单独追色的照片保留自己的追色与强度。",
+    "參考是同一張照片，已精準套用它的色調。可拖曳分割線比較。": "参考是同一张照片，已精准应用它的色调。可拖动分割线比较。",
+    "參考是同一張照片，已精準套用它的色調；其他場景的參考沒有使用。": "参考是同一张照片，已精准应用它的色调；其他场景的参考没有使用。"
   }
 }

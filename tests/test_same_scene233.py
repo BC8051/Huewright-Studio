@@ -7,6 +7,7 @@ exposure, a burst frame (same scene, independent noise) and an unrelated scene.
 from dataclasses import replace
 import hashlib
 import json
+from dataclasses import replace
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -18,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 from tone_relay import same_scene as S
+from tone_relay.exports import Formats
 from tone_relay.batch import BatchPhoto, BatchReference, SameSceneBatch, process_batch
 from tone_relay.color import Match, as_float, build_cube, apply_cube, fit_match
 from tone_relay.edit_state import EditSettings, decode_state, encode_state
@@ -255,6 +257,34 @@ class BatchTests(unittest.TestCase):
             np.testing.assert_array_equal(build_cube(plain.fit, .65, .85, .4), build_cube(expected, .65, .85, .4))
 
 
+class BatchKeepsOwnMatches(unittest.TestCase):
+    """An export of several photos matches them to the current reference first (ticked by default). Until 2.8 that
+    replaced the matches that had been made photo by photo."""
+
+    def test_only_the_photos_without_a_match_get_the_reference(self):
+        with TemporaryDirectory() as folder:
+            root, out = Path(folder), Path(folder) / 'out'
+            out.mkdir()
+            tuned, plain = write(root / 'tuned.png', SOURCE), write(root / 'plain.png', clean(5))
+            alone = write(root / 'alone.png', SOURCE)
+            own = fit_match(u16(SOURCE), u16(CASES['other-scene']), 'distribution')
+            first = replace(entry(tuned, match_mode='distribution', fitted_mode='distribution'),
+                            match=own, tone=.9, chroma=.5, protect=.1)
+            ref = BatchReference(u16(clean(7)), 'scene', first, .65, .85, .4)
+            formats = Formats(png=True)
+            kept, matched = process_batch((first, entry(plain)), ref, destination=out, formats=formats, keep_matched=True)
+            self.assertEqual((kept.problems, matched.problems), ([], []))
+            self.assertIsNone(kept.fit)                         # (nothing for the editor to change)
+            self.assertIsNotNone(matched.fit)
+            # ... and the file is the one the photo gives by itself
+            expected, = process_batch((replace(first, source=alone),), None, destination=out, formats=formats)
+            with Image.open(kept.outputs[0]) as a, Image.open(expected.outputs[0]) as b:
+                np.testing.assert_array_equal(np.asarray(a), np.asarray(b))
+            # The button 批次追色 is a request for all of them, as before.
+            for result in process_batch((first, entry(plain)), ref):
+                self.assertIsNotNone(result.fit)
+
+
 class EditorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -299,7 +329,7 @@ class EditorTests(unittest.TestCase):
             regrade = write(root / 'regrade.png', CASES['graded-crop'])
             original_bytes = source.read_bytes()
             win = self.window(root)
-            self.assertFalse(win.same_scene_toggle.isChecked())       # default off
+            self.assertTrue(win.same_scene_toggle.isChecked())        # (on by default since 2.8)
             win.add_files([str(source)])
             self.wait(lambda: win.current is not None and self.settled(win), 'source preview')
             original = win.preview_pixels.copy()
@@ -383,6 +413,7 @@ class EditorTests(unittest.TestCase):
             win.add_files([str(source)])
             self.wait(lambda: win.current is not None and self.settled(win), 'source preview')
             win._load_reference(regrade)
+            win.same_scene_toggle.setChecked(False)
             self.wait(lambda: win.reference is not None and not win.reference_loading, 'reference')
             win.match_button.click()
             self.wait(lambda: win.current.match is not None and self.settled(win), 'scene fit')

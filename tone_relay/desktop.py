@@ -57,7 +57,7 @@ from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
-from .export_simple import SimpleExportDialog, as_exported, interface as export_interface
+from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, interface as export_interface
 from .failures import describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
@@ -532,7 +532,8 @@ class ExportDialog(QDialog):
         main.addWidget(label(title, 'Heading'))
         if self.batch:
             main.addWidget(label(f'處理清單中的 {len(entries)} 張照片。', 'Muted'))
-            self.take_reference = QCheckBox('匯出前，用目前的參考照追色')
+            self.take_reference = QCheckBox(TAKE_REFERENCE)
+            set_tooltip(self.take_reference, TAKE_REFERENCE_TIP)
             self.take_reference.setEnabled(reference_ready)
             self.take_reference.setChecked(reference_ready)
             main.addWidget(self.take_reference)
@@ -809,6 +810,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.reference_epoch = 0
         self.reference_loading = False
         self.file_digests = {}
+        self.digests_asked = set()          # (path, signature) of the originals being read for their digest
         self.fit_note_cache = None      # (match, pixels, settings, text) of the last sentence under 分析並追色
         self.fit_alternatives = {}      # id(cross-scene match) -> (that match, its 整體色盤 fit): match_report.note
         self.loading = set()
@@ -1404,10 +1406,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         set_tooltip(self.mode_combo, '跨場景會保留來源物件的色相。整體色盤會把參考的色彩分布套到主體和背景。')
         self.mode_combo.currentIndexChanged.connect(self._match_mode_changed)
         controls.addWidget(self.mode_combo)
-        self.same_scene_toggle = QCheckBox('同場景精準追色（研究）')
+        self.same_scene_toggle = QCheckBox('同場景精準追色')
         set_tooltip(self.same_scene_toggle, '參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，'
                     '逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。')
-        self.same_scene_toggle.setChecked(self.settings.value('color_same_scene', False, type=bool))
+        self.same_scene_toggle.setChecked(self.settings.value('color_same_scene', True, type=bool))
         self.same_scene_toggle.toggled.connect(self._same_scene_toggled)
         controls.addWidget(self.same_scene_toggle)
         self.guard_toggle = QCheckBox(GUARD_TEXT['mode'])
@@ -5066,11 +5068,33 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 return None
         return digest
 
+    def _file_digest_soon(self, path):
+        """The digest if it is known; otherwise None, and it is worked out on a worker: reading a RAW whole held the
+        window for a third of a second, on a network drive for much longer."""
+        try:
+            key = (path, file_signature(path))
+        except OSError:
+            return None
+        if key in self.file_digests:
+            return self.file_digests[key]
+        if key not in self.digests_asked:
+            self.digests_asked.add(key)
+
+            def known(_digest, _error):
+                shot = self.photo_index.get(path)
+                if shot is not None and shot is self.current and self._same_scene_problem(shot):
+                    self._sync()
+                    self._queue_preview()
+            self._job(lambda _: self._file_digest(path), known, busy=False)
+        return None
+
     def _same_scene_problem(self, shot):
+        """Until the original has been read once (_file_digest_soon) its size and time, which the catalog compares,
+        stand for it; exports read it on their worker (_with_checked_match)."""
         record = shot.match_p1
         if record is None or record.get('status') != 'same-scene-paired':
             return None
-        return same_scene.problem(record, shot.match, file_sha=self._file_digest(shot.path),
+        return same_scene.problem(record, shot.match, file_sha=self._file_digest_soon(shot.path),
                                   decode=same_scene.decode_digest(shot.raw, shot.negative))
 
     def _effective_match(self, shot):
@@ -5094,12 +5118,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             return '參考與原圖是同一張照片且沒有調色，沒有可追的風格，照片未改色。'
         if status == 'cross-scene':
             return '不是同一張照片，已改用一般追色。'
-        first = next(r for r in record['references'] if r.get('kind') == 'same-scene')
-        text = '同一張照片 · 已用逐像素配對擬合色表（ECC {ecc} · 雜訊 {noise} · 殘差 {residual}）。'
+        # (its measures - ECC, noise, residual - are in the record; the sentence is for the user)
         if 'cross-scene-ignored' in record['reasons']:
-            text += '已忽略不同場景的參考。'
-        return text.format(ecc=f"{first['ecc']:.2f}", noise=f"{first['noise']:.2f}",
-                           residual=f"{first['paired_residual'] * 100:.1f}")
+            return '參考是同一張照片，已精準套用它的色調；其他場景的參考沒有使用。'
+        return '參考是同一張照片，已精準套用它的色調。可拖曳分割線比較。'
 
     def _match(self):
         shot, ref = self.current, self.reference
@@ -5151,7 +5173,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                         self._record_edit(title, (change,))
                     if self.current is shot:
                         self._queue_preview(1)
-                        self._message(self._same_scene_note(record) if record is not None
+                        self._message(self._same_scene_note(record)
+                                      if record is not None and record['status'] != 'cross-scene'
                                       else self._fit_note(shot))
             self._sync()
         def work(_status):
@@ -5167,7 +5190,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     frames, weights = (ref.image,), None
                     files = (same_scene.file_sha256(self.reference_file),) if self.reference_file else ()
                 route = same_scene.analyse(source, frames, weights, files=files)
-                record = same_scene.record(route, source, decode, same_scene.file_sha256(source_path))
+                record = same_scene.record(route, source, decode,
+                                           self._file_digest(source_path) or same_scene.file_sha256(source_path))
                 if route.status == 'same-scene-paired':
                     return same_scene.make_match(route), record
                 if route.status == 'identity':
@@ -7239,7 +7263,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             results = process_batch(
                 tuple(self._with_checked_match(photo) for photo in entries), reference, destination=destination, suffix=suffix, formats=formats,
                 adobe_path=adobe_path, preview_side=PREVIEW, progress=report,
-                cancelled=cancel.is_set, workers=workers,
+                cancelled=cancel.is_set, workers=workers, keep_matched=destination is not None,
             )
             if destination is not None and results:
                 spent = monotonic() - began
@@ -7347,7 +7371,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.settings.setValue('adobe_converter', dialog.converter)
         stem = dialog.filename.text()
         formats, converter, render_workers = dialog.formats, dialog.converter, dialog.workers
-        args = self._effective_match(shot), shot.tone / 100, shot.chroma / 100, shot.skin / 100, shot.grade
+        args = shot.tone / 100, shot.chroma / 100, shot.skin / 100, shot.grade
         photo = self._snapshot(shot)
         state = EditSettings.from_edit(shot)
         self._message('正在準備輸出…')
@@ -7367,7 +7391,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 stages.append((str(message), monotonic()))
                 report(message)
             result = BatchResult(photo)
-            export_groups(photo, result, folder, stem, formats, build_cube(*args, film=photo.film), converter,
+            match = self._with_checked_match(photo).match
+            export_groups(photo, result, folder, stem, formats, build_cube(match, *args, film=photo.film), converter,
                           checked_report, state, render_workers=render_workers,
                           developed=frame.get if frame is not None else None)
             stages.append(('end', monotonic()))

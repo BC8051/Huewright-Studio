@@ -19,7 +19,7 @@ from .crop import crop_pixels, cropped_size
 from .exports import Formats, find_adobe, find_dnglab, output_tail, photo_stem, safe_stem
 from .failures import describe
 from .geometry import apply_pixels, output_size
-from .i18n import set_text, tr
+from .i18n import set_text, set_tooltip, tr
 from .imaging import RAW_EXTS
 from .memory_budget import recent_bytes
 from .output_dialog import OutputFinishControls, stored as stored_value
@@ -28,6 +28,8 @@ from .widgets import label, photo_pixmap
 
 INTERFACES = 'simple', 'classic'                # the stored choice ('export/interface')
 DEFAULT_INTERFACE = 'simple'
+TAKE_REFERENCE = '匯出前，幫還沒追色的照片追色'
+TAKE_REFERENCE_TIP = '只幫還沒有追色的照片套用目前的參考照。已經個別追色的照片保留自己的追色與強度。'
 # The output types: (shown, field of Formats, the ending of its file)
 TYPES = (('JPG', 'jpeg', '_Rendered.jpg'), ('TIFF · 16-bit', 'tiff', '_Rendered.tif'),
          ('PNG · 16-bit', 'png', '_Rendered.png'), ('WebP', 'webp', '_Rendered.webp'),
@@ -264,7 +266,8 @@ class SimpleExportDialog(QDialog):
 
         self.take_reference = self.take_portrait = None
         if self.batch:
-            self.take_reference = QCheckBox('匯出前，用目前的參考照追色')
+            self.take_reference = QCheckBox(TAKE_REFERENCE)
+            set_tooltip(self.take_reference, TAKE_REFERENCE_TIP)
             self.take_reference.setEnabled(reference_ready)
             self.take_reference.setChecked(reference_ready)
             self.take_reference.setVisible(reference_ready)

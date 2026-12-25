@@ -152,7 +152,9 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
 
 def process_batch(photos, reference=None, *, destination=None, suffix='_Huewright',
                   formats=None, adobe_path=None, preview_side=1560,
-                  progress=lambda _event: None, cancelled=lambda: False, workers=1):
+                  progress=lambda _event: None, cancelled=lambda: False, workers=1, keep_matched=False):
+    """`keep_matched`: a photo that has a match of its own keeps it, with its strengths; the reference is for the
+    others (a batch export; until 2.8 it overwrote matches tuned photo by photo)."""
     if cancelled():
         return []
     matcher = _plan_matcher(reference, preview_side)
@@ -174,13 +176,15 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
         def report(text):
             with progress_lock:
                 progress(BatchProgress(completed, f'{heading}\n{text}'))
-        report('分析參考色調…' if matcher else '準備匯出照片…')
+        own = keep_matched and (photo.match is not None or photo.match_p1 is not None)
+        ref, match_photo, pair = (None, None, None) if own else (reference, matcher, precise)
+        report('分析參考色調…' if match_photo else '準備匯出照片…')
         result = BatchResult(photo)
         try:
             record, cleared = photo.match_p1, False
-            if precise is not None:
+            if pair is not None:
                 # Each photo is registered and fitted from its own original.
-                frames, files, spec = precise
+                frames, files, spec = pair
                 pixels = _pixels(photo, preview_side)
                 route = same.analyse(pixels, frames, spec.weights, spec.cube_size, files=files, cancelled=cancelled)
                 record = same.record(route, pixels, same.decode_digest(photo.raw, photo.negative),
@@ -191,12 +195,12 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                 elif route.status == 'identity':
                     fit, cleared = None, True
                 else:
-                    fit = matcher(photo) if matcher is not None else None
+                    fit = match_photo(photo) if match_photo is not None else None
             else:
-                fit = matcher(photo) if matcher is not None else None
+                fit = match_photo(photo) if match_photo is not None else None
                 if fit is not None:
                     record = None
-            settings = reference if reference is not None else photo
+            settings = ref if ref is not None else photo
             tone, chroma, protect = result.strength or (settings.tone, settings.chroma, settings.protect)
             refitted = fit is not None or cleared
             applied = fit if refitted else photo.match
@@ -205,10 +209,10 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                 cube = build_cube(applied, tone, chroma, protect, photo.grade, film=photo.film)
             result.fit = fit
             # The content guard is a template setting: refitted photos take the anchor's.
-            guard = (reference.anchor.match_guard if fit is not None and reference is not None
+            guard = (ref.anchor.match_guard if fit is not None and ref is not None
                      else photo.match_guard)
             if folder is not None:
-                mode = reference.mode if refitted else photo.match_mode
+                mode = ref.mode if refitted else photo.match_mode
                 state = EditSettings(photo.grade, photo.optics, photo.portrait, photo.strokes,
                                      applied, round(tone*100), round(chroma*100), round(protect*100),
                                      mode, mode if refitted else photo.fitted_mode, photo.film,
