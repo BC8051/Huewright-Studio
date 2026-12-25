@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 import sqlite3
+from time import time_ns
 import zlib
 
 import numpy as np
@@ -509,26 +510,30 @@ class EditStore:
                                ((str(path), int(when)) for path in paths))
 
     def save_many(self, records, *, marks=()):
+        # The revision (the time of the change) keeps an older save that comes late from replacing a newer one. A
+        # stored revision that lies in the future was written while the clock was ahead (set back since, or a
+        # second system on the same machine): it does not hold up a change made now, which was dropped silently.
+        now = time_ns()
         with closing(self.connect()) as db, db:
             db.executemany('''INSERT INTO edits VALUES (?, ?, ?, ?, ?)
                               ON CONFLICT(path) DO UPDATE
                               SET size=excluded.size, modified=excluded.modified,
                                   revision=excluded.revision, state=excluded.state
-                              WHERE excluded.revision >= edits.revision''',
-                           ((str(path), *signature, revision, encode_state(state))
+                              WHERE excluded.revision >= edits.revision OR edits.revision > ?''',
+                           ((str(path), *signature, revision, encode_state(state), now)
                             for path, signature, revision, state in records))
 
             db.executemany('''INSERT INTO photo_marks VALUES (?, ?, ?, ?, ?, ?)
                               ON CONFLICT(path) DO UPDATE
                               SET size=excluded.size, modified=excluded.modified,
                                   revision=excluded.revision, rating=excluded.rating, tag=excluded.tag
-                              WHERE excluded.revision >= photo_marks.revision''',
-                           ((str(path), *signature, revision, info.rating, info.tag)
+                              WHERE excluded.revision >= photo_marks.revision OR photo_marks.revision > ?''',
+                           ((str(path), *signature, revision, info.rating, info.tag, now)
                             for path, signature, revision, info in marks))
             db.executemany('''INSERT INTO photo_flags VALUES (?, ?, ?, ?, ?)
                               ON CONFLICT(path) DO UPDATE
                               SET size=excluded.size, modified=excluded.modified,
                                   revision=excluded.revision, flag=excluded.flag
-                              WHERE excluded.revision >= photo_flags.revision''',
-                           ((str(path), *signature, revision, info.flag)
+                              WHERE excluded.revision >= photo_flags.revision OR photo_flags.revision > ?''',
+                           ((str(path), *signature, revision, info.flag, now)
                             for path, signature, revision, info in marks))
