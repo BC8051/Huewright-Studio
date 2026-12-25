@@ -1652,7 +1652,8 @@
     "無法儲存本機照片設定，稍後會再試": "Could not save the photo settings. Trying again shortly.",
     "照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。": "Another program is using the photo settings. The photos were not opened, so that your earlier edits are not overwritten. Try again in a moment.",
     "無法開啟照片": "Could Not Open the Photos",
-    "無法讀取已刪除的照片": "Could Not Read the Deleted Photos"
+    "無法讀取已刪除的照片": "Could Not Read the Deleted Photos",
+    "LaMa 沒有回應，已停止這次修復。請再試一次；記憶體不足時請先關閉其他工作。": "LaMa stopped responding, so this repair was ended. Try again; if memory is low, close other tasks first."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3307,6 +3308,7 @@
     "無法儲存本機照片設定，稍後會再試": "无法保存本机照片设置，稍后会重试",
     "照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。": "照片设置正被其他程序使用。为了不覆盖之前的编辑，照片没有打开，请稍后重试。",
     "無法開啟照片": "无法打开照片",
-    "無法讀取已刪除的照片": "无法读取已删除的照片"
+    "無法讀取已刪除的照片": "无法读取已删除的照片",
+    "LaMa 沒有回應，已停止這次修復。請再試一次；記憶體不足時請先關閉其他工作。": "LaMa 没有响应，已停止这次修复。请重试；内存不足时请先关闭其他任务。"
   }
 }

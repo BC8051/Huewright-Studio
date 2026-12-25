@@ -270,5 +270,60 @@ class CatalogThatCannotBeRead(Window):
         self.assertEqual(self.raised, [])
 
 
+HELPER = '''
+import json, struct, sys, time
+def reply(fields):
+    packet = json.dumps(fields).encode()
+    sys.stdout.buffer.write(b'TRL1' + struct.pack('!I', len(packet)) + packet)
+    sys.stdout.buffer.flush()
+size, = struct.unpack('!I', sys.stdin.buffer.read(8)[4:])
+sys.stdin.buffer.read(size)
+if MODE == 'run':
+    port = lambda name, channels: {'name': name, 'type': 'tensor(float)', 'shape': [1, channels, 512, 512]}
+    reply({'ok': True, 'providers': ['CPUExecutionProvider'], 'inputs': [port('image', 3), port('mask', 1)],
+           'outputs': [port('output', 3)]})
+time.sleep(600)         # stuck: it neither answers nor reads what is sent to it
+'''
+
+
+class HelperThatDoesNotAnswer(unittest.TestCase):
+    """A stuck LaMa helper held the repair, the previews (they share its thread) and the closing window for ever."""
+
+    def repair(self, mode):
+        from tone_relay import lama
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        script, model = Path(folder.name) / 'helper.py', Path(folder.name) / 'model.onnx'
+        script.write_text(HELPER.replace('MODE', repr(mode)), encoding='utf-8')
+        model.write_bytes(b'weights')
+        self.addCleanup(lama.clear_session)
+        lama.clear_session()
+        image, mask = np.full((512, 512, 3), 30000, np.uint16), np.zeros((512, 512), np.uint8)
+        mask[200:300, 200:300] = 255
+        processes = []
+        popen = lama.subprocess.Popen
+
+        def start(*args, **options):
+            processes.append(popen(*args, **options))
+            return processes[-1]
+
+        began = monotonic()
+        with patch.object(lama, '_WORKER', script), patch.object(lama, '_worker_broken', False), \
+                patch.object(lama, 'OPEN_LIMIT', 3. if mode == 'open' else 60.), patch.object(lama, 'RUN_LIMIT', 1.5), \
+                patch.object(lama.subprocess, 'Popen', start), self.assertLogs(lama.__name__, level='WARNING'), \
+                self.assertRaisesRegex(lama.RepairError, 'LaMa 沒有回應'):
+            lama.inpaint_patch(image, mask, required_model=model)
+        self.assertLess(monotonic() - began, 30.)
+        self.assertEqual(len(processes), 1)                 # (a second try would be the same wait again)
+        self.assertIsNotNone(processes[0].poll())           # it was ended, not left behind
+        self.assertIsNone(lama._session)
+
+    def test_while_it_opens_the_model(self):
+        self.repair('open')
+
+    def test_while_it_repairs(self):
+        self.repair('run')
+
+
 if __name__ == '__main__':
     unittest.main()
