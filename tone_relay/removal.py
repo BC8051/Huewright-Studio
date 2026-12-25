@@ -5,7 +5,7 @@ from hashlib import sha256
 import logging
 import os
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import NamedTemporaryFile
 import zlib
 
 import cv2
@@ -316,7 +316,7 @@ def apply_selection(image, stroke, neural=True, progress=None):
 
 def write_cutout(path, pixels, mask, warp=None, backdrop=None):
     """Export an independent 16-bit sRGB PNG. Refuse to replace any existing file."""
-    from .exports import _publish, _png_chunk, SRGB_PROFILE
+    from .exports import _publish, _png_chunk, _stage, SRGB_PROFILE
     h, w = pixels.shape[:2]
     if path.suffix.lower() != '.png':
         raise ValueError('PNG')
@@ -342,8 +342,8 @@ def write_cutout(path, pixels, mask, warp=None, backdrop=None):
     ok, encoded = cv2.imencode('.png', bgra, [cv2.IMWRITE_PNG_COMPRESSION, 4])
     if not ok:
         raise ValueError('PNG')
-    with TemporaryDirectory(dir=path.parent) as directory:
-        target = Path(directory) / path.name
+    with _stage(path.parent) as directory:
+        target = directory / path.name
         data = memoryview(encoded).cast('B')
         with target.open('wb') as stream:
             stream.write(data[:33])

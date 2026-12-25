@@ -547,6 +547,53 @@ class LeftOverExports(unittest.TestCase):
                 stage.mkdir()
 
 
+class CutoutOfAProgramThatWasEnded(unittest.TestCase):
+    def test_its_unfinished_file_is_one_the_next_export_removes(self):
+        """The cutout was written in a folder "tmp..." beside the user's pictures, which nothing recognised later."""
+        from tone_relay import exports, removal
+        publish, seen = exports._publish, []
+
+        def watched(files, folder):
+            seen.extend(entry.name for entry in Path(folder).iterdir())
+            self.assertEqual(exports._UNFINISHED, {str(files[0].parent)})
+            return publish(files, folder)
+        with TemporaryDirectory() as name, patch.object(exports, '_publish', watched):
+            path = Path(name) / 'a.png'
+            removal.write_cutout(path, np.full((40, 50, 3), 9000, np.uint16), np.zeros((40, 50), np.uint8))
+            self.assertEqual([entry.name for entry in Path(name).iterdir()], ['a.png'])
+        self.assertEqual(len(seen), 1)
+        self.assertRegex(seen[0], r'^\.tonerelay-[a-z0-9_]{8}$')
+
+
+class AScreenOfAnotherScale(Window):
+    """The window was moved to a screen of another scale: 100 % was 50 % or 200 % from then on, and the photo stayed
+    as coarse as the first screen needed. (Qt sends DevicePixelRatioChange and no resize. The offscreen platform has
+    one scale for all its screens, so the event and the ratio are stood in for.)"""
+
+    def test_the_view_follows_the_scale(self):
+        w = self.w
+        photo(self.folder / 'large.jpg', size=(3000, 2000))
+        w.add_files([str(self.folder / 'large.jpg')])
+        self.settled()
+        canvas = w.canvas
+
+        def move(ratio):
+            canvas.devicePixelRatioF = lambda: ratio
+            self.app.sendEvent(canvas, QEvent(QEvent.Type.DevicePixelRatioChange))
+        canvas.actual_size()
+        self.assertAlmostEqual(canvas.native_scale(), 1.)
+        move(2.)
+        self.assertAlmostEqual(canvas.native_scale(), 1.)
+        move(1.)
+        self.assertAlmostEqual(canvas.native_scale(), 1.)
+        canvas.fit()
+        self.wait(lambda: w.detail_target is None and not w.jobs and not w.detail_timer.isActive(), 'the sharp view')
+        asked = []
+        with patch.object(w, '_queue_detail', lambda *_: asked.append(canvas.needs_detail())):
+            move(4.)
+        self.assertEqual(asked, [True])
+
+
 class DialogsGoAway(Window):
     """A dialog of the main window stayed, hidden, for the whole session after it was closed, and with it the
     pictures it showed (a RAW develop dialog: two developed photos)."""
