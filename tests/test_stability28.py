@@ -547,6 +547,32 @@ class LeftOverExports(unittest.TestCase):
                 stage.mkdir()
 
 
+class AnIdleWindowIsIdle(Window):
+    """Fitting the header asked for the next layout, which fitted the header again: 500 rounds a second, a third to
+    half of a processor core from the start to the end of every session (2.5 to 2.8)."""
+
+    def test_nothing_is_laid_out_while_nothing_happens(self):
+        w = self.w
+        self.open('a.jpg')
+        w.models_checked = True
+        rounds = []
+        fit = w._fit_header
+        self.enterContext(patch.object(w, '_fit_header', lambda **how: (rounds.append(1), fit(**how))))
+        for change in (lambda: None, lambda: w._set_workspace_mode('classic'), lambda: w._select_language('en'),
+                       lambda: w.resize(1040, 700), lambda: w._set_workspace_mode('simple'),
+                       lambda: w._select_language('zh-Hant'), lambda: w._set_gallery(True)):
+            change()
+            self.wait(lambda: not w.jobs, 'the work')
+            until = monotonic() + .5
+            self.wait(lambda: monotonic() > until, 'settled')
+            rounds.clear()
+            until = monotonic() + 1.
+            self.wait(lambda: monotonic() > until, 'a second')
+            self.assertLess(len(rounds), 5)
+            room = w.header.layout().minimumSize().width()
+            self.assertLessEqual(room, max(w.width(), w.minimumWidth()))        # (and it still fits)
+
+
 class CutoutOfAProgramThatWasEnded(unittest.TestCase):
     def test_its_unfinished_file_is_one_the_next_export_removes(self):
         """The cutout was written in a folder "tmp..." beside the user's pictures, which nothing recognised later."""

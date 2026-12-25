@@ -2758,17 +2758,23 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._sync_workspace()
         self._fit_header()
 
-    def _fit_header(self):
+    def _fit_header(self, fresh=True):
         """A narrow window drops, in this order, the workspace caption, the name beside the logo, then the header's
         undo / redo, batch export, model library (classic) and tool search (all stay in the menus with their
         shortcuts) before a control is squeezed. English needs about 200 px more than Chinese, and fonts differ
-        by platform."""
+        by platform.
+
+        `fresh` False when called for a LayoutRequest: the layout has been invalidated already by whatever changed,
+        and invalidating it again posts the next LayoutRequest. From 2.5 to 2.8 that went round for ever, some 500
+        times a second: a third to half of a processor core all the time, also with nothing to do and in the
+        background."""
         optional = [(self.mode_caption,), (self.brand_label,), (self.toolbar_undo, self.toolbar_redo),
                     (self.batch_export_button,), (self.search_button,)]
         if self.workspace_mode == 'classic':        # its header also has the model library (説明 › 模型庫 too)
             optional.insert(4, (self.model_library_button,))
         row = self.header.layout()
-        row.invalidate()
+        if fresh:
+            row.invalidate()
         def room(item):                     # a style's min-width lets a layout shrink a button below its text
             return max(item.sizeHint().width(), item.minimumSizeHint().width(), item.minimumWidth())
 
@@ -2800,7 +2806,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._stop_look()
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
                 and hasattr(self, 'mode_caption')):
-            self._fit_header()
+            self._fit_header(fresh=False)
         elif kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick) and (
                 getattr(self, 'gallery', None) is not None and watched is self.gallery.viewport()
                 and event.button() == Qt.MouseButton.LeftButton):
