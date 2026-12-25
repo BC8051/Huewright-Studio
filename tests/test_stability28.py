@@ -6,7 +6,7 @@ import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from time import monotonic, sleep, time_ns
+from time import monotonic, sleep, time, time_ns
 import unittest
 from unittest.mock import patch
 
@@ -14,8 +14,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QSettings, Qt  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtCore import QEvent, QSettings, Qt, QTimer  # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 
 from tone_relay import edit_state  # noqa: E402
 from tone_relay.color import Color  # noqa: E402
@@ -241,6 +241,23 @@ class CatalogThatCannotBeWritten(Window):
         self.assertEqual((w.pending_saves, w.save_failures), ({}, 0))
         self.assertEqual((self.stored(other.path.name)[0], self.stored(shown.path.name)[0]), (None, .5))
 
+    def test_edits_in_quick_succession_do_not_put_the_save_off(self):
+        w = self.w
+        self.open('a.jpg')
+        save, saves = EditStore.save_many, []
+        with patch.object(EditStore, 'save_many', lambda *k, **v: (saves.append(monotonic()), save(*k, **v))):
+            until, step = monotonic() + 2.5, 0
+            while monotonic() < until:
+                step += 1
+                self.expose(step / 100)
+                pause = monotonic() + .1
+                while monotonic() < pause:
+                    self.app.processEvents()
+                    sleep(.004)
+            self.assertGreaterEqual(len(saves), 2)
+            self.saved()
+        self.assertAlmostEqual(self.stored('a.jpg')[0], step / 100)
+
     def test_a_save_does_not_wait_behind_long_jobs(self):
         w = self.w
         self.open('a.jpg')
@@ -291,6 +308,19 @@ class CatalogThatCannotBeRead(Window):
         self.assertTrue(all('照片沒有開啟' in text for _, text in self.alerts), self.alerts)
         other.execute('ROLLBACK')
         self.assertEqual((self.stored('a.jpg')[0], self.stored('a.jpg')[1].rating), (1., 5))
+
+    def test_a_session_that_starts_while_the_catalog_is_locked_still_stores_edits(self):
+        self.edited().close()
+        other = self.lock()
+        with patch.object(EditStore, 'connect', lambda store, wait=0.: sqlite3.connect(store.location, timeout=.05)):
+            w = self.window()
+        self.assertIsNotNone(w.catalog)
+        other.execute('ROLLBACK')
+        self.open('a.jpg', w=w)
+        self.assertEqual(w.current.grade.exposure, 1.)
+        self.expose(.3, w)
+        self.saved(w)
+        self.assertEqual(self.stored('a.jpg')[0], .3)
 
     def test_a_deletion_that_cannot_be_stored_is_not_shown_as_done(self):
         w = self.w
@@ -355,6 +385,78 @@ class HelperThatDoesNotAnswer(unittest.TestCase):
 
     def test_while_it_repairs(self):
         self.repair('run')
+
+
+class FilesAppearWhole(unittest.TestCase):
+    """Killed at the end of an export, the program left empty files under the names of its output."""
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.stage, self.out = self.folder / 'stage', self.folder / 'out'
+        self.stage.mkdir(), self.out.mkdir()
+        self.files = []
+        for name in ('a.tif', 'a.jpg', 'a.cube'):
+            (self.stage / name).write_bytes(name.encode())
+            self.files.append(self.stage / name)
+
+    def listing(self):
+        return {path.name: path.read_bytes() for path in self.out.iterdir()}
+
+    def test_no_file_is_ever_seen_unfinished(self):
+        from tone_relay import adobe, exports
+        seen = []
+
+        def watched(function):
+            def call(*args, **options):
+                seen.append(self.listing())                 # (what a program that ends here leaves)
+                result = function(*args, **options)
+                seen.append(self.listing())
+                return result
+            return call
+        names = 'link', 'unlink', 'replace', 'rename'
+        with patch.multiple(adobe.os, **{name: watched(getattr(os, name)) for name in names}):
+            self.assertEqual(exports._publish(self.files, self.out), [self.out / file.name for file in self.files])
+        self.assertGreaterEqual(len(seen), 6)
+        for state in (*seen, self.listing()):
+            for name, content in state.items():
+                self.assertEqual(content, name.encode())
+        self.assertEqual((len(self.listing()), list(self.stage.iterdir())), (3, []))
+
+    def test_on_windows_a_plain_rename_which_refuses_a_taken_name(self):
+        """Windows' rename stood in for: NOT run on Windows."""
+        from tone_relay import adobe
+        rename, (first, second, _), target = os.rename, self.files, self.out / 'a.tif'
+
+        def windows(source, place):
+            if os.path.exists(place):
+                raise FileExistsError(17, '當檔案已存在時，無法建立該檔案。', str(source), 183, str(place))
+            rename(source, place)
+        with patch.object(adobe.os, 'rename', windows), patch.object(adobe.os, 'name', 'nt'):
+            adobe.move_new(first, target)
+            with self.assertRaisesRegex(FileExistsError, 'File exists'):
+                adobe.move_new(second, target)
+        self.assertEqual((target.read_bytes(), second.read_bytes()), (b'a.tif', b'a.jpg'))
+
+    def test_a_name_that_is_taken_keeps_its_file_and_none_of_the_others_stays(self):
+        from tone_relay import exports
+        for links in (True, False):                         # (without: exFAT and some network drives)
+            (self.out / 'a.cube').write_bytes(b'the user')
+            for file in self.files:
+                file.write_bytes(file.name.encode())
+            with self.subTest(links=links), \
+                    patch.object(os, 'link', os.link if links else lambda *_: (_ for _ in ()).throw(OSError(1, 'no links'))):
+                with self.assertRaisesRegex(FileExistsError, 'File exists'):     # (the window looks for the text)
+                    exports._publish(self.files, self.out)
+                self.assertEqual(self.listing(), {'a.cube': b'the user'})
+                (self.out / 'a.cube').unlink()
+                for file in self.files:
+                    file.write_bytes(file.name.encode())
+                exports._publish(self.files, self.out)
+                self.assertEqual(self.listing(), {name: name.encode() for name in ('a.tif', 'a.jpg', 'a.cube')})
+            for file in self.out.iterdir():
+                file.unlink()
 
 
 class CrashLog(unittest.TestCase):

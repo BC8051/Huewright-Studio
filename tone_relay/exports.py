@@ -16,7 +16,7 @@ from PIL import Image
 from rawpy import LibRawError
 import tifffile
 
-from .adobe import adobe_look, editable_packet, rendered_packet
+from .adobe import adobe_look, editable_packet, move_new, rendered_packet
 from .color import as_float, srgb_to_linear, to_u16
 from .color_gpu import accelerator
 from .crop import crop_pixels
@@ -325,20 +325,17 @@ def write_linear_dng(path, image, packet=None):
         tif.write(linear, photometric=LINEAR_RAW, metadata=None, rowsperstrip=64, extratags=main_tags)
 
 def _publish(outputs, destination):
-    reserved = []
+    published = []
     try:
         for output in outputs:
             target = destination / output.name
-            with target.open('xb'):
-                pass
-            reserved.append(target)
-        for output, target in zip(outputs, reserved):
-            os.replace(output, target)
-    except Exception:
-        for target in reserved:
+            move_new(output, target)
+            published.append(target)
+    except Exception:                       # (a name that is taken: none of this photo's files stays)
+        for target in published:
             target.unlink(missing_ok=True)
         raise
-    return reserved
+    return published
 
 def safe_stem(stem):
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', stem.strip()).strip('. ')[:96]
