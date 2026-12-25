@@ -32,7 +32,6 @@ TONE_QUANTILES = [.04, .14, .30, .50, .70, .86, .96]
 # reach to both ends, where a faded look shows (a black that is no longer black, a white that is no longer white).
 TONE_RANGE = np.array([.005, .02, .06, .15, .30, .50, .70, .85, .94, .98, .995])
 TONE_LIMIT = .16            # the largest move of a lightness at full strength (approached, never passed)
-NEUTRAL_PASSES = 3          # sample_scene: passes of the search for the greys of a toned photograph
 TONE_SLOPES = (.45, 1.9)    # the curve never flattens and never reverses
 TONE_TRUST = (.06, .125)    # mean distance of the tone quantiles: a look up to the first, another scene from the second
 # The largest overall change of saturation, as a logarithm: less (to x 0.54) and more (to x 1.25). Taking colour
@@ -176,35 +175,23 @@ def sample_scene(image):
     neutral = np.zeros((len(LEVELS), 3), dtype=np.float32)
     trust = np.zeros(len(LEVELS), dtype=np.float32)
     for index, level in enumerate(LEVELS):
-        axis = np.zeros(2, np.float32)
-        for attempt in range(NEUTRAL_PASSES):
-            # The first pass looks for greys around zero chroma. In a toned photograph the greys lie beside
-            # it, and what the first pass finds is the part of them nearest to zero: it measured a cast at
-            # half to two thirds of its size. The next passes look around the place the pass before found.
-            away = chroma if attempt == 0 else np.hypot(pixels[:, 1] - axis[0], pixels[:, 2] - axis[1])
-            in_band = (np.abs(light - level) < .100) & (away < .072)
-            counts = np.bincount(tile[in_band], minlength=36)
-            regions = np.flatnonzero(counts >= 6)
-            if len(regions) < 2 or counts.sum() < 28:
-                break
-            samples = []
-            for region in regions:
-                candidates = np.flatnonzero(in_band & (tile == region))
-                chosen = candidates[away[candidates] <= np.quantile(away[candidates], .58)]
-                samples.append(np.median(pixels[chosen], axis=0))
-            samples = np.asarray(samples)
-            strength = .08 + .92*(1-smoothstep(.012, .064, np.linalg.norm(samples[:, 1:] - axis, axis=1)))
-            center = np.average(samples, axis=0, weights=strength)
-            for _ in range(3):
-                residual = np.linalg.norm(samples[:, 1:] - center[None, 1:], axis=1)
-                weights = strength * np.minimum(1., .019 / np.maximum(residual, .001))
-                center = np.average(samples, axis=0, weights=weights)
-            moved = float(np.hypot(*(center[1:] - axis)))
-            axis = center[1:].astype(np.float32)
-            if moved < .004 or float(np.hypot(*axis)) > .063:
-                break
+        in_band = (np.abs(light - level) < .100) & (chroma < .072)
+        counts = np.bincount(tile[in_band], minlength=36)
+        regions = np.flatnonzero(counts >= 6)
         if len(regions) < 2 or counts.sum() < 28:
             continue
+        samples = []
+        for region in regions:
+            candidates = np.flatnonzero(in_band & (tile == region))
+            chosen = candidates[chroma[candidates] <= np.quantile(chroma[candidates], .58)]
+            samples.append(np.median(pixels[chosen], axis=0))
+        samples = np.asarray(samples)
+        strength = .08 + .92*(1-smoothstep(.012, .064, np.linalg.norm(samples[:, 1:], axis=1)))
+        center = np.average(samples, axis=0, weights=strength)
+        for _ in range(3):
+            residual = np.linalg.norm(samples[:, 1:] - center[None, 1:], axis=1)
+            weights = strength * np.minimum(1., .019 / np.maximum(residual, .001))
+            center = np.average(samples, axis=0, weights=weights)
         spread = np.average(residual, weights=weights)
         neutral[index] = _log_cones(center[None, :])[0]
         support = float(smoothstep(.002, .016, counts.sum() / len(pixels)))

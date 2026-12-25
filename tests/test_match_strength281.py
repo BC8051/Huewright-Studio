@@ -14,8 +14,11 @@ Why, each with its test below:
 * saturation: a hue's colourfulness was measured on colours of chroma .060 and more. A look that takes saturation
   away pushes most colours under that line, and those left above it are as colourful as before: it measured as no
   change. A reference without any colour shared no hue and changed nothing at all (class Saturation).
-* cast: greys were looked for around zero chroma. In a toned photograph they lie beside it, and the search found
-  the part of them nearest to zero: a cast measured at half to two thirds of its size (class Cast).
+* casts (white balance, split tone) are measured as in 2.8.0, at half to two thirds of their size: greys are
+  looked for around zero chroma, and in a toned photograph they lie beside it. A search that follows them was
+  tried and taken out again: it gave more from one reference (a warm balance 55 -> 71 % from the same photo) and
+  less from several, where 2.8.0 is at its best (six references: 58 -> 40 %), because greys found further from
+  zero are trusted less. Open; see QA_RESULTS/M1.md.
 * the cube of an edit that changes nothing changed the most saturated colours by up to 4/255
   (tests/test_gamut281.py).
 
@@ -203,13 +206,6 @@ class Saturation(unittest.TestCase):
         np.testing.assert_array_equal(style.light_x, style.light_y)
         self.assertTrue(np.isfinite(style.hue_adjustments).all())
         self.assertIsNone(combine_scenes((old, old), (1., 1.)).saturation)
-
-
-class Cast(unittest.TestCase):
-    def test_a_split_tone_is_measured_near_its_size(self):
-        source = scene(16)
-        ideal = look(source, 'split')
-        self.assertGreater(arrived(source, matched(source, ideal), ideal, (1, 2)), .62)        # 2.8.0: .55
 
 
 class Protection(unittest.TestCase):
