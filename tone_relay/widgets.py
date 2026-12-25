@@ -655,9 +655,24 @@ class Canvas(QWidget):
     def set_crop(self, crop):
         if tuple(crop) != self.crop:
             self.crop = tuple(crop)
+            self.show_split()
             self.zoom, self.pan, self.one_to_one = 1., QPointF(), False
             self.zoom_changed.emit(self.zoom)
             self.update()
+
+    def show_split(self):
+        """The dividing line of the compare view lies in the part of the photo the crop leaves: in its middle when
+        it would be outside (the line is a place in the whole frame, and half the photo was 'original' unseen)."""
+        if self.before.isNull() or self.crop_edit is not None:
+            return
+        box, warp, shown = self.photo_rect(), self._warp(), self.crop_rect()
+        if warp is not None:
+            shown = self._visible(warp, shown, box)
+        if box.isEmpty() or shown.isEmpty():
+            return
+        low, high = ((x - box.x()) / box.width() for x in (shown.left(), shown.right()))
+        if not low + .02 * (high - low) <= self.split <= high - .02 * (high - low):
+            self.split = (low + high) / 2
 
     def begin_crop(self, crop, ratio=None):
         """Open the crop tool: the whole frame is shown with the window `crop` on it."""
@@ -1231,9 +1246,11 @@ class Canvas(QWidget):
             painter.drawEllipse(center, 12, 12)
             painter.drawText(QRectF(center.x() - 11, center.y() - 9, 22, 18),
                              Qt.AlignmentFlag.AlignCenter, '↔')
-            if outside.width() > 125:
-                self._draw_tag(painter, outside.left() + 9, outside.top() + 9, '原圖')
-                self._draw_tag(painter, outside.right() - 9, outside.top() + 9, '套用後', right=True)
+            if outside.width() > 125:                   # (each name only where that side is in view)
+                if line > outside.left():
+                    self._draw_tag(painter, outside.left() + 9, outside.top() + 9, '原圖')
+                if line < outside.right():
+                    self._draw_tag(painter, outside.right() - 9, outside.top() + 9, '套用後', right=True)
         self._draw_light_guide(painter, box)
         lines, markers = self.pose_guides
         if lines or markers:

@@ -518,5 +518,26 @@ class Controls(Driven):
         self.settled()
 
 
+class Compare(Driven):
+    def test_the_dividing_line_lies_in_the_shown_part_of_the_photo(self):
+        w, canvas = self.w, self.canvas
+        w._change_photo('t', crop=(.6, .1, .95, .9), grade=replace(w.current.grade, exposure=2.))
+        w._sync()
+        w._view_chosen(2)                                   # compare: half original, half edited
+        self.assertEqual(canvas.mode, 'split')
+        self.assertTrue(.6 < canvas.split < .95, canvas.split)
+        w._change_photo('t', crop=(0., 0., .4, 1.))
+        w._sync()
+        self.assertTrue(0. < canvas.split < .4, canvas.split)
+        self.settled()
+        self.press(self.on_photo(.3, .5))                   # and it goes where it is dragged
+        self.move(self.on_photo(.2, .5))
+        self.release()
+        self.assertAlmostEqual(canvas.split, .2, places=2)
+        w._change_photo('t', crop=(.1, 0., .5, 1.))
+        w._sync()
+        self.assertAlmostEqual(canvas.split, .2, places=2)  # (it stays while it is in the picture)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -4477,6 +4477,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _set_view(self, index):
         self.canvas.mode = ('before', 'split', 'after')[index]
+        if index == 1:
+            self.canvas.show_split()
         self.canvas.update()
         self._sync_view_switch()
 
