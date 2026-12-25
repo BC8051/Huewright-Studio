@@ -45,7 +45,7 @@ from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label, denoise_key
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
-from .edit_state import CatalogMark, EditSettings, EditStore, file_signature, look_digest
+from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import copy_settings, shortcuts
 from . import look_thumbnail
 from .shortcuts import LightroomCommands
@@ -388,7 +388,7 @@ READ_HERE = 64              # up to this many photos the catalog is read on the 
 def _stored_settings(catalog, paths, wait=15.):
     """The edits and marks the catalog has of `paths`. A catalog that stays locked for `wait` seconds is an error:
     taken for "no edits" (until 2.8), the photos opened without them and the next change overwrote them."""
-    if catalog is None or not paths:
+    if catalog is None:
         return {}, {}
     try:
         return catalog.read_many(paths, wait), catalog.read_marks(paths, wait)
@@ -3035,25 +3035,34 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 return
             self._message('拖入的檔案沒有支援的照片格式。')
             return
-        self._register_photos(paths, *self._stored_settings(paths))
-        first_new = next((path for path in paths if path not in self.imported_paths), paths[0])
-        self.imported_paths.update(dict.fromkeys(paths))
-        self.settings.setValue('input_folder', str(paths[0].parent))
-        self._show_imported(first_new)
-
-    def _stored_settings(self, paths):
-        if self.catalog is None:
-            return {}, {}
         candidates = tuple(path for path in paths if path not in self.photo_index)
-        try:
-            stored = self.catalog.read_many(candidates), self.catalog.read_marks(candidates)
-        except sqlite3.Error:
-            return {}, {}
+        if len(candidates) <= READ_HERE:
+            try:
+                stored = _stored_settings(self.catalog, candidates, .15)
+            except ValueError:
+                pass                        # (the catalog is locked: wait for it, but not here)
+            else:
+                self._add_photos(paths, *stored)
+                return
+
+        def completed(stored, error):
+            if error:
+                self._alert('無法開啟照片', error)
+            else:
+                self._add_photos(paths, *stored)
+
+        self._job(lambda _: _stored_settings(self.catalog, candidates), completed, busy=False)
+
+    def _add_photos(self, paths, stored, marks):
+        self._register_photos(paths, stored, marks)
         newer = getattr(self.catalog, 'newer', {})
         if newer and hasattr(self, 'status'):
             set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 Huewright，'
                                   '部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。')
-        return stored
+        first_new = next((path for path in paths if path not in self.imported_paths), paths[0])
+        self.imported_paths.update(dict.fromkeys(paths))
+        self.settings.setValue('input_folder', str(paths[0].parent))
+        self._show_imported(first_new)
 
     def _register_photos(self, paths, stored, marks):
         for path in paths:
@@ -3146,13 +3155,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                                   if path.is_file() and path.suffix.lower() in PHOTO_EXTS),
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
-            try:
-                candidates = tuple(path for path in paths if path not in known)
-                saved = catalog.read_many(candidates) if catalog else {}
-                marks = catalog.read_marks(candidates) if catalog else {}
-            except sqlite3.Error:
-                saved, marks = {}, {}
-            return paths, saved, marks
+            return paths, *_stored_settings(catalog, tuple(path for path in paths if path not in known))
 
         def completed(result, error):
             if request != self.folder_request:

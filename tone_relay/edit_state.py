@@ -427,6 +427,13 @@ class CatalogMark:
                 and (flag is None or self.flag == flag))
 
 
+def catalog_busy(error):
+    """Whether another program (or another window) held the catalog longer than the wait: nothing is wrong with
+    the catalog, and asking again later works."""
+    return isinstance(error, sqlite3.OperationalError) and (getattr(error, 'sqlite_errorcode', 0) or 0) & 0xff in (
+        sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+
+
 class EditStore:
     def __init__(self, location):
         self.location = Path(location)
@@ -444,14 +451,15 @@ class EditStore:
                        flag INTEGER CHECK(flag BETWEEN -1 AND 1))''')
             db.execute('CREATE TABLE IF NOT EXISTS deleted_photos (path TEXT PRIMARY KEY, deleted INTEGER)')
 
-    def connect(self):
-        return sqlite3.connect(self.location, timeout=5.)
+    def connect(self, wait=5.):
+        """`wait`: seconds until a catalog that is locked is given up. The interface thread asks for less."""
+        return sqlite3.connect(self.location, timeout=wait)
 
-    def read_many(self, paths):
+    def read_many(self, paths, wait=5.):
         loaded = {}
         self.newer = {}
         keys = {str(path): path for path in paths}
-        with closing(self.connect()) as db:
+        with closing(self.connect(wait)) as db:
             names = tuple(keys)
             for start in range(0, len(names), 400):
                 group = names[start:start + 400]
@@ -469,10 +477,10 @@ class EditStore:
                         continue
         return loaded
 
-    def read_marks(self, paths):
+    def read_marks(self, paths, wait=5.):
         keys = {str(path): path for path in paths}
         loaded = {}
-        with closing(self.connect()) as db:
+        with closing(self.connect(wait)) as db:
             names = tuple(keys)
             for start in range(0, len(names), 400):
                 group = names[start:start + 400]
@@ -495,14 +503,14 @@ class EditStore:
                         continue
         return loaded
 
-    def deleted(self):
+    def deleted(self, wait=5.):
         """{path: when} of the photos deleted from the application (nanoseconds since the epoch)."""
-        with closing(self.connect()) as db:
+        with closing(self.connect(wait)) as db:
             return {Path(name): when for name, when in db.execute('SELECT path, deleted FROM deleted_photos')}
 
-    def set_deleted(self, paths, when):
+    def set_deleted(self, paths, when, wait=5.):
         """Put photos among the deleted ones (`when`: nanoseconds since the epoch), or take them out (None)."""
-        with closing(self.connect()) as db, db:
+        with closing(self.connect(wait)) as db, db:
             if when is None:
                 db.executemany('DELETE FROM deleted_photos WHERE path = ?', ((str(path),) for path in paths))
             else:

@@ -223,5 +223,52 @@ class CatalogThatCannotBeWritten(Window):
         self.wait(lambda: len(done) == w.pool.maxThreadCount(), 'the long jobs')
 
 
+class CatalogThatCannotBeRead(Window):
+    """A catalog that was locked while photos were opened was taken for "no edits": the photos opened without them
+    and the next change overwrote them. The interface thread waited for the lock, five seconds a time."""
+
+    def edited(self):
+        self.open('a.jpg')
+        self.expose(1.)
+        self.w._set_photo_mark(rating=5)
+        self.saved()
+        self.w.close()
+        self.wait(lambda: self.w.closed, 'closed')
+        return self.window()
+
+    def test_photos_opened_while_the_catalog_is_locked_wait_for_it(self):
+        w = self.edited()
+        other = self.lock()
+        began = monotonic()
+        w.add_files([str(self.folder / 'a.jpg')])
+        self.assertLess(monotonic() - began, 1.)            # (.15 s of it waiting)
+        self.assertEqual(w.photos, [])
+        other.execute('ROLLBACK')
+        self.settled(w)
+        self.assertEqual((w.current.grade.exposure, w.current.catalog_mark.rating), (1., 5))
+
+    def test_a_catalog_that_stays_locked_opens_nothing_and_overwrites_nothing(self):
+        w = self.edited()
+        other = self.lock()
+        with patch.object(EditStore, 'connect', lambda store, wait=0.: sqlite3.connect(store.location, timeout=.05)):
+            w.add_files([str(self.folder / 'a.jpg')])
+            self.wait(lambda: self.alerts, 'said so')
+            w.browse_folder(self.folder)
+            self.wait(lambda: len(self.alerts) == 2, 'said so for a folder')
+            self.assertEqual(w.photos, [])
+        self.assertTrue(all('照片沒有開啟' in text for _, text in self.alerts), self.alerts)
+        other.execute('ROLLBACK')
+        self.assertEqual((self.stored('a.jpg')[0], self.stored('a.jpg')[1].rating), (1., 5))
+
+    def test_a_deletion_that_cannot_be_stored_is_not_shown_as_done(self):
+        w = self.w
+        self.open('a.jpg', 'b.jpg')
+        w.settings.setValue('delete/confirm', False)
+        self.lock()
+        w._delete_photos()
+        self.assertEqual(([title for title, _ in self.alerts], len(w.photos)), (['無法儲存本機照片設定'], 2))
+        self.assertEqual(self.raised, [])
+
+
 if __name__ == '__main__':
     unittest.main()

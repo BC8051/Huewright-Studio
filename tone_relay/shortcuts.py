@@ -13,6 +13,7 @@ the keyboard (a text field claims its keys before the window's shortcuts are loo
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
+import sqlite3
 import struct
 from time import time_ns
 
@@ -428,10 +429,25 @@ class LightroomCommands:
     def _deleted_paths(self):
         if getattr(self, '_deleted_cache', None) is None:
             try:
-                self._deleted_cache = set(self.catalog.deleted()) if self.catalog is not None else set()
+                self._deleted_cache = set(self.catalog.deleted(1.)) if self.catalog is not None else set()
             except Exception:           # an unreadable catalog must not keep a folder from opening
-                self._deleted_cache = set()
+                return set()            # (asked again the next time)
         return self._deleted_cache
+
+    def _note_deleted(self, paths, when):
+        """Put photos among the deleted ones in the catalog, or take them out (`when` None). False, and the user
+        is told, when the catalog cannot be written: the list must not say what the next session will not know."""
+        if self.catalog is not None:
+            try:
+                self.catalog.set_deleted(paths, when, 1.)
+            except sqlite3.Error as error:
+                self._alert('無法儲存本機照片設定', str(error))
+                return False
+        if when is None:
+            self._deleted_paths().difference_update(paths)
+        else:
+            self._deleted_paths().update(paths)
+        return True
 
     def _delete_photos(self):
         """Lightroom's Delete: after a confirmation the photos leave the list for the Deleted list, from which
@@ -454,16 +470,19 @@ class LightroomCommands:
             if box.clickedButton() is not delete:
                 return
         paths = [shot.path for shot in selected]
-        if self.catalog is not None:
-            self.catalog.set_deleted(paths, time_ns())
-        self._deleted_paths().update(paths)
+        if not self._note_deleted(paths, time_ns()):
+            return
         self._remove_selected()
         self._message(f'已刪除 {len(paths)} 張照片，可在「已刪除的照片」還原')
 
     def _deleted_dialog(self):
         if self.catalog is None:
             return
-        deleted = self.catalog.deleted()
+        try:
+            deleted = self.catalog.deleted(1.)
+        except sqlite3.Error as error:
+            self._alert('無法讀取已刪除的照片', str(error))
+            return
         dialog = DeletedDialog(self, deleted)
         if exec_localized(dialog) != QDialog.DialogCode.Accepted or not dialog.paths():
             return
@@ -474,8 +493,8 @@ class LightroomCommands:
             self._trash_deleted(paths)
 
     def _restore_deleted(self, paths):
-        self.catalog.set_deleted(paths, None)
-        self._deleted_paths().difference_update(paths)
+        if not self._note_deleted(paths, None):
+            return
         for hidden in self.folder_hidden.values():
             hidden.difference_update(paths)
         back = [path for path in paths if path in self.photo_index and self.folder is not None
@@ -501,8 +520,8 @@ class LightroomCommands:
                 gone.append(path)
             else:
                 failed.append(path)
-        self.catalog.set_deleted(gone, None)
-        self._deleted_paths().difference_update(gone)
+        if not self._note_deleted(gone, None):      # (they stay in the list; the files are in the trash)
+            return
         self._message(f'已把 {len(gone)} 個檔案移到垃圾桶' if not failed
                       else f'已把 {len(gone)} 個檔案移到垃圾桶，{len(failed)} 個移不了')
 
