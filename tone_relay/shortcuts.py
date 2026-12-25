@@ -54,7 +54,7 @@ COMMANDS = (
     ('select_none', '照片', '取消選取', ('Ctrl+D',), lambda w: w.list.clearSelection()),
     ('add', '照片', '加入照片', ('Ctrl+Shift+I',), lambda w: w.open_photos()),
     ('auto', '編輯', '自動色調', ('Shift+A',), lambda w: w._auto_tone()),
-    ('white_balance', '編輯', '白平衡選取工具', ('W',), lambda w: w._click(w.neutral_button)),
+    ('white_balance', '編輯', '白平衡選取工具', ('W',), lambda w: w._white_balance_tool()),
     ('crop', '編輯', '裁切', ('C',), lambda w: w._toggle_crop()),
     ('rotate_left', '編輯', '向左旋轉 90°', ('Ctrl+[',), lambda w: w._turn_photo(-1)),
     ('rotate_right', '編輯', '向右旋轉 90°', ('Ctrl+]',), lambda w: w._turn_photo(1)),
@@ -367,22 +367,50 @@ class LightroomCommands:
             self._set_focus_view(True)
             self.showFullScreen()
 
+    def _with_photo(self, take_up):
+        """Take a tool up by its key: at once, or, while the photo is still being opened (the key was pressed in
+        the grid, or right after going to the next photo), as soon as it is there. The key did nothing then."""
+        shot = self.current
+        if shot is not None and shot.photo is None and shot not in self.load_failed and not self.gallery_open:
+            self.tool_waiting = shot, take_up
+        else:
+            take_up()
+
+    def _take_up_waiting_tool(self, shot):
+        """The photo is there: the tool whose key was pressed meanwhile (see `_with_photo`)."""
+        waiting, self.tool_waiting = self.tool_waiting, None
+        if waiting is not None and waiting[0] is shot and self.current is shot and self.pages.currentIndex() == 1:
+            waiting[1]()
+
     def _new_mask(self, kind):
         self._open_fine('mask')
-        index = self.light_kind.findData(kind)
-        if index >= 0:
-            self.light_kind.setCurrentIndex(index)
-        self._click(self.add_light_button)
+
+        def take_up():
+            index = self.light_kind.findData(kind)
+            if index >= 0:
+                self.light_kind.setCurrentIndex(index)
+            self._click(self.add_light_button)
+        self._with_photo(take_up)
+
+    def _white_balance_tool(self):
+        """Lightroom's W, wherever the panel is: the picker is a button of 顏色, and with that section closed or
+        another page open the key did nothing."""
+        if not self.neutral_button.isVisibleTo(self) or self.gallery_open or not self.editor_action.isChecked():
+            self._open_fine('color')
+        self._with_photo(lambda: self._click(self.neutral_button))
 
     def _mask_brush(self):
         """Lightroom's B: the mask brush (2.8; before there was one the key opened the removal brush, which is H's
         page): of the chosen component when that is a brush, else a new mask."""
         self._open_fine('mask')
-        shape = self._light_shape()
-        if shape is not None and shape.kind == 'brush':
-            self._arm_light_brush(True)
-        else:
-            self._new_mask('brush')
+
+        def take_up():
+            shape = self._light_shape()
+            if shape is not None and shape.kind == 'brush':
+                self._arm_light_brush(True)
+            else:
+                self._new_mask('brush')
+        self._with_photo(take_up)
 
     def _toggle_histogram(self):
         """The graph over the adjustments and the one of the colour match page. (The key asked the second one, which

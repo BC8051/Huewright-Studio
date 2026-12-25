@@ -4096,6 +4096,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if shot.portrait != Retouch():
             self._request_detection()
         self._maybe_demo()
+        if self.tool_waiting is not None:
+            QTimer.singleShot(0, self, lambda: self._take_up_waiting_tool(shot))    # (when the panel is in step too)
 
     @staticmethod
     def _read_external_settings(shot):
@@ -5191,6 +5193,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _cancel_grade_tool(self):
         self._commit_crop()                     # another tool, page or photo: an open crop is kept first
         given_up = self._light_drag_end(undo=True)      # a gradient half drawn or moved (Esc, another tool) is not kept
+        self.tool_waiting = None
         self.light_part_mode = None
         if self.canvas.brush == 'light':        # the mask brush is a tool of this kind too
             self.canvas.brush = None
@@ -5217,7 +5220,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         # the panel, and the canvas has the focus only after a press on the photo. (The crop tool has its own Esc.)
         if event.key() == Qt.Key.Key_Escape and QApplication.activeModalWidget() is None:
             canvas = self.canvas
-            if (canvas.pick_color or canvas.draw_light or canvas.brush == 'light' or canvas.drag_kind == 'light_edit'):
+            if (canvas.pick_color or canvas.draw_light or canvas.brush == 'light' or canvas.drag_kind == 'light_edit'
+                    or self.tool_waiting):
                 self._cancel_grade_tool()
                 return
             if self.lens_panel.tool is not None:

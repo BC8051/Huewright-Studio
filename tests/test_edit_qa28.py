@@ -595,6 +595,36 @@ class Controls(Driven):
         self.type(Qt.Key.Key_B)                             # a gradient is selected: another mask
         self.assertEqual([mask.kind for mask in w.current.optics.masks], ['brush', 'linear', 'brush'])
 
+    def test_w_takes_the_picker_up_wherever_the_panel_is(self):
+        w, canvas = self.w, self.canvas
+        w._open_fine('mask')
+        w.fine_folds['color'].set_expanded(False)
+        self.type(Qt.Key.Key_W)
+        self.assertEqual(canvas.pick_color, 'neutral')
+        self.type(Qt.Key.Key_Escape)
+        w._change_page(5)
+        self.type(Qt.Key.Key_W)
+        self.assertEqual((canvas.pick_color, w.pages.currentIndex()), ('neutral', 1))
+
+    def test_a_tool_key_pressed_while_the_photo_is_being_opened(self):
+        w, canvas = self.w, self.canvas
+        for key, armed in ((Qt.Key.Key_L, lambda: canvas.draw_light == 'linear'), (Qt.Key.Key_W, lambda: canvas.pick_color),
+                           (Qt.Key.Key_B, lambda: canvas.brush == 'light')):
+            w._set_gallery(True)
+            shot = w.current
+            shot.photo = shot.compare_photo = None              # (as one that was not opened yet)
+            self.type(key)
+            self.wait(armed, 'the tool in hand', 20)
+            self.settled()
+            self.type(Qt.Key.Key_Escape)
+        w._set_gallery(True)
+        w.current.photo = None
+        self.type(Qt.Key.Key_L)
+        self.type(Qt.Key.Key_Escape)                            # thought better of it
+        self.settled()
+        self.pump(6)
+        self.assertIsNone(canvas.draw_light)
+
     def test_delete_takes_the_mask_that_is_worked_on_not_the_photo(self):
         w, canvas = self.w, self.canvas
         w.settings.setValue('delete/confirm', False)
