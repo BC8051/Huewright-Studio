@@ -534,6 +534,7 @@ class Canvas(QWidget):
         self.radius = .012
         self.source = None
         self.drag_kind = None
+        self.drag_button = None         # the button that began that drag: another one neither ends nor replaces it
         self.drag_start = QPointF()
         self.pick_color = False
         self.draw_light = None
@@ -1274,6 +1275,9 @@ class Canvas(QWidget):
             self._draw_crop(painter)
 
     def mousePressEvent(self, event):
+        if event.buttons() & ~event.button():       # a second button while one is held: that drag goes on
+            return
+        self.drag_button = event.button()
         if self.guide_draw:                         # Guided Upright: a line from here, or an end of one taken hold of
             self._guide_press(event)
             return
@@ -1380,6 +1384,8 @@ class Canvas(QWidget):
             if event.button() == Qt.MouseButton.LeftButton:
                 self._guide_release()
             return
+        if (self.drag_kind is not None or self.crop_drag is not None) and event.button() != self.drag_button:
+            return                                  # another button than the one that holds something
         if self.crop_edit is not None:
             if self.crop_drag is not None and self.crop_edit != self.crop_drag[2]:
                 self.crop_drawn.emit(self.crop_edit)
@@ -1399,8 +1405,6 @@ class Canvas(QWidget):
             self._light_hover = False
             if held is not None and held != grabbed[1:3]:
                 self.light_mask_moved.emit(held)
-        elif self.drag_kind == 'light_edit':
-            return                                  # another button while the gradient is held: still held
         self.drag_kind = None
         if not self.pick_color and not self.draw_light:
             self.unsetCursor()
