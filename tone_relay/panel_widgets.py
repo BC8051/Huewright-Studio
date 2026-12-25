@@ -7,7 +7,7 @@ from PySide6.QtCore import QEvent, QPoint, QRect, QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
-from .i18n import set_text, tr
+from .i18n import set_text, set_tooltip
 
 
 class Fold(QWidget):
@@ -33,7 +33,7 @@ class Fold(QWidget):
         self.header.setAccessibleName(title)
         self.title = title
         tip = '按一下展開或收合' + ('；按兩下標題重設此區' if reset else '')
-        self.header.setToolTip(tr(tip))
+        set_tooltip(self.header, tip)
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
         head.setSpacing(4)
@@ -42,7 +42,7 @@ class Fold(QWidget):
         self.reset_button.setObjectName('FoldReset')
         self.reset_button.setAccessibleName(f'重設 {title}')
         self.reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.reset_button.setToolTip(tr('只重設這個類別，其他調整不變'))
+        set_tooltip(self.reset_button, '只重設這個類別，其他調整不變')
         self.reset_button.setVisible(reset is not None and not nested)
         if reset is not None:
             self.reset_button.clicked.connect(lambda: self.reset())
@@ -114,7 +114,7 @@ class SubHead(QLabel):
         self.setObjectName('SubHead')
         self.reset = reset
         if reset is not None:
-            self.setToolTip(tr('按兩下重設這一組'))
+            set_tooltip(self, '按兩下重設這一組')
 
     def mouseDoubleClickEvent(self, event):
         if self.reset is not None:

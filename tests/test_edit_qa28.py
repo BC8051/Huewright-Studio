@@ -5,6 +5,7 @@ is never told that the button was let go). An exception in a slot does not stop 
 """
 import ast
 from dataclasses import replace
+import json
 from pathlib import Path
 import re
 import sys
@@ -12,9 +13,10 @@ import unittest
 
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QSettings, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QLabel, QMessageBox, QScrollArea, QStyle, QStyleOptionSlider
+from PySide6.QtWidgets import (QAbstractButton, QComboBox, QLabel, QMessageBox, QScrollArea, QStyle,
+                               QStyleOptionSlider, QWidget)
 
 import test_shortcuts25 as keys
 from tone_relay.crop import crop_pixels
@@ -346,6 +348,24 @@ class Marks(Driven):
         w.rating_filter.setCurrentIndex(4)
         self.assertEqual(len(w._selected_photos()), 1)
 
+    def test_a_filter_that_lets_nothing_through_can_be_changed_again(self):
+        w = self.w
+        for mode in ('simple', 'classic'):
+            w._set_workspace_mode(mode)
+            for grid in (False, True):
+                w._set_gallery(grid)
+                self.pump()
+                w.rating_filter.setCurrentIndex(5)
+                self.pump()
+                self.assertEqual((w.photos, w.current), ([], None))
+                self.assertTrue(w.rating_filter.isVisible(), (mode, grid))      # (it was hidden with the photos)
+                w.rating_filter.setCurrentIndex(0)
+                self.pump()
+                self.assertEqual(len(w.photos), 3)
+                self.assertIsNotNone(w.current)
+        w._set_gallery(False)
+        self.settled()
+
     def test_undo_takes_a_flag_or_rating_back_from_every_photo(self):
         w = self.w
         w.grade_knobs['contrast'].slider.setValue(30)
@@ -565,6 +585,26 @@ class Controls(Driven):
         self.assertEqual(knob.box.text(), '1.20')
         w._undo()
         self.assertEqual((knob.box.value(), knob.slider.value()), (0., 0))
+
+    def test_a_number_being_typed_is_the_photos_it_was_typed_for(self):
+        w = self.w
+        w._open_fine('light')
+        knob = w.grade_knobs['exposure']
+        w.list.selectAll()
+        w._set_photo_mark(rating=2)
+        w.rating_filter.setCurrentIndex(2)
+        self.show(0)
+        first = w.current
+        self.click(self.place(knob.box.lineEdit()))
+        self.type(Qt.Key.Key_A, CTRL)
+        for key in (Qt.Key.Key_1, Qt.Key.Key_Period, Qt.Key.Key_2):
+            self.type(key)
+        w._set_photo_mark(rating=1)                         # (from the menu: the photo leaves the list)
+        self.assertIsNot(w.current, first)
+        self.assertEqual((first.grade.exposure, w.current.grade.exposure), (1.2, 0.))
+        self.assertEqual(knob.box.text(), '0.00')
+        self.type(Qt.Key.Key_Return)
+        self.assertEqual(w.current.grade.exposure, 0.)
 
     def test_the_view_buttons_follow_the_key_for_the_original(self):
         w = self.w
@@ -892,6 +932,32 @@ class Texts(Driven):
             self.assertEqual(w.pages.currentIndex(), page, word)
             if open_section:
                 self.assertTrue(w.fine_folds[open_section].expanded, word)
+
+    def test_a_window_started_in_one_language_is_all_in_the_next(self):
+        self.addCleanup(set_language, 'zh-Hant')
+        settings = QSettings(str(self.folder / 'other.ini'), QSettings.Format.IniFormat)
+        settings.setValue('ui_language', 'en')
+        w = self.desktop.MainWindow(settings=settings, data_dir=self.folder / 'other')
+        self.addCleanup(w.deleteLater)
+        self.addCleanup(w.close)
+
+        def shown():
+            for item in w.findChildren(QWidget):
+                yield item.toolTip()
+                if isinstance(item, (QLabel, QAbstractButton)):
+                    yield item.text()
+                if isinstance(item, QComboBox):
+                    yield from (item.itemText(row) for row in range(item.count()))
+        han = re.compile('[\u3400-\u9fff]')
+        self.assertEqual({text for text in shown() if han.search(text)} - {'繁體中文', '简体中文'}, set())
+        english = {tr(source): source for source in json.loads(
+            (Path(self.desktop.__file__).parent / 'ui_strings.json').read_text(encoding='utf-8'))['en']}
+        for language in ('zh-Hans', 'zh-Hant'):
+            w._select_language(language)
+            left = {text for text in shown() if english.get(text, text) != text}
+            self.assertEqual(left, set())
+        simplified = [text for text in shown() if set(text) & set('张个档资设画图调滤镜显预览选变应无这里开关导转换误')]
+        self.assertEqual([text for text in simplified if text != '简体中文'], [])
 
 
 class Messages(unittest.TestCase):

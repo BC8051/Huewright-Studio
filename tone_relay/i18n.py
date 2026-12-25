@@ -108,14 +108,14 @@ def _refresh_items(obj, getter, setter):
 def localize(root):
     """Retranslate existing controls in place, preserving photo, focus and edits."""
     for obj in (root, *root.findChildren(QObject)):
-        if isinstance(obj, (QLabel, QAbstractButton, QAction)):
-            _refresh(obj, 'text', obj.text, obj.setText)
-        if isinstance(obj, (QWidget, QAction)):
+        if isinstance(obj, (QWidget, QAction)):     # (before the text: an action without a tip gives its text as one)
             _refresh(obj, 'tooltip', obj.toolTip, obj.setToolTip)
-        if isinstance(obj, (QGroupBox, QMenu)):
-            _refresh(obj, 'title', obj.title, obj.setTitle)
         if isinstance(obj, QAction):
             _refresh(obj, 'icon_text', obj.iconText, obj.setIconText)
+        if isinstance(obj, (QLabel, QAbstractButton, QAction)):
+            _refresh(obj, 'text', obj.text, obj.setText)
+        if isinstance(obj, (QGroupBox, QMenu)):
+            _refresh(obj, 'title', obj.title, obj.setTitle)
         if isinstance(obj, QWidget):
             if obj.isWindow():
                 _refresh(obj, 'window_title', obj.windowTitle, obj.setWindowTitle)

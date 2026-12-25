@@ -22,7 +22,7 @@ from PySide6.QtCore import (QByteArray, QDir, QEvent, QItemSelectionModel, QObje
                             QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot)
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QDesktopServices, QIcon, QImage,
                            QKeySequence, QPixmap)
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox,
+from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QComboBox,
                                QDialog, QDialogButtonBox, QFileDialog, QFileSystemModel, QFrame,
                                QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListView, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
@@ -1649,9 +1649,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if [self.profile_picker.itemData(i) for i in range(self.profile_picker.count())] != keys:
             with QSignalBlocker(self.profile_picker):
                 self.profile_picker.clear()
-                self.profile_picker.addItem(tr('無（原始顯影）'), None)
+                self.profile_picker.addItem('無（原始顯影）', None)
                 for preset in presets:
                     self.profile_picker.addItem(f'{preset.title} · {preset.category}', preset.key)
+                localize(self.profile_picker)       # (which keeps the names for another change of the language)
         shot = self.current
         film = shot.film if shot else Film()
         with QSignalBlocker(self.profile_picker):
@@ -2028,7 +2029,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 if not all(term in fields for term in query):
                     continue
                 item = QListWidgetItem(('★ ' if favorite else '') + tr(preset.title))
-                set_tooltip(item, f'{preset.title}\n{preset.category} · {preset.credit}')
+                item.setToolTip(f'{tr(preset.title)}\n{tr(preset.category)} · {tr(preset.credit)}')
                 item.setData(Qt.ItemDataRole.UserRole, preset)
                 item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
                 item.setIcon(self.film_thumbs.get(preset.key) or self._blank_preset_icon())
@@ -2250,6 +2251,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self.film_paper.clear()
                 for paper in paper_ids:
                     self.film_paper.addItem(PAPERS[paper], paper)
+                localize(self.film_paper)
         with QSignalBlocker(self.film_paper):
             self.film_paper.setCurrentIndex(self.film_paper.findData(state.paper))
         for key, knob in self.film_knobs.items():
@@ -2855,8 +2857,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                         tr('顯示照片資料夾' if toggle is self.folder_toggle else '顯示調整面板') + f'（{key}）')
         strip = self.filmstrip_action.isChecked()
         simple = self.workspace_mode == 'simple'
-        self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or (strip and not self.focus_mode))
-                                    and (not simple or self.filter_shown or self.gallery_open))
+        # (With a filter that lets no photo through the filter bar is what brings them back: it was hidden then, and
+        # every photo was gone until the program was started again.)
+        filtered_out = bool(self.display_paths) and not self.photos
+        self.catalog_bar.setVisible(filtered_out or bool(self.photos) and (
+            self.gallery_open or (strip and not self.focus_mode)) and (not simple or self.filter_shown or self.gallery_open))
         for key, on in (('photos', self.gallery_open), ('folders', self.folder_panel.isVisibleTo(self)),
                         ('filter', self.filter_shown)):
             with QSignalBlocker(self.left_rail.buttons[key]):
@@ -2948,6 +2953,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.updates.retranslate()
         self.removal.retranslate()
         self.lens_panel.refresh_backend()
+        self._sync()                                # (texts put together from several: undo, tips, notes, masks)
         self._refresh_light_thumbnails()
         self._filter_films()                        # (the names in the preset list)
         self.canvas.update()
@@ -3221,6 +3227,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         left = [shot for shot in selected if shot in photos]
         focus = left[0].path if left and self.current not in photos else None
         self._display_photos(self.display_paths, focus, keep)
+        if not self.photos:
+            self._message('沒有符合篩選條件的照片。')
         model = self.list.selectionModel()
         for shot in left:                           # the selection the user made stays his
             if shot is not self.current:
@@ -4308,8 +4316,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         on = portrait_v2.research_enabled()
         set_text(button, '人像 V2（研究）' if on else '人像 V2（研究・需同意授權）')
         button.setStyleSheet('' if on else 'color: palette(mid);')
-        button.setToolTip(tr('研究功能：已同意模型授權。') if on else
-                          tr('研究功能，預設關閉。點選後會先顯示研究模型的授權；同意後才下載並啟用。'))
+        set_tooltip(button, '研究功能：已同意模型授權。' if on else
+                    '研究功能，預設關閉。點選後會先顯示研究模型的授權；同意後才下載並啟用。')
 
     def _toggle_portrait_v2_research(self):
         """Owner shortcut and the panel's "turn off" button: switch the research feature without the dialog."""
@@ -6114,6 +6122,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             return
         self.letting_go = True
         try:
+            # A number that is still being typed is entered, as when the field is left: the photo can change without
+            # that (a rating that takes it out of the filtered list), and Enter then set the next photo's value.
+            field = QApplication.focusWidget()
+            if (isinstance(field, QAbstractSpinBox) and self.editor_panel.isAncestorOf(field)
+                    and field.lineEdit().isModified()):
+                field.interpretText()
             for slider in self.findChildren(QSlider):
                 if slider.isSliderDown():
                     release_button(slider)
@@ -6995,6 +7009,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot = self.current
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
             return
+        self._let_go()
         self._commit_crop()
         output_folder = self.settings.value('output_folder') or str(shot.path.parent)
         if not Path(output_folder).is_dir():

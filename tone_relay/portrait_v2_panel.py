@@ -9,7 +9,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout,
                                QWidget)
 
-from .i18n import set_text, tr
+from .i18n import set_text, set_tooltip, tr
 from .portrait_v2 import studio as pv2
 from .widgets import Knob, label
 
@@ -62,7 +62,7 @@ class PortraitV2Panel(QWidget):
                 self.knobs[key] = k
                 v.addWidget(k)
         off = QPushButton('關閉人像 V2（研究）')
-        off.setToolTip(tr('撤回同意並把分頁變回灰色。已下載的模型留在 App 資料夾，可自行刪除。'))
+        set_tooltip(off, '撤回同意並把分頁變回灰色。已下載的模型留在 App 資料夾，可自行刪除。')
         off.clicked.connect(editor._toggle_portrait_v2_research)
         reset = QPushButton('重設人像 V2')
         reset.clicked.connect(lambda: self._commit(replace(self.edit, values=()), '重設人像 V2'))
@@ -127,7 +127,7 @@ class PortraitV2Panel(QWidget):
                      else '開啟這個分頁時會先分析人物；模型就緒後才開始。')
             for knob in self.knobs.values():
                 knob.setEnabled(True)
-                knob.setToolTip(tr('雙擊滑桿恢復預設值'))
+                set_tooltip(knob, '雙擊滑桿恢復預設值')
             return
         reasons = found.availability(self.edit.scope)
         people = len([p for p in found.photo.people if not p.background])
@@ -138,7 +138,7 @@ class PortraitV2Panel(QWidget):
         for key, knob in self.knobs.items():
             reason = reasons.get(key, '')
             knob.setEnabled(not reason)
-            knob.setToolTip(tr(reason) if reason else tr('雙擊滑桿恢復預設值'))
+            set_tooltip(knob, reason or '雙擊滑桿恢復預設值')
 
     # ------------------------------------------------------------------ models
     def _download(self):

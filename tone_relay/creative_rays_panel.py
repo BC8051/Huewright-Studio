@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, 
                                QListWidget, QListWidgetItem, QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from . import creative_rays as R
-from .i18n import set_text, tr
+from .i18n import set_text, set_tooltip, tr
 from .widgets import Knob, label, show_number
 
 # (field, title, slider min, slider max, divisor, suffix). Slider value / divisor = engine value.
@@ -185,7 +185,7 @@ class RaysPanel(QWidget):
         self.copy_button = QPushButton('複製')
         self.copy_button.clicked.connect(lambda: self._commit(R.duplicate_light(self.edit, self.index), '複製光源', select=-1))
         self.remove_button = QPushButton('刪除')
-        self.add_button.setToolTip(tr('新增光源（最多四盞）'))
+        set_tooltip(self.add_button, '新增光源（最多四盞）')
         self.remove_button.clicked.connect(self._remove)
         for b in (self.add_button, self.copy_button, self.remove_button):
             line.addWidget(b)
@@ -244,7 +244,7 @@ class RaysPanel(QWidget):
         quick.setSpacing(3)
         for i, (kelvin, name) in enumerate(R.KELVIN_PRESETS):
             b = QPushButton(f'{kelvin}K')
-            b.setToolTip(tr(name) + tr('（色溫快捷設定，不是完整光譜模擬）'))
+            set_tooltip(b, name + '（色溫快捷設定，不是完整光譜模擬）')
             b.setAccessibleName(f'{kelvin} K · {name}')
             b.clicked.connect(lambda _=False, k=kelvin: self._kelvin(k, final=True))
             quick.addWidget(b, i // 3, i % 3)
@@ -294,7 +294,7 @@ class RaysPanel(QWidget):
         for code, name in R.COLOR_PRESETS:
             b = QPushButton()
             b.setFixedSize(24, 20)
-            b.setToolTip(tr(name) + ' ' + code)
+            set_tooltip(b, f'{name} {code}')
             b.setAccessibleName(name)
             b.setStyleSheet(f'background: {code}; border: 1px solid #3a3c3f; border-radius: 3px;')
             b.clicked.connect(lambda _=False, c=code: self._hs(*R.hex_to_hs(c), final=True))
@@ -317,7 +317,7 @@ class RaysPanel(QWidget):
             (self.shine if key == 'intensity_ev' else self.column if key == 'cone_softness' else v).addWidget(k)
         self.column.addWidget(self.width_note)
         self.shine.addWidget(self.column_box)
-        self.knobs['beam_width'].setToolTip(tr('光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。'))
+        set_tooltip(self.knobs['beam_width'], '光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。')
         v.addWidget(label('保護與整體', 'Section'))
         self.scene_knobs = {}
         for key, title, lo, hi, div, suffix in SCENE_KNOBS:
