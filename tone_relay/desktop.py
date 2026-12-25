@@ -4869,6 +4869,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         """The match to render: a same-scene record that no longer fits the original is refused."""
         return None if self._same_scene_problem(shot) else shot.match
 
+    def _with_checked_match(self, photo):
+        """A batch's photo with that refusal, on the batch's worker: the check reads the whole original for its
+        SHA-256, and for a hundred RAW files the interface thread stood still until all of them were read."""
+        record = photo.match_p1
+        if record is None or record.get('status') != 'same-scene-paired':
+            return photo
+        problem = same_scene.problem(record, photo.match, file_sha=self._file_digest(photo.source),
+                                     decode=same_scene.decode_digest(photo.raw, photo.negative))
+        return replace(photo, match=None, match_p1=None) if problem else photo
+
     @staticmethod
     def _same_scene_note(record):
         status = record['status']
@@ -6788,14 +6798,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             return '共通中性色較少，已降低色偏和亮度轉移。'
         return '已套用參考色調。可拖曳分割線比較。'
 
-    def _snapshot(self, shot, portrait=None):
+    def _snapshot(self, shot, portrait=None, *, checked=True):
+        """`checked` False: the batch's worker looks whether the match still fits (_with_checked_match)."""
+        refused = checked and self._same_scene_problem(shot)
         return BatchPhoto(shot.path, shot.photo.image if (shot.photo is not None
                           and shot.decoded_options == (shot.raw, shot.negative)) else None,
                           shot.grade, shot.optics, shot.portrait if portrait is None else portrait,
-                          tuple(shot.strokes), shot.analysis, self._effective_match(shot),
+                          tuple(shot.strokes), shot.analysis, None if refused else shot.match,
                           shot.tone/100, shot.chroma/100, shot.skin/100, shot.match_mode, shot.fitted_mode, shot.film,
                           shot.raw, shot.negative,
-                          None if self._same_scene_problem(shot) else shot.match_p1, shot.match_guard,
+                          None if refused else shot.match_p1, shot.match_guard,
                           shot.crop, shot.geometry)
 
     def _batch_reference(self, shot):
@@ -6891,7 +6903,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shots = tuple(shots)
         for shot in shots:
             self._read_external_settings(shot)
-        entries = tuple(self._snapshot(shot, portrait) for shot in shots)
+        entries = tuple(self._snapshot(shot, portrait, checked=False) for shot in shots)
         photos_by_path = {shot.path:shot for shot in shots}
         revisions = {shot.path: shot.match_revision for shot in shots}
         epoch = self.reference_epoch
@@ -6904,7 +6916,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         def work(report):
             began = monotonic()
             results = process_batch(
-                entries, reference, destination=destination, suffix=suffix, formats=formats,
+                tuple(self._with_checked_match(photo) for photo in entries), reference, destination=destination, suffix=suffix, formats=formats,
                 adobe_path=adobe_path, preview_side=PREVIEW, progress=report,
                 cancelled=cancel.is_set, workers=workers,
             )

@@ -737,6 +737,31 @@ class ModelsAreCheckedOnAWorker(Window):
     def verify(path, part):
         from tone_relay import model_store
         return model_store._digest(path, 1) == part.sha256
+class OriginalsAreCheckedByTheBatch(Window):
+    """A photo with a match of its own scene is checked against the SHA-256 of its original. A batch read every
+    original for that on the interface thread before it began: a hundred RAW files, one after another."""
+
+    def test_the_interface_thread_does_not_read_the_originals(self):
+        from tone_relay import same_scene
+        from tone_relay.exports import Formats
+        w = self.w
+        self.open('a.jpg', 'b.jpg', 'c.jpg')
+        for shot in w.photos:
+            shot.match_p1 = {'status': 'same-scene-paired', 'route_version': same_scene.ROUTE_VERSION,
+                             'cube': {'sha256': ''}, 'source_file': '', 'decode': ''}
+            shot.match = SimpleNamespace(lut=None)
+        readers, given = [], []
+
+        def batch(photos, *_, **__):
+            given.extend(photos)
+            return []
+        with patch.object(same_scene, 'file_sha256', lambda path: readers.append(
+                threading.current_thread() is threading.main_thread()) or 'x'), \
+                patch.object(self.desktop, 'process_batch', batch):
+            w._run_batch(w.photos, None, self.folder, '_x', Formats(jpeg=True), None)
+            self.wait(lambda: w.batch_job is None, 'the batch')
+        self.assertEqual(readers, [False] * 3)
+        self.assertEqual([(photo.match, photo.match_p1) for photo in given], [(None, None)] * 3)     # (refused, as before)
 
 
 class ClosingWithWorkUnderWay(Window):
