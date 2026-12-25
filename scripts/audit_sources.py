@@ -20,6 +20,16 @@ SENSITIVE_EXTENSIONS = {'.pem', '.pfx', '.p12', '.key', '.arw', '.nef', '.raf', 
                         '.dng', '.jpg', '.jpeg', '.hif', '.heic', '.tif', '.tiff', '.psd'}
 
 
+WEIGHTS = ('.onnx', '.onnx_data', '.safetensors', '.pth', '.pt', '.ckpt')
+# Graphs that hold no weights (2.8: the scene model reads the publisher's own file through this one) and the size
+# they stay under; anything larger under these names is a weight file after all.
+GRAPHS = {'tone_relay/assets/scene_eomt.onnx': 400_000}
+
+
+def weightless_graph(name, size):
+    return size <= GRAPHS.get(name, -1)
+
+
 def scan_bytes(data):
     for label, pattern in CREDENTIALS.items():
         if pattern.search(data):
@@ -76,11 +86,7 @@ def main():
         data = path.read_bytes()
         for label in scan_bytes(data):
             problems.append(f'{path.relative_to(ROOT)}: potential {label}')
-        # The scene model's graph is source: scripts/make_scene_graph.py writes it, and it holds no weights
-        # (they are read from the pinned file of MODEL_REGISTRY.json). Its size keeps it so.
-        if path.relative_to(ROOT).as_posix() == 'tone_relay/assets/scene_eomt.onnx' and len(data) < 300_000:
-            continue
-        if path.suffix in ('.onnx', '.onnx_data', '.safetensors', '.pth', '.pt', '.ckpt'):
+        if path.suffix in WEIGHTS and not weightless_graph(path.relative_to(ROOT).as_posix(), len(data)):
             problems.append(f'Model weight tracked instead of manifest: {path.relative_to(ROOT)}')
         if path.parent == ROOT / '.github/workflows':
             for action in re.findall(rb'(?m)^\s*-?\s*uses:\s+([^\s@]+)@([^\s#]+)', data):

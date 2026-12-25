@@ -369,7 +369,8 @@ class EditorTests(unittest.TestCase):
             self.assertIsNone(win.current.match_p1)
             self.assertIsNone(win.current.match)
             self.close(win)
-            self.assertFalse(self.errors, self.errors)
+            # (2.8: the user is told that the edits of a file changed by another program were not applied)
+            self.assertEqual([title for title, _ in self.errors], ['照片先前的編輯'], self.errors)
             self.assertNotEqual(source.read_bytes(), original_bytes)   # only the test rewrote it
 
     def test_toggle_off_matches_the_existing_path(self):

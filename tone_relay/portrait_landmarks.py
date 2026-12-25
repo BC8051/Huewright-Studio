@@ -84,7 +84,8 @@ def face_axes(face, width, height):
         along = -along
     down = np.array((-along[1], along[0]), np.float32)
     mouth = face[10:14].reshape(2, 2).mean(axis=0) * size
-    if float((mouth - eyes.mean(axis=0)) @ down) < 0:
+    # (a face without mouth corners - all zero - is taken as upright, as before 2.8)
+    if face[10:14].any() and float((mouth - eyes.mean(axis=0)) @ down) < 0:
         along, down = -along, -down
     if abs(down[0]) > abs(down[1]):         # the head lies on its side: the box is as wide as the face is tall
         fw, fh = fh, fw
