@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea,
                                QVBoxLayout, QWidget)
 
 from . import geometry as geo
@@ -366,12 +366,25 @@ class CropCommands:
 
     def _delete_pressed(self):
         """Delete / Backspace (the window's key for deleting photos): while the lines of Guided Upright are being
-        drawn it takes the selected line away, and never the photo."""
+        drawn it takes the selected line away, and never the photo. As in Lightroom the selected mask goes, not the
+        photo, while it is being worked on (`_mask_has_keys`)."""
         if self.canvas.guide_draw:
             if not self.canvas.remove_guide():
                 self._message('先點選一條引導線，再按 Delete 移除。')
             return
+        if self._mask_has_keys():
+            (self._remove_light_mask if self._light_part_index() is None else self._remove_light_part)()
+            return
         self._delete_photos()
+
+    def _mask_has_keys(self):
+        """The mask brush is in hand, or what was touched last is the list of masks or, on the photo, a gradient that
+        shows its handles."""
+        if self.gallery_open or self._active_light_mask() is None or self.pages.currentIndex() != 1:
+            return False
+        held = QApplication.focusWidget()
+        return (self.canvas.brush == 'light' or held is not None and held in (self.light_picker, self.light_parts)
+                or held is self.canvas and self.canvas.light_outline is not None)
 
     def _sync_geometry_controls(self):
         shot = self.current

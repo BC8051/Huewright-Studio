@@ -539,6 +539,24 @@ class Controls(Driven):
         self.type(Qt.Key.Key_B)                             # a gradient is selected: another mask
         self.assertEqual([mask.kind for mask in w.current.optics.masks], ['brush', 'linear', 'brush'])
 
+    def test_delete_takes_the_mask_that_is_worked_on_not_the_photo(self):
+        w, canvas = self.w, self.canvas
+        w.settings.setValue('delete/confirm', False)
+        self.gradient()                                     # (drawn on the photo: the canvas has the keyboard)
+        self.type(Qt.Key.Key_Delete)
+        self.assertEqual((w.current.optics.masks, len(w.photos)), ((), 3))
+        w._undo()
+        self.assertEqual(len(w.current.optics.masks), 1)
+        w._add_light_part('subtract', 'brush')              # the mask brush in hand: the component goes
+        self.assertEqual(canvas.brush, 'light')
+        self.type(Qt.Key.Key_Backspace)
+        self.assertEqual((w.current.optics.masks[0].parts, len(w.photos)), ((), 3))
+        self.assertIsNone(canvas.brush)
+        item = w.list.item(0)                               # the photo in the strip was touched last: the photo
+        self.click(self.place(w.list.viewport(), w.list.visualItemRect(item).center()))
+        self.type(Qt.Key.Key_Delete)
+        self.assertEqual(len(w.photos), 2)
+
     def test_enter_and_esc_in_a_number_field(self):
         w = self.w
 
