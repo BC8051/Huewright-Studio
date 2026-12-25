@@ -244,7 +244,15 @@ class Knob(QWidget):
     def set_value(self, value):
         with QSignalBlocker(self.slider), QSignalBlocker(self.box):
             self.slider.setValue(round(value))
-            self.box.setValue(self.slider.value() / self.divisor)
+            self._show(self.slider.value() / self.divisor)
+
+    def _show(self, value):
+        """The value in the box, except over a number that is being typed there while the value is what it was:
+        the window brings its controls up to date also when a job ends in the background (the next photo has
+        loaded), and the digits typed so far were gone."""
+        editor = self.box.lineEdit()
+        if not (editor.hasFocus() and editor.isModified()) or abs(self.box.value() - value) > 1e-9:
+            self.box.setValue(value)
 
     @property
     def value(self):

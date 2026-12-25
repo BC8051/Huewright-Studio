@@ -169,7 +169,7 @@ class RelativeWarmthKnob(Knob):
     def set_value(self, value):
         with QSignalBlocker(self.slider), QSignalBlocker(self.box):
             self.slider.setValue(round(value*self.SCALE))
-            self.box.setValue(self.slider.value()/self.SCALE)
+            self._show(self.slider.value()/self.SCALE)
 
     @property
     def value(self):

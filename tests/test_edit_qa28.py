@@ -326,6 +326,22 @@ class Controls(Driven):
         w.geometry_knobs['vertical'].slider.setValue(60)    # one of the sliders Upright sets: no longer its result
         self.assertEqual(w.current.geometry, replace(g, scale=110., angle=1.2, vertical=60., upright='off', guides=()))
 
+    def test_a_number_being_typed_stays_when_a_job_ends(self):
+        w = self.w
+        w._open_fine('light')
+        knob = w.grade_knobs['exposure']
+        self.click(self.place(knob.box.lineEdit()))
+        self.type(Qt.Key.Key_A, CTRL)
+        for key in (Qt.Key.Key_1, Qt.Key.Key_Period, Qt.Key.Key_2):
+            self.type(key)
+        w._sync()                                           # as when the next photo has loaded in the background
+        self.assertEqual(knob.box.text(), '1.2')
+        self.type(Qt.Key.Key_Return)
+        self.assertEqual(w.current.grade.exposure, 1.2)
+        self.assertEqual(knob.box.text(), '1.20')
+        w._undo()
+        self.assertEqual((knob.box.value(), knob.slider.value()), (0., 0))
+
 
 if __name__ == '__main__':
     unittest.main()
