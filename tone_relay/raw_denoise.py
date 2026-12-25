@@ -74,6 +74,11 @@ def stop():
     _STOP.set()
 
 
+def resume():
+    """The window stays open after all."""
+    _STOP.clear()
+
+
 def model_path():
     manager = store()
     folder = manager.location(RAWNIND) if manager is not None else None

@@ -63,7 +63,7 @@ from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from .ai_masks import AI_MASK_LABELS
 from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
-                      quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
+                      is_photo, quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
 from .thumbnail_cache import ThumbnailCache
 from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, localize,
                    set_language, set_text, set_tooltip, tr)
@@ -633,12 +633,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.film_dir_loaded = False
         favorites = self.settings.value('film_favorites', [], type=list)
         self.film_favorites = set(favorites)
+        self.catalog_error = ''             # why there is no catalog, or why the last save into it failed
+        self.catalog_told = None            # the damaged catalog the user has been told of
         try:
             self.catalog = EditStore(data_path / 'photo-edits.sqlite3')
-        except (OSError, sqlite3.Error):
+        except (OSError, sqlite3.Error) as error:
             self.catalog = None
+            self.catalog_error = describe(error)
         self.pending_saves = {}
         self.pending_marks = {}
+        self.discard_unsaved = False        # closing although the last edits could not be saved
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
         self.save_timer.timeout.connect(self._save_catalog)
@@ -794,6 +798,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._apply_workspace_mode()
         self._sync()
         localize(self)
+        if self.catalog is None or self.catalog.recovered is not None:
+            QTimer.singleShot(0, self._tell_catalog)
 
     def _build(self):
         shell = QWidget()
@@ -2931,18 +2937,19 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _activity(self):
         """What the background is doing, for the stall watch: the running jobs' functions and the status line."""
         names = sorted({getattr(task.work, '__qualname__', '?').replace('MainWindow.', '').replace('.<locals>', '')
-                        for task, _, _ in self.jobs.values()})
+                        for task, *_ in self.jobs.values()})
         status = getattr(self, 'status', None)
         return f"{', '.join(names) or 'idle'} | {status.text() if status is not None else ''}"
 
-    def _job(self, work, complete, busy=True, *, pool=None, progress=None):
+    def _job(self, work, complete, busy=True, *, pool=None, progress=None, last=False):
+        """`last`: `complete` is called also when the window is closing meanwhile."""
         self._stop_look()                   # the editor has work to do: the background thumbnail gives way
         self.next_job += 1
         key = self.next_job
         task = Task(key, work)
         task.signals.result.connect(self._job_done, Qt.ConnectionType.QueuedConnection)
         task.signals.progress.connect(self._job_progress, Qt.ConnectionType.QueuedConnection)
-        self.jobs[key] = (task, complete, progress)
+        self.jobs[key] = (task, complete, progress, last)
         if busy:
             self.busy_jobs.add(key)
             self.progress.show()
@@ -2955,6 +2962,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.busy_jobs.discard(key)
         self.progress.setVisible(bool(self.busy_jobs))
         if self.closing:
+            if item is not None and item[3]:
+                item[1](result, error)
             if not self.jobs:
                 self.close()
         elif item is not None:
@@ -2984,6 +2993,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         box = QMessageBox(QMessageBox.Icon.Warning, title, error, parent=self)
         exec_localized(box)
 
+    def _tell_catalog(self):
+        """The catalog cannot be used, or was damaged and has been made again: say so once, not nothing."""
+        if self.catalog is None:
+            self._alert('無法使用照片設定資料庫', '這次的修改在關閉程式後不會保留。請確認磁碟空間和資料夾權限，再重新啟動。'
+                        + (f'\n{self.catalog_error}' if self.catalog_error else ''))
+        elif self.catalog.recovered is not None and self.catalog.recovered is not self.catalog_told:
+            self.catalog_told = aside, kept = self.catalog.recovered
+            self._alert('照片設定資料庫已修復', f'資料庫檔案損壞，已重新建立並取回 {kept} 張照片的設定。'
+                        f'損壞的檔案保留為「{aside.name}」。')
+
     def open_photos(self):
         names, _ = QFileDialog.getOpenFileNames(self, tr('選擇來源照片'),
                                                 self.settings.value('input_folder', str(Path.home())), tr(FILTER))
@@ -2992,14 +3011,21 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def add_files(self, names):
         incoming = [Path(name).resolve() for name in names]
-        paths = tuple(dict.fromkeys(path for path in incoming if path.is_file() and path.suffix.lower() in PHOTO_EXTS))
+        paths = tuple(dict.fromkeys(filter(is_photo, incoming)))
         if not paths:
-            if (folder := next((p for p in incoming if p.is_dir()), None)) is not None:
+            if (folder := next((p for p in incoming if os.path.isdir(p)), None)) is not None:
                 self.browse_folder(folder, root=True)
                 return
             self._message('拖入的檔案沒有支援的照片格式。')
             return
-        self._register_photos(paths, *self._stored_settings(paths))
+        try:
+            stored = self._stored_settings(paths)
+        except (sqlite3.Error, OSError) as error:
+            # Not opened as unedited: the first change would then replace the settings that could not be read.
+            self._alert('無法讀取照片設定', '照片設定資料庫正被其他程式使用，或無法讀取。請稍後再開啟這些照片。'
+                        f'\n{describe(error)}')
+            return
+        self._register_photos(paths, *stored)
         first_new = next((path for path in paths if path not in self.imported_paths), paths[0])
         self.imported_paths.update(dict.fromkeys(paths))
         self.settings.setValue('input_folder', str(paths[0].parent))
@@ -3009,15 +3035,19 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self.catalog is None:
             return {}, {}
         candidates = tuple(path for path in paths if path not in self.photo_index)
-        try:
-            stored = self.catalog.read_many(candidates), self.catalog.read_marks(candidates)
-        except sqlite3.Error:
-            return {}, {}
-        newer = getattr(self.catalog, 'newer', {})
+        stored = self.catalog.read_many(candidates), self.catalog.read_marks(candidates)
+        self._tell_stored()
+        return stored
+
+    def _tell_stored(self):
+        """What the last reading of the catalog could not show as it was saved."""
+        newer, unread = getattr(self.catalog, 'newer', {}), getattr(self.catalog, 'unread', ())
         if newer and hasattr(self, 'status'):
             set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 Huewright，'
                                   '部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。')
-        return stored
+        elif unread and hasattr(self, 'status'):
+            set_text(self.status, f'有 {len(unread)} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。')
+        self._tell_catalog()
 
     def _register_photos(self, paths, stored, marks):
         for path in paths:
@@ -3106,16 +3136,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         known = frozenset(self.photo_index)
 
         def scan(_):
-            paths = tuple(sorted((path.resolve() for path in directory.iterdir()
-                                  if path.is_file() and path.suffix.lower() in PHOTO_EXTS),
+            paths = tuple(sorted((path.resolve() for path in directory.iterdir() if is_photo(path)),
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
-            try:
-                candidates = tuple(path for path in paths if path not in known)
-                saved = catalog.read_many(candidates) if catalog else {}
-                marks = catalog.read_marks(candidates) if catalog else {}
-            except sqlite3.Error:
-                saved, marks = {}, {}
+            candidates = tuple(path for path in paths if path not in known)
+            saved = catalog.read_many(candidates) if catalog else {}
+            marks = catalog.read_marks(candidates) if catalog else {}
             return paths, saved, marks
 
         def completed(result, error):
@@ -3136,6 +3162,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
             self._display_photos(path for path in paths if path not in hidden)
             self._message(f'資料夾共 {len(self.photos)} 張照片')
+            if self.catalog is not None:
+                self._tell_stored()
 
         self._job(scan, completed, busy=False)
 
@@ -3707,12 +3735,27 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _save_catalog(self):
         if not self.pending_saves and not self.pending_marks:
             return
-        snapshot = tuple(self.pending_saves.values())
-        marks = tuple(self.pending_marks.values())
+        saves, marks = dict(self.pending_saves), dict(self.pending_marks)
         self.pending_saves.clear()
         self.pending_marks.clear()
-        self._job(lambda _: self.catalog.save_many(snapshot, marks=marks),
-                  lambda _result, error: self._message('無法儲存本機照片設定') if error else None, busy=False)
+
+        def saved(_result, error):
+            failed, self.catalog_error = self.catalog_error, error
+            if not error:
+                if failed:
+                    self._message('照片設定已儲存')
+                self._tell_catalog()
+                return
+            # Kept for another try (a later change of the same photo wins). Before 2.8.1 a full disk or a locked
+            # catalog lost these edits, with a line in the status bar as the only sign.
+            self.pending_saves = {**saves, **self.pending_saves}
+            self.pending_marks = {**marks, **self.pending_marks}
+            self._message('無法儲存本機照片設定，稍後會再試一次')
+            if not self.closing:
+                self.save_timer.start(8000)
+
+        self._job(lambda _: self.catalog.save_many(tuple(saves.values()), marks=tuple(marks.values())), saved, busy=False,
+                  last=True)
 
     def _save_selected_sidecars(self):
         if self.batch_job is not None or self.export_job is not None:
@@ -6955,7 +6998,27 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.look_timer.stop()
         self._stop_look()
         self.save_timer.stop()
-        self._save_catalog()
+        if self.closing and (self.pending_saves or self.pending_marks) and self.catalog_error and not self.discard_unsaved:
+            # The save made for closing failed: the user decides, the edits are not dropped behind his back.
+            box = QMessageBox(QMessageBox.Icon.Warning, '照片設定尚未儲存',
+                              f'最後的修改無法寫入照片設定資料庫，現在關閉會遺失 {len(self.pending_saves)} 張照片的修改。'
+                              f'\n{self.catalog_error}', parent=self)
+            again = box.addButton('再試一次', QMessageBox.ButtonRole.AcceptRole)
+            leave = box.addButton('仍要關閉', QMessageBox.ButtonRole.DestructiveRole)
+            back = box.addButton('取消', QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(again)
+            box.setEscapeButton(back)
+            self.setEnabled(True)
+            exec_localized(box)
+            self.discard_unsaved = box.clickedButton() is leave
+            if box.clickedButton() is not again and not self.discard_unsaved:
+                self.closing = False
+                raw_denoise.resume()
+                self.save_timer.start(8000)
+                event.ignore()
+                return
+        if not self.discard_unsaved:
+            self._save_catalog()
         if self.jobs:
             self.closing = True
             self.setEnabled(False)

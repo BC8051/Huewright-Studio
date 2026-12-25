@@ -63,6 +63,15 @@ XYZ_D50_TO_SRGB = np.array([
 MASK_GRADES = ('exposure', 'contrast', 'highlights', 'shadows', 'saturation', 'temperature', 'tint')
 MASK_OPERATIONS = ('none', 'union', 'intersection', 'subtract')
 
+def is_photo(path):
+    """Whether this is a file of a supported ending. An entry the system refuses to describe (no permission, a
+    cloud placeholder, a name that is too long) is none: it used to keep its whole folder from opening."""
+    try:
+        return path.suffix.lower() in PHOTO_EXTS and path.is_file()
+    except OSError:
+        return False
+
+
 @dataclass(frozen=True)
 class AsShotWB:
     kelvin: int

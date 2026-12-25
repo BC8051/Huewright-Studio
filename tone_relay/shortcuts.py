@@ -13,6 +13,7 @@ the keyboard (a text field claims its keys before the window's shortcuts are loo
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
+import sqlite3
 import struct
 from time import time_ns
 
@@ -443,6 +444,16 @@ class LightroomCommands:
                 self._deleted_cache = set()
         return self._deleted_cache
 
+    def _catalog_ready(self, work):
+        """work() on the catalog; False, with a message, when the catalog cannot be used at the moment (full disk,
+        locked by another program): the photos then stay where they were."""
+        try:
+            work()
+        except (sqlite3.Error, OSError) as error:
+            self._alert('無法儲存本機照片設定', describe(error))
+            return False
+        return True
+
     def _delete_photos(self):
         """Lightroom's Delete: after a confirmation the photos leave the list for the Deleted list, from which
         they can be restored. The files are not touched (Lightroom's are in its cloud; ours are the user's
@@ -464,8 +475,8 @@ class LightroomCommands:
             if box.clickedButton() is not delete:
                 return
         paths = [shot.path for shot in selected]
-        if self.catalog is not None:
-            self.catalog.set_deleted(paths, time_ns())
+        if self.catalog is not None and not self._catalog_ready(lambda: self.catalog.set_deleted(paths, time_ns())):
+            return
         self._deleted_paths().update(paths)
         self._remove_selected()
         self._message(f'已刪除 {len(paths)} 張照片，可在「已刪除的照片」還原')
@@ -473,7 +484,9 @@ class LightroomCommands:
     def _deleted_dialog(self):
         if self.catalog is None:
             return
-        deleted = self.catalog.deleted()
+        deleted = {}
+        if not self._catalog_ready(lambda: deleted.update(self.catalog.deleted())):
+            return
         dialog = DeletedDialog(self, deleted)
         if exec_localized(dialog) != QDialog.DialogCode.Accepted or not dialog.paths():
             return
@@ -484,7 +497,8 @@ class LightroomCommands:
             self._trash_deleted(paths)
 
     def _restore_deleted(self, paths):
-        self.catalog.set_deleted(paths, None)
+        if not self._catalog_ready(lambda: self.catalog.set_deleted(paths, None)):
+            return
         self._deleted_paths().difference_update(paths)
         for hidden in self.folder_hidden.values():
             hidden.difference_update(paths)
@@ -511,7 +525,7 @@ class LightroomCommands:
                 gone.append(path)
             else:
                 failed.append(path)
-        self.catalog.set_deleted(gone, None)
+        self._catalog_ready(lambda: self.catalog.set_deleted(gone, None))
         self._deleted_paths().difference_update(gone)
         self._message(f'已把 {len(gone)} 個檔案移到垃圾桶' if not failed
                       else f'已把 {len(gone)} 個檔案移到垃圾桶，{len(failed)} 個移不了')

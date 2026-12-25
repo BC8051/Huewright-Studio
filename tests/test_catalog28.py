@@ -1,0 +1,258 @@
+"""QA 2026-12-25, the catalog of edits: a damaged file, a damaged record, a locked database, a full disk. Edits were
+lost in each of these, most of the time without a word."""
+from contextlib import closing
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+import unittest
+from unittest.mock import patch
+import zlib
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+
+from tone_relay.color import Color  # noqa: E402
+from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, file_signature  # noqa: E402
+
+
+def settings(value):
+    return EditSettings(grade=Color(exposure=value))
+
+
+class Store(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.file = self.folder / 'photo-edits.sqlite3'
+        self.paths = []
+        for index in range(60):
+            path = self.folder / f'{index:03d}.jpg'
+            path.write_bytes(b'x' * (index + 1))
+            self.paths.append(path)
+
+    def record(self, index, value, revision=1):
+        return self.paths[index], file_signature(self.paths[index]), revision, settings(value)
+
+    def values(self, store):
+        return {path.name: state.grade.exposure for path, state in store.read_many(self.paths).items()}
+
+    def test_a_file_that_is_no_database_is_put_aside(self):
+        self.file.write_bytes(b'junk' * 3000)
+        store = EditStore(self.file)
+        aside, kept = store.recovered
+        self.assertEqual((aside.read_bytes(), kept), (b'junk' * 3000, 0))
+        store.save_many([self.record(0, .5)])
+        self.assertEqual(self.values(EditStore(self.file)), {'000.jpg': .5})
+        self.assertIsNone(EditStore(self.file).recovered)
+
+    def test_damage_while_running(self):
+        store = EditStore(self.file)
+        store.save_many([self.record(0, .5)])
+        self.file.write_bytes(b'junk' * 3000)
+        store.save_many([self.record(1, .25)])
+        self.assertIsNotNone(store.recovered)
+        self.assertEqual(self.values(store), {'001.jpg': .25})
+
+    def test_the_readable_records_of_a_damaged_catalog_are_kept(self):
+        store = EditStore(self.file)
+        rng = np.random.default_rng(1)
+        store.save_many([self.record(index, index / 100) for index in range(60)],
+                        marks=[(self.paths[3], file_signature(self.paths[3]), 1, CatalogMark(4, 'a', 1))])
+        with closing(store.connect()) as db, db:         # long records: several pages of the table
+            for path in self.paths:
+                data = {'version': 1, 'settings': {'grade': {'exposure': .5}, 'x': rng.integers(0, 9, 3000).tolist()}}
+                db.execute('UPDATE edits SET state = ? WHERE path = ?', (zlib.compress(json.dumps(data).encode()), str(path)))
+        data = bytearray(self.file.read_bytes())
+        with closing(store.connect()) as db, db:
+            root, = db.execute("SELECT rootpage FROM sqlite_master WHERE name = 'sqlite_autoindex_edits_1'").fetchone()
+            page, = db.execute('PRAGMA page_size').fetchone()
+        data[(root - 1) * page:root * page] = b'\xff' * page
+        self.file.write_bytes(data)
+        store = EditStore(self.file)
+        found = store.read_many(self.paths)
+        self.assertEqual(store.recovered[1], 60)
+        self.assertEqual(len(found), 60)
+        self.assertEqual(store.read_marks(self.paths), {self.paths[3]: CatalogMark(4, 'a', 1)})
+
+    def test_a_locked_catalog_is_not_taken_for_a_damaged_one(self):
+        store = EditStore(self.file)
+        store.save_many([self.record(0, .5)])
+        real = sqlite3.connect
+        with patch('tone_relay.edit_state.sqlite3.connect', lambda location, timeout: real(location, timeout=.05)):
+            holder = real(self.file)
+            try:
+                holder.execute('BEGIN EXCLUSIVE')
+                with self.assertRaises(sqlite3.OperationalError):
+                    store.save_many([self.record(1, .5)])
+                with self.assertRaises(sqlite3.OperationalError):
+                    store.read_many(self.paths)
+            finally:
+                holder.close()
+        self.assertIsNone(store.recovered)
+        self.assertEqual(self.values(store), {'000.jpg': .5})
+
+    def test_one_damaged_record_leaves_the_others_and_is_kept(self):
+        store = EditStore(self.file)
+        store.save_many([self.record(index, .5) for index in range(4)])
+        broken = [zlib.compress(json.dumps({'version': 1, 'settings': value}).encode()) for value in
+                  ({'optics': [1]}, {'grade': {'neutral_balance': [{}]}}, {'portrait': {'shape': [1]}})]
+        with closing(store.connect()) as db, db:
+            for index, state in enumerate(broken):
+                db.execute('UPDATE edits SET state = ? WHERE path = ?', (state, str(self.paths[index])))
+        store = EditStore(self.file)
+        self.assertEqual(self.values(store), {'003.jpg': .5})
+        self.assertEqual(len(store.unread), 3)
+        store.save_many([self.record(0, .7, 2)])
+        self.assertEqual(self.values(store), {'000.jpg': .7, '003.jpg': .5})
+        with closing(store.connect()) as db, db:
+            self.assertEqual(db.execute('SELECT path, state FROM unread_edits').fetchall(), [(str(self.paths[0]), broken[0])])
+
+    @unittest.skipUnless(os.name == 'posix' and os.uname().sysname == 'Linux', 'needs a file system that takes any bytes')
+    def test_a_name_that_is_not_unicode(self):
+        path = self.folder / os.fsdecode(b'latin1-\xe9.jpg')
+        path.write_bytes(b'x')
+        store = EditStore(self.file)
+        store.save_many([(path, file_signature(path), 1, settings(.5)), self.record(0, .25)],
+                        marks=[(path, file_signature(path), 1, CatalogMark(2))])
+        store.set_deleted([path], 5)
+        self.assertEqual(len(store.read_many([path, *self.paths])), 2)
+        self.assertEqual(store.read_marks([path]), {path: CatalogMark(2)})
+
+
+class Window(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+        cls.app.setQuitOnLastWindowClosed(False)
+
+    def wait(self, predicate, message, seconds=120):
+        end = monotonic() + seconds
+        while monotonic() < end:
+            self.app.processEvents()
+            if predicate():
+                return
+            sleep(.004)
+        self.fail(message)
+
+    def setUp(self):
+        folder = TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.alerts = []
+        self.paths = []
+        for index in range(3):
+            path = self.folder / f'photo{index}.jpg'
+            Image.fromarray(np.full((120, 160, 3), 60 + 50 * index, np.uint8)).save(path)
+            self.paths.append(path)
+
+    def open(self):
+        from tone_relay.desktop import MainWindow
+        window = MainWindow(settings=QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat), data_dir=self.folder)
+        window._alert = lambda title, error: self.alerts.append((title, error))
+        window.show()
+        window.add_files([str(path) for path in self.paths])
+        self.wait(lambda: window.current is not None and window.current.photo is not None, 'photo')
+        return window
+
+    def close(self, window):
+        window.close()
+        self.wait(lambda: not window.isVisible(), 'close')
+        window.deleteLater()
+
+    def expose(self, window, value):
+        window._change_photo('曝光', grade=replace(window.current.grade, exposure=value))
+
+    def stored(self):
+        found = EditStore(self.folder / 'photo-edits.sqlite3').read_many(self.paths)
+        return found[self.paths[0]].grade.exposure if self.paths[0] in found else None
+
+    def test_an_edit_that_could_not_be_saved_is_saved_later(self):
+        window = self.open()
+        save, tried = window.catalog.save_many, []
+
+        def full(*args, **kwargs):
+            tried.append(1)
+            if len(tried) == 1:
+                raise sqlite3.OperationalError('database or disk is full')
+            return save(*args, **kwargs)
+
+        window.catalog.save_many = full
+        self.expose(window, .5)
+        window._save_catalog()
+        self.wait(lambda: not window.jobs, 'save')
+        self.assertIn('磁碟空間不足', window.catalog_error)
+        self.assertEqual(list(window.pending_saves), [self.paths[0]])
+        self.assertTrue(window.save_timer.isActive())
+        window._save_catalog()
+        self.wait(lambda: not window.jobs, 'second save')
+        self.assertEqual((window.catalog_error, window.pending_saves), ('', {}))
+        self.close(window)
+        self.assertEqual(self.stored(), .5)
+
+    def test_closing_asks_before_edits_are_lost(self):
+        window = self.open()
+        save, broken, asked = window.catalog.save_many, [True], []
+
+        def sometimes(*args, **kwargs):
+            if broken[0]:
+                raise sqlite3.OperationalError('database is locked')
+            return save(*args, **kwargs)
+
+        window.catalog.save_many = sometimes
+        answers = ['取消', '再試一次', '再試一次']
+
+        def ask(box):
+            asked.append(box.text())
+            choice = answers[len(asked) - 1]
+            broken[0] = len(asked) < 3
+            box.chosen = next(button for button in box.buttons() if button.text() == choice)
+
+        with patch.object(QMessageBox, 'exec', ask), patch.object(QMessageBox, 'clickedButton', lambda box: box.chosen):
+            self.expose(window, .75)
+            window.close()
+            self.wait(lambda: asked and not window.jobs, 'question')
+            self.assertTrue(window.isVisible() and window.isEnabled())
+            self.assertIn('遺失 1 張照片的修改', asked[0])
+            window.close()
+            self.wait(lambda: not window.isVisible(), 'closed after another try')
+        self.assertEqual(len(asked), 3)
+        self.assertEqual(self.stored(), .75)
+
+    def test_the_user_is_told_of_a_damaged_and_of_a_missing_catalog(self):
+        (self.folder / 'photo-edits.sqlite3').write_bytes(b'junk' * 3000)
+        window = self.open()
+        self.wait(lambda: self.alerts, 'message')
+        self.expose(window, .5)
+        self.close(window)
+        self.assertEqual([title for title, _ in self.alerts], ['照片設定資料庫已修復'])
+        self.assertEqual(self.stored(), .5)
+        self.alerts.clear()
+        with patch('tone_relay.desktop.EditStore', side_effect=sqlite3.OperationalError('unable to open database file')):
+            window = self.open()
+        self.wait(lambda: self.alerts, 'message')
+        self.assertEqual(self.alerts[0][0], '無法使用照片設定資料庫')
+        self.close(window)
+
+    def test_photos_are_not_opened_as_unedited_while_the_catalog_is_locked(self):
+        window = self.open()
+        extra = self.folder / 'later.jpg'
+        extra.write_bytes(self.paths[0].read_bytes())
+        with patch.object(window.catalog, 'read_many', side_effect=sqlite3.OperationalError('database is locked')):
+            window.add_files([str(extra)])
+        self.assertNotIn(extra, window.photo_index)
+        self.assertEqual(self.alerts[-1][0], '無法讀取照片設定')
+        self.assertIn('照片設定資料庫正被另一個程式使用', self.alerts[-1][1])
+        self.close(window)
+
+
+if __name__ == '__main__':
+    unittest.main()
