@@ -91,7 +91,7 @@ class Window(unittest.TestCase):
         import tone_relay.desktop as desktop
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
         names = []
         for index in range(2):

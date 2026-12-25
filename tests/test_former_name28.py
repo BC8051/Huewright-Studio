@@ -20,7 +20,7 @@ class Data(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name).resolve()
         self.old, self.new = self.root / 'ToneRelay' / '拾色 RAW · ToneRelay', self.root / 'Huewright' / 'Data'
         self.photo = self.root / 'a.jpg'
         self.photo.write_bytes(b'x' * 100)

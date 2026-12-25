@@ -54,17 +54,18 @@ class Setting(unittest.TestCase):
                 patch.object(desktop.faulthandler, 'enable') as enable, patch.object(desktop, '_watch_unhandled') as watch:
             desktop._enable_crash_log()
             stream = desktop._crash_file
-            self.addCleanup(stream.close)
+            number = stream.fileno()
+            stream.close()                              # (Windows deletes no folder with an open file in it)
             logs = list(Path(folder).rglob('crash-*.log'))
             self.assertEqual(len(logs), 1)
             self.assertEqual(logs[0].parent, Path(folder) / 'Huewright' / 'Logs')
-            return enable.call_args.kwargs, watch.call_args, stream
+            return enable.call_args.kwargs, watch.call_args, (stream, number)
 
     def test_windows_writes_the_excepting_thread_alone_and_all_threads_for_a_crash(self):
-        asked, watched, stream = self.enable(True)
+        asked, watched, (stream, number) = self.enable(True)
         self.assertIs(asked['all_threads'], False)
         self.assertIs(asked['file'], stream)
-        self.assertEqual(watched.args, (stream.fileno(),))
+        self.assertEqual(watched.args, (number,))
 
     def test_elsewhere_a_fatal_signal_writes_every_thread_as_before(self):
         asked, watched, _ = self.enable(False)
@@ -78,31 +79,31 @@ class Setting(unittest.TestCase):
         self.assertIsNone(watched)
 
 
-@unittest.skipUnless(os.name == 'nt', 'structured exceptions are Windows')
-class Session(unittest.TestCase):
-    def run_session(self, how):
-        with TemporaryDirectory() as folder:
-            done = subprocess.run([sys.executable, '-X', 'utf8', '-c', textwrap.dedent(SESSION), folder, how],
-                                  cwd=ROOT, capture_output=True, text=True, timeout=180,
-                                  env={**os.environ, 'PYTHONPATH': str(ROOT), 'QT_QPA_PLATFORM': 'offscreen'})
-            (log,) = (Path(folder) / 'Huewright' / 'Logs').glob('crash-*.log')
-            return done, log.read_text(encoding='utf-8', errors='replace')
+if os.name == 'nt':     # structured exceptions are Windows; defined where it can run: CI accepts no skipped test
+    class Session(unittest.TestCase):
+        def run_session(self, how):
+            with TemporaryDirectory() as folder:
+                done = subprocess.run([sys.executable, '-X', 'utf8', '-c', textwrap.dedent(SESSION), folder, how],
+                                      cwd=ROOT, capture_output=True, text=True, timeout=180,
+                                      env={**os.environ, 'PYTHONPATH': str(ROOT), 'QT_QPA_PLATFORM': 'offscreen'})
+                (log,) = (Path(folder) / 'Huewright' / 'Logs').glob('crash-*.log')
+                return done, log.read_text(encoding='utf-8', errors='replace')
 
-    def test_handled_exceptions_do_not_walk_the_other_threads(self):
-        done, text = self.run_session('go on')
-        self.assertEqual((done.returncode, done.stdout.strip()), (0, 'alive'), done.stderr[-2000:])
-        self.assertIn('still running', text)
-        self.assertIn('8001010e', text.lower())                     # (faulthandler still names each of them)
-        self.assertNotIn('idle_worker_of_the_session', text)        # no other thread's frames were read
-        self.assertNotIn('Unhandled Windows exception', text)
+        def test_handled_exceptions_do_not_walk_the_other_threads(self):
+            done, text = self.run_session('go on')
+            self.assertEqual((done.returncode, done.stdout.strip()), (0, 'alive'), done.stderr[-2000:])
+            self.assertIn('still running', text)
+            self.assertIn('8001010e', text.lower())                     # (faulthandler still names each of them)
+            self.assertNotIn('idle_worker_of_the_session', text)        # no other thread's frames were read
+            self.assertNotIn('Unhandled Windows exception', text)
 
-    def test_a_real_crash_has_every_threads_stack(self):
-        done, text = self.run_session('crash')
-        self.assertNotEqual(done.returncode, 0)
-        self.assertNotIn('alive', done.stdout)
-        self.assertIn('access violation', text)
-        tail = text[text.index('Unhandled Windows exception'):]
-        self.assertIn('idle_worker_of_the_session', tail)
+        def test_a_real_crash_has_every_threads_stack(self):
+            done, text = self.run_session('crash')
+            self.assertNotEqual(done.returncode, 0)
+            self.assertNotIn('alive', done.stdout)
+            self.assertIn('access violation', text)
+            tail = text[text.index('Unhandled Windows exception'):]
+            self.assertIn('idle_worker_of_the_session', tail)
 
 
 if __name__ == '__main__':

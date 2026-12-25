@@ -51,7 +51,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.path = Path(folder.name) / 'session.log'
+        self.path = Path(folder.name).resolve() / 'session.log'
         self.record = self.path.open('w', encoding='utf-8', buffering=1)
         self.addCleanup(self.record.close)
 

@@ -213,7 +213,7 @@ class FeatureMaskPlacement(unittest.TestCase):
                      'bundled person model or the COCO fixture are not staged')
 class SmallPeople(unittest.TestCase):
     def test_distant_people_are_selected(self):
-        from tone_relay.ai_masks import person_matte, person_probability
+        from tone_relay.ai_masks import person_matte_tiles, person_probability
         from tone_relay.imaging import load_photo
         people = load_photo(FIXTURES / '000000000872.jpg').image
         alpha = cv2.resize(person_probability(people), people.shape[1::-1]) > .5
@@ -230,7 +230,7 @@ class SmallPeople(unittest.TestCase):
             canvas[region][mask] = small[mask]
             truth[region] |= mask
         old = cv2.resize(person_probability(canvas), canvas.shape[1::-1]) > .5
-        new = person_matte(canvas) > .5
+        new = person_matte_tiles(canvas) > .5        # (the way without the scene model of 2.8)
         recall = lambda found: (found & truth).sum() / truth.sum()
         self.assertGreater(recall(new), .6)
         self.assertGreater(recall(new), recall(old) + .3)

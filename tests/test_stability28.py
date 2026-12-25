@@ -41,8 +41,8 @@ class ClockSetBack(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.store = EditStore(Path(folder.name) / 'c.sqlite3')
-        self.path = photo(Path(folder.name) / 'a.jpg')
+        self.store = EditStore(Path(folder.name).resolve() / 'c.sqlite3')
+        self.path = photo(Path(folder.name).resolve() / 'a.jpg')
         self.signature = file_signature(self.path)
 
     def save(self, revision, value):
@@ -106,7 +106,7 @@ class Window(unittest.TestCase):
         self.desktop = desktop
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         self.enterContext(patch.dict(os.environ, XDG_DATA_HOME=folder.name, XDG_CONFIG_HOME=folder.name))
         self.alerts, self.raised = [], []
         self.enterContext(patch.object(sys, 'excepthook', lambda kind, error, trace: self.raised.append(error)))
@@ -377,7 +377,7 @@ class HelperThatDoesNotAnswer(unittest.TestCase):
         from tone_relay import lama
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        script, model = Path(folder.name) / 'helper.py', Path(folder.name) / 'model.onnx'
+        script, model = Path(folder.name).resolve() / 'helper.py', Path(folder.name) / 'model.onnx'
         script.write_text(HELPER.replace('MODE', repr(mode)), encoding='utf-8')
         model.write_bytes(b'weights')
         self.addCleanup(lama.clear_session)
@@ -474,7 +474,7 @@ class FilesAppearWhole(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         self.stage, self.out = self.folder / 'stage', self.folder / 'out'
         self.stage.mkdir(), self.out.mkdir()
         self.files = []
@@ -546,7 +546,7 @@ class LeftOverExports(unittest.TestCase):
     def test_the_next_export_removes_old_ones_and_nothing_else(self):
         from tone_relay import exports
         with TemporaryDirectory() as name:
-            folder = Path(name)
+            folder = Path(name).resolve()
             for entry, age in (('.tonerelay-ab12cd_9', 90000), ('.tonerelay-ab12cd_8', 60), ('.tonerelay-notes', 90000),
                                ('holiday', 90000)):
                 (folder / entry).mkdir()
@@ -1005,7 +1005,7 @@ class QuitDuringABatch(unittest.TestCase):
 
     def quit(self, answer):
         with TemporaryDirectory(ignore_cleanup_errors=True) as name:
-            folder = Path(name)
+            folder = Path(name).resolve()
             for index, letter in enumerate('abc'):
                 photo(folder / f'{letter}.jpg', 60 + 40 * index)
             root = Path(__file__).resolve().parents[1]
@@ -1058,7 +1058,7 @@ class TheProgramEnds(unittest.TestCase):
     def test_with_a_job_that_never_does(self):
         """From start to exit in a process of its own: a regular exit would wait for the job's thread."""
         with TemporaryDirectory(ignore_cleanup_errors=True) as name:
-            folder = Path(name)
+            folder = Path(name).resolve()
             photo(folder / 'a.jpg')
             root = Path(__file__).resolve().parents[1]
             homes = {key: name for key in ('HOME', 'USERPROFILE', 'LOCALAPPDATA', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME',

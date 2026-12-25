@@ -36,7 +36,7 @@ def unit_commands(root, parts):
     return [[sys.executable, '-m', 'unittest', '-v', *modules[start:stop]] for start, stop in zip(cuts, cuts[1:])]
 
 
-def run_check(name, commands, root, output, env, timeout, prerequisite=None):
+def run_check(name, commands, root, output, env, timeout, prerequisite=None, keep_going=False):
     """`commands`: one command, or for the unit run a list of them that share the log and the time limit."""
     import re
     commands = commands if isinstance(commands[0], list) else [commands]
@@ -45,7 +45,7 @@ def run_check(name, commands, root, output, env, timeout, prerequisite=None):
         return dict(result, status='BLOCKED', reason=f'Missing {prerequisite.name}')
     log = output / (name + '.log')
     start = time.monotonic()
-    counts, skipped_count, parts = [], 0, []
+    counts, skipped_count, parts, failed = [], 0, [], None
     with log.open('wb') as f:
         for index, command in enumerate(commands):
             at = f.tell()
@@ -72,8 +72,12 @@ def run_check(name, commands, root, output, env, timeout, prerequisite=None):
             parts.append(dict(part, tests=counts[-1], status=result['status'], elapsed_s=round(time.monotonic() - began, 3)))
             if result['status'] != 'PASS':
                 if len(commands) > 1:
-                    result.update(failed_part=index + 1)
-                break               # the parts after a failed one are not run: the job has failed already
+                    result.setdefault('failed_part', index + 1)
+                failed = failed or dict(result)
+                if not keep_going:
+                    break           # the parts after a failed one are not run: the job has failed already
+    if failed:
+        result.update(status=failed['status'], returncode=failed.get('returncode'))
     result.update(elapsed_s=round(time.monotonic()-start, 3), log=log.name)
     if len(commands) > 1:
         result.update(parts=parts)
@@ -94,6 +98,7 @@ def main(argv=None):
     p.add_argument('--raw', type=pathlib.Path, help='Authorized local RAW for optional Qt offscreen smoke')
     p.add_argument('--timeout', type=int, default=600, help='Seconds for each check; the parts of the unit run share one such limit.')
     p.add_argument('--parts', type=int, default=1, help='Run the unit tests as this many processes of neighbouring modules (default: one process).')
+    p.add_argument('--keep-going', action='store_true', help='Run the parts after a failed one too (the check still fails).')
     args = p.parse_args(argv)
     root, output = args.project.resolve(), args.output.resolve()
     if not root.is_dir() or args.timeout <= 0 or args.parts <= 0:
@@ -108,7 +113,7 @@ def main(argv=None):
     env['PYTHONPATH'] = str(root) + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
     commands = unit_commands(root, args.parts)
     unit_env = env if len(commands) == 1 else dict(env, PYTHONPATH=str(root/'tests') + os.pathsep + env['PYTHONPATH'])   # as discovery: the tests folder first
-    checks = [run_check('unit', commands, root, output, unit_env, args.timeout, root/'tests')]
+    checks = [run_check('unit', commands, root, output, unit_env, args.timeout, root/'tests', args.keep_going)]
     if args.raw:
         env['QT_QPA_PLATFORM'] = 'offscreen'
         checks.append(run_check('qt_offscreen', [sys.executable, 'tests/qt_smoke.py', '--raw', str(args.raw.resolve())], root, output, env, args.timeout, root/'tests/qt_smoke.py'))

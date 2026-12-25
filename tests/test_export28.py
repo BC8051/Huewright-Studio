@@ -35,7 +35,7 @@ class Folder(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         self.out = self.folder / 'out'
         self.out.mkdir()
         self.photo = self.folder / 'a.png'

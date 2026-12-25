@@ -96,7 +96,7 @@ jobs:
       # Eight processes of neighbouring test modules (four on 2026-12-24, eight since the 2.8 QA round added 250 tests): as one process the suite kept every closed test
       # window's pictures (5.8 GB after 297 of 1065 tests on Linux) and the Ubuntu runner was shut down 22 minutes
       # into the unit run (run 51541762529). The 3300 s are for all of them together.
-      - run: python harness/tools/verify.py --project . --output qa-results --timeout 3300 --parts 8
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 3300 --parts 8 --keep-going
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures
@@ -156,7 +156,7 @@ jobs:
           shown = 0
           for block in blocks:
               head = block.strip().splitlines()[:1]
-              if head and head[0].startswith(('FAIL:', 'ERROR:')) and shown < 20:
+              if head and head[0].startswith(('FAIL:', 'ERROR:')) and shown < 45:
                   body = re.split(r'\n-{20,}\nRan \d+ tests?', block)[0]      # the last block also holds the totals
                   tail = [l for l in body.strip().splitlines() if l.strip()][-4:]
                   message = (head[0] + ' | ' + ' | '.join(tail)).replace('%', '%25').replace('\r', '').replace('\n', ' ')

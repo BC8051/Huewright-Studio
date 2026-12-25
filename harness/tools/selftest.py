@@ -65,6 +65,11 @@ class HarnessTests(unittest.TestCase):
             failed = json.loads((root/'failed/report.json').read_text(encoding='utf-8'))['checks'][0]
             self.assertEqual((failed['status'], failed['failed_part'], len(failed['parts'])), ('FAIL', 2, 2))
             self.assertNotIn('tests_reported', failed)
+            r = run('all', '--parts', '3', '--keep-going')
+            self.assertNotEqual(r.returncode, 0)
+            every = json.loads((root/'all/report.json').read_text(encoding='utf-8'))['checks'][0]
+            self.assertEqual((every['status'], every['failed_part'], len(every['parts'])), ('FAIL', 2, 3))
+            self.assertEqual([part['status'] for part in every['parts']], ['PASS', 'FAIL', 'PASS'])
             (project/'tests/test_c.py').write_text('import unittest\nclass Test(unittest.TestCase):\n'
                                                    '    @unittest.skip("x")\n    def test_one(self): pass\n', encoding='utf-8')
             r = run('skipped', '--parts', '3')

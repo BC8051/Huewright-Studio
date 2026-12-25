@@ -169,7 +169,7 @@ class Window(unittest.TestCase):
         self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
         self.w = desktop.MainWindow(settings=QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat),
                                     data_dir=folder.name)

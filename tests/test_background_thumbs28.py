@@ -61,7 +61,7 @@ class Drawn(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.path = Path(folder.name) / 'a.jpg'
+        self.path = Path(folder.name).resolve() / 'a.jpg'
         Image.fromarray(colourful()).save(self.path, quality=92)
 
     def test_the_settings_are_drawn_small(self):
@@ -205,7 +205,7 @@ class Window(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
         self.names = []
         for index in range(4):

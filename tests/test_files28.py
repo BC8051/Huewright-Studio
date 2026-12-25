@@ -61,7 +61,7 @@ class Folder(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
 
 
 class HighBitPng(Folder):

@@ -204,7 +204,7 @@ class NoFaceIsSaid(unittest.TestCase):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
-        path = Path(folder.name) / 'wall.png'
+        path = Path(folder.name).resolve() / 'wall.png'
         Image.fromarray(np.random.default_rng(1).integers(90, 130, (300, 400, 3), np.uint8)).save(path)
         w = desktop.MainWindow(settings=QSettings(str(Path(folder.name) / 'p.ini'), QSettings.Format.IniFormat),
                                data_dir=folder.name)
