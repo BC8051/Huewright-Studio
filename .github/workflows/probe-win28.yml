@@ -1,0 +1,41 @@
+name: Probe three test files (temporary; no packages, no draft)
+on:
+  push:
+    branches: [wip/probe-win28]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'macOS'
+        run: python scripts/build_rawpy_mac.py wheelhouse && python -m pip install --no-index --no-deps --find-links wheelhouse rawpy==0.28.0
+      - run: python -m pip install -r requirements.txt
+      - name: The tests four times
+        shell: python
+        run: |
+          import os, subprocess, sys
+          env = dict(os.environ, PYTHONPATH=os.getcwd())
+          bad = 0
+          for turn in range(4):
+              for name in ('test_moved28', 'test_stall_watch28', 'test_stability28'):
+                  done = subprocess.run([sys.executable, '-m', 'unittest', name], cwd='tests', env=env,
+                                        capture_output=True, text=True, encoding='utf-8', errors='replace')
+                  bad += bool(done.returncode)
+                  text = (done.stdout + done.stderr)[-1500 if done.returncode else -60:].replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+                  print(f'::notice title={name} {turn}::rc {done.returncode} {text}', flush=True)
+          sys.exit(bool(bad))
