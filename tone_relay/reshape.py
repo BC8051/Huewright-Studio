@@ -98,8 +98,12 @@ def _length_span(segments, height):
     return start, stop
 
 
-def _torso_front(pose):
-    if pose.world is None or not pose.visible(23, 24):
+def _torso_front(pose, *, hips_in_frame=True):
+    """Unit normal of the torso in the pose model's metric space (x to the right, z away from the camera).
+
+    `hips_in_frame=False` also answers for a half-length portrait: the model still places the hips of a person
+    whose waist is below the frame, and the direction the chest faces needs no more than that."""
+    if pose.world is None or (hips_in_frame and not pose.visible(23, 24)):
         return None
     shoulders = pose.world[[11, 12]]
     down = pose.world[[23, 24]].mean(axis=0) - shoulders.mean(axis=0)
@@ -155,14 +159,23 @@ def _chest_region(pose, size):
     span = max(4., _length(shoulder_axis))
     down = _perpendicular(_axis(shoulder_axis))
     length = span * 1.17
+    front = _torso_front(pose)
     if pose.visible(23, 24):
         torso = points[[23, 24]].mean(axis=0) - shoulder
         if _length(torso) > 5:
             down = _axis(torso)
             length = _length(torso)
+    elif (front := _torso_front(pose, hips_in_frame=False)) is not None:
+        # A turned person cut at the waist (2.8.0: the chest was put at the armpit). The two shoulders nearly
+        # coincide in the picture, so neither their line nor their distance says where the chest is; the hips
+        # the model places below the frame do. A person facing the camera keeps the shoulder-based frame.
+        turned = float(smoothstep(.24, .79, abs(front[0]) / max(1e-6, float(np.hypot(front[0], front[2])))))
+        torso = points[[23, 24]].mean(axis=0) - shoulder
+        if turned and np.isfinite(torso).all() and _length(torso) > 5:
+            down = _axis(down * (1 - turned) + _axis(torso) * turned)
+            length += (_length(torso) - length) * turned
     across = -_perpendicular(down)
     base = shoulder + down * (.36 * length)
-    front = _torso_front(pose)
     lateral = float(front[:2] @ across) if front is not None else 0.
     profile = float(smoothstep(.24, .79, abs(lateral)))
     if profile:
