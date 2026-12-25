@@ -1796,7 +1796,20 @@
     "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "The fine subject model could not run, perhaps for lack of memory. Close other programs and try again, or choose Lite in the model library.",
     "這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。": "No face was found in this photo: eyes, teeth, lips, blush, dark circles and blemish removal have no effect; the skin sliders act only on the skin that was recognised.",
     "人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。": "The person has their back to the camera and the chest is not in the picture, so this slider does not apply. Bust Width still works.",
-    "這張照片找不到看得清楚的臉，五官比例無法調整。": "No clearly visible face was found in this photo, so the facial proportions cannot be adjusted."
+    "這張照片找不到看得清楚的臉，五官比例無法調整。": "No clearly visible face was found in this photo, so the facial proportions cannot be adjusted.",
+    "已套用參考色調（變化量 {now}）。可拖曳分割線比較。": "Reference color applied (change {now}). Drag the divider to compare.",
+    "幾乎看不出變化": "the change is barely visible",
+    "變化輕微": "the change is slight",
+    "「亮度匹配」和「色彩匹配」都是 0%，追色目前沒有作用。調高這兩個滑桿才看得到效果。": "Match Brightness and Match Color are both 0%, so the match does nothing now. Raise the two sliders to see it.",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). \"Cross-scene\" makes only a careful white balance and tone adjustment. For a look closer to the reference, choose \"Color Distribution\" and press \"Analyze and Match\" again.",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。多張參考照只用「跨場景」的保守調整；要更強的效果，請只選一張參考照並改用「整體色盤」。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). Several references use only the careful \"Cross-scene\" adjustment. For a stronger effect, choose one reference and switch to \"Color Distribution\".",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「柔和風格建議」開啟中，會減弱追色；關閉它或調高「全局追色強度」可加強。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). \"Soft style suggestion\" is on and weakens the match. Turn it off or raise \"Overall match strength\" to strengthen it.",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。把「亮度匹配」和「色彩匹配」調到 100%、「保護膚色」調低，可加強到約 {full}。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). Set \"Match Brightness\" and \"Match Color\" to 100% and lower \"Protect Skin Tones\" to strengthen it to about {full}.",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。參考照與這張照片的色調原本就接近，或兩張照片的內容差太多而對應不到。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). The reference and this photo already have similar tones, or their contents differ too much to be related.",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). The two photos share few neutral colors, so \"Cross-scene\" reduced the color and brightness transfer further. For a look closer to the reference, choose \"Color Distribution\" and press \"Analyze and Match\" again.",
+    "照片正在重新顯影，完成後再按一次「分析並追色」。": "The photo is being developed again. Press \"Analyze and Match\" once more when it is done.",
+    "已套用參考色調（「柔和風格建議」開啟中，變化量約 {now} 以下）。關閉「柔和風格建議」可加強。": "Reference color applied (\"Soft style suggestion\" is on; change about {now} or less). Turn \"Soft style suggestion\" off to strengthen it.",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；改選「整體色盤」再按「分析並追色」，這張照片約可到 {other}。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). \"Cross-scene\" makes only a careful white balance and tone adjustment. Choose \"Color Distribution\" and press \"Analyze and Match\" again: for this photo it gives about {other}."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3595,6 +3608,19 @@
     "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "精细主体模型无法运行，可能是内存不足。请关闭其他程序后再试，或在模型库选 Lite。",
     "這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。": "这张照片没有找到脸：眼睛、牙齿、嘴唇、腮红、黑眼圈与修痘不会作用；肤质滑杆只作用在识别到的皮肤上。",
     "人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。": "人物背对镜头，照片里看不到胸部，这个滑杆不适用。胸围宽度仍可调整。",
-    "這張照片找不到看得清楚的臉，五官比例無法調整。": "这张照片找不到看得清楚的脸，五官比例无法调整。"
+    "這張照片找不到看得清楚的臉，五官比例無法調整。": "这张照片找不到看得清楚的脸，五官比例无法调整。",
+    "已套用參考色調（變化量 {now}）。可拖曳分割線比較。": "已套用参考色调（变化量 {now}）。可拖曳分割线比较。",
+    "幾乎看不出變化": "几乎看不出变化",
+    "變化輕微": "变化轻微",
+    "「亮度匹配」和「色彩匹配」都是 0%，追色目前沒有作用。調高這兩個滑桿才看得到效果。": "“亮度匹配”和“色彩匹配”都是 0%，追色目前没有作用。调高这两个滑块才看得到效果。",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。“跨场景”只做保守的白平衡与色调微调；要更像参考照，请改选“整体色盘”再按“分析并追色”。",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。多張參考照只用「跨場景」的保守調整；要更強的效果，請只選一張參考照並改用「整體色盤」。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。多张参考照只用“跨场景”的保守调整；要更强的效果，请只选一张参考照并改用“整体色盘”。",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「柔和風格建議」開啟中，會減弱追色；關閉它或調高「全局追色強度」可加強。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。“柔和风格建议”开启中，会减弱追色；关闭它或调高“全局追色强度”可加强。",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。把「亮度匹配」和「色彩匹配」調到 100%、「保護膚色」調低，可加強到約 {full}。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。把“亮度匹配”和“色彩匹配”调到 100%、“保护肤色”调低，可加强到约 {full}。",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。參考照與這張照片的色調原本就接近，或兩張照片的內容差太多而對應不到。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。参考照与这张照片的色调原本就接近，或两张照片的内容差太多而对应不到。",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。两张照片共通的中性色很少，“跨场景”已再降低色偏和亮度转移；要更像参考照，请改选“整体色盘”再按“分析并追色”。",
+    "照片正在重新顯影，完成後再按一次「分析並追色」。": "照片正在重新显影，完成后再按一次“分析并追色”。",
+    "已套用參考色調（「柔和風格建議」開啟中，變化量約 {now} 以下）。關閉「柔和風格建議」可加強。": "已套用参考色调（“柔和风格建议”开启中，变化量约 {now} 以下）。关闭“柔和风格建议”可加强。",
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；改選「整體色盤」再按「分析並追色」，這張照片約可到 {other}。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。“跨场景”只做保守的白平衡与色调微调；改选“整体色盘”再按“分析并追色”，这张照片约可到 {other}。"
   }
 }
