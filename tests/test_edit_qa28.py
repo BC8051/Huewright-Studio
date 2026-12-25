@@ -358,6 +358,33 @@ class SeveralPhotos(Driven):
         w._redo()
         self.assertEqual(([shot.grade.contrast for shot in w.photos], len(w._selected_photos())), ([.3] * 3, 3))
 
+    def test_a_turn_in_the_grid_is_for_the_selected_photos(self):
+        w = self.w
+        w.photos[1].crop = (.1, .2, .5, .9)
+        w._set_gallery(True)
+        w.list.selectAll()
+        self.pump()
+        self.key('rotate_right')
+        self.assertEqual([shot.geometry.turns for shot in w.photos], [1, 1, 1])
+        for value, wanted in zip(w.photos[1].crop, (.1, .1, .8, .5)):
+            self.assertAlmostEqual(value, wanted)
+        w._undo()
+        self.assertEqual([shot.geometry.turns for shot in w.photos], [0, 0, 0])
+
+    def test_the_grid_does_not_measure_a_photo_by_the_one_shown_before(self):
+        w = self.w
+        wide = keys.photo(self.folder / 'z.jpg')
+        with Image.open(wide) as image:
+            image.crop((0, 0, 800, 200)).save(wide)
+        w.add_files([str(wide)])
+        row = next(row for row, shot in enumerate(w.photos) if shot.path == wide)
+        self.show(row)
+        self.show(0)
+        w._set_gallery(True)
+        w.list.setCurrentRow(row)
+        self.pump()
+        self.assertEqual(w._frame(), (800, 200))
+
 
 class CropOpen(Driven):
     """Commands that set the crop while the crop tool is open on the photo."""

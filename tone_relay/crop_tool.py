@@ -151,8 +151,9 @@ class CropCommands:
     # --- geometry ---------------------------------------------------------------------------------
     def _frame(self):
         """(width, height) of the current photo's developed frame, or None."""
-        size = self.canvas.native_size
-        return None if size.isEmpty() else (size.width(), size.height())
+        # (Not the canvas's: in the grid that still has the photo shown last.)
+        photo = self.current.photo if self.current is not None else None
+        return None if photo is None else tuple(photo.size)
 
     def _set_geometry(self, title, g, *, knob=None, crop=None):
         """Give the current photo the geometry `g` (one edit). The crop follows: `crop` if given, and it is kept
@@ -272,12 +273,29 @@ class CropCommands:
             self._queue_preview()
 
     def _turn_photo(self, quarter):
-        """Ctrl+[ / Ctrl+]: turn the photo a quarter turn; its crop turns with it."""
+        """Ctrl+[ / Ctrl+]: turn the photo a quarter turn; its crop turns with it. In the grid every selected
+        photo, loaded or not, as in Lightroom."""
         shot = self.current
-        if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
+        if shot is None or self.batch_job is not None or self.export_job is not None:
+            return
+        if self.gallery_open:
+            return self._turn_selected(quarter)
+        if shot.photo is None:
             return
         window = self.canvas.crop_edit if self.canvas.crop_edit is not None else shot.crop
         self._set_geometry('旋轉 90°', geo.turned(shot.geometry, quarter), crop=geo.turn_crop(window, quarter))
+
+    def _turn_selected(self, quarter):
+        from .desktop import PhotoChange
+        self._finish_drag_edit()
+        changes = []
+        for shot in self._selected_photos():
+            self._read_external_settings(shot)
+            changes.append(PhotoChange.apply(shot, geometry=geo.turned(shot.geometry, quarter),
+                                             crop=valid(geo.turn_crop(shot.crop, quarter))))
+        if changes:
+            self._record_edit('旋轉 90°', changes)
+            self._sync()
 
     def _mirror_photo(self, vertical):
         shot = self.current
