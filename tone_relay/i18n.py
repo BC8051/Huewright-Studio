@@ -63,6 +63,12 @@ def tr(value):
 
 def _apply(obj, property_name, value, setter):
     translated = tr(value)
+    if '&' in translated and (isinstance(obj, (QAbstractButton, QAction)) and property_name == 'text'
+                              or isinstance(obj, QMenu) and property_name == 'title'
+                              or isinstance(obj, QTabBar) and property_name.startswith('item_')):
+        # Qt takes a single & there for an access key: 'AI Removal & Repair' was shown as 'AI Removal _Repair'.
+        # (No text of the interface has access keys.)
+        translated = translated.replace('&', '&&')
     if isinstance(obj, QObject):
         obj.setProperty(f'_tonerelay_source_{property_name}', [value, translated])
     setter(translated)

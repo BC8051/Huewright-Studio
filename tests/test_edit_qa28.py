@@ -575,5 +575,21 @@ class Compare(Driven):
         self.assertAlmostEqual(canvas.split, .2, places=2)  # (it stays while it is in the picture)
 
 
+class Texts(Driven):
+    def test_english_names_with_an_ampersand_and_the_preset_list(self):
+        w = self.w
+        self.addCleanup(set_language, 'zh-Hant')
+        w._select_language('en')
+        self.assertEqual(w.nav.button(5).text(), 'AI Removal && Repair')    # (a single & is an access key to Qt)
+        w._change_photo('AI 移除與修復', tone=50)
+        self.assertEqual(w.undo_action.text(), 'Undo “AI Removal && Repair”')
+        self.assertTrue(w.toolbar_undo.toolTip().startswith('Undo “AI Removal & Repair”'), w.toolbar_undo.toolTip())
+        names = [w.film_list.item(row).text() for row in range(w.film_list.count())]
+        self.assertFalse([name for name in names if any('\u3400' <= char <= '\u9fff' for char in name)])
+        w._select_language('zh-Hant')
+        self.assertEqual(w.nav.button(5).text(), 'AI 移除與修復')
+        self.assertIn('CineStill 800T 風格', [w.film_list.item(row).text() for row in range(w.film_list.count())])
+
+
 if __name__ == '__main__':
     unittest.main()

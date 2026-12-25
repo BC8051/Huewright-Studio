@@ -121,7 +121,7 @@ def listed(window):
             seen.add(action)
     for action in window.findChildren(QAction):
         if action not in seen and action.shortcuts() and action.text():
-            rows.append(('其他', action.text().replace('&', ''), _keys(action)))
+            rows.append(('其他', action.text().replace('&&', '&'), _keys(action)))
     return rows
 
 

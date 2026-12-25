@@ -2021,7 +2021,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 fields = f'{preset.title} {preset.category} {preset.credit}'.casefold()
                 if not all(term in fields for term in query):
                     continue
-                item = QListWidgetItem(('★ ' if favorite else '') + preset.title)
+                item = QListWidgetItem(('★ ' if favorite else '') + tr(preset.title))
                 set_tooltip(item, f'{preset.title}\n{preset.category} · {preset.credit}')
                 item.setData(Qt.ItemDataRole.UserRole, preset)
                 item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
@@ -2880,6 +2880,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             layout.addWidget(label(hint, 'Muted', True))
         layout.addStretch(1)
         layout.addWidget(button('開始修圖', dialog.accept, 'Primary'), 0, Qt.AlignmentFlag.AlignRight)
+        localize(dialog)                    # (the English lines are longer: two of them were cut off)
+        dialog.resize(560, max(620, layout.totalHeightForWidth(560)))
         exec_localized(dialog)
 
     def _search_tools(self):
@@ -2928,6 +2930,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.removal.retranslate()
         self.lens_panel.refresh_backend()
         self._refresh_light_thumbnails()
+        self._filter_films()                        # (the names in the preset list)
         self.canvas.update()
 
     def _activity(self):
@@ -6211,11 +6214,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.undo_action.setEnabled(idle and bool(undo_title))
         self.redo_action.setEnabled(idle and bool(redo_title) and self.drag_edit is None)
         self.undo_button.setEnabled(self.undo_action.isEnabled())
-        set_tooltip(self.undo_button, self.undo_action.text())
+        set_tooltip(self.undo_button, self.undo_action.text().replace('&&', '&'))
         for button_, action in ((self.toolbar_undo, self.undo_action), (self.toolbar_redo, self.redo_action)):
             button_.setEnabled(action.isEnabled())
             shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
-            button_.setToolTip(f'{action.text()}  ·  {shortcut}')
+            button_.setToolTip(f"{action.text().replace('&&', '&')}  ·  {shortcut}")
 
     def _undo(self):
         self._step_history(forward=False)
