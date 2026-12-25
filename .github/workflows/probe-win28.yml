@@ -32,8 +32,8 @@ jobs:
           import os, subprocess, sys
           env = dict(os.environ, PYTHONPATH=os.getcwd())
           bad = 0
-          for turn in range(3):
-              for name in ('test_stall_watch28', 'test_stability28'):
+          for turn in range(10):
+              for name in ('test_stall_watch28',):
                   done = subprocess.run([sys.executable, '-m', 'unittest', name], cwd='tests', env=env,
                                         capture_output=True, text=True, encoding='utf-8', errors='replace')
                   bad += bool(done.returncode)
