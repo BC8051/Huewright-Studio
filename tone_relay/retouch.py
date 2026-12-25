@@ -13,7 +13,7 @@ from .color import (as_float, channel_max, exposure_luminance, linear_to_srgb, s
 from .flyaway_repair import repair_flyaways
 from .flyaways import detect_flyaways
 from .imaging import LUMA, resize_photo, scale_map
-from .portrait_landmarks import face_axes, face_outlines
+from .portrait_landmarks import face_axes, face_outlines, upright_score
 from .portrait_segments import PortraitSegments, at_shape, segment_portrait
 from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
@@ -123,23 +123,33 @@ def detect_faces(image):
     the one where it stands upright (2.8.0 QA: 30 of 30 turned portraits; an upright face keeps its row)."""
     detector = cv2.FaceDetectorYN.create('onnx', _model_bytes('face.onnx'), np.empty(0, np.uint8), (640, 640), .77, .3, 80)
     reduced = [(side, (resize_photo(image, side) >> 8).astype(np.uint8)) for side in (640, 352)]
-    kept = list(_upright_faces(detector, reduced, 0))
-    turned = [False] * len(kept)
+    # One group per face: every reading of it, the unturned photo's first.
+    groups = [[(face, 0)] for face in _upright_faces(detector, reduced, 0)]
     for turns in (1, 2, 3):
         for face in _upright_faces(detector, reduced, turns):
             centre = face[:2] + face[2:4] * .5
-            same = [index for index, other in enumerate(kept)
-                    if np.all(np.abs(centre - (other[:2] + other[2:4] * .5)) < .5 * np.maximum(face[2:4], other[2:4]))]
-            if not same:
-                kept.append(face)
-                turned.append(True)
-            # The same face seen at another turn: the higher score has the head upright. A row of the unturned
-            # photo is only given up for a clearly better one (measured gap 0.03 to 0.37 either way, 107 photos).
-            elif all(face[14] > kept[index][14] + (0. if turned[index] else .02) for index in same):
-                kept[same[0]], turned[same[0]] = face, True
-                for index in reversed(same[1:]):
-                    del kept[index], turned[index]
-    return np.array(kept, dtype=np.float32).reshape(-1, 15)
+            for group in groups:
+                other = group[0][0]
+                if np.all(np.abs(centre - (other[:2] + other[2:4] * .5)) < .5 * np.maximum(face[2:4], other[2:4])):
+                    group.append((face, turns))
+                    break
+            else:
+                groups.append([(face, turns)])
+    faces = []
+    for group in groups:
+        # The higher score usually has the head upright (0.94 against 0.90 or less), and the unturned photo's
+        # reading is only given up for a clearly better one. Near 45 degrees the scores of two or more readings
+        # lie close and in any order, so the contour model, which is shown the head as each reading has it,
+        # decides where it is sure (measured: 12 to 23 for the true reading, 3 or less for the others).
+        rank = lambda item: item[0][14] + (.02 if item[1] == 0 else 0.)   # noqa: E731
+        group.sort(key=rank, reverse=True)
+        chosen = group[0][0]
+        if len(group) > 1:
+            scores = [upright_score(image, face) for face, _ in group]
+            if all(score is not None for score in scores) and max(scores) >= scores[0] + 4:
+                chosen = group[int(np.argmax(scores))][0]
+        faces.append(chosen)
+    return np.array(faces, dtype=np.float32).reshape(-1, 15)
 
 
 def analyze(image):

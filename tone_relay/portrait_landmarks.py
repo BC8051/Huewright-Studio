@@ -91,18 +91,38 @@ def face_axes(face, width, height):
     return float(np.degrees(np.arctan2(along[1], along[0]))), along, down, float(fw), float(fh)
 
 
+def _window(face, w, h):
+    """The model's window on one face: (centre, roll, side), with the face's width and height."""
+    size = np.array((w, h), dtype=np.float32)
+    x, y, box_w, box_h = face[:4] * np.tile(size, 2)
+    angle, _, down, fw, fh = face_axes(face, w, h)
+    # The window sits a little above the middle of the box (towards the forehead).
+    up = -np.round(down)
+    center = np.array((x + .50 * box_w, y + .50 * box_h), dtype=np.float32) + up * (.03 * fh)
+    return center, angle, 1.50 * max(fw, fh), fw, fh
+
+
+def upright_score(image, face):
+    """How sure the contour model is that these landmarks describe a face (its logit), or None when it cannot
+    say. It sees the head turned upright by the landmarks, so landmarks that have the head the wrong way up score
+    low: `retouch.detect_faces` asks when the detector's own scores for two readings of a face are close."""
+    h, w = image.shape[:2]
+    if min(face[2] * w, face[3] * h) < 22:
+        return None
+    try:
+        center, angle, side, _, _ = _window(face, w, h)
+        return _predict_mesh(image, _landmarker(), center, angle, side)[1]
+    except (cv2.error, OSError):
+        return None
+
+
 def _face_outlines(image, face, net):
     h, w = image.shape[:2]
     size = np.array((w, h), dtype=np.float32)
-    x, y, box_w, box_h = face[:4] * np.tile(size, 2)
-    if min(box_w, box_h) < 22:
+    if min(face[2:4] * size) < 22:
         return EMPTY_CONTOURS
     eyes = face[4:8].reshape(2, 2) * size
-    angle, _, down, fw, fh = face_axes(face, w, h)
-    # The model's window sits a little above the middle of the box (towards the forehead).
-    up = -np.round(down)
-    center = np.array((x + .50 * box_w, y + .50 * box_h), dtype=np.float32) + up * (.03 * fh)
-    side = 1.50 * max(fw, fh)
+    center, angle, side, fw, fh = _window(face, w, h)
     decoded, score = _predict_mesh(image, net, center, angle, side)
     if score < .85:
         return EMPTY_CONTOURS

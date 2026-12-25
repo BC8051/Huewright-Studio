@@ -154,6 +154,21 @@ class TurnedFaces(unittest.TestCase):
                 face[4:14:2], face[5:14:2] = 1 - old[5:14:2], old[4:14:2]
             np.testing.assert_allclose(face[4:14], self.upright.faces[0][4:14], atol=.02, err_msg=str(turns))
 
+    def test_between_the_quarter_turns_the_contour_model_picks_the_reading(self):
+        """At 45, 135, 225 and 315 degrees the detector scores two or more readings alike (one portrait in five had
+        its masks upside down at 225). The mouth mask must stay on the mouth at every 45."""
+        retouch = self.retouch
+        h, w = self.image.shape[:2]
+        for degrees in (45, 135, 225, 315):
+            turn = cv2.getRotationMatrix2D((w / 2, h / 2), degrees, 1.)
+            turned = cv2.warpAffine(self.image, turn, (w, h), flags=cv2.INTER_LINEAR, borderValue=(30000, 30000, 30000))
+            analysis = retouch.analyze(turned)
+            self.assertEqual(len(analysis.faces), 1, degrees)
+            masks = retouch.feature_masks((h, w), analysis)
+            for name in ('eyes', 'mouth'):
+                back = cv2.warpAffine(getattr(masks, name), turn, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+                self.assertGreater(iou(back > .5, getattr(self.masks, name) > .5), .4, (name, degrees))
+
     def test_the_effects_act_on_the_same_part_of_the_face(self):
         """Teeth, lips, eye whites and dark circles change the pixels that they change on the upright photo."""
         retouch = self.retouch
