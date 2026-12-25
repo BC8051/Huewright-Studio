@@ -120,6 +120,7 @@ LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', 'brush'
 # 2.8: what a component does to the mask it belongs to, and the sign it has in the list of components
 MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－'), ('intersect', '相交', '∩'))
 RESET_PHOTO_TITLE = '還原原始設定'
+REDEVELOPING_NOTE = '照片正在重新顯影，完成後再按一次「分析並追色」。'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
@@ -4777,9 +4778,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _match(self):
         shot, ref = self.current, self.reference
-        if (not (shot and shot.photo and ref) or shot in self.matching
-                or shot.decoded_options != (shot.raw, shot.negative)
-                or self.reference_loading or self.batch_job is not None):
+        if not (shot and shot.photo and ref) or shot in self.matching or self.reference_loading or self.batch_job is not None:
+            return
+        if shot.decoded_options != (shot.raw, shot.negative):
+            # The photo is being developed again (a new white balance, another develop setting): the button is
+            # lit, and 2.8.0 did nothing at all when it was pressed.
+            self._message(REDEVELOPING_NOTE)
             return
         epoch = self.reference_epoch
         mode = 'scene' if isinstance(ref, ReferenceGroup) else shot.match_mode

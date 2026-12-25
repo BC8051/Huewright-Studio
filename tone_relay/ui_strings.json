@@ -1671,7 +1671,8 @@
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「柔和風格建議」開啟中，會減弱追色；關閉它或調高「全局追色強度」可加強。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). \"Soft style suggestion\" is on and weakens the match. Turn it off or raise \"Overall match strength\" to strengthen it.",
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。把「亮度匹配」和「色彩匹配」調到 100%、「保護膚色」調低，可加強到約 {full}。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). Set \"Match Brightness\" and \"Match Color\" to 100% and lower \"Protect Skin Tones\" to strengthen it to about {full}.",
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。參考照與這張照片的色調原本就接近，或兩張照片的內容差太多而對應不到。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). The reference and this photo already have similar tones, or their contents differ too much to be related.",
-    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). The two photos share few neutral colors, so \"Cross-scene\" reduced the color and brightness transfer further. For a look closer to the reference, choose \"Color Distribution\" and press \"Analyze and Match\" again."
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). The two photos share few neutral colors, so \"Cross-scene\" reduced the color and brightness transfer further. For a look closer to the reference, choose \"Color Distribution\" and press \"Analyze and Match\" again.",
+    "照片正在重新顯影，完成後再按一次「分析並追色」。": "The photo is being developed again. Press \"Analyze and Match\" once more when it is done."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3345,6 +3346,7 @@
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「柔和風格建議」開啟中，會減弱追色；關閉它或調高「全局追色強度」可加強。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。“柔和风格建议”开启中，会减弱追色；关闭它或调高“全局追色强度”可加强。",
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。把「亮度匹配」和「色彩匹配」調到 100%、「保護膚色」調低，可加強到約 {full}。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。把“亮度匹配”和“色彩匹配”调到 100%、“保护肤色”调低，可加强到约 {full}。",
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。參考照與這張照片的色調原本就接近，或兩張照片的內容差太多而對應不到。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。参考照与这张照片的色调原本就接近，或两张照片的内容差太多而对应不到。",
-    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。两张照片共通的中性色很少，“跨场景”已再降低色偏和亮度转移；要更像参考照，请改选“整体色盘”再按“分析并追色”。"
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。两张照片共通的中性色很少，“跨场景”已再降低色偏和亮度转移；要更像参考照，请改选“整体色盘”再按“分析并追色”。",
+    "照片正在重新顯影，完成後再按一次「分析並追色」。": "照片正在重新显影，完成后再按一次“分析并追色”。"
   }
 }

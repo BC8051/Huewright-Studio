@@ -244,6 +244,20 @@ class Window(unittest.TestCase):
         self.app.processEvents()
         self.assertEqual(w.status.text(), '這張照片已套用目前的參考色調。')
 
+    def test_a_press_while_the_photo_is_developed_again_is_answered(self):
+        w = self.w
+        self.reference(self.references[0])
+        shot = w.current
+        decoded = shot.decoded_options
+        shot.decoded_options = None                                        # as during a new white balance
+        try:
+            w.match_button.click()
+            self.app.processEvents()
+            self.assertEqual(w.status.text(), self.desktop.REDEVELOPING_NOTE)
+            self.assertFalse(w.matching)
+        finally:
+            shot.decoded_options = decoded
+
     def test_the_export_and_the_other_photo_carry_what_the_screen_shows(self):
         w, desktop = self.w, self.desktop
         plain = self.pixels()
