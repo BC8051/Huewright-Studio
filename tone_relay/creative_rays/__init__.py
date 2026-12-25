@@ -335,6 +335,13 @@ def render(graded, source, edit, *, depth=None, subject=None, quality='final', f
         return graded
     light8, _, _ = _core()
     scene = edit.parsed()
+    from .. import light_lab
+    if light_lab.enabled('rays3d'):
+        # Light Lab prototype (off unless HUEWRIGHT_LIGHT_LAB names it): lamps and off-frame window light in a
+        # depth volume. It answers None for scenes it does not cover; those go to the P8 engine below.
+        lit = light_lab.render_rays3d(graded, scene, depth, quality)
+        if lit is not None:
+            return lit
     slot = _slot(source, keep)
     with slot.lock:
         return _render_locked(slot, graded, source, scene, depth, subject, quality, freeze_auto)

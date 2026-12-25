@@ -21,6 +21,7 @@ import tifffile
 
 from .libraw_threads import demosaic_options, deterministic, xtrans_passes
 from .bloom import diffuse
+from . import light_lab
 from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
@@ -1197,7 +1198,11 @@ def _spatial_maps(image, cube, optics, light, studio, rays, small=None):
         if optics.glow or optics.halation or optics.bloom or optics.diffusion_amount:
             h, w = lightness.shape
             linear = _apply_lighting(srgb_to_linear(rgb), optics, light, studio, rays, (h, w), 0, h)
-        if optics.glow or optics.halation:
+        if (optics.glow or optics.halation) and light_lab.enabled('psfglow'):
+            # Light Lab prototype (off unless HUEWRIGHT_LIGHT_LAB names it): see light_lab.psf_glow_field.
+            boost, spread = light_lab.psf_glow_field(linear, optics.radius)
+            glow = ('psf', Image.fromarray(boost)) + tuple(Image.fromarray(c) for c in np.moveaxis(spread, -1, 0))
+        elif optics.glow or optics.halation:
             presence = smoothstep(optics.threshold, min(1., optics.threshold + .21),
                                   linear_to_srgb(linear @ LUMA)
                                   if light is not None or studio is not None or rays is not None else lightness)
@@ -1419,7 +1424,11 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             if masks:
                 result = _local_grade(result, masks, (h, w), y, stop, cols)
             result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop, cols)
-            if glow is not None:
+            if isinstance(glow, tuple):
+                result = light_lab.psf_glow_apply(
+                    result, scale_map(glow[1], (h, w), y, stop, cols),
+                    np.stack([scale_map(c, (h, w), y, stop, cols) for c in glow[2:]], axis=-1), optics.glow, optics.halation)
+            elif glow is not None:
                 white = scale_map(glow, (h, w), y, stop, cols)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop, cols)[..., None] * optics.halation
                 result += (1 - result) * (white + warm * np.array([.74, .19, .047], dtype=np.float32))
