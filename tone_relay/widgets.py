@@ -1125,6 +1125,10 @@ class Canvas(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._keep_zoom()
+
+    def _keep_zoom(self):
+        """The view has another number of device pixels: 100 % is another scale, and the frame may be too small."""
         if self.one_to_one:
             self.actual_size()
         else:
@@ -1413,6 +1417,12 @@ class Canvas(QWidget):
                 and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace)):
             event.accept()
             return True
+        if event.type() == QEvent.Type.DevicePixelRatioChange:
+            # The window was moved to a screen of another scale (or the scale was changed): no resize comes with it.
+            # 100 % was 50 % or 200 % from then on, and the photo stayed as coarse as the former screen needed.
+            handled = super().event(event)
+            self._keep_zoom()
+            return handled
         return super().event(event)
 
     def keyPressEvent(self, event):

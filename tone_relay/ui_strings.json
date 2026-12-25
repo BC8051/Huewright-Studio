@@ -1809,7 +1809,9 @@
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). The two photos share few neutral colors, so \"Cross-scene\" reduced the color and brightness transfer further. For a look closer to the reference, choose \"Color Distribution\" and press \"Analyze and Match\" again.",
     "照片正在重新顯影，完成後再按一次「分析並追色」。": "The photo is being developed again. Press \"Analyze and Match\" once more when it is done.",
     "已套用參考色調（「柔和風格建議」開啟中，變化量約 {now} 以下）。關閉「柔和風格建議」可加強。": "Reference color applied (\"Soft style suggestion\" is on; change about {now} or less). Turn \"Soft style suggestion\" off to strengthen it.",
-    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；改選「整體色盤」再按「分析並追色」，這張照片約可到 {other}。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). \"Cross-scene\" makes only a careful white balance and tone adjustment. Choose \"Color Distribution\" and press \"Analyze and Match\" again: for this photo it gives about {other}."
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；改選「整體色盤」再按「分析並追色」，這張照片約可到 {other}。": "Reference color applied, but {level} (change {now}; about 2 and above is easy to see). \"Cross-scene\" makes only a careful white balance and tone adjustment. Choose \"Color Distribution\" and press \"Analyze and Match\" again: for this photo it gives about {other}.",
+    "無法讀取本機照片設定": "Could Not Read the Photo Settings",
+    "存放編輯的檔案可能已損壞，照片會以沒有編輯過的樣子顯示。請先關閉 Huewright 並備份這個檔案，再繼續編輯：\n{path}": "The file that holds your edits may be damaged, so the photos are shown without them. Close Huewright and back up this file before you go on editing:\n{path}"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3621,6 +3623,8 @@
     "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。兩張照片共通的中性色很少，「跨場景」已再降低色偏和亮度轉移；要更像參考照，請改選「整體色盤」再按「分析並追色」。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。两张照片共通的中性色很少，“跨场景”已再降低色偏和亮度转移；要更像参考照，请改选“整体色盘”再按“分析并追色”。",
     "照片正在重新顯影，完成後再按一次「分析並追色」。": "照片正在重新显影，完成后再按一次“分析并追色”。",
     "已套用參考色調（「柔和風格建議」開啟中，變化量約 {now} 以下）。關閉「柔和風格建議」可加強。": "已套用参考色调（“柔和风格建议”开启中，变化量约 {now} 以下）。关闭“柔和风格建议”可加强。",
-    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；改選「整體色盤」再按「分析並追色」，這張照片約可到 {other}。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。“跨场景”只做保守的白平衡与色调微调；改选“整体色盘”再按“分析并追色”，这张照片约可到 {other}。"
+    "已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。「跨場景」只做保守的白平衡與色調微調；改選「整體色盤」再按「分析並追色」，這張照片約可到 {other}。": "已套用参考色调，但{level}（变化量 {now}，约 2 以上才容易看出）。“跨场景”只做保守的白平衡与色调微调；改选“整体色盘”再按“分析并追色”，这张照片约可到 {other}。",
+    "無法讀取本機照片設定": "无法读取本机照片设置",
+    "存放編輯的檔案可能已損壞，照片會以沒有編輯過的樣子顯示。請先關閉 Huewright 並備份這個檔案，再繼續編輯：\n{path}": "存放编辑的文件可能已损坏，照片会以没有编辑过的样子显示。请先关闭 Huewright 并备份这个文件，再继续编辑：\n{path}"
   }
 }

@@ -418,13 +418,10 @@ def usable_folder(stored, fallback):
 READ_HERE = 64              # up to this many photos the catalog is read on the interface thread (.5 to 5 ms each)
 
 
-def _to_read(path, known):
-    """Whether the catalog is asked for a photo: one not opened yet (`known`: path -> file signature), or one whose
-    file was changed since."""
-    try:
-        return path not in known or known[path] != file_signature(path)
-    except OSError:
-        return False
+def _unread(paths, known, signatures):
+    """The photos the catalog is asked for: those not opened yet (`known`: path -> file signature) and those whose
+    file was changed since. `signatures`: of the files that are there now."""
+    return tuple(path for path in paths if path in signatures and known.get(path) != signatures[path])
 
 
 def _stored_settings(catalog, paths, wait=15.):
@@ -440,6 +437,17 @@ def _stored_settings(catalog, paths, wait=15.):
         if catalog_busy(error):
             raise ValueError('照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。') from error
         raise ValueError(f'為了不覆蓋先前的編輯，照片沒有開啟。請稍後再試，或重新啟動程式。\n{describe(error)}') from error
+
+
+def _signatures(paths):
+    """path -> file_signature, without the files that are gone."""
+    found = {}
+    for path in paths:
+        try:
+            found[path] = file_signature(path)
+        except OSError:
+            continue
+    return found
 
 
 def _save_records(catalog, edits, marks):
@@ -714,6 +722,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
         self.models_checked = False         # the installed models' files were read once (see _check_models)
+        self.models_awaited = False         # the model library opens as soon as they were
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
@@ -2772,6 +2781,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 sizes[index] = width
                 self.workspace_splitter.setSizes(sizes)
         self.settings.setValue(f'workspace/{panel}', shown)
+        if panel == 'folders':              # (kept for each workspace: until 2.8 only when changing to the other one)
+            self.settings.setValue(f'workspace/{self.workspace_mode}/folders', shown)
         if shown and self.focus_mode:
             self._set_focus_view(False)
         else:
@@ -2807,17 +2818,23 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._sync_workspace()
         self._fit_header()
 
-    def _fit_header(self):
+    def _fit_header(self, fresh=True):
         """A narrow window drops, in this order, the workspace caption, the name beside the logo, then the header's
         undo / redo, batch export, model library (classic) and tool search (all stay in the menus with their
         shortcuts) before a control is squeezed. English needs about 200 px more than Chinese, and fonts differ
-        by platform."""
+        by platform.
+
+        `fresh` False when called for a LayoutRequest: the layout has been invalidated already by whatever changed,
+        and invalidating it again posts the next LayoutRequest. From 2.5 to 2.8 that went round for ever, some 500
+        times a second: a third to half of a processor core all the time, also with nothing to do and in the
+        background."""
         optional = [(self.mode_caption,), (self.brand_label,), (self.toolbar_undo, self.toolbar_redo),
                     (self.batch_export_button,), (self.search_button,)]
         if self.workspace_mode == 'classic':        # its header also has the model library (説明 › 模型庫 too)
             optional.insert(4, (self.model_library_button,))
         row = self.header.layout()
-        row.invalidate()
+        if fresh:
+            row.invalidate()
         def room(item):                     # a style's min-width lets a layout shrink a button below its text
             return max(item.sizeHint().width(), item.minimumSizeHint().width(), item.minimumWidth())
 
@@ -2849,7 +2866,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._stop_look()
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
                 and hasattr(self, 'mode_caption')):
-            self._fit_header()
+            self._fit_header(fresh=False)
         elif kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick) and (
                 getattr(self, 'gallery', None) is not None and watched is self.gallery.viewport()
                 and event.button() == Qt.MouseButton.LeftButton):
@@ -3133,26 +3150,31 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._message('拖入的檔案沒有支援的照片格式。')
             return
         known = {path: shot.signature for path, shot in self.photo_index.items()}
-        candidates = tuple(path for path in paths if _to_read(path, known))
-        if len(candidates) <= READ_HERE:
+
+        def read(_=None, wait=15.):
+            # (the files are asked once, for the catalog and for the photos alike; for many of them on a worker)
+            signatures = _signatures(paths)
+            return (*_stored_settings(self.catalog, _unread(paths, known, signatures), wait), signatures)
+
+        if len(paths) <= READ_HERE:
             try:
-                stored = _stored_settings(self.catalog, candidates, .15)
+                result = read(wait=.15)
             except ValueError:
                 pass                        # (the catalog is locked: wait for it, but not here)
             else:
-                self._add_photos(paths, *stored)
+                self._add_photos(paths, *result)
                 return
 
-        def completed(stored, error):
+        def completed(result, error):
             if error:
                 self._alert('無法讀取照片設定', error)
             else:
-                self._add_photos(paths, *stored)
+                self._add_photos(paths, *result)
 
-        self._job(lambda _: _stored_settings(self.catalog, candidates), completed, busy=False)
+        self._job(read, completed, busy=False)
 
-    def _add_photos(self, paths, stored, marks):
-        self._register_photos(paths, stored, marks)
+    def _add_photos(self, paths, stored, marks, signatures=None):
+        self._register_photos(paths, stored, marks, signatures)
         self._tell_stored()
         first_new = next((path for path in paths if path not in self.imported_paths), paths[0])
         self.imported_paths.update(dict.fromkeys(paths))
@@ -3179,11 +3201,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                               else self._alert('照片先前的編輯', '\n\n'.join(notes)))
         self._tell_catalog()
 
-    def _register_photos(self, paths, stored, marks):
+    def _register_photos(self, paths, stored, marks, signatures=None):
+        """`signatures`: of the files that are there, asked for on the worker that read the folder: each is a round
+        trip to a network drive, and three thousand of them held the window for seconds."""
+        signatures = _signatures(paths) if signatures is None else signatures
         for path in paths:
-            try:
-                signature = file_signature(path)
-            except OSError:
+            signature = signatures.get(path)
+            if signature is None:
                 continue
             existing = self.photo_index.get(path)
             if existing is not None and existing.signature == signature:
@@ -3286,7 +3310,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             paths = tuple(sorted((path.resolve() for path in directory.iterdir() if is_photo(path)),
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
-            return paths, *_stored_settings(catalog, tuple(path for path in paths if _to_read(path, known)))
+            signatures = _signatures(paths)
+            return paths, *_stored_settings(catalog, _unread(paths, known, signatures)), signatures
 
         def completed(result, error):
             if request != self.folder_request:
@@ -3294,14 +3319,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if error:
                 self._alert('無法讀取照片資料夾', error)
                 return
-            paths, stored, marks = result
+            paths, stored, marks, signatures = result
             self.folder = directory
             self.settings.setValue('last_photo_folder', str(directory))
             if root:
                 self.settings.setValue('browse_root', str(directory.parent))
                 self.folder_tree.setRootIndex(self.folder_model.setRootPath(str(directory.parent)))
                 self._highlight_folder(str(directory.parent))
-            self._register_photos(paths, stored, marks)
+            self._register_photos(paths, stored, marks, signatures)
             self._set_gallery(True)
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
             self._display_photos(path for path in paths if path not in hidden)
@@ -4974,6 +4999,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         """The match to render: a same-scene record that no longer fits the original is refused."""
         return None if self._same_scene_problem(shot) else shot.match
 
+    def _with_checked_match(self, photo):
+        """A batch's photo with that refusal, on the batch's worker: the check reads the whole original for its
+        SHA-256, and for a hundred RAW files the interface thread stood still until all of them were read."""
+        record = photo.match_p1
+        if record is None or record.get('status') != 'same-scene-paired':
+            return photo
+        problem = same_scene.problem(record, photo.match, file_sha=self._file_digest(photo.source),
+                                     decode=same_scene.decode_digest(photo.raw, photo.negative))
+        return replace(photo, match=None, match_p1=None) if problem else photo
+
     @staticmethod
     def _same_scene_note(record):
         status = record['status']
@@ -6350,11 +6385,17 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 then()
         if then is not None:
             self._message('正在核對模型檔案…')
-        self._job(lambda _: [models.location(model) for model in REGISTRY], done, busy=False, pool=self.warm_pool)
+        def read(report):
+            for model in REGISTRY:
+                report('')                  # (a closing window waited 4 s for the rest of the files)
+                models.location(model)
+        self._job(read, done, busy=False, pool=self.warm_pool)
 
     def _model_center(self):
         if not self.models_checked:
-            self._check_models(self._model_center)
+            if not self.models_awaited:     # (pressed again meanwhile: one library, not one on top of another)
+                self.models_awaited = True
+                self._check_models(self._model_center)
             return
         image = self.current.photo.image if self.current is not None and self.current.photo is not None else None
         families = {model.family for model in REGISTRY}
@@ -6927,14 +6968,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.fit_note_cache = match, pixels, key, text
         return text
 
-    def _snapshot(self, shot, portrait=None):
+    def _snapshot(self, shot, portrait=None, *, checked=True):
+        """`checked` False: the batch's worker looks whether the match still fits (_with_checked_match)."""
+        refused = checked and self._same_scene_problem(shot)
         return BatchPhoto(shot.path, shot.photo.image if (shot.photo is not None
                           and shot.decoded_options == (shot.raw, shot.negative)) else None,
                           shot.grade, shot.optics, shot.portrait if portrait is None else portrait,
-                          tuple(shot.strokes), shot.analysis, self._effective_match(shot),
+                          tuple(shot.strokes), shot.analysis, None if refused else shot.match,
                           shot.tone/100, shot.chroma/100, shot.skin/100, shot.match_mode, shot.fitted_mode, shot.film,
                           shot.raw, shot.negative,
-                          None if self._same_scene_problem(shot) else shot.match_p1, shot.match_guard,
+                          None if refused else shot.match_p1, shot.match_guard,
                           shot.crop, shot.geometry)
 
     def _batch_reference(self, shot):
@@ -7028,7 +7071,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shots = tuple(shots)
         for shot in shots:
             self._read_external_settings(shot)
-        entries = tuple(self._snapshot(shot, portrait) for shot in shots)
+        entries = tuple(self._snapshot(shot, portrait, checked=False) for shot in shots)
         photos_by_path = {shot.path:shot for shot in shots}
         revisions = {shot.path: shot.match_revision for shot in shots}
         epoch = self.reference_epoch
@@ -7041,7 +7084,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         def work(report):
             began = monotonic()
             results = process_batch(
-                entries, reference, destination=destination, suffix=suffix, formats=formats,
+                tuple(self._with_checked_match(photo) for photo in entries), reference, destination=destination, suffix=suffix, formats=formats,
                 adobe_path=adobe_path, preview_side=PREVIEW, progress=report,
                 cancelled=cancel.is_set, workers=workers,
             )
@@ -7113,6 +7156,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             reveal = notice.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole) if destination else None
             done = notice.addButton('完成', QMessageBox.ButtonRole.AcceptRole)
             notice.setDefaultButton(done)
+            notice.setEscapeButton(done)        # (Esc, the window's close button and Quit did nothing with two buttons)
             exec_localized(notice)
             if reveal is not None and notice.clickedButton() is reveal:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(destination)))
@@ -7201,6 +7245,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             reveal = dialog.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole)
             done = dialog.addButton('完成', QMessageBox.ButtonRole.AcceptRole)
             dialog.setDefaultButton(done)
+            dialog.setEscapeButton(done)
             exec_localized(dialog)
             if dialog.clickedButton() is reveal:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
@@ -7367,6 +7412,26 @@ def _watch_unhandled(fd):
     atexit.register(kernel.SetUnhandledExceptionFilter, kinds(former or 0))
 
 
+class _SessionLog(logging.Handler):
+    """Warnings of the program (a save that failed, a GPU that was given up, a repair that did not work) go to the
+    session's log too. The packages have no terminal: every one of them was lost."""
+    LIMIT = 300
+
+    def __init__(self):
+        super().__init__(logging.WARNING)
+        self.left = self.LIMIT
+
+    def emit(self, record):
+        if logging.lastResort is not None and logging.getLogger().handlers == [self]:
+            logging.lastResort.handle(record)       # (as without any handler)
+        if self.left > 0 and record.name != 'tone_relay.ui_watch':      # (that one writes to the log itself)
+            self.left -= 1
+            try:
+                _perf(f'{record.levelname.lower()} {record.name}: {record.getMessage()[:1000]}')
+            except Exception:           # noqa: BLE001 - a diagnostic must never take the editor down
+                pass
+
+
 def _log_python_errors(limit=100):
     """An exception that ends a slot, a timer or a thread goes to the session's log as well. The packages have no
     terminal (pythonw has no stderr at all): such a fault left no trace, and the window went on half updated."""
@@ -7425,6 +7490,8 @@ def _enable_crash_log():
             return
         _crash_file = stream
         _log_python_errors()
+        if not any(isinstance(handler, _SessionLog) for handler in logging.getLogger().handlers):
+            logging.getLogger().addHandler(_SessionLog())
         if _WINDOWS and os.environ.get('TONERELAY_CRASH_FILTER', '1') != '0':
             try:
                 _watch_unhandled(stream.fileno())
@@ -7446,7 +7513,38 @@ def _leave(window, result):
     exports.discard_unfinished()
     lama.end_helpers()
     window.settings.sync()
+    _perf('session ended')
+    _end_process(result)
+
+
+def _end_process(result):
+    """The process is gone when this is called, whatever its threads are doing. On Windows os._exit is ExitProcess:
+    it ends the other threads where they stand and then runs the detach code of every library, which waits for ever
+    when one of those threads held a lock it needs. Microsoft's documentation asks for TerminateProcess when the
+    state of the threads is not known, and this is called because some are in the middle of native work."""
+    if _WINDOWS:
+        import ctypes
+        kernel = ctypes.WinDLL('kernel32')
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        kernel.TerminateProcess(kernel.GetCurrentProcess(), result)
     os._exit(result)
+
+
+class Application(QApplication):
+    """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and
+    closing the batch's own window means "stop after this photo": the export ended early without a question, and
+    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close)."""
+
+    def event(self, event):
+        if event.type() == QEvent.Type.Quit:
+            window = next((window for window in self.topLevelWidgets() if isinstance(window, MainWindow)
+                           and window.batch_progress is not None and not window.closing), None)
+            if window is not None:
+                event.ignore()
+                window.close()
+                return True
+        return super().event(event)
 
 
 def app_icon():
@@ -7460,7 +7558,7 @@ def app_icon():
 def main():
     _enable_crash_log()
     cv2.setNumThreads(max(1, min(4, os.cpu_count() or 1)))
-    app = QApplication(sys.argv)
+    app = Application(sys.argv)
     # Qt derives the catalog, model and preset folder from these two names. They keep the product's former
     # name so an upgrade finds the user's edits; nothing shows them (window title and bundle name are separate).
     app.setApplicationName('拾色 RAW · ToneRelay')
@@ -7492,4 +7590,5 @@ def main():
         receipt.replace(probe / 'startup-ok.txt')
     if window.jobs:
         _leave(window, result)
+    _perf('session ended')      # (a log without this line: the process was ended, or crashed without a trace)
     sys.exit(result)

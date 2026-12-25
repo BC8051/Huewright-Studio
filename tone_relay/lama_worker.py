@@ -10,6 +10,9 @@ Protocol on stdin/stdout, one request at a time:
   frame   = b'TRL1' + uint32 big-endian JSON length + JSON (ASCII) [+ raw array bytes]
   request = {"op": "open", "path": str, "threads": int} | {"op": "run", "image": shape, "mask": shape} + float32 data
             | {"op": "exit"}
+            2.8, for another model on a GPU provider (compute.inference_session, apart=True):
+            {"op": "open", ..., "provider": str, "configuration": {str: str | int}, "cpu_nodes": bool}
+            | {"op": "infer", "name": str, "shape": shape} + float32 data; the reply is the model's first output
   reply   = {"ok": true, ...} [+ float32 data] | {"ok": false, "type": exception class name, "message": str}
 """
 import json
@@ -64,6 +67,21 @@ def array_shape(value):
     return tuple(value)
 
 
+def gpu_session(ort, request):
+    """The options of compute.inference_session."""
+    provider = str(request['provider'])
+    options = ort.SessionOptions()
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    options.intra_op_num_threads = int(request['threads'])
+    options.enable_mem_pattern = provider != 'DmlExecutionProvider'
+    if not request.get('cpu_nodes'):
+        options.add_session_config_entry('session.disable_cpu_ep_fallback', '1')
+    session = ort.InferenceSession(str(request['path']), sess_options=options,
+                                   providers=[(provider, dict(request.get('configuration') or {}))])
+    session.disable_fallback()
+    return session
+
+
 def main():
     source, sink = sys.stdin.buffer, sys.stdout.buffer
     session = None
@@ -78,17 +96,22 @@ def main():
                 import onnxruntime as ort
             if request['op'] == 'open':
                 session = None
-                options = ort.SessionOptions()
-                options.intra_op_num_threads = int(request['threads'])
-                options.inter_op_num_threads = 1
-                options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
-                session = ort.InferenceSession(str(request['path']), sess_options=options,
-                                               providers=['CPUExecutionProvider'])
+                if 'provider' in request:
+                    session = gpu_session(ort, request)
+                else:
+                    options = ort.SessionOptions()
+                    options.intra_op_num_threads = int(request['threads'])
+                    options.inter_op_num_threads = 1
+                    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+                    session = ort.InferenceSession(str(request['path']), sess_options=options,
+                                                   providers=['CPUExecutionProvider'])
                 write_frame(sink, {'ok': True, 'providers': session.get_providers(),
                                    'inputs': ports(session.get_inputs()), 'outputs': ports(session.get_outputs())})
-            elif request['op'] == 'run':
+            elif request['op'] in ('run', 'infer'):
+                one = request['op'] == 'infer'
                 try:
-                    shapes = array_shape(request.get('image')), array_shape(request.get('mask'))
+                    shapes = ((array_shape(request.get('shape')),) if one else
+                              (array_shape(request.get('image')), array_shape(request.get('mask'))))
                 except ValueError as error:      # the payload length is unknown: the stream cannot be resynchronised
                     write_frame(sink, {'ok': False, 'type': 'ValueError', 'message': str(error)})
                     return 2
@@ -96,7 +119,8 @@ def main():
                          for shape in shapes]
                 if session is None:
                     raise RuntimeError('no session')
-                result = session.run(['output'], {'image': feeds[0], 'mask': feeds[1]})[0]
+                result = (session.run(None, {str(request['name']): feeds[0]}) if one else
+                          session.run(['output'], {'image': feeds[0], 'mask': feeds[1]}))[0]
                 result = np.ascontiguousarray(result)
                 write_frame(sink, {'ok': True, 'shape': list(result.shape), 'dtype': str(result.dtype)},
                             result.tobytes())

@@ -5,7 +5,7 @@ from hashlib import sha256
 import logging
 import os
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import NamedTemporaryFile
 import zlib
 
 import cv2
@@ -319,7 +319,7 @@ def write_cutout(path, pixels, mask, warp=None, backdrop=None, geometry=None, cr
     photo's own, applied as in every other export (until 2.8 the PNG had the whole, unturned frame); what a
     straightened picture leaves empty is background."""
     from .crop import crop_pixels
-    from .exports import _publish, _png_chunk, SRGB_PROFILE
+    from .exports import _publish, _png_chunk, _stage, SRGB_PROFILE
     from .geometry import apply_pixels
     h, w = pixels.shape[:2]
     if path.suffix.lower() != '.png':
@@ -351,8 +351,8 @@ def write_cutout(path, pixels, mask, warp=None, backdrop=None, geometry=None, cr
     ok, encoded = cv2.imencode('.png', bgra, [cv2.IMWRITE_PNG_COMPRESSION, 4])
     if not ok:
         raise ValueError('PNG')
-    with TemporaryDirectory(dir=path.parent) as directory:
-        target = Path(directory) / path.name
+    with _stage(path.parent) as directory:
+        target = directory / path.name
         data = memoryview(encoded).cast('B')
         with target.open('wb') as stream:
             stream.write(data[:33])

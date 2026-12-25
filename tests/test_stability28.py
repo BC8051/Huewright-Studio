@@ -2,11 +2,14 @@
 from dataclasses import replace
 import os
 from pathlib import Path
+import signal
 import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import threading
 from time import monotonic, sleep, time, time_ns
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -309,6 +312,25 @@ class CatalogThatCannotBeRead(Window):
         other.execute('ROLLBACK')
         self.assertEqual((self.stored('a.jpg')[0], self.stored('a.jpg')[1].rating), (1., 5))
 
+    def test_a_damaged_catalog_is_not_passed_over_in_silence(self):
+        """The photos opened as if they had never been edited, and nothing said that their edits could not be read."""
+        self.edited().close()
+        store = self.folder / 'photo-edits.sqlite3'
+        content = bytearray(store.read_bytes())
+        with sqlite3.connect(store) as catalog:
+            size, = catalog.execute('PRAGMA page_size').fetchone()
+            root, = catalog.execute("SELECT rootpage FROM sqlite_master WHERE name = 'edits'").fetchone()
+        content[size * (root - 1):size * root] = b'\xff' * size
+        store.write_bytes(content)
+        w = self.window()
+        w.add_files([str(self.folder / 'a.jpg')])
+        self.settled(w)
+        w.browse_folder(self.folder)
+        self.wait(lambda: w.folder == self.folder and not w.jobs, 'the folder')
+        (title, text), = self.alerts                        # (once)
+        self.assertIn(title, ('照片設定資料庫已修復', '無法使用照片設定資料庫', '無法讀取照片設定'))    # (the repair of the catalog says it)
+        self.assertIn(store.stem, text)                     # (the damaged file is kept and named)
+
     def test_a_session_that_starts_while_the_catalog_is_locked_still_stores_edits(self):
         self.edited().close()
         other = self.lock()
@@ -385,6 +407,65 @@ class HelperThatDoesNotAnswer(unittest.TestCase):
 
     def test_while_it_repairs(self):
         self.repair('run')
+
+
+SMALL_MODEL = Path(__file__).resolve().parents[1] / 'tone_relay/assets/u2netp.onnx'
+
+
+class AGpuModelIsNotCompiledInTheEditor(unittest.TestCase):
+    """The AI RAW noise reduction made its session with the GPU provider in the editor's process: Core ML compiles the
+    model meanwhile, with Python's lock held, and the window hangs (the owner's report of 2026-12-20 was the same
+    with another model: more than 31 s on the M4)."""
+
+    def test_the_session_is_made_in_the_helper(self):
+        from tone_relay import compute, lama, raw_denoise
+        opened = []
+
+        class Process:
+            def __init__(self, path, threads, **options):
+                opened.append(options)
+
+            def get_providers(self):
+                return [compute.COREML]
+
+            def run(self, _names, feeds):
+                return [feeds['input'] * 2]
+
+        def in_the_editor(*_, **__):
+            raise AssertionError('the session is made in the editor')
+        runtime = SimpleNamespace(
+            SessionOptions=type('Options', (), {'add_session_config_entry': lambda *_: None}),
+            ExecutionMode=SimpleNamespace(ORT_SEQUENTIAL=0), InferenceSession=in_the_editor, __spec__=None)
+        self.enterContext(patch.object(raw_denoise, '_SESSION', {}))
+        self.enterContext(patch.object(raw_denoise, '_REFUSED', set()))
+        with patch.object(lama, 'ModelProcess', Process), patch.dict(sys.modules, onnxruntime=runtime), \
+                patch.object(raw_denoise, 'inference_providers', lambda ort, gpu: (compute.COREML, compute.CPU)):
+            answer, provider = raw_denoise._infer(np.ones((1, 3, 8, 8), np.float32), Path('m.onnx'), True)
+        self.assertEqual((provider, answer.shape, float(answer.max())), (compute.COREML, (3, 8, 8), 2.))
+        self.assertEqual(opened, [{'provider': compute.COREML, 'cpu_nodes': True, 'configuration': {
+            'ModelFormat': 'MLProgram', 'MLComputeUnits': 'CPUAndGPU', 'RequireStaticInputShapes': '1'}}])
+
+    @unittest.skipUnless(SMALL_MODEL.is_file(), 'the bundled models are not staged')
+    def test_the_helper_gives_the_same_numbers(self):
+        import onnxruntime as ort
+        from tone_relay import compute, lama
+        array = np.random.default_rng(5).random((1, 3, 320, 320), dtype=np.float32)
+        here = ort.InferenceSession(str(SMALL_MODEL), providers=[compute.CPU])
+        name = here.get_inputs()[0].name
+        there = lama.ModelProcess(SMALL_MODEL, 2, provider=compute.CPU, configuration={}, cpu_nodes=True)
+        self.addCleanup(there.close)
+        process = there.process
+        self.assertEqual(there.get_providers(), [compute.CPU])
+        for _ in range(2):
+            np.testing.assert_allclose(there.run(None, {name: array})[0], here.run(None, {name: array})[0], atol=1e-5)
+        if os.name != 'nt':
+            os.kill(process.pid, signal.SIGSTOP)                # a stuck driver
+            with patch.object(lama, 'RUN_LIMIT', .5), self.assertRaises(lama._WorkerSilent):
+                there.run(None, {name: array})
+            self.assertIsNotNone(process.poll())
+            self.assertNotIn(process, lama._HELPERS)
+        with self.assertRaisesRegex(RuntimeError, 'NoSuchFile|doesn|exist'):
+            lama.ModelProcess(SMALL_MODEL.with_name('none.onnx'), 2, provider=compute.CPU, configuration={}, cpu_nodes=True)
 
 
 class FilesAppearWhole(unittest.TestCase):
@@ -485,6 +566,119 @@ class LeftOverExports(unittest.TestCase):
                 stage.mkdir()
 
 
+class AnIdleWindowIsIdle(Window):
+    """Fitting the header asked for the next layout, which fitted the header again: 500 rounds a second, a third to
+    half of a processor core from the start to the end of every session (2.5 to 2.8)."""
+
+    def test_nothing_is_laid_out_while_nothing_happens(self):
+        w = self.w
+        self.open('a.jpg')
+        w.models_checked = True
+        rounds = []
+        fit = w._fit_header
+        self.enterContext(patch.object(w, '_fit_header', lambda **how: (rounds.append(1), fit(**how))))
+        for change in (lambda: None, lambda: w._set_workspace_mode('classic'), lambda: w._select_language('en'),
+                       lambda: w.resize(1040, 700), lambda: w._set_workspace_mode('simple'),
+                       lambda: w._select_language('zh-Hant'), lambda: w._set_gallery(True)):
+            change()
+            self.wait(lambda: not w.jobs, 'the work')
+            until = monotonic() + .5
+            self.wait(lambda: monotonic() > until, 'settled')
+            rounds.clear()
+            until = monotonic() + 1.
+            self.wait(lambda: monotonic() > until, 'a second')
+            self.assertLess(len(rounds), 5)
+            room = w.header.layout().minimumSize().width()
+            self.assertLessEqual(room, max(w.width(), w.minimumWidth()))        # (and it still fits)
+
+
+class AFolderOnASlowDrive(Window):
+    """The size and time of every photo of a folder were asked for on the interface thread, one after another: with
+    3000 photos on a drive that takes a millisecond for each the window stood still for five seconds."""
+
+    def test_the_files_are_asked_on_a_worker(self):
+        for index in range(80):
+            photo(self.folder / f'p{index:02}.jpg', 60, size=(32, 24))
+        asked, real = [], self.desktop.file_signature
+
+        def signature(path):
+            asked.append(threading.current_thread() is threading.main_thread())
+            return real(path)
+        with patch.object(self.desktop, 'file_signature', signature):
+            self.w.browse_folder(self.folder)
+            self.wait(lambda: len(self.w.photos) == 80, 'the folder')
+            self.assertEqual((len(asked), any(asked)), (80, False))
+            asked.clear()
+            self.w.add_files([str(path) for path in self.folder.glob('*.jpg')])
+            self.wait(lambda: self.w.folder is None, 'the photos')
+            self.assertEqual(len(asked), 80)
+        self.assertEqual({shot.signature for shot in self.w.photos}, {real(shot.path) for shot in self.w.photos})
+
+
+class TheFolderPanelComesBack(Window):
+    """Left open in the simple workspace, the folder panel was closed again at the next start."""
+
+    def test_after_a_restart(self):
+        for mode in ('simple', 'classic'):
+            for shown in (True, False):
+                with self.subTest(mode=mode, shown=shown):
+                    self.w._set_workspace_mode(mode)
+                    if self.w.folder_action.isChecked() != shown:
+                        self.w.folder_action.trigger()
+                    self.w.close()
+                    self.wait(lambda: self.w.closed, 'closed')
+                    self.w = self.window()
+                    self.assertEqual((self.w.workspace_mode, self.w.folder_action.isChecked(),
+                                      self.w.folder_panel.isVisibleTo(self.w)), (mode, shown, shown))
+
+
+class CutoutOfAProgramThatWasEnded(unittest.TestCase):
+    def test_its_unfinished_file_is_one_the_next_export_removes(self):
+        """The cutout was written in a folder "tmp..." beside the user's pictures, which nothing recognised later."""
+        from tone_relay import exports, removal
+        publish, seen = exports._publish, []
+
+        def watched(files, folder):
+            seen.extend(entry.name for entry in Path(folder).iterdir())
+            self.assertEqual(exports._UNFINISHED, {str(files[0].parent)})
+            return publish(files, folder)
+        with TemporaryDirectory() as name, patch.object(exports, '_publish', watched):
+            path = Path(name) / 'a.png'
+            removal.write_cutout(path, np.full((40, 50, 3), 9000, np.uint16), np.zeros((40, 50), np.uint8))
+            self.assertEqual([entry.name for entry in Path(name).iterdir()], ['a.png'])
+        self.assertEqual(len(seen), 1)
+        self.assertRegex(seen[0], r'^\.tonerelay-[a-z0-9_]{8}$')
+
+
+class AScreenOfAnotherScale(Window):
+    """The window was moved to a screen of another scale: 100 % was 50 % or 200 % from then on, and the photo stayed
+    as coarse as the first screen needed. (Qt sends DevicePixelRatioChange and no resize. The offscreen platform has
+    one scale for all its screens, so the event and the ratio are stood in for.)"""
+
+    def test_the_view_follows_the_scale(self):
+        w = self.w
+        photo(self.folder / 'large.jpg', size=(3000, 2000))
+        w.add_files([str(self.folder / 'large.jpg')])
+        self.settled()
+        canvas = w.canvas
+
+        def move(ratio):
+            canvas.devicePixelRatioF = lambda: ratio
+            self.app.sendEvent(canvas, QEvent(QEvent.Type.DevicePixelRatioChange))
+        canvas.actual_size()
+        self.assertAlmostEqual(canvas.native_scale(), 1.)
+        move(2.)
+        self.assertAlmostEqual(canvas.native_scale(), 1.)
+        move(1.)
+        self.assertAlmostEqual(canvas.native_scale(), 1.)
+        canvas.fit()
+        self.wait(lambda: w.detail_target is None and not w.jobs and not w.detail_timer.isActive(), 'the sharp view')
+        asked = []
+        with patch.object(w, '_queue_detail', lambda *_: asked.append(canvas.needs_detail())):
+            move(4.)
+        self.assertEqual(asked, [True])
+
+
 class DialogsGoAway(Window):
     """A dialog of the main window stayed, hidden, for the whole session after it was closed, and with it the
     pictures it showed (a RAW develop dialog: two developed photos)."""
@@ -544,7 +738,6 @@ class ModelsAreCheckedOnAWorker(Window):
 
     def test_the_library_opens_after_the_files_were_read_elsewhere(self):
         from tone_relay import model_store
-        import threading
         readers, shown = [], []
 
         class Library:
@@ -564,10 +757,53 @@ class ModelsAreCheckedOnAWorker(Window):
         self.assertTrue(readers)
         self.assertNotIn(True, readers)
 
+    def test_the_library_asked_for_twice_opens_once(self):
+        """Pressed again while the files are read, two libraries opened, one on top of the other."""
+        shown = []
+
+        class Library:
+            def __init__(self, parent, models, image):
+                shown.append(parent)
+        with patch.object(self.desktop, 'ModelDialog', Library), \
+                patch.object(type(self.w.models), 'location', lambda *_: sleep(.02)):
+            self.w._model_center()
+            self.w._model_center()
+            self.wait(lambda: shown and not self.w.jobs, 'the library')
+            self.assertEqual(len(shown), 1)
+            self.w._model_center()                      # (later it opens at once)
+            self.assertEqual(len(shown), 2)
+
     @staticmethod
     def verify(path, part):
         from tone_relay import model_store
         return model_store._digest(path, 1) == part.sha256
+
+
+class OriginalsAreCheckedByTheBatch(Window):
+    """A photo with a match of its own scene is checked against the SHA-256 of its original. A batch read every
+    original for that on the interface thread before it began: a hundred RAW files, one after another."""
+
+    def test_the_interface_thread_does_not_read_the_originals(self):
+        from tone_relay import same_scene
+        from tone_relay.exports import Formats
+        w = self.w
+        self.open('a.jpg', 'b.jpg', 'c.jpg')
+        for shot in w.photos:
+            shot.match_p1 = {'status': 'same-scene-paired', 'route_version': same_scene.ROUTE_VERSION,
+                             'cube': {'sha256': ''}, 'source_file': '', 'decode': ''}
+            shot.match = SimpleNamespace(lut=None)
+        readers, given = [], []
+
+        def batch(photos, *_, **__):
+            given.extend(photos)
+            return []
+        with patch.object(same_scene, 'file_sha256', lambda path: readers.append(
+                threading.current_thread() is threading.main_thread()) or 'x'), \
+                patch.object(self.desktop, 'process_batch', batch):
+            w._run_batch(w.photos, None, self.folder, '_x', Formats(jpeg=True), None)
+            self.wait(lambda: w.batch_job is None, 'the batch')
+        self.assertEqual(readers, [False] * 3)
+        self.assertEqual([(photo.match, photo.match_p1) for photo in given], [(None, None)] * 3)     # (refused, as before)
 
 
 class ClosingWithWorkUnderWay(Window):
@@ -718,7 +954,107 @@ desktop.main()
 '''
 
 
+QUIT = '''
+import sys, time
+from pathlib import Path
+from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtWidgets import QMessageBox
+from tone_relay import desktop
+from tone_relay.exports import Formats
+folder = Path(sys.argv[1])
+(folder / 'out').mkdir()
+build, show, real = desktop.MainWindow.__init__, desktop.MainWindow.show, desktop.process_batch
+desktop.MainWindow.__init__ = lambda self, **_: build(
+    self, settings=QSettings(str(folder / 'p.ini'), QSettings.Format.IniFormat), data_dir=folder)
+desktop.process_batch = lambda *k, progress, **v: real(
+    *k, progress=lambda event: (progress(event), '寫入' in event.text and time.sleep(.4)), **v)
+
+def answer(text):
+    box = desktop.QApplication.activeModalWidget()
+    if not isinstance(box, QMessageBox):
+        QTimer.singleShot(20, lambda: answer(text))
+        return
+    print(box.windowTitle(), [button.text() for button in box.buttons()], flush=True)
+    if text is None:
+        desktop.QApplication.quit()                 # (at the notice that the export is finished)
+    else:
+        next(button for button in box.buttons() if button.text() == text).click()
+
+def go(w):
+    if w.current is None:
+        w.add_files([str(folder / f'{name}.jpg') for name in 'abc'])
+    if w.current.photo is None:
+        QTimer.singleShot(50, lambda: go(w))
+        return
+    w._run_batch(w.photos, None, folder / 'out', '_x', Formats(jpeg=True), None)
+    def leave():
+        QTimer.singleShot(50, lambda: answer(sys.argv[2]))
+        desktop.QApplication.quit()
+        print('cancelled', w.batch_cancel is not None and w.batch_cancel.is_set() and not w.closing, flush=True)
+        if not w.closing:
+            answer(None)
+    QTimer.singleShot(300, leave)
+desktop.MainWindow.show = lambda self: (show(self), QTimer.singleShot(0, lambda: go(self)))
+desktop.main()
+'''
+
+
+class QuitDuringABatch(unittest.TestCase):
+    """Cmd+Q while photos were exported: Qt closes the batch's own window first, which means "stop after this photo".
+    The export ended early without a question, and the program stayed open."""
+
+    def quit(self, answer):
+        with TemporaryDirectory(ignore_cleanup_errors=True) as name:
+            folder = Path(name)
+            for index, letter in enumerate('abc'):
+                photo(folder / f'{letter}.jpg', 60 + 40 * index)
+            root = Path(__file__).resolve().parents[1]
+            homes = {key: name for key in ('HOME', 'USERPROFILE', 'LOCALAPPDATA', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME',
+                                           'XDG_STATE_HOME', 'XDG_CACHE_HOME')}
+            done = subprocess.run([sys.executable, '-X', 'utf8', '-c', QUIT, name, answer], cwd=root, timeout=120,
+                                  capture_output=True, text=True,
+                                  env={**os.environ, **homes, 'PYTHONPATH': str(root), 'QT_QPA_PLATFORM': 'offscreen'})
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            log, = folder.rglob('crash-*.log')
+            self.assertIn('session ended', log.read_text(encoding='utf-8'))
+            return done.stdout.splitlines(), sorted(path.name for path in (folder / 'out').iterdir())
+
+    def test_the_export_goes_on_when_the_user_says_so(self):
+        lines, files = self.quit('繼續匯出')
+        self.assertEqual(files, ['a_x_Rendered.jpg', 'b_x_Rendered.jpg', 'c_x_Rendered.jpg'])
+        self.assertEqual(lines[1], 'cancelled False')
+        self.assertTrue(lines[0].startswith('匯出仍在進行'), lines)
+        # ... and Quit at the notice that it is finished works (a box with two buttons and no way out ignored it)
+        self.assertTrue(lines[2].startswith('批次匯出完成'), lines)
+
+    def test_the_program_ends_when_the_user_says_so(self):
+        lines, files = self.quit('停止並關閉')
+        self.assertLess(len(files), 3)
+        self.assertEqual((len(lines), lines[1]), (2, 'cancelled False'))
+
+
 class TheProgramEnds(unittest.TestCase):
+    def test_on_windows_the_process_is_terminated(self):
+        """ExitProcess (os._exit) runs the libraries' detach code after ending the other threads and can wait for a
+        lock one of them held. Run here with a kernel that only records; NOT run on Windows."""
+        import ctypes
+        from tone_relay import desktop
+        calls = []
+
+        class Kernel:
+            class Call:
+                def __init__(self, *name):
+                    self.name = name
+
+                def __call__(self, *arguments):
+                    calls.append((*self.name, *arguments))
+                    return 77
+            GetCurrentProcess, TerminateProcess = Call('current'), Call('terminate')
+        with patch.object(ctypes, 'WinDLL', lambda name: Kernel, create=True), patch.object(desktop, '_WINDOWS', True), \
+                patch.object(desktop.os, '_exit', lambda code: calls.append(('exit', code))):
+            desktop._end_process(3)
+        self.assertEqual(calls, [('current',), ('terminate', 77, 3), ('exit', 3)])
+
     def test_with_a_job_that_never_does(self):
         """From start to exit in a process of its own: a regular exit would wait for the job's thread."""
         with TemporaryDirectory(ignore_cleanup_errors=True) as name:
@@ -780,13 +1116,15 @@ class CrashLog(unittest.TestCase):
 
     def test_exceptions_of_slots_and_threads_are_in_the_sessions_log(self):
         script = '''
-import sys, threading
+import logging, sys, threading
 sys.stderr = sys.stdout = None              # pythonw
 from PySide6.QtCore import QCoreApplication, QTimer
 from tone_relay import desktop
 desktop._enable_crash_log()
 app = QCoreApplication([])
-def a_slot(): raise ValueError('of a slot')
+def a_slot():
+    logging.getLogger('tone_relay.lama').warning('repair %d failed', 7)
+    raise ValueError('of a slot')
 def a_thread(): raise KeyError('of a thread')
 QTimer.singleShot(0, a_slot)
 threading.Thread(target=a_thread, name='worker-7').start()
@@ -802,7 +1140,7 @@ app.exec()
             self.assertEqual(done.returncode, 0, done.stderr[-2000:])
             log, = Path(name).rglob('crash-*.log')
             text = log.read_text(encoding='utf-8')
-        for line in ('in a_slot', 'ValueError: of a slot', 'in thread worker-7', 'in a_thread', "KeyError: 'of a thread'"):
+        for line in ('warning tone_relay.lama: repair 7 failed', 'in a_slot', 'ValueError: of a slot', 'in thread worker-7', 'in a_thread', "KeyError: 'of a thread'"):
             self.assertIn(line, text)
 
     def test_a_filter_that_cannot_be_set_leaves_the_log(self):
@@ -817,6 +1155,72 @@ app.exec()
             desktop._crash_file.close()
             log, = Path(folder).rglob('crash-*.log')
             self.assertIn('no kernel32', log.read_text(encoding='utf-8'))
+
+
+class GraphicsDriverThatDoesNotAnswer(unittest.TestCase):
+    """wgpu waits for the GPU's answer without a limit (GPUPromise._sync_wait: Event.wait()). A driver that hung held
+    the accelerator's lock, and with it every later preview and export, for ever."""
+
+    def setUp(self):
+        from tone_relay import color_gpu
+        self.gpu = color_gpu
+        self.accelerator = color_gpu.ColorAccelerator()
+        self.release = threading.Event()
+        self.addCleanup(self.release.set)
+        self.image = np.random.default_rng(3).random((8, 9, 3), dtype=np.float32)
+        self.cube = np.random.default_rng(4).random((5, 5, 5, 3), dtype=np.float32)
+        self.expected = self.gpu.apply_cube(self.image, self.cube)
+
+    def answer_in_time(self):
+        """What a preview and an export at the same time get, in seconds and as pictures."""
+        results = []
+        began = monotonic()
+        threads = [threading.Thread(target=lambda: results.append(self.accelerator.apply(self.image, self.cube)), daemon=True)
+                   for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(20.)
+        self.assertEqual(len(results), 2, 'still waiting for the GPU')
+        for result in results:
+            np.testing.assert_array_equal(result, self.expected)
+        return monotonic() - began
+
+    def test_an_answer_that_never_comes(self):
+        class Mapper:
+            def apply(_, image, cube):
+                self.release.wait(60.)
+
+        self.accelerator.attempted, self.accelerator.mapper = True, Mapper()
+        with patch.object(self.gpu, 'ANSWER_LIMIT', .3, create=True):
+            self.assertLess(self.answer_in_time(), 5.)
+        self.assertIsNone(self.accelerator.mapper)                  # (not asked again: each time is the same wait)
+        self.assertEqual(self.accelerator.label(), 'CPU · GPU 運算已切換')
+        self.assertIn('did not answer', self.accelerator.detail)
+
+    def test_a_driver_that_does_not_start(self):
+        with patch.object(self.gpu, 'native_adapters', lambda _: self.release.wait(60.) and []), \
+                patch.object(self.gpu, 'START_LIMIT', .3, create=True), \
+                patch.dict(sys.modules, wgpu=type(sys)('wgpu')):
+            self.assertLess(self.answer_in_time(), 5.)
+        self.assertEqual(self.accelerator.label(), 'CPU · GPU 未啟用')
+
+    def test_errors_and_answers_come_back(self):
+        class Mapper:
+            info = {'backend_type': 'Metal', 'device': 'M4'}
+
+            def __init__(self, *_):
+                pass
+
+            apply = staticmethod(self.gpu.apply_cube)
+
+        with patch.object(self.gpu, 'native_adapters', lambda _: [1]), patch.object(self.gpu, 'GpuLut', Mapper), \
+                patch.dict(sys.modules, wgpu=type(sys)('wgpu')):
+            self.answer_in_time()
+            self.assertEqual((self.accelerator.label(), self.accelerator.detail), ('Metal · M4', ''))
+            self.accelerator.mapper.apply = lambda *_: (_ for _ in ()).throw(RuntimeError('device lost'))
+            self.answer_in_time()
+        self.assertEqual((self.accelerator.mapper, self.accelerator.detail), (None, 'device lost'))
 
 
 class LeftOverResults(unittest.TestCase):
