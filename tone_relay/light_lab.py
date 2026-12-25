@@ -2,8 +2,8 @@
 
 Nothing here runs unless the environment variable HUEWRIGHT_LIGHT_LAB names it (comma separated):
 
-  rays3d   Creative Rays lamps (舞台聚光燈, 頂部光柱) and off-frame window light are rendered as single
-           scattering in a depth volume: the light has a depth, the depth map casts shadows into the
+  rays3d   Creative Rays lamps (舞台聚光燈, 頂部光柱) are rendered as single scattering in a depth volume
+           (off-frame window sun only with rays3d-sun: not good enough yet, see lamp_from_light): the light has a depth, the depth map casts shadows into the
            air, the beam stops at surfaces and leaves a pool of light with cast shadows on them.
   psfglow  光暈 (glow) is an energy-conserving convolution with a long-tailed lens point-spread
            (sum of Gaussians) on reconstructed highlights, in colour, instead of a thresholded
@@ -111,11 +111,11 @@ def psf_weights(falloff=2.2):
     return (w / w.sum()).astype(np.float32)
 
 
-def psf_glow_field(lin, radius, falloff=2.2, headroom=4.):
+def psf_glow_field(lin, radius, falloff=2.2, headroom=3.):
     """(boost (h, w): how much brighter than the file the scene is taken to be at each pixel,
     spread (h, w, 3): that scene estimate convolved with the point-spread)."""
     peak = lin.max(-1)
-    top = _smooth(.80, .995, _to_srgb(peak))
+    top = _smooth(.94, .999, _to_srgb(peak))
     side = max(lin.shape[:2])
     core = cv2.GaussianBlur(top, (0, 0), max(.8, side * .0025))
     boost = (1. + headroom * top * core).astype(np.float32)
@@ -139,7 +139,7 @@ def psf_glow_apply(lin, boost_rows, spread_rows, amount, halation=0.):
     """out = (1 − k)·scene + k·(scene ⊛ psf): light is moved, not added (energy is conserved before the
     display clip; the restored highlight itself is white on the display). `halation` adds the film-base
     reflection: a red-orange copy of the spread, strongest on dark surroundings."""
-    k = .30 * float(amount)
+    k = .18 * float(amount)
     out = np.minimum((1. - k) * lin * boost_rows[..., None] + k * spread_rows, 1.)
     if halation:
         red = (spread_rows @ LUMA)[..., None] * np.array([.80, .22, .05], np.float32)
@@ -284,7 +284,7 @@ def volume_light(near, lamp, *, photo=None, work=320, slices=24, steps=36, thick
         lx, ly, lz = px_ - Lpos[0], py_ - Lpos[1], pz_ - Lpos[2]
         dist = np.maximum(np.sqrt(lx * lx + ly * ly + lz * lz), 1e-4)
         ldir = np.stack([lx, ly, lz], -1) / dist[..., None]                      # the way the light travels there
-        ref = .35 * float(Lpos[2])
+        ref = .8 * float(Lpos[2])
         atten = 1. / (1. + lamp.falloff * (dist / max(ref, 1e-3)) ** 2)
         cone = np.ones_like(dist)
         if lamp.cone < 359.:
@@ -356,11 +356,13 @@ def lamp_from_light(light, scene):
         emitter = 'photo' if inside else 'gobo'
     if emitter == 'cone':
         return Lamp3D('point', light.x, light.y, None, light.direction, light.toward_camera,
-                      cone=max(6., light.spread if light.divergence >= .5 else light.spread * .6),
+                      cone=max(8., light.spread),
                       cone_softness=light.cone_softness, g=light.phase_g, extinction=.03 + .04 * light.haze,
                       falloff=.6 * light.extinction / .45, dust=light.density_var, air=light.air * light.density,
                       surface=light.surface, seed=light.seed)
-    if emitter == 'gobo' and light.divergence < .5:
+    if emitter == 'gobo' and light.divergence < .5 and enabled('rays3d-sun'):
+        # Not good enough yet (measured 2026-12-25): a bright far wall reads as an opening, so the room fills with
+        # light. It needs the window / sky classes of the scene model; kept for that work under its own name.
         return Lamp3D('sun', light.x, light.y, None, light.direction, light.toward_camera, g=light.phase_g,
                       extinction=.03 + .04 * light.haze, dust=light.density_var, air=light.air * light.density,
                       surface=light.surface, holes=1., seed=light.seed)
@@ -399,8 +401,8 @@ def render_rays3d(graded, scene, depth, quality='final'):
         colour = np.asarray(light_colour(light), np.float32)
         # Fixed photometric scale (no per-photo automatic contrast target): one stop on the slider is one stop of light.
         gain = 2. ** light.intensity_ev * scene.opacity
-        add_air += air[..., None] * colour * ((.10 if lamp.kind == 'point' else .05) * lamp.air * gain)
-        add_surf += surf[..., None] * colour * (1.6 * lamp.surface * gain)
+        add_air += air[..., None] * colour * ((.30 if lamp.kind == 'point' else .05) * lamp.air * gain)
+        add_surf += surf[..., None] * colour * (2.4 * lamp.surface * gain)
     lin = _to_linear(graded)
     if (fw, fh) != (W, H):
         add_air = cv2.resize(add_air, (W, H), interpolation=cv2.INTER_LINEAR)
