@@ -438,6 +438,15 @@ class EditStore:
     def __init__(self, location):
         self.location = Path(location)
         self.location.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self._create()
+        except sqlite3.Error as error:
+            # Locked by another program just now: the tables of a catalog that has any content are there. Taken for
+            # a catalog that cannot be used (until 2.8), a whole session went by without a single edit being stored.
+            if not (catalog_busy(error) and self.location.stat().st_size):
+                raise
+
+    def _create(self):
         with closing(self.connect()) as db, db:
             db.execute('''CREATE TABLE IF NOT EXISTS edits (
                        path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB)''')

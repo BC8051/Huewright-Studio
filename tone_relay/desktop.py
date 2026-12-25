@@ -7187,6 +7187,9 @@ def main():
     else:
         window = MainWindow()
     window.show()
+    if window.catalog is None:
+        QTimer.singleShot(0, lambda: window._alert('無法開啟本機照片設定', '這次開啟期間所做的編輯不會儲存。'
+                                                  '請確認磁碟空間和資料夾權限，再重新開啟 Huewright。'))
     if check_dir:
         QTimer.singleShot(100, window.close)
     elif '--demo' in sys.argv:
