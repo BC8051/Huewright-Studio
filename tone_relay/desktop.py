@@ -91,6 +91,7 @@ from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_report
+from .moved_photos import MovedPhotos
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .portrait_v2_panel import PortraitV2Panel
@@ -679,7 +680,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -779,6 +780,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.photos = []
         self.display_paths = ()
         self.photo_index = {}
+        self.catalogued, self.moved_asked = set(), set()     # moved_photos: photos with a record; looked up already
         self.imported_paths = {}
         self.folder = None
         self.folder_request = 0
@@ -2706,6 +2708,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                        self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
                        self.export_selected_action):
             photos.addAction(action)
+        photos.addSeparator()
+        self._build_moved_menu(photos)
         view_menu = self.menuBar().addMenu('檢視')
         modes_menu = view_menu.addMenu('工作區')
         self.mode_actions = {}
@@ -3219,6 +3223,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.imported_paths.update(dict.fromkeys(paths))
         self.settings.setValue('input_folder', str(paths[0].parent))
         self._show_imported(first_new)
+        self._look_for_moved(paths)
 
     def _tell_stored(self):
         """What the last reading of the catalog could not show as it was saved: said in a box, once for a photo. The
@@ -3255,6 +3260,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             entry.setTextAlignment(Qt.AlignmentFlag.AlignHCenter)
             shot = Edit(path, entry, signature=signature, catalog_mark=marks.get(path, CatalogMark()))
             self._mark_label(shot)
+            if path in stored or path in marks:
+                self.catalogued.add(path)
             if path in stored:
                 PhotoChange.apply(shot, **stored[path].changes())
                 shot.settings_ready = True
@@ -3381,6 +3388,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._message(f'資料夾共 {len(self.photos)} 張照片')
             if self.catalog is not None:
                 self._tell_stored()
+                self._look_for_moved(paths)
 
         self._job(scan, completed, busy=False)
 

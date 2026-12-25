@@ -1949,7 +1949,19 @@
     "主體選取失敗": "The subject could not be selected",
     "只幫還沒有追色的照片套用目前的參考照。已經個別追色的照片保留自己的追色與強度。": "Applies the current reference only to photos without a color match. Photos you matched one by one keep their match and its strength.",
     "參考是同一張照片，已精準套用它的色調。可拖曳分割線比較。": "The reference is the same photo: its look was applied exactly. Drag the divider to compare.",
-    "參考是同一張照片，已精準套用它的色調；其他場景的參考沒有使用。": "One reference is the same photo: its look was applied exactly, and the references of other scenes were not used."
+    "參考是同一張照片，已精準套用它的色調；其他場景的參考沒有使用。": "One reference is the same photo: its look was applied exactly, and the references of other scenes were not used.",
+    "照片改名或搬移後": "After a photo is renamed or moved",
+    "每次詢問": "Ask each time",
+    "一律套用之前的編輯": "Always apply the earlier edits",
+    "不套用": "Do not apply",
+    "照片改名或搬移": "Renamed or moved photos",
+    "有 {count} 張照片看起來是改過檔名或搬過位置的，要套用之前的編輯嗎？": "{count} photo(s) seem to have been renamed or moved. Apply their earlier edits?",
+    "編輯、評分、旗標和標籤都會帶過來，可以用復原取消。": "Edits, ratings, flags and tags are brought over. Undo takes this back.",
+    "另有 {count} 張無法確定是哪一張，沒有套用。": "{count} more could not be told apart and were left as they are.",
+    "套用之前的編輯": "Apply earlier edits",
+    "不要": "Do not apply",
+    "以後都這樣做，不再詢問": "Always do this and do not ask again",
+    "已為 {count} 張改名或搬移的照片套用之前的編輯": "Earlier edits applied to {count} renamed or moved photo(s)"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3901,6 +3913,18 @@
     "主體選取失敗": "主体选取失败",
     "只幫還沒有追色的照片套用目前的參考照。已經個別追色的照片保留自己的追色與強度。": "只帮还没有追色的照片应用目前的参考照。已经单独追色的照片保留自己的追色与强度。",
     "參考是同一張照片，已精準套用它的色調。可拖曳分割線比較。": "参考是同一张照片，已精准应用它的色调。可拖动分割线比较。",
-    "參考是同一張照片，已精準套用它的色調；其他場景的參考沒有使用。": "参考是同一张照片，已精准应用它的色调；其他场景的参考没有使用。"
+    "參考是同一張照片，已精準套用它的色調；其他場景的參考沒有使用。": "参考是同一张照片，已精准应用它的色调；其他场景的参考没有使用。",
+    "照片改名或搬移後": "照片改名或移动后",
+    "每次詢問": "每次询问",
+    "一律套用之前的編輯": "一律应用之前的编辑",
+    "不套用": "不应用",
+    "照片改名或搬移": "照片改名或移动",
+    "有 {count} 張照片看起來是改過檔名或搬過位置的，要套用之前的編輯嗎？": "有 {count} 张照片看起来是改过文件名或移动过位置的，要应用之前的编辑吗？",
+    "編輯、評分、旗標和標籤都會帶過來，可以用復原取消。": "编辑、评分、旗标和标签都会带过来，可以用撤销取消。",
+    "另有 {count} 張無法確定是哪一張，沒有套用。": "另有 {count} 张无法确定是哪一张，没有应用。",
+    "套用之前的編輯": "应用之前的编辑",
+    "不要": "不要",
+    "以後都這樣做，不再詢問": "以后都这样做，不再询问",
+    "已為 {count} 張改名或搬移的照片套用之前的編輯": "已为 {count} 张改名或移动的照片应用之前的编辑"
   }
 }

@@ -1,0 +1,139 @@
+"""Photos that were renamed or moved outside of the application (2.8, owner decision 2026-12-25: "make it an option:
+when a changed file name is noticed, ask whether to bring the earlier edits over").
+
+The catalog knows a photo by its path. A photo opened under a path it has nothing for is looked up by size and time
+(edit_state.EditStore.find_moved) among the records whose file is gone. What is found is applied as one ordinary
+step of the history (Ctrl+Z takes it back) and stored under the new path; the old record stays where it is, because
+"gone" may also be a disk that is not connected.
+"""
+from pathlib import Path
+
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QActionGroup
+from PySide6.QtWidgets import QCheckBox, QMessageBox
+
+from .edit_state import CatalogMark
+from .i18n import exec_localized, tr
+
+SETTING = 'catalog/moved'
+CHOICES = (('ask', '每次詢問'), ('always', '一律套用之前的編輯'), ('never', '不套用'))
+
+
+class MovedPhotos:
+    """Part of the main window."""
+
+    def _build_moved_menu(self, menu):
+        menu = menu.addMenu('照片改名或搬移後')
+        self.moved_choices = QActionGroup(self)
+        self.moved_actions = {}
+        for key, title in CHOICES:
+            action = menu.addAction(title)
+            action.setCheckable(True)
+            action.triggered.connect(lambda _=False, name=key: self._set_moved_choice(name))
+            self.moved_choices.addAction(action)
+            self.moved_actions[key] = action
+        self.moved_actions[self._moved_choice()].setChecked(True)
+
+    def _moved_choice(self):
+        value = self.settings.value(SETTING, 'ask')
+        return value if value in dict(CHOICES) else 'ask'
+
+    def _set_moved_choice(self, name):
+        self.settings.setValue(SETTING, name)
+        self.moved_actions[name].setChecked(True)
+        if name == 'always':
+            self.moved_asked.clear()
+            self._look_for_moved(tuple(self.photo_index))
+
+    def _look_for_moved(self, paths):
+        """Look, on a worker, for the earlier records of photos that were just opened without any."""
+        if self.catalog is None or self._moved_choice() == 'never':
+            return
+        photos = {}
+        for path in paths:
+            shot = self.photo_index.get(path)
+            if (shot is not None and shot.signature is not None and path not in self.moved_asked
+                    and path not in self.catalogued and shot.catalog_mark == CatalogMark()):
+                photos[path] = shot.signature
+        if not photos:
+            return
+        self.moved_asked.update(photos)
+        catalog = self.catalog
+
+        def completed(result, error):
+            if not error and any(result):       # (a catalog that is locked just now: the next opening looks again)
+                self._offer_moved(*result)
+            elif error:
+                self.moved_asked.difference_update(photos)
+        self._job(lambda _: catalog.find_moved(photos), completed, busy=False)
+
+    def _offer_moved(self, found, unsure):
+        if self.closing or self.closed:
+            return
+        if self.batch_job is not None or self.export_job is not None or self._dialog_open():
+            QTimer.singleShot(700, lambda: self._offer_moved(found, unsure))       # (not on top of another question)
+            return
+        touched = {change.shot.path for entry in self.undo_history for change in entry.changes}
+        found = {path: record for path, record in found.items() if path in self.photo_index and path not in touched}
+        doubt = tr(f'另有 {unsure} 張無法確定是哪一張，沒有套用。') if unsure else ''
+        if not found:
+            return
+        if self._moved_choice() == 'ask' and not self._ask_moved(found, doubt):
+            return
+        self._apply_moved(found)
+        self._message(f'已為 {len(found)} 張改名或搬移的照片套用之前的編輯')
+
+    @staticmethod
+    def _dialog_open():
+        from PySide6.QtWidgets import QApplication
+        return QApplication.activeModalWidget() is not None
+
+    def _ask_moved(self, found, doubt):
+        text = tr(f'有 {len(found)} 張照片看起來是改過檔名或搬過位置的，要套用之前的編輯嗎？')
+        box = QMessageBox(QMessageBox.Icon.Question, '照片改名或搬移', text, parent=self)
+        box.setInformativeText('\n'.join(filter(None, (
+            tr('編輯、評分、旗標和標籤都會帶過來，可以用復原取消。'), doubt))))
+        box.setDetailedText('\n'.join(self._moved_line(record.old, path) for path, record in found.items()))
+        apply = box.addButton('套用之前的編輯', QMessageBox.ButtonRole.AcceptRole)
+        leave = box.addButton('不要', QMessageBox.ButtonRole.RejectRole)
+        always = QCheckBox('以後都這樣做，不再詢問')
+        box.setCheckBox(always)
+        box.setDefaultButton(apply)
+        box.setEscapeButton(leave)
+        exec_localized(box)
+        accepted = box.clickedButton() is apply
+        if always.isChecked() and box.clickedButton() is not None:
+            name = 'always' if accepted else 'never'
+            self.settings.setValue(SETTING, name)
+            self.moved_actions[name].setChecked(True)
+        return accepted
+
+    @staticmethod
+    def _moved_line(old, new):
+        old, new = Path(old), Path(new)
+        return f'{old.name} → {new.name}' if old.parent == new.parent else f'{old} → {new}'
+
+    def _apply_moved(self, found):
+        from .desktop import PhotoChange
+        self._let_go()
+        self._commit_crop()
+        changes = []
+        for path, record in found.items():
+            shot = self.photo_index[path]
+            self._invalidate_match(shot)
+            values = record.state.changes() if record.state is not None else {}
+            if record.state is not None:
+                shot.settings_ready = True
+            change = PhotoChange.apply(shot, **values, catalog_mark=record.mark)
+            if change is not None:
+                changes.append(change)
+        if not changes:
+            return
+        self._record_edit('套用之前的編輯', changes)
+        self._marks_changed([change.shot for change in changes if 'catalog_mark' in change.after])
+        self.catalog.note_moved({record.old: path for path, record in found.items()})
+        self._sync()
+        if self.current is not None and self.current.path in found:
+            if self.current.portrait != self.current.portrait.__class__():
+                self._request_detection()
+            self._queue_preview(1)

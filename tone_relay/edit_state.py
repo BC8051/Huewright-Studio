@@ -466,8 +466,19 @@ _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, r
            # 2.8.1: settings that could not be read or belong to an earlier state of the file, as they were before a
            # new edit of the photo replaced them.
            ('unread_edits', """path TEXT, size INTEGER, modified INTEGER, revision INTEGER, state BLOB,
-                       PRIMARY KEY (path, revision)"""))
+                       PRIMARY KEY (path, revision)"""),
+           # 2.8.1: records that were brought over to a photo's new path (find_moved): not offered again.
+           ('moved_photos', 'path TEXT PRIMARY KEY, became TEXT'))
 _DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
+
+
+@dataclass(frozen=True)
+class MovedRecord:
+    """What the catalog has of a photo under an earlier path."""
+    old: str
+    state: EditSettings | None
+    mark: CatalogMark
+    revision: int = 0
 
 
 class EditStore:
@@ -630,6 +641,68 @@ class EditStore:
                 except (OSError, TypeError):
                     continue
         return loaded
+
+    def find_moved(self, photos, wait=15.):
+        """`photos`: path -> signature of photos the catalog has nothing for. -> ({path: MovedRecord}, how many could
+        not be told apart). A record counts when its file is gone from its path and had the same size and time. The
+        same name settles it (another folder). Under another name it must be the only record for the only photo: an
+        uncompressed RAW of a burst has the size, and on a memory card the time, of its neighbour."""
+        rows = self._run(lambda db: self._rows_like(db, {size for size, _ in photos.values()}), wait)
+        gone, found, unsure = {}, {}, 0
+        for path, now in photos.items():
+            same = [name for name, (signature, *_) in rows.items() if same_file(signature, now)]
+            for name in same:
+                if name not in gone:
+                    gone[name] = name != _key(path) and not os.path.lexists(name)
+            named = [name for name in same if gone[name] and Path(name).name == path.name]
+            candidates = [name for name in same if gone[name] and rows[name][0] == tuple(now)]
+            if named:
+                found[path] = max(named, key=lambda name: rows[name][1])
+            elif candidates:
+                rivals = [other for other, signature in photos.items() if other != path and same_file(signature, now)]
+                if len(candidates) == 1 and not rivals:
+                    found[path] = candidates[0]
+                elif not any(Path(name).name == other.name for name in candidates for other in rivals):
+                    unsure += 1
+        records = self._run(lambda db: {path: self._moved_record(db, name) for path, name in found.items()}, wait)
+        return {path: record for path, record in records.items() if record is not None}, unsure
+
+    @staticmethod
+    def _rows_like(db, sizes):
+        """{path: ((size, modified), revision)} of every record of a file of one of these sizes."""
+        rows, sizes = {}, tuple(sizes)
+        for start in range(0, len(sizes), 400):
+            group = sizes[start:start + 400]
+            for table in ('edits', 'photo_marks', 'photo_flags'):
+                for name, size, modified, revision in db.execute(
+                        f"""SELECT path, size, modified, revision FROM {table} WHERE size IN ({','.join('?' * len(group))})
+                            AND path NOT IN (SELECT path FROM deleted_photos)
+                            AND path NOT IN (SELECT path FROM moved_photos)""", group):
+                    if name not in rows or revision > rows[name][1]:
+                        rows[name] = (size, modified), revision
+        return rows
+
+    @staticmethod
+    def _moved_record(db, name):
+        state, rating, tag, flag = None, 0, '', 0
+        for payload, in db.execute('SELECT state FROM edits WHERE path = ?', (name,)):
+            try:
+                state = decode_state(payload, {})
+            except Exception:           # noqa: BLE001 - one record nobody can read
+                return None
+        for rating, tag in db.execute('SELECT rating, tag FROM photo_marks WHERE path = ?', (name,)):
+            pass
+        for flag, in db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)):
+            pass
+        mark = CatalogMark(rating, str(tag)[:80], flag)
+        from .copy_settings import modified         # (that module is built on this one)
+        plain = state is None or not modified(state)
+        return None if plain and mark == CatalogMark() else MovedRecord(name, state, mark)
+
+    def note_moved(self, pairs, wait=5.):
+        """{earlier path: new path}: these records are not offered for a photo again."""
+        rows = tuple((str(old), _key(new)) for old, new in pairs.items())
+        self._run(lambda db: db.executemany('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', rows), wait)
 
     def deleted(self, wait=5.):
         """{path: when} of the photos deleted from the application (nanoseconds since the epoch)."""
