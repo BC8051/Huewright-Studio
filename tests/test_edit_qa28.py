@@ -492,6 +492,42 @@ class Controls(Driven):
         w._undo()
         self.assertEqual((knob.box.value(), knob.slider.value()), (0., 0))
 
+    def test_enter_and_esc_in_a_number_field(self):
+        w = self.w
+
+        def write(knob, *digits):
+            self.click(self.place(knob.box.lineEdit()))
+            self.type(Qt.Key.Key_A, CTRL)
+            for key in digits:
+                self.type(key)
+        w._open_fine('light')
+        knob = w.grade_knobs['exposure']
+        write(knob, Qt.Key.Key_3)
+        self.type(Qt.Key.Key_Escape)                        # given up: nothing is entered, now or later
+        self.assertEqual((knob.box.text(), w.current.grade.exposure), ('0.00', 0.))
+        w.setFocus()
+        self.assertEqual(w.current.grade.exposure, 0.)
+        write(knob, Qt.Key.Key_1)
+        self.type(Qt.Key.Key_Return)
+        self.assertEqual(w.current.grade.exposure, 1.)
+        self.type(Qt.Key.Key_Right)                         # entered: the keys are the window's again
+        self.assertIs(w.current, w.photos[1])
+        w._change_page(8)
+        self.pump()
+        self.assertIsNotNone(self.canvas.crop_edit)
+        angle = w.geometry_knobs['angle']
+        write(angle, Qt.Key.Key_2)
+        self.type(Qt.Key.Key_Return)                        # the crop tool stays open (Enter finished it)
+        self.assertEqual(w.current.geometry.angle, 2.)
+        self.assertEqual(w.pages.currentIndex(), 8)
+        self.assertIsNotNone(self.canvas.crop_edit)
+        write(angle, Qt.Key.Key_5)
+        self.type(Qt.Key.Key_Escape)
+        self.assertEqual((w.current.geometry.angle, w.pages.currentIndex()), (2., 8))
+        self.type(Qt.Key.Key_Return)                        # and with nothing being typed it does finish
+        self.assertEqual(w.pages.currentIndex(), 1)
+        self.assertIsNone(self.canvas.crop_edit)
+
     def test_the_mask_that_is_held_stays_shown_when_a_job_ends(self):
         self.gradient()
         self.press(self.on_photo(.45, .45))

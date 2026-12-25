@@ -211,6 +211,7 @@ class Knob(QWidget):
         self.box.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.box.installEventFilter(self)
         self.box.lineEdit().installEventFilter(self)
+        self.box.lineEdit().returnPressed.connect(self.slider.setFocus)     # (entered: the keys are the window's again)
         for widget in (self.slider, self.box):
             widget.setAccessibleName(name)
         layout.addWidget(title)
@@ -222,8 +223,20 @@ class Knob(QWidget):
         self.box.valueChanged.connect(self._from_box)
 
     def eventFilter(self, watched, event):
+        editor = self.box.lineEdit()
+        if (event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress) and editor.isModified()
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)):
+            # A number is being typed. Enter enters it and Esc gives it up, as in Lightroom: with the crop tool open
+            # they finished or cancelled the crop, and a number given up with Esc was entered all the same later.
+            if event.type() == QEvent.Type.ShortcutOverride:
+                event.accept()
+                return True
+            if event.key() == Qt.Key.Key_Escape:
+                with QSignalBlocker(self.box):
+                    self.box.setValue(self.box.value())
+                self.slider.setFocus()
+                return True
         if event.type() == QEvent.Type.ShortcutOverride:
-            editor = self.box.lineEdit()
             if ((event.matches(QKeySequence.StandardKey.Undo) and not editor.isUndoAvailable())
                     or (event.matches(QKeySequence.StandardKey.Redo) and not editor.isRedoAvailable())):
                 # Forward the shortcut to the window when there's no text edit to revert.
