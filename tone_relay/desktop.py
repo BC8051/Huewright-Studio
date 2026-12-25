@@ -2273,6 +2273,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.film_draft = (shot, film)
             self._queue_preview()
         elif self._change_photo(title, knob=knob, film=film):
+            # (the amount has a slider here and one under 設定檔: the other one follows)
+            for control in (self.profile_amount, self.film_knobs['amount']):
+                control.set_value(film.amount * 100)
             self._queue_preview()
 
     def _clear_film(self):
@@ -2281,6 +2284,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             with QSignalBlocker(self.film_trial):
                 self.film_trial.setChecked(False)
             self._sync_film()
+            self._fill_profiles()
             self._queue_preview(1)
 
     def _apply_film(self, selected):
@@ -2308,6 +2312,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.film_trial.setChecked(False)
         self.film_draft = None
         self._sync_film()
+        self._fill_profiles()
         self._queue_preview(1)
 
     def _import_films(self):

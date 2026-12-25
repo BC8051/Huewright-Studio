@@ -291,5 +291,29 @@ class Selection(Driven):
         self.assertIs(w.current, w.photos[2])
 
 
+class Controls(Driven):
+    def test_the_profile_list_follows_a_reset(self):
+        w = self.w
+        w.profile_picker.setCurrentIndex(3)
+        w._profile_chosen(3)
+        self.assertIsNotNone(w.current.film.preset)
+        w._clear_film()
+        self.assertIsNone(w.current.film.preset)
+        self.assertEqual(w.profile_picker.currentIndex(), 0)
+        self.assertFalse(w.profile_amount.isEnabled())
+
+    def test_the_profile_list_follows_the_preset_page(self):
+        w = self.w
+        w._change_page(3)
+        w.film_list.setCurrentRow(2)
+        w.film_apply.click()
+        self.assertEqual(w.profile_picker.currentData(), w.current.film.preset.key)
+        self.assertTrue(w.profile_amount.isEnabled())
+        w.film_knobs['amount'].slider.setValue(60)
+        self.assertEqual((w.current.film.amount, w.profile_amount.value), (.6, 60))
+        w.profile_amount.slider.setValue(30)
+        self.assertEqual((w.current.film.amount, w.film_knobs['amount'].value), (.3, 30))
+
+
 if __name__ == '__main__':
     unittest.main()
