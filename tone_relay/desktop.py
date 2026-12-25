@@ -7379,6 +7379,8 @@ def _end_process(result):
         kernel.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
         kernel.TerminateProcess(kernel.GetCurrentProcess(), result)
     os._exit(result)
+
+
 class Application(QApplication):
     """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and
     closing the batch's own window means "stop after this photo": the export ended early without a question, and

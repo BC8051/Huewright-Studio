@@ -777,6 +777,8 @@ class ModelsAreCheckedOnAWorker(Window):
     def verify(path, part):
         from tone_relay import model_store
         return model_store._digest(path, 1) == part.sha256
+
+
 class OriginalsAreCheckedByTheBatch(Window):
     """A photo with a match of its own scene is checked against the SHA-256 of its original. A batch read every
     original for that on the interface thread before it began: a hundred RAW files, one after another."""
