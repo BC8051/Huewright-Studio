@@ -37,6 +37,10 @@ LAB_INV = np.array([
 ], dtype=np.float32)
 QUANTILES = np.array([0.02, 0.06, 0.15, 0.25, 0.38, 0.52, 0.67, 0.79, 0.89, 0.96, 0.99])
 HUE_CENTERS = (29, 53, 100, 142, 199, 263, 303, 340)
+# The largest lightness move a cross-scene match may ask for (scene_match.TONE_LIMIT, with room for its smoothing).
+# It was .082 while the tone curve was held to a fraction of that; a fit beyond the bound is refused as a fault.
+SCENE_TONE_BOUND = .30
+SCENE_CHROMA_BOUND = .40      # .24 until a reference without colours could take the colour away (x 0.30 of .32)
 
 def channel_min(rgb):
     """rgb.min(axis=-1) for three channels: the same values, about ten times faster (NumPy reduces a length-3
@@ -425,7 +429,8 @@ def _cube_points(flat, match, lut, tone, chroma, protect, film, fine, match_acti
         delta = desired - lab
         if not np.isfinite(delta).all():
             raise ValueError('追色計算產生無效色彩。')
-        if match.scene is not None and (abs(delta[:, 0]).max() > .082 or abs(delta[:, 1:]).max() > .24):
+        if match.scene is not None and (abs(delta[:, 0]).max() > SCENE_TONE_BOUND
+                                        or abs(delta[:, 1:]).max() > SCENE_CHROMA_BOUND):
             raise ValueError('跨場景追色超出安全色調範圍。')
         l, a, b = lab.T
         hue = np.degrees(np.arctan2(b, a))

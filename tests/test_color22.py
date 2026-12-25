@@ -13,7 +13,7 @@ from tone_relay.edit_state import EditSettings, decode_state, encode_state
 from tone_relay.exports import Formats
 from tone_relay.imaging import Optics, load_photo
 from tone_relay.retouch import Retouch
-from tone_relay.scene_match import _bounded_tone, combine_scenes, match_scene, sample_scene
+from tone_relay.scene_match import TONE_SLOPES, _tone_curve, combine_scenes, match_scene, sample_scene
 
 
 def scene_fixture(cast=0.):
@@ -58,15 +58,18 @@ class CrossSceneTests(TestCase):
         self.assertLess(before.tone[3], .72)
         np.testing.assert_allclose(before.tone[3], phase_shift.tone[3], atol=.01)
 
-    def test_tone_curve_anchors_endpoints_and_never_flattens_or_reverses(self):
-        source = np.array([0., .50, .501, .502, .503, .504, 1.])
-        target = np.array([0., .33, .34, .344, .7, .95, 1.])
-        x, y = _bounded_tone(source, target, 1.)
+    def test_tone_curve_never_flattens_or_reverses(self):
+        # 2.8.1: the curve of 2.2 was held at black and white with slopes of .72 to 1.28, and no tone look could
+        # pass it (tests/test_match_strength281.py). The ends may now move inward; the order of tones holds.
+        source = np.array([0., .2, .4, .50, .501, .502, .503, .504, .7, .9, 1.])
+        target = np.array([0., .1, .2, .33, .34, .344, .7, .95, .96, .98, 1.])
+        x, y = _tone_curve(source, target)
         slopes = np.diff(y) / np.diff(x)
-        self.assertEqual((y[0], y[-1]), (0., 1.))
-        self.assertGreaterEqual(float(slopes.min()), .72 - 1.e-8)
-        self.assertLessEqual(float(slopes.max()), 1.28 + 1.e-8)
-        flat_x, flat_y = _bounded_tone(np.full(7, .4), np.full(7, .9), .4)
+        self.assertGreaterEqual(float(y[0]), 0.)
+        self.assertLessEqual(float(y[-1]), 1.)
+        self.assertGreater(float(slopes.min()), .12)
+        self.assertLessEqual(float(slopes.max()), TONE_SLOPES[1] + 1.e-6)
+        flat_x, flat_y = _tone_curve(np.full(11, .4), np.full(11, .9), .4)
         self.assertTrue(np.isfinite(flat_y).all())
         self.assertTrue((np.diff(flat_y) / np.diff(flat_x) > 0).all())
 

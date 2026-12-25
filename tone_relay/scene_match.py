@@ -28,6 +28,17 @@ FROM_CONES = np.array([
 LEVELS = np.array([.23, .36, .49, .62, .75, .88], dtype=np.float32)
 HIST_EDGES = np.linspace(0, 1, 25)
 TONE_QUANTILES = [.04, .14, .30, .50, .70, .86, .96]
+# 2.8.1: the quantiles of the tone curve. The seven above stay for the agreement of several references; these
+# reach to both ends, where a faded look shows (a black that is no longer black, a white that is no longer white).
+TONE_RANGE = np.array([.005, .02, .06, .15, .30, .50, .70, .85, .94, .98, .995])
+TONE_LIMIT = .16            # the largest move of a lightness at full strength (approached, never passed)
+NEUTRAL_PASSES = 3          # sample_scene: passes of the search for the greys of a toned photograph
+TONE_SLOPES = (.45, 1.9)    # the curve never flattens and never reverses
+TONE_TRUST = (.06, .125)    # mean distance of the tone quantiles: a look up to the first, another scene from the second
+# The largest overall change of saturation, as a logarithm: less (to x 0.54) and more (to x 1.25). Taking colour
+# away is what strong looks do; adding it is what a more colourful scene looks like, and it shows first on skin.
+SATURATION_LIMIT = (.62, .22)
+SATURATION_PLAIN = 1.2      # for a reference without colours (to x 0.30)
 
 def angle_dist(hue, center):
     return (hue - center + 180) % 360 - 180
@@ -49,6 +60,9 @@ class SceneSample:
     histogram: np.ndarray
     tone: np.ndarray
     tone_reliability: float = 1.
+    # 2.8.1 (None in a sample made by hand in a test: the match then leaves tone range and saturation alone).
+    tone_range: np.ndarray | None = None     # lightness at TONE_RANGE
+    saturation: np.ndarray | None = None     # per hue: colourfulness, lightness, support (see sample_scene)
 
 
 @dataclass(frozen=True)
@@ -118,7 +132,20 @@ def combine_scenes(samples, weights):
                            weights=exposure_weights)
     tone = np.average(tones, axis=0, weights=exposure_weights)
     reliability = float(np.dot(exposure_weights, [sample.tone_reliability for sample in samples]))
-    return SceneSample(neutral_center, trust.sum(axis=0), hues, histogram, tone, reliability)
+    tone_range = saturation = None
+    if all(sample.tone_range is not None and sample.saturation is not None for sample in samples):
+        tone_range = np.average(np.stack([sample.tone_range for sample in samples]), axis=0, weights=exposure_weights)
+        each = np.stack([sample.saturation for sample in samples])
+        saturation = np.zeros_like(each[0])
+        for band in range(len(HUE_CENTERS)):
+            # The colourfulness of a hue is compared as a ratio, so its logarithm is what references agree on.
+            values = np.column_stack((np.log(np.maximum(each[:, band, 0], .012)), each[:, band, 1]))
+            support = _consensus_weights(values, each[:, band, 2] * weights, (.22, .16))
+            if support.sum() > 0:
+                saturation[band, :2] = np.average(values, axis=0, weights=support)
+                saturation[band, 0] = np.exp(saturation[band, 0])
+                saturation[band, 2] = support.sum()
+    return SceneSample(neutral_center, trust.sum(axis=0), hues, histogram, tone, reliability, tone_range, saturation)
 
 def sample_scene(image):
     image = np.asarray(image)
@@ -149,23 +176,35 @@ def sample_scene(image):
     neutral = np.zeros((len(LEVELS), 3), dtype=np.float32)
     trust = np.zeros(len(LEVELS), dtype=np.float32)
     for index, level in enumerate(LEVELS):
-        in_band = (np.abs(light - level) < .100) & (chroma < .072)
-        counts = np.bincount(tile[in_band], minlength=36)
-        regions = np.flatnonzero(counts >= 6)
+        axis = np.zeros(2, np.float32)
+        for attempt in range(NEUTRAL_PASSES):
+            # The first pass looks for greys around zero chroma. In a toned photograph the greys lie beside
+            # it, and what the first pass finds is the part of them nearest to zero: it measured a cast at
+            # half to two thirds of its size. The next passes look around the place the pass before found.
+            away = chroma if attempt == 0 else np.hypot(pixels[:, 1] - axis[0], pixels[:, 2] - axis[1])
+            in_band = (np.abs(light - level) < .100) & (away < .072)
+            counts = np.bincount(tile[in_band], minlength=36)
+            regions = np.flatnonzero(counts >= 6)
+            if len(regions) < 2 or counts.sum() < 28:
+                break
+            samples = []
+            for region in regions:
+                candidates = np.flatnonzero(in_band & (tile == region))
+                chosen = candidates[away[candidates] <= np.quantile(away[candidates], .58)]
+                samples.append(np.median(pixels[chosen], axis=0))
+            samples = np.asarray(samples)
+            strength = .08 + .92*(1-smoothstep(.012, .064, np.linalg.norm(samples[:, 1:] - axis, axis=1)))
+            center = np.average(samples, axis=0, weights=strength)
+            for _ in range(3):
+                residual = np.linalg.norm(samples[:, 1:] - center[None, 1:], axis=1)
+                weights = strength * np.minimum(1., .019 / np.maximum(residual, .001))
+                center = np.average(samples, axis=0, weights=weights)
+            moved = float(np.hypot(*(center[1:] - axis)))
+            axis = center[1:].astype(np.float32)
+            if moved < .004 or float(np.hypot(*axis)) > .063:
+                break
         if len(regions) < 2 or counts.sum() < 28:
             continue
-        samples = []
-        for region in regions:
-            candidates = np.flatnonzero(in_band & (tile == region))
-            chosen = candidates[chroma[candidates] <= np.quantile(chroma[candidates], .58)]
-            samples.append(np.median(pixels[chosen], axis=0))
-        samples = np.asarray(samples)
-        strength = .08 + .92*(1-smoothstep(.012, .064, np.linalg.norm(samples[:, 1:], axis=1)))
-        center = np.average(samples, axis=0, weights=strength)
-        for _ in range(3):
-            residual = np.linalg.norm(samples[:, 1:] - center[None, 1:], axis=1)
-            weights = strength * np.minimum(1., .019 / np.maximum(residual, .001))
-            center = np.average(samples, axis=0, weights=weights)
         spread = np.average(residual, weights=weights)
         neutral[index] = _log_cones(center[None, :])[0]
         support = float(smoothstep(.002, .016, counts.sum() / len(pixels)))
@@ -189,9 +228,24 @@ def sample_scene(image):
             support = min(1., count / (len(pixels)*.022)) * (.42 + .58*smoothstep(1, 12, spread))
             groups[index] = (center_delta, np.average(chroma[keep], weights=weights),
                              np.average(light[keep], weights=weights), support)
+    # 2.8.1: how colourful each hue is, measured so that a look which takes saturation away is seen. `groups`
+    # above counts only colours of chroma .060 and more: after a low-saturation look the colours that remain
+    # above that line are as colourful as before, and the look measured as no change at all. Here every colour
+    # above the noise floor counts, weighted by its own chroma (so the pale ones cannot dilute the figure).
+    saturation = np.zeros((len(HUE_CENTERS), 3), np.float32)
+    coloured = (chroma >= .02) & (light > .16) & (light < .94)
+    for index, center in enumerate(HUE_CENTERS):
+        keep = coloured & (np.abs(angle_dist(hue, center)) < 22)
+        count = int(keep.sum())
+        if count >= 32:
+            weights = chroma[keep] / np.sqrt(np.bincount(tile[keep], minlength=36)[tile[keep]])
+            spread = (np.bincount(tile[keep], minlength=36) > 3).sum()
+            support = min(1., count / (len(pixels)*.022)) * (.42 + .58*smoothstep(1, 12, spread))
+            saturation[index] = (np.average(chroma[keep], weights=weights),
+                                 np.average(light[keep], weights=weights), support)
     counts = np.histogram(light.clip(0, 1), HIST_EDGES)[0]
     return SceneSample(neutral, trust, groups, counts / max(1, counts.sum()),
-                       np.quantile(light, TONE_QUANTILES))
+                       np.quantile(light, TONE_QUANTILES), 1., np.quantile(light, TONE_RANGE), saturation)
 
 @dataclass(frozen=True)
 class SceneStyle:
@@ -232,20 +286,94 @@ class SceneStyle:
         tone = np.interp(light, self.light_x, self.light_y)
         return np.column_stack((tone, out_a, out_b))
 
-def _bounded_tone(source, target, trust):
-    """Fit a smooth positive-slope ramp with black and white anchored."""
-    knots = np.r_[0., np.clip(source, 0, 1), 1.]
-    shift = np.r_[0., np.clip(target - source, -.062, .062) * trust * .56, 0.]
-    knots, indices = np.unique(knots, return_index=True)
-    shift = shift[indices]
-    shift[-1] = 0.
+def _tone_curve(source, target, trust=1.):
+    """The lightness ramp that takes the quantiles of the photo to those of the reference.
+
+    2.8.1. Until then the ramp was held at black and white, each move was cut at .062 and multiplied by .56 and
+    by a trust that fell to nothing when the two histograms differed, which a look with a tone of its own makes
+    them do: of a contrast curve, a brighter rendering or a faded film look 2 % to 15 % arrived, even from the
+    same photograph. Now a move is taken whole up to about a third of TONE_LIMIT and bent toward that limit
+    after it, the ends may move inward (faded blacks, dimmed whites), and what protects the picture is the shape:
+    the slope stays within TONE_SLOPES, so tones keep their order and none are pressed flat.
+    Equal quantiles give exactly the identity."""
     grid = np.linspace(0., 1., 65)
+    source, target = np.clip(source, 0, 1), np.clip(target, 0, 1)
+    shift = TONE_LIMIT * np.tanh((target - source) / TONE_LIMIT) * trust
+    if not np.any(shift):
+        return grid, grid.copy()
+    knots, inverse = np.unique(source, return_inverse=True)
+    shift = np.bincount(inverse, shift) / np.bincount(inverse)       # tones that share a quantile share a move
     delta = np.interp(grid, knots, shift)
-    delta = np.convolve(np.pad(delta, 2, mode='edge'), [.0625, .25, .375, .25, .0625], mode='valid')
-    delta -= (1 - grid) * delta[0] + grid * delta[-1]
-    gradient = float(np.max(np.abs(np.diff(delta)))) / (grid[1] - grid[0])
-    delta /= max(1., gradient / .28)
-    return grid, grid + delta
+    # Outside the measured range the move of the last quantile continues when it leads inward. One that leads
+    # out of range (a black to be made blacker than black) runs out toward the end instead.
+    if shift[0] < 0 and knots[0] > 0:
+        below = grid < knots[0]
+        delta[below] = shift[0] * grid[below] / knots[0]
+    if shift[-1] > 0 and knots[-1] < 1:
+        above = grid > knots[-1]
+        delta[above] = shift[-1] * (1 - grid[above]) / (1 - knots[-1])
+    for _ in range(2):
+        delta = np.convolve(np.pad(delta, 2, mode='edge'), [.0625, .25, .375, .25, .0625], mode='valid')
+    step = grid[1] - grid[0]
+    rise = np.clip(np.diff(grid + delta), TONE_SLOPES[0] * step, TONE_SLOPES[1] * step)
+    middle = int(np.clip(np.searchsorted(grid, np.median(source)), 1, len(grid) - 2))
+    curve = np.empty_like(grid)
+    curve[middle] = grid[middle] + delta[middle]
+    curve[middle + 1:] = curve[middle] + np.cumsum(rise[middle:])
+    curve[:middle] = curve[middle] - np.cumsum(rise[:middle][::-1])[::-1]
+    # A ramp that would leave the range is drawn in from the middle, so no tone is cut off at black or white.
+    pivot = float(np.clip(curve[middle], .02, .98))
+    curve += pivot - curve[middle]
+    if curve[-1] > 1:
+        curve[middle:] = pivot + (curve[middle:] - pivot) * ((1 - pivot) / (curve[-1] - pivot))
+    if curve[0] < 0:
+        curve[:middle + 1] = pivot - (pivot - curve[:middle + 1]) * (pivot / (pivot - curve[0]))
+    return grid, np.clip(curve, 0., 1.)
+
+
+def _tone_trust(source, target):
+    """How far a difference of tone is taken for a look (1) and how far for another scene (0).
+
+    Two photographs of different scenes differ in their tones by more than a look changes them: between
+    eleven test photographs the quantiles from 6 % to 94 % lie .113 apart in the median (a quarter of the pairs
+    under .081), and a strong contrast curve, a brightening by half a stop or a faded film look moves them by
+    .04 to .09 (tests/test_match_strength281.py). A small difference is therefore carried over whole and a
+    large one not at all: the lightness of another scene is not an exposure target (Scene 2.2), and one
+    reference cannot say which of the two it shows."""
+    distance = float(np.mean(np.abs(np.asarray(target) - np.asarray(source))[2:-2]))
+    return 1. - float(smoothstep(*TONE_TRUST, distance))
+
+
+def _saturation(a, b, tone):
+    """The overall change of saturation the reference shows, as a logarithm, and the evidence for it (0..1).
+
+    A hue both photographs contain, at a lightness that agrees once the tone curve is allowed for, gives one
+    ratio of colourfulness. One look changes them all alike; two materials of the same hue differ one by one.
+    So the ratios count as a look as far as they agree with each other, and a change beyond what a grade does
+    (the same hue four times as colourful) stays what it was taken for before: another material."""
+    if a.saturation is None or b.saturation is None:
+        return 0., 0.
+    x, y = tone
+    own, shown = float(a.saturation[:, 2].sum()), float(b.saturation[:, 2].sum())
+    # A reference without colours (black and white) shares no hue with anything, and says so by that.
+    plain = float((1 - smoothstep(.05, .30, shown)) * smoothstep(.30, 1., own))
+    support = np.minimum(a.saturation[:, 2], b.saturation[:, 2])
+    support = support * (1 - smoothstep(.07, .20, np.abs(b.saturation[:, 1] - np.interp(a.saturation[:, 1], x, y))))
+    total = float(support.sum())
+    if total < .05:
+        return (-SATURATION_PLAIN, plain) if plain > 0 else (0., 0.)
+    ratio = np.log(np.maximum(b.saturation[:, 0], .012) / np.maximum(a.saturation[:, 0], .012))
+    order = np.argsort(ratio, kind='stable')
+    cumulative = np.cumsum(support[order])
+    center = float(ratio[order[np.searchsorted(cumulative, .5 * total)]])
+    spread = float(np.sum(support * np.abs(ratio - center)) / total)
+    evidence = float(smoothstep(.25, 1.6, total) * (1 - smoothstep(.10, .40, spread))
+                     * (1 - smoothstep(.85, 1.25, abs(center))))
+    limit = SATURATION_LIMIT[center > 0]
+    overall = float(limit * np.tanh(center / limit))
+    if plain * SATURATION_PLAIN > evidence * abs(overall):
+        return -SATURATION_PLAIN, plain
+    return overall, evidence
 
 
 def match_scene(source, reference):
@@ -262,24 +390,31 @@ def match_scene(source, reference):
     gains = transform_channels(proximity, (raw_gains * trust[:, None]).T) / np.maximum(support[:, None], .42)
     gains = (gains * gain_scale).astype(np.float32)
 
+    # The tone curve first: the hues below are compared at the lightness the curve gives them.
+    tone_trust = min(a.tone_reliability, b.tone_reliability)
+    if a.tone_range is not None and b.tone_range is not None:
+        tone_trust *= _tone_trust(a.tone_range, b.tone_range)
+        x, y = _tone_curve(a.tone_range, b.tone_range, tone_trust)
+    else:
+        x = np.linspace(0., 1., 65)
+        y = x.copy()
+
     same_hue = b.hues[:, 0] - a.hues[:, 0]
-    same_light = np.abs(b.hues[:, 2] - a.hues[:, 2])
+    same_light = np.abs(b.hues[:, 2] - np.interp(a.hues[:, 2], x, y))
     tone_agreement = 1 - smoothstep(.055, .165, same_light)
     hue_agreement = 1 - smoothstep(9, 27, np.abs(same_hue))
     hue_trust = np.minimum(a.hues[:, 3], b.hues[:, 3]) * tone_agreement * hue_agreement
     chroma_ratio = np.log(np.maximum(.038, b.hues[:, 1]) / np.maximum(.038, a.hues[:, 1]))
+    overall, evidence = _saturation(a, b, (x, y))
     # A shared hue alone does not establish a shared material. Keep moderate
     # saturation edits and damp matches whose underlying colors differ greatly.
-    hue_trust *= 1 - .84 * smoothstep(.35, 1.1, np.abs(chroma_ratio))
-    hue_settings = np.column_stack((np.clip(same_hue, -10, 10) * .64,
-                                    np.clip(chroma_ratio, -.29, .29) * .72)) * hue_trust[:, None]
+    # What all shared hues agree on is the look's own saturation (2.8.1) and goes to every hue; what one hue
+    # shows beyond that is treated as before.
+    local = chroma_ratio - overall * evidence
+    hue_trust_local = hue_trust * (1 - .84 * smoothstep(.35, 1.1, np.abs(local)))
+    hue_settings = np.column_stack((np.clip(same_hue, -10, 10) * .64 * hue_trust,
+                                    overall * evidence + np.clip(local, -.29, .29) * .72 * hue_trust_local))
 
-    # Tone matching is restrained even for close histograms. The luminance
-    # histogram of an unrelated scene is not an exposure target.
-    overlap = np.minimum(a.histogram, b.histogram).sum()
-    tone_trust = smoothstep(.60, .88, overlap) * (1 - smoothstep(.054, .148, abs(b.tone[3] - a.tone[3])))
-    tone_trust *= .26 + .74*smoothstep(.03, .27, coverage + np.mean(hue_trust))
-    tone_trust *= min(a.tone_reliability, b.tone_reliability)
-    x, y = _bounded_tone(a.tone, b.tone, tone_trust)
-    confidence = float(np.clip(coverage * .74 + np.mean(hue_trust) * .20 + tone_trust * .06, 0, 1))
-    return SceneStyle(gains, hue_settings, x, y, confidence, chroma_falloff=.47)
+    moved = float(np.max(np.abs(y - x)))
+    confidence = float(np.clip(coverage * .74 + np.mean(hue_trust) * .20 + .06 * tone_trust * (moved > 0), 0, 1))
+    return SceneStyle(gains, hue_settings.astype(np.float32), x, y, confidence, chroma_falloff=.47)
