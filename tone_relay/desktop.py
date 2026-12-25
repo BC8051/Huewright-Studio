@@ -5689,6 +5689,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._queue_preview()
             if self.drag_edit is None:
                 self._refresh_grade_overlay()
+            elif knob is self.light_feather and self.show_light_range.isChecked():
+                # (the shown mask follows the slider; it kept its old edge until the slider was let go)
+                self.canvas.grade_overlay = self._light_tint(self._active_light_mask(), self.LIGHT_OVERLAY_SIDE)
+                self.canvas.update()
 
     def _remove_light_mask(self):
         if self._active_light_mask() is not None:

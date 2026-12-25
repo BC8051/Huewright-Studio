@@ -620,6 +620,23 @@ class Controls(Driven):
         self.assertEqual(w.pages.currentIndex(), 1)
         self.assertIsNone(self.canvas.crop_edit)
 
+    def test_the_shown_mask_follows_the_feather_slider(self):
+        w = self.w
+        self.gradient((.5, .3), (.5, .7))
+        w.show_light_range.setChecked(True)
+        slider = w.light_feather.slider
+
+        def edge():                                         # the tint a little past the middle of the gradient
+            image = self.canvas.grade_overlay.toImage()
+            return image.pixelColor(image.width() // 2, round(image.height() * .54)).alpha()
+        wide = edge()
+        self.press(self.handle(slider))
+        self.move(self.pointer - QPoint(200, 0))
+        self.assertTrue(slider.isSliderDown())
+        self.assertLess(w.current.optics.masks[0].feather, .05)
+        self.assertLess(edge(), wide - 20)
+        self.release()
+
     def test_the_mask_that_is_held_stays_shown_when_a_job_ends(self):
         self.gradient()
         self.press(self.on_photo(.45, .45))
