@@ -1,12 +1,14 @@
 """Density-based inversion of a scanned color or monochrome negative."""
 from dataclasses import dataclass
 
+import cv2
 import numpy as np
 
 from .color import as_float, linear_to_srgb, srgb_to_linear, to_u16
 
 NEGATIVE_MODES = ('off', 'color', 'mono')
 LUMA = np.asarray([.2126, .7152, .0722], np.float32)
+MEASURE_SIDE = 1560     # the editor's preview: film base and density range are measured on a frame of this size
 
 
 @dataclass(frozen=True)
@@ -55,7 +57,13 @@ def invert_negative(image, settings, *, linear=False, progress=None):
     if settings.mode == 'off':
         return image
     h, w = image.shape[:2]
-    small = as_float(image[::max(1, round(h / 850)), ::max(1, round(w / 850))])
+    # A full-size frame is measured as its preview is. Measured on its own pixels, the film's grain widened the
+    # density range, and the 100 % view and the export came out lighter than the fitted preview.
+    measured, scale = image, MEASURE_SIDE / max(h, w)
+    if scale < 1:
+        measured = cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+    mh, mw = measured.shape[:2]
+    small = as_float(measured[::max(1, round(mh / 850)), ::max(1, round(mw / 850))])
     if not linear:
         small = srgb_to_linear(small)
     base = np.maximum(_film_base(small, settings.sample), .004).astype(np.float32)
