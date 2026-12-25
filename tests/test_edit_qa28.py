@@ -293,6 +293,36 @@ class Selection(Driven):
         self.assertIs(w.current, w.photos[2])
 
 
+class Marks(Driven):
+    """Ratings, flags and tags of several photos."""
+
+    def marks(self):
+        return [(shot.catalog_mark.rating, shot.catalog_mark.flag) for shot in
+                sorted(self.w.photo_index.values(), key=lambda shot: shot.path)]
+
+    def test_rating_with_a_filter_on_keeps_the_selection(self):
+        w = self.w
+        w.list.selectAll()
+        self.key('rate2')
+        w.rating_filter.setCurrentIndex(1)
+        self.assertEqual(len(w._selected_photos()), 3)
+        self.key('rate3')                                   # (only the photo on screen was selected afterwards)
+        self.key('rate4')
+        self.assertEqual(self.marks(), [(4, 0)] * 3)
+        w.list.clearSelection()
+        for row in (1, 2):
+            w.list.item(row).setSelected(True)
+        self.pump()
+        self.key('rate1')
+        w.rating_filter.setCurrentIndex(3)                  # the two rated 1 leave
+        self.pump()
+        self.assertEqual([shot.path.name for shot in w.photos], ['photo0.jpg'])
+        w.rating_filter.setCurrentIndex(0)
+        w.list.selectAll()
+        w.rating_filter.setCurrentIndex(4)
+        self.assertEqual(len(w._selected_photos()), 1)
+
+
 class CropOpen(Driven):
     """Commands that set the crop while the crop tool is open on the photo."""
 

@@ -3048,7 +3048,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot.entry.setToolTip(f'{shot.path}\n{mark.tag}' if mark.tag else str(shot.path))
 
     def _filter_catalog(self, *_):
-        self._display_photos(self.display_paths)
+        self._relist()
 
     def _set_photo_mark(self, **changes):
         selected = self._selected_photos()
@@ -3179,14 +3179,20 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _relist_worked_on(self):
         """Put the list together again by the filter bar, with the photo on screen and the selected ones kept
         whatever their edit state (their rating, tag and flag still decide), and the selection as it was."""
-        selected = self._selected_photos()
-        keep = {shot for shot in (self.current, *selected) if shot is not None}
-        if self._filtered(self.display_paths, keep) == self.photos:
+        self._relist({shot for shot in (self.current, *self._selected_photos()) if shot is not None})
+
+    def _relist(self, keep=()):
+        """Put the list together again by the filter bar (`keep`: see `_filtered`). The photos that stay in it
+        stay selected: with a filter on, rating several photos left only the one on screen selected."""
+        selected, photos = self._selected_photos(), self._filtered(self.display_paths, keep)
+        if photos == self.photos:
             return
-        self._display_photos(self.display_paths, keep=keep)
+        left = [shot for shot in selected if shot in photos]
+        focus = left[0].path if left and self.current not in photos else None
+        self._display_photos(self.display_paths, focus, keep)
         model = self.list.selectionModel()
-        for shot in selected:                       # the selection the user made stays his
-            if shot in keep and shot in self.photos and shot is not self.current:
+        for shot in left:                           # the selection the user made stays his
+            if shot is not self.current:
                 model.select(self.list.model().index(self.photos.index(shot), 0),
                              QItemSelectionModel.SelectionFlag.Select)
 
