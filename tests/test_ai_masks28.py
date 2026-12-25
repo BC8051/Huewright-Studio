@@ -201,6 +201,72 @@ class Resolve(unittest.TestCase):
         self.assertIsNone(cache['_scene'])
 
 
+class Failures(unittest.TestCase):
+    """QA 2026-12-25: a network that cannot run costs its own selection at most, says so, and an export never
+    quietly uses another selection than the preview."""
+
+    def run_with(self, kinds, scores=None, *, scene_fails=False, cutout=None, sky_fails=False, cache=None, **options):
+        boom = RuntimeError('std::bad_alloc')
+
+        def network(image, kind, path=None):
+            if kind == 'sky' and sky_fails:
+                raise boom
+            return np.zeros((320, 320), np.float32)
+        with (patch.object(scene, 'model_file', return_value=Path('weights')),
+              patch.object(scene, 'analyze', side_effect=boom if scene_fails else None, return_value=scores),
+              patch.object(ai_masks, '_cutout', return_value=cutout), patch.object(ai_masks, '_u2net', network),
+              patch.object(ai_masks, '_selected_subject', return_value=(SUBJECT, Path('u'))),
+              patch.object(ai_masks, 'person_matte_tiles', return_value=np.zeros((100, 160), np.float32))):
+            return ai_masks.resolve_ai_mattes(photo(), [SimpleNamespace(kind=kind) for kind in kinds], cache, **options)
+
+    def test_a_scene_model_that_cannot_run_is_named_and_the_other_masks_stay(self):
+        found = self.run_with(('water', 'bright_range', 'person'), scene_fails=True)
+        self.assertNotIn('water', found)
+        self.assertIn('EoMT Small', found['_failed']['water'])
+        self.assertIn('bright_range', found)
+        self.assertEqual(found['_coarse'], {'person'})
+        for kind in ('water', 'person', 'sky'):
+            with self.assertRaisesRegex(ValueError, '無法執行'):        # (not "install it": it is installed)
+                self.run_with((kind,), scene_fails=True, require_active=True)
+
+    def test_people_keep_the_scene_models_outline_when_the_cutout_cannot_run(self):
+        def cutout(crop):
+            raise RuntimeError('std::bad_alloc')
+        scores = scores_of(person=PERSON)
+        found = self.run_with(('person',), scores, cutout=cutout)
+        self.assertGreater(cells(found['person'])[30:80, 65:85].min(), .9)
+        self.assertEqual(found['_coarse'], {'person'})
+        with self.assertRaisesRegex(ValueError, '無法執行'):
+            self.run_with(('person',), scores, cutout=cutout, require_active=True)
+
+    def test_the_sky_keeps_its_outline_without_the_sky_network(self):
+        scores = scores_of(sky=(SKY, 0, 40, 0, 160))
+        for export in (False, True):
+            found = self.run_with(('sky',), scores, sky_fails=True, require_active=export)
+            self.assertGreater(cells(found['sky'])[5:35, 5:155].min(), .9)
+
+    def test_a_stopped_preview_is_not_a_failed_selection(self):
+        from concurrent.futures import CancelledError
+
+        def stop(_):
+            raise CancelledError('stopped')
+        cache = {}
+        with self.assertRaises(CancelledError):
+            self.run_with(('person',), scores_of(person=PERSON), cache=cache, progress=stop)
+        self.assertEqual(cache['_failed'], {})
+        self.assertIn('person', self.run_with(('person',), scores_of(person=PERSON), cache=cache))
+
+    def test_lite_does_not_run_the_large_subject_network_for_people(self):
+        with TemporaryDirectory() as folder:
+            manager = ModelStore(folder)
+            with (patch.object(ModelStore, 'bundled_directory', lambda self, model: Path('x')),
+                  patch.object(ModelStore, 'model_fits', lambda self, model: True),
+                  patch.object(ai_masks, 'store', return_value=manager)):
+                self.assertIsNotNone(ai_masks._cutout(False))
+                manager.set_quality_profile('lite')
+                self.assertIsNone(ai_masks._cutout(False))
+
+
 class Model(unittest.TestCase):
     def test_the_graph_reads_every_tensor_at_its_place_in_the_weights_file(self):
         """With a stand-in for the 96 MB of weights: the session opens, takes the photo and answers in the shapes

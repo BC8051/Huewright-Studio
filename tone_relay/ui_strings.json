@@ -1660,6 +1660,10 @@
     "場景模型尚未安裝": "The scene model is not installed",
     "場景模型輸出無效": "Invalid output from the scene model",
     "匯出此 AI 遮罩需要先安裝場景模型 EoMT Small": "Install the scene model EoMT Small to export this AI mask",
+    "無法建立選取：{error}": "Could not make this selection: {error}",
+    "精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。": "The fine model could not run (perhaps too little memory). This is a coarser selection.",
+    "場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。": "The scene model EoMT Small could not run, perhaps for lack of memory. Close other programs and try again.",
+    "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "The fine subject model could not run, perhaps for lack of memory. Close other programs and try again, or choose Lite in the model library.",
     "需要下載 EoMT Small": "Download EoMT Small first",
     "建立{name}遮罩": "Create {name} Mask"
   },
@@ -3324,6 +3328,10 @@
     "場景模型尚未安裝": "场景模型尚未安装",
     "場景模型輸出無效": "场景模型输出无效",
     "匯出此 AI 遮罩需要先安裝場景模型 EoMT Small": "导出此 AI 蒙版需要先安装场景模型 EoMT Small",
+    "無法建立選取：{error}": "无法建立选取：{error}",
+    "精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。": "精细模型无法运行（可能是内存不足），目前是较粗略的选取。",
+    "場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。": "场景模型 EoMT Small 无法运行，可能是内存不足。请关闭其他程序后再试。",
+    "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "精细主体模型无法运行，可能是内存不足。请关闭其他程序后再试，或在模型库选 Lite。",
     "需要下載 EoMT Small": "需要下载 EoMT Small",
     "建立{name}遮罩": "创建{name}蒙版"
   }

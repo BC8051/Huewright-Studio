@@ -1,4 +1,5 @@
 """Offline subject, person, background and sky selections for local grading."""
+from concurrent.futures import CancelledError
 import logging
 from pathlib import Path
 from threading import Lock, local
@@ -139,7 +140,8 @@ def _subject_onnx_session(ort, path, provider, relaxed=False):
     return ort.InferenceSession(str(path), sess_options=options, providers=[CPU])
 
 
-def _birefnet(image, path, gpu):
+def _birefnet(image, path, gpu, again=False):
+    """`again`: try the CPU although it failed before (an export: what failed then may have been short memory)."""
     import onnxruntime as ort
 
     global _subject_session, _subject_session_key
@@ -157,14 +159,16 @@ def _birefnet(image, path, gpu):
             if provider in (COREML, DIRECTML) and not relaxed:
                 continue
             key = path, provider, relaxed and provider != CPU
-            if key in _subject_failed:
+            if key in _subject_failed and not (again and provider == CPU):
                 continue
             try:
                 if _subject_session_key != key:
                     _subject_session = _subject_session_key = None
                     _subject_session = _subject_onnx_session(ort, path, provider, key[2])
                     _subject_session_key = key
-                return birefnet.predict(_subject_session, tensor), LABELS[provider]
+                answer = birefnet.predict(_subject_session, tensor)
+                _subject_failed.discard(key)
+                return answer, LABELS[provider]
             except Exception as error:
                 _LOG.warning('BiRefNet Lite %s unavailable: %s', provider, error)
                 note_fallback('subject', provider, error)
@@ -173,7 +177,7 @@ def _birefnet(image, path, gpu):
     raise RuntimeError('BiRefNet 遮罩推論失敗')
 
 
-def subject_probability(image, *, gpu=True, strict=False, selection=None):
+def subject_probability(image, *, gpu=True, strict=False, selection=None, again=False):
     """Return foreground probabilities, the completed inference provider and model."""
     model, path = _selected_subject() if selection is None else selection
     if model is BIREFNET and path is not None:
@@ -183,7 +187,7 @@ def subject_probability(image, *, gpu=True, strict=False, selection=None):
                 raise ValueError('可供 BiRefNet 使用的記憶體不足')
         else:
             try:
-                probability, provider = _birefnet(image, path, gpu)
+                probability, provider = _birefnet(image, path, gpu, again)
                 return probability, provider, model
             except RuntimeError:
                 if strict:
@@ -419,16 +423,17 @@ def subject_matte(image, probability, scores=None):
     return np.clip(matte, 0., 1.).astype(np.float32)
 
 
-def _cutout(gpu):
-    """The fine subject network for one crop, or None when it is not installed or does not fit in memory."""
+def _cutout(gpu, again=False):
+    """The fine subject network for one crop, or None when it is not installed, does not fit in memory or is not
+    the subject network in use (the Lite quality is for computers that are short of memory)."""
     manager = store()
-    if manager is None or not manager.model_fits(BIREFNET):
+    if manager is None or not manager.model_fits(BIREFNET) or manager.active('subject') is not BIREFNET:
         return None
     folder = manager.location(BIREFNET)
     if folder is None:
         return None
     path = folder / BIREFNET.files[0].name
-    return lambda crop: _birefnet(crop, path, gpu)[0]
+    return lambda crop: _birefnet(crop, path, gpu, again)[0]
 
 
 def scene_scores(image, known, progress=None):
@@ -457,15 +462,95 @@ def clear_model_sessions():
         _subject_failed.clear()
 
 
+SCENE_FAILED = '場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。'
+FINE_FAILED = '精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。'
+
+
+def _resolve_one(image, base, known, selection, progress, gpu, require_active):
+    """One selection of `resolve_ai_mattes`; None: its model is not installed."""
+    coarse = known['_coarse']
+
+    def report(text):
+        if progress:
+            progress(text)
+
+    if base in ('bright_range', 'dark_range'):
+        h, w = image.shape[:2]
+        scale = min(1., 960 / max(h, w))
+        sampled = cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+        light = cv2.cvtColor(as_float(sampled), cv2.COLOR_RGB2GRAY)
+        return smoothstep(.48, .92, light) if base == 'bright_range' else 1 - smoothstep(.08, .50, light)
+    if base == 'depth_near':
+        report('建立遮罩 · Depth Anything V2 Small')
+        return _refine_edges(image, near_matte(image, gpu, known))
+    scores = scene_scores(image, known, progress)
+    if scores is None and known.get('_scene_key') is not None:      # installed, and it could not run
+        if require_active:
+            raise ValueError(SCENE_FAILED)
+        if base not in ('subject', 'person', 'sky'):
+            raise ValueError(SCENE_FAILED)
+        coarse.add(base)
+    if base == 'subject':
+        model, _ = selection
+        report(f'建立遮罩 · {"BiRefNet Lite" if model is BIREFNET else "U²-Net-P"}')
+        probability, provider, used = subject_probability(image, gpu=gpu, selection=selection, again=require_active)
+        if model is BIREFNET and used is not BIREFNET and store() is not None and store().model_fits(BIREFNET):
+            if require_active:
+                raise ValueError(FINE_FAILED)
+            coarse.add(base)
+        # 2.8: BiRefNet's own edges are kept. The filter that followed them made them a third worse
+        # against real alpha mattes (docs/studio/AI-MASKS-2.8.md).
+        matte = subject_matte(image, probability, scores) if used is BIREFNET else _refine_edges(image, probability)
+        report(f'遮罩推論 · {"BiRefNet Lite" if used is BIREFNET else "U²-Net-P"} · {provider}')
+        return matte
+    if base == 'person' and scores is not None:
+        cutout = _cutout(gpu, require_active)
+        if cutout is not None:
+            report('建立遮罩 · BiRefNet Lite')
+        try:
+            return person_matte(image, scores, cutout)
+        except Exception as error:
+            if cutout is None:
+                raise
+            if require_active:
+                raise ValueError(FINE_FAILED) from error
+            _LOG.warning('People keep the outline of the scene model: %s', error)
+            coarse.add(base)
+            return person_matte(image, scores)
+    if base == 'sky' and scores is not None:
+        report('建立遮罩 · SkySeg')
+        try:
+            fine = _u2net(image, 'sky')
+        except Exception as error:                      # part of the program: broken here, it is broken in the export
+            _LOG.warning('The sky keeps the outline of the scene model: %s', error)
+            return _outline(image, scene.share(scores, 'sky'), matte_size(image))
+        return sky_matte(image, scores, fine)
+    if scores is not None:
+        return _outline(image, scene.share(scores, base), matte_size(image))
+    if base in ('person', 'sky'):                       # without the scene model: the networks of 2.4
+        report(f'建立遮罩 · {"PPHumanSeg" if base == "person" else "SkySeg"}')
+        return _refine_edges(image, person_matte_tiles(image) if base == 'person' else _u2net(image, base))
+    if require_active:
+        raise ValueError('匯出此 AI 遮罩需要先安裝場景模型 EoMT Small')
+    return None
+
+
 def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, require_active=False):
-    """Resolve each requested selection once. The background complements the subject."""
+    """Resolve each requested selection once. The background complements the subject.
+
+    A network that cannot run (short memory, a damaged file) never costs the rest of the photo on screen: the
+    selection is made by the coarser network (its kind is then in `result['_coarse']`), or left out with the reason
+    in `result['_failed']`. An export (`require_active`) raises instead: it must not differ from the preview."""
     known = {} if cache is None else cache
     result = {}
     weights = scene.model_file()
     if known.get('_scene_key', weights) != weights:         # installed or removed since: nothing made with it is kept
         for kind in ('_scene', 'person', 'subject', *SCENE_KINDS):
             known.pop(kind, None)
+        known.pop('_failed', None)
+        known.pop('_coarse', None)
     known['_scene_key'] = weights
+    failed, coarse = known.setdefault('_failed', {}), known.setdefault('_coarse', set())
     for kind in dict.fromkeys(mask.kind for mask in masks if mask.kind in AI_MASK_LABELS):
         if kind in DEPTH_KINDS:
             manager = store()
@@ -477,57 +562,38 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
             base = 'depth_near'
             if known.get('_depth_matte_key') != (path, gpu):
                 known.pop(base, None)
+                failed.pop(base, None)
                 known['_depth_matte_key'] = path, gpu
         else:
             base = 'subject' if kind == 'background' else kind
-        if base == 'subject':
+        selection = None
+        if base in ('subject', 'person'):
             selection = _selected_subject()
             key = selection, gpu
             if known.get('_subject_matte_key') != key:
-                known.pop('subject', None)
+                for made in ('subject', 'person'):
+                    known.pop(made, None)
+                    failed.pop(made, None)
+                    coarse.discard(made)
                 known['_subject_matte_key'] = key
+        if base not in known and base not in failed:
+            try:
+                matte = _resolve_one(image, base, known, selection, progress, gpu, require_active)
+            except CancelledError:
+                raise
+            except Exception as error:
+                if require_active:
+                    raise
+                _LOG.warning('AI selection %s failed: %s', base, error)
+                failed[base] = str(error) or type(error).__name__
+                matte = None
+            if matte is not None:
+                known[base] = matte
         if base not in known:
-            if base in ('bright_range', 'dark_range'):
-                h, w = image.shape[:2]
-                scale = min(1., 960 / max(h, w))
-                sampled = cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))),
-                                     interpolation=cv2.INTER_AREA)
-                light = cv2.cvtColor(as_float(sampled), cv2.COLOR_RGB2GRAY)
-                known[base] = smoothstep(.48, .92, light) if base == 'bright_range' else 1 - smoothstep(.08, .50, light)
-            elif base == 'subject':
-                scores = scene_scores(image, known, progress)
-                model, _ = selection
-                if progress:
-                    progress(f'建立遮罩 · {"BiRefNet Lite" if model is BIREFNET else "U²-Net-P"}')
-                probability, provider, used = subject_probability(image, gpu=gpu, selection=selection)
-                # 2.8: BiRefNet's own edges are kept. The filter that followed them made them a third worse
-                # against real alpha mattes (docs/studio/AI-MASKS-2.8.md).
-                known[base] = (subject_matte(image, probability, scores) if used is BIREFNET else
-                               _refine_edges(image, probability))
-                if progress:
-                    progress(f'遮罩推論 · {"BiRefNet Lite" if used is BIREFNET else "U²-Net-P"} · {provider}')
-            elif base == 'depth_near':
-                if progress:
-                    progress('建立遮罩 · Depth Anything V2 Small')
-                known[base] = _refine_edges(image, near_matte(image, gpu, known))
-            else:
-                scores = scene_scores(image, known, progress)
-                if base == 'person' and scores is not None:
-                    cutout = _cutout(gpu)
-                    if progress and cutout is not None:
-                        progress('建立遮罩 · BiRefNet Lite')
-                    known[base] = person_matte(image, scores, cutout)
-                elif base == 'sky' and scores is not None:
-                    known[base] = sky_matte(image, scores, _u2net(image, 'sky'))
-                elif scores is not None:
-                    known[base] = _outline(image, scene.share(scores, base), matte_size(image))
-                elif base in ('person', 'sky'):         # without the scene model: the networks of 2.4
-                    if progress:
-                        progress(f'建立遮罩 · {"PPHumanSeg" if base == "person" else "SkySeg"}')
-                    known[base] = _refine_edges(image, person_matte_tiles(image) if base == 'person' else _u2net(image, base))
-                elif require_active:
-                    raise ValueError('匯出此 AI 遮罩需要先安裝場景模型 EoMT Small')
-                else:
-                    continue
+            continue
         result[kind] = 1 - known[base] if kind in ('background', 'depth_far') else known[base]
+    if failed:
+        result['_failed'] = dict(failed)
+    if coarse:
+        result['_coarse'] = frozenset(coarse)
     return result
