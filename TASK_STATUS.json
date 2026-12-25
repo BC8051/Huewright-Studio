@@ -1876,5 +1876,42 @@
       "The owner's event log entry for the crash, to confirm or refute the reading.",
       "The first stack dump of every session is the window being built (2.2 s on his PC): the stall watch counts from its creation, not from the first turn of the event loop."
     ]
+  },
+  "qa_round_28": {
+    "owner": "2026-12-25 10:40 to 13:14: more accurate AI masks; test every function in depth and report each problem, its cause and its solution; colour match hardly noticeable; portrait retouch; study how to improve lighting. 12-26 00:00: hosted Mac/Windows/Linux test runs under way.",
+    "branch": "wip/integrate-2.8 (not release/2.8.0; release still paused, no package run, no draft)",
+    "merged": [
+      "qa28/qa-stability",
+      "qa28/qa-edit",
+      "qa28/qa-io",
+      "qa28/qa-colour",
+      "qa28/qa-people",
+      "qa28/qa-match-ui",
+      "qa28/qa-match-engine",
+      "qa28/qa-retouch",
+      "qa28/qa-reshape",
+      "qa28/qa-light-rays f3ab2f7 only",
+      "wip/huewright-names-2.8"
+    ],
+    "not_merged": "prototypes for lighting version 2: qa28/qa-light-audit (relight_proto.py), qa28/qa-light-rays (light_lab.py); benchmark tool qa28/qa-match-eval",
+    "owner_decisions": {
+      "moved_photos": "moved_photos.py: ask / always / never",
+      "same_photo_match": "on by default, label without 研究",
+      "batch_match": "stays ticked; photos with a match of their own keep it",
+      "gamut": "47dff9c in",
+      "rays_density_haze": "automatic strength solved where the sliders were first moved (auto_density, auto_haze)",
+      "clothes": "protection stays on by default, a button turns it off for the photo",
+      "names": "data, settings and logs under Huewright, taken over from ToneRelay once (former_name.py)",
+      "lighting": "three stages, as lighting version 2, after this release"
+    },
+    "open": [
+      "stray hair takes windows, stone and text for hair; preview and export differ",
+      "blemish removal differs slightly between preview and full size",
+      "lens blur or relight without the depth model fails the preview",
+      "hot pixel repair has no memory bound",
+      "macOS Core ML, Windows DirectML, real GPUs and two displays are not tested",
+      "the Windows crash with the file dialog is not confirmed: Event Viewer entry wanted"
+    ],
+    "evidence": "project documents Huewright_2.8_深度測試總報告_2026-12-25 and _各代理原始報告_2026-12-25; workflow qa-28.yml (tests only)"
   }
 }
