@@ -10,7 +10,7 @@ import unittest
 from PIL import Image
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QScrollArea, QStyle, QStyleOptionSlider
+from PySide6.QtWidgets import QLabel, QMessageBox, QScrollArea, QStyle, QStyleOptionSlider
 
 import test_shortcuts25 as keys
 from tone_relay.geometry import Geometry
@@ -194,6 +194,26 @@ class HeldWhileThePhotoChanges(Driven):
         steps = len(w.undo_history)
         knob.box.setValue(1.5)                              # (a value typed later was taken for a step of that drag)
         self.assertEqual(len(w.undo_history), steps + 1)
+
+
+class ADialogDuringADrag(Driven):
+    def test_the_drag_ends_when_a_dialog_comes_up(self):
+        """As when an export that was started before has finished."""
+        w = self.w
+        w._open_fine('light')
+        knob = w.grade_knobs['exposure']
+        self.press(self.handle(knob.slider))
+        self.move(self.pointer + QPoint(25, 0))
+        box = QMessageBox(w)
+        box.open()                                          # window-modal: the window behind it gets no mouse
+        self.pump()
+        self.release()
+        box.close()
+        self.pump()
+        self.assertFalse(knob.slider.isSliderDown())
+        self.assertIsNone(w.drag_edit)
+        self.assertEqual(w.undo_history[-1].title, '曝光度')
+        self.assertGreater(w.current.grade.exposure, 0.)
 
 
 class SecondButton(Driven):

@@ -6092,6 +6092,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.letting_go = False
         self._finish_drag_edit()
 
+    def event(self, event):
+        # A dialog that comes up on its own during a drag (an export has finished) takes the mouse: the release goes
+        # nowhere, the slider stayed held and its adjustment was neither in the history nor saved.
+        if event.type() == QEvent.Type.WindowBlocked:
+            self._let_go()
+        return super().event(event)
+
     def _finish_drag_edit(self):
         if self.drag_edit is None:
             return
