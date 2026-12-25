@@ -3,6 +3,7 @@
 The window is the real one; the analysis of the photo is put in by hand (a figure from test_reshape28), so no model runs.
 """
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -53,6 +54,23 @@ class ReshapePanel(keys.Window):
         self.tab(1)
         self.assertTrue(w.shape_knobs['eyes'].isEnabled())
         self.assertIn('1', w.face_status.text())
+
+    def test_covered_legs_offer_to_turn_the_protection_off(self):
+        """Trousers keep the leg sliders still; the way out was one line of small print (owner 2026-12-25)."""
+        with patch.object(desktop, 'clothes_held', lambda *_: ('thighs',)):
+            w = self.analysed(figure())
+            self.tab(2)
+            self.assertFalse(w.clothes_off.isHidden())
+            w.shape_knobs['thighs'].slider.setValue(40)
+            self.settled()
+            self.assertIn('大腿', w.status.text())
+            w.clothes_off.click()
+            self.settled()
+            self.assertFalse(w.current.portrait.shape.protect_clothes)
+            self.assertTrue(w.clothes_off.isHidden())
+            self.assertEqual(w.shape_knobs['thighs'].toolTip(), '')
+            w._undo()
+            self.assertTrue(w.current.portrait.shape.protect_clothes)
 
     def test_the_new_lines_are_in_every_language(self):
         import json

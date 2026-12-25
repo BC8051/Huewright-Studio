@@ -38,7 +38,7 @@ LIGHT_BOUNDS = {
     'occluder_dark': (0., 1.),
     'length': (0., 1.), 'beam_count': (0, 96), 'irregularity': (0., 1.), 'beam_width': (0., 1.),
     'beam_softness': (0., 1.), 'texture': (0., 1.), 'length_var': (0., 1.),
-    'separation': (0., 1.), 'density': (0., 4.), 'haze': (0., 4.), 'extinction': (0., 4.), 'phase_g': (-.2, .95),
+    'separation': (0., 1.), 'density': (0., 4.), 'haze': (0., 4.), 'auto_density': (-1., 4.), 'auto_haze': (-1., 4.), 'extinction': (0., 4.), 'phase_g': (-.2, .95),
     'density_var': (0., 1.), 'density_scale': (0., 1.), 'ground_fog': (0., 1.),
     'air': (0., 2.), 'surface': (0., 2.), 'subject_light': (0., 1.), 'silhouette_keep': (0., 1.),
     'temperature': (1500., 15000.), 'tint': (-1., 1.), 'color_mode': COLOR_MODES, 'light_hue': (0., 360.),
@@ -130,6 +130,11 @@ class Light:
     auto_strength: int = 1
     target: float = .018
     seed: int = 7
+    # Studio 2.8.1: the density and haze the automatic strength is solved at; below 0: at the light's own (P8).
+    # Solved at its own, it brought the contrast back to the target after every change of the two sliders, which
+    # then did next to nothing (and at density 0 tripled the light on the surfaces).
+    auto_density: float = -1.
+    auto_haze: float = -1.
 
     def validated(self) -> 'Light':
         return Light(**_clamp(self, LIGHT_BOUNDS))
@@ -138,7 +143,11 @@ class Light:
         return replace(self, **kw).validated()
 
     def to_dict(self):
-        return {'schema': LIGHT_SCHEMA, **asdict(self.validated())}
+        data = {'schema': LIGHT_SCHEMA, **asdict(self.validated())}
+        for name in ('auto_density', 'auto_haze'):      # (written only when used: earlier versions refuse new fields)
+            if data[name] < 0:
+                del data[name]
+        return data
 
     @staticmethod
     def from_dict(raw) -> 'Light':

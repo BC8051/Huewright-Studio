@@ -210,6 +210,46 @@ class LightListTest(unittest.TestCase):
         self.assertEqual((light.temperature, light.light_hue, light.light_sat), (3300., 200., .5))
 
 
+class DensityAndHazeTest(unittest.TestCase):
+    """The automatic strength took back what the two sliders did (2.8 QA: density 4 like 1, density 0 brighter)."""
+
+    def light(self, mode, basis=True, **fields):
+        scene = R.default_scene(mode)
+        light = scene.lights[0]
+        if basis:
+            fields.update(auto_density=light.density, auto_haze=light.haze)
+        out = p8(scene.with_light(0, **fields)).astype(np.float64)
+        return float((out - p8(scene.with_light(0, enabled=0)).astype(np.float64)).mean())
+
+    def test_the_sliders_act_in_order(self):
+        for mode in ('window', 'stage', 'forest'):
+            with self.subTest(mode=mode):
+                added = [self.light(mode, density=value) for value in (0., .5, 1., 2., 4.)]
+                self.assertTrue(all(a < b for a, b in zip(added, added[1:])), added)
+                self.assertGreater(added[-1], 1.5 * added[2])
+
+    def test_unmoved_sliders_and_earlier_edits_render_as_before(self):
+        for mode in ('window', 'stage'):
+            light = R.default_scene(mode).lights[0]
+            self.assertAlmostEqual(self.light(mode, density=light.density), self.light(mode, basis=False), places=6)
+        text = R.default_scene('window').to_json()
+        self.assertNotIn('auto_density', text)
+        moved = R.set_light(R.new_edit('window'), 0, density=2., auto_density=1., auto_haze=1.)
+        self.assertEqual(R.decode_rays(R.encode_rays(moved)), moved)
+        self.assertEqual(R.decode_rays(R.encode_rays(moved)).parsed().lights[0].auto_density, 1.)
+
+    def test_the_gain_does_not_depend_on_the_order_of_the_edits(self):
+        scene = R.default_scene('stage')
+        light = scene.lights[0]
+        fields = dict(auto_density=light.density, auto_haze=light.haze)
+        engine = light8.Engine8()
+        engine.field(IMG, scene, None, 'preview')
+        for density in (0., 3.):
+            last = engine.field(IMG, scene.with_light(0, density=density, **fields), None, 'preview')
+        fresh = light8.Engine8().field(IMG, scene.with_light(0, density=3., **fields), None, 'preview')
+        np.testing.assert_array_equal(last.K, fresh.K)
+
+
 class PersistenceTest(unittest.TestCase):
     def test_catalog_round_trip(self):
         edit = R.set_light(R.add_light(R.new_edit('stage', 'dramatic')), 1, color_mode='custom', light_hue=270., light_sat=.8)

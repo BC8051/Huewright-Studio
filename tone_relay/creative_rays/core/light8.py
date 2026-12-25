@@ -373,13 +373,23 @@ class Engine8:
             col = light_colour(L)
             gain = 2. ** L.intensity_ev
             if L.auto_strength:
-                ak = (pk, L.target, tuple(float(v) for v in col))   # Studio 2.4: colour in the key (replay is order independent)
+                # Studio 2.8.1: solved at the density and haze the light had when those sliders were first moved
+                basis = L
+                if L.auto_density >= 0 or L.auto_haze >= 0:
+                    basis = L.with_(density=L.auto_density if L.auto_density >= 0 else L.density,
+                                    haze=L.auto_haze if L.auto_haze >= 0 else L.haze)
+                bk = pk if basis is L else (i, quality, tuple(getattr(basis, k) for k in GEOM_KEYS + PHYS_KEYS), pk[3])
+                ak = (bk, L.target, tuple(float(v) for v in col))   # Studio 2.4: colour in the key (replay is order independent)
                 if ak not in self.auto and freeze_auto and i in self.last_gain:
                     a_gain = self.last_gain[i]
                 else:
                     if ak not in self.auto:
                         ta = time.perf_counter()
-                        self.auto[ak] = self._auto_gain(lf, wa, ws, col, L.target)
+                        solved = lf, wa, ws
+                        if bk != pk:
+                            field = light_field(basis, scene, inp, q, self.geo.setdefault(i, {}), self.dist)
+                            solved = field, *receivers(basis, scene, inp, field)
+                        self.auto[ak] = self._auto_gain(*solved, col, L.target)
                         tim[f'l{i}_auto'] = time.perf_counter() - ta
                         if len(self.auto) > 64:
                             self.auto.pop(next(iter(self.auto)))

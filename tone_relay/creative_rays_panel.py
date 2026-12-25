@@ -410,7 +410,12 @@ class RaysPanel(QWidget):
 
     def _light_knob(self, key, knob):
         value = knob.value / knob.divisor
-        self._set_light(knob.name, knob=knob, **{key: int(value) if key == 'beam_count' else value})
+        fields = {key: int(value) if key == 'beam_count' else value}
+        light = self._light()
+        if key in ('density', 'haze') and light is not None and light.auto_strength and light.auto_density < 0:
+            # From here on the automatic strength stays what it is at this density and haze, and the sliders act.
+            fields.update(auto_density=light.density, auto_haze=light.haze)
+        self._set_light(knob.name, knob=knob, **fields)
 
     def _width_knob(self):
         light = self._light()
