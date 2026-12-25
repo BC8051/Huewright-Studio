@@ -527,6 +527,18 @@ class Controls(Driven):
         self.type(Qt.Key.Key_0, CTRL)
         self.assertTrue(w.scopes.isVisible() and w.scope_picker.isVisible())
 
+    def test_b_is_the_mask_brush(self):
+        w, canvas = self.w, self.canvas
+        self.type(Qt.Key.Key_B)
+        self.assertEqual(([mask.kind for mask in w.current.optics.masks], canvas.brush), (['brush'], 'light'))
+        self.type(Qt.Key.Key_Escape)
+        self.assertIsNone(canvas.brush)
+        self.type(Qt.Key.Key_B)                             # the brush mask that is selected: painted on
+        self.assertEqual((len(w.current.optics.masks), canvas.brush), (1, 'light'))
+        self.gradient()
+        self.type(Qt.Key.Key_B)                             # a gradient is selected: another mask
+        self.assertEqual([mask.kind for mask in w.current.optics.masks], ['brush', 'linear', 'brush'])
+
     def test_enter_and_esc_in_a_number_field(self):
         w = self.w
 

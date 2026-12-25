@@ -59,7 +59,7 @@ COMMANDS = (
     ('rotate_left', '編輯', '向左旋轉 90°', ('Ctrl+[',), lambda w: w._turn_photo(-1)),
     ('rotate_right', '編輯', '向右旋轉 90°', ('Ctrl+]',), lambda w: w._turn_photo(1)),
     ('heal', '工具', '修復筆刷', ('H',), lambda w: w._open_tool('heal')),
-    ('brush', '工具', '筆刷', ('B',), lambda w: w._open_tool('brush')),
+    ('brush', '工具', '筆刷遮罩', ('B',), lambda w: w._mask_brush()),
     ('linear', '工具', '線性漸層遮罩', ('L',), lambda w: w._new_mask('linear')),
     ('radial', '工具', '放射狀漸層遮罩', ('R',), lambda w: w._new_mask('radial')),
     ('brush_larger', '工具', '筆刷放大', (']',), lambda w: w._brush_size(1)),
@@ -373,6 +373,16 @@ class LightroomCommands:
         if index >= 0:
             self.light_kind.setCurrentIndex(index)
         self._click(self.add_light_button)
+
+    def _mask_brush(self):
+        """Lightroom's B: the mask brush (2.8; before there was one the key opened the removal brush, which is H's
+        page): of the chosen component when that is a brush, else a new mask."""
+        self._open_fine('mask')
+        shape = self._light_shape()
+        if shape is not None and shape.kind == 'brush':
+            self._arm_light_brush(True)
+        else:
+            self._new_mask('brush')
 
     def _toggle_histogram(self):
         """The graph over the adjustments and the one of the colour match page. (The key asked the second one, which
