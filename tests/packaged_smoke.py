@@ -196,10 +196,11 @@ def main():
         window.model_library_button.click()
         wait_for(app, lambda: dialog_rows)
         # 16 since 2.5's RAW noise reduction model (RawNIND): fetched on request, never in a package, so the
-        # embedded count below stays 14 and it is the second row that is not installed.
-        assert len(dialog_rows) == 16, dialog_rows
-        assert sum('內附版' in row for row in dialog_rows) == 14, dialog_rows
-        print('Opened Model Library from the main window; 14 embedded variants visible', flush=True)
+        # embedded count below does not have it, and it is the second row that is not installed.
+        # 17 and 15 since 2.8's scene model (EoMT Small), which is in every package.
+        assert len(dialog_rows) == 17, dialog_rows
+        assert sum('內附版' in row for row in dialog_rows) == 15, dialog_rows
+        print('Opened Model Library from the main window; 15 embedded variants visible', flush=True)
 
         source = root / 'source.png'
         with Image.open(ASSETS / 'demo_source.jpg') as picture:
@@ -276,8 +277,10 @@ def main():
         probability, provider, used = subject_probability(original_preview, gpu=False, strict=True)
         assert used is BIREFNET and provider == 'CPU'
         assert probability.ndim == 2 and np.isfinite(probability).all() and np.ptp(probability) > .3
-        window.models.rollback('subject')
+        window.models.activate(SUBJECT)                 # (2.8: BiRefNet Lite is what is used by itself)
         assert window.models.active('subject') is SUBJECT
+        window.models.rollback('subject')
+        assert window.models.active('subject') is BIREFNET
         print(f'Real BiRefNet Lite CPU inference and subject rollback: {monotonic()-begin:.2f}s', flush=True)
         clear_model_sessions()
         raw_roundtrip(root)
