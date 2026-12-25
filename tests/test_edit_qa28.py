@@ -557,6 +557,21 @@ class Controls(Driven):
         self.type(Qt.Key.Key_Delete)
         self.assertEqual(len(w.photos), 2)
 
+    def test_the_selected_mask_stays_selected_when_the_photo_is_developed_again(self):
+        w = self.w
+        self.gradient()
+        self.gradient((.2, .2), (.5, .5))
+        self.assertEqual(w.light_picker.currentRow(), 1)
+        shot = w.current
+        shot.photo = replace(shot.photo, image=shot.photo.image.copy())     # (as after a RAW white balance)
+        w._sync()
+        self.assertEqual(w.light_picker.currentRow(), 1)
+        w.light_picker.setCurrentRow(0)
+        self.show(1)
+        self.assertEqual(w.light_picker.count(), 0)
+        self.show(0)
+        self.assertEqual(w.light_picker.currentRow(), 0)
+
     def test_enter_and_esc_in_a_number_field(self):
         w = self.w
 

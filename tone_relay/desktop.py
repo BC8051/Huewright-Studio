@@ -725,6 +725,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._light_gesture = object()      # what _change_photo takes those steps for: one history entry a drag
         self._light_inputs = None           # (what they were prepared from, the mattes `coverage` takes)
         self.light_part_mode = None         # 'add' / 'subtract' / 'intersect' while a gradient is drawn as a component
+        self._light_row_of = None           # the photo whose masks the list shows
         self._light_parts_of = None         # (photo, row) of the mask the list of components shows
         accelerator.set_enabled(self.settings.value('color_compute', 'auto') != 'cpu')
         # 2026-12-18 owner decision: the Lens Blur GPU option is shelved (RTX 3080 and M4 both slower than
@@ -5294,6 +5295,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         masks = shot.optics.masks if shot else ()
         source = shot.photo.image if masks and shot.photo else None
         appearance = self.preview_pixels if source is not None and self.display_warp is not None else None
+        # The selected mask stays selected while it is the same photo: the list goes by the frame, and a RAW that
+        # was developed again (white balance, noise) has another one; the sliders were then the first mask's.
+        if index is None and self._light_row_of is shot:
+            index = self.light_picker.currentRow()
+        self._light_row_of = shot
         self.light_picker.set_masks(masks, LOCAL_MASK_LABELS, source, self.display_ai_mattes, index,
                                     appearance=appearance)
 
