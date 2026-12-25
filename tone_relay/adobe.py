@@ -210,7 +210,12 @@ def save_raw_sidecar(source, state):
     if target.exists() and target.stat().st_size > MAX_XMP:
         raise ValueError('既有 XMP 超出可合併的大小。')
     old = target.read_bytes() if target.is_file() else None
-    packet = editable_packet(state, adobe_look(state, source.stem), old)
+    try:
+        packet = editable_packet(state, adobe_look(state, source.stem), old)
+    except ValueError as error:
+        if isinstance(error.__cause__, ET.ParseError):      # (the text of photo_xmp is about a DNG)
+            raise ValueError(f'「{target.name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。') from error
+        raise
     if old == packet:
         return target
     with tempfile.NamedTemporaryFile(prefix='.tonerelay-', dir=target.parent, delete=False) as output:

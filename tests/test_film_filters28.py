@@ -6,7 +6,9 @@ import warnings
 
 import numpy as np
 
+from tone_relay.adobe import save_raw_sidecar
 from tone_relay.color import Color, build_cube
+from tone_relay.edit_state import EditSettings
 from tone_relay.film import BUILTINS, Film
 from tone_relay.lut_input import read_cube
 
@@ -32,6 +34,32 @@ class Filters(unittest.TestCase):
                 path.write_bytes(f'# 註解\nTITLE "經典"\nLUT_3D_SIZE 2\n{rows}'.encode(encoding))
                 look = read_cube(path)
                 self.assertEqual((look.name, look.table.shape), (name, (2, 2, 2, 3)), encoding)
+
+    def test_a_cube_that_cannot_be_read_says_why_in_words(self):
+        rows = ''.join(f'{x} {y} {z}\n' for z in (0, 1) for y in (0, 1) for x in (0, 1))
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'a.cube'
+            for head, words in (('LUT_3D_SIZE x\n', '2 到 64 格'), ('LUT_3D_SIZE 5.0\n', '2 到 64 格'),
+                                ('DOMAIN_MIN a b c\nLUT_3D_SIZE 2\n', '第 1 行'),
+                                ('LUT_3D_SIZE 2\nLUT_3D_INPUT_RANGE 0 one\n', '第 2 行')):
+                path.write_text(head + rows)
+                with self.assertRaisesRegex(ValueError, words):
+                    read_cube(path)
+            path.write_text('TITLE\nLUT_3D_SIZE 2\nLUT_3D_INPUT_RANGE 0.0 2.0\n' + rows)
+            look = read_cube(path)
+            self.assertEqual((look.name, look.high.tolist()), ('a', [2., 2., 2.]))
+
+
+class Sidecar(unittest.TestCase):
+    def test_a_damaged_sidecar_is_named_and_not_overwritten(self):
+        with TemporaryDirectory() as folder:
+            raw, sidecar = Path(folder) / 'a.raf', Path(folder) / 'a.xmp'
+            raw.write_bytes(b'x')
+            sidecar.write_bytes(b'<x:xmpmeta')
+            with self.assertRaisesRegex(ValueError, '「a.xmp」已損壞'):
+                save_raw_sidecar(raw, EditSettings())
+            self.assertEqual(sidecar.read_bytes(), b'<x:xmpmeta')
+            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), ['a.raf', 'a.xmp'])
 
 
 if __name__ == '__main__':

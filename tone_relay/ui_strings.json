@@ -1775,7 +1775,8 @@
     "追色計算產生無效色彩。": "The color match gives invalid colors.",
     "資料夾共 {count} 張照片": "{count} photos in the folder",
     "已貼上 {count} 張照片的設定": "Settings pasted onto {count} photos",
-    "找不到輸出資料夾「{name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。": "The output folder “{name}” was not found. It may have been moved or deleted, or its disk is not connected."
+    "找不到輸出資料夾「{name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。": "The output folder “{name}” was not found. It may have been moved or deleted, or its disk is not connected.",
+    "「{name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。": "“{name}” is damaged and cannot be merged, so it was not overwritten. Move or delete it, then save again."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3553,6 +3554,7 @@
     "追色計算產生無效色彩。": "追色计算产生无效色彩。",
     "資料夾共 {count} 張照片": "文件夹共 {count} 张照片",
     "已貼上 {count} 張照片的設定": "已粘贴 {count} 张照片的设置",
-    "找不到輸出資料夾「{name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。": "找不到导出文件夹“{name}”。它可能已被移动或删除，或所在的磁盘没有连接。"
+    "找不到輸出資料夾「{name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。": "找不到导出文件夹“{name}”。它可能已被移动或删除，或所在的磁盘没有连接。",
+    "「{name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。": "“{name}”已损坏，无法合并，所以没有覆盖。请把它移走或删除，再保存一次。"
   }
 }
