@@ -4485,6 +4485,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.canvas.mode = ('before', 'split', 'after')[index]
         if index == 1:
             self.canvas.show_split()
+        self.modes.button(index).setChecked(True)       # (the key \ showed the original with 效果 lit)
         self.canvas.update()
         self._sync_view_switch()
 

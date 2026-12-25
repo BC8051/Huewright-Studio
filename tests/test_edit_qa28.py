@@ -510,6 +510,13 @@ class Controls(Driven):
         w._undo()
         self.assertEqual((knob.box.value(), knob.slider.value()), (0., 0))
 
+    def test_the_view_buttons_follow_the_key_for_the_original(self):
+        w = self.w
+        self.type(Qt.Key.Key_Backslash)
+        self.assertEqual((self.canvas.mode, w.modes.checkedId()), ('before', 0))
+        self.type(Qt.Key.Key_Backslash)
+        self.assertEqual((self.canvas.mode, w.modes.checkedId()), ('after', 2))
+
     def test_enter_and_esc_in_a_number_field(self):
         w = self.w
 
