@@ -10,6 +10,7 @@ import re
 import sys
 import unittest
 
+import numpy as np
 from PIL import Image
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
@@ -437,6 +438,56 @@ class CropOpen(Driven):
         self.assertEqual(w.current.crop, (0., 0., 1., 1.))
         w._change_page(1)
         self.assertEqual(w.current.crop, (0., 0., 1., 1.))
+
+    def test_a_turn_with_the_tool_open_is_taken_back_or_cancelled_whole(self):
+        w, crop = self.w, (.02, .05, .9, .95)
+        w._change_photo('t', crop=crop)
+        w._change_page(8)
+        self.pump()
+        steps = len(w.undo_history)
+        w.turn_buttons['right'].click()
+        w.turn_buttons['mirror'].click()
+        self.assertEqual(len(w.undo_history), steps + 2)
+        turned = mirror_crop(turn_crop(crop, 1))
+        self.assertEqual((w.current.crop, self.canvas.crop_edit), (turned, turned))
+        self.type(Qt.Key.Key_Escape)                        # (the photo stayed turned, with a crop of the photo before)
+        self.assertEqual((w.current.geometry.turns, w.current.crop), (3, turned))
+        w._change_page(8)
+        self.pump()
+        w._undo()                                           # (took back a crop nobody had made, the turn stayed)
+        self.pump()
+        w._undo()
+        self.pump()
+        self.assertEqual((w.current.geometry, w.current.crop, self.canvas.crop_edit), (Geometry(), crop, crop))
+        w.geometry_knobs['angle'].slider.setValue(80)
+        tight = w.current.crop
+        self.assertLess(tight[2] - tight[0], crop[2] - crop[0])
+        self.draw_crop(20, 20)
+        self.type(Qt.Key.Key_Escape)                        # the window that was drawn goes, no white corner comes
+        self.assertEqual((w.current.geometry.angle, w.current.crop, self.canvas.crop), (8., tight, tight))
+        w._undo()
+        self.assertEqual((w.current.geometry.angle, w.current.crop), (0., crop))
+
+    def test_a_handle_stops_at_the_edge_of_a_straightened_photo(self):
+        w = self.w
+        w._change_page(8)
+        self.pump()
+        w.geometry_knobs['angle'].slider.setValue(100)
+        w.crop_bar.aspect.setCurrentIndex(w.crop_bar.aspect.findData(None))
+        self.pump()
+        frame = w._frame()
+
+        def white():
+            whole = np.zeros((*frame[::-1], 3), np.uint16)
+            return int(np.count_nonzero(crop_pixels(apply_pixels(whole, w.current.geometry), self.canvas.crop_edit) > 30000))
+        for corner, step in (('bottomRight', QPoint(-200, -160)), ('topLeft', QPoint(150, 100)), ('topLeft', QPoint(-300, -30)),
+                             ('bottomRight', QPoint(400, 250)), ('topLeft', QPoint(200, 200)), ('center', QPoint(90, -260))):
+            before = self.canvas.crop_edit
+            self.press(self.canvas.mapTo(w, getattr(self.canvas.crop_rect(), corner)().toPoint()))
+            self.move(self.pointer + step)
+            self.release()
+            self.assertNotEqual(self.canvas.crop_edit, before)
+            self.assertLess(white(), 40)                    # (the edge itself is resampled)
 
     def test_a_crop_is_kept_when_the_photo_leaves_the_list(self):
         w, shot = self.w, self.w.photos[0]

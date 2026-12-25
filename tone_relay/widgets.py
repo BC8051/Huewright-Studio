@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSp
 
 from . import color_native
 from .buffers import owned_rgb16
-from .geometry import Geometry, unit_matrix
+from .geometry import Geometry, drag_crop, unit_matrix
 from .i18n import tr
 
 ACCENT = '#e7b678'
@@ -1394,7 +1394,12 @@ class Canvas(QWidget):
                 handle, start, window = self.crop_drag
                 box = self.frame_rect()
                 moved = event.position() - start
-                self.crop_edit = drag(window, handle, moved.x() / box.width(), moved.y() / box.height(), self.crop_ratio)
+                dx, dy = moved.x() / box.width(), moved.y() / box.height()
+                if self.geometry.constrain or self.geometry.angle:      # (as when an angle or a ratio is chosen)
+                    self.crop_edit = drag_crop(window, handle, dx, dy, self.crop_ratio, self.geometry,
+                                               self.native_size.width(), self.native_size.height())
+                else:
+                    self.crop_edit = drag(window, handle, dx, dy, self.crop_ratio)
                 self.update()
             else:
                 shapes = {'move': Qt.CursorShape.SizeAllCursor, 'l': Qt.CursorShape.SizeHorCursor, 'r': Qt.CursorShape.SizeHorCursor,

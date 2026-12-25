@@ -20,6 +20,8 @@ from math import cos, exp, log, radians, sin, tan
 import cv2
 import numpy as np
 
+from .crop import drag
+
 UPRIGHTS = ('off', 'auto', 'level', 'vertical', 'full', 'guided')
 PITCH = 30.                     # degrees of camera pitch / yaw at Vertical / Horizontal = 100
 STRETCH = 2.                    # width over height (or its inverse) at Aspect = 100
@@ -312,6 +314,31 @@ def constrained(crop, g, width, height, least=.03):
     if result[2] - result[0] < least or result[3] - result[1] < least:
         return crop
     return result
+
+
+def drag_crop(start, handle, dx, dy, ratio, g, width, height):
+    """`crop.drag`, kept inside the picture: a straightened photo leaves white corners in its frame, and a crop
+    drawn over one of them was exported with it. The handle stops at the picture's edge and slides along it. A
+    crop that is not inside to begin with is dragged freely."""
+    quad, moved = picture(g, width, height), drag(start, handle, dx, dy, ratio)
+    if quad is None:
+        return moved
+
+    def inside(box):
+        return _inside(quad, np.array([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]]), 1e-6)
+
+    if inside(moved) or not inside(start):
+        return moved
+
+    def furthest(step):
+        low, high = 0., 1.
+        for _ in range(24):
+            middle = (low + high) / 2
+            low, high = (middle, high) if inside(drag(start, handle, *step(middle), ratio)) else (low, middle)
+        return low
+    dx *= furthest(lambda part: (dx * part, 0.))
+    dy *= furthest(lambda part: (dx, dy * part))
+    return drag(start, handle, dx, dy, ratio)
 
 
 def encode(g):
