@@ -67,18 +67,41 @@ def _eye_outlines(decoded, eyes, size, width, height):
     return tuple(valid)
 
 
+def face_axes(face, width, height):
+    """(roll in degrees, unit vector along the eyes, unit vector down the face, width across the face, height
+    down the face), from the detector's eyes and mouth corners. The mouth decides which way is down, so the
+    result holds for a head that lies on its side or is upside down (2.8.0 QA: such faces had their eye and mouth
+    masks on the forehead and the nose)."""
+    size = np.array((width, height), dtype=np.float32)
+    eyes = face[4:8].reshape(2, 2) * size
+    fw, fh = face[2:4] * size
+    along = (eyes[1] - eyes[0]).astype(np.float32)
+    norm = float(np.hypot(*along))
+    if norm < 1:
+        return 0., np.array((1., 0.), np.float32), np.array((0., 1.), np.float32), float(fw), float(fh)
+    along /= norm
+    if along[0] < 0:
+        along = -along
+    down = np.array((-along[1], along[0]), np.float32)
+    mouth = face[10:14].reshape(2, 2).mean(axis=0) * size
+    if float((mouth - eyes.mean(axis=0)) @ down) < 0:
+        along, down = -along, -down
+    if abs(down[0]) > abs(down[1]):         # the head lies on its side: the box is as wide as the face is tall
+        fw, fh = fh, fw
+    return float(np.degrees(np.arctan2(along[1], along[0]))), along, down, float(fw), float(fh)
+
+
 def _face_outlines(image, face, net):
     h, w = image.shape[:2]
     size = np.array((w, h), dtype=np.float32)
-    x, y, fw, fh = face[:4] * np.tile(size, 2)
-    if min(fw, fh) < 22:
+    x, y, box_w, box_h = face[:4] * np.tile(size, 2)
+    if min(box_w, box_h) < 22:
         return EMPTY_CONTOURS
     eyes = face[4:8].reshape(2, 2) * size
-    along = eyes[1] - eyes[0]
-    if along[0] < 0:
-        along = -along
-    angle = float(np.degrees(np.arctan2(along[1], along[0])))
-    center = np.array((x + .50 * fw, y + .47 * fh), dtype=np.float32)
+    angle, _, down, fw, fh = face_axes(face, w, h)
+    # The model's window sits a little above the middle of the box (towards the forehead).
+    up = -np.round(down)
+    center = np.array((x + .50 * box_w, y + .50 * box_h), dtype=np.float32) + up * (.03 * fh)
     side = 1.50 * max(fw, fh)
     decoded, score = _predict_mesh(image, net, center, angle, side)
     if score < .85:
