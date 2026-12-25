@@ -1,6 +1,7 @@
 """Bounded, cancellable processing of a collection of source photos."""
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field, replace
+import os
 from pathlib import Path
 from threading import Lock
 
@@ -10,8 +11,9 @@ from .crop import FULL as CROP_FULL
 from .geometry import Geometry
 from .color import Color, Match, build_cube, fit_match
 from .edit_state import EditSettings
-from .exports import Formats, OUTPUT_SUFFIXES, export_photo, output_tails, safe_stem
+from .exports import Formats, OUTPUT_SUFFIXES, export_photo, output_tails, photo_stem
 from .film import Film
+from .failures import describe
 from .film_negative import Negative
 from .imaging import Optics, RAW_EXTS, load_photo
 from .lut_input import CubeLook
@@ -102,15 +104,23 @@ def _plan_matcher(reference, size):
     return lambda photo: fit_match(_pixels(photo, size), reference.pixels, 'distribution')
 
 def _claim_stem(photo, suffix, reserved, tails=OUTPUT_SUFFIXES):
-    base = safe_stem(photo.source.stem + suffix)
+    base = photo_stem(photo.source, suffix)
     name = base
     serial = 2
     while any((name + tail).casefold() in reserved for tail in tails):
         count = f'_{serial:02d}'
-        name = base[:96-len(count)] + count
+        name = base[:len(base) - len(count) if len(base.encode('utf-8')) > 190 or len(base) > 96 - len(count) else len(base)] + count
         serial += 1
     reserved.update((name + tail).casefold() for tail in tails)
     return name
+
+def _why(error, folder):
+    """Why an export failed. Once the output folder is gone (deleted, its disk pulled out) the error names the file
+    that was to be written, as if that were missing."""
+    if isinstance(error, OSError) and not os.path.isdir(folder):
+        return f'找不到輸出資料夾「{Path(folder).name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。'
+    return describe(error)
+
 
 def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progress, state, *, render_workers=1,
                   developed=None):
@@ -123,7 +133,7 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
                 cube, adobe_path=adobe_path, progress=progress, state=state,
             ))
         except Exception as error:
-            result.problems.append(f'保留 RAW 的 DNG · {error}')
+            result.problems.append(f'保留 RAW 的 DNG · {_why(error, folder)}')
 
     rendered = replace(formats, raw_dng=False, embed_original=False)
     if rendered.any_output:
@@ -135,7 +145,7 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
                 adobe_path, progress, state=state, render_workers=render_workers, developed=developed,
             ))
         except Exception as error:
-            result.problems.append(f'顯影匯出 · {error}')
+            result.problems.append(f'顯影匯出 · {_why(error, folder)}')
 
     if not result.outputs and not result.problems:
         result.problems.append('此來源適合匯出線性 DNG 或 TIFF。')
@@ -205,7 +215,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                                      photo.raw, photo.negative, record, guard, photo.crop, photo.geometry)
                 export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
         except Exception as error:
-            result.problems.append(str(error) or type(error).__name__)
+            result.problems.append(describe(error))
         return result
 
     def finish(index, result):

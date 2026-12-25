@@ -7,9 +7,10 @@ from xml.etree import ElementTree as ET
 from PIL import Image, IptcImagePlugin
 from PIL.TiffImagePlugin import IFDRational
 from rawpy import LibRawError, ThumbFormat
+import tifffile
 
 from .adobe import _packet
-from .imaging import RAW_EXTS, open_raw
+from .imaging import HEIF_EXTS, RAW_EXTS, open_raw
 from .lr_profile import RDF, XML, ns
 
 _DC = 'http://purl.org/dc/elements/1.1/'
@@ -98,16 +99,53 @@ def _read(picture):
     return root, capture, desc
 
 
+def heif_header(path):
+    """A HEIF photo's EXIF and XMP on an empty picture (Pillow does not open HEIF; nothing is decoded)."""
+    import pillow_heif
+    with open(path, 'rb') as file:
+        info = pillow_heif.open_heif(file).info
+        picture = Image.new('RGB', (1, 1))
+        picture.info.update((key, bytes(info[key])) for key in ('exif', 'xmp') if info.get(key))
+    return picture
+
+
+_EXIF_NAMES = {**{name: tag for tag, name in _CAPTURE.items()}, 'ExposureBiasValue': 37380}
+
+
+def raw_tags(path):
+    """(root, EXIF) values by tag number of a RAW file built like a TIFF that Pillow does not open (Sony's lossless
+    ARW). Its embedded JPEG comes without the date and the lens."""
+    with tifffile.TiffFile(path) as file:
+        tags = file.pages[0].tags
+        root = {tag: tags[tag].value for tag in (*_ROOT, 306) if tag in tags}
+        values = tags[34665].value if 34665 in tags else {}
+    ratio = lambda value: IFDRational(*value) if isinstance(value, tuple) and len(value) == 2 else value
+    return root, {tag: ratio(values[name]) for name, tag in _EXIF_NAMES.items() if name in values}
+
+
+def _read_raw(path):
+    root, capture = raw_tags(path)
+    root = {tag: item for tag in _ROOT if (item := _text(root.get(tag), 256))}
+    capture = {tag: item for tag in _CAPTURE if (item := _capture_value(tag, capture.get(tag)))}
+    return root, capture, {key: (root[tag],) for key, tag in (('creator', 315), ('rights', 33432)) if tag in root}
+
+
 def read_metadata(path):
     """Read only exportable fields, using the RAW's embedded JPEG when needed."""
     try:
-        with Image.open(path) as picture:
+        with heif_header(path) if path.suffix.lower() in HEIF_EXTS else Image.open(path) as picture:
             values = _read(picture)
         if any(values):
             return values
     except (OSError, SyntaxError, OverflowError, ValueError, StructError, Image.DecompressionBombError):
         pass
     if path.suffix.lower() in RAW_EXTS:
+        try:
+            values = _read_raw(path)
+            if values[1]:
+                return values
+        except (OSError, ValueError, TypeError, KeyError, IndexError, StructError, ZeroDivisionError):
+            pass
         try:
             with open_raw(path) as raw:
                 preview = raw.extract_thumb()

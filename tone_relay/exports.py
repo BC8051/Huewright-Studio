@@ -1,4 +1,5 @@
 """Publish original-data DNG copies and full-resolution rendered files."""
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from time import time
 import zlib
 
 import cv2
@@ -16,10 +18,11 @@ from PIL import Image
 from rawpy import LibRawError
 import tifffile
 
-from .adobe import adobe_look, editable_packet, rendered_packet
+from .adobe import adobe_look, editable_packet, move_new, rendered_packet
 from .color import as_float, srgb_to_linear, to_u16
 from .color_gpu import accelerator
 from .crop import crop_pixels
+from .failures import describe
 from .geometry import apply_pixels as apply_geometry
 from .edit_state import EditSettings
 from .export_metadata import embed_export_metadata, read_metadata
@@ -78,6 +81,15 @@ def output_tail(tail, formats):
 def output_tails(formats):
     """Every ending an export with these formats can write, for the check of names that are taken."""
     return tuple(dict.fromkeys(output_tail(tail, formats) for tail in OUTPUT_SUFFIXES))
+
+
+def planned_tails(formats):
+    """The endings of the files an export with exactly these formats writes."""
+    kinds = (('_RAW.dng', formats.raw_dng), ('_Profile.xmp', formats.raw_dng), ('_Editable.dng', formats.editable_dng),
+             ('_Rendered.dng', formats.linear_dng), ('_Rendered.tif', formats.tiff), ('_Rendered.png', formats.png),
+             ('_Rendered.jpg', formats.jpeg), ('_Rendered.webp', formats.webp), ('_Rendered.psd', formats.psd),
+             ('.cube', formats.cube))
+    return tuple(output_tail(tail, formats) for tail, wanted in kinds if wanted)
 
 
 def _fetch_tiff_root(file):
@@ -210,7 +222,7 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
             _verify_sensor(source, dest)
             return
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            errors.append(f'DNGLab · {exc}')
+            errors.append(f'DNGLab · {describe(exc)}')
             dest.unlink(missing_ok=True)
     if adobe:
         try:
@@ -226,7 +238,7 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
             _verify_sensor(source, dest)
             return
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            errors.append(f'Adobe · {exc}')
+            errors.append(f'Adobe · {describe(exc)}')
     raise ValueError('RAW 轉檔失敗。\n' + '\n'.join(errors))
 
 def write_cube(path, cube):
@@ -325,28 +337,34 @@ def write_linear_dng(path, image, packet=None):
         tif.write(linear, photometric=LINEAR_RAW, metadata=None, rowsperstrip=64, extratags=main_tags)
 
 def _publish(outputs, destination):
-    reserved = []
+    published = []
     try:
         for output in outputs:
             target = destination / output.name
-            with target.open('xb'):
-                pass
-            reserved.append(target)
-        for output, target in zip(outputs, reserved):
-            os.replace(output, target)
-    except Exception:
-        for target in reserved:
+            move_new(output, target)
+            published.append(target)
+    except Exception:                       # (a name that is taken: none of this photo's files stays)
+        for target in published:
             target.unlink(missing_ok=True)
         raise
-    return reserved
+    return published
 
 def safe_stem(stem):
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', stem.strip()).strip('. ')[:96]
+    # (macOS and Linux count a name in bytes, 255 at most: room for 200, the longest ending and a serial number)
+    stem = stem.encode('utf-8')[:200].decode('utf-8', 'ignore').rstrip('. ')
     if not stem:
         raise ValueError('請輸入匯出檔名。')
-    if re.fullmatch(r'(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?', stem, re.IGNORECASE):
+    if re.fullmatch(r'(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(COM|LPT)[0-9¹²³]) *(?:\..*)?', stem, re.IGNORECASE):
         stem = '_' + stem
     return stem
+
+
+def photo_stem(source, suffix=''):
+    """The name of a photo's output. A photo called ' .jpg' or '..jpg' leaves nothing to name it by: one such photo
+    ended the whole batch, and could not be exported from the simple dialog, which has no field for the name."""
+    name = Path(source).stem + suffix
+    return safe_stem(name if name.strip('. ') else 'photo')
 
 
 _JPEG_BASE = []
@@ -389,6 +407,50 @@ def _encoder_rgb8(image):
         output[start:start + 128] = (stripe + 128) // 257
     return Image.fromarray(output)
 
+def _remove_left_overs(destination, age=24 * 3600):
+    """Folders and files of this name are the unfinished output of a program that was ended (a crash, a power cut):
+    up to hundreds of megabytes that stayed among the user's pictures. Another window may be at work: old ones only."""
+    try:
+        entries = [entry for entry in os.scandir(destination) if re.fullmatch(r'\.tonerelay-[a-z0-9_]{8}', entry.name)]
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if time() - entry.stat(follow_symlinks=False).st_mtime < age:
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path, ignore_errors=True)
+            elif entry.is_file(follow_symlinks=False):
+                os.unlink(entry.path)
+        except OSError:
+            continue
+
+
+@contextmanager
+def _stage(destination):
+    if destination not in _SEEN:            # (once a session for a folder, not for every photo of a batch)
+        _SEEN.add(destination)
+        _remove_left_overs(destination)
+    # (a folder that a virus scanner or a sync program still looks into on Windows must not turn a finished export
+    # into a failed one)
+    with tempfile.TemporaryDirectory(prefix='.tonerelay-', dir=destination, ignore_cleanup_errors=True) as directory:
+        _UNFINISHED.add(directory)
+        try:
+            yield Path(directory)
+        finally:
+            _UNFINISHED.discard(directory)
+
+
+_SEEN = set()
+_UNFINISHED = set()         # the folders where files are being written before they are moved to their place
+
+
+def discard_unfinished():
+    """The program ends while an export runs: take its unfinished files out of the user's folder."""
+    for folder in tuple(_UNFINISHED):
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def export_photo(source, destination, stem, formats, cube, optics=Optics(), retouch=Retouch(),
                  strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
                  state=None, render_workers=1, developed=None):
@@ -400,8 +462,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
         raise ValueError('請指定已存在的輸出資料夾。')
     stem = safe_stem(stem)
     outputs = []
-    with tempfile.TemporaryDirectory(prefix='.tonerelay-', dir=destination) as directory:
-        stage = Path(directory)
+    with _stage(destination) as stage:
         if formats.raw_dng:
             if source.suffix.lower() not in RAW_EXTS:
                 raise ValueError('保留 RAW 的 DNG 需要 RAF、ARW 或其他相機 RAW 來源。')
@@ -519,6 +580,10 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 write_psd16(target, image, packet)
                 outputs.append(target)
             if formats.jpeg or formats.webp:
+                for name, wanted, limit in (('WebP', formats.webp, 16383), ('JPEG', formats.jpeg, 65500)):
+                    if wanted and max(image.shape[:2]) > limit:
+                        raise ValueError(f'{name} 的長邊上限是 {limit} px，這張是 {max(image.shape[:2])} px。'
+                                         '請縮小輸出尺寸，或改用 TIFF。')
                 rgb = _encoder_rgb8(image)
                 metadata = {'icc_profile': SRGB_PROFILE.tobytes(), 'xmp': packet}
                 if exif is not None:

@@ -15,11 +15,14 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
                                QLabel, QLineEdit, QMessageBox, QPushButton, QSizePolicy, QSlider, QSpinBox,
                                QVBoxLayout, QWidget)
 
-from .exports import Formats, find_adobe, find_dnglab, output_tail, safe_stem
+from .crop import crop_pixels, cropped_size
+from .exports import Formats, find_adobe, find_dnglab, output_tail, photo_stem, safe_stem
+from .failures import describe
+from .geometry import apply_pixels, output_size
 from .i18n import set_text, tr
 from .imaging import RAW_EXTS
 from .memory_budget import recent_bytes
-from .output_dialog import OutputFinishControls
+from .output_dialog import OutputFinishControls, stored as stored_value
 from .output_finish import EncodingOptions, Sharpening, finish_output, resize_output
 from .widgets import label, photo_pixmap
 
@@ -56,9 +59,20 @@ def free_stem(folder, stem, tails):
     name, serial = stem, 2
     while any((name + tail).casefold() in taken for tail in tails):
         count = f'_{serial:02d}'
-        name = stem[:96 - len(count)] + count
+        name = stem[:len(stem) - len(count) if len(stem.encode('utf-8')) > 190 or len(stem) > 96 - len(count) else len(stem)] + count
         serial += 1
     return name
+
+
+def as_exported(pixels, shot):
+    """The photo's frame as an export cuts it: turned and straightened, then cropped. The dialogs showed (and put
+    the watermark on) the whole frame, and named its size, for a photo that is cropped or turned."""
+    return crop_pixels(apply_pixels(pixels, shot.geometry), shot.crop)
+
+
+def exported_size(shot):
+    width, height = output_size(shot.geometry, shot.photo.size)
+    return cropped_size((round(width), round(height)), shot.crop)
 
 
 class _Picture(QLabel):
@@ -112,8 +126,10 @@ class SimpleExportDialog(QDialog):
         pixels = window.preview_pixels if shot is window.current else None
         if pixels is None and shot.photo is not None:
             pixels = shot.photo.image
+        if pixels is not None:
+            pixels = as_exported(pixels, shot)
         self.sample = resize_output(pixels, PREVIEW_SIDE) if pixels is not None else None
-        self.full_size = shot.photo.size if shot.photo is not None else None      # (width, height) of the original
+        self.full_size = exported_size(shot) if shot.photo is not None else None    # (width, height) without a limit
         # The watermark's own settings and their preview are the classic dialog's (one set of stored values).
         self.finish = OutputFinishControls(self.settings, pixels, self)
         self.finish.hide()
@@ -166,8 +182,8 @@ class SimpleExportDialog(QDialog):
         self.edge.setRange(200, 20000)
         self.edge.setSingleStep(100)
         self.edge.setSuffix(' px')
-        self.edge.setValue(self.settings.value('export_simple/edge', 3000, type=int))
-        stored = self.settings.value('export_simple/size', 0, type=int)
+        self.edge.setValue(stored_value(self.settings, 'export_simple/edge', 3000))
+        stored = stored_value(self.settings, 'export_simple/size', 0)
         self.dimensions.setCurrentIndex(max(0, self.dimensions.findData(stored)))
         size_row = QHBoxLayout()
         size_row.addWidget(self.dimensions, 1)
@@ -176,7 +192,7 @@ class SimpleExportDialog(QDialog):
 
         self.quality = QSlider(Qt.Orientation.Horizontal)
         self.quality.setRange(10, 100)
-        self.quality.setValue(self.settings.value('export_simple/quality', 95, type=int))
+        self.quality.setValue(stored_value(self.settings, 'export_simple/quality', 95))
         self.quality.setToolTip('99 與 100 是最高的兩級：檔案大小與畫質和 Lightroom 的 100 相當。')
         self.quality_value = label('', 'Muted')
         self.quality_value.setMinimumWidth(42)
@@ -228,7 +244,7 @@ class SimpleExportDialog(QDialog):
         for title, percent in AMOUNTS:
             self.amount.addItem(title, percent)
         self.amount.setCurrentIndex(max(0, self.amount.findData(
-            self.settings.value('export_simple/sharpen_amount', 60, type=int))))
+            stored_value(self.settings, 'export_simple/sharpen_amount', 60))))
         sharpen_row = QHBoxLayout()
         sharpen_row.addWidget(self.sharpen, 1)
         sharpen_row.addWidget(self.amount)
@@ -378,11 +394,8 @@ class SimpleExportDialog(QDialog):
         set_text(self.quality_value, f'{self.quality.value()}%' if lossy else '—')
         self.amount.setEnabled(flat and self.sharpen.currentData() != 'none')
         self.suffix.setVisible(bool(self.naming.currentData()))
-        try:
-            stem = safe_stem(self.shot.path.stem + self.name_suffix())
-            self.example.setText(tr('範例') + ' ' + stem + self.tails()[0])       # a file name is not translated
-        except ValueError:
-            self.example.setText('')
+        stem = photo_stem(self.shot.path, self.name_suffix())
+        self.example.setText(tr('範例') + ' ' + stem + self.tails()[0])       # a file name is not translated
         size = self.output_size()
         if size is None:
             set_text(self.facts, '')
@@ -404,7 +417,7 @@ class SimpleExportDialog(QDialog):
 
     def check(self):
         folder = Path(self.folder.text()).expanduser()
-        if not self.folder.text().strip() or not folder.is_dir():
+        if not self.folder.text().strip() or not os.path.isdir(folder):
             QMessageBox.warning(self, tr('請檢查匯出位置'), tr('請選擇已存在的資料夾。'))
             return
         field = self.kind_field()
@@ -415,10 +428,10 @@ class SimpleExportDialog(QDialog):
                 name = suffix
                 safe_stem('x' + suffix)
             else:
-                name = free_stem(folder, safe_stem(self.shot.path.stem + suffix), self.tails())
+                name = free_stem(folder, photo_stem(self.shot.path, suffix), self.tails())
             mark = self.finish.watermark() if flat and self.mark.isChecked() else None
         except (OSError, ValueError, ImageCms.PyCMSError) as error:
-            QMessageBox.warning(self, tr('匯出'), tr(str(error)))
+            QMessageBox.warning(self, tr('匯出'), tr(describe(error)))
             return
         if field == 'raw_dng':
             self.formats = Formats(raw_dng=True)
@@ -426,7 +439,7 @@ class SimpleExportDialog(QDialog):
             self.formats = Formats(**{field: True}, long_edge=self.long_edge(), watermark=mark,
                                    sharpening=self.sharpening(), encoding=self.encoding(), plain_names=True)
         self.filename.setText(name)
-        self.workers = self.settings.value('export_workers', automatic_workers(), type=int)
+        self.workers = stored_value(self.settings, 'export_workers', automatic_workers())
         self.finish.save()                              # the watermark's settings (the rest is as it was read)
         for key, value in (('type', field), ('size', self.dimensions.currentData()), ('edge', self.edge.value()),
                            ('quality', self.quality.value()), ('metadata', bool(self.metadata.currentData())),

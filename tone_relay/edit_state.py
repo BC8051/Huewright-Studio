@@ -5,8 +5,11 @@ from contextlib import closing
 from dataclasses import asdict, dataclass, fields, replace
 import json
 import math
+import os
 from pathlib import Path
 import sqlite3
+from threading import Lock
+from time import sleep, time_ns
 import zlib
 
 import numpy as np
@@ -415,6 +418,18 @@ def file_signature(path):
     return stat.st_size, stat.st_mtime_ns
 
 
+def same_file(stored, now):
+    """Whether a photo is still the file its settings were stored for: the same size and time. A memory card or a
+    disk formatted as FAT keeps local times, so the system gives every file on it another time after a journey or
+    the change to summer time: a shift by whole quarters of an hour, up to a day, is the same file (every edit on
+    such a disk was gone until 2.8.1)."""
+    shift = abs(stored[1] - now[1])
+    return stored[0] == now[0] and (not shift or (shift % QUARTER == 0 and shift <= 104 * QUARTER))
+
+
+QUARTER = 900 * 10**9
+
+
 @dataclass(frozen=True)
 class CatalogMark:
     rating: int = 0
@@ -426,109 +441,236 @@ class CatalogMark:
                 and (flag is None or self.flag == flag))
 
 
+def catalog_busy(error):
+    """Whether another program (or another window) held the catalog longer than the wait: nothing is wrong with
+    the catalog, and asking again later works."""
+    return isinstance(error, sqlite3.OperationalError) and (getattr(error, 'sqlite_errorcode', 0) or 0) & 0xff in (
+        sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+
+
+def _key(path):
+    """The photo's path as the catalog's key: the path itself. A name that is not valid Unicode (half a surrogate
+    pair on NTFS, bytes of another encoding on Linux) gets an escaped one; SQLite refuses it, and one such file
+    kept its whole folder from opening."""
+    return str(path).encode('utf-8', 'backslashreplace').decode('utf-8')
+
+
+_TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB"""),
+           ('photo_marks', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
+                       rating INTEGER CHECK(rating BETWEEN 0 AND 5), tag TEXT"""),
+           # 2.5: flags and the photos the user deleted from the application (the files stay where they are).
+           # New tables, so a catalog written by this version opens in an earlier one, which does not look at them.
+           ('photo_flags', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
+                       flag INTEGER CHECK(flag BETWEEN -1 AND 1)"""),
+           ('deleted_photos', 'path TEXT PRIMARY KEY, deleted INTEGER'),
+           # 2.8.1: settings that could not be read or belong to an earlier state of the file, as they were before a
+           # new edit of the photo replaced them.
+           ('unread_edits', """path TEXT, size INTEGER, modified INTEGER, revision INTEGER, state BLOB,
+                       PRIMARY KEY (path, revision)"""))
+_DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
+
+
 class EditStore:
+    """The catalog. A damaged file is put aside under another name and replaced by a new one with every record that
+    can still be read (`recovered`: the file put aside and the number of edits brought over); before 2.8.1 the
+    application went on without a catalog and lost every edit of the session without a word."""
+
     def __init__(self, location):
         self.location = Path(location)
         self.location.parent.mkdir(parents=True, exist_ok=True)
-        with closing(self.connect()) as db, db:
-            db.execute('''CREATE TABLE IF NOT EXISTS edits (
-                       path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB)''')
-            db.execute('''CREATE TABLE IF NOT EXISTS photo_marks (
-                       path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
-                       rating INTEGER CHECK(rating BETWEEN 0 AND 5), tag TEXT)''')
-            # 2.5: flags and the photos the user deleted from the application (the files stay where they are).
-            # New tables, so a catalog written by this version opens in an earlier one, which does not look at them.
-            db.execute('''CREATE TABLE IF NOT EXISTS photo_flags (
-                       path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
-                       flag INTEGER CHECK(flag BETWEEN -1 AND 1))''')
-            db.execute('CREATE TABLE IF NOT EXISTS deleted_photos (path TEXT PRIMARY KEY, deleted INTEGER)')
+        self.recovered = None
+        self.newer, self.unread = {}, set()
+        self.changed = set()            # photos whose file is another one than their stored settings were made for
+        self.prepared = False           # the tables are there
+        self._repair_lock = Lock()
+        try:
+            self._run(lambda db: None)
+        except sqlite3.OperationalError as error:
+            if catalog_busy(error):
+                # Locked by another program just now: the tables of a catalog that has any content are there, and are
+                # looked at again with the next access. Taken for a catalog that cannot be used (until 2.8), a whole
+                # session went by without a single edit being stored.
+                if not self.location.stat().st_size:
+                    raise
+            else:                       # a catalog that may only be read still shows its edits
+                self.prepared = True
+                self._run(lambda db: [db.execute(f'SELECT 1 FROM {name} LIMIT 1') for name, _ in _TABLES[:4]])
 
-    def connect(self):
-        return sqlite3.connect(self.location, timeout=5.)
+    @staticmethod
+    def _prepare(db):
+        for name, columns in _TABLES:
+            db.execute(f'CREATE TABLE IF NOT EXISTS {name} ({columns})')
 
-    def read_many(self, paths):
+    def connect(self, wait=5.):
+        """`wait`: seconds until a catalog that is locked is given up. The interface thread asks for less."""
+        return sqlite3.connect(self.location, timeout=wait)
+
+    def _do(self, work, wait):
+        with closing(self.connect(wait)) as db:
+            if not self.prepared:
+                with db:
+                    self._prepare(db)
+                self.prepared = True
+            with db:
+                return work(db)
+
+    def _run(self, work, wait=5.):
+        """work(connection) in one transaction, once more after a repair when the file turns out to be damaged."""
+        repairs = self.recovered
+        try:
+            return self._do(work, wait)
+        except sqlite3.DatabaseError as error:
+            if (getattr(error, 'sqlite_errorcode', None) or 0) & 0xff not in _DAMAGED:
+                raise
+        with self._repair_lock:
+            if self.recovered is repairs:           # (another thread may have repaired it meanwhile)
+                self._repair()
+        return self._do(work, wait)
+
+    def _repair(self):
+        """The new catalog is complete before the damaged one leaves its place: a full disk changes nothing."""
+        moment = time_ns()
+        aside = self.location.with_name(f'{self.location.stem}.damaged-{moment}{self.location.suffix}')
+        fresh = self.location.with_name(f'{self.location.stem}.new-{moment}{self.location.suffix}')
+        try:
+            with closing(sqlite3.connect(fresh)) as db, db:
+                self._prepare(db)
+                for name, _ in _TABLES:
+                    for row in self._salvage(self.location, name):
+                        try:
+                            db.execute(f'INSERT OR IGNORE INTO {name} VALUES ({",".join("?" * len(row))})', row)
+                        except sqlite3.OperationalError:
+                            raise
+                        except sqlite3.Error:
+                            continue
+                kept, = db.execute('SELECT count(*) FROM edits').fetchone()
+            for attempt in range(30):
+                try:
+                    os.replace(self.location, aside)
+                    break
+                except PermissionError:             # Windows: another thread or window reads it at this moment
+                    if attempt == 29:
+                        raise
+                    sleep(.1)
+            for ending in ('-journal', '-wal', '-shm'):
+                extra = Path(f'{self.location}{ending}')
+                if extra.exists():
+                    os.replace(extra, f'{aside}{ending}')
+            os.replace(fresh, self.location)
+        finally:
+            fresh.unlink(missing_ok=True)
+        self.recovered = aside, kept
+
+    @staticmethod
+    def _salvage(location, table):
+        """The rows that can be read, from the first on and then from the last one back: what lies on either side
+        of a damaged page."""
+        for order in ('ASC', 'DESC'):
+            try:
+                with closing(sqlite3.connect(location, timeout=5.)) as db:
+                    yield from db.execute(f'SELECT * FROM {table} ORDER BY rowid {order}')
+            except sqlite3.Error:
+                continue
+            else:
+                return
+
+    def read_many(self, paths, wait=5.):
+        return self._run(lambda db: self._read_many(db, paths), wait)
+
+    def _read_many(self, db, paths):
         loaded = {}
         self.newer = {}
-        keys = {str(path): path for path in paths}
-        with closing(self.connect()) as db:
-            names = tuple(keys)
-            for start in range(0, len(names), 400):
-                group = names[start:start + 400]
-                placeholders = ','.join('?' for _ in group)
-                for name, size, modified, payload in db.execute(
-                        f'SELECT path, size, modified, state FROM edits WHERE path IN ({placeholders})', group):
-                    path = keys[name]
-                    try:
-                        if file_signature(path) == (size, modified):
-                            notes = {}
-                            loaded[path] = decode_state(payload, notes)
-                            if notes:
-                                self.newer[path] = notes
-                    except (TypeError, ValueError, OSError, KeyError, zlib.error):
+        keys = {_key(path): path for path in paths}
+        names = tuple(keys)
+        for start in range(0, len(names), 400):
+            group = names[start:start + 400]
+            placeholders = ','.join('?' for _ in group)
+            for name, size, modified, payload in db.execute(
+                    f'SELECT path, size, modified, state FROM edits WHERE path IN ({placeholders})', group):
+                path = keys[name]
+                try:
+                    if not same_file((size, modified), file_signature(path)):
+                        self.changed.add(name)
                         continue
+                except (OSError, TypeError):
+                    continue
+                try:
+                    notes = {}
+                    loaded[path] = decode_state(payload, notes)
+                    if notes:
+                        self.newer[path] = notes
+                except Exception:       # noqa: BLE001 - one record nobody can read must not close the folder
+                    self.unread.add(name)
         return loaded
 
-    def read_marks(self, paths):
-        keys = {str(path): path for path in paths}
+    def read_marks(self, paths, wait=5.):
+        return self._run(lambda db: self._read_marks(db, paths), wait)
+
+    def _read_marks(self, db, paths):
+        keys = {_key(path): path for path in paths}
         loaded = {}
-        with closing(self.connect()) as db:
-            names = tuple(keys)
-            for start in range(0, len(names), 400):
-                group = names[start:start + 400]
-                placeholders = ','.join('?' for _ in group)
-                for name, size, modified, rating, tag in db.execute(
-                        f'SELECT path, size, modified, rating, tag FROM photo_marks WHERE path IN ({placeholders})', group):
-                    path = keys[name]
-                    try:
-                        if file_signature(path) == (size, modified) and 0 <= rating <= 5 and isinstance(tag, str):
-                            loaded[path] = CatalogMark(rating, tag[:80])
-                    except (OSError, TypeError):
-                        continue
-                for name, size, modified, flag in db.execute(
-                        f'SELECT path, size, modified, flag FROM photo_flags WHERE path IN ({placeholders})', group):
-                    path = keys[name]
-                    try:
-                        if file_signature(path) == (size, modified) and flag in (-1, 1):
-                            loaded[path] = replace(loaded.get(path, CatalogMark()), flag=flag)
-                    except (OSError, TypeError):
-                        continue
+        names = tuple(keys)
+        for start in range(0, len(names), 400):
+            group = names[start:start + 400]
+            placeholders = ','.join('?' for _ in group)
+            for name, size, modified, rating, tag in db.execute(
+                    f'SELECT path, size, modified, rating, tag FROM photo_marks WHERE path IN ({placeholders})', group):
+                path = keys[name]
+                try:
+                    if same_file((size, modified), file_signature(path)) and 0 <= rating <= 5 and isinstance(tag, str):
+                        loaded[path] = CatalogMark(rating, tag[:80])
+                except (OSError, TypeError):
+                    continue
+            for name, size, modified, flag in db.execute(
+                    f'SELECT path, size, modified, flag FROM photo_flags WHERE path IN ({placeholders})', group):
+                path = keys[name]
+                try:
+                    if same_file((size, modified), file_signature(path)) and flag in (-1, 1):
+                        loaded[path] = replace(loaded.get(path, CatalogMark()), flag=flag)
+                except (OSError, TypeError):
+                    continue
         return loaded
 
-    def deleted(self):
+    def deleted(self, wait=5.):
         """{path: when} of the photos deleted from the application (nanoseconds since the epoch)."""
-        with closing(self.connect()) as db:
-            return {Path(name): when for name, when in db.execute('SELECT path, deleted FROM deleted_photos')}
+        return self._run(lambda db: {Path(name): when for name, when in
+                                     db.execute('SELECT path, deleted FROM deleted_photos')}, wait)
 
-    def set_deleted(self, paths, when):
+    def set_deleted(self, paths, when, wait=5.):
         """Put photos among the deleted ones (`when`: nanoseconds since the epoch), or take them out (None)."""
-        with closing(self.connect()) as db, db:
-            if when is None:
-                db.executemany('DELETE FROM deleted_photos WHERE path = ?', ((str(path),) for path in paths))
-            else:
-                db.executemany('INSERT OR REPLACE INTO deleted_photos VALUES (?, ?)',
-                               ((str(path), int(when)) for path in paths))
+        names = tuple(map(_key, paths))
+        if when is None:
+            self._run(lambda db: db.executemany('DELETE FROM deleted_photos WHERE path = ?',
+                                                ((name,) for name in names)), wait)
+        else:
+            self._run(lambda db: db.executemany('INSERT OR REPLACE INTO deleted_photos VALUES (?, ?)',
+                                                ((name, int(when)) for name in names)), wait)
 
     def save_many(self, records, *, marks=()):
-        with closing(self.connect()) as db, db:
-            db.executemany('''INSERT INTO edits VALUES (?, ?, ?, ?, ?)
-                              ON CONFLICT(path) DO UPDATE
-                              SET size=excluded.size, modified=excluded.modified,
-                                  revision=excluded.revision, state=excluded.state
-                              WHERE excluded.revision >= edits.revision''',
-                           ((str(path), *signature, revision, encode_state(state))
-                            for path, signature, revision, state in records))
+        edits = tuple((_key(path), *signature, revision, encode_state(state)) for path, signature, revision, state in records)
+        marks = tuple((_key(path), signature, revision, info) for path, signature, revision, info in marks)
+        replaced = {name for name, *_ in edits if name in self.unread or name in self.changed}
+        self._run(lambda db: self._save_many(db, edits, marks, replaced))
+        self.unread -= replaced
+        self.changed -= replaced
 
-            db.executemany('''INSERT INTO photo_marks VALUES (?, ?, ?, ?, ?, ?)
-                              ON CONFLICT(path) DO UPDATE
-                              SET size=excluded.size, modified=excluded.modified,
-                                  revision=excluded.revision, rating=excluded.rating, tag=excluded.tag
-                              WHERE excluded.revision >= photo_marks.revision''',
-                           ((str(path), *signature, revision, info.rating, info.tag)
-                            for path, signature, revision, info in marks))
-            db.executemany('''INSERT INTO photo_flags VALUES (?, ?, ?, ?, ?)
-                              ON CONFLICT(path) DO UPDATE
-                              SET size=excluded.size, modified=excluded.modified,
-                                  revision=excluded.revision, flag=excluded.flag
-                              WHERE excluded.revision >= photo_flags.revision''',
-                           ((str(path), *signature, revision, info.flag)
-                            for path, signature, revision, info in marks))
+    @staticmethod
+    def _save_many(db, edits, marks, unread):
+        # Settings nobody could read, or of a file that was changed since, are kept as they were.
+        db.executemany('INSERT OR IGNORE INTO unread_edits SELECT * FROM edits WHERE path = ?', ((name,) for name in unread))
+        # The revision (the time of the change) keeps an older save that comes late from replacing a newer one. A
+        # stored revision that lies in the future was written while the clock was ahead (set back since, or a
+        # second system on the same machine): it does not hold up a change made now, which was dropped silently.
+        now = time_ns()
+        for table, rows in (('edits', edits),
+                            ('photo_marks', [(name, *signature, revision, info.rating, info.tag)
+                                             for name, signature, revision, info in marks]),
+                            ('photo_flags', [(name, *signature, revision, info.flag)
+                                             for name, signature, revision, info in marks])):
+            values = {'edits': ('state',), 'photo_marks': ('rating', 'tag'), 'photo_flags': ('flag',)}[table]
+            db.executemany(f'''INSERT INTO {table} VALUES (?, ?, ?, ?{', ?' * len(values)})
+                               ON CONFLICT(path) DO UPDATE
+                               SET size=excluded.size, modified=excluded.modified, revision=excluded.revision,
+                                   {', '.join(f'{name}=excluded.{name}' for name in values)}
+                               WHERE excluded.revision >= {table}.revision OR {table}.revision > ?''',
+                           ((*row, now) for row in rows))

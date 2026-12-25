@@ -1,5 +1,6 @@
 """Local LaMa inference with pinned model contracts and bounded recovery."""
 from concurrent.futures import CancelledError
+from contextlib import contextmanager
 import json
 import logging
 import os
@@ -8,7 +9,7 @@ import struct
 import subprocess
 import sys
 import tempfile
-from threading import Lock
+from threading import Lock, Timer
 from types import SimpleNamespace
 
 import cv2
@@ -25,6 +26,9 @@ _session = None
 _session_key = None
 _WORKER = Path(__file__).resolve().with_name('lama_worker.py')
 _worker_broken = False          # the helper interpreter could not start here: sessions stay in this process
+# Seconds the helper may take before it is given up (a stopped or stuck process: nothing else ends the wait). Hosted
+# runners needed up to 17.7 s to open the model and 8 s for a region; a slow disk or a virus scanner may multiply that.
+OPEN_LIMIT, RUN_LIMIT = 180., 120.
 
 
 class RepairError(ValueError):
@@ -69,7 +73,18 @@ class _WorkerUnavailable(Exception):
     """The helper interpreter did not start (not a model problem)."""
 
 
+class _WorkerSilent(RuntimeError):
+    """The helper interpreter did not answer in time and was ended."""
+
+
 _REMOTE_ERRORS = {}
+_HELPERS = set()                # the processes that run
+
+
+def end_helpers():
+    """The program ends without waiting for its threads: no helper may stay behind."""
+    for process in tuple(_HELPERS):
+        process.kill()
 
 
 def _remote_error(name, message):
@@ -98,7 +113,9 @@ class _WorkerSession:
         except OSError as error:
             self.errors.close()
             raise _WorkerUnavailable(str(error)) from error
-        reply = self._request({'op': 'open', 'path': str(Path(path).absolute()), 'threads': int(threads)})
+        _HELPERS.add(self.process)
+        with self._within(OPEN_LIMIT):
+            reply = self._request({'op': 'open', 'path': str(Path(path).absolute()), 'threads': int(threads)})
         self.providers = list(reply['providers'])
         self.inputs = [SimpleNamespace(**port) for port in reply['inputs']]
         self.outputs = [SimpleNamespace(**port) for port in reply['outputs']]
@@ -116,13 +133,36 @@ class _WorkerSession:
         if list(names) != ['output'] or set(feeds) != {'image', 'mask'}:
             raise ValueError('LaMa worker runs image + mask -> output')
         image, mask = (np.ascontiguousarray(feeds[key], dtype=np.float32) for key in ('image', 'mask'))
-        reply = self._request({'op': 'run', 'image': list(image.shape), 'mask': list(mask.shape)},
-                              image.tobytes() + mask.tobytes())
-        shape = tuple(reply['shape'])
-        if reply['dtype'] != 'float32' or len(shape) != 4 or np.prod(shape) > 3 * SIDE * SIDE:
-            raise ValueError('LaMa worker returned an unexpected array')
-        data = self._read(4 * int(np.prod(shape)))
+        with self._within(RUN_LIMIT):
+            reply = self._request({'op': 'run', 'image': list(image.shape), 'mask': list(mask.shape)},
+                                  image.tobytes() + mask.tobytes())
+            shape = tuple(reply['shape'])
+            if reply['dtype'] != 'float32' or len(shape) != 4 or np.prod(shape) > 3 * SIDE * SIDE:
+                raise ValueError('LaMa worker returned an unexpected array')
+            data = self._read(4 * int(np.prod(shape)))
         return [np.frombuffer(data, np.float32).reshape(shape).copy()]
+
+    @contextmanager
+    def _within(self, seconds):
+        """End the helper when the requests inside take longer than this: the pipe then reports its end and the
+        wait is over. A read of a pipe has no time limit of its own that works on Windows too."""
+        process, late = self.process, []
+
+        def give_up():
+            late.append(True)
+            process.kill()
+
+        timer = Timer(seconds, give_up)
+        timer.daemon = True
+        timer.start()
+        try:
+            yield
+        except Exception as error:
+            if late:
+                raise _WorkerSilent(f'LaMa worker did not answer within {seconds:.0f} s') from error
+            raise
+        finally:
+            timer.cancel()
 
     def _read(self, size):
         data = bytearray(size)
@@ -177,6 +217,7 @@ class _WorkerSession:
                     process.kill()
                     process.wait()
         finally:
+            _HELPERS.discard(process)
             for stream in (process.stdin, process.stdout, self.errors):
                 try:
                     stream.close()
@@ -274,6 +315,8 @@ def _infer(path, rgb, gap, check):
             reason = type(error).__name__
             _LOG.warning('Local LaMa %s failed during %s (%s), attempt %d/2', path.name, stage, reason, attempt + 1)
             detail = str(error).lower()
+            if isinstance(error, _WorkerSilent):        # (not tried a second time: that is the same wait again)
+                raise RepairError('LaMa 沒有回應，已停止這次修復。請再試一次；記憶體不足時請先關閉其他工作。') from error
             if isinstance(error, MemoryError) or any(message in detail for message in
                                                     ('out of memory', 'failed to allocate', 'bad_alloc')):
                 raise RepairError('LaMa 記憶體不足。請關閉其他工作後重試。') from error

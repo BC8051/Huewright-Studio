@@ -15,7 +15,6 @@ from time import perf_counter
 import cv2
 import numpy as np
 from PIL import Image, ImageCms, ImageOps
-import png
 import rawpy
 import tifffile
 
@@ -25,6 +24,7 @@ from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
+from .failures import UnreadablePhoto, unreadable
 from .color import (apply_cube, as_float, channel_max, channel_min, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
@@ -47,6 +47,9 @@ RAW_EXTS = frozenset((
 ).split())
 HEIF_EXTS = frozenset(('.heic', '.heif', '.hif'))
 PHOTO_EXTS = RAW_EXTS | HEIF_EXTS | frozenset('.jpg .jpeg .tif .tiff .png .webp'.split())
+# Pillow refuses a picture of more than twice this many pixels as an attack; its default (179 MP) refused the JPEGs
+# of 200 MP phones and stitched panoramas.
+Image.MAX_IMAGE_PIXELS = 250_000_000
 SRGB_PROFILE = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB'))
 SRGB_TAGS = SRGB_PROFILE.tobytes()[128:]
 LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)
@@ -59,6 +62,15 @@ XYZ_D50_TO_SRGB = np.array([
 ], dtype=np.float32)
 MASK_GRADES = ('exposure', 'contrast', 'highlights', 'shadows', 'saturation', 'temperature', 'tint')
 MASK_OPERATIONS = ('none', 'union', 'intersection', 'subtract')
+
+def is_photo(path):
+    """Whether this is a file of a supported ending. An entry the system refuses to describe (no permission, a
+    cloud placeholder, a name that is too long) is none: it used to keep its whole folder from opening."""
+    try:
+        return path.suffix.lower() in PHOTO_EXTS and path.is_file()
+    except OSError:
+        return False
+
 
 @dataclass(frozen=True)
 class AsShotWB:
@@ -718,7 +730,28 @@ def _matrix_icc(image, profile):
         out[y:y + 128] = to_u16(linear_to_srgb(linear @ matrix))
     return out
 
+def _real_icc(profile):
+    """The profile when it is one at all. A photo with junk where its profile should be used to be refused
+    ("cannot open profile from string"); like other editors, it is taken as sRGB."""
+    return profile if profile and len(profile) > 132 and profile[36:40] == b'acsp' else None
+
+
+def _gray_icc(image, profile):
+    """A gray photo in the profile of a gray space (Gray Gamma 2.2, Dot Gain 20 %): its curve, to sRGB."""
+    try:
+        count, = struct.unpack_from('>I', profile, 128)
+        entries = (struct.unpack_from('>4s2I', profile, 132 + i * 12) for i in range(min(count, 1000)))
+        data = next(profile[offset:offset + size] for key, offset, size in entries if key == b'kTRC')
+        curve = _curve(data, np.linspace(0, 1, 65536, dtype=np.float32)).astype(np.float32)
+        if not np.isfinite(curve).all():
+            raise ValueError('ICC 曲線資料無效。')
+    except (ValueError, StopIteration, ZeroDivisionError, struct.error):
+        return image                                # without a readable curve: as if it had no profile
+    return to_u16(linear_to_srgb(curve))[image]
+
+
 def _rgb16(array, profile=None):
+    profile = _real_icc(profile)
     if array.ndim == 2:
         array = np.repeat(array[..., None], 3, axis=-1)
     elif array.ndim == 3 and array.shape[2] in (1, 2):
@@ -730,6 +763,8 @@ def _rgb16(array, profile=None):
         array = np.ascontiguousarray(array, dtype=np.uint16)
     else:
         array = to_u16(as_float(array))
+    if profile and profile[16:20] == b'GRAY':
+        return _gray_icc(array, profile)
     if profile and profile[128:] != SRGB_TAGS:
         return _matrix_icc(array, profile)
     return array
@@ -746,13 +781,37 @@ def _read_tiff(path):
             values = np.moveaxis(values, 0, -1)
         if page.photometric == 0:
             values = np.iinfo(values.dtype).max - values if values.dtype.kind == 'u' else 1 - values
-        return _orientation(_rgb16(values, icc.value if icc else None), orientation.value if orientation else 1)
+        try:
+            values = _rgb16(values, icc.value if icc else None)
+        except ValueError:
+            if values.dtype != np.uint8 or icc is None:
+                raise
+            return _read_pillow(path)       # 8 bits: the colour engine takes any profile (scanners, table profiles)
+        return _orientation(values, orientation.value if orientation else 1)
 
 def _read_png16(path, pil):
-    w, h, rows, info = png.Reader(filename=str(path)).asDirect()
-    data = np.fromiter((v for row in rows for v in row), dtype=np.uint16, count=w*h*info['planes'])
-    values = data.reshape(h, w, info['planes'])
+    # OpenCV's decoder (2.8.1): the former one, in Python, took 55 s for a 24 MP file (this application's own PNG
+    # export), and the window hardly moved meanwhile. The samples are the same; a damaged file gives None.
+    values = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_UNCHANGED)
+    if values is None or values.dtype != np.uint16:
+        raise OSError('damaged or incomplete PNG data')
+    if values.ndim == 3:
+        values = values[..., 2::-1]                 # BGR(A) to RGB
     return _orientation(_rgb16(values, pil.info.get('icc_profile')), pil.getexif().get(274, 1))
+
+def _to_srgb(image, icc):
+    """A PIL image through its profile to sRGB; the image as it is when it has no profile that can be used."""
+    icc = _real_icc(icc)
+    if icc is None:
+        return image
+    for candidate in (lambda: image, lambda: image.convert('RGB')):
+        try:
+            return ImageCms.profileToProfile(candidate(), ImageCms.ImageCmsProfile(BytesIO(icc)), SRGB_PROFILE,
+                                             outputMode='RGB')
+        except (ImageCms.PyCMSError, OSError, ValueError):
+            continue
+    return image
+
 
 def _read_pillow(path):
     with Image.open(path) as pil:
@@ -763,15 +822,9 @@ def _read_pillow(path):
                 return _read_png16(path, pil)
         icc = pil.info.get('icc_profile')
         image = ImageOps.exif_transpose(pil)
-        if icc:
-            try:
-                image = ImageCms.profileToProfile(image, ImageCms.ImageCmsProfile(BytesIO(icc)),
-                                                  SRGB_PROFILE, outputMode='RGB')
-            except ImageCms.PyCMSError:
-                image = ImageCms.profileToProfile(image.convert('RGB'), ImageCms.ImageCmsProfile(BytesIO(icc)),
-                                                  SRGB_PROFILE, outputMode='RGB')
         if image.mode == 'I;16':
-            return _rgb16(np.asarray(image))
+            return _rgb16(np.asarray(image), icc)
+        image = _to_srgb(image, icc)
         return np.ascontiguousarray(np.asarray(image.convert('RGB')).astype(np.uint16) * 257)
 
 def _read_heif(path):
@@ -904,9 +957,10 @@ def _heif_thumbnail(path, side):
         w, h = primary.size
         # Camera HIF (Sony, FUJIFILM, Canon): an embedded JPEG preview, ~10 ms instead of a full HEVC decode.
         jpeg = jpeg_thumbnail(path, (w, h))
+        icc = primary.info.get('icc_profile')
         if jpeg is not None and max(jpeg.size) >= min(side, 150):
             jpeg.thumbnail((side, side), Image.Resampling.LANCZOS)
-            return np.asarray(jpeg).astype(np.uint16) * 257
+            return np.asarray(_to_srgb(jpeg, icc).convert('RGB')).astype(np.uint16) * 257
         for index in sorted(range(len(sizes)), key=lambda i: sizes[i]):
             if sizes[index] < side:
                 continue
@@ -919,7 +973,7 @@ def _heif_thumbnail(path, side):
                 continue      # transformations not applied to this thumbnail: use the full frame
             image = image.convert('RGB')
             image.thumbnail((side, side), Image.Resampling.LANCZOS)
-            return np.asarray(image).astype(np.uint16) * 257
+            return np.asarray(_to_srgb(image, icc).convert('RGB')).astype(np.uint16) * 257
     return None
 
 
@@ -942,12 +996,15 @@ def quick_preview(path, side=1600):
         with image:
             image.draft('RGB', (side, side))
             oriented = ImageOps.exif_transpose(image)
-            if oriented.mode != 'RGB':
-                oriented = oriented.convert('RGB')
             oriented.thumbnail((side, side), Image.Resampling.BILINEAR)
-            return np.ascontiguousarray(np.asarray(oriented))
+            return np.ascontiguousarray(np.asarray(_small_srgb(oriented)))
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return None
+
+
+def _small_srgb(image):
+    """A thumbnail in sRGB: through its profile, as the photo itself is shown (Adobe RGB and Display P3 were pale)."""
+    return _to_srgb(image, image.info.get('icc_profile')).convert('RGB')
 
 
 def thumbnail_photo(path, side=112):
@@ -964,10 +1021,13 @@ def thumbnail_photo(path, side=112):
         else:
             image = Image.open(path)
         with image:
+            if image.format == 'TIFF' and image.tag_v2.get(284) == 2 or image.mode.startswith(('I', 'F')):
+                # Separate planes, 16-bit gray and float: Pillow reads the first wrongly and clips the others to white.
+                return load_photo(path, side).image
             image.draft('RGB', (side*2, side*2))
             oriented = ImageOps.exif_transpose(image)
             oriented.thumbnail((side, side), Image.Resampling.LANCZOS)
-            return np.asarray(oriented.convert('RGB')).astype(np.uint16)*257
+            return np.asarray(_small_srgb(oriented)).astype(np.uint16)*257
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return load_photo(path, side).image
 
@@ -1134,8 +1194,41 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
 WIDE_MIN = 1.25         # a frame this much larger than the preview is worth keeping beside it
 
 
-def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None,
-               keep_wide=False):
+# What the decoders raise for a file they cannot read (a cancelled load and a fault of ours pass through).
+_UNREADABLE = (OSError, ValueError, EOFError, SyntaxError, IndexError, KeyError, struct.error, rawpy.LibRawError,
+               Image.DecompressionBombError, MemoryError)
+
+
+def load_photo(path, preview_side=None, **options):
+    """The photo, developed; `_load_photo` has the options. A file that cannot be read says why in a sentence for the
+    user (failures.unreadable) in place of its decoder's words."""
+    try:
+        return _load_photo(path, preview_side, **options)
+    except _UNREADABLE as error:
+        reason = unreadable(path, error)
+        if reason == str(error):
+            raise
+        raise UnreadablePhoto(reason) from error
+
+
+def _check_whole(path):
+    """Refuse a RAW file built like a TIFF whose own tables name image data beyond its end: a copy or download that
+    was not finished. LibRaw goes on with what it finds: a truncated Sony ARW opened black, or as noise in which
+    every site was a hot pixel, and the repair of those took all the memory (5 GB) until the system ended the
+    program."""
+    try:
+        size = path.stat().st_size
+        with tifffile.TiffFile(path) as file:
+            starts = [offset for page in file.pages for part in (page, *(page.pages or ()))
+                      for offset, length in zip(part.dataoffsets, part.databytecounts) if length]
+    except Exception:           # noqa: BLE001 - not built like a TIFF, or unusual: LibRaw decides
+        return
+    if any(start >= size for start in starts):
+        raise OSError('the file ends before its image data')
+
+
+def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None,
+                keep_wide=False):
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix not in PHOTO_EXTS:
@@ -1145,6 +1238,7 @@ def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative
     wb = None
     ai_missing = False
     if is_raw:
+        _check_whole(path)
         raw_denoise.take_skipped()
         image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress, native_cancel)
         ai_missing = raw_denoise.take_skipped()
@@ -1198,7 +1292,8 @@ def _spatial_maps(image, cube, optics, light, studio, rays, small=None):
             h, w = lightness.shape
             linear = _apply_lighting(srgb_to_linear(rgb), optics, light, studio, rays, (h, w), 0, h)
         if optics.glow or optics.halation:
-            presence = smoothstep(optics.threshold, min(1., optics.threshold + .21),
+            # (a stored threshold of 1 - no slider gives it - made 0 / 0: black patches where the picture is white)
+            presence = smoothstep(min(optics.threshold, .99), min(1., optics.threshold + .21),
                                   linear_to_srgb(linear @ LUMA)
                                   if light is not None or studio is not None or rays is not None else lightness)
             energy = (linear @ LUMA) * presence

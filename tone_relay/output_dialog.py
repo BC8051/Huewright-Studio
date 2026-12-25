@@ -60,6 +60,18 @@ def text_rgba(text, family, color):
     return np.frombuffer(canvas.constBits(), dtype=np.uint8).reshape(canvas.height(), canvas.width(), 4).copy()
 
 
+def stored(settings, key, default):
+    """A preference as a value of `default`'s kind, or `default`: a preferences file that was damaged or edited by
+    hand holds anything ("nan", a number of 13 digits), and reading it raised in the middle of opening a dialog."""
+    try:
+        value = settings.value(key, default, type=type(default))
+    except (TypeError, ValueError, OverflowError):
+        return default
+    if isinstance(default, int) and not isinstance(default, bool) and not -2**31 < value < 2**31:
+        return default
+    return value
+
+
 class OutputFinishControls(QWidget):
     def __init__(self, settings, image, parent=None):
         super().__init__(parent)
@@ -79,7 +91,7 @@ class OutputFinishControls(QWidget):
         self.edge.setSingleStep(100)
         self.edge.setSuffix(' px')
         self.edge.setSpecialValueText('原始尺寸')
-        self.edge.setValue(settings.value('export_long_edge', 0, type=int))
+        self.edge.setValue(stored(settings, 'export_long_edge', 0))
         size = QFormLayout()
         size.addRow(label('輸出長邊上限'), self.edge)
         self.sharp_medium = self._choice(size, '輸出銳化', 'export_sharpen_medium',
@@ -178,7 +190,7 @@ class OutputFinishControls(QWidget):
         for text, value in choices:
             control.addItem(text, value)
         default = choices[0][1]
-        selection = self.settings.value(key, default, type=type(default))
+        selection = stored(self.settings, key, default)
         control.setCurrentIndex(max(0, control.findData(selection)))
         rows.addRow(label(title), control)
         return control
@@ -187,7 +199,7 @@ class OutputFinishControls(QWidget):
         knob = QSpinBox()
         knob.setRange(minimum, maximum)
         knob.setSuffix(suffix)
-        knob.setValue(self.settings.value(key, default, type=int))
+        knob.setValue(stored(self.settings, key, default))
         rows.addRow(label(title), knob)
         return knob
 

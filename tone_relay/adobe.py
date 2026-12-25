@@ -1,6 +1,7 @@
 """Adobe edit metadata for RAW sidecars and editable DNG copies."""
 from base64 import b64decode, b64encode
 from dataclasses import replace
+from errno import EEXIST
 import os
 from pathlib import Path
 import tempfile
@@ -174,6 +175,33 @@ def read_photo_settings(source):
         return None
 
 
+def move_new(stage, target):
+    """Move a finished file to its place in one step, never over a file that is there (FileExistsError).
+
+    Until 2.8 an empty file was made at the place first and then replaced: a program that ended in between left
+    empty files under the names of the export (seen with kill -9), which also refused the next export."""
+    try:
+        if os.name == 'nt':
+            os.rename(stage, target)        # (Windows does not rename over a file)
+            return
+        os.link(stage, target)
+    except FileExistsError as error:        # (Windows words it in its own language: the window looks for this text)
+        raise FileExistsError(EEXIST, 'File exists', str(target)) from error
+    except OSError:
+        if os.name == 'nt':
+            raise
+        # no hard links there (exFAT, some network drives): as before
+        with target.open('xb'):
+            pass
+        try:
+            os.replace(stage, target)
+        except OSError:
+            target.unlink(missing_ok=True)
+            raise
+    else:
+        os.unlink(stage)
+
+
 def save_raw_sidecar(source, state):
     source = Path(source)
     if source.suffix.lower() not in RAW_EXTS - {'.dng'}:
@@ -182,7 +210,12 @@ def save_raw_sidecar(source, state):
     if target.exists() and target.stat().st_size > MAX_XMP:
         raise ValueError('既有 XMP 超出可合併的大小。')
     old = target.read_bytes() if target.is_file() else None
-    packet = editable_packet(state, adobe_look(state, source.stem), old)
+    try:
+        packet = editable_packet(state, adobe_look(state, source.stem), old)
+    except ValueError as error:
+        if isinstance(error.__cause__, ET.ParseError):      # (the text of photo_xmp is about a DNG)
+            raise ValueError(f'「{target.name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。') from error
+        raise
     if old == packet:
         return target
     with tempfile.NamedTemporaryFile(prefix='.tonerelay-', dir=target.parent, delete=False) as output:
@@ -192,13 +225,7 @@ def save_raw_sidecar(source, state):
         os.fsync(output.fileno())
     try:
         if old is None:
-            with target.open('xb'):
-                pass
-            try:
-                os.replace(stage, target)
-            except OSError:
-                target.unlink(missing_ok=True)
-                raise
+            move_new(stage, target)
         else:
             if target.read_bytes() != old:
                 raise ValueError('XMP 在儲存時已被其他程式更新。請重新讀取後再試。')
