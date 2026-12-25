@@ -437,5 +437,20 @@ app.exec()
             self.assertIn('no kernel32', log.read_text(encoding='utf-8'))
 
 
+class LeftOverResults(unittest.TestCase):
+    """A program that ended while it kept an AI RAW result left the unfinished file (240 MB for 40 MP) for good."""
+
+    def test_old_unfinished_results_are_removed_and_new_ones_left(self):
+        from tone_relay import raw_denoise
+        with TemporaryDirectory() as folder, patch.object(raw_denoise, '_CACHE', Path(folder)):
+            old, new, whole = (Path(folder) / name for name in ('tmpa.part', 'tmpb.part', 'key.npy'))
+            for path in (old, new, whole):
+                path.write_bytes(b'x')
+            os.utime(old, (1, 1))
+            os.utime(whole, (1, 1))
+            raw_denoise._trim()
+            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), ['key.npy', 'tmpb.part'])
+
+
 if __name__ == '__main__':
     unittest.main()
