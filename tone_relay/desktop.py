@@ -86,6 +86,7 @@ from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retou
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
+from . import match_report
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .portrait_v2_panel import PortraitV2Panel
@@ -686,6 +687,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.reference_epoch = 0
         self.reference_loading = False
         self.file_digests = {}
+        self.fit_note_cache = None      # (match, pixels, settings, text) of the last sentence under 分析並追色
         self.loading = set()
         # Photos whose last load failed. The read-ahead leaves them alone (it used to ask for the same file again
         # as soon as it had failed, without end); choosing the photo tries again.
@@ -4147,24 +4149,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._sync_film()
         if not ready:
             set_text(self.file_status, '正在載入來源照片' if shot in self.loading else '尚未載入照片')
-        problem = self._same_scene_problem(shot) if ready else None
-        if problem is not None and shot not in self.matching:
-            set_text(self.match_note, same_scene.PROBLEM_TEXT[problem])
-        elif not ready or not self.reference:
-            set_text(self.match_note, '先載入來源與參考照片。')
-        elif shot in self.matching:
-            set_text(self.match_note, '正在分析參考色調…')
-        elif shot.match_p1 is not None and shot.reference_epoch == self.reference_epoch:
-            set_text(self.match_note, self._same_scene_note(shot.match_p1))
-        elif shot.match and shot.reference_epoch != self.reference_epoch:
-            set_text(self.match_note, '目前仍用上一組追色。可用新的參考照重新分析。')
-        elif shot.match and shot.fitted_mode != shot.match_mode:
-            set_text(self.match_note, '按「分析並追色」重新擬合。')
-        elif shot.match:
-            set_text(self.match_note, self._fit_note(shot.match))
-        else:
-            fallback = '依目前 LUT 套用顏色。' if ref_is_lut else '按「分析並追色」開始。'
-            set_text(self.match_note, fallback)
+        self._sync_match_note()
         if shot in self.detecting:
             set_text(self.face_status, '正在偵測人像與可用的關節位置…')
         elif analysis is not None:
@@ -4718,6 +4703,33 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot.match_revision += 1
         self.matching.pop(shot, None)
 
+    def _sync_match_note(self):
+        """The sentence under 分析並追色: what state the photo's match is in and, for a fitted match, how much it
+        changes the photo and which control makes it stronger (match_report)."""
+        shot = self.current
+        ready = shot is not None and shot.photo is not None
+        ref_is_lut = isinstance(self.reference, CubeLook)
+        problem = self._same_scene_problem(shot) if ready else None
+        if problem is not None and shot not in self.matching:
+            set_text(self.match_note, same_scene.PROBLEM_TEXT[problem])
+        elif not ready or not self.reference:
+            set_text(self.match_note, '先載入來源與參考照片。')
+        elif shot in self.matching:
+            set_text(self.match_note, '正在分析參考色調…')
+        elif (shot.match_p1 is not None and shot.reference_epoch == self.reference_epoch
+              and not (shot.match_p1['status'] == 'cross-scene' and shot.match)):
+            # (a record that only says "not the same photo" leaves the ordinary match: its amount is what to tell)
+            set_text(self.match_note, self._same_scene_note(shot.match_p1))
+        elif shot.match and shot.reference_epoch != self.reference_epoch:
+            set_text(self.match_note, '目前仍用上一組追色。可用新的參考照重新分析。')
+        elif shot.match and shot.fitted_mode != shot.match_mode:
+            set_text(self.match_note, '按「分析並追色」重新擬合。')
+        elif shot.match:
+            set_text(self.match_note, self._fit_note(shot))
+        else:
+            fallback = '依目前 LUT 套用顏色。' if ref_is_lut else '按「分析並追色」開始。'
+            set_text(self.match_note, fallback)
+
     def _same_scene_toggled(self, checked):
         self.settings.setValue('color_same_scene', bool(checked))
         self._sync()
@@ -4807,7 +4819,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     if self.current is shot:
                         self._queue_preview(1)
                         self._message(self._same_scene_note(record) if record is not None
-                                      else self._fit_note(match))
+                                      else self._fit_note(shot))
             self._sync()
         def work(_status):
             if isinstance(ref, CubeLook):
@@ -4854,6 +4866,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self._change_photo(knob.name, knob=knob, tone=self.tone.value,
                               chroma=self.chroma.value, skin=self.protect.value):
             self._queue_preview()
+            if not knob.slider.isSliderDown():      # during a drag the sentence waits for the release
+                self._sync_match_note()
 
     def _clear_match(self):
         if self.current:
@@ -6013,6 +6027,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._sync_history()
         if self.current is not None and self.current.photo is not None:
             self._queue_preview(1)
+        if change.after.keys() & {'tone', 'chroma', 'skin', 'match_guard'}:
+            self._sync_match_note()         # a strength slider was let go: the sentence gives the new amount
 
     def _record_edit(self, title, changes):
         changes = tuple(changes)
@@ -6636,13 +6652,27 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._job(work, completed, busy=False, pool=self.preview_pool,
                   progress=lambda event: self._preview_event(shot, revision, event))
 
-    @staticmethod
-    def _fit_note(match):
+    def _fit_note(self, shot):
+        """What the photo's fitted match does, measured on its own pixels (match_report.note). The 2.8.0 text was
+        已套用參考色調 whatever the match did; a cross-scene match often moves a photo by less than can be seen."""
+        match = shot.match
         if match.lut is not None:
-            return '已套用 LUT。可拖曳分割線比較。'
-        if match.scene is not None and match.scene.confidence < .22:
-            return '共通中性色較少，已降低色偏和亮度轉移。'
-        return '已套用參考色調。可拖曳分割線比較。'
+            return '已套用 LUT。可拖曳分割線比較。' if shot.tone or shot.chroma else match_report.OFF
+        pixels = shot.photo.image if shot.photo is not None else None
+        if pixels is None:
+            return '已套用參考色調。可拖曳分割線比較。'
+        group = isinstance(self.reference, ReferenceGroup) and shot.reference_epoch == self.reference_epoch
+        key = shot.tone, shot.chroma, shot.skin, shot.fitted_mode, group, shot.match_guard
+        cached = self.fit_note_cache
+        if cached is not None and cached[0] is match and cached[1] is pixels and cached[2] == key:
+            return cached[3]
+        try:
+            text = match_report.note(match, pixels, shot.tone / 100, shot.chroma / 100, shot.skin / 100,
+                                     mode=shot.fitted_mode or shot.match_mode, group=group, guard=shot.match_guard)
+        except ValueError:              # the cube of this match cannot be built: the preview says so itself
+            text = '已套用參考色調。可拖曳分割線比較。'
+        self.fit_note_cache = match, pixels, key, text
+        return text
 
     def _snapshot(self, shot, portrait=None):
         return BatchPhoto(shot.path, shot.photo.image if (shot.photo is not None
