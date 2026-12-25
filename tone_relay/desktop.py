@@ -3107,7 +3107,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if self.catalog is not None and shot.signature is not None:
                 self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), info)
         if self.pending_marks:
-            self.save_timer.start(450)
+            self._save_soon()
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
                 or self.flag_filter.currentData() is not None):
             if self.edit_filter.currentData() is None:
@@ -3744,6 +3744,12 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if shot.signature is not None:
                 self.pending_saves[shot.path] = (shot.path, shot.signature, time_ns(), EditSettings.from_edit(shot))
         if self.pending_saves:
+            self._save_soon()
+
+    def _save_soon(self):
+        """Save within .45 s. A further change does not put a save off again (each one did until 2.8: with an arrow
+        key held on a slider, or edits in quick succession, nothing was stored until the first pause)."""
+        if not self.save_timer.isActive() or self.save_timer.remainingTime() > 450:
             self.save_timer.start(450)
 
     def _save_catalog(self):
