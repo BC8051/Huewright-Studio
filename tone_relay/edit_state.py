@@ -418,6 +418,18 @@ def file_signature(path):
     return stat.st_size, stat.st_mtime_ns
 
 
+def same_file(stored, now):
+    """Whether a photo is still the file its settings were stored for: the same size and time. A memory card or a
+    disk formatted as FAT keeps local times, so the system gives every file on it another time after a journey or
+    the change to summer time: a shift by whole quarters of an hour, up to a day, is the same file (every edit on
+    such a disk was gone until 2.8.1)."""
+    shift = abs(stored[1] - now[1])
+    return stored[0] == now[0] and (not shift or (shift % QUARTER == 0 and shift <= 104 * QUARTER))
+
+
+QUARTER = 900 * 10**9
+
+
 @dataclass(frozen=True)
 class CatalogMark:
     rating: int = 0
@@ -451,7 +463,8 @@ _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, r
            ('photo_flags', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
                        flag INTEGER CHECK(flag BETWEEN -1 AND 1)"""),
            ('deleted_photos', 'path TEXT PRIMARY KEY, deleted INTEGER'),
-           # 2.8.1: settings this build could not read, as they were, before a new edit of the photo replaced them.
+           # 2.8.1: settings that could not be read or belong to an earlier state of the file, as they were before a
+           # new edit of the photo replaced them.
            ('unread_edits', """path TEXT, size INTEGER, modified INTEGER, revision INTEGER, state BLOB,
                        PRIMARY KEY (path, revision)"""))
 _DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
@@ -467,6 +480,7 @@ class EditStore:
         self.location.parent.mkdir(parents=True, exist_ok=True)
         self.recovered = None
         self.newer, self.unread = {}, set()
+        self.changed = set()            # photos whose file is another one than their stored settings were made for
         self.prepared = False           # the tables are there
         self._repair_lock = Lock()
         try:
@@ -575,9 +589,10 @@ class EditStore:
                     f'SELECT path, size, modified, state FROM edits WHERE path IN ({placeholders})', group):
                 path = keys[name]
                 try:
-                    if file_signature(path) != (size, modified):
+                    if not same_file((size, modified), file_signature(path)):
+                        self.changed.add(name)
                         continue
-                except OSError:
+                except (OSError, TypeError):
                     continue
                 try:
                     notes = {}
@@ -602,7 +617,7 @@ class EditStore:
                     f'SELECT path, size, modified, rating, tag FROM photo_marks WHERE path IN ({placeholders})', group):
                 path = keys[name]
                 try:
-                    if file_signature(path) == (size, modified) and 0 <= rating <= 5 and isinstance(tag, str):
+                    if same_file((size, modified), file_signature(path)) and 0 <= rating <= 5 and isinstance(tag, str):
                         loaded[path] = CatalogMark(rating, tag[:80])
                 except (OSError, TypeError):
                     continue
@@ -610,7 +625,7 @@ class EditStore:
                     f'SELECT path, size, modified, flag FROM photo_flags WHERE path IN ({placeholders})', group):
                 path = keys[name]
                 try:
-                    if file_signature(path) == (size, modified) and flag in (-1, 1):
+                    if same_file((size, modified), file_signature(path)) and flag in (-1, 1):
                         loaded[path] = replace(loaded.get(path, CatalogMark()), flag=flag)
                 except (OSError, TypeError):
                     continue
@@ -634,13 +649,14 @@ class EditStore:
     def save_many(self, records, *, marks=()):
         edits = tuple((_key(path), *signature, revision, encode_state(state)) for path, signature, revision, state in records)
         marks = tuple((_key(path), signature, revision, info) for path, signature, revision, info in marks)
-        replaced = {name for name, *_ in edits if name in self.unread}
+        replaced = {name for name, *_ in edits if name in self.unread or name in self.changed}
         self._run(lambda db: self._save_many(db, edits, marks, replaced))
         self.unread -= replaced
+        self.changed -= replaced
 
     @staticmethod
     def _save_many(db, edits, marks, unread):
-        # Settings nobody could read are kept as they were: a later version may read them.
+        # Settings nobody could read, or of a file that was changed since, are kept as they were.
         db.executemany('INSERT OR IGNORE INTO unread_edits SELECT * FROM edits WHERE path = ?', ((name,) for name in unread))
         # The revision (the time of the change) keeps an older save that comes late from replacing a newer one. A
         # stored revision that lies in the future was written while the clock was ahead (set back since, or a

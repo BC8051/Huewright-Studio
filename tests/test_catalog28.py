@@ -21,7 +21,7 @@ from PySide6.QtGui import QDragEnterEvent, QDropEvent  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 from tone_relay.color import Color  # noqa: E402
-from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, file_signature  # noqa: E402
+from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, decode_state, file_signature  # noqa: E402
 
 
 def settings(value):
@@ -147,6 +147,33 @@ class Store(unittest.TestCase):
         store.save_many([self.record(0, .5)], marks=[(self.paths[0], file_signature(self.paths[0]), 1, CatalogMark(3, '', 1))])
         self.assertEqual(self.values(store), {'000.jpg': .5})
         self.assertEqual(store.read_marks(self.paths), {self.paths[0]: CatalogMark(3, '', 1)})
+
+    def shift(self, path, seconds):
+        stat = path.stat()
+        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + round(seconds * 10**9)))
+
+    def test_a_disk_with_local_times_after_a_journey(self):
+        # FAT: every file has another time once the computer's time zone or summer time changes.
+        store = EditStore(self.file)
+        store.save_many([self.record(index, .5) for index in range(6)],
+                        marks=[(self.paths[0], file_signature(self.paths[0]), 1, CatalogMark(3, '', 1))])
+        for path, seconds in zip(self.paths, (3600, -8 * 3600, 5.75 * 3600, 1800.5, 48 * 3600)):
+            self.shift(path, seconds)
+        self.assertEqual(sorted(self.values(store)), ['000.jpg', '001.jpg', '002.jpg', '005.jpg'])
+        self.assertEqual(store.read_marks(self.paths), {self.paths[0]: CatalogMark(3, '', 1)})
+        self.assertEqual({Path(name).name for name in store.changed}, {'003.jpg', '004.jpg'})
+
+    def test_the_edits_of_a_file_that_was_changed_are_kept(self):
+        store = EditStore(self.file)
+        store.save_many([self.record(0, .5), self.record(1, .5)])
+        self.paths[0].write_bytes(b'another picture under the same name')
+        store = EditStore(self.file)
+        self.assertEqual(self.values(store), {'001.jpg': .5})
+        store.save_many([self.record(0, .7, 2)])
+        self.assertEqual((self.values(store)['000.jpg'], store.changed), (.7, set()))
+        with closing(store.connect()) as db, db:
+            (name, state), = db.execute('SELECT path, state FROM unread_edits').fetchall()
+        self.assertEqual((name, decode_state(state).grade.exposure), (str(self.paths[0]), .5))
 
     @unittest.skipUnless(os.name == 'posix' and os.uname().sysname == 'Linux', 'needs a file system that takes any bytes')
     def test_a_name_that_is_not_unicode(self):
@@ -278,6 +305,26 @@ class Window(unittest.TestCase):
         self.assertEqual(self.alerts[-1][0], '無法讀取照片設定')
         self.assertIn('照片設定資料庫正被另一個程式使用', self.alerts[-1][1])
         self.assertIn('照片沒有開啟', self.alerts[-1][1])
+        self.close(window)
+
+    def test_a_photo_changed_by_another_program_is_not_opened_as_unedited_without_a_word(self):
+        window = self.open()
+        self.expose(window, .5)
+        self.wait(lambda: self.stored() == .5, 'stored')
+        for step in range(2):                       # while it is open here, and in the next session
+            Image.fromarray(np.full((120, 160, 3), 90 + step, np.uint8)).save(self.paths[0])
+            if step:
+                self.close(window)
+                self.alerts.clear()
+                window = self.open()
+            else:
+                window.add_files([str(self.paths[0])])
+            self.wait(lambda: self.alerts, 'message')
+            self.assertIn('有 1 張照片的檔案在編輯之後被其他程式改過', self.alerts[-1][1])
+            self.assertEqual(len(self.alerts), 1)
+            window.add_files([str(path) for path in self.paths])
+            self.app.processEvents()
+            self.assertEqual(len(self.alerts), 1)               # said once
         self.close(window)
 
     def test_a_slow_folder_of_the_last_session_does_not_hold_the_start(self):

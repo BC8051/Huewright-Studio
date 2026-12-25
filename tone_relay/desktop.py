@@ -400,6 +400,15 @@ def combo(entries):
 READ_HERE = 64              # up to this many photos the catalog is read on the interface thread (.5 to 5 ms each)
 
 
+def _to_read(path, known):
+    """Whether the catalog is asked for a photo: one not opened yet (`known`: path -> file signature), or one whose
+    file was changed since."""
+    try:
+        return path not in known or known[path] != file_signature(path)
+    except OSError:
+        return False
+
+
 def _stored_settings(catalog, paths, wait=15.):
     """The edits and marks the catalog has of `paths`. A catalog that stays locked for `wait` seconds or cannot be
     read is an error: taken for "no edits" (until 2.8), the photos opened without them and the next change
@@ -698,7 +707,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.film_favorites = set(favorites)
         self.catalog_error = ''             # why there is no catalog, or why the last save into it failed
         self.catalog_told = None            # the damaged catalog the user has been told of
-        self.unread_told = set()            # the photos whose settings could not be read, as told to the user
+        self.stored_told = set()            # the photos whose stored settings could not be shown, as told to the user
         try:
             self.catalog = EditStore(data_path / 'photo-edits.sqlite3')
         except (OSError, sqlite3.Error) as error:
@@ -3102,7 +3111,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 return
             self._message('拖入的檔案沒有支援的照片格式。')
             return
-        candidates = tuple(path for path in paths if path not in self.photo_index)
+        known = {path: shot.signature for path, shot in self.photo_index.items()}
+        candidates = tuple(path for path in paths if _to_read(path, known))
         if len(candidates) <= READ_HERE:
             try:
                 stored = _stored_settings(self.catalog, candidates, .15)
@@ -3132,13 +3142,19 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         """What the last reading of the catalog could not show as it was saved."""
         if self.catalog is None:
             return
-        newer, unread = self.catalog.newer, self.catalog.unread - self.unread_told
-        if newer:
-            set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 Huewright，'
-                                  '部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。')
-        elif unread:
-            self.unread_told |= unread
-            set_text(self.status, f'有 {len(unread)} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。')
+        notes = []
+        for names, text in (
+                ({str(path) for path in self.catalog.newer},
+                 '有 {count} 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。'),
+                (self.catalog.unread, '有 {count} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。'),
+                (self.catalog.changed, '有 {count} 張照片的檔案在編輯之後被其他程式改過，先前的編輯沒有套用；原來的記錄會保留。')):
+            untold = names - self.stored_told
+            if untold:
+                self.stored_told |= untold
+                notes.append(tr(text.format(count=len(untold))))
+        if notes:
+            QTimer.singleShot(0, lambda: None if self.closing or self.closed
+                              else self._alert('照片先前的編輯', '\n\n'.join(notes)))
         self._tell_catalog()
 
     def _register_photos(self, paths, stored, marks):
@@ -3242,13 +3258,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         request = self.folder_request
         self._message(f'讀取資料夾「{directory.name or directory}」…')
         catalog = self.catalog
-        known = frozenset(self.photo_index)
+        known = {path: shot.signature for path, shot in self.photo_index.items()}
 
         def scan(_):
             paths = tuple(sorted((path.resolve() for path in directory.iterdir() if is_photo(path)),
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
-            return paths, *_stored_settings(catalog, tuple(path for path in paths if path not in known))
+            return paths, *_stored_settings(catalog, tuple(path for path in paths if _to_read(path, known)))
 
         def completed(result, error):
             if request != self.folder_request:
