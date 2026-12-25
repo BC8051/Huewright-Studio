@@ -41,7 +41,8 @@ def depth_map(image, *, gpu=True, cache=None, model=None):
         raise ValueError('請先在模型庫安裝 Depth Anything V2 Small')
     from . import lens_gpu
     relaxed = bool(gpu) and lens_gpu.enabled()       # experimental: GPU provider may leave some nodes on the CPU
-    key = path, gpu, relaxed
+    from . import relight_proto as _proto
+    key = (path, gpu, relaxed) if not _proto.on('range') else (path, gpu, relaxed, 'range')
     if cache is not None and cache.get('_depth_key') == key:
         return cache['_depth_result']
     import onnxruntime as ort
@@ -73,7 +74,8 @@ def depth_map(image, *, gpu=True, cache=None, model=None):
                 note_fallback('depth', provider, error)
                 _SESSIONS.pop(session_key, None)
                 _FAILED.add(session_key)
-    near, far = np.percentile(relative, [96, 4])
+    # Audit prototype 'range' (off by default): do not flatten the nearest 4 % of the frame (often the nose).
+    near, far = np.percentile(relative, [99.8, 4] if _proto.on('range') else [96, 4])
     depth = np.clip((relative - far) / max(float(near - far), 1.e-5), 0, 1).astype(np.float32, copy=False)
     depth.setflags(write=False)
     result = depth, LABELS[provider]

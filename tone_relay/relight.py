@@ -622,6 +622,7 @@ def studio_fields(depth, optics, *, subject=None, include_shafts=True, frame_sha
     else:
         depth = _normalised_matte(depth)
         h, w = depth.shape
+    matte = subject
     if subject is not None:
         subject = _normalised_matte(subject, (h, w))
     if studio_needs_subject(optics) and subject is None:
@@ -631,6 +632,10 @@ def studio_fields(depth, optics, *, subject=None, include_shafts=True, frame_sha
     near = smoothstep(.44, .76, depth) if depth is not None else None
     fields = np.ones((4, h, w), dtype=np.float32)
     lights = tuple(light for light in optics.studio_lights[:MAX_STUDIO_LIGHTS] if light.active)
+    from . import relight_proto as proto
+    if lights and proto.ACTIVE:
+        # Audit prototypes (off unless HUEWRIGHT_RELIGHT_PROTO is set); see relight_proto.py.
+        return _prototype_fields(proto, depth, optics, lights, subject, matte, near, screen, fields, include_shafts)
     if lights:
         surface = _cached_surface(depth) if any(light.needs_depth for light in lights) else None
         height = np.zeros((h, w), dtype=np.float32)
@@ -650,6 +655,75 @@ def studio_fields(depth, optics, *, subject=None, include_shafts=True, frame_sha
     return tuple(fields)
 
 
+def _prototype_fields(proto, depth, optics, lights, subject, matte, near, screen, fields, include_shafts):
+    """studio_fields with the audit prototypes. Returns seven planes when a highlight is added: the three gains,
+    the shaft alpha and three planes of added light; apply_studio_light understands both."""
+    h, w = fields.shape[1:]
+    deep = depth is not None and any(light.needs_depth for light in lights)
+    surface = None
+    if deep:
+        surface = proto.surface(depth, subject) if proto.on('normals') else _surface(depth)
+    height = np.zeros((h, w), dtype=np.float32)
+    flat = height, (0., 0., np.ones_like(height))
+    edge = proto.on('edge') and matte is not None
+    scoped = {'subject': np.zeros((6, h, w), np.float32), 'background': np.zeros((6, h, w), np.float32)}
+    added = np.zeros((3, h, w), np.float32)
+    cover = np.zeros((h, w), np.float32)
+    for light in lights:
+        shape = surface if light.needs_depth else flat
+        irradiance = _illumination(light, shape, screen)
+        seen = 1.
+        if proto.on('shadows') and light.needs_depth:
+            seen = proto.visibility(light, shape[0])
+            irradiance = irradiance * seen
+        sigma = .32 + min(h, w) * .008 * light.softness
+        irradiance = cv2.GaussianBlur(irradiance, (0, 0), sigma) * (2.6 * light.strength)
+        color = _lamp_color(light.temperature, light.color)[:, None, None]
+        shine = None
+        if proto.on('specular') and light.needs_depth:
+            shine = proto.highlight(light, shape[1], shape[0], screen) * seen
+            shine = cv2.GaussianBlur(shine, (0, 0), .6) * (proto.SPECULAR * 2.6 * light.strength)
+        if edge and light.scope in scoped:
+            scoped[light.scope][:3] += irradiance[None] * color
+            if shine is not None:
+                scoped[light.scope][3:] += shine[None] * color
+            continue
+        weight = _scope_weight(light.scope, near, subject)
+        cover = np.maximum(cover, weight)
+        fields[:3] += (irradiance * weight)[None] * color
+        if shine is not None:
+            added += (shine * weight)[None] * color
+    if proto.on('ambient'):
+        fields[:3] -= (1. - proto.AMBIENT) * cover
+    planes = np.concatenate((fields, added))
+    planes[3] = 0.
+    shafts = optics.light_shafts
+    if shafts.active and include_shafts:
+        planes[3] = (procedural_shaft_field(shafts, (h, w), depth=depth, subject=subject)
+                     if shafts.procedural else _shaft_alpha(shafts, screen, near, subject))
+    if edge and (scoped['subject'].any() or scoped['background'].any()):
+        # Cut the scoped light with the matte on the matte's own grid: the 518 px depth grid spreads the edge.
+        fine = _normalised_matte(matte)
+        longest = max(fine.shape)
+        if longest > proto.EDGE_SIDE:
+            ratio = proto.EDGE_SIDE / longest
+            fine = cv2.resize(fine, (round(fine.shape[1] * ratio), round(fine.shape[0] * ratio)),
+                              interpolation=cv2.INTER_AREA)
+        size = fine.shape[::-1]
+        up = lambda stack: np.stack([cv2.resize(p, size, interpolation=cv2.INTER_LINEAR) for p in stack])
+        inside, outside = up(scoped['subject']), up(scoped['background'])
+        planes = up(planes)
+        planes[:3] += inside[:3] * fine + outside[:3] * (1. - fine)
+        planes[4:] += inside[3:] * fine + outside[3:] * (1. - fine)
+        if proto.on('ambient'):
+            lit = (fine if scoped['subject'].any() else 0.) + ((1. - fine) if scoped['background'].any() else 0.)
+            planes[:3] -= (1. - proto.AMBIENT) * np.clip(lit - up(cover[None])[0], 0., 1.)
+    np.clip(planes[:3], 0., 10., out=planes[:3])
+    if not proto.on('specular'):
+        planes = planes[:4]
+    return tuple(planes)
+
+
 def apply_studio_light(rgb, planes, shafts):
     """Apply a tile of studio fields in display-linear RGB."""
     gain = np.stack(planes[:3], axis=-1)
@@ -667,8 +741,13 @@ def apply_studio_light(rgb, planes, shafts):
     if shafts.active and not shafts.procedural:
         scatter = planes[3][..., None] * _lamp_color(shafts.temperature, shafts.color)
         lifted += (1. - lifted) * (1. - .80 * protection) * scatter
+    if len(planes) > 4:
+        # Audit prototype: a highlight is light added to the picture (screen blend), not a gain on its colour.
+        lifted += (1. - np.clip(lifted, 0., 1.)) * (1. - np.exp(-np.stack(planes[4:7], axis=-1)))
     np.clip(lifted, 0., 1., out=lifted)
     np.copyto(lifted, base, where=(peak >= 1.)[..., None])
     unlit = np.all(gain == 1., axis=-1) & (planes[3] == 0.)
+    if len(planes) > 4:
+        unlit &= planes[4] + planes[5] + planes[6] == 0.
     np.copyto(lifted, rgb, where=unlit[..., None])
     return apply_procedural_shafts(lifted, planes[3], shafts) if shafts.active and shafts.procedural else lifted
