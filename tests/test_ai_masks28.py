@@ -127,6 +127,15 @@ class Sky(unittest.TestCase):
         self.assertLess(found[25:35, 110:150].max(), .05)               # the leaves
         self.assertLess(found[45:].max(), .05)                          # wall and floor
 
+    def test_a_ceiling_neither_network_is_sure_of_is_no_sky_and_a_sure_night_sky_is(self):
+        def found(share, fine):
+            scores = scores_of()
+            scores[SKY, :30], scores[WALL, :30] = share, .98 - share
+            return cells(ai_masks.sky_matte(photo(9000), scores, np.full((320, 320), fine, np.float32)))[5:25, 5:155]
+        self.assertLess(found(.52, 0.).max(), .05)
+        self.assertGreater(found(.95, 0.).min(), .9)
+        self.assertGreater(found(.55, .9).min(), .4)
+
     def test_without_sky_there_is_none(self):
         found = ai_masks.sky_matte(photo(500), scores_of(floor=(FLOOR, 50, 100, 0, 160)), self.fine)
         self.assertLess(found.max(), .05)

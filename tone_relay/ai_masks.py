@@ -361,12 +361,25 @@ def _outline(image, share, size, *, low=.22, high=.68):
     return smoothstep(low, high, fine).astype(np.float32)
 
 
+def _believed_sky(share, fine):
+    """The scene model's sky without the areas it is itself unsure of and in which SkySeg sees none (a white
+    ceiling). Either one alone is wrong too often: SkySeg misses cloudy and night skies the scene model is sure of."""
+    support = cv2.resize(fine.astype(np.float32), share.shape[::-1], interpolation=cv2.INTER_AREA)
+    count, labels = cv2.connectedComponents((share > .2).astype(np.uint8), connectivity=4)
+    for index in range(1, count):
+        part = labels == index
+        core = share[part & (share > .45)]
+        if (core.size == 0 or core.mean() < .6) and support[part].mean() < .1:
+            share = np.where(part, 0., share).astype(np.float32)
+    return share
+
+
 def sky_matte(image, scores, fine):
     """'AI 天空': the scene model says where sky can be; `fine` (SkySeg's probabilities) adds what shows between
     branches and leaves, which the scene model gives to the tree. SkySeg alone took dark floors and the
     foliage itself for sky, so between leaves a pixel also has to have the colour of the sky around it."""
     size = matte_size(image)
-    share = scene.share(scores, 'sky')
+    share = _believed_sky(scene.share(scores, 'sky'), fine)
     sky = _outline(image, share, size)
     through = _resized(np.minimum(scores[list(scene.SEE_THROUGH)].sum(0) + share, 1.).astype(np.float32), size)
     fine = _resized(fine.astype(np.float32), size)
