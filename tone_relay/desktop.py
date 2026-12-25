@@ -59,7 +59,7 @@ from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_file
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
-from . import scene
+from . import former_name, scene
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
@@ -582,7 +582,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.setWindowTitle('拾色 RAW · Huewright')
         self.setMinimumSize(1030, 670)
         self.resize(1380, 865)
-        self.settings = settings if settings is not None else QSettings('ToneRelay', 'ToneRelay')
+        self.settings = settings if settings is not None else former_name.settings()
         self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
         self.updates = UpdateCenter(self, automatic=settings is None)
         self.focus_mode = False
@@ -610,8 +610,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
                          self.quick_pool, self.warm_pool):
                 pool.setStackSize(8 * 1024 * 1024)
-        data_path = (Path(data_dir) if data_dir is not None else
-                     Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
+        data_path = Path(data_dir) if data_dir is not None else former_name.data_folder()
         self.models = configure_store(data_path / 'models')
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
@@ -7025,12 +7024,7 @@ def _enable_crash_log():
     if _crash_file is not None:
         return
     try:
-        if sys.platform == 'darwin':
-            folder = Path.home() / 'Library' / 'Logs' / 'ToneRelay'
-        elif _WINDOWS:
-            folder = Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'ToneRelay' / 'Logs'
-        else:
-            folder = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'ToneRelay' / 'Logs'
+        folder, _ = former_name.log_folders()
         folder.mkdir(parents=True, exist_ok=True)
         # Separate sessions, do not truncate a previous crash report.
         path = folder / f'crash-{time_ns()}-{os.getpid()}.log'
@@ -7069,11 +7063,9 @@ def main():
     _enable_crash_log()
     cv2.setNumThreads(max(1, min(4, os.cpu_count() or 1)))
     app = QApplication(sys.argv)
-    # Qt derives the catalog, model and preset folder from these two names. They keep the product's former
-    # name so an upgrade finds the user's edits; nothing shows them (window title and bundle name are separate).
-    app.setApplicationName('拾色 RAW · ToneRelay')
+    app.setApplicationName(former_name.PRODUCT)         # (folders and settings: former_name.py)
     app.setApplicationVersion(__version__)
-    app.setOrganizationName('ToneRelay')
+    app.setOrganizationName(former_name.PRODUCT)
     app.setStyle('Fusion')
     app.setStyleSheet(STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE)
     app.setWindowIcon(app_icon())
