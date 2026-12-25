@@ -7,12 +7,14 @@ from dataclasses import replace
 import sys
 import unittest
 
+from PIL import Image
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QScrollArea, QStyle, QStyleOptionSlider
 
 import test_shortcuts25 as keys
 from tone_relay.geometry import Geometry
+from tone_relay.i18n import set_language
 
 LEFT, RIGHT, PLAIN = Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier
 CTRL = Qt.KeyboardModifier.ControlModifier
@@ -289,6 +291,61 @@ class Selection(Driven):
         w.list.clearSelection()                             # nothing selected: the photo stays on screen
         self.pump()
         self.assertIs(w.current, w.photos[2])
+
+
+class CropOpen(Driven):
+    """Commands that set the crop while the crop tool is open on the photo."""
+
+    def draw_crop(self, dx, dy):
+        self.w._change_page(8)
+        self.pump()
+        corner = self.canvas.crop_rect().topLeft().toPoint()
+        self.press(self.canvas.mapTo(self.w, corner + QPoint(2, 2)))
+        self.move(self.pointer + QPoint(dx, dy))
+        self.release()
+        self.assertGreater(self.canvas.crop_edit[0], .01)
+
+    def test_a_reset_takes_the_crop_away(self):
+        w = self.w
+        self.draw_crop(60, 40)
+        w._finish_crop(True, leave=True)
+        self.assertNotEqual(w.current.crop, (0., 0., 1., 1.))
+        w._change_page(8)
+        self.pump()
+        w._reset_selected_photos()
+        self.pump()
+        self.assertEqual(w.current.crop, (0., 0., 1., 1.))
+        self.assertEqual(self.canvas.crop_edit, (0., 0., 1., 1.))      # and the open tool shows it
+        self.draw_crop(60, 40)                                          # one that was only drawn so far
+        w._reset_selected_photos()
+        self.pump()
+        self.assertEqual(w.current.crop, (0., 0., 1., 1.))
+        w._change_page(1)
+        self.assertEqual(w.current.crop, (0., 0., 1., 1.))
+
+    def test_a_crop_is_kept_when_the_photo_leaves_the_list(self):
+        w, shot = self.w, self.w.photos[0]
+        w.list.selectAll()
+        self.key('rate3')
+        w.list.setCurrentRow(0)
+        w.rating_filter.setCurrentIndex(2)
+        self.draw_crop(60, 40)
+        drawn = self.canvas.crop_edit
+        self.key('rate1')
+        self.assertNotIn(shot, w.photos)
+        self.assertEqual(shot.crop, drawn)
+        self.assertEqual(w.current.crop, (0., 0., 1., 1.))
+
+    def test_a_paste_wins_over_a_crop_being_drawn(self):
+        w = self.w
+        w._copy_photo_settings()
+        self.draw_crop(60, 40)
+        w._paste_photo_settings()
+        self.pump()
+        w._change_page(1)
+        self.assertEqual(w.current.crop, (0., 0., 1., 1.))
+        w._undo()
+        self.assertNotEqual(w.current.crop, (0., 0., 1., 1.))
 
 
 class Controls(Driven):

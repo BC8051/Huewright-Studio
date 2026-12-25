@@ -3191,7 +3191,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                              QItemSelectionModel.SelectionFlag.Select)
 
     def _display_photos(self, paths, focus=None, keep=()):
-        self._let_go()                      # (before the list changes: the drag is recorded on the photo it was on)
+        self._let_go()                      # (before the list changes: the drag is recorded on the photo it was on,
+        self._commit_crop()                 # and a crop being drawn is kept when that photo leaves the list)
         self.display_paths = tuple(paths)
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
@@ -3342,6 +3343,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self.settings_clipboard is None or self.batch_job is not None or self.export_job is not None:
             return
         self._let_go()
+        self._commit_crop()                 # (else a crop still being drawn would replace the pasted one)
         changes = []
         for shot in self._selected_photos():
             self._read_external_settings(shot)
@@ -3421,6 +3423,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if not selected or self.batch_job is not None or self.export_job is not None:
             return
         self._let_go()
+        self._commit_crop()                 # (an open crop is kept first: closed after the reset it came back)
         defaults = EditSettings().changes()
         changes = []
         for shot in selected:
