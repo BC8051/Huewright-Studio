@@ -1439,7 +1439,8 @@ class Canvas(QWidget):
         if event.key() == Qt.Key.Key_Escape and self.light_gizmo is not None and self.light_gizmo.drag:
             self.light_gizmo.finish(cancel=True)
             return
-        if event.key() == Qt.Key.Key_Escape and (self.pick_color or self.draw_light):
+        if event.key() == Qt.Key.Key_Escape and (self.pick_color or self.draw_light or self.brush == 'light'
+                                                  or self.drag_kind == 'light_edit'):
             self.grade_tool_cancelled.emit()
         else:
             super().keyPressEvent(event)

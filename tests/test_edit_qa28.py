@@ -219,5 +219,48 @@ class SecondButton(Driven):
         self.assertEqual(len(w.current.optics.masks[0].strokes), 2)
 
 
+class Escape(Driven):
+    def test_esc_puts_the_tool_down_wherever_the_keyboard_is(self):
+        w, canvas = self.w, self.canvas
+        w.search_button.setFocus()
+        self.type(Qt.Key.Key_L)
+        self.assertEqual(canvas.draw_light, 'linear')
+        self.type(Qt.Key.Key_Escape)
+        self.assertIsNone(canvas.draw_light)
+        w._open_fine('color')
+        self.pump()
+        self.type(Qt.Key.Key_W)
+        self.assertEqual(canvas.pick_color, 'neutral')
+        self.type(Qt.Key.Key_Escape)
+        self.assertFalse(canvas.pick_color or w.neutral_button.isChecked())
+        w._open_fine('mask')
+        w.light_kind.setCurrentIndex(w.light_kind.findData('brush'))
+        self.click(self.place(w.add_light_button))
+        self.assertEqual(canvas.brush, 'light')
+        self.type(Qt.Key.Key_Escape)
+        self.assertIsNone(canvas.brush)
+        self.assertFalse(w.light_brush_button.isChecked())
+
+    def test_esc_takes_back_a_handle_that_is_held(self):
+        self.gradient()
+        before, steps = self.lines(0), len(self.w.undo_history)
+        self.press(self.on_photo(.45, .45))
+        self.move(self.pointer + QPoint(40, 0))
+        self.assertNotEqual(self.lines(0), before)
+        self.type(Qt.Key.Key_Escape)
+        self.assertEqual(self.lines(0), before)
+        self.move(self.pointer + QPoint(40, 0))
+        self.release()
+        self.assertEqual((self.lines(0), len(self.w.undo_history)), (before, steps))
+        self.assertIs(self.canvas.light_outline, self.w.current.optics.masks[0])
+
+    def test_esc_leaves_the_full_screen(self):
+        self.type(Qt.Key.Key_F)
+        self.assertTrue(self.w.isFullScreen())
+        self.type(Qt.Key.Key_Escape)
+        self.assertFalse(self.w.isFullScreen())
+        self.assertTrue(self.w.editor_panel.isVisibleTo(self.w))
+
+
 if __name__ == '__main__':
     unittest.main()

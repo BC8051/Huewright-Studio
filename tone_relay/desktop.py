@@ -5124,7 +5124,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _cancel_grade_tool(self):
         self._commit_crop()                     # another tool, page or photo: an open crop is kept first
-        self._light_drag_end(undo=True)         # a gradient half drawn (Esc, another tool) is not kept
+        given_up = self._light_drag_end(undo=True)      # a gradient half drawn or moved (Esc, another tool) is not kept
         self.light_part_mode = None
         if self.canvas.brush == 'light':        # the mask brush is a tool of this kind too
             self.canvas.brush = None
@@ -5143,6 +5143,24 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             control.setChecked(False)
         self.canvas.unsetCursor()
         self.canvas.update()
+        if given_up:
+            self._refresh_grade_overlay()
+
+    def keyPressEvent(self, event):
+        # Esc puts the tool in hand down, whatever has the keyboard: a tool is taken up with a key or a button of
+        # the panel, and the canvas has the focus only after a press on the photo. (The crop tool has its own Esc.)
+        if event.key() == Qt.Key.Key_Escape and QApplication.activeModalWidget() is None:
+            canvas = self.canvas
+            if (canvas.pick_color or canvas.draw_light or canvas.brush == 'light' or canvas.drag_kind == 'light_edit'):
+                self._cancel_grade_tool()
+                return
+            if self.lens_panel.tool is not None:
+                self.lens_panel.choose(None)
+                return
+            if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
+                self._toggle_full_screen()
+                return
+        super().keyPressEvent(event)
 
     def _arm_point_picker(self, checked):
         self._cancel_grade_tool()
