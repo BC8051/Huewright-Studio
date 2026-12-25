@@ -55,6 +55,7 @@ from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
 from .export_simple import SimpleExportDialog, interface as export_interface
+from .failures import describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
@@ -338,8 +339,7 @@ class Task(QRunnable):
         try:
             value = self.work(lambda text: self._emit('progress', text))
         except Exception as error:
-            message = str(error) or type(error).__name__
-            self._emit('result', None, message)
+            self._emit('result', None, describe(error))
         else:
             self._emit('result', value, '')
 
@@ -6904,8 +6904,6 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if not error and result is not None and not result[0]:
                 error = '\n'.join(result[1])
             if error:
-                if 'File exists' in error or '已存在' in error:
-                    error = '同名檔案已存在。請更換匯出檔名，原檔仍保留。'
                 self._alert('匯出失敗', error)
                 return
             paths, problems = result

@@ -25,6 +25,7 @@ from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
+from .failures import UnreadablePhoto, unreadable
 from .color import (apply_cube, as_float, channel_max, channel_min, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
@@ -1134,8 +1135,25 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
 WIDE_MIN = 1.25         # a frame this much larger than the preview is worth keeping beside it
 
 
-def load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None,
-               keep_wide=False):
+# What the decoders raise for a file they cannot read (a cancelled load and a fault of ours pass through).
+_UNREADABLE = (OSError, ValueError, EOFError, SyntaxError, IndexError, KeyError, struct.error, rawpy.LibRawError,
+               Image.DecompressionBombError, MemoryError)
+
+
+def load_photo(path, preview_side=None, **options):
+    """The photo, developed; `_load_photo` has the options. A file that cannot be read says why in a sentence for the
+    user (failures.unreadable) in place of its decoder's words."""
+    try:
+        return _load_photo(path, preview_side, **options)
+    except _UNREADABLE as error:
+        reason = unreadable(path, error)
+        if reason == str(error):
+            raise
+        raise UnreadablePhoto(reason) from error
+
+
+def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None,
+                keep_wide=False):
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix not in PHOTO_EXTS:

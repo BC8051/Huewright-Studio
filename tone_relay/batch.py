@@ -12,6 +12,7 @@ from .color import Color, Match, build_cube, fit_match
 from .edit_state import EditSettings
 from .exports import Formats, OUTPUT_SUFFIXES, export_photo, output_tails, safe_stem
 from .film import Film
+from .failures import describe
 from .film_negative import Negative
 from .imaging import Optics, RAW_EXTS, load_photo
 from .lut_input import CubeLook
@@ -123,7 +124,7 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
                 cube, adobe_path=adobe_path, progress=progress, state=state,
             ))
         except Exception as error:
-            result.problems.append(f'保留 RAW 的 DNG · {error}')
+            result.problems.append(f'保留 RAW 的 DNG · {describe(error)}')
 
     rendered = replace(formats, raw_dng=False, embed_original=False)
     if rendered.any_output:
@@ -135,7 +136,7 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
                 adobe_path, progress, state=state, render_workers=render_workers, developed=developed,
             ))
         except Exception as error:
-            result.problems.append(f'顯影匯出 · {error}')
+            result.problems.append(f'顯影匯出 · {describe(error)}')
 
     if not result.outputs and not result.problems:
         result.problems.append('此來源適合匯出線性 DNG 或 TIFF。')
@@ -205,7 +206,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                                      photo.raw, photo.negative, record, guard, photo.crop, photo.geometry)
                 export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
         except Exception as error:
-            result.problems.append(str(error) or type(error).__name__)
+            result.problems.append(describe(error))
         return result
 
     def finish(index, result):

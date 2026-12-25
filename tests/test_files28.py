@@ -1,0 +1,121 @@
+"""QA 2026-12-25, import: photo files other programs make that this one refused, read slowly or showed wrongly,
+and what the user is told about a file that cannot be read."""
+from concurrent.futures import CancelledError
+import json
+import os
+from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
+from time import process_time
+import unittest
+from unittest.mock import patch
+import zlib
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+import tifffile  # noqa: E402
+
+from tone_relay import failures, imaging  # noqa: E402
+from tone_relay.exports import _png_chunk  # noqa: E402
+from tone_relay.imaging import load_photo, quick_preview, thumbnail_photo  # noqa: E402
+
+
+def profile(space, tags):
+    """A minimal ICC profile (version 2.4, D50)."""
+    def padded(data):
+        return data + b'\0' * (-len(data) % 4)
+    white = b'XYZ \0\0\0\0' + struct.pack('>3i', 63190, 65536, 54061)
+    entries = [(b'desc', padded(b'desc\0\0\0\0' + struct.pack('>I', 5) + b'test\0' + b'\0' * 78)),
+               (b'cprt', b'text\0\0\0\0test\0\0\0\0'), (b'wtpt', white), *tags]
+    offset, table, body = 132 + 12 * len(entries), struct.pack('>I', len(entries)), b''
+    for name, data in entries:
+        table += struct.pack('>4s2I', name, offset + len(body), len(data))
+        body += data
+    head = (struct.pack('>I4sI4s4s4s', 128 + len(table) + len(body), b'test', 0x02400000, b'mntr', space, b'XYZ ')
+            + struct.pack('>6H', 2026, 1, 1, 0, 0, 0) + b'acsp' + b'\0' * 28 + struct.pack('>3i', 63190, 65536, 54061))
+    return head.ljust(128, b'\0') + table + body
+
+
+def gamma(value):
+    return b'curv\0\0\0\0' + struct.pack('>IH', 1, round(value * 256)) + b'\0\0'
+
+
+def xyz(*values):
+    return b'XYZ \0\0\0\0' + struct.pack('>3i', *(round(value * 65536) for value in values))
+
+
+GRAY = profile(b'GRAY', [(b'kTRC', gamma(1.8))])
+ADOBE = profile(b'RGB ', [(b'rXYZ', xyz(.60974, .31111, .01947)), (b'gXYZ', xyz(.20528, .62567, .06087)),
+                          (b'bXYZ', xyz(.14919, .06322, .74457)), *((name, gamma(563 / 256)) for name in
+                                                                    (b'rTRC', b'gTRC', b'bTRC'))])
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+
+class Reasons(Folder):
+    def reason(self, name, data):
+        (self.folder / name).write_bytes(data)
+        with self.assertRaises(ValueError) as caught:
+            load_photo(self.folder / name)
+        return str(caught.exception)
+
+    def test_a_file_that_cannot_be_read_says_why(self):
+        jpeg = self.folder / 'x.jpg'
+        Image.new('RGB', (80, 60)).save(jpeg)
+        whole = jpeg.read_bytes()
+        for ending in ('jpg', 'png', 'tif', 'webp', 'heic', 'hif', 'raf', 'dng', 'cr3'):
+            self.assertEqual(self.reason(f'空.{ending}', b''), f'「空.{ending}」是空的檔案，可能是複製或下載沒有完成。')
+            text = self.reason(f'亂.{ending}', bytes(range(200)) * 50)
+            self.assertRegex(text, '^「亂.*」無法讀取：檔案不完整、已損壞，或是不支援的格式。')
+            self.assertNotIn(str(self.folder), text)
+            self.assertNotIn("b'", text)
+        self.assertIn('不完整', self.reason('a.jpg', whole[:len(whole) * 2 // 3]))
+        for ending in ('heic', 'tif', 'raf', 'dng'):
+            self.assertEqual(self.reason(f'IMG.{ending}', whole),
+                             f'「IMG.{ending}」的內容是 JPEG，和副檔名不符。請把副檔名改成 .jpg 再開啟。')
+        with self.assertRaisesRegex(ValueError, '找不到「gone.jpg」'):
+            load_photo(self.folder / 'gone.jpg')
+
+    def test_our_own_words_and_a_cancel_pass_unchanged(self):
+        with self.assertRaisesRegex(ValueError, '^暫不支援 .gif。$'):
+            load_photo(self.folder / 'a.gif')
+        Image.new('RGB', (80, 60)).save(self.folder / 'a.jpg')
+        with patch.object(imaging, '_read_pillow', side_effect=CancelledError('stop')), self.assertRaises(CancelledError):
+            load_photo(self.folder / 'a.jpg')
+
+    def test_writing(self):
+        self.assertIn('磁碟空間不足', failures.describe(OSError(28, 'No space left on device', '/x/a.tif')))
+        self.assertIn('磁碟空間不足', failures.describe(OSError('131328 requested and 976 written')))
+        self.assertIn('同名檔案已存在', failures.describe(FileExistsError(17, 'File exists', '/x/a.tif')))
+        self.assertIn('「a.tif」的權限', failures.describe(PermissionError(13, 'Permission denied', '/x/a.tif')))
+        self.assertEqual(failures.describe(ValueError('請輸入匯出檔名。')), '請輸入匯出檔名。')
+        self.assertEqual(failures.describe(RuntimeError()), 'RuntimeError')
+
+    def test_every_sentence_is_translated(self):
+        catalog = json.loads(Path(failures.__file__).with_name('ui_strings.json').read_text(encoding='utf-8'))
+        from tone_relay import i18n
+        self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
+        path = self.folder / 'a.jpg'
+        path.write_bytes(b'x')
+        texts = [failures.describe(OSError(code, 'x', '/x/a.tif')) for code in (28, 17, 2, 13, 30, 36, 5)]
+        texts += [failures.unreadable(path, OSError('bad')), failures.describe(MemoryError())]
+        for language in ('en', 'zh-Hans'):
+            i18n.set_language(language)
+            for text in texts:
+                for shown in (text, f'顯影匯出 · {text}'):
+                    self.assertNotEqual(i18n.tr(shown), shown)
+                    if language == 'en':
+                        self.assertFalse(failures.HAN.search(i18n.tr(shown)), i18n.tr(shown))
+        self.assertTrue(catalog)
+
+
+if __name__ == '__main__':
+    unittest.main()
