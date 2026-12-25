@@ -117,6 +117,37 @@ class Store(unittest.TestCase):
         with closing(store.connect()) as db, db:
             self.assertEqual(db.execute('SELECT path, state FROM unread_edits').fetchall(), [(str(self.paths[0]), broken[0])])
 
+    def test_a_repair_that_does_not_fit_on_the_disk_changes_nothing(self):
+        store = EditStore(self.file)
+        store.save_many([self.record(index, .5) for index in range(4)])
+        data = bytearray(self.file.read_bytes())
+        with closing(store.connect()) as db:
+            root, = db.execute("SELECT rootpage FROM sqlite_master WHERE name = 'sqlite_autoindex_edits_1'").fetchone()
+            page, = db.execute('PRAGMA page_size').fetchone()
+        data[(root - 1) * page:root * page] = b'\xff' * page
+        self.file.write_bytes(data)
+        with patch.object(EditStore, '_salvage', side_effect=sqlite3.OperationalError('database or disk is full')):
+            with self.assertRaises(sqlite3.OperationalError):
+                store.read_many(self.paths)
+        self.assertEqual(self.file.read_bytes(), data)
+        self.assertEqual([path.name for path in self.folder.glob('photo-edits*')], [self.file.name])
+        self.assertEqual(len(self.values(store)), 4)            # (and the next access repairs it)
+        self.assertEqual(store.recovered[1], 4)
+
+    def test_an_older_catalog_that_is_locked_at_the_start(self):
+        # Without the tables of later versions, which can only be made once the lock is gone.
+        with closing(sqlite3.connect(self.file)) as db, db:
+            db.execute('CREATE TABLE edits (path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB)')
+        holder = sqlite3.connect(self.file, isolation_level=None)
+        self.addCleanup(holder.close)
+        holder.execute('BEGIN EXCLUSIVE')
+        with patch.object(EditStore, 'connect', lambda store, wait=0.: sqlite3.connect(store.location, timeout=.05)):
+            store = EditStore(self.file)
+        holder.execute('ROLLBACK')
+        store.save_many([self.record(0, .5)], marks=[(self.paths[0], file_signature(self.paths[0]), 1, CatalogMark(3, '', 1))])
+        self.assertEqual(self.values(store), {'000.jpg': .5})
+        self.assertEqual(store.read_marks(self.paths), {self.paths[0]: CatalogMark(3, '', 1)})
+
     @unittest.skipUnless(os.name == 'posix' and os.uname().sysname == 'Linux', 'needs a file system that takes any bytes')
     def test_a_name_that_is_not_unicode(self):
         path = self.folder / os.fsdecode(b'latin1-\xe9.jpg')
@@ -201,32 +232,25 @@ class Window(unittest.TestCase):
 
     def test_closing_asks_before_edits_are_lost(self):
         window = self.open()
-        save, broken, asked = window.catalog.save_many, [True], []
+        asked = []
 
-        def sometimes(*args, **kwargs):
-            if broken[0]:
-                raise sqlite3.OperationalError('database is locked')
-            return save(*args, **kwargs)
-
-        window.catalog.save_many = sometimes
-        answers = ['取消', '再試一次', '再試一次']
+        def full(*args, **kwargs):
+            raise sqlite3.OperationalError('database or disk is full')
 
         def ask(box):
             asked.append(box.text())
-            choice = answers[len(asked) - 1]
-            broken[0] = len(asked) < 3
+            choice = '再試一次' if len(asked) == 1 else '不儲存並關閉'
             box.chosen = next(button for button in box.buttons() if button.text() == choice)
 
+        window.catalog.save_many = full
         with patch.object(QMessageBox, 'exec', ask), patch.object(QMessageBox, 'clickedButton', lambda box: box.chosen):
             self.expose(window, .75)
             window.close()
-            self.wait(lambda: asked and not window.jobs, 'question')
-            self.assertTrue(window.isVisible() and window.isEnabled())
-            self.assertIn('遺失 1 張照片的修改', asked[0])
-            window.close()
             self.wait(lambda: not window.isVisible(), 'closed after another try')
-        self.assertEqual(len(asked), 3)
-        self.assertEqual(self.stored(), .75)
+        self.assertEqual(len(asked), 2)
+        self.assertIn('1 張照片的編輯還沒有儲存', asked[0])
+        self.assertIn('磁碟空間不足', asked[0])
+        self.assertIsNone(self.stored())
 
     def test_the_user_is_told_of_a_damaged_and_of_a_missing_catalog(self):
         (self.folder / 'photo-edits.sqlite3').write_bytes(b'junk' * 3000)
@@ -249,9 +273,11 @@ class Window(unittest.TestCase):
         extra.write_bytes(self.paths[0].read_bytes())
         with patch.object(window.catalog, 'read_many', side_effect=sqlite3.OperationalError('database is locked')):
             window.add_files([str(extra)])
+            self.wait(lambda: self.alerts, 'message')
         self.assertNotIn(extra, window.photo_index)
         self.assertEqual(self.alerts[-1][0], '無法讀取照片設定')
         self.assertIn('照片設定資料庫正被另一個程式使用', self.alerts[-1][1])
+        self.assertIn('照片沒有開啟', self.alerts[-1][1])
         self.close(window)
 
     def test_a_slow_folder_of_the_last_session_does_not_hold_the_start(self):

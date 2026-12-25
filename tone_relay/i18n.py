@@ -128,5 +128,12 @@ def localize(root):
 
 
 def exec_localized(dialog, *args):
+    """Show a dialog or a menu and wait for its answer. It is deleted when control is back in the event loop that
+    called it: the caller reads what it needs right away. Without that every dialog stayed, hidden, with its window
+    for the whole session, and with it the photo it showed."""
     localize(dialog)
-    return dialog.exec(*args)
+    try:
+        return dialog.exec(*args)
+    finally:
+        if isinstance(dialog, QWidget):
+            dialog.deleteLater()

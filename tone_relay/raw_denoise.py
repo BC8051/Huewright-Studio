@@ -26,7 +26,7 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Event, Lock, local
-from time import perf_counter
+from time import perf_counter, time
 
 import cv2
 import numpy as np
@@ -296,6 +296,12 @@ def _keep(key, image):
 
 def _trim(limit=None):
     limit = CACHE_BYTES if limit is None else limit
+    for path in _CACHE.glob('*.part'):                  # left by a program that ended while it wrote (240 MB each)
+        try:
+            if time() - path.stat().st_mtime > 3600:
+                path.unlink()
+        except OSError:
+            continue
     rows = []
     for path in _CACHE.glob('*.npy'):
         try:

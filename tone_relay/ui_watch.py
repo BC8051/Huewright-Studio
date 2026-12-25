@@ -155,7 +155,9 @@ class StallWatch(QObject):
         self.stalls = []                # (seconds, activity before, activity after)
         self.longest = 0.
         self._activity = ''
-        self._last = monotonic()
+        # None until the event loop has called the timer once: until then the window is being built, which is no
+        # stall (2.2 s on the owner's PC: the first entry and the first stack dump of every session's log).
+        self._last = None
         # In the background macOS's App Nap delays this timer by seconds to minutes: a late tick there is no
         # stall, and the time counts again from the moment the application is back. Known from the signal only,
         # so a test without a window (the application is "inactive" then) measures as before.
@@ -165,6 +167,7 @@ class StallWatch(QObject):
         if record is not None and os.environ.get('TONERELAY_STALL_STACKS', '1') != '0':
             try:
                 self._dog = Watchdog(record.fileno(), self.DUMP, self.DUMPS)
+                self._dog.beat(False)
             except (OSError, RuntimeError, ValueError):
                 self._dog = None
         application = QGuiApplication.instance()
@@ -177,13 +180,15 @@ class StallWatch(QObject):
 
     def _state_changed(self, state):
         self._background = state != Qt.ApplicationState.ApplicationActive
+        if self._last is None:
+            return
         self._last = monotonic()
         if self._dog is not None:
             self._dog.beat(not self._background, self._loop)
 
     def _tick(self):
         now = monotonic()
-        held = now - self._last - self.INTERVAL
+        held = 0. if self._last is None else now - self._last - self.INTERVAL
         self._last = now
         if self._background:
             held = 0.

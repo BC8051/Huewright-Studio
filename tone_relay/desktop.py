@@ -3,12 +3,15 @@ from collections import deque
 from concurrent.futures import CancelledError
 from dataclasses import dataclass, field, replace
 from threading import Event, Lock
+import atexit
 import faulthandler
 import logging
 import os
 from pathlib import Path
 import sqlite3
 import sys
+import threading
+import traceback
 from time import monotonic, strftime, time_ns
 
 os.environ.setdefault('OMP_NUM_THREADS', '4')
@@ -45,7 +48,7 @@ from .curves import CHANNELS, IDENTITY, Levels
 from .denoise import backend_label, denoise_key
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
-from .edit_state import CatalogMark, EditSettings, EditStore, file_signature, look_digest
+from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import copy_settings, shortcuts
 from . import look_thumbnail
 from .shortcuts import LightroomCommands
@@ -106,6 +109,11 @@ PREVIEW = 1560
 # photo shows at most this fraction of that frame's pixels; beyond it the photo is developed at full size.
 # X-T5: from the half-size frame 42.5 dB against the full-size frame at 2200 px wide, 40.5 dB at 3000 px.
 WIDE_VIEW = .8
+# 2.8: a closing window stops the work under way at its next step and waits this long for what cannot be stopped in
+# the middle (a native develop, a model start); then it closes and the program ends without it (see _leave). The
+# catalog and a file the user asked for get the second time.
+CLOSE_WAIT, CLOSE_WAIT_FILES = 4., 60.
+CLOSE_SAVES = 3         # catalog saves that may fail in a closing window before the user is asked
 WARM_DELAY = 1500       # ms a photo rests before its full-size frame is developed in the background
 # 2.8: thumbnails of photos whose settings changed without being shown are drawn in the background, one at a
 # time, after the editor has been quiet for LOOK_QUIET ms; each render that had to stop because work began
@@ -320,11 +328,18 @@ class TaskSignals(QObject):
     progress = Signal(int, object)
 
 class Task(QRunnable):
-    def __init__(self, key, run):
+    def __init__(self, key, run, stopped=None):
+        """`stopped`: an Event; once it is set, the next progress report raises and so ends the work."""
         super().__init__()
         self.key = key
         self.work = run
+        self.stopped = stopped
         self.signals = TaskSignals()
+
+    def _report(self, event):
+        if self.stopped is not None and self.stopped.is_set():
+            raise CancelledError('視窗正在關閉')
+        self._emit('progress', event)
 
     def _emit(self, name, *values):
         try:
@@ -337,7 +352,7 @@ class Task(QRunnable):
     @Slot()
     def run(self):
         try:
-            value = self.work(lambda text: self._emit('progress', text))
+            value = self.work(self._report)
         except Exception as error:
             self._emit('result', None, describe(error))
         else:
@@ -381,6 +396,46 @@ def combo(entries):
     for title, data in entries:
         widget.addItem(title, data)
     return widget
+
+READ_HERE = 64              # up to this many photos the catalog is read on the interface thread (.5 to 5 ms each)
+
+
+def _stored_settings(catalog, paths, wait=15.):
+    """The edits and marks the catalog has of `paths`. A catalog that stays locked for `wait` seconds or cannot be
+    read is an error: taken for "no edits" (until 2.8), the photos opened without them and the next change
+    overwrote them."""
+    if catalog is None:
+        return {}, {}
+    try:
+        return catalog.read_many(paths, wait), catalog.read_marks(paths, wait)
+    except (sqlite3.Error, OSError) as error:
+        logging.warning('Catalog cannot be read: %s', error)
+        if catalog_busy(error):
+            raise ValueError('照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。') from error
+        raise ValueError(f'為了不覆蓋先前的編輯，照片沒有開啟。請稍後再試，或重新啟動程式。\n{describe(error)}') from error
+
+
+def _save_records(catalog, edits, marks):
+    """Write the waiting edits and marks (path -> record) to the catalog, on a worker. A failure of the catalog
+    itself is raised (everything is tried again); a record that cannot be stored at all must not hold up the
+    others for good: then each goes on its own, and the photos of those that failed are returned."""
+    try:
+        catalog.save_many(tuple(edits.values()), marks=tuple(marks.values()))
+        return []
+    except (sqlite3.Error, OSError):
+        raise
+    except Exception:           # noqa: BLE001 - a value that cannot be encoded
+        rejected = []
+        for path in dict.fromkeys((*edits, *marks)):
+            try:
+                catalog.save_many([edits[path]] if path in edits else (), marks=[marks[path]] if path in marks else ())
+            except (sqlite3.Error, OSError):
+                raise
+            except Exception as error:      # noqa: BLE001
+                rejected.append(path)
+                logging.warning('Settings of %s cannot be stored: %s', path.name, str(error)[:200])
+        return rejected
+
 
 class BatchActivity(QDialog):
     def __init__(self, parent, title, total, cancellation):
@@ -618,14 +673,19 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.quick_pool.setMaxThreadCount(1)
         self.warm_pool = QThreadPool(self)          # full-size frames developed ahead of a zoom (2.5)
         self.warm_pool.setMaxThreadCount(1)
+        # 2.8: the catalog saves have a thread of their own. In `pool` they waited behind a batch and another long
+        # job for minutes; whatever ended the program in that time took the edits with it.
+        self.save_pool = QThreadPool(self)
+        self.save_pool.setMaxThreadCount(1)
         if sys.platform == 'darwin':
             # Keep GUI-side metadata probes off small default Qt worker stacks.
             for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
-                         self.quick_pool, self.warm_pool):
+                         self.quick_pool, self.warm_pool, self.save_pool):
                 pool.setStackSize(8 * 1024 * 1024)
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
+        self.models_checked = False         # the installed models' files were read once (see _check_models)
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
@@ -638,6 +698,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.film_favorites = set(favorites)
         self.catalog_error = ''             # why there is no catalog, or why the last save into it failed
         self.catalog_told = None            # the damaged catalog the user has been told of
+        self.unread_told = set()            # the photos whose settings could not be read, as told to the user
         try:
             self.catalog = EditStore(data_path / 'photo-edits.sqlite3')
         except (OSError, sqlite3.Error) as error:
@@ -645,7 +706,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.catalog_error = describe(error)
         self.pending_saves = {}
         self.pending_marks = {}
-        self.discard_unsaved = False        # closing although the last edits could not be saved
+        self.save_jobs = set()              # the catalog saves under way
+        self.save_failures = 0              # saves that failed since the last one that worked
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
         self.save_timer.timeout.connect(self._save_catalog)
@@ -665,6 +727,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.batch_cancel = None
         self.closing = False
         self.closed = False                 # the window was closed for good: nothing starts on its own any more
+        self.close_stop = Event()           # set when the window begins to close: ends every job at its next step
+        self.close_began = 0.
+        self.close_asking = False           # a question about closing is on screen
+        self.file_jobs = set()              # jobs that write a file the user asked for, outside of exports
+        self.close_timer = QTimer(self)
+        self.close_timer.setInterval(250)
+        self.close_timer.timeout.connect(lambda: self.close() if self._jobs_may_be_left() else None)
         self.spot_abort = None
         self.pending_spot = None
         self.spot_message = ''
@@ -2889,8 +2958,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _search_tools(self):
         search = ToolSearch(self)
-        if search.exec():
-            self._open_tool(search.selection)
+        accepted, chosen = search.exec(), search.selection
+        search.deleteLater()
+        if accepted:
+            self._open_tool(chosen)
 
     def _open_tool(self, key):
         actions = {
@@ -2942,15 +3013,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         status = getattr(self, 'status', None)
         return f"{', '.join(names) or 'idle'} | {status.text() if status is not None else ''}"
 
-    def _job(self, work, complete, busy=True, *, pool=None, progress=None, last=False):
-        """`last`: `complete` is called also when the window is closing meanwhile."""
+    def _job(self, work, complete, busy=True, *, pool=None, progress=None, writes_file=False):
         self._stop_look()                   # the editor has work to do: the background thumbnail gives way
         self.next_job += 1
         key = self.next_job
-        task = Task(key, work)
+        task = Task(key, work, self.close_stop)
         task.signals.result.connect(self._job_done, Qt.ConnectionType.QueuedConnection)
         task.signals.progress.connect(self._job_progress, Qt.ConnectionType.QueuedConnection)
-        self.jobs[key] = (task, complete, progress, last)
+        self.jobs[key] = (task, complete, progress)
+        if writes_file:
+            self.file_jobs.add(key)
         if busy:
             self.busy_jobs.add(key)
             self.progress.show()
@@ -2961,10 +3033,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _job_done(self, key, result, error):
         item = self.jobs.pop(key, None)
         self.busy_jobs.discard(key)
+        self.file_jobs.discard(key)
+        if self.closed:
+            return                          # (a job the window did not wait for)
         self.progress.setVisible(bool(self.busy_jobs))
         if self.closing:
-            if item is not None and item[3]:
-                item[1](result, error)
+            if key in self.save_jobs and item is not None:
+                item[1](result, error)      # (what could not be saved is asked about before the window goes)
             if not self.jobs:
                 self.close()
         elif item is not None:
@@ -3027,34 +3102,42 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 return
             self._message('拖入的檔案沒有支援的照片格式。')
             return
-        try:
-            stored = self._stored_settings(paths)
-        except (sqlite3.Error, OSError) as error:
-            # Not opened as unedited: the first change would then replace the settings that could not be read.
-            self._alert('無法讀取照片設定', '照片設定資料庫正被其他程式使用，或無法讀取。請稍後再開啟這些照片。'
-                        f'\n{describe(error)}')
-            return
-        self._register_photos(paths, *stored)
+        candidates = tuple(path for path in paths if path not in self.photo_index)
+        if len(candidates) <= READ_HERE:
+            try:
+                stored = _stored_settings(self.catalog, candidates, .15)
+            except ValueError:
+                pass                        # (the catalog is locked: wait for it, but not here)
+            else:
+                self._add_photos(paths, *stored)
+                return
+
+        def completed(stored, error):
+            if error:
+                self._alert('無法讀取照片設定', error)
+            else:
+                self._add_photos(paths, *stored)
+
+        self._job(lambda _: _stored_settings(self.catalog, candidates), completed, busy=False)
+
+    def _add_photos(self, paths, stored, marks):
+        self._register_photos(paths, stored, marks)
+        self._tell_stored()
         first_new = next((path for path in paths if path not in self.imported_paths), paths[0])
         self.imported_paths.update(dict.fromkeys(paths))
         self.settings.setValue('input_folder', str(paths[0].parent))
         self._show_imported(first_new)
 
-    def _stored_settings(self, paths):
-        if self.catalog is None:
-            return {}, {}
-        candidates = tuple(path for path in paths if path not in self.photo_index)
-        stored = self.catalog.read_many(candidates), self.catalog.read_marks(candidates)
-        self._tell_stored()
-        return stored
-
     def _tell_stored(self):
         """What the last reading of the catalog could not show as it was saved."""
-        newer, unread = getattr(self.catalog, 'newer', {}), getattr(self.catalog, 'unread', ())
-        if newer and hasattr(self, 'status'):
+        if self.catalog is None:
+            return
+        newer, unread = self.catalog.newer, self.catalog.unread - self.unread_told
+        if newer:
             set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 Huewright，'
                                   '部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。')
-        elif unread and hasattr(self, 'status'):
+        elif unread:
+            self.unread_told |= unread
             set_text(self.status, f'有 {len(unread)} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。')
         self._tell_catalog()
 
@@ -3098,7 +3181,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if self.catalog is not None and shot.signature is not None:
                 self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), info)
         if self.pending_marks:
-            self.save_timer.start(450)
+            self._save_soon()
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
                 or self.flag_filter.currentData() is not None):
             if self.edit_filter.currentData() is None:
@@ -3165,10 +3248,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             paths = tuple(sorted((path.resolve() for path in directory.iterdir() if is_photo(path)),
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
-            candidates = tuple(path for path in paths if path not in known)
-            saved = catalog.read_many(candidates) if catalog else {}
-            marks = catalog.read_marks(candidates) if catalog else {}
-            return paths, saved, marks
+            return paths, *_stored_settings(catalog, tuple(path for path in paths if path not in known))
 
         def completed(result, error):
             if request != self.folder_request:
@@ -3756,32 +3836,45 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if shot.signature is not None:
                 self.pending_saves[shot.path] = (shot.path, shot.signature, time_ns(), EditSettings.from_edit(shot))
         if self.pending_saves:
+            self._save_soon()
+
+    def _save_soon(self):
+        """Save within .45 s. A further change does not put a save off again (each one did until 2.8: with an arrow
+        key held on a slider, or edits in quick succession, nothing was stored until the first pause)."""
+        if not self.save_timer.isActive() or self.save_timer.remainingTime() > 450:
             self.save_timer.start(450)
 
     def _save_catalog(self):
         if not self.pending_saves and not self.pending_marks:
             return
-        saves, marks = dict(self.pending_saves), dict(self.pending_marks)
+        edits, marks = dict(self.pending_saves), dict(self.pending_marks)
         self.pending_saves.clear()
         self.pending_marks.clear()
 
-        def saved(_result, error):
-            failed, self.catalog_error = self.catalog_error, error
+        def saved(rejected, error):
+            self.save_jobs.discard(key)
+            failed, self.catalog_error = self.save_failures, error
             if not error:
-                if failed:
+                self.save_failures = 0
+                if rejected:
+                    self._message('無法儲存本機照片設定')
+                elif failed and not self.closing:
                     self._message('照片設定已儲存')
                 self._tell_catalog()
                 return
-            # Kept for another try (a later change of the same photo wins). Before 2.8.1 a full disk or a locked
-            # catalog lost these edits, with a line in the status bar as the only sign.
-            self.pending_saves = {**saves, **self.pending_saves}
-            self.pending_marks = {**marks, **self.pending_marks}
-            self._message('無法儲存本機照片設定，稍後會再試一次')
+            # 2.8: a save that fails (the catalog locked by another program, a full disk) keeps its photos waiting
+            # and is tried again. Until then it dropped them: the edits were on screen and gone in the next session.
+            for waiting, held in ((self.pending_saves, edits), (self.pending_marks, marks)):
+                for path, record in held.items():
+                    waiting.setdefault(path, record)        # (a later change of the same photo stays)
+            self.save_failures += 1
+            logging.warning('Catalog save failed (%d in a row): %s', self.save_failures, error[:200])
             if not self.closing:
-                self.save_timer.start(8000)
+                self._message('無法儲存本機照片設定，稍後會再試')
+                self.save_timer.start(min(60, 2 ** min(self.save_failures, 6)) * 1000)
 
-        self._job(lambda _: self.catalog.save_many(tuple(saves.values()), marks=tuple(marks.values())), saved, busy=False,
-                  last=True)
+        key = self._job(lambda _: _save_records(self.catalog, edits, marks), saved, busy=False, pool=self.save_pool)
+        self.save_jobs.add(key)
 
     def _save_selected_sidecars(self):
         if self.batch_job is not None or self.export_job is not None:
@@ -6165,7 +6258,24 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
 
+    def _check_models(self, then=None):
+        """Whether a model is installed is answered from the SHA-256 of its whole file, kept for the session: asked
+        for the first time on the interface thread (the model library, a depth mask, Lens Blur) the window stood
+        still while up to half a gigabyte was read. Asked once here, on a worker, shortly after the start."""
+        models = self.models
+
+        def done(_result, _error):
+            self.models_checked = True
+            if then is not None:
+                then()
+        if then is not None:
+            self._message('正在核對模型檔案…')
+        self._job(lambda _: [models.location(model) for model in REGISTRY], done, busy=False, pool=self.warm_pool)
+
     def _model_center(self):
+        if not self.models_checked:
+            self._check_models(self._model_center)
+            return
         image = self.current.photo.image if self.current is not None and self.current.photo is not None else None
         families = {model.family for model in REGISTRY}
         before = {name: self.models.model_path(name) for name in families}
@@ -6408,6 +6518,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         temperatures = self._kelvin_change(shot)
         renderer, scope_renderer = self.live_renderer, self.scope_renderer
         kind = plan[0] if plan is not None else None
+        tile = None                         # (no plan, no tile: `complete` asks for it after a drag that has ended)
         watch = live_view.Stopwatch()
 
         if kind == 'colour':
@@ -7003,16 +7114,67 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.export_job = self._job(work, completed)
         self._sync()
 
+    def _stop_export_to_close(self):
+        """The window is to close while an export runs: ask. True: the export was told to stop (or has ended)."""
+        batch = self.batch_job is not None
+        set_text(self.status, '批次處理仍在進行。' if batch else '匯出仍在進行。')
+        if self.close_asking or QApplication.instance().isSavingSession() or not self.isVisible():
+            return False
+        box = QMessageBox(QMessageBox.Icon.Question, '匯出仍在進行',
+                          '現在關閉會停止匯出。已完成的檔案會保留，正在處理的照片不會輸出。', parent=self)
+        go_on = box.addButton('繼續匯出', QMessageBox.ButtonRole.RejectRole)
+        stop = box.addButton('停止並關閉', QMessageBox.ButtonRole.DestructiveRole)
+        box.setDefaultButton(go_on)
+        box.setEscapeButton(go_on)
+        self.close_asking = True
+        try:
+            exec_localized(box)
+        finally:
+            self.close_asking = False
+        if box.clickedButton() is not stop:
+            return False
+        for cancel in (self.batch_cancel, self.lens_export_abort):
+            if cancel is not None:
+                cancel.set()
+        if self.batch_progress is not None:
+            self.batch_progress.hide()
+        return True
+
+    def _close_without_saving(self):
+        """The catalog could not be written several times in a row while closing: ask before the edits are lost."""
+        box = QMessageBox(QMessageBox.Icon.Warning, '無法儲存本機照片設定',
+                          f'{len({*self.pending_saves, *self.pending_marks})} 張照片的編輯還沒有儲存。'
+                          '請確認磁碟還有空間，並關閉其他正在使用 Huewright 的視窗，再試一次。'
+                          f'\n{self.catalog_error}', parent=self)
+        again = box.addButton('再試一次', QMessageBox.ButtonRole.AcceptRole)
+        leave = box.addButton('不儲存並關閉', QMessageBox.ButtonRole.DestructiveRole)
+        box.setDefaultButton(again)
+        box.setEscapeButton(again)
+        self.close_asking = True
+        try:
+            exec_localized(box)
+        finally:
+            self.close_asking = False
+        return box.clickedButton() is leave
+
+    def _jobs_may_be_left(self):
+        """Whether a closing window has waited long enough for the jobs that still run."""
+        waited = monotonic() - self.close_began
+        files = self.save_jobs or self.file_jobs
+        return self.closing and not self.close_asking and waited >= (CLOSE_WAIT_FILES if files else CLOSE_WAIT)
+
     def closeEvent(self, event):
-        if self.batch_job is not None:
-            set_text(self.status, '批次處理仍在進行。')
-            event.ignore()
+        if self.closed:
+            super().closeEvent(event)
             return
-        if self.export_job is not None:
-            set_text(self.status, '匯出仍在進行。')
+        if self.close_asking or (not self.closing and (self.batch_job is not None or self.export_job is not None)
+                                 and not self._stop_export_to_close()):
             event.ignore()
             return
         self._stop_spot()
+        self._cancel_running_preview()
+        if self.portrait_v2_panel.downloading is not None:
+            self.portrait_v2_panel.downloading.set()        # (a thread of its own, not one of the jobs)
         self.removal._cancel()
         self._finish_drag_edit()
         self.preview_timer.stop()
@@ -7024,38 +7186,33 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.look_timer.stop()
         self._stop_look()
         self.save_timer.stop()
-        if self.closing and (self.pending_saves or self.pending_marks) and self.catalog_error and not self.discard_unsaved:
-            # The save made for closing failed: the user decides, the edits are not dropped behind his back.
-            box = QMessageBox(QMessageBox.Icon.Warning, '照片設定尚未儲存',
-                              f'最後的修改無法寫入照片設定資料庫，現在關閉會遺失 {len(self.pending_saves)} 張照片的修改。'
-                              f'\n{self.catalog_error}', parent=self)
-            again = box.addButton('再試一次', QMessageBox.ButtonRole.AcceptRole)
-            leave = box.addButton('仍要關閉', QMessageBox.ButtonRole.DestructiveRole)
-            back = box.addButton('取消', QMessageBox.ButtonRole.RejectRole)
-            box.setDefaultButton(again)
-            box.setEscapeButton(back)
-            self.setEnabled(True)
-            exec_localized(box)
-            self.discard_unsaved = box.clickedButton() is leave
-            if box.clickedButton() is not again and not self.discard_unsaved:
-                self.closing = False
-                raw_denoise.resume()
-                self.save_timer.start(8000)
-                event.ignore()
-                return
-        if not self.discard_unsaved:
-            self._save_catalog()
-        if self.jobs:
-            self.closing = True
-            self.setEnabled(False)
+        if self.closing and self.save_failures >= CLOSE_SAVES and (self.pending_saves or self.pending_marks):
+            if self._close_without_saving():
+                self.pending_saves.clear()
+                self.pending_marks.clear()
+            else:
+                self.close_began = monotonic()
+            self.save_failures = 0
+        self._save_catalog()
+        if self.jobs and not self._jobs_may_be_left():
+            if not self.closing:
+                self.closing = True
+                self.save_failures = 0
+                self.close_stop.set()
+                self.close_began = monotonic()
+                self.close_timer.start()
+                self.setEnabled(False)
+                set_text(self.status, '正在結束背景工作，完成後關閉…')
             raw_denoise.stop()
             event.ignore()
             return
-        self.closed = True
+        self.closing = self.closed = True
+        self.close_timer.stop()
         self.look_job = None                # (its job has ended; a closing window is not told so)
         self.updates.stop()
         self.ui_watch.stop()                # no stack dump for a window that has gone
         self.settings.setValue('workspace/splitter', self.workspace_splitter.saveState())
+        self.settings.sync()
         super().closeEvent(event)
 
 _crash_file = None
@@ -7092,7 +7249,10 @@ def _watch_unhandled(fd):
     """Windows: before the system ends the process for an exception that nothing handled, write every
     thread's Python stack to the session's log. The callback is Python's own, so it holds the interpreter lock
     while it reads the frames; it writes to the file descriptor, never through a stream that has a lock of its
-    own. What Windows does next is unchanged."""
+    own. What Windows does next is unchanged.
+
+    The filter is taken out again when the interpreter ends: the callback's code lives in Python's memory, and a
+    fault while Qt and the drivers are torn down after that would have jumped into it."""
     global _unhandled
     import ctypes
     from ctypes import wintypes
@@ -7110,7 +7270,33 @@ def _watch_unhandled(fd):
     kernel.SetUnhandledExceptionFilter.argtypes = [kinds]
     kernel.SetUnhandledExceptionFilter.restype = ctypes.c_void_p
     _unhandled = kinds(crashed)
-    kernel.SetUnhandledExceptionFilter(_unhandled)
+    former = kernel.SetUnhandledExceptionFilter(_unhandled)
+    atexit.register(kernel.SetUnhandledExceptionFilter, kinds(former or 0))
+
+
+def _log_python_errors(limit=100):
+    """An exception that ends a slot, a timer or a thread goes to the session's log as well. The packages have no
+    terminal (pythonw has no stderr at all): such a fault left no trace, and the window went on half updated."""
+    left = [limit]
+
+    def write(kind, error, trace, where=''):
+        if left[0] <= 0 or _crash_file is None:
+            return
+        left[0] -= 1
+        text = ''.join(traceback.format_exception(kind, error, trace))
+        _perf(f'unhandled Python exception{where}\n{text[-6000:]}')
+
+    def hook(kind, error, trace):
+        write(kind, error, trace)
+        former(kind, error, trace)
+
+    def thread_hook(arguments):
+        name = arguments.thread.name if arguments.thread is not None else '?'
+        write(arguments.exc_type, arguments.exc_value, arguments.exc_traceback, f' in thread {name}')
+        former_thread(arguments)
+
+    former, sys.excepthook = sys.excepthook, hook
+    former_thread, threading.excepthook = threading.excepthook, thread_hook
 
 
 def _enable_crash_log():
@@ -7140,15 +7326,34 @@ def _enable_crash_log():
             # the exception is in alone (nothing for a thread that is not Python's), and the stacks of all
             # threads are written, with the lock held, only for an exception nothing handled: a real crash.
             faulthandler.enable(file=stream, all_threads=not _WINDOWS)
-            if _WINDOWS and os.environ.get('TONERELAY_CRASH_FILTER', '1') != '0':
-                _watch_unhandled(stream.fileno())
         except Exception:
+            faulthandler.disable()          # (it keeps the file's number, which the next file opened would get)
             stream.close()
             return
         _crash_file = stream
+        _log_python_errors()
+        if _WINDOWS and os.environ.get('TONERELAY_CRASH_FILTER', '1') != '0':
+            try:
+                _watch_unhandled(stream.fileno())
+            except Exception as error:      # noqa: BLE001 - the log does without it
+                _perf(f'no filter for unhandled exceptions: {error!r}')
     except (OSError, RuntimeError, ValueError):
         # Diagnostics must never prevent the editor from starting.
         return
+
+
+def _leave(window, result):
+    """End the program while jobs of the closed window still run (see CLOSE_WAIT). The regular way out waits for
+    every thread, without a limit and without a window. Nothing is lost: files are written beside their place and
+    moved there, the catalog's save has its time first, and its transactions survive the end of the process."""
+    from . import exports, lama
+    window.save_pool.waitForDone(10_000)
+    names = ', '.join(sorted({getattr(task.work, '__qualname__', '?') for task, *_ in window.jobs.values()}))
+    _perf(f'closed with work still running: {names}')
+    exports.discard_unfinished()
+    lama.end_helpers()
+    window.settings.sync()
+    os._exit(result)
 
 
 def app_icon():
@@ -7185,9 +7390,13 @@ def main():
         QTimer.singleShot(0, window.open_demo)
     else:
         QTimer.singleShot(0, window.open_last_folder)
+        QTimer.singleShot(5000, lambda: None if window.closing or window.closed or window.models_checked
+                          else window._check_models())
     result = app.exec()
     if check_dir and result == 0 and window.catalog is not None and not window.isVisible() and not window.jobs:
         receipt = probe / 'startup-ok.pending'
         receipt.write_text(f'{__version__} {__build__}\n', encoding='ascii')
         receipt.replace(probe / 'startup-ok.txt')
+    if window.jobs:
+        _leave(window, result)
     sys.exit(result)

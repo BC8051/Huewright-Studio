@@ -9,6 +9,8 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGroupBox,
                                QHBoxLayout, QProgressBar, QPushButton, QVBoxLayout)
 
+from shiboken6 import isValid
+
 from .i18n import set_text
 from . import native_f
 from .film_negative import Negative
@@ -211,7 +213,7 @@ class DevelopDialog(QDialog):
             return original, developed
 
         def completed(result, error):
-            if not self.isVisible():
+            if not (isValid(self) and self.isVisible()):    # (closed meanwhile, and deleted)
                 return
             self.preview_button.setEnabled(True)
             self.stop_button.setEnabled(False)
@@ -242,7 +244,7 @@ class DevelopDialog(QDialog):
             self._sync()
 
         def update(event):
-            if self.isVisible():
+            if isValid(self) and self.isVisible():
                 name, done, total = event
                 self.progress.setRange(0, total)
                 self.progress.setValue(done)
