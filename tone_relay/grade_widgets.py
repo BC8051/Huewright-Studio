@@ -173,6 +173,12 @@ class CurveEditor(QWidget):
             self.dragging = False
             self.finished.emit()
 
+    def let_go(self):
+        """End a drag where it is, as if the button had been let go."""
+        if self.dragging:
+            self.dragging = False
+            self.finished.emit()
+
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
             self._remove_point()

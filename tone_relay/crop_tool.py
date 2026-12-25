@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QPushButton, QScrollArea,
                                QVBoxLayout, QWidget)
 
 from . import geometry as geo
@@ -71,6 +71,7 @@ class CropCommands:
     crop_return = 1             # the page to go back to when the tool is done
     crop_free = FULL            # the crop as the user last drew it (what a constraint starts from)
     crop_origin = FULL          # the photo's crop when the tool opened on it
+    crop_base = FULL            # that crop, turned with the picture since: what the photo keeps when the tool is cancelled
     crop_hold = False           # the tool is being closed for something else: it does not open again at once
     bend_drag = None            # 2.8: what the canvas showed when a drag of the Distortion slider began (`_bend_preview`)
 
@@ -151,12 +152,17 @@ class CropCommands:
     # --- geometry ---------------------------------------------------------------------------------
     def _frame(self):
         """(width, height) of the current photo's developed frame, or None."""
-        size = self.canvas.native_size
-        return None if size.isEmpty() else (size.width(), size.height())
+        # (Not the canvas's: in the grid that still has the photo shown last.)
+        photo = self.current.photo if self.current is not None else None
+        return None if photo is None else tuple(photo.size)
 
-    def _set_geometry(self, title, g, *, knob=None, crop=None):
+    def _set_geometry(self, title, g, *, knob=None, crop=None, base=None):
         """Give the current photo the geometry `g` (one edit). The crop follows: `crop` if given, and it is kept
-        inside the picture when the geometry asks for that (straightened, or "constrain" on)."""
+        inside the picture when the geometry asks for that (straightened, or "constrain" on).
+
+        With the crop tool open `crop` is the window being drawn, and the photo's own crop (`base`) follows in the
+        same edit: it stayed as it was, so that cancelling the tool after a turn, or Ctrl+Z, left a crop of the
+        picture as it had been before the turn, and a straightened photo its white corners."""
         shot, frame = self.current, self._frame()
         if shot is None or shot.photo is None or frame is None:
             return False
@@ -171,9 +177,15 @@ class CropCommands:
         values = {'geometry': g}
         if tool:
             self.canvas.edit_crop(window)
-        elif window != shot.crop:
+            if base is not None:
+                self.crop_base = base
+            window = self.crop_base
+            if g.constrain or g.angle:
+                window = geo.constrained(window, g, *frame)
+        if window != shot.crop:
             values['crop'] = valid(window)
         changed = self._change_photo(title, knob=knob, **values)
+        self.crop_origin = shot.crop
         self.canvas.set_geometry(shot.geometry)
         if tool:
             self.canvas.crop_ratio = self._crop_ratio()
@@ -186,9 +198,15 @@ class CropCommands:
         shot = self.current
         if shot is None or shot.photo is None or self.syncing:
             return
-        values = {name: item.value / item.divisor for name, item in self.geometry_knobs.items()}
-        bend = values.pop('distortion')
-        if bend != shot.raw.distortion:
+        # Only the slider that moved is read. The others show what is stored to their own step, and Upright's numbers
+        # are finer (54.4 on a slider of whole steps): reading them all back changed the correction by a fraction,
+        # which looked like a slider moved by hand and took Upright and its guide lines away.
+        name = next(key for key, item in self.geometry_knobs.items() if item is knob)
+        value = knob.value / knob.divisor
+        if name == 'distortion':
+            bend = value
+            if bend == shot.raw.distortion:
+                return
             # Distortion bends the frame itself (raw_engine.RawOptions.distortion): the photo is loaded again,
             # as for the lens correction, when the slider is let go. 2.8: until then the canvas follows the drag
             # with the picture it has, bent as far as the slider says.
@@ -197,8 +215,8 @@ class CropCommands:
                 if not (dragging and self._bend_preview(shot, bend)):
                     self._queue_preview()
             return
-        g = replace(shot.geometry, **values)
-        if any(getattr(g, name) != getattr(shot.geometry, name) for name in ('vertical', 'horizontal', 'rotate')):
+        g = replace(shot.geometry, **{name: value})
+        if name in ('vertical', 'horizontal', 'rotate') and value != getattr(shot.geometry, name):
             g = replace(g, upright='off', guides=())         # a slider moved by hand: no longer what Upright found
         self._set_geometry('幾何', g, knob=knob)
 
@@ -266,12 +284,30 @@ class CropCommands:
             self._queue_preview()
 
     def _turn_photo(self, quarter):
-        """Ctrl+[ / Ctrl+]: turn the photo a quarter turn; its crop turns with it."""
+        """Ctrl+[ / Ctrl+]: turn the photo a quarter turn; its crop turns with it. In the grid every selected
+        photo, loaded or not, as in Lightroom."""
         shot = self.current
-        if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
+        if shot is None or self.batch_job is not None or self.export_job is not None:
+            return
+        if self.gallery_open:
+            return self._turn_selected(quarter)
+        if shot.photo is None:
             return
         window = self.canvas.crop_edit if self.canvas.crop_edit is not None else shot.crop
-        self._set_geometry('旋轉 90°', geo.turned(shot.geometry, quarter), crop=geo.turn_crop(window, quarter))
+        self._set_geometry('旋轉 90°', geo.turned(shot.geometry, quarter), crop=geo.turn_crop(window, quarter),
+                           base=geo.turn_crop(self.crop_base, quarter))
+
+    def _turn_selected(self, quarter):
+        from .desktop import PhotoChange
+        self._finish_drag_edit()
+        changes = []
+        for shot in self._selected_photos():
+            self._read_external_settings(shot)
+            changes.append(PhotoChange.apply(shot, geometry=geo.turned(shot.geometry, quarter),
+                                             crop=valid(geo.turn_crop(shot.crop, quarter))))
+        if changes:
+            self._record_edit('旋轉 90°', changes)
+            self._sync()
 
     def _mirror_photo(self, vertical):
         shot = self.current
@@ -279,7 +315,7 @@ class CropCommands:
             return
         window = self.canvas.crop_edit if self.canvas.crop_edit is not None else shot.crop
         self._set_geometry('垂直翻轉' if vertical else '水平翻轉', geo.mirrored(shot.geometry, vertical),
-                           crop=geo.mirror_crop(window, vertical))
+                           crop=geo.mirror_crop(window, vertical), base=geo.mirror_crop(self.crop_base, vertical))
 
     def _upright(self, mode):
         """An Upright button: find the correction in the photo and put it on the sliders."""
@@ -342,12 +378,25 @@ class CropCommands:
 
     def _delete_pressed(self):
         """Delete / Backspace (the window's key for deleting photos): while the lines of Guided Upright are being
-        drawn it takes the selected line away, and never the photo."""
+        drawn it takes the selected line away, and never the photo. As in Lightroom the selected mask goes, not the
+        photo, while it is being worked on (`_mask_has_keys`)."""
         if self.canvas.guide_draw:
             if not self.canvas.remove_guide():
                 self._message('先點選一條引導線，再按 Delete 移除。')
             return
+        if self._mask_has_keys():
+            (self._remove_light_mask if self._light_part_index() is None else self._remove_light_part)()
+            return
         self._delete_photos()
+
+    def _mask_has_keys(self):
+        """The mask brush is in hand, or what was touched last is the list of masks or, on the photo, a gradient that
+        shows its handles."""
+        if self.gallery_open or self._active_light_mask() is None or self.pages.currentIndex() != 1:
+            return False
+        held = QApplication.focusWidget()
+        return (self.canvas.brush == 'light' or held is not None and held in (self.light_picker, self.light_parts)
+                or held is self.canvas and self.canvas.light_outline is not None)
 
     def _sync_geometry_controls(self):
         shot = self.current
@@ -407,7 +456,7 @@ class CropCommands:
             self.canvas.guides_edited.connect(self._guides_edited)
         for shortcut in self.crop_keys:
             shortcut.setEnabled(True)
-        self.crop_origin = self.crop_free = shot.crop
+        self.crop_origin = self.crop_base = self.crop_free = shot.crop
         self.canvas.begin_crop(shot.crop, self._crop_ratio())
         localize(self.crop_bar)
         self.crop_bar.place()
@@ -479,7 +528,7 @@ class CropCommands:
             if self.crop_page and not self.crop_hold:
                 self._begin_crop()
         elif shot is not None and shot.crop != self.crop_origin:       # undone, pasted, reset: follow the photo
-            self.crop_origin = self.crop_free = shot.crop
+            self.crop_origin = self.crop_base = self.crop_free = shot.crop
             self.canvas.edit_crop(shot.crop)
             self.canvas.crop_ratio = self._crop_ratio()
         if hasattr(self, 'geometry_knobs'):

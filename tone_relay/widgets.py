@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSp
 
 from . import color_native
 from .buffers import owned_rgb16
-from .geometry import Geometry, unit_matrix
+from .geometry import Geometry, drag_crop, unit_matrix
 from .i18n import tr
 
 ACCENT = '#e7b678'
@@ -160,6 +160,23 @@ def guard_wheel():
     return guard
 
 
+def release_button(widget, button=Qt.MouseButton.LeftButton):
+    """Tell a widget that the mouse button it is held with was let go (outside it: a drag ends where it was)."""
+    outside = QPointF(-1, -1)
+    QApplication.sendEvent(widget, QMouseEvent(
+        QEvent.Type.MouseButtonRelease, outside, QPointF(widget.mapToGlobal(outside.toPoint())), button,
+        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+
+
+def show_number(box, value):
+    """The value in a number field, except over a number that is being typed there while the value is what it was:
+    the window brings its controls up to date also when a job ends in the background (the next photo has loaded),
+    and the digits typed so far were gone."""
+    editor = box.lineEdit()
+    if not (editor.hasFocus() and editor.isModified()) or abs(box.value() - value) > 1e-9:
+        box.setValue(value)
+
+
 class ResetSlider(QSlider):
     reset_requested = Signal()
 
@@ -189,6 +206,7 @@ class Knob(QWidget):
         title.setMinimumWidth(70)
         title.setMaximumWidth(116)
         title.setWordWrap(True)
+        title.installEventFilter(self)      # (a double click on the name resets it too, as in Lightroom)
         self.slider = ResetSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(minimum, maximum)
         self.slider.setToolTip('雙擊滑桿恢復預設值')
@@ -203,6 +221,7 @@ class Knob(QWidget):
         self.box.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.box.installEventFilter(self)
         self.box.lineEdit().installEventFilter(self)
+        self.box.lineEdit().returnPressed.connect(self.slider.setFocus)     # (entered: the keys are the window's again)
         for widget in (self.slider, self.box):
             widget.setAccessibleName(name)
         layout.addWidget(title)
@@ -214,8 +233,24 @@ class Knob(QWidget):
         self.box.valueChanged.connect(self._from_box)
 
     def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.MouseButtonDblClick and isinstance(watched, QLabel) and self.isEnabled():
+            self.slider.reset_requested.emit()
+            return True
+        if event.type() not in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
+            return False
+        editor = self.box.lineEdit()
+        if (editor.isModified() and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)):
+            # A number is being typed. Enter enters it and Esc gives it up, as in Lightroom: with the crop tool open
+            # they finished or cancelled the crop, and a number given up with Esc was entered all the same later.
+            if event.type() == QEvent.Type.ShortcutOverride:
+                event.accept()
+                return True
+            if event.key() == Qt.Key.Key_Escape:
+                with QSignalBlocker(self.box):
+                    self.box.setValue(self.box.value())
+                self.slider.setFocus()
+                return True
         if event.type() == QEvent.Type.ShortcutOverride:
-            editor = self.box.lineEdit()
             if ((event.matches(QKeySequence.StandardKey.Undo) and not editor.isUndoAvailable())
                     or (event.matches(QKeySequence.StandardKey.Redo) and not editor.isRedoAvailable())):
                 # Forward the shortcut to the window when there's no text edit to revert.
@@ -236,7 +271,10 @@ class Knob(QWidget):
     def set_value(self, value):
         with QSignalBlocker(self.slider), QSignalBlocker(self.box):
             self.slider.setValue(round(value))
-            self.box.setValue(self.slider.value() / self.divisor)
+            self._show(self.slider.value() / self.divisor)
+
+    def _show(self, value):
+        show_number(self.box, value)
 
     @property
     def value(self):
@@ -534,6 +572,7 @@ class Canvas(QWidget):
         self.radius = .012
         self.source = None
         self.drag_kind = None
+        self.drag_button = None         # the button that began that drag: another one neither ends nor replaces it
         self.drag_start = QPointF()
         self.pick_color = False
         self.draw_light = None
@@ -638,9 +677,24 @@ class Canvas(QWidget):
     def set_crop(self, crop):
         if tuple(crop) != self.crop:
             self.crop = tuple(crop)
+            self.show_split()
             self.zoom, self.pan, self.one_to_one = 1., QPointF(), False
             self.zoom_changed.emit(self.zoom)
             self.update()
+
+    def show_split(self):
+        """The dividing line of the compare view lies in the part of the photo the crop leaves: in its middle when
+        it would be outside (the line is a place in the whole frame, and half the photo was 'original' unseen)."""
+        if self.before.isNull() or self.crop_edit is not None:
+            return
+        box, warp, shown = self.photo_rect(), self._warp(), self.crop_rect()
+        if warp is not None:
+            shown = self._visible(warp, shown, box)
+        if box.isEmpty() or shown.isEmpty():
+            return
+        low, high = ((x - box.x()) / box.width() for x in (shown.left(), shown.right()))
+        if not low + .02 * (high - low) <= self.split <= high - .02 * (high - low):
+            self.split = (low + high) / 2
 
     def begin_crop(self, crop, ratio=None):
         """Open the crop tool: the whole frame is shown with the window `crop` on it."""
@@ -1218,9 +1272,11 @@ class Canvas(QWidget):
             painter.drawEllipse(center, 12, 12)
             painter.drawText(QRectF(center.x() - 11, center.y() - 9, 22, 18),
                              Qt.AlignmentFlag.AlignCenter, '↔')
-            if outside.width() > 125:
-                self._draw_tag(painter, outside.left() + 9, outside.top() + 9, '原圖')
-                self._draw_tag(painter, outside.right() - 9, outside.top() + 9, '套用後', right=True)
+            if outside.width() > 125:                   # (each name only where that side is in view)
+                if line > outside.left():
+                    self._draw_tag(painter, outside.left() + 9, outside.top() + 9, '原圖')
+                if line < outside.right():
+                    self._draw_tag(painter, outside.right() - 9, outside.top() + 9, '套用後', right=True)
         self._draw_light_guide(painter, box)
         lines, markers = self.pose_guides
         if lines or markers:
@@ -1277,7 +1333,15 @@ class Canvas(QWidget):
         if self.crop_edit is not None and not self.guide_draw:
             self._draw_crop(painter)
 
+    def let_go(self):
+        """End what the mouse holds on the photo as if its button had been let go here."""
+        held = self.drag_kind is not None or self.crop_drag is not None
+        release_button(self, self.drag_button if held else Qt.MouseButton.LeftButton)
+
     def mousePressEvent(self, event):
+        if event.buttons() & ~event.button():       # a second button while one is held: that drag goes on
+            return
+        self.drag_button = event.button()
         if self.guide_draw:                         # Guided Upright: a line from here, or an end of one taken hold of
             self._guide_press(event)
             return
@@ -1338,7 +1402,12 @@ class Canvas(QWidget):
                 handle, start, window = self.crop_drag
                 box = self.frame_rect()
                 moved = event.position() - start
-                self.crop_edit = drag(window, handle, moved.x() / box.width(), moved.y() / box.height(), self.crop_ratio)
+                dx, dy = moved.x() / box.width(), moved.y() / box.height()
+                if self.geometry.constrain or self.geometry.angle:      # (as when an angle or a ratio is chosen)
+                    self.crop_edit = drag_crop(window, handle, dx, dy, self.crop_ratio, self.geometry,
+                                               self.native_size.width(), self.native_size.height())
+                else:
+                    self.crop_edit = drag(window, handle, dx, dy, self.crop_ratio)
                 self.update()
             else:
                 shapes = {'move': Qt.CursorShape.SizeAllCursor, 'l': Qt.CursorShape.SizeHorCursor, 'r': Qt.CursorShape.SizeHorCursor,
@@ -1384,6 +1453,8 @@ class Canvas(QWidget):
             if event.button() == Qt.MouseButton.LeftButton:
                 self._guide_release()
             return
+        if (self.drag_kind is not None or self.crop_drag is not None) and event.button() != self.drag_button:
+            return                                  # another button than the one that holds something
         if self.crop_edit is not None:
             if self.crop_drag is not None and self.crop_edit != self.crop_drag[2]:
                 self.crop_drawn.emit(self.crop_edit)
@@ -1403,8 +1474,6 @@ class Canvas(QWidget):
             self._light_hover = False
             if held is not None and held != grabbed[1:3]:
                 self.light_mask_moved.emit(held)
-        elif self.drag_kind == 'light_edit':
-            return                                  # another button while the gradient is held: still held
         self.drag_kind = None
         if not self.pick_color and not self.draw_light:
             self.unsetCursor()
@@ -1432,7 +1501,8 @@ class Canvas(QWidget):
         if event.key() == Qt.Key.Key_Escape and self.light_gizmo is not None and self.light_gizmo.drag:
             self.light_gizmo.finish(cancel=True)
             return
-        if event.key() == Qt.Key.Key_Escape and (self.pick_color or self.draw_light):
+        if event.key() == Qt.Key.Key_Escape and (self.pick_color or self.draw_light or self.brush == 'light'
+                                                  or self.drag_kind == 'light_edit'):
             self.grade_tool_cancelled.emit()
         else:
             super().keyPressEvent(event)

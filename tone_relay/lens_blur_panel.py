@@ -13,7 +13,7 @@ from . import lens_backends
 from .lens_analysis import DEVICE, pin_models
 from .lens_blur import Correction, LensBlur, SHAPES, STYLES, focus_range, subject_focus_v2
 from .model_store import MODNET
-from .widgets import Knob, label
+from .widgets import Knob, label, show_number
 
 
 def pupil_icon(kind):
@@ -97,7 +97,7 @@ class FocusBand(QWidget):
             self.changed.emit(lo, hi, True)
 
     def mouseReleaseEvent(self, event):
-        if self.drag:
+        if self.drag and event.button() == Qt.MouseButton.LeftButton:
             self.drag = None
             self.finished.emit()
 
@@ -369,7 +369,7 @@ class LensPanel(QWidget):
         self.band.update()
         for box, value in zip(self.ends, reversed(bounds)):
             with QSignalBlocker(box):
-                box.setValue(value*100)
+                show_number(box, value*100)
 
     def endpoint(self, key, value):
         lo, hi = self.band.bounds

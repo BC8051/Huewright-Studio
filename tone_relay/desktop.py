@@ -25,11 +25,11 @@ from PySide6.QtCore import (QByteArray, QDir, QEvent, QItemSelectionModel, QObje
                             QStandardPaths, Qt, QThreadPool, QTimer, QUrl, Signal, Slot)
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QCursor, QDesktopServices, QIcon, QImage,
                            QKeySequence, QPixmap)
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox,
+from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QComboBox,
                                QDialog, QDialogButtonBox, QFileDialog, QFileSystemModel, QFrame,
                                QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListView, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
-                               QPushButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTabBar, QTreeView,
+                               QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QSplitter, QStackedWidget, QTabBar, QTreeView,
                                QVBoxLayout, QWidget)
 from shiboken6 import isValid
 
@@ -100,7 +100,7 @@ from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
 from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
-                      photo_pixmap, reduced_image)
+                      photo_pixmap, reduced_image, release_button)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import DEFAULT_MODE, MODES, Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
 from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
@@ -185,7 +185,7 @@ class RelativeWarmthKnob(Knob):
     def set_value(self, value):
         with QSignalBlocker(self.slider), QSignalBlocker(self.box):
             self.slider.setValue(round(value*self.SCALE))
-            self.box.setValue(self.slider.value()/self.SCALE)
+            self._show(self.slider.value()/self.SCALE)
 
     @property
     def value(self):
@@ -851,6 +851,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._light_gesture = object()      # what _change_photo takes those steps for: one history entry a drag
         self._light_inputs = None           # (what they were prepared from, the mattes `coverage` takes)
         self.light_part_mode = None         # 'add' / 'subtract' / 'intersect' while a gradient is drawn as a component
+        self._light_row_of = None           # the photo whose masks the list shows
         self._light_parts_of = None         # (photo, row) of the mask the list of components shows
         accelerator.set_enabled(self.settings.value('color_compute', 'auto') != 'cpu')
         # 2026-12-18 owner decision: the Lens Blur GPU option is shelved (RTX 3080 and M4 both slower than
@@ -879,6 +880,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.undo_history = deque(maxlen=100)
         self.redo_history = []
         self.drag_edit = None
+        self.letting_go = False             # (see _let_go)
+        self.tool_waiting = None            # (photo, what to do) of a tool key pressed while it was being opened
+        self.header_fitted = None           # what the header's controls were last fitted to (_header_state)
         self.preview_renderer = PreviewRenderer(defer_v2=True)
         self.live_renderer = PreviewRenderer(live=True)
         self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
@@ -1237,6 +1241,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.list.setItemDelegate(self.strip_cells)
         self.list.currentRowChanged.connect(self._select)
         self.list.itemSelectionChanged.connect(self._sync_photo_menu)
+        self.follow_timer = QTimer(self)                    # (after the click: the view sets the two in turn)
+        self.follow_timer.setSingleShot(True)
+        self.follow_timer.timeout.connect(self._follow_selection)
+        self.list.itemSelectionChanged.connect(lambda: self.follow_timer.start(0))
+        self.list.currentRowChanged.connect(lambda _row: self.follow_timer.start(0))
         self.list.customContextMenuRequested.connect(self._photo_context_menu)
         self.list.horizontalScrollBar().valueChanged.connect(self._queue_thumbnails)
         self.list.horizontalScrollBar().rangeChanged.connect(self._queue_thumbnails)
@@ -1766,9 +1775,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if [self.profile_picker.itemData(i) for i in range(self.profile_picker.count())] != keys:
             with QSignalBlocker(self.profile_picker):
                 self.profile_picker.clear()
-                self.profile_picker.addItem(tr('無（原始顯影）'), None)
+                self.profile_picker.addItem('無（原始顯影）', None)
                 for preset in presets:
                     self.profile_picker.addItem(f'{preset.title} · {preset.category}', preset.key)
+                localize(self.profile_picker)       # (which keeps the names for another change of the language)
         shot = self.current
         film = shot.film if shot else Film()
         with QSignalBlocker(self.profile_picker):
@@ -1795,7 +1805,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._queue_preview(1)
 
     def _fine_fold_toggled(self, key, on):
-        self._finish_drag_edit()
+        self._let_go()
         self._cancel_grade_tool()
         self._update_active_group()
         self._refresh_grade_overlay()
@@ -1864,7 +1874,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot = self.current
         if shot is None or shot.photo is None:
             return
-        self._finish_drag_edit()
+        self._let_go()
         self._cancel_grade_tool()
         default, plain = Color(), Optics()
         names = self.GRADE_GROUPS[group]
@@ -1877,7 +1887,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if group == 'detail':
             changes['raw'] = replace(shot.raw, **_clean_amounts(LEGACY))
         verb = tr('重設')
-        title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + tr(self.GRADE_GROUP_TITLES[group])
+        # (A category is called what its header says: '效果' alone is the edited view, 'Edited' in English.)
+        name = (self.fine_folds[group].header.text()[3:] if group in self.fine_folds
+                else tr(self.GRADE_GROUP_TITLES[group]))
+        title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + name
         if self._change_photo(title, **changes):
             self._sync()
             self._queue_preview()
@@ -2141,8 +2154,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 fields = f'{preset.title} {preset.category} {preset.credit}'.casefold()
                 if not all(term in fields for term in query):
                     continue
-                item = QListWidgetItem(('★ ' if favorite else '') + preset.title)
-                set_tooltip(item, f'{preset.title}\n{preset.category} · {preset.credit}')
+                item = QListWidgetItem(('★ ' if favorite else '') + tr(preset.title))
+                item.setToolTip(f'{tr(preset.title)}\n{tr(preset.category)} · {tr(preset.credit)}')
                 item.setData(Qt.ItemDataRole.UserRole, preset)
                 item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
                 item.setIcon(self.film_thumbs.get(preset.key) or self._blank_preset_icon())
@@ -2364,6 +2377,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self.film_paper.clear()
                 for paper in paper_ids:
                     self.film_paper.addItem(PAPERS[paper], paper)
+                localize(self.film_paper)
         with QSignalBlocker(self.film_paper):
             self.film_paper.setCurrentIndex(self.film_paper.findData(state.paper))
         for key, knob in self.film_knobs.items():
@@ -2393,6 +2407,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.film_draft = (shot, film)
             self._queue_preview()
         elif self._change_photo(title, knob=knob, film=film):
+            # (the amount has a slider here and one under 設定檔: the other one follows)
+            for control in (self.profile_amount, self.film_knobs['amount']):
+                control.set_value(film.amount * 100)
             self._queue_preview()
 
     def _clear_film(self):
@@ -2401,6 +2418,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             with QSignalBlocker(self.film_trial):
                 self.film_trial.setChecked(False)
             self._sync_film()
+            self._fill_profiles()
             self._queue_preview(1)
 
     def _apply_film(self, selected):
@@ -2428,6 +2446,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.film_trial.setChecked(False)
         self.film_draft = None
         self._sync_film()
+        self._fill_profiles()
         self._queue_preview(1)
 
     def _import_films(self):
@@ -2770,6 +2789,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._set_panel_preference(key, False)
 
     def _set_panel_preference(self, panel, shown):
+        self._let_go()                      # (a slider hidden while it is held would never hear of the release)
         action = {'folders': self.folder_action, 'editor': self.editor_action,
                   'filmstrip': self.filmstrip_action}[panel]
         action.setChecked(shown)
@@ -2818,26 +2838,19 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._sync_workspace()
         self._fit_header()
 
-    def _fit_header(self, fresh=True):
+    def _fit_header(self):
         """A narrow window drops, in this order, the workspace caption, the name beside the logo, then the header's
         undo / redo, batch export, model library (classic) and tool search (all stay in the menus with their
         shortcuts) before a control is squeezed. English needs about 200 px more than Chinese, and fonts differ
         by platform.
 
-        `fresh` False when called for a LayoutRequest: the layout has been invalidated already by whatever changed,
-        and invalidating it again posts the next LayoutRequest. From 2.5 to 2.8 that went round for ever, some 500
-        times a second: a third to half of a processor core all the time, also with nothing to do and in the
-        background."""
+        Asked for by a LayoutRequest only when something differs (eventFilter): the fit itself asks for a layout."""
         optional = [(self.mode_caption,), (self.brand_label,), (self.toolbar_undo, self.toolbar_redo),
                     (self.batch_export_button,), (self.search_button,)]
         if self.workspace_mode == 'classic':        # its header also has the model library (説明 › 模型庫 too)
             optional.insert(4, (self.model_library_button,))
-        row = self.header.layout()
-        if fresh:
-            row.invalidate()
-        def room(item):                     # a style's min-width lets a layout shrink a button below its text
-            return max(item.sizeHint().width(), item.minimumSizeHint().width(), item.minimumWidth())
-
+        row, room = self.header.layout(), self._header_room
+        row.invalidate()
         cost = [sum(room(item) + row.spacing() for item in group) for group in optional]
         need = row.minimumSize().width() + sum(c for group, c in zip(optional, cost) if group[0].isHidden())
         for index in range(row.count()):
@@ -2851,6 +2864,17 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             for item in group:
                 if item.isHidden() == shown:
                     item.setVisible(shown)
+        self.header_fitted = self._header_state()
+
+    @staticmethod
+    def _header_room(item):                 # a style's min-width lets a layout shrink a button below its text
+        return max(item.sizeHint().width(), item.minimumSizeHint().width(), item.minimumWidth())
+
+    def _header_state(self):
+        """What the fit goes by: the window's width, and which controls the header shows and how wide they are."""
+        row = self.header.layout()
+        items = [row.itemAt(index).widget() for index in range(row.count())]
+        return self.width(), self.workspace_mode, tuple((item.isHidden(), self._header_room(item)) for item in items if item)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -2865,8 +2889,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             # background thumbnail gives way to it too.
             self._stop_look()
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
-                and hasattr(self, 'mode_caption')):
-            self._fit_header(fresh=False)
+                and hasattr(self, 'mode_caption') and self._header_state() != self.header_fitted):
+            # (Only when something is different: the fit itself asks for a layout, whose request came back here.
+            # The header was laid out again for ever, a hundred times a second and more, also in an idle window.)
+            self._fit_header()
         elif kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick) and (
                 getattr(self, 'gallery', None) is not None and watched is self.gallery.viewport()
                 and event.button() == Qt.MouseButton.LeftButton):
@@ -2943,6 +2969,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.view_group.button(0).setEnabled(bool(self.photos) or self.gallery_open)
 
     def _set_focus_view(self, enabled):
+        self._let_go()
         self.focus_mode = enabled
         self.focus_button.setChecked(enabled)
         self.focus_action.setChecked(enabled)
@@ -2960,8 +2987,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                         tr('顯示照片資料夾' if toggle is self.folder_toggle else '顯示調整面板') + f'（{key}）')
         strip = self.filmstrip_action.isChecked()
         simple = self.workspace_mode == 'simple'
-        self.catalog_bar.setVisible(bool(self.photos) and (self.gallery_open or (strip and not self.focus_mode))
-                                    and (not simple or self.filter_shown or self.gallery_open))
+        # (With a filter that lets no photo through the filter bar is what brings them back: it was hidden then, and
+        # every photo was gone until the program was started again.)
+        filtered_out = bool(self.display_paths) and not self.photos
+        self.catalog_bar.setVisible(filtered_out or bool(self.photos) and (
+            self.gallery_open or (strip and not self.focus_mode)) and (not simple or self.filter_shown or self.gallery_open))
         for key, on in (('photos', self.gallery_open), ('folders', self.folder_panel.isVisibleTo(self)),
                         ('filter', self.filter_shown)):
             with QSignalBlocker(self.left_rail.buttons[key]):
@@ -3001,6 +3031,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             layout.addWidget(label(hint, 'Muted', True))
         layout.addStretch(1)
         layout.addWidget(button('開始修圖', dialog.accept, 'Primary'), 0, Qt.AlignmentFlag.AlignRight)
+        localize(dialog)                    # (the English lines are longer: two of them were cut off)
+        dialog.resize(560, max(620, layout.totalHeightForWidth(560)))
         exec_localized(dialog)
 
     def _search_tools(self):
@@ -3023,7 +3055,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             actions[key]()
             return
 
-        fine = {'exposure': 'light', 'curve': 'curve', 'hsl': 'mixer', 'denoise': 'detail', 'mask': 'mask'}
+        fine = {'exposure': 'light', 'curve': 'curve', 'hsl': 'mixer', 'denoise': 'detail', 'mask': 'mask',
+                'grading': 'grading', 'effects': 'effects'}
         if key in fine:
             self._open_fine(fine[key])
         elif key in ('skin', 'hair', 'body'):
@@ -3031,6 +3064,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.portrait_tabs.button(2 if key == 'body' else 0).click()
             if key == 'hair':
                 self.pages.currentWidget().ensureWidgetVisible(self.retouch_knobs['flyaway'], 0, 40)
+        elif key == 'crop':
+            self._change_page(8)
         elif key == 'lens':
             self._change_page(6)
         elif key == 'rays':
@@ -3050,7 +3085,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.updates.retranslate()
         self.removal.retranslate()
         self.lens_panel.refresh_backend()
+        self._sync()                                # (texts put together from several: undo, tips, notes, masks)
         self._refresh_light_thumbnails()
+        self._filter_films()                        # (the names in the preset list)
         self.canvas.update()
 
     def _activity(self):
@@ -3230,18 +3267,27 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot.entry.setToolTip(f'{shot.path}\n{mark.tag}' if mark.tag else str(shot.path))
 
     def _filter_catalog(self, *_):
-        self._display_photos(self.display_paths)
+        self._relist()
 
     def _set_photo_mark(self, **changes):
-        selected = self._selected_photos()
-        for shot in selected:
-            info = replace(shot.catalog_mark, **changes)
-            if info == shot.catalog_mark:
-                continue
-            shot.catalog_mark = info
+        changed = [PhotoChange.apply(shot, catalog_mark=replace(shot.catalog_mark, **changes))
+                   for shot in self._selected_photos()]
+        changed = tuple(change for change in changed if change is not None)
+        if changed:
+            # One step of the history, as in Lightroom: Ctrl+Z after a wrong X took back an adjustment instead.
+            self._let_go()
+            title = '照片評分' if 'rating' in changes else '照片旗標' if 'flag' in changes else '照片標籤'
+            self.undo_history.append(HistoryEntry(title, changed))
+            self.redo_history.clear()
+            self._sync_history()
+            self._marks_changed([change.shot for change in changed])
+
+    def _marks_changed(self, shots):
+        """The rating, flag or tag of these photos has changed: their names in the list, the catalogue, the filter."""
+        for shot in shots:
             self._mark_label(shot)
             if self.catalog is not None and shot.signature is not None:
-                self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), info)
+                self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), shot.catalog_mark)
         if self.pending_marks:
             self._save_soon()
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
@@ -3374,18 +3420,28 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _relist_worked_on(self):
         """Put the list together again by the filter bar, with the photo on screen and the selected ones kept
         whatever their edit state (their rating, tag and flag still decide), and the selection as it was."""
-        selected = self._selected_photos()
-        keep = {shot for shot in (self.current, *selected) if shot is not None}
-        if self._filtered(self.display_paths, keep) == self.photos:
+        self._relist({shot for shot in (self.current, *self._selected_photos()) if shot is not None})
+
+    def _relist(self, keep=()):
+        """Put the list together again by the filter bar (`keep`: see `_filtered`). The photos that stay in it
+        stay selected: with a filter on, rating several photos left only the one on screen selected."""
+        selected, photos = self._selected_photos(), self._filtered(self.display_paths, keep)
+        if photos == self.photos:
             return
-        self._display_photos(self.display_paths, keep=keep)
+        left = [shot for shot in selected if shot in photos]
+        focus = left[0].path if left and self.current not in photos else None
+        self._display_photos(self.display_paths, focus, keep)
+        if not self.photos:
+            self._message('沒有符合篩選條件的照片。')
         model = self.list.selectionModel()
-        for shot in selected:                       # the selection the user made stays his
-            if shot in keep and shot in self.photos and shot is not self.current:
+        for shot in left:                           # the selection the user made stays his
+            if shot is not self.current:
                 model.select(self.list.model().index(self.photos.index(shot), 0),
                              QItemSelectionModel.SelectionFlag.Select)
 
     def _display_photos(self, paths, focus=None, keep=()):
+        self._let_go()                      # (before the list changes: the drag is recorded on the photo it was on,
+        self._commit_crop()                 # and a crop being drawn is kept when that photo leaves the list)
         self.display_paths = tuple(paths)
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
@@ -3423,6 +3479,19 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         rows = sorted(self.list.row(item) for item in self.list.selectedItems())
         return [self.photos[row] for row in rows if 0 <= row < len(self.photos)]
 
+    def _follow_selection(self):
+        """The photo on screen is one of the selected ones, as in Lightroom: a Ctrl click that takes it out of the
+        selection shows the nearest photo that is still selected. Before, it stayed on screen: ratings, flags and
+        paste went to the photos selected beside it, and 匯出… exported the one that was not selected."""
+        if QApplication.mouseButtons() != Qt.MouseButton.NoButton:
+            self.follow_timer.start(30)     # (a selection being dragged open in the grid: when it is done)
+            return
+        rows = [self.list.row(item) for item in self.list.selectedItems()]
+        current = self.list.currentRow()
+        if rows and current >= 0 and current not in rows and not self.closing and not self.closed:
+            nearest = min(rows, key=lambda row: (abs(row - current), -row))
+            self.list.setCurrentRow(nearest, QItemSelectionModel.SelectionFlag.NoUpdate)
+
     def _sync_photo_menu(self):
         if not hasattr(self, 'copy_action'):
             return
@@ -3452,6 +3521,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _set_gallery(self, enabled):
         if self.gallery_open == enabled:
             return
+        self._let_go()
         self._commit_crop()
         self.gallery_open = enabled
         self.gallery_toggle.setChecked(enabled)
@@ -3511,6 +3581,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         """Keep the current photo's settings for pasting: all of them, or the given groups of copy_settings."""
         if self.current is None or not self.current.settings_ready:
             return
+        self._let_go()
         self._commit_crop()
         self._finish_drag_edit()
         self.settings_clipboard = EditSettings.from_edit(self.current)
@@ -3523,7 +3594,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _paste_photo_settings(self):
         if self.settings_clipboard is None or self.batch_job is not None or self.export_job is not None:
             return
-        self._finish_drag_edit()
+        self._let_go()
+        self._commit_crop()                 # (else a crop still being drawn would replace the pasted one)
         changes = []
         for shot in self._selected_photos():
             self._read_external_settings(shot)
@@ -3602,7 +3674,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         selected = self._selected_photos()
         if not selected or self.batch_job is not None or self.export_job is not None:
             return
-        self._finish_drag_edit()
+        self._let_go()
+        self._commit_crop()                 # (an open crop is kept first: closed after the reset it came back)
         defaults = EditSettings().changes()
         changes = []
         for shot in selected:
@@ -4065,7 +4138,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._job(read, loaded)
 
     def _select(self, row):
-        self._finish_drag_edit()
+        self._let_go()
         self._cancel_running_preview()
         self.preview_revision += 1
         self.preview_timer.stop()
@@ -4263,6 +4336,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if shot.portrait != Retouch():
             self._request_detection()
         self._maybe_demo()
+        if self.tool_waiting is not None:
+            QTimer.singleShot(0, self, lambda: self._take_up_waiting_tool(shot))    # (when the panel is in step too)
 
     @staticmethod
     def _read_external_settings(shot):
@@ -4413,7 +4488,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.removal.sync()
 
     def _change_page(self, index):
-        self._finish_drag_edit()
+        self._let_go()
         if self.focus_mode:
             self._set_focus_view(False)
         if not self.editor_action.isChecked():
@@ -4459,8 +4534,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         on = portrait_v2.research_enabled()
         set_text(button, '人像 V2（研究）' if on else '人像 V2（研究・需同意授權）')
         button.setStyleSheet('' if on else 'color: palette(mid);')
-        button.setToolTip(tr('研究功能：已同意模型授權。') if on else
-                          tr('研究功能，預設關閉。點選後會先顯示研究模型的授權；同意後才下載並啟用。'))
+        set_tooltip(button, '研究功能：已同意模型授權。' if on else
+                    '研究功能，預設關閉。點選後會先顯示研究模型的授權；同意後才下載並啟用。')
 
     def _toggle_portrait_v2_research(self):
         """Owner shortcut and the panel's "turn off" button: switch the research feature without the dialog."""
@@ -4657,6 +4732,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _set_view(self, index):
         self.canvas.mode = ('before', 'split', 'after')[index]
+        if index == 1:
+            self.canvas.show_split()
+        self.modes.button(index).setChecked(True)       # (the key \ showed the original with 效果 lit)
         self.canvas.update()
         self._sync_view_switch()
 
@@ -5393,7 +5471,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _cancel_grade_tool(self):
         self._commit_crop()                     # another tool, page or photo: an open crop is kept first
-        self._light_drag_end(undo=True)         # a gradient half drawn (Esc, another tool) is not kept
+        given_up = self._light_drag_end(undo=True)      # a gradient half drawn or moved (Esc, another tool) is not kept
+        self.tool_waiting = None
         self.light_part_mode = None
         if self.canvas.brush == 'light':        # the mask brush is a tool of this kind too
             self.canvas.brush = None
@@ -5404,13 +5483,33 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.canvas.draw_light = None
         self.canvas.light_start = self.canvas.light_end = None
         self.redraw_light_index = None
-        if self.canvas.drag_kind == 'light_mask':
+        if self.canvas.drag_kind in ('light_mask', 'light_edit'):
             self.canvas.drag_kind = None
+        self.canvas.light_grab = self.canvas.light_edit = None
         for control in (self.neutral_button, self.sample_point_button, self.add_light_button, self.redraw_light_button,
                         self.light_brush_button):
             control.setChecked(False)
         self.canvas.unsetCursor()
         self.canvas.update()
+        if given_up:
+            self._refresh_grade_overlay()
+
+    def keyPressEvent(self, event):
+        # Esc puts the tool in hand down, whatever has the keyboard: a tool is taken up with a key or a button of
+        # the panel, and the canvas has the focus only after a press on the photo. (The crop tool has its own Esc.)
+        if event.key() == Qt.Key.Key_Escape and QApplication.activeModalWidget() is None:
+            canvas = self.canvas
+            if (canvas.pick_color or canvas.draw_light or canvas.brush == 'light' or canvas.drag_kind == 'light_edit'
+                    or self.tool_waiting):
+                self._cancel_grade_tool()
+                return
+            if self.lens_panel.tool is not None:
+                self.lens_panel.choose(None)
+                return
+            if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
+                self._toggle_full_screen()
+                return
+        super().keyPressEvent(event)
 
     def _arm_point_picker(self, checked):
         self._cancel_grade_tool()
@@ -5497,6 +5596,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         masks = shot.optics.masks if shot else ()
         source = shot.photo.image if masks and shot.photo else None
         appearance = self.preview_pixels if source is not None and self.display_warp is not None else None
+        # The selected mask stays selected while it is the same photo: the list goes by the frame, and a RAW that
+        # was developed again (white balance, noise) has another one; the sliders were then the first mask's.
+        if index is None and self._light_row_of is shot:
+            index = self.light_picker.currentRow()
+        self._light_row_of = shot
         self.light_picker.set_masks(masks, LOCAL_MASK_LABELS, source, self.display_ai_mattes, index,
                                     appearance=appearance)
 
@@ -5887,6 +5991,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._queue_preview()
             if self.drag_edit is None:
                 self._refresh_grade_overlay()
+            elif knob is self.light_feather and self.show_light_range.isChecked():
+                # (the shown mask follows the slider; it kept its old edge until the slider was let go)
+                self.canvas.grade_overlay = self._light_tint(self._active_light_mask(), self.LIGHT_OVERLAY_SIDE)
+                self.canvas.update()
 
     def _remove_light_mask(self):
         if self._active_light_mask() is not None:
@@ -5899,6 +6007,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._queue_preview()
 
     def _refresh_grade_overlay(self):
+        if self.light_drag is not None and self.light_drag[0] is self.current:
+            return                          # a mask is held: the drag shows it (a _sync meanwhile took it away)
         self.canvas.light_outline = None
         self.canvas.grade_overlay = QPixmap()
         if self.pages.currentIndex() != 1 or self.current is None or self.current.photo is None:
@@ -6281,6 +6391,43 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._sync_history()
         return True
 
+    def _let_go(self):
+        """End what the mouse holds (a slider, a curve point, a colour wheel, a stroke or a handle on the photo) as
+        if its button had been let go, and record that drag. For whatever changes the photo, the page or the
+        settings under a held button (a key pressed during a drag). The widget would go on otherwise: its next
+        step was an edit of the photo that came next; and a widget that is hidden never hears of the release, so
+        that a slider stayed "held" and took later values for a drag."""
+        if self.letting_go:
+            return
+        self.letting_go = True
+        try:
+            # A number that is still being typed is entered, as when the field is left: the photo can change without
+            # that (a rating that takes it out of the filtered list), and Enter then set the next photo's value.
+            field = QApplication.focusWidget()
+            if (isinstance(field, QAbstractSpinBox) and self.editor_panel.isAncestorOf(field)
+                    and field.lineEdit().isModified()):
+                field.interpretText()
+            for slider in self.findChildren(QSlider):
+                if slider.isSliderDown():
+                    release_button(slider)
+            self.curve_editor.let_go()
+            for widget in (self.color_wheel, self.rays_panel.wheel):
+                if widget.dragging:
+                    release_button(widget)
+            if self.lens_panel.band.drag:
+                release_button(self.lens_panel.band)
+            self.canvas.let_go()
+        finally:
+            self.letting_go = False
+        self._finish_drag_edit()
+
+    def event(self, event):
+        # A dialog that comes up on its own during a drag (an export has finished) takes the mouse: the release goes
+        # nowhere, the slider stayed held and its adjustment was neither in the history nor saved.
+        if event.type() == QEvent.Type.WindowBlocked:
+            self._let_go()
+        return super().event(event)
+
     def _finish_drag_edit(self):
         if self.drag_edit is None:
             return
@@ -6431,11 +6578,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.undo_action.setEnabled(idle and bool(undo_title))
         self.redo_action.setEnabled(idle and bool(redo_title) and self.drag_edit is None)
         self.undo_button.setEnabled(self.undo_action.isEnabled())
-        set_tooltip(self.undo_button, self.undo_action.text())
+        set_tooltip(self.undo_button, self.undo_action.text().replace('&&', '&'))
         for button_, action in ((self.toolbar_undo, self.undo_action), (self.toolbar_redo, self.redo_action)):
             button_.setEnabled(action.isEnabled())
             shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
-            button_.setToolTip(f'{action.text()}  ·  {shortcut}')
+            button_.setToolTip(f"{action.text().replace('&&', '&')}  ·  {shortcut}")
 
     def _undo(self):
         self._step_history(forward=False)
@@ -6446,6 +6593,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _step_history(self, *, forward):
         if self.batch_job is not None:
             return
+        self._let_go()
         self._commit_crop()                     # Ctrl+Z with the crop tool open takes back the crop just made
         self._finish_drag_edit()
         if not forward and self._undo_can_cancel_match():
@@ -6465,13 +6613,18 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._invalidate_match(change.shot)
             for name, value in settings.items():
                 setattr(change.shot, name, value)
-        self._mark_saved(change.shot for change in entry.changes)
+        marked = [change.shot for change in entry.changes if 'catalog_mark' in change.after]
+        edited = [change.shot for change in entry.changes if change.after.keys() - {'catalog_mark'}]
+        self._mark_saved(edited)
         self._reload_changed_development(entry.changes)
+        if marked:                              # (a rating, a flag or a tag)
+            self._marks_changed(marked)
         shown = next((change.shot for change in entry.changes if change.shot.entry.listWidget() is self.list), None)
-        if shown is not None and all(change.shot is not self.current for change in entry.changes):
+        seen = (self.current, *self._selected_photos())     # (a paste onto several: they stay selected)
+        if shown is not None and not any(change.shot is shot for change in entry.changes for shot in seen):
             self.list.setCurrentItem(shown.entry)
         self._sync()
-        if self.current is not None:
+        if self.current is not None and edited:
             if self.current.portrait != Retouch():
                 self._request_detection()
             self._queue_preview(1)
@@ -7181,6 +7334,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot = self.current
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
             return
+        self._let_go()
         self._commit_crop()
         output_folder = usable_folder(self.settings.value('output_folder') or str(shot.path.parent), Path.home())
         dialog = self._ask_export(shot, output_folder, self.settings.value('adobe_converter'))
@@ -7314,7 +7468,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self.portrait_v2_panel.downloading is not None:
             self.portrait_v2_panel.downloading.set()        # (a thread of its own, not one of the jobs)
         self.removal._cancel()
-        self._finish_drag_edit()
+        self._let_go()
         self.preview_timer.stop()
         self.live_timer.stop()
         self.detail_timer.stop()
