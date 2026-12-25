@@ -1211,6 +1211,22 @@ def load_photo(path, preview_side=None, **options):
         raise UnreadablePhoto(reason) from error
 
 
+def _check_whole(path):
+    """Refuse a RAW file built like a TIFF whose own tables name image data beyond its end: a copy or download that
+    was not finished. LibRaw goes on with what it finds: a truncated Sony ARW opened black, or as noise in which
+    every site was a hot pixel, and the repair of those took all the memory (5 GB) until the system ended the
+    program."""
+    try:
+        size = path.stat().st_size
+        with tifffile.TiffFile(path) as file:
+            starts = [offset for page in file.pages for part in (page, *(page.pages or ()))
+                      for offset, length in zip(part.dataoffsets, part.databytecounts) if length]
+    except Exception:           # noqa: BLE001 - not built like a TIFF, or unusual: LibRaw decides
+        return
+    if any(start >= size for start in starts):
+        raise OSError('the file ends before its image data')
+
+
 def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None,
                 keep_wide=False):
     path = Path(path)
@@ -1222,6 +1238,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
     wb = None
     ai_missing = False
     if is_raw:
+        _check_whole(path)
         raw_denoise.take_skipped()
         image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress, native_cancel)
         ai_missing = raw_denoise.take_skipped()

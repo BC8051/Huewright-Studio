@@ -158,6 +158,18 @@ class Reasons(Folder):
         with self.assertRaisesRegex(ValueError, '找不到「gone.jpg」'):
             load_photo(self.folder / 'gone.jpg')
 
+    def test_a_raw_file_that_was_not_copied_to_its_end_is_not_developed(self):
+        # LibRaw made a black or a noisy frame of it, and the repair of its "hot pixels" took 5 GB.
+        path = self.folder / 'a.arw'
+        tifffile.imwrite(path, np.zeros((400, 600), np.uint16), photometric=32803, tile=(64, 64),
+                         extratags=[(33421, 'H', 2, (2, 2), True), (33422, 'B', 4, (0, 1, 1, 2), True)])
+        whole = path.read_bytes()
+        imaging._check_whole(path)
+        with patch.object(imaging, '_read_raw', side_effect=AssertionError('developed')):
+            path.write_bytes(whole[:len(whole) // 3])
+            with self.assertRaisesRegex(ValueError, '「a.arw」無法讀取：檔案不完整'):
+                load_photo(path)
+
     def test_our_own_words_and_a_cancel_pass_unchanged(self):
         with self.assertRaisesRegex(ValueError, '^暫不支援 .gif。$'):
             load_photo(self.folder / 'a.gif')
