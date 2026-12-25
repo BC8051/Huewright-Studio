@@ -99,11 +99,28 @@ class Report(unittest.TestCase):
         same = fit_match(self.photo, self.photo, 'distribution')
         text = match_report.note(same, self.photo, 1, 1, 0, mode='distribution')
         self.assertIn('原本就接近', text)
+        scene_fit = fit_match(self.photo, self.photo, 'scene')             # cross-scene, the other mode tried too:
+        text = match_report.note(scene_fit, self.photo, 1, 1, 0, mode='scene',
+                                 other=match_report.alternative(self.photo, self.photo))
+        self.assertIn('原本就接近', text)                                   # it is not sent to a mode that gives nothing
+        self.assertNotIn('整體色盤', text)
+
+    def test_a_cross_scene_match_says_what_the_other_mode_gives_for_this_photo(self):
+        other = match_report.alternative(self.photo, self.reference)
+        more = match_report.effect(other, self.photo, .65, .85, .4)
+        text = self.note('scene', other=other)
+        self.assertIn(f'約可到 {more:.1f}', text)
+        self.assertIsNone(match_report.alternative(self.photo, np.zeros((0, 0, 3), np.uint16)))
+
+    def test_the_soft_suggestion_gives_an_upper_bound_and_its_switch(self):
+        text = self.note('distribution', 1, 1, 0, guard=ContentGuard())
+        self.assertIn('柔和風格建議', text)
+        self.assertIn('以下', text)
 
     def test_every_sentence_is_in_english_and_simplified_chinese(self):
         self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
-        sentences = [match_report.APPLIED.format(now='4.7'), match_report.OFF]
-        sentences += [text.format(level=level, now='0.9', full='3.1')
+        sentences = [match_report.APPLIED.format(now='4.7'), match_report.APPLIED_SOFT.format(now='4.7'), match_report.OFF]
+        sentences += [text.format(level=level, now='0.9', full='3.1', other='5.2')
                       for text in match_report.WEAK.values() for level in match_report.LEVELS]
         for language in ('en', 'zh-Hans'):
             i18n.set_language(language)
@@ -211,6 +228,7 @@ class Window(unittest.TestCase):
         self.assertLess(seen, match_report.SLIGHT)                         # what the owner was shown: next to nothing
         note = w.match_note.text()
         self.assertIn('整體色盤', note)                                     # ... and now told, with the way out
+        promised = float(re.search(r'約可到 ([\d.]+)', note).group(1))      # ... and what that way gives here
         self.assertEqual(w.status.text(), note)
         told = float(re.search(r'變化量 ([\d.]+)', note).group(1))
         self.assertAlmostEqual(told, seen, delta=.25)                      # the number is what the screen shows
@@ -219,7 +237,10 @@ class Window(unittest.TestCase):
         self.match()
         seen = self.distance(plain, self.pixels())
         self.assertGreater(seen, match_report.SLIGHT)
-        self.assertEqual(w.match_note.text(), match_report.APPLIED.format(now=f'{seen:.1f}'))
+        told = float(re.fullmatch(match_report.APPLIED.replace('（', '\\（').replace('）', '\\）')
+                                  .format(now=r'([\d.]+)'), w.match_note.text()).group(1))
+        self.assertAlmostEqual(told, seen, delta=.25)                      # (the sentence samples the pixels)
+        self.assertAlmostEqual(promised, seen, delta=.25)                  # the promise was kept
         for knob in (w.tone, w.chroma):
             knob.slider.setValue(0)
         self.assertEqual(w.match_note.text(), match_report.OFF)

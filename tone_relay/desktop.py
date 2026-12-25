@@ -689,6 +689,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.reference_loading = False
         self.file_digests = {}
         self.fit_note_cache = None      # (match, pixels, settings, text) of the last sentence under 分析並追色
+        self.fit_alternatives = {}      # id(cross-scene match) -> (that match, its 整體色盤 fit): match_report.note
         self.loading = set()
         # Photos whose last load failed. The read-ahead leaves them alone (it used to ask for the same file again
         # as soon as it had failed, without end); choosing the photo tries again.
@@ -4800,6 +4801,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         settings = (shot.tone / 100, shot.chroma / 100, shot.skin / 100)
         normalize_lut = isinstance(ref, CubeLook) and (shot.match is None or shot.match.lut is not ref)
         request = MatchRequest(epoch, self.undo_history[-1] if self.undo_history else None)
+        alternatives = self.fit_alternatives
         self.matching[shot] = request
         self._sync()
         def completed(result, error):
@@ -4848,6 +4850,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     return None, record
             result = fit_match(source, ref.sample if isinstance(ref, ReferenceGroup) else ref.image, mode)
             build_cube(result, *settings)
+            if mode == 'scene' and not isinstance(ref, ReferenceGroup):
+                # what the other mode would give for this pair, for the sentence under the button
+                alternatives[id(result)] = result, match_report.alternative(source, ref.image)
+                while len(alternatives) > 24:
+                    alternatives.pop(next(iter(alternatives)))
             return result, record
         self._job(work, completed)
 
@@ -6674,8 +6681,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if cached is not None and cached[0] is match and cached[1] is pixels and cached[2] == key:
             return cached[3]
         try:
+            other = self.fit_alternatives.get(id(match))
             text = match_report.note(match, pixels, shot.tone / 100, shot.chroma / 100, shot.skin / 100,
-                                     mode=shot.fitted_mode or shot.match_mode, group=group, guard=shot.match_guard)
+                                     mode=shot.fitted_mode or shot.match_mode, group=group, guard=shot.match_guard,
+                                     other=other[1] if other is not None and other[0] is match else None)
         except ValueError:              # the cube of this match cannot be built: the preview says so itself
             text = '已套用參考色調。可拖曳分割線比較。'
         self.fit_note_cache = match, pixels, key, text

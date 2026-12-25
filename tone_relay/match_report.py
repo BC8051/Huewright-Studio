@@ -19,10 +19,14 @@ HARDLY, SLIGHT = 1., 2.5        # below: 幾乎看不出變化; below: 變化輕
 GAIN = 1.15                     # full strength is offered as the remedy when it gives at least this much more
 
 APPLIED = '已套用參考色調（變化量 {now}）。可拖曳分割線比較。'
+# with the soft suggestion the protected regions take more away than the global strength: an upper bound
+APPLIED_SOFT = '已套用參考色調（「柔和風格建議」開啟中，變化量約 {now} 以下）。關閉「柔和風格建議」可加強。'
 LEVELS = '幾乎看不出變化', '變化輕微'
 HEAD = '已套用參考色調，但{level}（變化量 {now}，約 2 以上才容易看出）。'
 ADVICE = {
     'scene': '「跨場景」只做保守的白平衡與色調微調；要更像參考照，請改選「整體色盤」再按「分析並追色」。',
+    # ... with what the other mode gives for this photo and this reference (fitted beside the match)
+    'scene_more': '「跨場景」只做保守的白平衡與色調微調；改選「整體色盤」再按「分析並追色」，這張照片約可到 {other}。',
     'group': '多張參考照只用「跨場景」的保守調整；要更強的效果，請只選一張參考照並改用「整體色盤」。',
     'guard': '「柔和風格建議」開啟中，會減弱追色；關閉它或調高「全局追色強度」可加強。',
     'strength': '把「亮度匹配」和「色彩匹配」調到 100%、「保護膚色」調低，可加強到約 {full}。',
@@ -50,21 +54,36 @@ def effect(match, image, tone, chroma, protect):
     return float(np.linalg.norm(after - before, axis=1).mean() * 100)
 
 
-def note(match, image, tone, chroma, protect, *, mode='scene', group=False, guard=None):
+def alternative(source, reference):
+    """The 整體色盤 fit of the same photo and reference, made beside a cross-scene fit so that `note` can say what
+    the other mode would give; None when it cannot be fitted. For a worker thread (about 0.1 s)."""
+    from .color import fit_match
+    try:
+        return fit_match(source, reference, 'distribution')
+    except Exception:
+        return None
+
+
+def note(match, image, tone, chroma, protect, *, mode='scene', group=False, guard=None, other=None):
     """The sentence for a photo that carries `match` (not a LUT, not a same-scene record), in Traditional Chinese.
 
     `mode` is the mode the match was fitted in, `group` whether several references were combined, `guard` the
-    photo's ContentGuard or None. The soft suggestion mixes the match toward no match by its global strength."""
+    photo's ContentGuard or None. The soft suggestion mixes the match toward no match by its global strength.
+    `other` is `alternative()` of a cross-scene match, when there is one."""
     if not (tone or chroma):
         return OFF
     share = guard.strength if guard is not None else 1.
     now = effect(match, image, tone, chroma, protect) * share
     if now >= SLIGHT:
-        return APPLIED.format(now=f'{now:.1f}')
+        return (APPLIED if guard is None else APPLIED_SOFT).format(now=f'{now:.1f}')
     level = LEVELS[0] if now < HARDLY else LEVELS[1]
     full = effect(match, image, 1., 1., 0.) * share
+    more = effect(other, image, tone, chroma, protect) * share if other is not None and mode == 'scene' else None
     if group:
         cause = 'group'
+    elif more is not None:
+        # the other mode was tried: say what it gives, or that it gives no more either (a reference like the photo)
+        cause = 'scene_more' if more >= max(now * GAIN, now + .2) else 'close'
     elif mode == 'scene':
         cause = 'scene'
     elif full >= max(now * GAIN, now + .2) and (share >= 1 or full * share > now):
@@ -75,4 +94,5 @@ def note(match, image, tone, chroma, protect, *, mode='scene', group=False, guar
         cause = 'close'
     if cause == 'scene' and match.scene is not None and match.scene.confidence < .22:
         cause = 'scene_low'
-    return WEAK[cause].format(level=level, now=f'{now:.1f}', full=f'{full:.1f}')
+    return WEAK[cause].format(level=level, now=f'{now:.1f}', full=f'{full:.1f}',
+                              other=f'{more:.1f}' if more is not None else '')
