@@ -4713,7 +4713,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         problem = self._same_scene_problem(shot) if ready else None
         if problem is not None and shot not in self.matching:
             set_text(self.match_note, same_scene.PROBLEM_TEXT[problem])
-        elif not ready or not self.reference:
+        elif not ready or not (self.reference or shot.match):
             set_text(self.match_note, '先載入來源與參考照片。')
         elif shot in self.matching:
             set_text(self.match_note, '正在分析參考色調…')
@@ -4721,7 +4721,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
               and not (shot.match_p1['status'] == 'cross-scene' and shot.match)):
             # (a record that only says "not the same photo" leaves the ordinary match: its amount is what to tell)
             set_text(self.match_note, self._same_scene_note(shot.match_p1))
-        elif shot.match and shot.reference_epoch != self.reference_epoch:
+        elif shot.match and self.reference and shot.reference_epoch != self.reference_epoch:
             set_text(self.match_note, '目前仍用上一組追色。可用新的參考照重新分析。')
         elif (shot.match and self.reference and not ref_is_lut
               and shot.fitted_mode != ('scene' if isinstance(self.reference, ReferenceGroup) else shot.match_mode)):

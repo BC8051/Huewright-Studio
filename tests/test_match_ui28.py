@@ -258,6 +258,16 @@ class Window(unittest.TestCase):
         finally:
             shot.decoded_options = decoded
 
+    def test_a_matched_photo_without_a_reference_loaded_still_says_what_its_match_does(self):
+        w = self.w
+        self.reference(self.references[0])
+        self.mode('distribution')
+        self.match()
+        note = w.match_note.text()
+        w.reference = None                                                 # as after a restart: no reference is kept
+        w._sync()
+        self.assertEqual(w.match_note.text(), note)                        # 2.8.0: 先載入來源與參考照片。
+
     def test_the_export_and_the_other_photo_carry_what_the_screen_shows(self):
         w, desktop = self.w, self.desktop
         plain = self.pixels()
