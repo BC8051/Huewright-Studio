@@ -717,6 +717,22 @@ class ModelsAreCheckedOnAWorker(Window):
         self.assertTrue(readers)
         self.assertNotIn(True, readers)
 
+    def test_the_library_asked_for_twice_opens_once(self):
+        """Pressed again while the files are read, two libraries opened, one on top of the other."""
+        shown = []
+
+        class Library:
+            def __init__(self, parent, models, image):
+                shown.append(parent)
+        with patch.object(self.desktop, 'ModelDialog', Library), \
+                patch.object(type(self.w.models), 'location', lambda *_: sleep(.02)):
+            self.w._model_center()
+            self.w._model_center()
+            self.wait(lambda: shown and not self.w.jobs, 'the library')
+            self.assertEqual(len(shown), 1)
+            self.w._model_center()                      # (later it opens at once)
+            self.assertEqual(len(shown), 2)
+
     @staticmethod
     def verify(path, part):
         from tone_relay import model_store

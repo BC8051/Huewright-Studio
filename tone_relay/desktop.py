@@ -672,6 +672,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
         self.models_checked = False         # the installed models' files were read once (see _check_models)
+        self.models_awaited = False         # the model library opens as soon as they were
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
@@ -6220,11 +6221,17 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 then()
         if then is not None:
             self._message('正在核對模型檔案…')
-        self._job(lambda _: [models.location(model) for model in REGISTRY], done, busy=False, pool=self.warm_pool)
+        def read(report):
+            for model in REGISTRY:
+                report('')                  # (a closing window waited 4 s for the rest of the files)
+                models.location(model)
+        self._job(read, done, busy=False, pool=self.warm_pool)
 
     def _model_center(self):
         if not self.models_checked:
-            self._check_models(self._model_center)
+            if not self.models_awaited:     # (pressed again meanwhile: one library, not one on top of another)
+                self.models_awaited = True
+                self._check_models(self._model_center)
             return
         image = self.current.photo.image if self.current is not None and self.current.photo is not None else None
         families = {model.family for model in REGISTRY}
