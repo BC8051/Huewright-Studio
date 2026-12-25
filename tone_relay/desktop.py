@@ -411,6 +411,7 @@ def _stored_settings(catalog, paths, wait=15.):
         if catalog_busy(error):
             raise ValueError('照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。') from error
         logging.warning('Catalog cannot be read: %s', error)
+        catalog.unreadable = True       # (a damaged file: the photos open as unedited, and the user is told)
         return {}, {}
 
 
@@ -689,6 +690,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.pending_marks = {}
         self.save_jobs = set()              # the catalog saves under way
         self.save_failures = 0              # saves that failed since the last one that worked
+        self.told_unreadable = False        # the user was told that the catalog's file is damaged
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
         self.save_timer.timeout.connect(self._save_catalog)
@@ -3089,8 +3091,17 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
         self._job(lambda _: _stored_settings(self.catalog, candidates), completed, busy=False)
 
-    def _add_photos(self, paths, stored, marks):
-        self._register_photos(paths, stored, marks)
+    def _tell_unreadable(self):
+        """Once a session: the photos show no edits because the catalog's file is damaged, not because there are
+        none. Until 2.8 nothing said so."""
+        if getattr(self.catalog, 'unreadable', False) and not self.told_unreadable:
+            self.told_unreadable = True
+            self._alert('無法讀取本機照片設定', tr('存放編輯的檔案可能已損壞，照片會以沒有編輯過的樣子顯示。'
+                                       '請先關閉 Huewright 並備份這個檔案，再繼續編輯：\n{path}')
+                        .format(path=self.catalog.location))
+
+    def _add_photos(self, paths, stored, marks, signatures):
+        self._register_photos(paths, stored, marks, signatures)
         newer = getattr(self.catalog, 'newer', {})
         if newer and hasattr(self, 'status'):
             set_text(self.status, f'有 {len(newer)} 張照片的編輯來自較新版本的 Huewright，'
@@ -3099,6 +3110,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.imported_paths.update(dict.fromkeys(paths))
         self.settings.setValue('input_folder', str(paths[0].parent))
         self._show_imported(first_new)
+        self._tell_unreadable()
 
     def _register_photos(self, paths, stored, marks):
         for path in paths:
@@ -3211,6 +3223,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
             self._display_photos(path for path in paths if path not in hidden)
             self._message(f'資料夾共 {len(self.photos)} 張照片')
+            self._tell_unreadable()
 
         self._job(scan, completed, busy=False)
 

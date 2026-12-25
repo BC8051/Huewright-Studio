@@ -312,6 +312,25 @@ class CatalogThatCannotBeRead(Window):
         other.execute('ROLLBACK')
         self.assertEqual((self.stored('a.jpg')[0], self.stored('a.jpg')[1].rating), (1., 5))
 
+    def test_a_damaged_catalog_is_not_passed_over_in_silence(self):
+        """The photos opened as if they had never been edited, and nothing said that their edits could not be read."""
+        self.edited().close()
+        store = self.folder / 'photo-edits.sqlite3'
+        content = bytearray(store.read_bytes())
+        with sqlite3.connect(store) as catalog:
+            size, = catalog.execute('PRAGMA page_size').fetchone()
+            root, = catalog.execute("SELECT rootpage FROM sqlite_master WHERE name = 'edits'").fetchone()
+        content[size * (root - 1):size * root] = b'\xff' * size
+        store.write_bytes(content)
+        w = self.window()
+        w.add_files([str(self.folder / 'a.jpg')])
+        self.settled(w)
+        w.browse_folder(self.folder)
+        self.wait(lambda: w.folder == self.folder and not w.jobs, 'the folder')
+        (title, text), = self.alerts                        # (once)
+        self.assertEqual(title, '無法讀取本機照片設定')
+        self.assertIn(str(store), text)
+
     def test_a_session_that_starts_while_the_catalog_is_locked_still_stores_edits(self):
         self.edited().close()
         other = self.lock()
