@@ -592,6 +592,23 @@ class AnIdleWindowIsIdle(Window):
             self.assertLessEqual(room, max(w.width(), w.minimumWidth()))        # (and it still fits)
 
 
+class TheFolderPanelComesBack(Window):
+    """Left open in the simple workspace, the folder panel was closed again at the next start."""
+
+    def test_after_a_restart(self):
+        for mode in ('simple', 'classic'):
+            for shown in (True, False):
+                with self.subTest(mode=mode, shown=shown):
+                    self.w._set_workspace_mode(mode)
+                    if self.w.folder_action.isChecked() != shown:
+                        self.w.folder_action.trigger()
+                    self.w.close()
+                    self.wait(lambda: self.w.closed, 'closed')
+                    self.w = self.window()
+                    self.assertEqual((self.w.workspace_mode, self.w.folder_action.isChecked(),
+                                      self.w.folder_panel.isVisibleTo(self.w)), (mode, shown, shown))
+
+
 class CutoutOfAProgramThatWasEnded(unittest.TestCase):
     def test_its_unfinished_file_is_one_the_next_export_removes(self):
         """The cutout was written in a folder "tmp..." beside the user's pictures, which nothing recognised later."""

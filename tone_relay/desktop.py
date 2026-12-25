@@ -2726,6 +2726,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 sizes[index] = width
                 self.workspace_splitter.setSizes(sizes)
         self.settings.setValue(f'workspace/{panel}', shown)
+        if panel == 'folders':              # (kept for each workspace: until 2.8 only when changing to the other one)
+            self.settings.setValue(f'workspace/{self.workspace_mode}/folders', shown)
         if shown and self.focus_mode:
             self._set_focus_view(False)
         else:
