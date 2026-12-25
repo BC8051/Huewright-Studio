@@ -68,6 +68,53 @@ class FaceAxes(unittest.TestCase):
         self.assertEqual((across, tall), (400., 600.))
 
 
+class BlemishRemovalKeepsOffTheFeatures(unittest.TestCase):
+    """修痘 at 100 % healed "spots" at the lash roots, in the eyebrows and at the nostrils: skin was painted over
+    the corners of the eyes. Model-free: a plain skin tone with dark red dots."""
+
+    def setUp(self):
+        from tone_relay import retouch
+        from tone_relay.portrait_segments import PortraitSegments
+        self.retouch = retouch
+        h, w = 1000, 800
+        rgb = np.empty((h, w, 3), np.float32)
+        rgb[:] = (.80, .62, .52)
+        self.face = face_row((.38, .40), (.62, .40), (.42, .68), (.58, .68), box=(.2, .15, .6, .7))
+        self.face[8:10] = (.5, .55)
+        distance = .24 * w
+        self.near = [(.38 * w, .40 * h + .21 * distance), (.62 * w, .40 * h + .21 * distance),       # lash roots
+                     (.38 * w, .40 * h - .33 * distance), (.62 * w - 30, .40 * h - .33 * distance),  # brow hairs
+                     (.5 * w - 20, .55 * h + .10 * distance), (.5 * w + 20, .55 * h + .10 * distance)]   # nostrils
+        self.far = [(.30 * w, .62 * h), (.72 * w, .58 * h), (.5 * w, .24 * h)]                      # cheeks, forehead
+        for x, y in self.near + self.far:
+            cv2.circle(rgb, (round(x), round(y)), 2, (.60, .28, .26), -1, cv2.LINE_AA)
+        self.image = (rgb * 65535).astype(np.uint16)
+        ones, zeros = np.ones((h, w), np.float32), np.zeros((h, w), np.float32)
+        segments = PortraitSegments(ones, zeros, zeros, zeros, face_skin=ones, body_skin=zeros, clothes=zeros)
+        self.analysis = retouch.Analysis(np.array([self.face]), None, segments, lips=(None,), eyes=((None, None),))
+
+    def spots(self):
+        _, strokes = self.retouch._adjustment_maps(self.image, self.analysis, self.retouch.Retouch(acne=1.))
+        h, w = self.image.shape[:2]
+        return [(stroke.points[0][0] * w, stroke.points[0][1] * h, stroke.radius * min(h, w)) for stroke in strokes]
+
+    def test_spots_on_clear_skin_are_healed_and_those_at_eyes_brows_and_nostrils_are_left(self):
+        spots = self.spots()
+        hit = lambda place: any(np.hypot(x - place[0], y - place[1]) < 6 for x, y, _ in spots)   # noqa: E731
+        self.assertTrue(all(hit(place) for place in self.far), spots)
+        self.assertFalse(any(hit(place) for place in self.near), spots)
+
+    def test_no_healed_spot_reaches_an_eye_or_the_mouth(self):
+        masks = self.retouch.feature_masks(self.image.shape[:2], self.analysis)
+        features = np.maximum(masks.eyes, masks.mouth) > .1
+        for x, y, radius in self.spots():
+            disc = np.zeros(features.shape, np.uint8)
+            cv2.circle(disc, (round(x), round(y)), int(np.ceil(radius)), 1, -1)
+            self.assertFalse((features & (disc > 0)).any(), (x, y, radius))
+        out = self.retouch.render_retouch(self.image, self.retouch.Retouch(acne=1.), (), self.analysis)
+        self.assertTrue(np.array_equal(out[features], self.image[features]))
+
+
 @unittest.skipUnless(MODELS, 'bundled face models or the demo photo are not staged')
 class TurnedFaces(unittest.TestCase):
     @classmethod

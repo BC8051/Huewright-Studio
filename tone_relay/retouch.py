@@ -391,6 +391,26 @@ def _local_skin_exposure(rgb, skin, safe, faces, dodge, burn, scale):
     return (np.clip(delta, -.40, .40) * gate * confidence * amount).astype(np.float32)
 
 
+def _blemish_guard(shape, analysis, features, reach):
+    """Where the automatic blemish removal must not heal: eyes with their lids, lashes and corners, eyebrows,
+    nostrils and the mouth, grown by `reach` px (the largest spot it paints). Dark lash roots, brow hairs and
+    nostrils look like blemishes to the detector, and a healed spot beside the eye painted skin over its corner
+    (2.8.0 QA)."""
+    h, w = shape
+    guard = np.maximum(features.eyes, features.mouth)
+    for face in analysis.faces:
+        angle, along, down, _, _ = face_axes(face, w, h)
+        size = np.array((w, h), np.float32)
+        eyes = face[4:8].reshape(2, 2) * size
+        distance = max(1., float(np.linalg.norm(eyes[1] - eyes[0])))
+        for eye in eyes:
+            _ellipse(guard, eye, (.36 * distance, .20 * distance), angle=angle)                       # lids, lashes
+            _ellipse(guard, eye - down * (.33 * distance), (.50 * distance, .17 * distance), angle=angle)   # brow
+        _ellipse(guard, face[8:10] * size + down * (.10 * distance), (.33 * distance, .13 * distance), angle=angle)
+    side = 2 * int(np.ceil(reach)) + 1
+    return cv2.dilate(np.uint8(guard > .1), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side))) > 0
+
+
 def _spot_strokes(detection, dimensions, max_radius, limit, amount):
     height, width = dimensions
     mask = np.asarray(detection, dtype=np.uint8)
@@ -563,8 +583,10 @@ def _adjustment_maps(small, analysis, cfg):
         high_red = redness - cv2.GaussianBlur(redness, (0, 0), 3.8 * scale)
         threshold = (.032 - .010 * cfg.acne)
         acne = (high_luma > threshold) & (high_red > .023 - cfg.acne * .008) & (safe_skin > .70)
+        reach = max(7, max(shape) * .014)
+        acne &= ~_blemish_guard(shape, analysis, features, reach)
         acne = cv2.dilate(acne.astype(np.uint8), np.ones((3, 3), np.uint8))
-        auto += _spot_strokes(acne, shape, max(7, max(shape) * .014), 35, cfg.acne)
+        auto += _spot_strokes(acne, shape, reach, 35, cfg.acne)
     if cfg.backdrop > 0 and .018 < np.mean(fg > .5) < .94:
         forbidden = cv2.dilate((fg > .15).astype(np.uint8), np.ones((17, 17), np.uint8))
         base = cv2.GaussianBlur(luma, (0, 0), 5 * scale)
