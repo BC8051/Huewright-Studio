@@ -1,5 +1,6 @@
 """Landmark-guided local portrait warping at the original image size."""
 from dataclasses import dataclass
+from threading import Lock
 
 import cv2
 import numpy as np
@@ -320,12 +321,16 @@ def _clothes_distance(shape, parts, lower_legs):
     return cv2.distanceTransform(1 - locked, cv2.DIST_L2, 5)
 
 
+def _leg_travel(dx, dy, distance):
+    """How much of a leg movement may stay so that no moved pixel is taken from a garment."""
+    return np.minimum(1, np.maximum(0, (distance - 1.4) * .62) / np.maximum(np.hypot(dx, dy), 1e-5))
+
+
 def _limit_leg_warp(legs, distance):
     if distance is None:
         return
     fade = smoothstep(1.4, max(4., min(legs.x.shape) * .032), distance)
-    travel = np.hypot(legs.dx, legs.dy)
-    fade *= np.minimum(1, np.maximum(0, (distance - 1.4) * .62) / np.maximum(travel, 1e-5))
+    fade *= _leg_travel(legs.dx, legs.dy, distance)
     legs.dx *= fade
     legs.dy *= fade
 
@@ -370,7 +375,9 @@ def _protected_thighs(grid, points, visible, amount, garment_distance):
     grid.dy += moved_y / overlap
 
 
-def _guard_chest_arms(chest, pose, points, torso_length):
+def _arm_clearance(grid, pose, points, torso_length):
+    """Distance of every pixel to the nearest arm (its bone thickened to the arm's width), or None without arms."""
+    chest = grid
     clearance = None
     for first, last, fraction in ((11, 13, .115), (12, 14, .115), (13, 15, .086), (14, 16, .086)):
         if not pose.visible(first, last):
@@ -385,10 +392,18 @@ def _guard_chest_arms(chest, pose, points, torso_length):
         along = np.clip(x * direction[0] + y * direction[1], 0., length)
         gap = np.hypot(x - along * direction[0], y - along * direction[1]) - max(3., fraction * torso_length)
         clearance = gap if clearance is None else np.minimum(clearance, gap)
+    return clearance
+
+
+def _chest_travel(dx, dy, clearance):
+    return np.minimum(1., .66 * np.maximum(0., clearance - 1.) / np.maximum(np.hypot(dx, dy), 1e-5))
+
+
+def _guard_chest_arms(chest, pose, points, torso_length):
+    clearance = _arm_clearance(chest, pose, points, torso_length)
     if clearance is not None:
         weight = smoothstep(1., max(3., .082 * torso_length), clearance)
-        travel = np.hypot(chest.dx, chest.dy)
-        weight *= np.minimum(1., .66 * np.maximum(0., clearance - 1.) / np.maximum(travel, 1e-5))
+        weight *= _chest_travel(chest.dx, chest.dy, clearance)
         chest.dx *= weight
         chest.dy *= weight
 
@@ -564,32 +579,105 @@ class PortraitWarp:
         return result
 
 
+STEEPEST = .74         # the steepest a single control's backward map may be (its own strength is scaled to this)
+FOLD_GUARD = .86       # and the sum of all of them: below 1 no pixel can fold over (determinant > (1 - 0.86)^2)
+CHEST = ('bust', 'bust_width')
+
+
+_LAST = {}             # control -> (key, pose, segments, dx, dy): a drag changes one control, the others are kept
+_LAST_LOCK = Lock()
+
+
+def _steepness(dx, dy):
+    return max(float(np.max(abs(a) + abs(b))) for a, b in (np.gradient(dx), np.gradient(dy)))
+
+
 def portrait_warp(shape, cfg, faces, pose, strokes=(), *, segments=None):
+    """The backward map of every control and liquify stroke, on a grid of at most 512 px.
+
+    Each control is limited by its own steepness and the limited fields are added. 2.8.0 added first and scaled
+    the sum by its single steepest spot, so one strong control (身高, 腿長, 胸部豐盈 past about half way, on most
+    photos) scaled every other slider down with it: with 身高 at 100 the waist, thigh and eye sliders kept 36 %
+    of their movement. Only if the sum itself would come near folding is everything scaled together."""
     if (cfg == Reshape() and not strokes) or min(shape) < 24:
         return None
     scale = min(1., 512 / max(shape))
-    grid = _Deformation(*(max(2, round(size * scale)) for size in shape))
-    if pose is not None and cfg.body_active:
-        _body_geometry(grid, pose, cfg, segments)
+    size = tuple(max(2, round(side * scale)) for side in shape)
     face = _primary_face(faces, pose)
-    if face is not None:
-        _face_geometry(grid, face, cfg)
+    border = None
+
+    def limited(grid):
+        nonlocal border
+        if border is None:
+            distance_to_edge = np.minimum(np.minimum(grid.x, grid.size[0] - grid.x),
+                                          np.minimum(grid.y, grid.size[1] - grid.y))
+            border = smoothstep(0, max(3., min(grid.x.shape) * .045), distance_to_edge)
+        grid.dx *= border
+        grid.dy *= border
+        # Bound the gradient of the backward map so overlapping changes cannot fold it over.
+        ease = STEEPEST / max(STEEPEST, _steepness(grid.dx, grid.dy))
+        return grid.dx * ease, grid.dy * ease
+
+    total = _Deformation(*size)
+    groups = {}
+    for name, _ in FACE_CONTROLS + BODY_CONTROLS:
+        value = getattr(cfg, name)
+        if not value:
+            continue
+        key = size, value, cfg.protect_clothes, None if face is None else face.tobytes()
+        with _LAST_LOCK:
+            kept = _LAST.get(name)
+        if kept is not None and kept[0] == key and kept[1] is pose and kept[2] is segments:
+            dx, dy = kept[3:]
+        else:
+            own = Reshape(**{name: value}, protect_clothes=cfg.protect_clothes)
+            grid = _Deformation(*size)
+            if pose is not None and own.body_active:
+                _body_geometry(grid, pose, own, segments)
+            if face is not None:
+                _face_geometry(grid, face, own)
+            dx, dy = limited(grid)
+            with _LAST_LOCK:
+                _LAST[name] = key, pose, segments, dx, dy
+        total.dx += dx
+        total.dy += dy
+        for group in (CLOTHES_HELD, CHEST):
+            if name in group:
+                held = groups.setdefault(group, [0, 0., 0.])
+                held[0] += 1
+                held[1] = held[1] + dx
+                held[2] = held[2] + dy
+    if pose is not None:
+        # Controls that keep clear of something (legs of garments, the chest of the arms) do so each for itself;
+        # two of them together must still not reach it.
+        for group, (count, dx, dy) in groups.items():
+            if count < 2:
+                continue
+            if group is CLOTHES_HELD:
+                reach = _clothes_distance(size, segments, lower_leg_segments(pose)) if cfg.protect_clothes else None
+                keep = _leg_travel(dx, dy, reach) if reach is not None else None
+            else:
+                region = _chest_region(pose, total.size)
+                reach = (_arm_clearance(total, pose, pose.points * total.size, region.torso_length)
+                         if region is not None else None)
+                keep = _chest_travel(dx, dy, reach) if reach is not None else None
+            if keep is not None:
+                total.dx -= dx * (1 - keep)
+                total.dy -= dy * (1 - keep)
+    manual = _Deformation(*size)
     for stroke in strokes:
         if len(stroke.points) < 2:
             continue
-        points = np.asarray(stroke.points, dtype=np.float32) * grid.size
-        radius = max(3., stroke.radius * min(grid.size))
+        points = np.asarray(stroke.points, dtype=np.float32) * manual.size
+        radius = max(3., stroke.radius * min(manual.size))
         shift = (points[-1] - points[0]) * stroke.strength
         shift *= min(1., radius * .80 / max(1.e-5, _length(shift)))
-        grid.oval(points[0] + shift * .40, np.array([1., 0.], np.float32),
-                  (radius * 1.85, radius * 1.85), shift=shift)
-    distance_to_edge = np.minimum(np.minimum(grid.x, grid.size[0] - grid.x),
-                                  np.minimum(grid.y, grid.size[1] - grid.y))
-    border = smoothstep(0, max(3., min(grid.x.shape) * .045), distance_to_edge)
-    grid.dx *= border
-    grid.dy *= border
-    # Bound the gradient of the backward map so overlapping changes cannot fold it over.
-    slope = max(float(np.max(abs(a) + abs(b))) for a, b in
-                (np.gradient(grid.dx), np.gradient(grid.dy)))
-    offsets = np.stack((grid.dx, grid.dy), axis=-1) / grid.size * (.74 / max(.74, slope))
+        manual.oval(points[0] + shift * .40, np.array([1., 0.], np.float32),
+                    (radius * 1.85, radius * 1.85), shift=shift)
+    if np.any(manual.dx) or np.any(manual.dy):
+        dx, dy = limited(manual)
+        total.dx += dx
+        total.dy += dy
+    ease = FOLD_GUARD / max(FOLD_GUARD, _steepness(total.dx, total.dy))
+    offsets = np.stack((total.dx, total.dy), axis=-1) / total.size * ease
     return PortraitWarp(offsets) if np.any(offsets) else None

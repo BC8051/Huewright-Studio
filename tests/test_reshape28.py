@@ -153,5 +153,93 @@ class HeadSideOfTheShoulders(unittest.TestCase):
         np.testing.assert_array_equal(down, (0., 1.))
 
 
+NO_FACE = np.empty((0, 15), np.float32)
+FACE = np.array([[.44, .11, .12, .10, .47, .15, .53, .15, .50, .17, .475, .19, .525, .19, .99]], np.float32)
+
+
+def field(pose, faces=NO_FACE, segments=None, **sliders):
+    warp = portrait_warp((1500, 1000), Reshape(**sliders), faces, pose, segments=segments)
+    return None if warp is None else warp.offsets * (np.array(warp.offsets.shape[1::-1], np.float32) - 1)
+
+
+def least_determinant(offsets):
+    dxy, dxx = np.gradient(offsets[..., 0])
+    dyy, dyx = np.gradient(offsets[..., 1])
+    return float(((1 + dxx) * (1 + dyy) - dxy * dyx).min())
+
+
+class OneControlDoesNotWeakenAnother(unittest.TestCase):
+    """Owner report: sliders sometimes without effect. All controls were added and the sum scaled by its steepest
+    spot, so 身高, 腿長 or 胸部豐盈 past about half way scaled every other slider down (to 36 % with 身高 at 100)."""
+
+    def setUp(self):
+        self.pose = figure(shape=(256, 171))
+
+    def own_share(self, strong, other, faces=NO_FACE):
+        alone = field(self.pose, faces, **{other: .5})
+        both = field(self.pose, faces, **{strong: 1., other: .5}) - field(self.pose, faces, **{strong: 1.})
+        return float((both * alone).sum() / (alone ** 2).sum())
+
+    def test_other_sliders_keep_their_movement(self):
+        for strong in ('height', 'legs', 'bust', 'shoulder_line', 'hip_lift'):
+            for other in ('waist', 'arms'):
+                self.assertGreater(self.own_share(strong, other), .95, (strong, other))
+            self.assertGreater(self.own_share(strong, 'eyes', FACE), .95, strong)
+
+    def test_a_single_control_moves_as_it_did(self):
+        size = (512, 341)
+        for name in ('height', 'legs', 'bust', 'waist', 'thighs', 'shoulder_line'):
+            cfg = Reshape(**{name: 1.})
+            grid = reshape._Deformation(*size)
+            reshape._body_geometry(grid, self.pose, cfg, None)
+            edge = np.minimum(np.minimum(grid.x, grid.size[0] - grid.x), np.minimum(grid.y, grid.size[1] - grid.y))
+            border = reshape.smoothstep(0, max(3., min(size) * .045), edge)
+            dx, dy = grid.dx * border, grid.dy * border
+            slope = max(float(np.max(abs(a) + abs(b))) for a, b in (np.gradient(dx), np.gradient(dy)))
+            expected = np.stack((dx, dy), axis=-1) * (.74 / max(.74, slope))
+            np.testing.assert_allclose(field(self.pose, **{name: 1.}), expected, atol=1e-4, err_msg=name)
+
+    def test_a_kept_field_is_never_given_to_another_person_value_or_protection(self):
+        first = field(self.pose, waist=.5, legs=.3)
+        other = figure(turn=30, shape=(256, 171))
+        self.assertFalse(np.allclose(field(other, waist=.5, legs=.3), first))
+        np.testing.assert_array_equal(field(self.pose, waist=.5, legs=.3), first)
+        self.assertGreater(np.abs(field(self.pose, waist=.6, legs=.3) - first).max(), .05)
+        np.testing.assert_array_equal(field(self.pose, waist=.5, legs=.3, protect_clothes=False), first)   # no garment here
+        np.testing.assert_array_equal(field(self.pose, waist=.5), field(figure(shape=(256, 171)), waist=.5))
+
+    def test_no_combination_folds_the_picture(self):
+        rng = np.random.default_rng(28)
+        names = [name for name, _ in reshape.FACE_CONTROLS + reshape.BODY_CONTROLS]
+        for _ in range(40):
+            chosen = rng.choice(names, int(rng.integers(2, 14)), replace=False)
+            sliders = {name: (float(rng.choice((-1., 1.))) if name != 'contour' else 1.) for name in chosen}
+            offsets = field(self.pose, FACE, **sliders, protect_clothes=bool(rng.integers(2)))
+            self.assertTrue(np.isfinite(offsets).all())
+            self.assertGreater(least_determinant(offsets), .01, sliders)
+
+    def test_leg_controls_together_still_keep_clear_of_a_garment(self):
+        from tone_relay.portrait_segments import PortraitSegments
+        pose = self.pose
+        shape = pose.mask.shape
+        clothes = np.zeros(shape, np.float32)                   # shorts from the hips to the middle of the thighs
+        size = np.array(shape[::-1], np.float32) - 1
+        top = pose.points[[23, 24]].mean(axis=0)[1] - .03
+        bottom = (pose.points[23, 1] + pose.points[25, 1]) / 2
+        clothes[round(top * size[1]):round(bottom * size[1]), round(.36 * size[0]):round(.64 * size[0])] = 1.
+        clothes *= pose.mask > .5
+        blank = np.zeros(shape, np.float32)
+        segments = PortraitSegments(blank, blank, 1 - pose.mask, blank, clothes=clothes)
+        offsets = field(pose, segments=segments, thighs=1., calves=1., legs=1.)
+        self.assertGreater(np.abs(offsets).max(), 2.)           # the bare part of the legs does move
+        grid = offsets.shape[:2]
+        garment = reshape.protected_clothing(grid, segments, reshape.lower_leg_segments(pose))
+        self.assertLess(np.abs(offsets[garment]).max(), .05)    # the garment stays
+        y, x = np.mgrid[:grid[0], :grid[1]].astype(np.float32)
+        moved = np.hypot(offsets[..., 0], offsets[..., 1]) > .05
+        taken = cv2.remap(garment.astype(np.float32), x + offsets[..., 0], y + offsets[..., 1], cv2.INTER_LINEAR)
+        self.assertEqual(float(taken[moved].max()), 0.)         # and no moved pixel is taken from it
+
+
 if __name__ == '__main__':
     unittest.main()
