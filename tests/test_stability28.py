@@ -6,6 +6,7 @@ import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import threading
 from time import monotonic, sleep, time, time_ns
 import unittest
 from unittest.mock import patch
@@ -544,7 +545,6 @@ class ModelsAreCheckedOnAWorker(Window):
 
     def test_the_library_opens_after_the_files_were_read_elsewhere(self):
         from tone_relay import model_store
-        import threading
         readers, shown = [], []
 
         class Library:
@@ -817,6 +817,72 @@ app.exec()
             desktop._crash_file.close()
             log, = Path(folder).rglob('crash-*.log')
             self.assertIn('no kernel32', log.read_text(encoding='utf-8'))
+
+
+class GraphicsDriverThatDoesNotAnswer(unittest.TestCase):
+    """wgpu waits for the GPU's answer without a limit (GPUPromise._sync_wait: Event.wait()). A driver that hung held
+    the accelerator's lock, and with it every later preview and export, for ever."""
+
+    def setUp(self):
+        from tone_relay import color_gpu
+        self.gpu = color_gpu
+        self.accelerator = color_gpu.ColorAccelerator()
+        self.release = threading.Event()
+        self.addCleanup(self.release.set)
+        self.image = np.random.default_rng(3).random((8, 9, 3), dtype=np.float32)
+        self.cube = np.random.default_rng(4).random((5, 5, 5, 3), dtype=np.float32)
+        self.expected = self.gpu.apply_cube(self.image, self.cube)
+
+    def answer_in_time(self):
+        """What a preview and an export at the same time get, in seconds and as pictures."""
+        results = []
+        began = monotonic()
+        threads = [threading.Thread(target=lambda: results.append(self.accelerator.apply(self.image, self.cube)), daemon=True)
+                   for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(20.)
+        self.assertEqual(len(results), 2, 'still waiting for the GPU')
+        for result in results:
+            np.testing.assert_array_equal(result, self.expected)
+        return monotonic() - began
+
+    def test_an_answer_that_never_comes(self):
+        class Mapper:
+            def apply(_, image, cube):
+                self.release.wait(60.)
+
+        self.accelerator.attempted, self.accelerator.mapper = True, Mapper()
+        with patch.object(self.gpu, 'ANSWER_LIMIT', .3, create=True):
+            self.assertLess(self.answer_in_time(), 5.)
+        self.assertIsNone(self.accelerator.mapper)                  # (not asked again: each time is the same wait)
+        self.assertEqual(self.accelerator.label(), 'CPU · GPU 運算已切換')
+        self.assertIn('did not answer', self.accelerator.detail)
+
+    def test_a_driver_that_does_not_start(self):
+        with patch.object(self.gpu, 'native_adapters', lambda _: self.release.wait(60.) and []), \
+                patch.object(self.gpu, 'START_LIMIT', .3, create=True), \
+                patch.dict(sys.modules, wgpu=type(sys)('wgpu')):
+            self.assertLess(self.answer_in_time(), 5.)
+        self.assertEqual(self.accelerator.label(), 'CPU · GPU 未啟用')
+
+    def test_errors_and_answers_come_back(self):
+        class Mapper:
+            info = {'backend_type': 'Metal', 'device': 'M4'}
+
+            def __init__(self, *_):
+                pass
+
+            apply = staticmethod(self.gpu.apply_cube)
+
+        with patch.object(self.gpu, 'native_adapters', lambda _: [1]), patch.object(self.gpu, 'GpuLut', Mapper), \
+                patch.dict(sys.modules, wgpu=type(sys)('wgpu')):
+            self.answer_in_time()
+            self.assertEqual((self.accelerator.label(), self.accelerator.detail), ('Metal · M4', ''))
+            self.accelerator.mapper.apply = lambda *_: (_ for _ in ()).throw(RuntimeError('device lost'))
+            self.answer_in_time()
+        self.assertEqual((self.accelerator.mapper, self.accelerator.detail), (None, 'device lost'))
 
 
 class LeftOverResults(unittest.TestCase):

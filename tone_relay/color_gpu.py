@@ -1,13 +1,16 @@
 """Native GPU application of the same tetrahedral RGB LUT used by the CPU."""
 from pathlib import Path
 import sys
-from threading import Lock
+from threading import Event, Lock, Thread
 
 import numpy as np
 
 from .color import apply_cube, as_float
 
 WORKGROUP = 128
+# Seconds the GPU may take to start (the driver compiles the shader then) and to answer once. wgpu waits for an
+# answer without a limit of its own.
+START_LIMIT, ANSWER_LIMIT = 60., 20.
 
 
 class GpuLut:
@@ -86,6 +89,28 @@ def _test_pipeline(mapper):
         raise RuntimeError('GPU interpolation did not pass its startup check')
 
 
+def _within(seconds, function, *arguments):
+    """Call into the graphics driver, but do not wait for ever. A call that never returns (a driver that hangs, a
+    GPU that did not come back from sleep) cannot be ended from outside, only left: so it runs in a thread of its
+    own. Until 2.8 it held `ColorAccelerator.lock`, and with it every later preview and export, for good."""
+    answer, done = [], Event()
+
+    def call():
+        try:
+            answer.append((function(*arguments), None))
+        except Exception as error:              # noqa: BLE001 - raised where the answer is waited for
+            answer.append((None, error))
+        done.set()
+
+    Thread(target=call, name='color-gpu', daemon=True).start()
+    if not done.wait(seconds):
+        raise RuntimeError(f'GPU did not answer within {seconds:.0f} s')
+    value, error = answer[0]
+    if error is not None:
+        raise error
+    return value
+
+
 class ColorAccelerator:
     def __init__(self):
         self.lock = Lock()
@@ -101,22 +126,28 @@ class ColorAccelerator:
     def _initialize(self):
         self.attempted = True
         try:
+            self.mapper, self.status, self.detail = _within(START_LIMIT, self._find)
+        except Exception as error:
+            self.status, self.detail = 'CPU · GPU 未啟用', str(error)
+
+    @staticmethod
+    def _find():
+        """The mapper of the first GPU that passes the check (or None), its label, and the last failure."""
+        detail = ''
+        try:
             import wgpu
             for adapter in native_adapters(wgpu):
                 try:
                     mapper = GpuLut(adapter, wgpu)
                     _test_pipeline(mapper)
                 except Exception as error:
-                    self.detail = str(error)
+                    detail = str(error)
                     continue
                 name = mapper.info.get('device') or mapper.info.get('description') or 'GPU'
-                self.mapper = mapper
-                self.status = f"{mapper.info['backend_type']} · {name}"
-                self.detail = ''
-                return
+                return mapper, f"{mapper.info['backend_type']} · {name}", ''
         except Exception as error:
-            self.detail = str(error)
-        self.status = 'CPU · GPU 未啟用'
+            detail = str(error)
+        return None, 'CPU · GPU 未啟用', detail
 
     def apply(self, image, cube):
         if self.enabled:
@@ -125,7 +156,7 @@ class ColorAccelerator:
                     self._initialize()
                 if self.mapper is not None:
                     try:
-                        return self.mapper.apply(image, cube)
+                        return _within(ANSWER_LIMIT, self.mapper.apply, image, cube)
                     except Exception as error:
                         self.mapper = None
                         self.detail = str(error)
