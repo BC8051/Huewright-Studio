@@ -948,9 +948,10 @@ def _heif_thumbnail(path, side):
         w, h = primary.size
         # Camera HIF (Sony, FUJIFILM, Canon): an embedded JPEG preview, ~10 ms instead of a full HEVC decode.
         jpeg = jpeg_thumbnail(path, (w, h))
+        icc = primary.info.get('icc_profile')
         if jpeg is not None and max(jpeg.size) >= min(side, 150):
             jpeg.thumbnail((side, side), Image.Resampling.LANCZOS)
-            return np.asarray(jpeg).astype(np.uint16) * 257
+            return np.asarray(_to_srgb(jpeg, icc).convert('RGB')).astype(np.uint16) * 257
         for index in sorted(range(len(sizes)), key=lambda i: sizes[i]):
             if sizes[index] < side:
                 continue
@@ -963,7 +964,7 @@ def _heif_thumbnail(path, side):
                 continue      # transformations not applied to this thumbnail: use the full frame
             image = image.convert('RGB')
             image.thumbnail((side, side), Image.Resampling.LANCZOS)
-            return np.asarray(image).astype(np.uint16) * 257
+            return np.asarray(_to_srgb(image, icc).convert('RGB')).astype(np.uint16) * 257
     return None
 
 
@@ -986,12 +987,15 @@ def quick_preview(path, side=1600):
         with image:
             image.draft('RGB', (side, side))
             oriented = ImageOps.exif_transpose(image)
-            if oriented.mode != 'RGB':
-                oriented = oriented.convert('RGB')
             oriented.thumbnail((side, side), Image.Resampling.BILINEAR)
-            return np.ascontiguousarray(np.asarray(oriented))
+            return np.ascontiguousarray(np.asarray(_small_srgb(oriented)))
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return None
+
+
+def _small_srgb(image):
+    """A thumbnail in sRGB: through its profile, as the photo itself is shown (Adobe RGB and Display P3 were pale)."""
+    return _to_srgb(image, image.info.get('icc_profile')).convert('RGB')
 
 
 def thumbnail_photo(path, side=112):
@@ -1008,10 +1012,13 @@ def thumbnail_photo(path, side=112):
         else:
             image = Image.open(path)
         with image:
+            if image.format == 'TIFF' and image.tag_v2.get(284) == 2 or image.mode.startswith(('I', 'F')):
+                # Separate planes, 16-bit gray and float: Pillow reads the first wrongly and clips the others to white.
+                return load_photo(path, side).image
             image.draft('RGB', (side*2, side*2))
             oriented = ImageOps.exif_transpose(image)
             oriented.thumbnail((side, side), Image.Resampling.LANCZOS)
-            return np.asarray(oriented.convert('RGB')).astype(np.uint16)*257
+            return np.asarray(_small_srgb(oriented)).astype(np.uint16)*257
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return load_photo(path, side).image
 

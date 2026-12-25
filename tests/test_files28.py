@@ -60,6 +60,76 @@ class Folder(unittest.TestCase):
         self.folder = Path(folder.name)
 
 
+class HighBitPng(Folder):
+    def test_every_kind_keeps_its_samples_and_does_not_take_a_minute(self):
+        image = np.random.default_rng(1).integers(0, 65536, (1500, 2000, 3), np.uint16)
+        path = self.folder / 'rgb.png'
+        cv2.imwrite(str(path), image[..., ::-1])
+        began = process_time()
+        self.assertTrue(np.array_equal(load_photo(path).image, image))
+        self.assertLess(process_time() - began, 1.)             # about 3 s in Python (24 MP on a busy machine: 55 s)
+        for name, data, expected in (
+                ('gray.png', image[..., 0], image[..., [0, 0, 0]]),
+                ('alpha.png', np.dstack([image[..., ::-1], image[..., 0]]), image)):
+            cv2.imwrite(str(self.folder / name), data)
+            self.assertTrue(np.array_equal(load_photo(self.folder / name).image, expected), name)
+
+    def test_a_damaged_one_is_refused(self):
+        path = self.folder / 'a.png'
+        cv2.imwrite(str(path), np.random.default_rng(1).integers(0, 65536, (90, 140, 3), np.uint16))
+        path.write_bytes(path.read_bytes()[:20000])
+        with self.assertRaisesRegex(ValueError, '「a.png」無法讀取'):
+            load_photo(path)
+
+
+class Profiles(Folder):
+    def test_a_gray_photo_in_a_gray_space_opens_with_its_tones(self):
+        ramp = np.linspace(0, 65535, 256).astype(np.uint16)[None].repeat(20, 0)
+        linear = (ramp[0] / 65535) ** 1.8
+        wanted = np.where(linear <= .0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - .055) * 65535
+        tifffile.imwrite(self.folder / 'g16.tif', ramp, photometric='minisblack', iccprofile=GRAY)
+        tifffile.imwrite(self.folder / 'g8.tif', (ramp >> 8).astype(np.uint8), photometric='minisblack', iccprofile=GRAY)
+        cv2.imwrite(str(self.folder / 'g.png'), ramp)
+        data = (self.folder / 'g.png').read_bytes()
+        (self.folder / 'g.png').write_bytes(data[:33] + _png_chunk(b'iCCP', b'g\0\0' + zlib.compress(GRAY)) + data[33:])
+        for name, room in (('g16.tif', 40), ('g.png', 40), ('g8.tif', 400)):
+            image = load_photo(self.folder / name).image
+            self.assertLess(np.abs(image[0, :, 1].astype(float) - wanted).max(), room, name)
+            self.assertTrue((image[..., 0] == image[..., 2]).all())
+
+    def test_junk_in_place_of_a_profile_does_not_close_the_photo(self):
+        image = Image.new('RGB', (60, 40), (200, 90, 40))
+        for junk in (b'not a profile at all', b'\0' * 500, ADOBE[:200]):
+            image.save(self.folder / 'a.jpg', quality=100, subsampling=0, icc_profile=junk)
+            self.assertLess(np.abs(load_photo(self.folder / 'a.jpg').image[20, 20] / 257 - (200, 90, 40)).max(), 2)
+
+
+class Thumbnails(Folder):
+    def close(self, small, photo, room=3.):
+        whole = photo.astype(float)
+        self.assertLess(np.abs(small.reshape(-1, 3).astype(float).mean(axis=0) / (257 if small.dtype == np.uint16 else 1)
+                               - whole.reshape(-1, 3).mean(axis=0) / 257).max(), room)
+
+    def test_16_bit_gray_is_not_white(self):
+        ramp = np.linspace(0, 65535, 300).astype(np.uint16)[None].repeat(200, 0)
+        tifffile.imwrite(self.folder / 'a.tif', ramp, photometric='minisblack')
+        cv2.imwrite(str(self.folder / 'a.png'), ramp)
+        for name in ('a.tif', 'a.png'):
+            self.close(thumbnail_photo(self.folder / name, 168), load_photo(self.folder / name).image)
+
+    def test_planar_tiff(self):
+        image = np.random.default_rng(1).integers(0, 65536, (200, 300, 3), np.uint16) // np.uint16([1, 4, 16])
+        tifffile.imwrite(self.folder / 'a.tif', np.moveaxis(image, -1, 0), photometric='rgb', planarconfig='separate')
+        self.close(thumbnail_photo(self.folder / 'a.tif', 168), image)
+
+    def test_a_wide_colour_space_is_followed(self):
+        Image.new('RGB', (600, 400), (60, 200, 60)).save(self.folder / 'a.jpg', quality=95, icc_profile=ADOBE)
+        photo = load_photo(self.folder / 'a.jpg').image
+        self.assertLess(photo[0, 0, 0] / 257, 5)                # Adobe RGB's green is outside sRGB
+        self.close(thumbnail_photo(self.folder / 'a.jpg', 168), photo)
+        self.close(quick_preview(self.folder / 'a.jpg', 300), photo)
+
+
 class Reasons(Folder):
     def reason(self, name, data):
         (self.folder / name).write_bytes(data)
@@ -119,50 +189,6 @@ class Reasons(Folder):
                     if language == 'en':
                         self.assertFalse(failures.HAN.search(i18n.tr(shown)), i18n.tr(shown))
         self.assertTrue(catalog)
-
-
-class HighBitPng(Folder):
-    def test_every_kind_keeps_its_samples_and_does_not_take_a_minute(self):
-        image = np.random.default_rng(1).integers(0, 65536, (1500, 2000, 3), np.uint16)
-        path = self.folder / 'rgb.png'
-        cv2.imwrite(str(path), image[..., ::-1])
-        began = process_time()
-        self.assertTrue(np.array_equal(load_photo(path).image, image))
-        self.assertLess(process_time() - began, 1.)             # about 3 s in Python (24 MP on a busy machine: 55 s)
-        for name, data, expected in (
-                ('gray.png', image[..., 0], image[..., [0, 0, 0]]),
-                ('alpha.png', np.dstack([image[..., ::-1], image[..., 0]]), image)):
-            cv2.imwrite(str(self.folder / name), data)
-            self.assertTrue(np.array_equal(load_photo(self.folder / name).image, expected), name)
-
-    def test_a_damaged_one_is_refused(self):
-        path = self.folder / 'a.png'
-        cv2.imwrite(str(path), np.random.default_rng(1).integers(0, 65536, (90, 140, 3), np.uint16))
-        path.write_bytes(path.read_bytes()[:20000])
-        with self.assertRaisesRegex(ValueError, '「a.png」無法讀取'):
-            load_photo(path)
-
-
-class Profiles(Folder):
-    def test_a_gray_photo_in_a_gray_space_opens_with_its_tones(self):
-        ramp = np.linspace(0, 65535, 256).astype(np.uint16)[None].repeat(20, 0)
-        linear = (ramp[0] / 65535) ** 1.8
-        wanted = np.where(linear <= .0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - .055) * 65535
-        tifffile.imwrite(self.folder / 'g16.tif', ramp, photometric='minisblack', iccprofile=GRAY)
-        tifffile.imwrite(self.folder / 'g8.tif', (ramp >> 8).astype(np.uint8), photometric='minisblack', iccprofile=GRAY)
-        cv2.imwrite(str(self.folder / 'g.png'), ramp)
-        data = (self.folder / 'g.png').read_bytes()
-        (self.folder / 'g.png').write_bytes(data[:33] + _png_chunk(b'iCCP', b'g\0\0' + zlib.compress(GRAY)) + data[33:])
-        for name, room in (('g16.tif', 40), ('g.png', 40), ('g8.tif', 400)):
-            image = load_photo(self.folder / name).image
-            self.assertLess(np.abs(image[0, :, 1].astype(float) - wanted).max(), room, name)
-            self.assertTrue((image[..., 0] == image[..., 2]).all())
-
-    def test_junk_in_place_of_a_profile_does_not_close_the_photo(self):
-        image = Image.new('RGB', (60, 40), (200, 90, 40))
-        for junk in (b'not a profile at all', b'\0' * 500, ADOBE[:200]):
-            image.save(self.folder / 'a.jpg', quality=100, subsampling=0, icc_profile=junk)
-            self.assertLess(np.abs(load_photo(self.folder / 'a.jpg').image[20, 20] / 257 - (200, 90, 40)).max(), 2)
 
 
 if __name__ == '__main__':
