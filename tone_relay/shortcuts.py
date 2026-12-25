@@ -24,7 +24,10 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from .export_metadata import heif_header, raw_tags
+from .failures import describe
 from .i18n import LANGUAGES, exec_localized, tr
+from .imaging import HEIF_EXTS, RAW_EXTS
 from .widgets import label
 
 # (name, group, title, keys, what it does with the window). Lightroom's keys unless noted.
@@ -259,15 +262,22 @@ def photo_info(path):
                 start, length = struct.unpack('>2I', head[84:92])
                 file.seek(start)
                 image = Image.open(BytesIO(file.read(min(length, 64 << 20))))
+        elif path.suffix.lower() in HEIF_EXTS:
+            image = heif_header(path)
         else:
             image = Image.open(path)
         exif = image.getexif()
         detail = exif.get_ifd(0x8769)
     except Exception:       # any unreadable or unusual file: no information, never an error for the user
-        return {}
+        try:
+            exif, detail = raw_tags(path) if path.suffix.lower() in RAW_EXTS else ({}, {})
+        except Exception:
+            return {}
     text = lambda value: str(value).strip('\x00 ').strip() if value else ''
     number = lambda value: float(value) if value else 0.
-    info = {'camera': ' '.join(part for part in (text(exif.get(0x010F)), text(exif.get(0x0110))) if part),
+    make, model = text(exif.get(0x010F)), text(exif.get(0x0110))
+    # (Canon and Nikon write their name into the model as well: "Canon EOS 70D")
+    info = {'camera': model if model.lower().startswith(make.lower().split(' ')[0]) and make else f'{make} {model}'.strip(),
             'lens': text(detail.get(0xA434)), 'date': text(detail.get(0x9003) or exif.get(0x0132))}
     try:
         focal, stop, time, iso = (number(detail.get(tag)) for tag in (0x920A, 0x829D, 0x829A, 0x8827))

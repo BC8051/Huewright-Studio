@@ -16,11 +16,14 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
+from PIL.TiffImagePlugin import IFDRational  # noqa: E402
 import tifffile  # noqa: E402
 
 from tone_relay import failures, imaging  # noqa: E402
 from tone_relay.exports import _png_chunk  # noqa: E402
+from tone_relay.export_metadata import read_metadata  # noqa: E402
 from tone_relay.imaging import load_photo, quick_preview, thumbnail_photo  # noqa: E402
+from tone_relay.shortcuts import photo_info  # noqa: E402
 
 
 def profile(space, tags):
@@ -189,6 +192,56 @@ class Reasons(Folder):
                     if language == 'en':
                         self.assertFalse(failures.HAN.search(i18n.tr(shown)), i18n.tr(shown))
         self.assertTrue(catalog)
+
+
+class Metadata(Folder):
+    """The capture data of HEIF photos and of RAW files Pillow does not open: an export with "keep capture data" lost
+    it, and the photo's information showed the name only."""
+
+    def exif(self):
+        data = Image.Exif()
+        data[0x010F], data[0x0110] = 'SONY', 'ILCE-7RM5'
+        detail = data.get_ifd(0x8769)
+        detail[0xA434], detail[0x920A], detail[0x829D], detail[0x829A], detail[0x8827] = (
+            'FE 50mm F1.2 GM', IFDRational(50), IFDRational(3, 2), IFDRational(1, 125), 400)
+        detail[0x9003] = '2026:12:15 21:17:56'
+        return data
+
+    def check(self, path):
+        root, capture, _ = read_metadata(path)
+        self.assertEqual((root[271], root[272], capture[42036], capture[34855], capture[36867]),
+                         ('SONY', 'ILCE-7RM5', 'FE 50mm F1.2 GM', 400, '2026:12:15 21:17:56'))
+        self.assertAlmostEqual(float(capture[33434]), 1 / 125, 5)
+        info = photo_info(path)
+        self.assertEqual((info['camera'], info['lens'], info['focal'], info['aperture'], info['shutter'], info['iso'],
+                          info['date']), ('SONY ILCE-7RM5', 'FE 50mm F1.2 GM', '50 mm', 'f/1.5', '1/125 s', 'ISO 400',
+                                          '2026:12:15 21:17:56'))
+
+    def test_heif(self):
+        import pillow_heif
+        picture = pillow_heif.from_pillow(Image.new('RGB', (64, 48), (90, 120, 60)))
+        picture.save(self.folder / 'a.heic', exif=self.exif().tobytes())
+        self.check(self.folder / 'a.heic')
+        pillow_heif.from_pillow(Image.new('RGB', (64, 48))).save(self.folder / 'b.heic')
+        self.assertEqual((read_metadata(self.folder / 'b.heic'), photo_info(self.folder / 'b.heic')), (({}, {}, {}), {}))
+        (self.folder / 'c.heic').write_bytes(b'nothing')
+        self.assertEqual((read_metadata(self.folder / 'c.heic'), photo_info(self.folder / 'c.heic')), (({}, {}, {}), {}))
+
+    def test_a_raw_file_pillow_does_not_open(self):
+        path = self.folder / 'a.arw'
+        path.write_bytes(self.exif().tobytes()[6:])         # an EXIF block is a small TIFF
+        with patch.object(Image, 'open', side_effect=Image.UnidentifiedImageError('no')):
+            self.check(path)
+
+    def test_the_maker_is_not_named_twice(self):
+        for make, model, shown in (('Canon', 'Canon EOS 70D', 'Canon EOS 70D'), ('NIKON CORPORATION', 'NIKON Z 8', 'NIKON Z 8'),
+                                   ('FUJIFILM', 'X-T5', 'FUJIFILM X-T5'), ('', 'X100', 'X100')):
+            data = Image.Exif()
+            if make:
+                data[0x010F] = make
+            data[0x0110] = model
+            Image.new('RGB', (8, 8)).save(self.folder / 'm.jpg', exif=data)
+            self.assertEqual(photo_info(self.folder / 'm.jpg')['camera'], shown)
 
 
 if __name__ == '__main__':
