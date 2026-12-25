@@ -85,6 +85,25 @@ def mask_type_icon(kind):
             curve.lineTo(-15, 13)
             curve.quadTo(-22, 13, -23, 7)
             painter.drawPath(curve)
+        elif kind == 'architecture':
+            painter.drawRect(QRectF(-22, -18, 18, 34))
+            painter.drawRect(QRectF(-4, -6, 24, 22))
+            for x, y in ((-16, -9), (-16, 2), (4, 3)):
+                painter.drawLine(QPointF(x, y), QPointF(x + 6, y))
+        elif kind == 'vegetation':
+            painter.drawEllipse(QRectF(-14, -22, 28, 26))
+            painter.drawLine(QPointF(0, -8), QPointF(0, 19))
+        elif kind == 'mountain':
+            painter.drawPolyline([QPointF(-29, 15), QPointF(-8, -18), QPointF(6, 5), QPointF(13, -5), QPointF(28, 15)])
+        elif kind in ('water', 'ground'):
+            for y in (-10, 2, 14):
+                line = QPainterPath(QPointF(-25, y))
+                if kind == 'water':
+                    line.cubicTo(-14, y - 9, -8, y + 9, 1, y)
+                    line.cubicTo(9, y - 9, 15, y + 9, 25, y)
+                else:
+                    line.lineTo(25, y)
+                painter.drawPath(line)
         elif kind == 'background':
             curve = QPainterPath(QPointF(-29, 13))
             curve.lineTo(-12, -7)

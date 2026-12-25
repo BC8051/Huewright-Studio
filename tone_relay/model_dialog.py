@@ -60,7 +60,7 @@ _BUILTINS = (
                  'https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet'),
     BuiltinModel('FFDNet', '色彩與亮度降噪', 'ffdnet_color.onnx', 'MIT', 'https://huggingface.co/deepinv/FFDNet'),
 )
-_PURPOSE = {'depth': '深度遮罩', 'subject': '主體與背景遮罩', 'inpaint': '背景修復、去雜毛',
+_PURPOSE = {'depth': '深度遮罩', 'subject': '主體與背景遮罩', 'scene': '人物、天空、建築、植物、水面等遮罩', 'inpaint': '背景修復、去雜毛',
             'portrait_alpha': '人像去背與半透明邊緣', 'raw_denoise': 'RAW 降噪（保留細節）'}
 
 
@@ -74,6 +74,7 @@ def _categories():
         ('people', _t('人物偵測', '人物检测', 'People detection')),
         ('instances', _t('人物實例分割', '人物实例分割', 'Person instances')),
         ('subject', _t('主體分割', '主体分割', 'Subject segmentation')),
+        ('scene', _t('場景分割', '场景分割', 'Scene segmentation')),
         ('depth', _t('深度分析', '深度分析', 'Depth')),
         ('inpaint', _t('背景修復與物件移除', '背景修复与物件移除', 'Repair & removal')),
         ('portrait', _t('人像與髮絲', '人像与发丝', 'Portrait & hair')),
@@ -465,6 +466,12 @@ class ModelDialog(QDialog):
             def infer():
                 result, provider, _ = subject_probability(self.image, gpu=gpu, strict=True, selection=selection)
                 return result, provider
+        elif model.family == 'scene':
+            from .scene import analyze
+            weights = self.store.location(model) / model.files[0].name
+
+            def infer():
+                return analyze(self.image, weights)[0], LABELS[CPU]
         elif model.family == 'portrait_alpha':
             from .portrait_matte import portrait_alpha
 

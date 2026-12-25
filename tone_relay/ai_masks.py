@@ -6,7 +6,7 @@ from threading import Lock, local
 import cv2
 import numpy as np
 
-from . import birefnet
+from . import birefnet, scene
 from .color import as_float, smoothstep
 from .compute import COREML, CPU, DIRECTML, LABELS, inference_providers, inference_session, note_fallback
 from .depth import DEPTH_KINDS, near_matte
@@ -18,11 +18,18 @@ AI_MASK_LABELS = {
     'person': 'AI 人物',
     'background': 'AI 背景',
     'sky': 'AI 天空',
+    'architecture': 'AI 建築',
+    'vegetation': 'AI 植物',
+    'mountain': 'AI 山',
+    'water': 'AI 水面',
+    'ground': 'AI 地面',
     'depth_near': 'AI 深度 · 近景',
     'depth_far': 'AI 深度 · 遠景',
     'bright_range': '亮度 · 高光',
     'dark_range': '亮度 · 陰影',
 }
+SCENE_KINDS = ('sky', 'architecture', 'vegetation', 'mountain', 'water', 'ground')     # one class of the scene model each
+MATTE_SIDE = 1536                   # px of the long side an AI selection is kept at
 ASSETS = Path(__file__).with_name('assets')
 _MODELS = {'subject': 'u2netp.onnx', 'sky': 'skyseg.onnx'}
 _MEAN = np.array([.485, .456, .406], dtype=np.float32)
@@ -53,8 +60,8 @@ PERSON_WORK_SIDE = 1560
 PERSON_TILE_GRIDS = (3, 6)
 
 
-def person_matte(image):
-    """'AI 人物' selection: the whole-frame PP-HumanSeg pass plus overlapping tiles for small, distant people.
+def person_matte_tiles(image):
+    """'AI 人物' without the scene model (2.8; it is not installed): the whole-frame PP-HumanSeg pass plus overlapping tiles for small, distant people.
 
     2.4.0 ran one 192 x 192 pass over the whole frame, so a person shorter than about a tenth of the frame was
     lost (owner report: distant people missed). Measured on people pasted into the three RAW fixtures
@@ -205,8 +212,244 @@ def _refine_edges(image, probability, *, soft_edge=False):
     return smoothstep(.16, .84, refined).astype(np.float32)
 
 
+def _resized(plane, size):
+    return cv2.resize(plane, size, interpolation=cv2.INTER_LINEAR)
+
+
+def matte_size(image, side=MATTE_SIDE):
+    """(width, height) an AI selection is kept at."""
+    h, w = image.shape[:2]
+    scale = min(1., side / max(h, w))
+    return max(1, round(w * scale)), max(1, round(h * scale))
+
+
+def person_region(scores):
+    """The cells of `scene.analyze` that belong to people: the person class, and what they wear or carry (a
+    backpack, an umbrella, a prop; a costume taken for an animal) where it touches them."""
+    top = scores.argmax(0)
+    people = scene.share(scores, 'person') > .4
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(people.astype(np.uint8), connectivity=4)
+    for index in range(1, count):
+        if stats[index, cv2.CC_STAT_AREA] < 3:
+            people[labels == index] = False
+    if not people.any():
+        return people
+    grown = people.copy()
+    kernel = np.ones((3, 3), np.uint8)
+    _, bodies = cv2.connectedComponents(people.astype(np.uint8), connectivity=4)
+    for kinds, contact, largest in scene.CARRIED:
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(
+            (np.isin(top, kinds) & ~people).astype(np.uint8), connectivity=4)
+        for index in range(1, count):
+            thing = labels == index
+            beside = np.unique(bodies[cv2.dilate(thing.astype(np.uint8), kernel).astype(bool) & people])
+            if stats[index, cv2.CC_STAT_AREA] > largest * np.isin(bodies, beside[beside > 0]).sum():
+                continue
+            rim = cv2.dilate(thing.astype(np.uint8), kernel).astype(bool) & ~thing
+            if (rim & grown).sum() >= contact * max(1, rim.sum()):
+                grown |= thing
+    return grown
+
+
+def _groups_of(region, most=2):
+    """The larger people, near ones together: (cells, their region, box in cells x0, y0, x1, y1), largest first.
+    Smaller than 2 % of the photo they are not worth a run of the cutout network: at that size the scene
+    model's outline is as good."""
+    near = cv2.dilate(region.astype(np.uint8), np.ones((5, 5), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(near)
+    cells = region.size
+    found = []
+    for index in range(1, count):
+        part = region & (labels == index)
+        if part.sum() >= cells * .02:
+            ys, xs = np.nonzero(part)
+            found.append((int(part.sum()), part, (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)))
+    found.sort(key=lambda item: -item[0])
+    return found[:most]
+
+
+def person_matte(image, scores, cutout=None):
+    """'AI 人物': where people are comes from the scene model, their edges (hair, fingers) from `cutout`, the
+    subject network run on each larger person on its own: `cutout(crop)` -> probabilities.
+
+    The cutout alone takes the most striking thing of the crop, with whatever stands beside it; it counts only
+    on and close to the person's own cells. People it does not find, and small ones, keep the scene model's
+    outline."""
+    size = matte_size(image)
+    region = person_region(scores)
+    share = np.maximum(scene.share(scores, 'person'), np.where(region, .75, 0.)).astype(np.float32)
+    share[~cv2.dilate(region.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)] = 0
+    result = _outline(image, share, size)
+    if cutout is None:
+        return result
+    sure = smoothstep(.6, .85, _resized(share, size))
+    # Another object beside the person (a table, a cup, a bench): what the cutout takes of it is not the person.
+    other = scores[list(scene.THINGS)].sum(0)
+    other[region] = 0
+    other = smoothstep(.45, .75, _resized(other.astype(np.float32), size))
+    height, width = image.shape[:2]
+    rows, columns = region.shape
+    for _, part, (x0, y0, x1, y1) in _groups_of(region):
+        extent = max(x1 - x0, y1 - y0)
+        pad = max(3., extent * .12)
+        left, top = max(0., x0 - pad) / columns, max(0., y0 - pad) / rows
+        right, bottom = min(columns, x1 + pad) / columns, min(rows, y1 + pad) / rows
+        crop = image[int(top * height):max(int(top * height) + 1, round(bottom * height)),
+                     int(left * width):max(int(left * width) + 1, round(right * width))]
+        if min(crop.shape[:2]) < 32:
+            continue
+        # The same window on the matte's grid.
+        a, b = int(left * width) / width * size[0], int(top * height) / height * size[1]
+        c, d = a + crop.shape[1] / width * size[0], b + crop.shape[0] / height * size[1]
+        a, b, c, d = round(a), round(b), min(size[0], round(c)), min(size[1], round(d))
+        if c - a < 8 or d - b < 8:
+            continue
+        alpha = _resized(cutout(crop).astype(np.float32), (c - a, d - b))
+        mine = cv2.resize(part.astype(np.uint8) * 255, size, interpolation=cv2.INTER_LINEAR)[b:d, a:c] > 127
+        others = cv2.resize((region & ~part).astype(np.uint8) * 255, size, interpolation=cv2.INTER_LINEAR)[b:d, a:c] > 127
+        if not mine.any() or (alpha[mine] > .5).mean() < .6:
+            continue                                        # another thing of the crop was cut out
+        cell = max(size) / max(rows, columns)
+        reach = max(2.5 * cell, extent * cell * .05)
+        away = cv2.distanceTransform((~mine).astype(np.uint8), cv2.DIST_L2, 5)
+        inside = cv2.distanceTransform(mine.astype(np.uint8), cv2.DIST_L2, 5)
+        gate = (1 - smoothstep(reach * .5, reach, away)) * (1 - other[b:d, a:c] * smoothstep(.5 * cell, 1.2 * cell, away))
+        # Inside, the scene model fills what the cutout left out (a dark leg, a second person).
+        core = smoothstep(cell, 2.2 * cell, inside) * sure[b:d, a:c]
+        fused = np.maximum(alpha * gate, core)
+        # People of the crop the cutout passed over (smaller ones behind) keep the scene model's outline.
+        count, labels = cv2.connectedComponents(mine.astype(np.uint8))
+        for index in range(1, count):
+            body = labels == index
+            if (alpha[body] > .5).mean() < .5:
+                near = cv2.dilate(body.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=max(1, round(cell / 2)))
+                fused = np.where(near > 0, np.maximum(fused, result[b:d, a:c]), fused)
+        window = result[b:d, a:c]
+        result[b:d, a:c] = np.where(others & ~mine, np.maximum(window, fused), fused)
+    return np.clip(result, 0., 1.).astype(np.float32)
+
+
+def _outline(image, share, size, *, low=.22, high=.68):
+    """The share of a class (cells of the scene model) as a selection of `size` that ends at the photo's own
+    edges: a guided filter over the colours, one and a half cells wide, then a steeper slope."""
+    guide = as_float(cv2.resize(image, size, interpolation=cv2.INTER_AREA))
+    matte = _resized(share.astype(np.float32), size)
+    if not (matte > .02).any() or (matte > .98).all():
+        return np.clip(matte, 0., 1.)
+    radius = max(2, round(max(size) / max(share.shape) * 1.5))
+    box = lambda plane: cv2.blur(plane, (2 * radius + 1, 2 * radius + 1))
+    mean, mean_matte = box(guide), box(matte)
+    r, g, b = (guide[..., c] for c in range(3))
+    mr, mg, mb = (mean[..., c] for c in range(3))
+    eps = 4e-4
+    rr, rg, rb = box(r * r) - mr * mr + eps, box(r * g) - mr * mg, box(r * b) - mr * mb
+    gg, gb, bb = box(g * g) - mg * mg + eps, box(g * b) - mg * mb, box(b * b) - mb * mb + eps
+    cr, cg, cb = (box(guide[..., c] * matte) - mean[..., c] * mean_matte for c in range(3))
+    # The symmetric 3 x 3 system of every pixel, by its cofactors.
+    a11, a12, a13 = gg * bb - gb * gb, rb * gb - rg * bb, rg * gb - rb * gg
+    a22, a23, a33 = rr * bb - rb * rb, rb * rg - rr * gb, rr * gg - rg * rg
+    det = np.maximum(rr * a11 + rg * a12 + rb * a13, 1e-12)
+    x = (a11 * cr + a12 * cg + a13 * cb) / det
+    y = (a12 * cr + a22 * cg + a23 * cb) / det
+    z = (a13 * cr + a23 * cg + a33 * cb) / det
+    base = mean_matte - x * mr - y * mg - z * mb
+    fine = box(x) * r + box(y) * g + box(z) * b + box(base)
+    return smoothstep(low, high, fine).astype(np.float32)
+
+
+def sky_matte(image, scores, fine):
+    """'AI 天空': the scene model says where sky can be; `fine` (SkySeg's probabilities) adds what shows between
+    branches and leaves, which the scene model gives to the tree. SkySeg alone took dark floors and the
+    foliage itself for sky, so between leaves a pixel also has to have the colour of the sky around it."""
+    size = matte_size(image)
+    share = scene.share(scores, 'sky')
+    sky = _outline(image, share, size)
+    through = _resized(np.minimum(scores[list(scene.SEE_THROUGH)].sum(0) + share, 1.).astype(np.float32), size)
+    fine = _resized(fine.astype(np.float32), size)
+    allowed = smoothstep(.45, .7, through)
+    sure = (sky > .9) & (fine > .5)
+    if sure.mean() < .004:
+        sure = (fine > .95) & (allowed > .9)
+        if sure.mean() < .002:
+            return sky
+    colours = as_float(cv2.resize(image, size, interpolation=cv2.INTER_AREA))
+    # The sky's colour around each place: the mean of the sure sky, near ones counting most.
+    small = (max(1, size[0] // 8), max(1, size[1] // 8))
+    weight = cv2.resize(sure.astype(np.float32), small, interpolation=cv2.INTER_AREA)
+    total = cv2.resize(colours * sure[..., None].astype(np.float32), small, interpolation=cv2.INTER_AREA)
+    sigma = max(small) * .08
+    near, all_over = cv2.GaussianBlur(weight, (0, 0), sigma), max(float(weight.sum()), 1e-6)
+    mean = ((cv2.GaussianBlur(total, (0, 0), sigma) + total.sum((0, 1)) / all_over * 2e-3)
+            / (near + 2e-3)[..., None])
+    apart = np.abs(colours - cv2.resize(mean.astype(np.float32), size, interpolation=cv2.INTER_LINEAR)).max(2)
+    alike = 1 - smoothstep(.12, .30, apart)
+    return np.maximum(sky, np.minimum(fine * alike, allowed)).astype(np.float32)
+
+
+def subject_matte(image, probability, scores=None):
+    """'AI 主體' from the subject network's probabilities. With the scene model: what the network took of the
+    surroundings (sky, walls, ground, trees) away from the things it selected is dropped, and people it
+    selected are whole. A subject that is itself a building, a tree or a view is left as it is."""
+    size = matte_size(image)
+    matte = _resized(probability.astype(np.float32), size)
+    if scores is None:
+        return np.clip(matte, 0., 1.)
+    rows, columns = scores.shape[1:]
+    cells = cv2.resize(matte, (columns, rows), interpolation=cv2.INTER_AREA)
+    chosen = cells > .5
+    if not chosen.any():
+        return np.clip(matte, 0., 1.)
+    around = scores[list(scene.SURROUNDINGS)].sum(0)
+    things = around < .5
+    if (chosen & things).sum() < .35 * chosen.sum():
+        return np.clip(matte, 0., 1.)
+    far = cv2.distanceTransform((~(chosen & things)).astype(np.uint8), cv2.DIST_L2, 5)
+    drop = smoothstep(.6, .9, around) * smoothstep(2., 4., far)
+    matte *= 1 - _resized(drop.astype(np.float32), size)
+    people = person_region(scores)
+    count, labels = cv2.connectedComponents(people.astype(np.uint8), connectivity=4)
+    whole = np.zeros_like(people)
+    for index in range(1, count):
+        part = labels == index
+        if (chosen & part).sum() >= .6 * part.sum():
+            whole |= part
+    if whole.any():
+        inside = cv2.distanceTransform(whole.astype(np.uint8), cv2.DIST_L2, 5)
+        matte = np.maximum(matte, _resized(smoothstep(1.5, 3., inside).astype(np.float32), size))
+    return np.clip(matte, 0., 1.).astype(np.float32)
+
+
+def _cutout(gpu):
+    """The fine subject network for one crop, or None when it is not installed or does not fit in memory."""
+    manager = store()
+    if manager is None or not manager.model_fits(BIREFNET):
+        return None
+    folder = manager.location(BIREFNET)
+    if folder is None:
+        return None
+    path = folder / BIREFNET.files[0].name
+    return lambda crop: _birefnet(crop, path, gpu)[0]
+
+
+def scene_scores(image, known, progress=None):
+    """The scene model's class shares for the photo, once per photo (`known`); None without the model."""
+    weights = known.get('_scene_key')
+    if weights is None:
+        return None
+    if '_scene' not in known:
+        if progress:
+            progress('建立遮罩 · EoMT Small')
+        try:
+            known['_scene'] = scene.analyze(image, weights)
+        except Exception as error:
+            _LOG.warning('Scene model unavailable: %s', error)
+            known['_scene'] = None
+    return known['_scene']
+
+
 def clear_model_sessions():
     global _subject_session, _subject_session_key
+    scene.clear_session()
     with _load_lock:
         _sessions.clear()
     with _subject_lock:
@@ -218,6 +461,11 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
     """Resolve each requested selection once. The background complements the subject."""
     known = {} if cache is None else cache
     result = {}
+    weights = scene.model_file()
+    if known.get('_scene_key', weights) != weights:         # installed or removed since: nothing made with it is kept
+        for kind in ('_scene', 'person', 'subject', *SCENE_KINDS):
+            known.pop(kind, None)
+    known['_scene_key'] = weights
     for kind in dict.fromkeys(mask.kind for mask in masks if mask.kind in AI_MASK_LABELS):
         if kind in DEPTH_KINDS:
             manager = store()
@@ -247,22 +495,39 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
                 light = cv2.cvtColor(as_float(sampled), cv2.COLOR_RGB2GRAY)
                 known[base] = smoothstep(.48, .92, light) if base == 'bright_range' else 1 - smoothstep(.08, .50, light)
             elif base == 'subject':
+                scores = scene_scores(image, known, progress)
                 model, _ = selection
                 if progress:
                     progress(f'建立遮罩 · {"BiRefNet Lite" if model is BIREFNET else "U²-Net-P"}')
                 probability, provider, used = subject_probability(image, gpu=gpu, selection=selection)
-                known[base] = _refine_edges(image, probability, soft_edge=used is BIREFNET)
+                # 2.8: BiRefNet's own edges are kept. The filter that followed them made them a third worse
+                # against real alpha mattes (docs/studio/AI-MASKS-2.8.md).
+                known[base] = (subject_matte(image, probability, scores) if used is BIREFNET else
+                               _refine_edges(image, probability))
                 if progress:
                     progress(f'遮罩推論 · {"BiRefNet Lite" if used is BIREFNET else "U²-Net-P"} · {provider}')
-            else:
+            elif base == 'depth_near':
                 if progress:
-                    model = {'person': 'PPHumanSeg', 'sky': 'SkySeg',
-                             'depth_near': 'Depth Anything V2 Small'}[base]
-                    progress(f'建立遮罩 · {model}')
-                if base == 'depth_near':
-                    probability = near_matte(image, gpu, known)
+                    progress('建立遮罩 · Depth Anything V2 Small')
+                known[base] = _refine_edges(image, near_matte(image, gpu, known))
+            else:
+                scores = scene_scores(image, known, progress)
+                if base == 'person' and scores is not None:
+                    cutout = _cutout(gpu)
+                    if progress and cutout is not None:
+                        progress('建立遮罩 · BiRefNet Lite')
+                    known[base] = person_matte(image, scores, cutout)
+                elif base == 'sky' and scores is not None:
+                    known[base] = sky_matte(image, scores, _u2net(image, 'sky'))
+                elif scores is not None:
+                    known[base] = _outline(image, scene.share(scores, base), matte_size(image))
+                elif base in ('person', 'sky'):         # without the scene model: the networks of 2.4
+                    if progress:
+                        progress(f'建立遮罩 · {"PPHumanSeg" if base == "person" else "SkySeg"}')
+                    known[base] = _refine_edges(image, person_matte_tiles(image) if base == 'person' else _u2net(image, base))
+                elif require_active:
+                    raise ValueError('匯出此 AI 遮罩需要先安裝場景模型 EoMT Small')
                 else:
-                    probability = person_matte(image) if base == 'person' else _u2net(image, base)
-                known[base] = _refine_edges(image, probability)
+                    continue
         result[kind] = 1 - known[base] if kind in ('background', 'depth_far') else known[base]
     return result

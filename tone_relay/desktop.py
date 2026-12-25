@@ -59,7 +59,8 @@ from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_file
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
-from .ai_masks import AI_MASK_LABELS
+from . import scene
+from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
                       quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
@@ -5303,7 +5304,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.light_operation.setEnabled(mask is not None)
         self.light_operand.setEnabled(legacy)
         self.light_exposure.default = 0 if mask and mask.is_ai else 50
-        self.light_feather.default = 28 if shape is not None and shape.is_ai else 50 if shape is not mask else 70
+        self.light_feather.default = 0 if shape is not None and shape.is_ai else 50 if shape is not mask else 70
         for key, knob in self.light_knobs.items():
             knob.set_value(getattr(mask, key) * 100 if mask else knob.default)
         self.light_feather.set_value(shape.feather * 100 if shape is not None else self.light_feather.default)
@@ -5330,7 +5331,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._queue_preview(1)
             return
         if kind in AI_MASK_LABELS:
-            entry = LightMask(kind, (.5, .5), (.75, .5), exposure=0., feather=.28)
+            # 2.8: no feather on an AI selection, as in Lightroom: 28 % blurred its edge by some 20 px of a 40 MP photo.
+            entry = LightMask(kind, (.5, .5), (.75, .5), exposure=0., feather=0.)
             masks = (*self.current.optics.masks, entry)
             if self._change_photo(f'建立{AI_MASK_LABELS[kind]}遮罩', optics=replace(self.current.optics, masks=masks)):
                 self._sync_light_masks(len(masks) - 1)
@@ -5523,7 +5525,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.canvas.setCursor(QCursor(Qt.CursorShape.CrossCursor))
             self._message('從中心拖到橢圓邊緣。' if kind == 'radial' else '從調整最強的位置拖向漸層終點。')
             return
-        part = MaskPart(kind, mode, feather=.28 if kind in AI_MASK_LABELS else .5)
+        part = MaskPart(kind, mode, feather=0. if kind in AI_MASK_LABELS else .5)
         masks = list(self.current.optics.masks)
         masks[row] = replace(mask, parts=(*mask.parts, part))
         if self._change_photo('遮罩組成', optics=replace(self.current.optics, masks=tuple(masks))):
@@ -5648,6 +5650,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             waiting = any(self.display_ai_mattes.get(kind) is None for kind in mask.ai_kinds)
             set_text(self.light_status, '需要下載 Depth Anything V2 Small'
                                       if any(kind in DEPTH_KINDS for kind in mask.ai_kinds) and not depth_ready() else
+                                      '需要下載 EoMT Small'
+                                      if any(kind in SCENE_KINDS[1:] for kind in mask.ai_kinds) and scene.model_file() is None else
                                       '偵測中…' if waiting else
                                       '這張照片未辨識到此區域' if mask.is_ai and not np.any(matte > .50) else '')
             if self.show_light_range.isChecked() and (matte is not None or not mask.is_ai):

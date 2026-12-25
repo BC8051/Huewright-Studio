@@ -122,8 +122,17 @@ RAWNIND = ModelVersion(
     ), 'GPL-3.0', 'https://github.com/trougnouf/rawnind_jddc', 1024, paper='https://arxiv.org/abs/2501.08924',
     consent=True,
 )
-REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, MODNET, RAWNIND)
-FULL_PACKAGE_MODELS = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, BIREFNET)
+_EOMT = 'https://huggingface.co/tue-mps/coco_panoptic_eomt_small_640_2x'
+_EOMT_REV = '10f5326794a8ce7e0e975791033ae1c13aec3767'
+# The authors' own weights; the graph that reads them is in the program (scene.py).
+SCENE = ModelVersion(
+    'scene', 'eomt-small-10f53267', 'EoMT Small · 人物、天空與場景', (
+        ModelFile('model.safetensors', 95927796, '516b0b23acace639cc27739593881dda1c0010b3bec06aae138b615717fb8855',
+                  f'{_EOMT}/resolve/{_EOMT_REV}/model.safetensors'),
+    ), 'MIT', _EOMT, 768, paper='https://arxiv.org/abs/2503.19108',
+)
+REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, SCENE, MODNET, RAWNIND)
+FULL_PACKAGE_MODELS = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, BIREFNET, SCENE)
 QUALITY_PROFILES = {
     'lite': ('Lite', DEPTH_Q4, SUBJECT, LAMA_COMPACT),
     'balanced': ('Balanced', DEPTH_FP32, SUBJECT, LAMA_FP32),
@@ -326,10 +335,16 @@ class ModelStore:
             choices.extend(item for item in (DEPTH_Q4, DEPTH_FP32) if item not in choices)
         elif family == 'inpaint':
             choices.extend(item for item in (LAMA_COMPACT, LAMA_FP32) if item not in choices)
-        elif family == 'subject' and SUBJECT not in choices:
+        elif family == 'subject':
+            # 2.8: the fine network whenever it is there and fits. Until then the default quality profile chose
+            # U²-Net-P (320 px) although every package carries BiRefNet Lite.
+            if self.quality_profile() != 'lite':
+                choices.insert(0, BIREFNET)
             choices.append(SUBJECT)
+        elif family == 'scene':
+            choices.append(SCENE)
         return next((item for item in choices if self.model_fits(item)
-                     and (self.bundled_directory(item) or item is BIREFNET and self.installed(item))), None)
+                     and (self.bundled_directory(item) or item in (BIREFNET, SCENE) and self.installed(item))), None)
 
     def active(self, family):
         model = _registered_version(family, self._read_state(family).get('current'))

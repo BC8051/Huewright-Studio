@@ -11,7 +11,7 @@ import zlib
 
 import numpy as np
 
-from .ai_masks import AI_MASK_LABELS
+from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
 from .geometry import Geometry, decode as decode_geometry, encode as encode_geometry
@@ -267,7 +267,7 @@ def feature_levels(state):
     newer = (getattr(lens, 'auto_focus', 1) != 1 or getattr(lens, 'falloff', 1) != 1
              or getattr(lens, 'subject_select', 1) != 1 or getattr(lens, 'grain', 1) != 1)
     levels = {'lens': 2} if newer else {}
-    if any(mask.parts or mask.kind == 'brush' for mask in state.optics.masks):
+    if any(mask.parts or mask.kind == 'brush' or set(mask.ai_kinds) & set(SCENE_KINDS[1:]) for mask in state.optics.masks):
         levels['masks'] = 2
     return levels
 
