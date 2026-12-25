@@ -50,6 +50,19 @@ class Filters(unittest.TestCase):
             self.assertEqual((look.name, look.high.tolist()), ('a', [2., 2., 2.]))
 
 
+class Glow(unittest.TestCase):
+    def test_a_stored_threshold_of_one_gives_no_black_patches(self):
+        from tone_relay.imaging import Optics, render_color
+        picture = np.full((120, 160, 3), 26000, np.uint16)
+        picture[40:60, 40:70] = 65535
+        cube = build_cube(None, .5, .5, .4, Color())
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            for kind in ('glow', 'halation'):
+                out = render_color(picture, cube, Optics(threshold=1., **{kind: .6}), use_gpu=False, ai_mattes={}, depth=None)
+                self.assertGreater(int(out.min()), 20000, kind)
+
+
 class Sidecar(unittest.TestCase):
     def test_a_damaged_sidecar_is_named_and_not_overwritten(self):
         with TemporaryDirectory() as folder:

@@ -1292,7 +1292,8 @@ def _spatial_maps(image, cube, optics, light, studio, rays, small=None):
             h, w = lightness.shape
             linear = _apply_lighting(srgb_to_linear(rgb), optics, light, studio, rays, (h, w), 0, h)
         if optics.glow or optics.halation:
-            presence = smoothstep(optics.threshold, min(1., optics.threshold + .21),
+            # (a stored threshold of 1 - no slider gives it - made 0 / 0: black patches where the picture is white)
+            presence = smoothstep(min(optics.threshold, .99), min(1., optics.threshold + .21),
                                   linear_to_srgb(linear @ LUMA)
                                   if light is not None or studio is not None or rays is not None else lightness)
             energy = (linear @ LUMA) * presence
