@@ -22,7 +22,7 @@ from .geometry import apply_pixels, output_size
 from .i18n import set_text, tr
 from .imaging import RAW_EXTS
 from .memory_budget import recent_bytes
-from .output_dialog import OutputFinishControls
+from .output_dialog import OutputFinishControls, stored as stored_value
 from .output_finish import EncodingOptions, Sharpening, finish_output, resize_output
 from .widgets import label, photo_pixmap
 
@@ -182,8 +182,8 @@ class SimpleExportDialog(QDialog):
         self.edge.setRange(200, 20000)
         self.edge.setSingleStep(100)
         self.edge.setSuffix(' px')
-        self.edge.setValue(self.settings.value('export_simple/edge', 3000, type=int))
-        stored = self.settings.value('export_simple/size', 0, type=int)
+        self.edge.setValue(stored_value(self.settings, 'export_simple/edge', 3000))
+        stored = stored_value(self.settings, 'export_simple/size', 0)
         self.dimensions.setCurrentIndex(max(0, self.dimensions.findData(stored)))
         size_row = QHBoxLayout()
         size_row.addWidget(self.dimensions, 1)
@@ -192,7 +192,7 @@ class SimpleExportDialog(QDialog):
 
         self.quality = QSlider(Qt.Orientation.Horizontal)
         self.quality.setRange(10, 100)
-        self.quality.setValue(self.settings.value('export_simple/quality', 95, type=int))
+        self.quality.setValue(stored_value(self.settings, 'export_simple/quality', 95))
         self.quality.setToolTip('99 與 100 是最高的兩級：檔案大小與畫質和 Lightroom 的 100 相當。')
         self.quality_value = label('', 'Muted')
         self.quality_value.setMinimumWidth(42)
@@ -244,7 +244,7 @@ class SimpleExportDialog(QDialog):
         for title, percent in AMOUNTS:
             self.amount.addItem(title, percent)
         self.amount.setCurrentIndex(max(0, self.amount.findData(
-            self.settings.value('export_simple/sharpen_amount', 60, type=int))))
+            stored_value(self.settings, 'export_simple/sharpen_amount', 60))))
         sharpen_row = QHBoxLayout()
         sharpen_row.addWidget(self.sharpen, 1)
         sharpen_row.addWidget(self.amount)
@@ -439,7 +439,7 @@ class SimpleExportDialog(QDialog):
             self.formats = Formats(**{field: True}, long_edge=self.long_edge(), watermark=mark,
                                    sharpening=self.sharpening(), encoding=self.encoding(), plain_names=True)
         self.filename.setText(name)
-        self.workers = self.settings.value('export_workers', automatic_workers(), type=int)
+        self.workers = stored_value(self.settings, 'export_workers', automatic_workers())
         self.finish.save()                              # the watermark's settings (the rest is as it was read)
         for key, value in (('type', field), ('size', self.dimensions.currentData()), ('edge', self.edge.value()),
                            ('quality', self.quality.value()), ('metadata', bool(self.metadata.currentData())),

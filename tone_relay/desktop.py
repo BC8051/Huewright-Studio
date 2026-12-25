@@ -73,7 +73,7 @@ from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, loc
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
-from .output_dialog import OutputFinishControls
+from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
 from .ui_watch import StallWatch
@@ -585,7 +585,7 @@ class ExportDialog(QDialog):
         worker_row = QHBoxLayout()
         worker_row.addWidget(label('平行工作', 'Section'))
         self.worker_picker = combo([(f'{count} 個', count) for count in range(1, 5)])
-        count = window.settings.value('export_workers', 2, type=int)
+        count = stored_value(window.settings, 'export_workers', 2)
         self.worker_picker.setCurrentIndex(max(0, min(3, count-1)))
         worker_row.addWidget(self.worker_picker, 1)
         main.addLayout(worker_row)

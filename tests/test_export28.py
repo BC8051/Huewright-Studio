@@ -139,6 +139,14 @@ class Export(Folder):
         for value in (None, '', {'a': 1}, .5, True, ['a'], '/no/such/folder', 'a\0b'):
             self.assertEqual(usable_folder(value, self.folder), str(self.folder))
         self.assertEqual(usable_folder(str(self.out), self.folder), str(self.out))
+        from tone_relay.output_dialog import stored
+        settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
+        for value in ('nan', 2**40, '1e99', 2.**70):
+            settings.setValue('k', value)
+            self.assertEqual((stored(settings, 'k', 22), 'deflate'),
+                             (22, 'deflate'), value)
+        settings.setValue('k', '35')
+        self.assertEqual(stored(settings, 'k', 22), 35)
 
 
 class Dialog(Folder):
