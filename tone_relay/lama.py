@@ -103,7 +103,9 @@ class _WorkerSession:
     hosted runners); in this process the editor's window could not respond meanwhile. Waiting on the worker's pipe
     does not hold the lock. Inputs and outputs are the same float32 arrays, and the worker uses the same options."""
 
-    def __init__(self, path, threads=4):
+    NAME, OPEN = 'LaMa worker', None        # (OPEN: seconds to open the model, OPEN_LIMIT where None)
+
+    def __init__(self, path, threads=4, **options):
         self.errors = tempfile.TemporaryFile()
         command = [sys.executable, '-I', '-B', '-X', 'utf8', '-X', 'faulthandler', str(_WORKER)]
         try:
@@ -114,8 +116,8 @@ class _WorkerSession:
             self.errors.close()
             raise _WorkerUnavailable(str(error)) from error
         _HELPERS.add(self.process)
-        with self._within(OPEN_LIMIT):
-            reply = self._request({'op': 'open', 'path': str(Path(path).absolute()), 'threads': int(threads)})
+        with self._within(OPEN_LIMIT if self.OPEN is None else self.OPEN):
+            reply = self._request({'op': 'open', 'path': str(Path(path).absolute()), 'threads': int(threads), **options})
         self.providers = list(reply['providers'])
         self.inputs = [SimpleNamespace(**port) for port in reply['inputs']]
         self.outputs = [SimpleNamespace(**port) for port in reply['outputs']]
@@ -133,12 +135,15 @@ class _WorkerSession:
         if list(names) != ['output'] or set(feeds) != {'image', 'mask'}:
             raise ValueError('LaMa worker runs image + mask -> output')
         image, mask = (np.ascontiguousarray(feeds[key], dtype=np.float32) for key in ('image', 'mask'))
+        return self._answer({'op': 'run', 'image': list(image.shape), 'mask': list(mask.shape)},
+                            image.tobytes() + mask.tobytes())
+
+    def _answer(self, fields, payload):
         with self._within(RUN_LIMIT):
-            reply = self._request({'op': 'run', 'image': list(image.shape), 'mask': list(mask.shape)},
-                                  image.tobytes() + mask.tobytes())
+            reply = self._request(fields, payload)
             shape = tuple(reply['shape'])
             if reply['dtype'] != 'float32' or len(shape) != 4 or np.prod(shape) > 3 * SIDE * SIDE:
-                raise ValueError('LaMa worker returned an unexpected array')
+                raise ValueError(f'{self.NAME} returned an unexpected array')
             data = self._read(4 * int(np.prod(shape)))
         return [np.frombuffer(data, np.float32).reshape(shape).copy()]
 
@@ -159,7 +164,7 @@ class _WorkerSession:
             yield
         except Exception as error:
             if late:
-                raise _WorkerSilent(f'LaMa worker did not answer within {seconds:.0f} s') from error
+                raise _WorkerSilent(f'{self.NAME} did not answer within {seconds:.0f} s') from error
             raise
         finally:
             timer.cancel()
@@ -194,7 +199,7 @@ class _WorkerSession:
             self.errors.seek(0)
             detail = self.errors.read(2000).decode('utf-8', errors='replace').strip().splitlines()[-1:] or ['']
             self.close()
-            raise RuntimeError(f'LaMa worker stopped (exit {code}): {detail[0][:300]}') from error
+            raise RuntimeError(f'{self.NAME} stopped (exit {code}): {detail[0][:300]}') from error
         if not reply.get('ok'):
             raise _remote_error(str(reply.get('type', 'RuntimeError')), str(reply.get('message', '')))
         return reply
@@ -226,6 +231,18 @@ class _WorkerSession:
 
     def __del__(self):
         self.close()
+
+
+class ModelProcess(_WorkerSession):
+    """Another model on a GPU provider in the same helper interpreter, with the options of compute.inference_session.
+    Core ML compiles a model while its session is created (31 s and more for one on the M4, 205 s on an Intel Mac),
+    with the interpreter lock held: in the editor's own process the window hangs for that long."""
+    NAME, OPEN = 'GPU model worker', 420.
+
+    def run(self, _names, feeds):
+        (name, array), = feeds.items()
+        array = np.ascontiguousarray(array, dtype=np.float32)
+        return self._answer({'op': 'infer', 'name': name, 'shape': list(array.shape)}, array.tobytes())
 
 
 def _use_worker():

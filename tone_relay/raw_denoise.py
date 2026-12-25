@@ -129,7 +129,7 @@ def _infer(tile, path, gpu):
             try:
                 if provider not in _SESSION:
                     _SESSION[provider] = inference_session(ort, path, provider, threads=_threads(), static_input=True,
-                                                           allow_cpu_nodes=True)
+                                                           allow_cpu_nodes=True, apart=True)
                 answer = _SESSION[provider].run(None, {'input': tile})[0][0]
                 if not np.isfinite(answer).all():
                     raise ArithmeticError('non-finite output')

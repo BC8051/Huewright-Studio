@@ -2,12 +2,14 @@
 from dataclasses import replace
 import os
 from pathlib import Path
+import signal
 import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import threading
 from time import monotonic, sleep, time, time_ns
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -386,6 +388,65 @@ class HelperThatDoesNotAnswer(unittest.TestCase):
 
     def test_while_it_repairs(self):
         self.repair('run')
+
+
+SMALL_MODEL = Path(__file__).resolve().parents[1] / 'tone_relay/assets/u2netp.onnx'
+
+
+class AGpuModelIsNotCompiledInTheEditor(unittest.TestCase):
+    """The AI RAW noise reduction made its session with the GPU provider in the editor's process: Core ML compiles the
+    model meanwhile, with Python's lock held, and the window hangs (the owner's report of 2026-12-20 was the same
+    with another model: more than 31 s on the M4)."""
+
+    def test_the_session_is_made_in_the_helper(self):
+        from tone_relay import compute, lama, raw_denoise
+        opened = []
+
+        class Process:
+            def __init__(self, path, threads, **options):
+                opened.append(options)
+
+            def get_providers(self):
+                return [compute.COREML]
+
+            def run(self, _names, feeds):
+                return [feeds['input'] * 2]
+
+        def in_the_editor(*_, **__):
+            raise AssertionError('the session is made in the editor')
+        runtime = SimpleNamespace(
+            SessionOptions=type('Options', (), {'add_session_config_entry': lambda *_: None}),
+            ExecutionMode=SimpleNamespace(ORT_SEQUENTIAL=0), InferenceSession=in_the_editor, __spec__=None)
+        self.enterContext(patch.object(raw_denoise, '_SESSION', {}))
+        self.enterContext(patch.object(raw_denoise, '_REFUSED', set()))
+        with patch.object(lama, 'ModelProcess', Process), patch.dict(sys.modules, onnxruntime=runtime), \
+                patch.object(raw_denoise, 'inference_providers', lambda ort, gpu: (compute.COREML, compute.CPU)):
+            answer, provider = raw_denoise._infer(np.ones((1, 3, 8, 8), np.float32), Path('m.onnx'), True)
+        self.assertEqual((provider, answer.shape, float(answer.max())), (compute.COREML, (3, 8, 8), 2.))
+        self.assertEqual(opened, [{'provider': compute.COREML, 'cpu_nodes': True, 'configuration': {
+            'ModelFormat': 'MLProgram', 'MLComputeUnits': 'CPUAndGPU', 'RequireStaticInputShapes': '1'}}])
+
+    @unittest.skipUnless(SMALL_MODEL.is_file(), 'the bundled models are not staged')
+    def test_the_helper_gives_the_same_numbers(self):
+        import onnxruntime as ort
+        from tone_relay import compute, lama
+        array = np.random.default_rng(5).random((1, 3, 320, 320), dtype=np.float32)
+        here = ort.InferenceSession(str(SMALL_MODEL), providers=[compute.CPU])
+        name = here.get_inputs()[0].name
+        there = lama.ModelProcess(SMALL_MODEL, 2, provider=compute.CPU, configuration={}, cpu_nodes=True)
+        self.addCleanup(there.close)
+        process = there.process
+        self.assertEqual(there.get_providers(), [compute.CPU])
+        for _ in range(2):
+            np.testing.assert_allclose(there.run(None, {name: array})[0], here.run(None, {name: array})[0], atol=1e-5)
+        if os.name != 'nt':
+            os.kill(process.pid, signal.SIGSTOP)                # a stuck driver
+            with patch.object(lama, 'RUN_LIMIT', .5), self.assertRaises(lama._WorkerSilent):
+                there.run(None, {name: array})
+            self.assertIsNotNone(process.poll())
+            self.assertNotIn(process, lama._HELPERS)
+        with self.assertRaisesRegex(RuntimeError, 'NoSuchFile|doesn|exist'):
+            lama.ModelProcess(SMALL_MODEL.with_name('none.onnx'), 2, provider=compute.CPU, configuration={}, cpu_nodes=True)
 
 
 class FilesAppearWhole(unittest.TestCase):
