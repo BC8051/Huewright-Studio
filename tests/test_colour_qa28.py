@@ -43,6 +43,15 @@ class NegativePreviewAndExport(unittest.TestCase):
             self.assertLess(abs(apart), .008, mode)      # 0.016 and 0.021 before; 0.004 and 0.002
 
 
+class NeutralPicker(unittest.TestCase):
+    def test_a_dark_grey_pick_does_not_darken_the_photo(self):
+        for level in (.055, .06, .07, .0775, .2, .9):
+            self.assertEqual(neutral_balance(np.full(3, level, np.float32)), (1., 1., 1.), level)
+        warm = neutral_balance(np.array((.42, .40, .36), np.float32))      # a cast is still taken out
+        self.assertLess(warm[0], 1.)
+        self.assertGreater(warm[2], 1.)
+
+
 class DevelopDialogKeeps(keys.Window):
     def test_a_negative_set_in_the_dialog_keeps_the_distortion_of_each_photo(self):
         shot = self.w.current
@@ -61,6 +70,7 @@ class DevelopDialogKeeps(keys.Window):
 
 def load_tests(loader, _tests, _pattern):
     suite = loader.loadTestsFromTestCase(NegativePreviewAndExport)
+    suite.addTests(loader.loadTestsFromTestCase(NeutralPicker))
     suite.addTest(DevelopDialogKeeps('test_a_negative_set_in_the_dialog_keeps_the_distortion_of_each_photo'))
     return suite
 

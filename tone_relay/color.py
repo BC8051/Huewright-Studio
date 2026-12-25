@@ -306,9 +306,11 @@ def exposure_luminance(lightness, gain, knee=.62):
     return boosted - shoulder + shoulder / (1. + compression * shoulder)
 
 def neutral_balance(sample):
-    linear = srgb_to_linear(sample)
+    # (the floor first: with it only under the division, a dark grey gave three equal factors below 1 and the
+    # whole photo went darker, by up to a quarter, for a pick that has no cast to take out)
+    linear = np.maximum(srgb_to_linear(sample), .006)
     neutral = linear @ np.array([.2126, .7152, .0722], dtype=np.float32)
-    return tuple(float(value) for value in np.clip(neutral / np.maximum(linear, .006), .32, 3.15))
+    return tuple(float(value) for value in np.clip(neutral / linear, .32, 3.15))
 
 def point_color_mask(lab, point):
     lightness, a, b = np.moveaxis(lab, -1, 0)
