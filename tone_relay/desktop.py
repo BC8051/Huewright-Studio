@@ -5668,6 +5668,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._queue_preview()
 
     def _refresh_grade_overlay(self):
+        if self.light_drag is not None and self.light_drag[0] is self.current:
+            return                          # a mask is held: the drag shows it (a _sync meanwhile took it away)
         self.canvas.light_outline = None
         self.canvas.grade_overlay = QPixmap()
         if self.pages.currentIndex() != 1 or self.current is None or self.current.photo is None:

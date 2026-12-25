@@ -342,6 +342,17 @@ class Controls(Driven):
         w._undo()
         self.assertEqual((knob.box.value(), knob.slider.value()), (0., 0))
 
+    def test_the_mask_that_is_held_stays_shown_when_a_job_ends(self):
+        self.gradient()
+        self.press(self.on_photo(.45, .45))
+        self.move(self.pointer + QPoint(20, 0))
+        shown = self.canvas.grade_overlay.cacheKey(), self.canvas.light_outline
+        self.assertFalse(self.canvas.grade_overlay.isNull())
+        self.w._sync()
+        self.assertEqual((self.canvas.grade_overlay.cacheKey(), self.canvas.light_outline), shown)
+        self.release()
+        self.assertTrue(self.canvas.grade_overlay.isNull())     # (顯示遮罩 is off)
+
 
 if __name__ == '__main__':
     unittest.main()
