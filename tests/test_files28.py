@@ -2,6 +2,7 @@
 and what the user is told about a file that cannot be read."""
 import ast
 from concurrent.futures import CancelledError
+import errno
 import json
 import os
 from pathlib import Path
@@ -204,7 +205,8 @@ class Reasons(Folder):
         self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
         path = self.folder / 'a.jpg'
         path.write_bytes(b'x')
-        texts = [failures.describe(OSError(code, 'x', '/x/a.tif')) for code in (28, 17, 2, 13, 30, 36, 5)]
+        texts = [failures.describe(OSError(code, 'x', '/x/a.tif')) for code in (
+            errno.ENOSPC, errno.EEXIST, errno.ENOENT, errno.EACCES, errno.EROFS, errno.ENAMETOOLONG, errno.EIO)]
         texts += [failures.unreadable(path, OSError('bad')), failures.describe(MemoryError())]
         for language in ('en', 'zh-Hans'):
             i18n.set_language(language)

@@ -1023,9 +1023,9 @@ class QuitDuringABatch(unittest.TestCase):
         lines, files = self.quit('繼續匯出')
         self.assertEqual(files, ['a_x_Rendered.jpg', 'b_x_Rendered.jpg', 'c_x_Rendered.jpg'])
         self.assertEqual(lines[1], 'cancelled False')
-        self.assertTrue(lines[0].startswith('匯出仍在進行'), lines)
+        self.assertIn("['繼續匯出', '停止並關閉']", lines[0])          # (by the buttons: macOS keeps no title of a message box)
         # ... and Quit at the notice that it is finished works (a box with two buttons and no way out ignored it)
-        self.assertTrue(lines[2].startswith('批次匯出完成'), lines)
+        self.assertIn("'完成'", lines[2])
 
     def test_the_program_ends_when_the_user_says_so(self):
         lines, files = self.quit('停止並關閉')
