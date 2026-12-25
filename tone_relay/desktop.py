@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QC
                                QDialog, QDialogButtonBox, QFileDialog, QFileSystemModel, QFrame,
                                QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListView, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
-                               QPushButton, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTabBar, QTreeView,
+                               QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QSplitter, QStackedWidget, QTabBar, QTreeView,
                                QVBoxLayout, QWidget)
 from shiboken6 import isValid
 
@@ -94,7 +94,7 @@ from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
 from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
-                      photo_pixmap, reduced_image)
+                      photo_pixmap, reduced_image, release_button)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import DEFAULT_MODE, MODES, Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
 from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
@@ -753,6 +753,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.undo_history = deque(maxlen=100)
         self.redo_history = []
         self.drag_edit = None
+        self.letting_go = False             # (see _let_go)
         self.preview_renderer = PreviewRenderer(defer_v2=True)
         self.live_renderer = PreviewRenderer(live=True)
         self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
@@ -1669,7 +1670,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._queue_preview(1)
 
     def _fine_fold_toggled(self, key, on):
-        self._finish_drag_edit()
+        self._let_go()
         self._cancel_grade_tool()
         self._update_active_group()
         self._refresh_grade_overlay()
@@ -1738,7 +1739,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot = self.current
         if shot is None or shot.photo is None:
             return
-        self._finish_drag_edit()
+        self._let_go()
         self._cancel_grade_tool()
         default, plain = Color(), Optics()
         names = self.GRADE_GROUPS[group]
@@ -2644,6 +2645,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._set_panel_preference(key, False)
 
     def _set_panel_preference(self, panel, shown):
+        self._let_go()                      # (a slider hidden while it is held would never hear of the release)
         action = {'folders': self.folder_action, 'editor': self.editor_action,
                   'filmstrip': self.filmstrip_action}[panel]
         action.setChecked(shown)
@@ -2809,6 +2811,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.view_group.button(0).setEnabled(bool(self.photos) or self.gallery_open)
 
     def _set_focus_view(self, enabled):
+        self._let_go()
         self.focus_mode = enabled
         self.focus_button.setChecked(enabled)
         self.focus_action.setChecked(enabled)
@@ -3178,6 +3181,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                              QItemSelectionModel.SelectionFlag.Select)
 
     def _display_photos(self, paths, focus=None, keep=()):
+        self._let_go()                      # (before the list changes: the drag is recorded on the photo it was on)
         self.display_paths = tuple(paths)
         previous = self.current
         target = focus if focus is not None else (previous.path if previous else None)
@@ -3244,6 +3248,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _set_gallery(self, enabled):
         if self.gallery_open == enabled:
             return
+        self._let_go()
         self._commit_crop()
         self.gallery_open = enabled
         self.gallery_toggle.setChecked(enabled)
@@ -3303,6 +3308,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         """Keep the current photo's settings for pasting: all of them, or the given groups of copy_settings."""
         if self.current is None or not self.current.settings_ready:
             return
+        self._let_go()
         self._commit_crop()
         self._finish_drag_edit()
         self.settings_clipboard = EditSettings.from_edit(self.current)
@@ -3315,7 +3321,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _paste_photo_settings(self):
         if self.settings_clipboard is None or self.batch_job is not None or self.export_job is not None:
             return
-        self._finish_drag_edit()
+        self._let_go()
         changes = []
         for shot in self._selected_photos():
             self._read_external_settings(shot)
@@ -3394,7 +3400,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         selected = self._selected_photos()
         if not selected or self.batch_job is not None or self.export_job is not None:
             return
-        self._finish_drag_edit()
+        self._let_go()
         defaults = EditSettings().changes()
         changes = []
         for shot in selected:
@@ -3829,7 +3835,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._job(read, loaded)
 
     def _select(self, row):
-        self._finish_drag_edit()
+        self._let_go()
         self._cancel_running_preview()
         self.preview_revision += 1
         self.preview_timer.stop()
@@ -4191,7 +4197,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.removal.sync()
 
     def _change_page(self, index):
-        self._finish_drag_edit()
+        self._let_go()
         if self.focus_mode:
             self._set_focus_view(False)
         if not self.editor_action.isChecked():
@@ -5129,8 +5135,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.canvas.draw_light = None
         self.canvas.light_start = self.canvas.light_end = None
         self.redraw_light_index = None
-        if self.canvas.drag_kind == 'light_mask':
+        if self.canvas.drag_kind in ('light_mask', 'light_edit'):
             self.canvas.drag_kind = None
+        self.canvas.light_grab = self.canvas.light_edit = None
         for control in (self.neutral_button, self.sample_point_button, self.add_light_button, self.redraw_light_button,
                         self.light_brush_button):
             control.setChecked(False)
@@ -5998,6 +6005,30 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self._sync_history()
         return True
 
+    def _let_go(self):
+        """End what the mouse holds (a slider, a curve point, a colour wheel, a stroke or a handle on the photo) as
+        if its button had been let go, and record that drag. For whatever changes the photo, the page or the
+        settings under a held button (a key pressed during a drag). The widget would go on otherwise: its next
+        step was an edit of the photo that came next; and a widget that is hidden never hears of the release, so
+        that a slider stayed "held" and took later values for a drag."""
+        if self.letting_go:
+            return
+        self.letting_go = True
+        try:
+            for slider in self.findChildren(QSlider):
+                if slider.isSliderDown():
+                    release_button(slider)
+            self.curve_editor.let_go()
+            for widget in (self.color_wheel, self.rays_panel.wheel):
+                if widget.dragging:
+                    release_button(widget)
+            if self.lens_panel.band.drag:
+                release_button(self.lens_panel.band)
+            self.canvas.let_go()
+        finally:
+            self.letting_go = False
+        self._finish_drag_edit()
+
     def _finish_drag_edit(self):
         if self.drag_edit is None:
             return
@@ -6135,6 +6166,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _step_history(self, *, forward):
         if self.batch_job is not None:
             return
+        self._let_go()
         self._commit_crop()                     # Ctrl+Z with the crop tool open takes back the crop just made
         self._finish_drag_edit()
         if not forward and self._undo_can_cancel_match():
@@ -6936,7 +6968,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             return
         self._stop_spot()
         self.removal._cancel()
-        self._finish_drag_edit()
+        self._let_go()
         self.preview_timer.stop()
         self.live_timer.stop()
         self.detail_timer.stop()

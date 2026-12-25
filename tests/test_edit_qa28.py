@@ -98,6 +98,102 @@ class Driven(unittest.TestCase):
         return [(mask.start, mask.end) for mask in self.w.photos[row].optics.masks]
 
 
+class HeldWhileThePhotoChanges(Driven):
+    """A key can change the photo while the mouse button is down. What was held ends on the photo it was on."""
+
+    def test_a_handle_of_a_gradient(self):
+        self.show(1)
+        self.gradient((.2, .2), (.7, .4))
+        self.show(0)
+        self.gradient()
+        first, second = self.lines(0), self.lines(1)
+        self.press(self.on_photo(.45, .45))
+        self.assertEqual(self.canvas.drag_kind, 'light_edit')
+        self.move(self.pointer + QPoint(30, 10))
+        moved = self.lines(0)
+        self.assertNotEqual(moved, first)
+        self.type(Qt.Key.Key_Right)
+        self.assertIs(self.w.current, self.w.photos[1])
+        self.move(self.pointer + QPoint(40, 40))
+        self.release()
+        self.settled()
+        self.assertEqual((self.lines(0), self.lines(1)), (moved, second))
+        self.assertIsNone(self.canvas.drag_kind)
+        self.type(Qt.Key.Key_Right)                         # and a photo without a mask (this raised an error)
+        self.show(1)
+        self.press(self.on_photo(.45, .3))
+        self.move(self.pointer + QPoint(5, 5))
+        self.type(Qt.Key.Key_Right)
+        self.move(self.pointer + QPoint(40, 40))
+        self.release()
+        self.assertEqual(self.lines(2), [])
+
+    def test_a_retouch_stroke(self):
+        w = self.w
+        w._change_page(2)
+        w.portrait_tabs.button(3).click()
+        w.brush_picker.setCurrentIndex(next(i for i in range(w.brush_picker.count())
+                                            if w.brush_picker.setCurrentIndex(i) or self.canvas.brush == 'dodge'))
+        self.settled()
+        self.press(self.on_photo(.3, .3))
+        self.move(self.on_photo(.4, .4))
+        self.type(Qt.Key.Key_Right)
+        self.settled()
+        self.move(self.on_photo(.6, .6))
+        self.release()
+        self.assertEqual([len(shot.strokes) for shot in w.photos], [1, 0, 0])
+        self.assertLess(w.photos[0].strokes[0].points[-1][0], .45)
+
+    def test_a_slider_a_curve_point_and_a_colour_wheel(self):
+        w = self.w
+        w._open_fine('light')
+        self.press(self.handle(w.grade_knobs['exposure'].slider))
+        self.move(self.pointer + QPoint(25, 0))
+        exposure = w.current.grade.exposure
+        self.assertGreater(exposure, 0)
+        self.type(Qt.Key.Key_Right)
+        self.move(self.pointer + QPoint(25, 0))
+        self.release()
+        self.assertEqual([shot.grade.exposure for shot in w.photos], [exposure, 0., 0.])
+        self.show(0)
+        w._open_fine('curve')
+        plot = w.curve_editor.plot()
+        self.press(self.place(w.curve_editor, plot.center().toPoint()))
+        self.move(self.pointer + QPoint(0, -20))
+        self.assertTrue(w.curve_editor.dragging)
+        points = w.current.grade.curves
+        self.type(Qt.Key.Key_Right)
+        self.move(self.pointer + QPoint(0, -20))
+        self.release()
+        self.assertEqual(w.photos[0].grade.curves, points)
+        self.assertEqual(w.photos[1].grade, w.photos[2].grade)
+        self.show(0)
+        w._open_fine('grading')
+        self.press(self.place(w.color_wheel, w.color_wheel.rect().center() + QPoint(20, 0)))
+        self.move(self.pointer + QPoint(10, 10))
+        wheels = w.current.grade.wheels
+        self.type(Qt.Key.Key_Right)
+        self.move(self.pointer + QPoint(10, 10))
+        self.release()
+        self.assertEqual(w.photos[0].grade.wheels, wheels)
+        self.assertEqual(w.photos[1].grade, w.photos[2].grade)
+
+    def test_a_slider_hidden_under_the_button_is_not_down_afterwards(self):
+        w = self.w
+        w._open_fine('light')
+        knob = w.grade_knobs['exposure']
+        self.press(self.handle(knob.slider))
+        self.move(self.pointer + QPoint(25, 0))
+        self.type(Qt.Key.Key_F8)                            # the adjustment panel goes away
+        self.release()
+        self.assertFalse(knob.slider.isSliderDown())
+        self.assertIsNone(w.drag_edit)
+        self.type(Qt.Key.Key_F8)
+        steps = len(w.undo_history)
+        knob.box.setValue(1.5)                              # (a value typed later was taken for a step of that drag)
+        self.assertEqual(len(w.undo_history), steps + 1)
+
+
 class SecondButton(Driven):
     def test_another_button_neither_ends_nor_replaces_a_drag(self):
         w = self.w

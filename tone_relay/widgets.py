@@ -160,6 +160,14 @@ def guard_wheel():
     return guard
 
 
+def release_button(widget, button=Qt.MouseButton.LeftButton):
+    """Tell a widget that the mouse button it is held with was let go (outside it: a drag ends where it was)."""
+    outside = QPointF(-1, -1)
+    QApplication.sendEvent(widget, QMouseEvent(
+        QEvent.Type.MouseButtonRelease, outside, QPointF(widget.mapToGlobal(outside.toPoint())), button,
+        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+
+
 class ResetSlider(QSlider):
     reset_requested = Signal()
 
@@ -1273,6 +1281,11 @@ class Canvas(QWidget):
         painter.setWorldTransform(plain_world)
         if self.crop_edit is not None and not self.guide_draw:
             self._draw_crop(painter)
+
+    def let_go(self):
+        """End what the mouse holds on the photo as if its button had been let go here."""
+        held = self.drag_kind is not None or self.crop_drag is not None
+        release_button(self, self.drag_button if held else Qt.MouseButton.LeftButton)
 
     def mousePressEvent(self, event):
         if event.buttons() & ~event.button():       # a second button while one is held: that drag goes on
