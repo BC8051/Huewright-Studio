@@ -122,6 +122,7 @@ RESET_PHOTO_TITLE = '還原原始設定'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
+NO_FACE_NOTE = '這張照片找不到看得清楚的臉，五官比例無法調整。'
 BACK_VIEW_TIP = '人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。'
 IMAGE_GLOBS = ' '.join(f'*{x}' for x in sorted(PHOTO_EXTS)) + ' *.HIF'
 FILTER = f'影像檔案 ({IMAGE_GLOBS});;所有檔案 (*)'
@@ -4183,6 +4184,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     set_text(self.face_status, '可調小腿寬度與可見腿長。裁切邊緣會保持固定。')
                 else:
                     set_text(self.face_status, '已定位主要人物，可調整身形比例。')
+            elif self.portrait_tabs.checkedId() == 1 and not count:
+                # 2.8.0: every 五官比例 slider was grey on a photo without a detected face, and nothing said why.
+                set_text(self.face_status, NO_FACE_NOTE)
             else:
                 set_text(self.face_status, f'已建立人物遮罩 · {count} 張臉' if count else '分析完成，可預覽皮膚遮罩。')
         else:
