@@ -738,7 +738,8 @@ class RemovalPanel(QScrollArea):
             return
         source, raw, negative = shot.path, shot.raw, shot.negative
         snapshot = self.editor._render_snapshot(shot)[1:]
-        mask = self.mask
+        self.editor._commit_crop()
+        mask, geometry, crop = self.mask, shot.geometry, shot.crop
         self.apply.setEnabled(False)
         set_text(self.message, '正在輸出 PNG…')
 
@@ -747,7 +748,7 @@ class RemovalPanel(QScrollArea):
             image = load_photo(source, raw_options=raw, negative=negative).image
             pixels, warp, *_ = PreviewRenderer(scopes=False).render(image, *snapshot)
             back = load_photo(background).image if background else None
-            write_cutout(path, pixels, mask, warp, back)
+            write_cutout(path, pixels, mask, warp, back, geometry, crop)
 
         def done(_, error):
             if self.editor.current is shot:

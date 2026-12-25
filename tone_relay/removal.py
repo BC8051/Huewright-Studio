@@ -314,15 +314,24 @@ def apply_selection(image, stroke, neural=True, progress=None):
         target[:] = np.rint(target + (np.float32(donor)-target)*strength[..., None]).astype(np.uint16)
 
 
-def write_cutout(path, pixels, mask, warp=None, backdrop=None):
-    """Export an independent 16-bit sRGB PNG. Refuse to replace any existing file."""
+def write_cutout(path, pixels, mask, warp=None, backdrop=None, geometry=None, crop=None):
+    """Export an independent 16-bit sRGB PNG. Refuse to replace any existing file. `geometry` and `crop` are the
+    photo's own, applied as in every other export (until 2.8 the PNG had the whole, unturned frame); what a
+    straightened picture leaves empty is background."""
+    from .crop import crop_pixels
     from .exports import _publish, _png_chunk, SRGB_PROFILE
+    from .geometry import apply_pixels
     h, w = pixels.shape[:2]
     if path.suffix.lower() != '.png':
         raise ValueError('PNG')
     alpha = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
     if warp is not None:
         alpha = warp.apply(alpha)
+    if geometry is not None:
+        pixels, alpha = apply_pixels(pixels, geometry), apply_pixels(alpha, geometry, 255)
+    if crop is not None:
+        pixels, alpha = crop_pixels(pixels, crop), crop_pixels(alpha, crop)
+    h, w = pixels.shape[:2]
     if backdrop is None:
         bgra = cv2.cvtColor(pixels, cv2.COLOR_RGB2BGRA)
         bgra[..., 3] = np.uint16(255-alpha) * 257

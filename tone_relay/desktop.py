@@ -5850,11 +5850,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             shape = self._light_shape()
             self.canvas.light_outline = shape if shape is not None and shape.kind in ('linear', 'radial') else None
             waiting = any(self.display_ai_mattes.get(kind) is None for kind in mask.ai_kinds)
+            made_by = {{'background': 'subject', 'depth_far': 'depth_near'}.get(kind, kind) for kind in mask.ai_kinds}
+            failed = [why for kind, why in self.display_ai_mattes.get('_failed', {}).items() if kind in made_by]
+            coarse = made_by & self.display_ai_mattes.get('_coarse', frozenset())
             set_text(self.light_status, '需要下載 Depth Anything V2 Small'
                                       if any(kind in DEPTH_KINDS for kind in mask.ai_kinds) and not depth_ready() else
                                       '需要下載 EoMT Small'
                                       if any(kind in SCENE_KINDS[1:] for kind in mask.ai_kinds) and scene.model_file() is None else
+                                      f'無法建立選取：{failed[0][:140]}' if failed else
                                       '偵測中…' if waiting else
+                                      '精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。' if coarse else
                                       '這張照片未辨識到此區域' if mask.is_ai and not np.any(matte > .50) else '')
             if self.show_light_range.isChecked() and (matte is not None or not mask.is_ai):
                 primary, secondary = self._light_matte_inputs(mask)

@@ -1789,7 +1789,11 @@
     "資料夾共 {count} 張照片": "{count} photos in the folder",
     "已貼上 {count} 張照片的設定": "Settings pasted onto {count} photos",
     "找不到輸出資料夾「{name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。": "The output folder “{name}” was not found. It may have been moved or deleted, or its disk is not connected.",
-    "「{name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。": "“{name}” is damaged and cannot be merged, so it was not overwritten. Move or delete it, then save again."
+    "「{name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。": "“{name}” is damaged and cannot be merged, so it was not overwritten. Move or delete it, then save again.",
+    "無法建立選取：{error}": "Could not make this selection: {error}",
+    "精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。": "The fine model could not run (perhaps too little memory). This is a coarser selection.",
+    "場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。": "The scene model EoMT Small could not run, perhaps for lack of memory. Close other programs and try again.",
+    "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "The fine subject model could not run, perhaps for lack of memory. Close other programs and try again, or choose Lite in the model library."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3581,6 +3585,10 @@
     "資料夾共 {count} 張照片": "文件夹共 {count} 张照片",
     "已貼上 {count} 張照片的設定": "已粘贴 {count} 张照片的设置",
     "找不到輸出資料夾「{name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。": "找不到导出文件夹“{name}”。它可能已被移动或删除，或所在的磁盘没有连接。",
-    "「{name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。": "“{name}”已损坏，无法合并，所以没有覆盖。请把它移走或删除，再保存一次。"
+    "「{name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。": "“{name}”已损坏，无法合并，所以没有覆盖。请把它移走或删除，再保存一次。",
+    "無法建立選取：{error}": "无法建立选取：{error}",
+    "精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。": "精细模型无法运行（可能是内存不足），目前是较粗略的选取。",
+    "場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。": "场景模型 EoMT Small 无法运行，可能是内存不足。请关闭其他程序后再试。",
+    "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "精细主体模型无法运行，可能是内存不足。请关闭其他程序后再试，或在模型库选 Lite。"
   }
 }

@@ -626,11 +626,16 @@ def resolve_render_mattes(image, optics, cache=None, *, include_overlays=False, 
                           gpu=True, progress=None):
     requests = render_mask_requests(optics, include_overlays=include_overlays, include_optional=False)
     mattes = resolve_ai_mattes(image, requests, cache, gpu=gpu, progress=progress, require_active=require_active)
+    if studio_needs_subject(optics) and 'subject' not in mattes:
+        # (a mask without its selection is left out; a light that lies on the subject has no meaning without it)
+        raise ValueError(mattes.get('_failed', {}).get('subject', '主體選取失敗'))
     if shaft_uses_subject(optics.light_shafts) and 'subject' not in mattes:
         if progress:
             progress('建立光束主體保護遮罩…')
         try:
             mattes.update(resolve_ai_mattes(image, (_SHAFT_SUBJECT,), cache, gpu=gpu))
+            if 'subject' not in mattes:
+                raise ValueError(mattes.get('_failed', {}).get('subject', '主體選取失敗'))
         except Exception as error:
             _LOG.warning('Optional subject holdout for light shafts unavailable: %s', error)
             if progress:
