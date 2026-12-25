@@ -238,5 +238,28 @@ class PersistenceTest(unittest.TestCase):
         self.assertTrue(ok, text)
 
 
+class NativeCoreMissingTest(unittest.TestCase):
+    def test_a_photo_with_rays_still_renders_where_the_native_core_cannot_load(self):
+        """A catalog with a Creative Rays edit, opened on a machine whose C core does not load or build (no
+        prebuilt library, no compiler): the preview and the export raised OSError. The photo now renders
+        without the light, as the panel's backend line already says."""
+        from unittest.mock import patch
+        from tone_relay.creative_rays.core import native
+
+        def missing():
+            raise OSError('libcrays8 not found')
+        cube = build_cube(None, .65, .85, .4, Color())
+        R.clear_cache()
+        with patch.object(R, '_NATIVE', None), patch.object(native, '_LIB', None), patch.object(native, 'lib', missing):
+            self.assertFalse(R.status()[0])
+            out = render_color(IMG, cube, Optics(rays=R.new_edit('stage')), use_gpu=False,
+                               rays_inputs=(DEPTH, SUBJECT), depth=DEPTH, ai_mattes={})
+        self.assertTrue(np.array_equal(out, IMG))
+        R.clear_cache()
+        lit = render_color(IMG, cube, Optics(rays=R.new_edit('stage')), use_gpu=False,
+                           rays_inputs=(DEPTH, SUBJECT), depth=DEPTH, ai_mattes={})
+        self.assertFalse(np.array_equal(lit, IMG))          # and the working core is used again afterwards
+
+
 if __name__ == '__main__':
     unittest.main()
