@@ -47,6 +47,9 @@ RAW_EXTS = frozenset((
 ).split())
 HEIF_EXTS = frozenset(('.heic', '.heif', '.hif'))
 PHOTO_EXTS = RAW_EXTS | HEIF_EXTS | frozenset('.jpg .jpeg .tif .tiff .png .webp'.split())
+# Pillow refuses a picture of more than twice this many pixels as an attack; its default (179 MP) refused the JPEGs
+# of 200 MP phones and stitched panoramas.
+Image.MAX_IMAGE_PIXELS = 250_000_000
 SRGB_PROFILE = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB'))
 SRGB_TAGS = SRGB_PROFILE.tobytes()[128:]
 LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)

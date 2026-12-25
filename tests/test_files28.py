@@ -99,6 +99,10 @@ class Reasons(Folder):
         self.assertEqual(failures.describe(ValueError('請輸入匯出檔名。')), '請輸入匯出檔名。')
         self.assertEqual(failures.describe(RuntimeError()), 'RuntimeError')
 
+    def test_a_200_mp_phone_photo_is_not_refused(self):
+        with patch.object(Image, 'MAX_IMAGE_PIXELS', Image.MAX_IMAGE_PIXELS):
+            self.assertGreaterEqual(2 * Image.MAX_IMAGE_PIXELS, 16320 * 12240 * 2)
+
     def test_every_sentence_is_translated(self):
         catalog = json.loads(Path(failures.__file__).with_name('ui_strings.json').read_text(encoding='utf-8'))
         from tone_relay import i18n
