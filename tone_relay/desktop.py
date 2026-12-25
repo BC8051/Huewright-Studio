@@ -6270,8 +6270,11 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             changes = []
             for entry in selected if dialog.apply_to_selection.isChecked() else (shot,):
                 self._read_external_settings(entry)
-                options = (replace(raw, wb_kelvin=entry.raw.wb_kelvin, **_clean_amounts(entry.raw))
-                           if entry.path.suffix.lower() in RAW_EXTS else LEGACY)
+                # Only what the dialog sets: the photo keeps its white balance, detail settings, lens correction and
+                # Distortion (which photos that are not RAW have too).
+                options = (replace(entry.raw, **{name: getattr(raw, name) for name in
+                                                 ('engine', 'method', 'recovery', 'shadows', 'noise')})
+                           if entry.path.suffix.lower() in RAW_EXTS else entry.raw)
                 change = PhotoChange.apply(entry, raw=options, negative=negative)
                 if change is not None:
                     changes.append(change)
