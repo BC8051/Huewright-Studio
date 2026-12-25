@@ -35,7 +35,7 @@ def crop_pixels(image, crop):
     if crop == FULL:
         return image
     height, width = image.shape[:2]
-    left, top = round(crop[0] * width), round(crop[1] * height)
+    left, top = min(round(crop[0] * width), width - 1), min(round(crop[1] * height), height - 1)
     right, bottom = max(left + 1, round(crop[2] * width)), max(top + 1, round(crop[3] * height))
     return np.ascontiguousarray(image[top:bottom, left:right])
 
@@ -43,7 +43,7 @@ def crop_pixels(image, crop):
 def cropped_size(size, crop):
     """(width, height) in pixels of a frame of `size` after the crop."""
     crop = valid(crop)
-    left, top = round(crop[0] * size[0]), round(crop[1] * size[1])
+    left, top = min(round(crop[0] * size[0]), size[0] - 1), min(round(crop[1] * size[1]), size[1] - 1)
     return max(1, round(crop[2] * size[0]) - left), max(1, round(crop[3] * size[1]) - top)
 
 

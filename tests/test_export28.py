@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 from tone_relay import exports  # noqa: E402
 from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
 from tone_relay.color import Color, build_cube  # noqa: E402
+from tone_relay.crop import crop_pixels, cropped_size  # noqa: E402
 from tone_relay.desktop import ExportDialog  # noqa: E402
 from tone_relay.export_simple import SimpleExportDialog  # noqa: E402
 from tone_relay.exports import Formats, export_photo, output_tails, planned_tails, safe_stem  # noqa: E402
@@ -102,6 +103,14 @@ class Export(Folder):
         results = process_batch(photos, destination=self.out, suffix='', formats=Formats(jpeg=True, plain_names=True))
         self.assertEqual([result.problems for result in results], [[], [], []])
         self.assertEqual(sorted(path.name for path in self.out.iterdir()), ['a.jpg', 'photo.jpg', 'photo_02.jpg'])
+
+    def test_a_crop_of_a_photo_a_few_pixels_high(self):
+        for size in ((900, 1), (1, 900), (7, 7), (16, 3)):
+            pixels = np.zeros((size[1], size[0], 3), np.uint16)
+            for crop in ((.6, .6, 1., 1.), (.97, .97, 1., 1.), (0., 0., .03, .03), (.4, .5, .5, .6)):
+                cut = crop_pixels(pixels, crop)
+                self.assertGreater(cut.size, 0, (size, crop))
+                self.assertEqual((cut.shape[1], cut.shape[0]), cropped_size(size, crop))
 
     def test_names_windows_reserves(self):
         for name in ('con', 'NUL.x', 'aux .x', 'com1', 'COM¹', 'conin$'):
