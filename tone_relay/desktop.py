@@ -54,7 +54,7 @@ from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
-from .export_simple import SimpleExportDialog, interface as export_interface
+from .export_simple import SimpleExportDialog, as_exported, interface as export_interface
 from .failures import describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
@@ -502,6 +502,8 @@ class ExportDialog(QDialog):
         pixels = window.preview_pixels if shot is window.current else None
         if pixels is None and shot.photo is not None:
             pixels = shot.photo.image
+        if pixels is not None:
+            pixels = as_exported(pixels, shot)
         self.finish = OutputFinishControls(window.settings, pixels)
         main.addWidget(self.finish)
         worker_row = QHBoxLayout()

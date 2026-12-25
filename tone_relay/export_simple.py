@@ -15,7 +15,9 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
                                QLabel, QLineEdit, QMessageBox, QPushButton, QSizePolicy, QSlider, QSpinBox,
                                QVBoxLayout, QWidget)
 
+from .crop import crop_pixels, cropped_size
 from .exports import Formats, find_adobe, find_dnglab, output_tail, safe_stem
+from .geometry import apply_pixels, output_size
 from .i18n import set_text, tr
 from .imaging import RAW_EXTS
 from .memory_budget import recent_bytes
@@ -59,6 +61,17 @@ def free_stem(folder, stem, tails):
         name = stem[:96 - len(count)] + count
         serial += 1
     return name
+
+
+def as_exported(pixels, shot):
+    """The photo's frame as an export cuts it: turned and straightened, then cropped. The dialogs showed (and put
+    the watermark on) the whole frame, and named its size, for a photo that is cropped or turned."""
+    return crop_pixels(apply_pixels(pixels, shot.geometry), shot.crop)
+
+
+def exported_size(shot):
+    width, height = output_size(shot.geometry, shot.photo.size)
+    return cropped_size((round(width), round(height)), shot.crop)
 
 
 class _Picture(QLabel):
@@ -112,8 +125,10 @@ class SimpleExportDialog(QDialog):
         pixels = window.preview_pixels if shot is window.current else None
         if pixels is None and shot.photo is not None:
             pixels = shot.photo.image
+        if pixels is not None:
+            pixels = as_exported(pixels, shot)
         self.sample = resize_output(pixels, PREVIEW_SIDE) if pixels is not None else None
-        self.full_size = shot.photo.size if shot.photo is not None else None      # (width, height) of the original
+        self.full_size = exported_size(shot) if shot.photo is not None else None    # (width, height) without a limit
         # The watermark's own settings and their preview are the classic dialog's (one set of stored values).
         self.finish = OutputFinishControls(self.settings, pixels, self)
         self.finish.hide()

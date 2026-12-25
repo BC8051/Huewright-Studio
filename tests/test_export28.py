@@ -20,7 +20,9 @@ from tone_relay import exports  # noqa: E402
 from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
 from tone_relay.color import Color, build_cube  # noqa: E402
 from tone_relay.desktop import ExportDialog  # noqa: E402
+from tone_relay.export_simple import SimpleExportDialog  # noqa: E402
 from tone_relay.exports import Formats, export_photo, output_tails, planned_tails, safe_stem  # noqa: E402
+from tone_relay.geometry import Geometry  # noqa: E402
 from tone_relay.imaging import Optics  # noqa: E402
 from tone_relay.retouch import Retouch  # noqa: E402
 from tone_relay.thumbnail_cache import ThumbnailCache  # noqa: E402
@@ -95,7 +97,8 @@ class Dialog(Folder):
         self.addCleanup(window.deleteLater)
         window.settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
         window.current = window.preview_pixels = None
-        shot = SimpleNamespace(path=self.photo, photo=None, portrait=Retouch(), strokes=(), optics=Optics())
+        shot = SimpleNamespace(path=self.photo, photo=None, portrait=Retouch(), strokes=(), optics=Optics(),
+                               geometry=Geometry(), crop=(0., 0., 1., 1.))
         dialog = ExportDialog(window, shot, self.out, None)
         for box in (dialog.raw, dialog.editable, dialog.linear, dialog.tiff, dialog.png, dialog.webp, dialog.psd):
             box.setChecked(False)
@@ -109,6 +112,28 @@ class Dialog(Folder):
             dialog.filename.setText('b')
             dialog.check()
         self.assertEqual((len(said), dialog.result()), (1, ExportDialog.DialogCode.Accepted))
+
+
+    def test_the_dialogs_show_the_photo_as_it_is_cropped_and_turned(self):
+        QApplication.instance() or QApplication([])
+        window = QWidget()
+        self.addCleanup(window.deleteLater)
+        window.settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
+        frame = np.zeros((400, 600, 3), np.uint16)
+        frame[:200, :300] = 60000                       # the crop below holds this quarter alone
+        photo = SimpleNamespace(image=frame, size=(6000, 4000), is_raw=False)
+        for geometry, crop, size in ((Geometry(), (0., 0., .5, .5), (3000, 2000)),
+                                     (Geometry(turns=1), (.5, 0., 1., .5), (2000, 3000)),
+                                     (Geometry(turns=1), (0., 0., 1., 1.), (4000, 6000))):
+            shot = SimpleNamespace(path=self.photo, photo=photo, portrait=Retouch(), strokes=(), optics=Optics(),
+                                   geometry=geometry, crop=crop)
+            window.current, window.preview_pixels = shot, frame
+            simple, classic = SimpleExportDialog(window, shot, self.out, None), ExportDialog(window, shot, self.out, None)
+            self.assertEqual(simple.output_size(), size)
+            for sample in (simple.sample, classic.finish.sample):
+                self.assertAlmostEqual(sample.shape[1] / sample.shape[0], size[0] / size[1], 1)
+                if crop[2] - crop[0] < 1:
+                    self.assertGreater(sample.min(), 50000)
 
 
 class Cache(unittest.TestCase):
