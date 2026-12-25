@@ -1,5 +1,6 @@
 """QA 2026-12-25, import: photo files other programs make that this one refused, read slowly or showed wrongly,
 and what the user is told about a file that cannot be read."""
+import ast
 from concurrent.futures import CancelledError
 import json
 import os
@@ -176,6 +177,15 @@ class Reasons(Folder):
         with patch.object(Image, 'MAX_IMAGE_PIXELS', Image.MAX_IMAGE_PIXELS):
             self.assertGreaterEqual(2 * Image.MAX_IMAGE_PIXELS, 16320 * 12240 * 2)
 
+    def test_windows_errors(self):
+        def windows(number, code):
+            error = OSError(code, 'x', 'C:/照片/a.tif')
+            error.winerror = number                 # (only Windows sets it)
+            return failures.describe(error)
+        for number, code, words in ((112, 28, '磁碟空間不足'), (39, 22, '磁碟空間不足'), (206, 2, '路徑太長'),
+                                    (1326, 13, '網路連線'), (32, 13, '正被其他程式使用'), (2, 2, '找不到「a.tif」')):
+            self.assertIn(words, windows(number, code))
+
     def test_every_sentence_is_translated(self):
         catalog = json.loads(Path(failures.__file__).with_name('ui_strings.json').read_text(encoding='utf-8'))
         from tone_relay import i18n
@@ -192,6 +202,37 @@ class Reasons(Folder):
                     if language == 'en':
                         self.assertFalse(failures.HAN.search(i18n.tr(shown)), i18n.tr(shown))
         self.assertTrue(catalog)
+
+
+class Texts(unittest.TestCase):
+    """In English and Simplified Chinese an export, a batch, an XMP or a LUT said everything after its start in
+    Traditional Chinese: 95 messages had no translation."""
+
+    def test_every_message_of_import_and_export_is_translated(self):
+        from tone_relay import i18n
+        self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
+        i18n.set_language('en')
+        left = []
+        for name in ('exports.py', 'batch.py', 'adobe.py', 'lut_input.py', 'lr_profile.py', 'export_simple.py',
+                     'output_dialog.py', 'output_finish.py', 'copy_settings.py'):
+            tree = ast.parse(Path(failures.__file__).with_name(name).read_text(encoding='utf-8'))
+            skip = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}        # docstrings
+            skip |= {id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr) for part in node.values}
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
+                    text = node.value
+                elif isinstance(node, ast.JoinedStr):
+                    text = ''.join(part.value if isinstance(part, ast.Constant) else '7' for part in node.values)
+                else:
+                    continue
+                if text.endswith('\n'):         # (its second line comes from another program)
+                    text += 'x'
+                if failures.HAN.search(i18n.tr(text)):
+                    left.append((name, node.lineno, text))
+        self.assertEqual(left, [])
+        for text in ('3 / 8 張已完成，共匯出 3 個檔案', '2 張有格式或處理錯誤，詳情可展開查看。', '批次匯出完成 · 3 張',
+                     '已匯出 3 個檔案', '顯影匯出 · 影像超出 PSD 尺寸限制，可改用 TIFF。', '資料夾共 5 張照片'):
+            self.assertFalse(failures.HAN.search(i18n.tr(text)), i18n.tr(text))
 
 
 class Metadata(Folder):

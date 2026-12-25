@@ -471,7 +471,8 @@ class BatchActivity(QDialog):
         self._cancel()
 
     def set_progress(self, event):
-        set_text(self.detailed, event.text)
+        # (the photo's name on the first line, what is done with it on the second)
+        self.detailed.setText('\n'.join(tr(text) for text in event.text.split('\n')))
         self.bar.setValue(event.done)
 
 class ExportDialog(QDialog):
@@ -633,7 +634,7 @@ class ExportDialog(QDialog):
         try:
             mark = self.finish.watermark()
         except (OSError, ValueError, ImageCms.PyCMSError) as error:
-            QMessageBox.warning(self, tr('匯出浮水印'), tr(str(error)))
+            QMessageBox.warning(self, tr('匯出浮水印'), tr(describe(error)))
             return
         if not self.batch:
             # Said here and not after the whole export has been computed (a taken name is never written over).
@@ -2426,7 +2427,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                                 pending.unlink(missing_ok=True)
                     loaded[preset.key] = preset
                 except (OSError, ValueError) as error:
-                    problems.append(f'{path.name} · {error}')
+                    problems.append(f'{path.name} · {tr(describe(error))}')
             return loaded, problems
 
         def done(result, error):
@@ -3139,7 +3140,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._show_imported(first_new)
 
     def _tell_stored(self):
-        """What the last reading of the catalog could not show as it was saved."""
+        """What the last reading of the catalog could not show as it was saved: said in a box, once for a photo. The
+        status line said it until the photo was loaded, a moment later."""
         if self.catalog is None:
             return
         notes = []
@@ -3907,14 +3909,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             for path, settings in selected:
                 key = str(path.with_suffix('.xmp')).casefold()
                 if key in reserved:
-                    errors.append(f'{path.name} 和另一來源共用同名 XMP。')
+                    errors.append(tr(f'{path.name} 和另一來源共用同名 XMP。'))
                     continue
                 reserved.add(key)
                 report(f'儲存 Adobe 設定 · {path.name}')
                 try:
                     written.append(save_raw_sidecar(path, settings or read_photo_settings(path) or EditSettings()))
                 except Exception as error:
-                    errors.append(f'{path.name} · {error}')
+                    errors.append(f'{path.name} · {tr(describe(error))}')
             return written, errors
 
         def complete(result, error):
@@ -7016,16 +7018,17 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             successes = sum(bool(result.outputs) if destination is not None
                             else result.fit is not None or result.match_p1 is not None
                             for result in results)
-            failures = [f'{r.photo.source.name}\n' + '\n'.join(r.problems)
+            failures = [f'{r.photo.source.name}\n' + '\n'.join(map(tr, r.problems))
                         for r in results if r.problems]
             unprocessed = len(entries) - len(results)
             text = f'{successes} / {len(entries)} 張已完成'
             if destination is not None:
                 text += f'，共匯出 {sum(len(x.outputs) for x in results)} 個檔案'
+            text = tr(text)
             if failures:
-                text += f'。\n{len(failures)} 張有格式或處理錯誤，詳情可展開查看。'
+                text += '\n' + tr(f'{len(failures)} 張有格式或處理錯誤，詳情可展開查看。')
             if unprocessed:
-                text += f'。\n另有 {unprocessed} 張尚未處理。'
+                text += '\n' + tr(f'另有 {unprocessed} 張尚未處理。')
             self._message(title + '完成 · ' + str(successes) + ' 張')
             notice = QMessageBox(QMessageBox.Icon.Information, title + ('已停止' if unprocessed else '完成'),
                                  text, parent=self)
@@ -7109,7 +7112,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 self._message('已取消鏡頭模糊匯出')
                 return
             if not error and result is not None and not result[0]:
-                error = '\n'.join(result[1])
+                error = '\n'.join(map(tr, result[1]))
             if error:
                 self._alert('匯出失敗', error)
                 return
@@ -7120,7 +7123,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if formats.raw_dng:
                 dialog.setInformativeText('保留 RAW 的 DNG 帶有內嵌 Adobe 設定和相片描述檔。')
             if problems:
-                dialog.setDetailedText('\n'.join(problems))
+                dialog.setDetailedText('\n'.join(map(tr, problems)))
             reveal = dialog.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole)
             done = dialog.addButton('完成', QMessageBox.ButtonRole.AcceptRole)
             dialog.setDefaultButton(done)

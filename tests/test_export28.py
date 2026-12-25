@@ -82,6 +82,27 @@ class Export(Folder):
         self.assertIn('找不到「a.png」', result.problems[0])
         self.assertEqual(list(self.out.iterdir()), [])
 
+    def test_an_output_folder_that_is_gone_is_named(self):
+        photo = BatchPhoto(self.photo, None, Color(), Optics(), Retouch(), (), None, None, .65, .85, .4)
+        real = exports.write_rendered_tiff
+
+        def pulled(*args, **options):
+            real(*args, **options)
+            shutil.rmtree(self.out)
+        with patch.object(exports, 'write_rendered_tiff', pulled):
+            result, = process_batch([photo], destination=self.out, formats=Formats(tiff=True))
+        self.assertEqual(result.problems, ['顯影匯出 · 找不到輸出資料夾「out」。它可能已被移動或刪除，或所在的磁碟沒有連接。'])
+
+    def test_a_photo_without_a_name_does_not_end_the_batch(self):
+        names = ' .jpg', '..jpg', 'a.jpg'
+        photos = []
+        for name in names:
+            Image.new('RGB', (30, 20)).save(self.folder / name)
+            photos.append(BatchPhoto(self.folder / name, None, Color(), Optics(), Retouch(), (), None, None, .65, .85, .4))
+        results = process_batch(photos, destination=self.out, suffix='', formats=Formats(jpeg=True, plain_names=True))
+        self.assertEqual([result.problems for result in results], [[], [], []])
+        self.assertEqual(sorted(path.name for path in self.out.iterdir()), ['a.jpg', 'photo.jpg', 'photo_02.jpg'])
+
     def test_names_windows_reserves(self):
         for name in ('con', 'NUL.x', 'aux .x', 'com1', 'COM¹', 'conin$'):
             self.assertEqual(safe_stem(name), '_' + name)

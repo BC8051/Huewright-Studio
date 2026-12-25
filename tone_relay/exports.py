@@ -22,6 +22,7 @@ from .adobe import adobe_look, editable_packet, move_new, rendered_packet
 from .color import as_float, srgb_to_linear, to_u16
 from .color_gpu import accelerator
 from .crop import crop_pixels
+from .failures import describe
 from .geometry import apply_pixels as apply_geometry
 from .edit_state import EditSettings
 from .export_metadata import embed_export_metadata, read_metadata
@@ -221,7 +222,7 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
             _verify_sensor(source, dest)
             return
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            errors.append(f'DNGLab · {exc}')
+            errors.append(f'DNGLab · {describe(exc)}')
             dest.unlink(missing_ok=True)
     if adobe:
         try:
@@ -237,7 +238,7 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
             _verify_sensor(source, dest)
             return
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            errors.append(f'Adobe · {exc}')
+            errors.append(f'Adobe · {describe(exc)}')
     raise ValueError('RAW 轉檔失敗。\n' + '\n'.join(errors))
 
 def write_cube(path, cube):
@@ -355,6 +356,13 @@ def safe_stem(stem):
     if re.fullmatch(r'(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(COM|LPT)[0-9¹²³]) *(?:\..*)?', stem, re.IGNORECASE):
         stem = '_' + stem
     return stem
+
+
+def photo_stem(source, suffix=''):
+    """The name of a photo's output. A photo called ' .jpg' or '..jpg' leaves nothing to name it by: one such photo
+    ended the whole batch, and could not be exported from the simple dialog, which has no field for the name."""
+    name = Path(source).stem + suffix
+    return safe_stem(name if name.strip('. ') else 'photo')
 
 
 _JPEG_BASE = []

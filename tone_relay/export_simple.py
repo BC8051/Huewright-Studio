@@ -16,7 +16,8 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
                                QVBoxLayout, QWidget)
 
 from .crop import crop_pixels, cropped_size
-from .exports import Formats, find_adobe, find_dnglab, output_tail, safe_stem
+from .exports import Formats, find_adobe, find_dnglab, output_tail, photo_stem, safe_stem
+from .failures import describe
 from .geometry import apply_pixels, output_size
 from .i18n import set_text, tr
 from .imaging import RAW_EXTS
@@ -393,11 +394,8 @@ class SimpleExportDialog(QDialog):
         set_text(self.quality_value, f'{self.quality.value()}%' if lossy else '—')
         self.amount.setEnabled(flat and self.sharpen.currentData() != 'none')
         self.suffix.setVisible(bool(self.naming.currentData()))
-        try:
-            stem = safe_stem(self.shot.path.stem + self.name_suffix())
-            self.example.setText(tr('範例') + ' ' + stem + self.tails()[0])       # a file name is not translated
-        except ValueError:
-            self.example.setText('')
+        stem = photo_stem(self.shot.path, self.name_suffix())
+        self.example.setText(tr('範例') + ' ' + stem + self.tails()[0])       # a file name is not translated
         size = self.output_size()
         if size is None:
             set_text(self.facts, '')
@@ -430,10 +428,10 @@ class SimpleExportDialog(QDialog):
                 name = suffix
                 safe_stem('x' + suffix)
             else:
-                name = free_stem(folder, safe_stem(self.shot.path.stem + suffix), self.tails())
+                name = free_stem(folder, photo_stem(self.shot.path, suffix), self.tails())
             mark = self.finish.watermark() if flat and self.mark.isChecked() else None
         except (OSError, ValueError, ImageCms.PyCMSError) as error:
-            QMessageBox.warning(self, tr('匯出'), tr(str(error)))
+            QMessageBox.warning(self, tr('匯出'), tr(describe(error)))
             return
         if field == 'raw_dng':
             self.formats = Formats(raw_dng=True)

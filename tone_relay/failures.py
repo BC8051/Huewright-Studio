@@ -18,7 +18,9 @@ _SHORT_WRITE = re.compile(r'\d+ requested and \d+ written')
 _NO_SPACE = {errno.ENOSPC, getattr(errno, 'EDQUOT', errno.ENOSPC)}
 _CONNECTION = {getattr(errno, name) for name in ('EIO', 'ETIMEDOUT', 'ENETDOWN', 'ENETUNREACH', 'EHOSTDOWN', 'EHOSTUNREACH',
                                                  'ENOTCONN', 'ECONNRESET', 'ESTALE', 'ENXIO', 'ENODEV') if hasattr(errno, name)}
-_WINDOWS_CONNECTION = {21, 53, 55, 59, 64, 67, 121, 1167, 1231, 1232}    # device not ready, network path or name gone ...
+# Windows: device not ready, network path or name gone, a login the network folder asks for ...
+_WINDOWS_CONNECTION = {21, 53, 55, 59, 64, 67, 121, 1167, 1219, 1231, 1232, 1326}
+_WINDOWS_FULL, _WINDOWS_LONG = {39, 112}, {111, 206}     # (206 comes with the number of a file that is not there)
 # What the first bytes of a file say it is, and the ending it should have.
 _KINDS = ((b'\xff\xd8\xff', 'JPEG', '.jpg'), (b'\x89PNG\r\n', 'PNG', '.png'), (b'FUJIFILMCCD-RAW', 'FUJIFILM RAF', '.raf'),
           (b'GIF8', 'GIF', '.gif'), (b'%PDF', 'PDF', '.pdf'), (b'8BPS', 'PSD', '.psd'), (b'PK\x03\x04', 'ZIP', '.zip'))
@@ -51,20 +53,22 @@ def describe(error, path=None):
                 return message
     if not isinstance(error, OSError):
         return text or type(error).__name__
-    code, name = error.errno, _file(error, path)
-    if code in _NO_SPACE or _SHORT_WRITE.search(text):
+    code, name, windows = error.errno, _file(error, path), getattr(error, 'winerror', None)
+    if windows in _WINDOWS_CONNECTION:
+        return f'讀寫「{name}」時中斷。請檢查磁碟、讀卡機或網路連線。'
+    if code in _NO_SPACE or windows in _WINDOWS_FULL or _SHORT_WRITE.search(text):
         return _FULL
     if code == errno.EEXIST:
         return '同名檔案已存在。請更換匯出檔名，原檔仍保留。'
+    if code == errno.ENAMETOOLONG or windows in _WINDOWS_LONG:
+        return '檔名或資料夾路徑太長。請縮短檔名，或換一個資料夾。'
     if code == errno.ENOENT:
         return f'找不到「{name}」。它可能已被移動、改名或刪除，或所在的磁碟沒有連接。'
     if code in (errno.EACCES, errno.EPERM):
         return f'沒有存取「{name}」的權限，或它正被其他程式使用。'
     if code == errno.EROFS:
         return '這個位置是唯讀的，無法寫入。請換一個資料夾。'
-    if code == errno.ENAMETOOLONG:
-        return '檔名或資料夾路徑太長。請縮短檔名，或換一個資料夾。'
-    if code in _CONNECTION or getattr(error, 'winerror', None) in _WINDOWS_CONNECTION:
+    if code in _CONNECTION:
         return f'讀寫「{name}」時中斷。請檢查磁碟、讀卡機或網路連線。'
     return text or type(error).__name__
 
