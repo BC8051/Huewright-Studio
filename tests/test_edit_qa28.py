@@ -262,5 +262,34 @@ class Escape(Driven):
         self.assertTrue(self.w.editor_panel.isVisibleTo(self.w))
 
 
+class Selection(Driven):
+    def test_the_photo_on_screen_is_one_of_the_selected_ones(self):
+        w = self.w
+
+        def strip(row):
+            item = w.list.item(row)
+            return self.place(w.list.viewport(), w.list.visualItemRect(item).center())
+        self.click(strip(0))
+        self.click(strip(1), CTRL)
+        self.assertIs(w.current, w.photos[1])
+        self.click(strip(1), CTRL)                          # out of the selection again: Lightroom shows another one
+        self.pump()
+        self.assertEqual(w._selected_photos(), [w.photos[0]])
+        self.assertIs(w.current, w.photos[0])
+        asked = []
+        w._ask_export = lambda shot, *args, **more: asked.append(shot)
+        self.settled()
+        w._export()
+        self.assertEqual(asked, [w.photos[0]])
+        self.click(strip(2), CTRL)
+        self.click(strip(0), CTRL)
+        self.pump()
+        self.assertEqual(w._selected_photos(), [w.photos[2]])
+        self.assertIs(w.current, w.photos[2])
+        w.list.clearSelection()                             # nothing selected: the photo stays on screen
+        self.pump()
+        self.assertIs(w.current, w.photos[2])
+
+
 if __name__ == '__main__':
     unittest.main()
