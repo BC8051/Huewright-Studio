@@ -2919,8 +2919,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
 
     def _search_tools(self):
         search = ToolSearch(self)
-        if search.exec():
-            self._open_tool(search.selection)
+        accepted, chosen = search.exec(), search.selection
+        search.deleteLater()
+        if accepted:
+            self._open_tool(chosen)
 
     def _open_tool(self, key):
         actions = {

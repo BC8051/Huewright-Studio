@@ -485,6 +485,59 @@ class LeftOverExports(unittest.TestCase):
                 stage.mkdir()
 
 
+class DialogsGoAway(Window):
+    """A dialog of the main window stayed, hidden, for the whole session after it was closed, and with it the
+    pictures it showed (a RAW develop dialog: two developed photos)."""
+
+    def answer(self, act=None):
+        box = QApplication.activeModalWidget()
+        if box is None:
+            QTimer.singleShot(10, lambda: self.answer(act))
+            return
+        if act is not None:
+            act(box)
+        box.reject()
+
+    def test_closed_dialogs_are_deleted(self):
+        from tone_relay.i18n import exec_localized
+        w = self.w
+        self.open('a.jpg')
+        before = len(w.findChildren(QDialog))
+        with patch.object(self.desktop, 'exec_localized', exec_localized), \
+                patch.object(self.desktop.shortcuts, 'exec_localized', exec_localized):
+            for show in (w._develop_options, w._show_shortcuts, w._preferences, w._model_center, w._search_tools,
+                         lambda: self.desktop.MainWindow._alert(w, 'title', 'text')):
+                w.models_checked = True
+                QTimer.singleShot(10, self.answer)
+                show()
+                self.app.processEvents()
+        self.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(len(w.findChildren(QDialog)), before)
+
+    def test_a_trial_that_ends_after_its_dialog(self):
+        from tone_relay.i18n import exec_localized
+        from tone_relay import develop_dialog
+        w = self.w
+        self.open('a.jpg')
+        load, started = develop_dialog.load_photo, []
+
+        def slow(*args, **options):
+            started.append(1)
+            sleep(.4)
+            return load(*args, **options)
+
+        def try_it(dialog):
+            dialog.preview()
+            self.wait(lambda: started, 'the trial')
+        with patch.object(self.desktop, 'exec_localized', exec_localized), \
+                patch.object(develop_dialog, 'load_photo', slow):
+            QTimer.singleShot(10, lambda: self.answer(try_it))
+            w._develop_options()
+            self.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            self.wait(lambda: not w.jobs, 'the trial')
+        self.assertEqual(self.raised, [])
+
+
 class CrashLog(unittest.TestCase):
     def test_the_windows_filter_is_taken_out_when_the_interpreter_ends(self):
         """Read against the documentation (SetUnhandledExceptionFilter, ctypes callbacks) and run here with a
