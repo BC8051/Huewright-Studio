@@ -70,7 +70,7 @@ class Information(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
 
     def test_a_jpeg(self):
         info = shortcuts.photo_info(photo(self.folder / 'a.jpg'))
@@ -129,7 +129,7 @@ class Catalog(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         self.store = EditStore(self.folder / 'c.sqlite3')
         self.path = photo(self.folder / 'a.jpg', exif=False)
 
@@ -202,7 +202,7 @@ class Window(unittest.TestCase):
         self.desktop = desktop
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
         self.w = desktop.MainWindow(settings=QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat),
                                     data_dir=folder.name)
