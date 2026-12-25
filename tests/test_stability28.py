@@ -3,6 +3,7 @@ from dataclasses import replace
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep, time_ns
@@ -13,7 +14,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtCore import QSettings, Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from tone_relay import edit_state  # noqa: E402
@@ -64,6 +65,33 @@ class ClockSetBack(unittest.TestCase):
         self.assertEqual(self.stored(), (1., 1))
 
 
+class StallWatchAtTheStart(unittest.TestCase):
+    """The stall watch counted from its creation: building the window was the first stall of every session."""
+
+    def test_the_time_before_the_first_turn_of_the_event_loop_is_no_stall(self):
+        from tone_relay.ui_watch import StallWatch
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory(ignore_cleanup_errors=True) as folder, \
+                open(Path(folder) / 'session.log', 'w', encoding='utf-8', buffering=1) as record, \
+                patch.multiple(StallWatch, DUMP=.4, REPORT=.3):
+            watch = StallWatch(lambda: 'building', record=record)
+            self.addCleanup(watch.stop)
+            sleep(1.)                                       # the window is built
+            app.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)     # (while it is shown)
+            sleep(.6)
+
+            def pump():
+                until = monotonic() + .2
+                while monotonic() < until:
+                    app.processEvents()
+                    sleep(.005)
+            for held in (0., .8):
+                sleep(held)
+                pump()
+                text = (Path(folder) / 'session.log').read_text(encoding='utf-8')
+                self.assertEqual((len(watch.stalls), text.count('Timeout')), (int(held > 0), int(held > 0)), text)
+
+
 class Window(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -80,6 +108,7 @@ class Window(unittest.TestCase):
         self.alerts, self.raised = [], []
         self.enterContext(patch.object(sys, 'excepthook', lambda kind, error, trace: self.raised.append(error)))
         self.addCleanup(lambda: self.assertEqual(self.raised, []))
+        self.enterContext(patch.object(desktop, 'exec_localized', lambda box, *_: None))    # (no box may wait here)
         self.w = self.window()
 
     def window(self):
@@ -102,6 +131,9 @@ class Window(unittest.TestCase):
     def close_window(self, w):
         if not w.closed:
             w.warm_timer.stop()
+            if w.batch_cancel is not None:
+                w.batch_cancel.set()
+            self.wait(lambda: w.batch_job is None or w.closing, 'the export')
             w.close()
             self.wait(lambda: w.closed, 'closed')
         w.deleteLater()
