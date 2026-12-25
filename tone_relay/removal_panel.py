@@ -753,4 +753,4 @@ class RemovalPanel(QScrollArea):
             if self.editor.current is shot:
                 self.apply.setEnabled(self.mask is not None and bool(self.mask.any()))
                 set_text(self.message, error or 'PNG 匯出完成')
-        self.editor._job(work, done)
+        self.editor._job(work, done, writes_file=True)

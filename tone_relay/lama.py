@@ -78,6 +78,13 @@ class _WorkerSilent(RuntimeError):
 
 
 _REMOTE_ERRORS = {}
+_HELPERS = set()                # the processes that run
+
+
+def end_helpers():
+    """The program ends without waiting for its threads: no helper may stay behind."""
+    for process in tuple(_HELPERS):
+        process.kill()
 
 
 def _remote_error(name, message):
@@ -106,6 +113,7 @@ class _WorkerSession:
         except OSError as error:
             self.errors.close()
             raise _WorkerUnavailable(str(error)) from error
+        _HELPERS.add(self.process)
         with self._within(OPEN_LIMIT):
             reply = self._request({'op': 'open', 'path': str(Path(path).absolute()), 'threads': int(threads)})
         self.providers = list(reply['providers'])
@@ -209,6 +217,7 @@ class _WorkerSession:
                     process.kill()
                     process.wait()
         finally:
+            _HELPERS.discard(process)
             for stream in (process.stdin, process.stdout, self.errors):
                 try:
                     stream.close()

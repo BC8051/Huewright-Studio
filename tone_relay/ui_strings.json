@@ -1653,7 +1653,18 @@
     "照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。": "Another program is using the photo settings. The photos were not opened, so that your earlier edits are not overwritten. Try again in a moment.",
     "無法開啟照片": "Could Not Open the Photos",
     "無法讀取已刪除的照片": "Could Not Read the Deleted Photos",
-    "LaMa 沒有回應，已停止這次修復。請再試一次；記憶體不足時請先關閉其他工作。": "LaMa stopped responding, so this repair was ended. Try again; if memory is low, close other tasks first."
+    "LaMa 沒有回應，已停止這次修復。請再試一次；記憶體不足時請先關閉其他工作。": "LaMa stopped responding, so this repair was ended. Try again; if memory is low, close other tasks first.",
+    "匯出仍在進行": "Export Is Still Running",
+    "現在關閉會停止匯出。已完成的檔案會保留，正在處理的照片不會輸出。": "Closing now stops the export. Finished files are kept; photos still being processed are not written.",
+    "繼續匯出": "Continue Exporting",
+    "停止並關閉": "Stop and Close",
+    "{count} 張照片的編輯還沒有儲存。請確認磁碟還有空間，並關閉其他正在使用 Huewright 的視窗，再試一次。": "Edits of {count} photo(s) are not saved yet. Check that the disk has free space, close other windows that use Huewright, and try again.",
+    "再試一次": "Try Again",
+    "不儲存並關閉": "Close Without Saving",
+    "正在結束背景工作，完成後關閉…": "Finishing background work, then closing…",
+    "正在核對模型檔案…": "Checking the model files…",
+    "無法開啟本機照片設定": "Could Not Open the Photo Settings",
+    "這次開啟期間所做的編輯不會儲存。請確認磁碟空間和資料夾權限，再重新開啟 Huewright。": "Edits made in this session will not be saved. Check the disk space and the folder's permissions, then restart Huewright."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3309,6 +3320,17 @@
     "照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。": "照片设置正被其他程序使用。为了不覆盖之前的编辑，照片没有打开，请稍后重试。",
     "無法開啟照片": "无法打开照片",
     "無法讀取已刪除的照片": "无法读取已删除的照片",
-    "LaMa 沒有回應，已停止這次修復。請再試一次；記憶體不足時請先關閉其他工作。": "LaMa 没有响应，已停止这次修复。请重试；内存不足时请先关闭其他任务。"
+    "LaMa 沒有回應，已停止這次修復。請再試一次；記憶體不足時請先關閉其他工作。": "LaMa 没有响应，已停止这次修复。请重试；内存不足时请先关闭其他任务。",
+    "匯出仍在進行": "导出仍在进行",
+    "現在關閉會停止匯出。已完成的檔案會保留，正在處理的照片不會輸出。": "现在关闭会停止导出。已完成的文件会保留，正在处理的照片不会输出。",
+    "繼續匯出": "继续导出",
+    "停止並關閉": "停止并关闭",
+    "{count} 張照片的編輯還沒有儲存。請確認磁碟還有空間，並關閉其他正在使用 Huewright 的視窗，再試一次。": "{count} 张照片的编辑还没有保存。请确认磁盘还有空间，并关闭其他正在使用 Huewright 的窗口，再试一次。",
+    "再試一次": "重试",
+    "不儲存並關閉": "不保存并关闭",
+    "正在結束背景工作，完成後關閉…": "正在结束后台任务，完成后关闭…",
+    "正在核對模型檔案…": "正在核对模型文件…",
+    "無法開啟本機照片設定": "无法打开本机照片设置",
+    "這次開啟期間所做的編輯不會儲存。請確認磁碟空間和資料夾權限，再重新開啟 Huewright。": "这次打开期间所做的编辑不会保存。请确认磁盘空间和文件夹权限，再重新打开 Huewright。"
   }
 }

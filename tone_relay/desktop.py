@@ -108,6 +108,11 @@ PREVIEW = 1560
 # photo shows at most this fraction of that frame's pixels; beyond it the photo is developed at full size.
 # X-T5: from the half-size frame 42.5 dB against the full-size frame at 2200 px wide, 40.5 dB at 3000 px.
 WIDE_VIEW = .8
+# 2.8: a closing window stops the work under way at its next step and waits this long for what cannot be stopped in
+# the middle (a native develop, a model start); then it closes and the program ends without it (see _leave). The
+# catalog and a file the user asked for get the second time.
+CLOSE_WAIT, CLOSE_WAIT_FILES = 4., 60.
+CLOSE_SAVES = 3         # catalog saves that may fail in a closing window before the user is asked
 WARM_DELAY = 1500       # ms a photo rests before its full-size frame is developed in the background
 # 2.8: thumbnails of photos whose settings changed without being shown are drawn in the background, one at a
 # time, after the editor has been quiet for LOOK_QUIET ms; each render that had to stop because work began
@@ -322,11 +327,18 @@ class TaskSignals(QObject):
     progress = Signal(int, object)
 
 class Task(QRunnable):
-    def __init__(self, key, run):
+    def __init__(self, key, run, stopped=None):
+        """`stopped`: an Event; once it is set, the next progress report raises and so ends the work."""
         super().__init__()
         self.key = key
         self.work = run
+        self.stopped = stopped
         self.signals = TaskSignals()
+
+    def _report(self, event):
+        if self.stopped is not None and self.stopped.is_set():
+            raise CancelledError('視窗正在關閉')
+        self._emit('progress', event)
 
     def _emit(self, name, *values):
         try:
@@ -339,7 +351,7 @@ class Task(QRunnable):
     @Slot()
     def run(self):
         try:
-            value = self.work(lambda text: self._emit('progress', text))
+            value = self.work(self._report)
         except Exception as error:
             message = str(error) or type(error).__name__
             self._emit('result', None, message)
@@ -696,6 +708,13 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.batch_cancel = None
         self.closing = False
         self.closed = False                 # the window was closed for good: nothing starts on its own any more
+        self.close_stop = Event()           # set when the window begins to close: ends every job at its next step
+        self.close_began = 0.
+        self.close_asking = False           # a question about closing is on screen
+        self.file_jobs = set()              # jobs that write a file the user asked for, outside of exports
+        self.close_timer = QTimer(self)
+        self.close_timer.setInterval(250)
+        self.close_timer.timeout.connect(lambda: self.close() if self._jobs_may_be_left() else None)
         self.spot_abort = None
         self.pending_spot = None
         self.spot_message = ''
@@ -2975,14 +2994,16 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         status = getattr(self, 'status', None)
         return f"{', '.join(names) or 'idle'} | {status.text() if status is not None else ''}"
 
-    def _job(self, work, complete, busy=True, *, pool=None, progress=None):
+    def _job(self, work, complete, busy=True, *, pool=None, progress=None, writes_file=False):
         self._stop_look()                   # the editor has work to do: the background thumbnail gives way
         self.next_job += 1
         key = self.next_job
-        task = Task(key, work)
+        task = Task(key, work, self.close_stop)
         task.signals.result.connect(self._job_done, Qt.ConnectionType.QueuedConnection)
         task.signals.progress.connect(self._job_progress, Qt.ConnectionType.QueuedConnection)
         self.jobs[key] = (task, complete, progress)
+        if writes_file:
+            self.file_jobs.add(key)
         if busy:
             self.busy_jobs.add(key)
             self.progress.show()
@@ -2993,6 +3014,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _job_done(self, key, result, error):
         item = self.jobs.pop(key, None)
         self.busy_jobs.discard(key)
+        self.file_jobs.discard(key)
+        if self.closed:
+            return                          # (a job the window did not wait for)
         self.progress.setVisible(bool(self.busy_jobs))
         if self.closing:
             if key in self.save_jobs and item is not None:
@@ -7023,16 +7047,66 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.export_job = self._job(work, completed)
         self._sync()
 
+    def _stop_export_to_close(self):
+        """The window is to close while an export runs: ask. True: the export was told to stop (or has ended)."""
+        batch = self.batch_job is not None
+        set_text(self.status, '批次處理仍在進行。' if batch else '匯出仍在進行。')
+        if self.close_asking or QApplication.instance().isSavingSession() or not self.isVisible():
+            return False
+        box = QMessageBox(QMessageBox.Icon.Question, '匯出仍在進行',
+                          '現在關閉會停止匯出。已完成的檔案會保留，正在處理的照片不會輸出。', parent=self)
+        go_on = box.addButton('繼續匯出', QMessageBox.ButtonRole.RejectRole)
+        stop = box.addButton('停止並關閉', QMessageBox.ButtonRole.DestructiveRole)
+        box.setDefaultButton(go_on)
+        box.setEscapeButton(go_on)
+        self.close_asking = True
+        try:
+            exec_localized(box)
+        finally:
+            self.close_asking = False
+        if box.clickedButton() is not stop:
+            return False
+        for cancel in (self.batch_cancel, self.lens_export_abort):
+            if cancel is not None:
+                cancel.set()
+        if self.batch_progress is not None:
+            self.batch_progress.hide()
+        return True
+
+    def _close_without_saving(self):
+        """The catalog could not be written several times in a row while closing: ask before the edits are lost."""
+        box = QMessageBox(QMessageBox.Icon.Warning, '無法儲存本機照片設定',
+                          f'{len({*self.pending_saves, *self.pending_marks})} 張照片的編輯還沒有儲存。'
+                          '請確認磁碟還有空間，並關閉其他正在使用 Huewright 的視窗，再試一次。', parent=self)
+        again = box.addButton('再試一次', QMessageBox.ButtonRole.AcceptRole)
+        leave = box.addButton('不儲存並關閉', QMessageBox.ButtonRole.DestructiveRole)
+        box.setDefaultButton(again)
+        box.setEscapeButton(again)
+        self.close_asking = True
+        try:
+            exec_localized(box)
+        finally:
+            self.close_asking = False
+        return box.clickedButton() is leave
+
+    def _jobs_may_be_left(self):
+        """Whether a closing window has waited long enough for the jobs that still run."""
+        waited = monotonic() - self.close_began
+        files = self.save_jobs or self.file_jobs
+        return self.closing and not self.close_asking and waited >= (CLOSE_WAIT_FILES if files else CLOSE_WAIT)
+
     def closeEvent(self, event):
-        if self.batch_job is not None:
-            set_text(self.status, '批次處理仍在進行。')
-            event.ignore()
+        if self.closed:
+            super().closeEvent(event)
             return
-        if self.export_job is not None:
-            set_text(self.status, '匯出仍在進行。')
+        if self.close_asking or (not self.closing and (self.batch_job is not None or self.export_job is not None)
+                                 and not self._stop_export_to_close()):
             event.ignore()
             return
         self._stop_spot()
+        self._cancel_running_preview()
+        if self.portrait_v2_panel.downloading is not None:
+            self.portrait_v2_panel.downloading.set()        # (a thread of its own, not one of the jobs)
         self.removal._cancel()
         self._finish_drag_edit()
         self.preview_timer.stop()
@@ -7044,18 +7118,33 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.look_timer.stop()
         self._stop_look()
         self.save_timer.stop()
+        if self.closing and self.save_failures >= CLOSE_SAVES and (self.pending_saves or self.pending_marks):
+            if self._close_without_saving():
+                self.pending_saves.clear()
+                self.pending_marks.clear()
+            else:
+                self.close_began = monotonic()
+            self.save_failures = 0
         self._save_catalog()
-        if self.jobs:
-            self.closing = True
-            self.setEnabled(False)
+        if self.jobs and not self._jobs_may_be_left():
+            if not self.closing:
+                self.closing = True
+                self.save_failures = 0
+                self.close_stop.set()
+                self.close_began = monotonic()
+                self.close_timer.start()
+                self.setEnabled(False)
+                set_text(self.status, '正在結束背景工作，完成後關閉…')
             raw_denoise.stop()
             event.ignore()
             return
-        self.closed = True
+        self.closing = self.closed = True
+        self.close_timer.stop()
         self.look_job = None                # (its job has ended; a closing window is not told so)
         self.updates.stop()
         self.ui_watch.stop()                # no stack dump for a window that has gone
         self.settings.setValue('workspace/splitter', self.workspace_splitter.saveState())
+        self.settings.sync()
         super().closeEvent(event)
 
 _crash_file = None
@@ -7185,6 +7274,20 @@ def _enable_crash_log():
         return
 
 
+def _leave(window, result):
+    """End the program while jobs of the closed window still run (see CLOSE_WAIT). The regular way out waits for
+    every thread, without a limit and without a window. Nothing is lost: files are written beside their place and
+    moved there, the catalog's save has its time first, and its transactions survive the end of the process."""
+    from . import exports, lama
+    window.save_pool.waitForDone(10_000)
+    names = ', '.join(sorted({getattr(task.work, '__qualname__', '?') for task, *_ in window.jobs.values()}))
+    _perf(f'closed with work still running: {names}')
+    exports.discard_unfinished()
+    lama.end_helpers()
+    window.settings.sync()
+    os._exit(result)
+
+
 def app_icon():
     """The window and taskbar icon; 16 to 32 px have their own drawing (release/icons)."""
     icon = QIcon()
@@ -7231,4 +7334,6 @@ def main():
         receipt = probe / 'startup-ok.pending'
         receipt.write_text(f'{__version__} {__build__}\n', encoding='ascii')
         receipt.replace(probe / 'startup-ok.txt')
+    if window.jobs:
+        _leave(window, result)
     sys.exit(result)

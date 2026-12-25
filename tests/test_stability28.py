@@ -570,6 +570,175 @@ class ModelsAreCheckedOnAWorker(Window):
         return model_store._digest(path, 1) == part.sha256
 
 
+class ClosingWithWorkUnderWay(Window):
+    """A closing window waited for every job without a limit, disabled and without a word: 20 s for a full-size RAF on
+    a two-core machine, for ever with a stuck one. An export could not be left at all."""
+
+    def job(self, seconds, **options):
+        ended = []
+
+        def work(report):
+            until = monotonic() + seconds
+            while monotonic() < until:
+                sleep(.02)
+                if options.get('steps'):
+                    report('step')
+            ended.append(True)
+        self.w._job(work, lambda *_: None, busy=False, writes_file=options.get('writes_file', False))
+        return ended
+
+    def close(self):
+        began = monotonic()
+        self.w.close()
+        self.wait(lambda: self.w.closed, 'closed', 40)
+        return monotonic() - began
+
+    def test_work_with_steps_ends_at_the_next_one(self):
+        ended = self.job(30., steps=True)
+        self.wait(lambda: self.w.jobs, 'under way')
+        self.assertLess(self.close(), 1.5)
+        self.assertEqual((ended, self.w.jobs), ([], {}))
+
+    def test_work_that_cannot_be_stopped_is_left_after_a_while(self):
+        ended = self.job(4.)
+        with patch.object(self.desktop, 'CLOSE_WAIT', .8):
+            spent = self.close()
+        self.assertTrue(.7 < spent < 3., spent)
+        self.assertEqual(len(self.w.jobs), 1)
+        self.wait(lambda: ended, 'the job (its thread belongs to this test process)')
+        self.app.processEvents()
+
+    def test_a_file_the_user_asked_for_has_more_time(self):
+        ended = self.job(2., writes_file=True)
+        with patch.object(self.desktop, 'CLOSE_WAIT', .3):
+            self.close()
+        self.assertEqual((ended, self.w.jobs), ([True], {}))
+
+    def test_edits_are_saved_before_the_window_goes(self):
+        self.open('a.jpg')
+        for _ in range(self.w.pool.maxThreadCount()):
+            self.job(3.)
+        self.expose(.6)
+        with patch.object(self.desktop, 'CLOSE_WAIT', .5):
+            self.close()
+        self.assertEqual(self.stored('a.jpg')[0], .6)
+        self.wait(lambda: self.w.pool.activeThreadCount() == 0, 'the jobs')
+
+    def answer(self, text):
+        """Answer the next question of the window with its button `text`."""
+        asked = []
+
+        def respond(box):
+            asked.append(box.text())
+            next(button for button in box.buttons() if button.text() == text).click()
+        self.enterContext(patch.object(self.desktop, 'exec_localized', respond))
+        return asked
+
+    def export(self, workers=1):
+        from tone_relay.exports import Formats
+        self.open('a.jpg', 'b.jpg', 'c.jpg')
+        out = self.folder / 'out'
+        out.mkdir()
+        real, began = self.desktop.process_batch, []
+
+        def slow(photos, *args, progress, **options):
+            def told(event):
+                progress(event)
+                if '寫入' in event.text:
+                    began.append(event)
+                    sleep(.8)
+                    progress(event)
+            return real(photos, *args, progress=told, **options)
+        self.enterContext(patch.object(self.desktop, 'process_batch', slow))
+        self.w._run_batch(self.w.photos, None, out, '_x', Formats(jpeg=True), None, workers=workers)
+        self.wait(lambda: len(began) >= 2, 'the second photo')
+        return out
+
+    def test_an_export_goes_on_unless_the_user_says_otherwise(self):
+        out = self.export()
+        asked = self.answer('繼續匯出')
+        self.w.close()
+        self.assertEqual((len(asked), self.w.closing, self.w.closed), (1, False, False))
+        with patch.object(self.desktop, 'exec_localized', lambda box: None):
+            self.wait(lambda: self.w.batch_job is None, 'the export')
+        self.assertEqual(sorted(path.name for path in out.iterdir()), [f'{n}_x_Rendered.jpg' for n in 'abc'])
+
+    def test_an_export_that_is_stopped_leaves_whole_files_only(self):
+        out = self.export()
+        self.answer('停止並關閉')
+        self.assertLess(self.close(), 3.)
+        self.assertEqual([path.name for path in out.iterdir()], ['a_x_Rendered.jpg'])
+        with Image.open(out / 'a_x_Rendered.jpg') as image:
+            image.load()
+
+    def test_the_user_is_asked_before_edits_are_given_up(self):
+        self.open('a.jpg')
+        other = self.lock()
+        self.enterContext(patch.object(EditStore, 'connect',
+                                       lambda store, wait=0.: sqlite3.connect(store.location, timeout=.05)))
+        self.expose(.4)
+        asked = []
+
+        def respond(box):
+            asked.append(box.text())
+            if len(asked) == 2:
+                other.execute('ROLLBACK')
+            next(button for button in box.buttons() if button.text() == '再試一次').click()
+        with patch.object(self.desktop, 'exec_localized', respond):
+            self.close()
+        self.assertEqual(len(asked), 2)
+        self.assertIn('1 張照片的編輯還沒有儲存', asked[0])
+        self.assertEqual(self.stored('a.jpg')[0], .4)
+
+
+SESSION = '''
+import sys, time
+from dataclasses import replace
+from pathlib import Path
+from PySide6.QtCore import QSettings, QTimer
+from tone_relay import desktop
+folder = Path(sys.argv[1])
+build = desktop.MainWindow.__init__
+desktop.MainWindow.__init__ = lambda self, **_: build(
+    self, settings=QSettings(str(folder / 'p.ini'), QSettings.Format.IniFormat), data_dir=folder)
+
+def go():
+    w, = (w for w in desktop.QApplication.topLevelWidgets() if isinstance(w, desktop.MainWindow))
+    if w.current is None:
+        w.add_files([str(folder / 'a.jpg')])
+    if w.current.photo is None:
+        QTimer.singleShot(50, go)
+        return
+    w._change_photo('x', grade=replace(w.current.grade, exposure=.7))
+    w._job(lambda _: time.sleep(600), lambda *_: None)
+    w.close()
+show = desktop.MainWindow.show
+desktop.MainWindow.show = lambda self: (show(self), QTimer.singleShot(0, go))
+desktop.main()
+'''
+
+
+class TheProgramEnds(unittest.TestCase):
+    def test_with_a_job_that_never_does(self):
+        """From start to exit in a process of its own: a regular exit would wait for the job's thread."""
+        with TemporaryDirectory(ignore_cleanup_errors=True) as name:
+            folder = Path(name)
+            photo(folder / 'a.jpg')
+            root = Path(__file__).resolve().parents[1]
+            homes = {key: name for key in ('HOME', 'USERPROFILE', 'LOCALAPPDATA', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME',
+                                           'XDG_STATE_HOME', 'XDG_CACHE_HOME')}
+            began = monotonic()
+            done = subprocess.run([sys.executable, '-X', 'utf8', '-c', SESSION, name], cwd=root, timeout=120,
+                                  capture_output=True, text=True,
+                                  env={**os.environ, **homes, 'PYTHONPATH': str(root), 'QT_QPA_PLATFORM': 'offscreen'})
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            self.assertLess(monotonic() - began, 90.)
+            store = EditStore(folder / 'photo-edits.sqlite3')
+            self.assertEqual(store.read_many([folder / 'a.jpg'])[folder / 'a.jpg'].grade.exposure, .7)
+            log, = folder.rglob('crash-*.log')
+            self.assertIn('closed with work still running', log.read_text(encoding='utf-8'))
+
+
 class CrashLog(unittest.TestCase):
     def test_the_windows_filter_is_taken_out_when_the_interpreter_ends(self):
         """Read against the documentation (SetUnhandledExceptionFilter, ctypes callbacks) and run here with a
