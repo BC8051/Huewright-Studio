@@ -140,6 +140,8 @@ MATCH_MODES = [
     ('整體色盤 · 主體與背景', 'distribution'),
     ('像素對應 · 同一構圖', 'aligned'),
 ]
+# 2.8.0 QA: with no face the panel said 分析完成，可預覽皮膚遮罩 and most sliders silently did nothing.
+NO_FACE_NOTE = '這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。'
 SKIN_PRESETS = [
     ('自然紋理', (.26, .08, .0)),
     ('一般磨皮', (.46, .17, .0)),
@@ -4385,7 +4387,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                 else:
                     set_text(self.face_status, '已定位主要人物，可調整身形比例。')
             else:
-                set_text(self.face_status, f'已建立人物遮罩 · {count} 張臉' if count else '分析完成，可預覽皮膚遮罩。')
+                set_text(self.face_status, f'已建立人物遮罩 · {count} 張臉' if count else NO_FACE_NOTE)
         else:
             set_text(self.face_status, '尚未分析目前照片。')
         self.syncing = False

@@ -13,7 +13,7 @@ from .color import (as_float, channel_max, exposure_luminance, linear_to_srgb, s
 from .flyaway_repair import repair_flyaways
 from .flyaways import detect_flyaways
 from .imaging import LUMA, resize_photo, scale_map
-from .portrait_landmarks import face_outlines
+from .portrait_landmarks import face_axes, face_outlines, upright_score
 from .portrait_segments import PortraitSegments, at_shape, segment_portrait
 from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
@@ -89,25 +89,71 @@ class Analysis:
 def _model_bytes(name):
     return np.frombuffer((ASSETS / name).read_bytes(), dtype=np.uint8)
 
-def analyze(image):
-    model = _model_bytes('face.onnx')
-    detector = cv2.FaceDetectorYN.create('onnx', model, np.empty(0, np.uint8), (640, 640), .77, .3, 80)
-    faces = np.empty((0, 15), dtype=np.float32)
-    for input_side in (640, 352):
-        reduced = (resize_photo(image, input_side) >> 8).astype(np.uint8)
+def _upright_faces(detector, reduced_by_side, turns):
+    """Faces of the photo turned `turns` quarter turns to the left, in the coordinates of the unturned photo."""
+    for input_side, reduced in reduced_by_side:
+        reduced = np.ascontiguousarray(np.rot90(reduced, turns))
         h, w = reduced.shape[:2]
         pixels = np.zeros((input_side, input_side, 3), dtype=np.uint8)
         pixels[:h, :w] = reduced[..., ::-1]
         detector.setInputSize((input_side, input_side))
         _, found = detector.detect(pixels)
-        if found is not None:
-            faces = found[(found[:, 0] + found[:, 2] * .5 < w) &
-                          (found[:, 1] + found[:, 3] * .5 < h)].copy()
-            if len(faces):
-                faces[:, :14:2] /= w
-                faces[:, 1:14:2] /= h
-                break
+        if found is None:
+            continue
+        faces = found[(found[:, 0] + found[:, 2] * .5 < w) & (found[:, 1] + found[:, 3] * .5 < h)].copy()
+        if not len(faces):
+            continue
+        faces[:, :14:2] /= w
+        faces[:, 1:14:2] /= h
+        for _ in range(turns):                  # one turn back: (x, y) of the turned photo is (1 - y, x) here
+            turned = faces.copy()
+            faces[:, 0], faces[:, 1] = 1 - (turned[:, 1] + turned[:, 3]), turned[:, 0]
+            faces[:, 2], faces[:, 3] = turned[:, 3], turned[:, 2]
+            faces[:, 4:14:2], faces[:, 5:14:2] = 1 - turned[:, 5:14:2], turned[:, 4:14:2]
+        return faces
+    return np.empty((0, 15), dtype=np.float32)
 
+
+def detect_faces(image):
+    """Rows of (x, y, width, height, right eye, left eye, nose, mouth corners, score) in fractions of the photo.
+
+    The detector only knows upright heads: on a head that lies on its side or is upside down it still reports a
+    face (score about 0.8 to 0.9) but puts the eyes and the mouth where they would be on an upright one. So the
+    photo is tried at all four quarter turns and each face is taken from the turn that scores highest, which is
+    the one where it stands upright (2.8.0 QA: 30 of 30 turned portraits; an upright face keeps its row)."""
+    detector = cv2.FaceDetectorYN.create('onnx', _model_bytes('face.onnx'), np.empty(0, np.uint8), (640, 640), .77, .3, 80)
+    reduced = [(side, (resize_photo(image, side) >> 8).astype(np.uint8)) for side in (640, 352)]
+    # One group per face: every reading of it, the unturned photo's first.
+    groups = [[(face, 0)] for face in _upright_faces(detector, reduced, 0)]
+    for turns in (1, 2, 3):
+        for face in _upright_faces(detector, reduced, turns):
+            centre = face[:2] + face[2:4] * .5
+            for group in groups:
+                other = group[0][0]
+                if np.all(np.abs(centre - (other[:2] + other[2:4] * .5)) < .5 * np.maximum(face[2:4], other[2:4])):
+                    group.append((face, turns))
+                    break
+            else:
+                groups.append([(face, turns)])
+    faces = []
+    for group in groups:
+        # The higher score usually has the head upright (0.94 against 0.90 or less), and the unturned photo's
+        # reading is only given up for a clearly better one. Near 45 degrees the scores of two or more readings
+        # lie close and in any order, so the contour model, which is shown the head as each reading has it,
+        # decides where it is sure (measured: 12 to 23 for the true reading, 3 or less for the others).
+        rank = lambda item: item[0][14] + (.02 if item[1] == 0 else 0.)   # noqa: E731
+        group.sort(key=rank, reverse=True)
+        chosen = group[0][0]
+        if len(group) > 1:
+            scores = [upright_score(image, face) for face, _ in group]
+            if all(score is not None for score in scores) and max(scores) >= scores[0] + 4:
+                chosen = group[int(np.argmax(scores))][0]
+        faces.append(chosen)
+    return np.array(faces, dtype=np.float32).reshape(-1, 15)
+
+
+def analyze(image):
+    faces = detect_faces(image)
     person = person_probability(image)
     lips, eyes = face_outlines(image, faces)
     return Analysis(faces, person, segment_portrait(image, faces), lips=lips, eyes=eyes)
@@ -132,15 +178,7 @@ def _face_frame(face, width, height):
     """Head roll from the detector's eye centres: (angle in degrees, unit vector along the eyes, unit vector
     down the face). 2.4.0 drew every feature ellipse upright, so tilted heads got eye and mouth masks beside the
     features (owner report: mouth and eye masks in the wrong place)."""
-    ex1, ey1, ex2, ey2 = face[4:8] * (width, height, width, height)
-    along = np.array((ex2 - ex1, ey2 - ey1), np.float32)
-    if along[0] < 0:
-        along = -along
-    norm = float(np.hypot(*along))
-    if norm < 1:
-        return 0., np.array((1., 0.), np.float32), np.array((0., 1.), np.float32)
-    along /= norm
-    return float(np.degrees(np.arctan2(along[1], along[0]))), along, np.array((-along[1], along[0]), np.float32)
+    return face_axes(face, width, height)[:3]
 
 
 @dataclass(frozen=True)
@@ -171,9 +209,8 @@ def feature_masks(shape, analysis):
     pupils = np.zeros_like(eyes)
     mouth = np.zeros_like(eyes)
     for index, face in enumerate(analysis.faces):
-        angle, along, down = _face_frame(face, w, h)
+        angle, along, down, fw, fh = face_axes(face, w, h)
         ex1, ey1, ex2, ey2, _, _, mx1, my1, mx2, my2 = face[4:14] * np.tile((w, h), 5)
-        fh = face[3] * h
         eye_distance = max(1., np.hypot(ex1 - ex2, ey1 - ey2))
         eye_size = max(1., eye_distance * .14)
         openings = analysis.eyes[index] if index < len(analysis.eyes) else (None, None)
@@ -198,7 +235,7 @@ def feature_masks(shape, analysis):
                 if corners[0] < 0:
                     corners = -corners
                 mouth_angle = float(np.degrees(np.arctan2(corners[1], corners[0])))
-            _ellipse(mouth, centre, (max(face[2] * w * .07, span * .55), fh * .065), angle=mouth_angle)
+            _ellipse(mouth, centre, (max(fw * .07, span * .55), fh * .065), angle=mouth_angle)
     return FeatureMasks(cv2.GaussianBlur(eyes, (0, 0), .95), cv2.GaussianBlur(pupils, (0, 0), .8), mouth)
 
 def make_masks(shape, faces):
@@ -297,6 +334,7 @@ def skin_selection(shape, analysis):
         axis = axis/length if length > 1 else (1., 0.)
         if axis[0] < 0:
             axis = -axis
+        across, tall = face_axes(face, w, h)[3:]     # the box's sides, swapped for a head that lies on its side
         left, right = max(0, int(x)), min(w, int(x + fw + 1))
         top, bottom = max(0, int(y)), min(h, int(y + fh + 1))
         if min(right-left, bottom-top) >= 12:
@@ -308,7 +346,7 @@ def skin_selection(shape, analysis):
             continuous = cv2.morphologyEx(facial[roi], cv2.MORPH_CLOSE, kernel)
             continuous = cv2.GaussianBlur(continuous, (0, 0), max(.65, radius*.24))
             within = np.zeros_like(continuous)
-            _feature_feather(within, (x + fw*.5-left, y + fh*.52-top), (fw*.52, fh*.55), axis)
+            _feature_feather(within, (x + fw*.5-left, y + fh*.52-top), (across*.52, tall*.55), axis)
             recovered = (smoothstep(.20, .71, continuous) * within
                          * (1 - smoothstep(.20, .63, occlusion[roi])))
             np.maximum(skin[roi], recovered, out=skin[roi])
@@ -317,7 +355,7 @@ def skin_selection(shape, analysis):
         for (ex, ey), opening in zip(((ex1, ey1), (ex2, ey2)), openings):
             if opening is None or not _refine_feature_border(
                     skin, protect, facial, occlusion, opening, 8, recovery=.32, band=(.16, .52)):
-                _feature_feather(protect, (ex, ey-fh*.005), (fw*.148, fh*.052), axis)
+                _feature_feather(protect, (ex, ey-fh*.005), (across*.148, tall*.052), axis)
         outline = analysis.lips[index] if index < len(analysis.lips) else None
         if outline is None or not _refine_feature_border(
                 skin, protect, facial, occlusion, outline, 10, recovery=.26, band=(.18, .36)):
@@ -328,7 +366,7 @@ def skin_selection(shape, analysis):
                 lip_axis /= span
             else:
                 lip_axis = axis
-            _feature_feather(protect, mouth, (max(fw*.11, span*.56), fh*.049), lip_axis)
+            _feature_feather(protect, mouth, (max(across*.11, span*.56), tall*.049), lip_axis)
     return np.ascontiguousarray(skin*(1-protect), dtype=np.float32)
 
 def _skin_blur(luminance, skin, sigma):
@@ -363,6 +401,26 @@ def _local_skin_exposure(rgb, skin, safe, faces, dodge, burn, scale):
     return (np.clip(delta, -.40, .40) * gate * confidence * amount).astype(np.float32)
 
 
+def _blemish_guard(shape, analysis, features, reach):
+    """Where the automatic blemish removal must not heal: eyes with their lids, lashes and corners, eyebrows,
+    nostrils and the mouth, grown by `reach` px (the largest spot it paints). Dark lash roots, brow hairs and
+    nostrils look like blemishes to the detector, and a healed spot beside the eye painted skin over its corner
+    (2.8.0 QA)."""
+    h, w = shape
+    guard = np.maximum(features.eyes, features.mouth)
+    for face in analysis.faces:
+        angle, along, down, _, _ = face_axes(face, w, h)
+        size = np.array((w, h), np.float32)
+        eyes = face[4:8].reshape(2, 2) * size
+        distance = max(1., float(np.linalg.norm(eyes[1] - eyes[0])))
+        for eye in eyes:
+            _ellipse(guard, eye, (.36 * distance, .20 * distance), angle=angle)                       # lids, lashes
+            _ellipse(guard, eye - down * (.33 * distance), (.50 * distance, .17 * distance), angle=angle)   # brow
+        _ellipse(guard, face[8:10] * size + down * (.10 * distance), (.33 * distance, .13 * distance), angle=angle)
+    side = 2 * int(np.ceil(reach)) + 1
+    return cv2.dilate(np.uint8(guard > .1), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side))) > 0
+
+
 def _spot_strokes(detection, dimensions, max_radius, limit, amount):
     height, width = dimensions
     mask = np.asarray(detection, dtype=np.uint8)
@@ -388,16 +446,10 @@ def _under_eye(rgb, light, skin, eyes, analysis, tone, relief):
     height, width = light.shape
     layer = np.zeros_like(rgb)
     for face in analysis.faces:
-        fw, fh = face[2:4] * [width, height]
         left, right = face[4:8].reshape(2, 2) * [width, height]
-        direction = right - left
-        length = np.linalg.norm(direction)
-        if length < 7 or min(fw, fh) < 18:
+        _, direction, down, fw, fh = face_axes(face, width, height)
+        if np.linalg.norm(right - left) < 7 or min(fw, fh) < 18:
             continue
-        direction = direction / length
-        down = np.array([-direction[1], direction[0]])
-        if down[1] < 0:
-            down = -down
         for eye in (left, right):
             center = eye + down * (.085 * fh)
             reach = .31 * max(fw, fh)
@@ -447,8 +499,7 @@ def _feature_effects(rgb, light, skin, eyes, analysis, cfg):
         cheeks, eye_shadow = (np.zeros_like(light) for _ in range(2))
         for face in analysis.faces:
             ex, ey, fx, fy = face[4:8] * (width, height, width, height)
-            fw, fh = face[2:4] * [width, height]
-            angle, along, down = _face_frame(face, width, height)
+            angle, along, down, fw, fh = face_axes(face, width, height)
             middle = np.array(((ex + fx) / 2, (ey + fy) / 2), np.float32)
             for eye in (np.array((ex, ey), np.float32), np.array((fx, fy), np.float32)):
                 outward = -.060 if float((eye - middle) @ along) < 0 else .060
@@ -542,8 +593,10 @@ def _adjustment_maps(small, analysis, cfg):
         high_red = redness - cv2.GaussianBlur(redness, (0, 0), 3.8 * scale)
         threshold = (.032 - .010 * cfg.acne)
         acne = (high_luma > threshold) & (high_red > .023 - cfg.acne * .008) & (safe_skin > .70)
+        reach = max(7, max(shape) * .014)
+        acne &= ~_blemish_guard(shape, analysis, features, reach)
         acne = cv2.dilate(acne.astype(np.uint8), np.ones((3, 3), np.uint8))
-        auto += _spot_strokes(acne, shape, max(7, max(shape) * .014), 35, cfg.acne)
+        auto += _spot_strokes(acne, shape, reach, 35, cfg.acne)
     if cfg.backdrop > 0 and .018 < np.mean(fg > .5) < .94:
         forbidden = cv2.dilate((fg > .15).astype(np.uint8), np.ones((17, 17), np.uint8))
         base = cv2.GaussianBlur(luma, (0, 0), 5 * scale)
