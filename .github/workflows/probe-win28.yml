@@ -9,7 +9,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [windows-2022, macos-15-intel]
+        runner: [macos-15-intel]
+        copy: [1, 2, 3]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
@@ -31,11 +32,13 @@ jobs:
           import os, subprocess, sys
           env = dict(os.environ, PYTHONPATH=os.getcwd())
           bad = 0
-          for turn in range(4):
-              for name in ('test_moved28', 'test_stall_watch28', 'test_stability28'):
+          for turn in range(3):
+              for name in ('test_stall_watch28', 'test_stability28'):
                   done = subprocess.run([sys.executable, '-m', 'unittest', name], cwd='tests', env=env,
                                         capture_output=True, text=True, encoding='utf-8', errors='replace')
                   bad += bool(done.returncode)
-                  text = (done.stdout + done.stderr)[-1500 if done.returncode else -60:].replace('%', '%25').replace('\r', '').replace('\n', '%0A')
-                  print(f'::notice title={name} {turn}::rc {done.returncode} {text}', flush=True)
+                  if done.returncode:
+                      text = (done.stdout + done.stderr)
+                      text = text[text.find('======'):][:3500].replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+                      print(f'::error title={name} {turn}::{text}', flush=True)
           sys.exit(bool(bad))
