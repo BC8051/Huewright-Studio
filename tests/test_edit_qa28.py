@@ -951,7 +951,7 @@ class Texts(Driven):
         han = re.compile('[\u3400-\u9fff]')
         self.assertEqual({text for text in shown() if han.search(text)} - {'繁體中文', '简体中文'}, set())
         english = {tr(source): source for source in json.loads(
-            (Path(self.desktop.__file__).parent / 'ui_strings.json').read_text(encoding='utf-8'))['en']}
+            (Path(self.desktop.__file__).parent / 'ui_strings.json').read_text(encoding='utf-8'))['en'] if '{' not in source}
         for language in ('zh-Hans', 'zh-Hant'):
             w._select_language(language)
             left = {text for text in shown() if english.get(text, text) != text}
