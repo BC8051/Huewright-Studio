@@ -73,11 +73,19 @@ def rgb_to_lab(rgb):
 def lab_to_linear(lab):
     return transform_channels(transform_channels(lab, LAB_INV) ** 3, LMS_INV)
 
+GAMUT_MARGIN = 1e-4     # linear light; 1e-4 is a third of an 8-bit step at black and less everywhere else
+
+
 def lab_to_rgb(lab):
     lab = np.array(lab, dtype=np.float32, copy=True)
     lab[..., 0] = np.clip(lab[..., 0], 0, 1)
     rgb = lab_to_linear(lab)
-    outside = np.any((rgb < -1e-6) | (rgb > 1 + 1e-6), axis=-1)
+    # A colour on the surface of the display's range (a channel at 0 or 1) comes back from OKLab a few millionths
+    # outside it in 32-bit arithmetic. With a margin of one millionth such a colour was taken for one out of range
+    # and its chroma was searched for in nine halvings, which ends 0.2 % short: the channel that was 0 came out
+    # at up to 4/255 (2.8.1: an edit that changes nothing changed the most saturated colours of a photo). The
+    # margin is now wider than the arithmetic; what lies inside it is cut to the range at the end.
+    outside = np.any((rgb < -GAMUT_MARGIN) | (rgb > 1 + GAMUT_MARGIN), axis=-1)
     if outside.any():
         work = lab[outside]
         chroma = work[:, 1:].copy()
@@ -87,7 +95,7 @@ def lab_to_rgb(lab):
             mid = (hi + lo) * 0.5
             work[:, 1:] = chroma * mid[:, None]
             sample = lab_to_linear(work)
-            valid = np.all((sample >= -1e-6) & (sample <= 1 + 1e-6), axis=-1)
+            valid = np.all((sample >= -GAMUT_MARGIN) & (sample <= 1 + GAMUT_MARGIN), axis=-1)
             lo = np.where(valid, mid, lo)
             hi = np.where(valid, hi, mid)
         work[:, 1:] = chroma * lo[:, None]
