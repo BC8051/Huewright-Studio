@@ -12,6 +12,7 @@ the keyboard (a text field claims its keys before the window's shortcuts are loo
 """
 from dataclasses import replace
 from io import BytesIO
+import os
 from pathlib import Path
 import sqlite3
 import struct
@@ -181,7 +182,7 @@ class DeletedDialog(QDialog):
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         for path in sorted(deleted, key=lambda item: -deleted[item]):
-            item = QListWidgetItem(f'{path.name}　—　{path.parent}' + ('' if path.exists() else tr('（檔案已不在）')))
+            item = QListWidgetItem(f'{path.name}　—　{path.parent}' + ('' if os.path.exists(path) else tr('（檔案已不在）')))
             item.setData(Qt.ItemDataRole.UserRole, str(path))
             self.list.addItem(item)
         layout.addWidget(self.list, 1)
@@ -507,7 +508,7 @@ class LightroomCommands:
         if back:
             self._display_photos(sorted((*self.display_paths, *back), key=lambda path: path.name.casefold()))
         elif self.folder is None:           # photos that were added one by one: add them again
-            again = [str(path) for path in paths if path.exists()]
+            again = [str(path) for path in paths if os.path.exists(path)]
             if again:
                 self.add_files(again)
         self._message(f'已還原 {len(paths)} 張照片')
@@ -521,7 +522,8 @@ class LightroomCommands:
             return
         gone, failed = [], []
         for path in paths:
-            if not path.exists() or QFile.moveToTrash(str(path)):
+            # (gone: only when its folder is there and it is not; a disk that is not connected keeps its photos here)
+            if QFile.moveToTrash(str(path)) or (os.path.isdir(path.parent) and not os.path.lexists(path)):
                 gone.append(path)
             else:
                 failed.append(path)

@@ -419,7 +419,7 @@ class SimpleExportDialog(QDialog):
 
     def check(self):
         folder = Path(self.folder.text()).expanduser()
-        if not self.folder.text().strip() or not folder.is_dir():
+        if not self.folder.text().strip() or not os.path.isdir(folder):
             QMessageBox.warning(self, tr('請檢查匯出位置'), tr('請選擇已存在的資料夾。'))
             return
         field = self.kind_field()

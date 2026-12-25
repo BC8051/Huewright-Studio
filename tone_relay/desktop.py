@@ -553,7 +553,7 @@ class ExportDialog(QDialog):
                                self.editable.isChecked(), self.png.isChecked(), self.jpeg.isChecked(),
                                self.webp.isChecked(), self.psd.isChecked())
         self.workers = self.worker_picker.currentData()
-        if (not self.batch and not self.filename.text().strip()) or not self.folder.text().strip() or not folder.is_dir():
+        if (not self.batch and not self.filename.text().strip()) or not self.folder.text().strip() or not os.path.isdir(folder):
             QMessageBox.warning(self, tr('請檢查匯出位置'), tr('請填寫檔名與已存在的資料夾。'))
             return
         if not self.formats.any_output:
@@ -575,7 +575,7 @@ class ExportDialog(QDialog):
             # Said here and not after the whole export has been computed (a taken name is never written over).
             try:
                 stem = safe_stem(self.filename.text())
-                taken = any((folder / (stem + tail)).exists() for tail in planned_tails(self.formats))
+                taken = any(os.path.lexists(folder / (stem + tail)) for tail in planned_tails(self.formats))
             except (OSError, ValueError) as error:
                 QMessageBox.warning(self, tr('請檢查匯出位置'), tr(describe(error)))
                 return
@@ -949,9 +949,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         rail.addLayout(folder_actions)
         self.folder_model = QFileSystemModel(self)
         self.folder_model.setFilter(QDir.Filter.Dirs | QDir.Filter.Drives | QDir.Filter.NoDotAndDotDot)
-        start_folder = Path(self.settings.value('browse_root', str(Path.home())))
-        if not start_folder.is_dir():
-            start_folder = Path.home()
+        start_folder = Path.home()          # (the folders of the last session: open_last_folder)
         self.folder_tree = QTreeView()
         self.folder_tree.setObjectName('Folders')
         self.folder_tree.setModel(self.folder_model)
@@ -3125,12 +3123,21 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.browse_folder(Path(selected), root=True)
 
     def open_last_folder(self):
-        """The folder of the last session, if it is still there. Asked on a worker: a network drive that is not
-        connected answers after many seconds, and the application did not start until then."""
-        recent = self.settings.value('last_photo_folder')
-        if recent:
-            self._job(lambda _: os.path.isdir(recent), lambda there, _error: self.browse_folder(Path(recent), root=True)
-                      if there and self.folder is None and not self.photos else None, busy=False)
+        """The folder of the last session, if it is still there, else the place the folder tree had. Asked on a
+        worker: a network drive that is not connected answers after many seconds, and the application did not start
+        until then - or not at all, when the answer was an error (a login the drive asks for)."""
+        recent, root = self.settings.value('last_photo_folder'), self.settings.value('browse_root')
+
+        def there(found, _error):
+            if self.folder is not None or self.photos or not found:
+                return
+            if found[0]:
+                self.browse_folder(Path(recent), root=True)
+            elif found[1]:
+                self.folder_tree.setRootIndex(self.folder_model.setRootPath(root))
+
+        if recent or root:
+            self._job(lambda _: tuple(bool(path) and os.path.isdir(path) for path in (recent, root)), there, busy=False)
 
     def _folder_clicked(self, index):
         self.browse_folder(Path(self.folder_model.filePath(index)))
@@ -4298,7 +4305,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.film_thumb_timer.start()
         if index == 3 and not self.film_dir_loaded:
             self.film_dir_loaded = True
-            if self.film_dir.is_dir():
+            if os.path.isdir(self.film_dir):
                 self._load_film_files(tuple(sorted(self.film_dir.iterdir())), keep_copy=False)
         if index == 3 or film_was_visible:
             self._queue_preview(1)
@@ -6788,7 +6795,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         shot = self.current or self.photos[0]
         reference = self._batch_reference(shot)
         folder = self.settings.value('output_folder') or str(shot.path.parent)
-        if not Path(folder).is_dir():
+        if not os.path.isdir(folder):       # (Path.is_dir raises for a network folder that wants a login)
             folder = str(Path.home())
         dialog = self._ask_export(
             shot, folder, self.settings.value('adobe_converter'), batch=tuple(targets),
@@ -6926,7 +6933,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             return
         self._commit_crop()
         output_folder = self.settings.value('output_folder') or str(shot.path.parent)
-        if not Path(output_folder).is_dir():
+        if not os.path.isdir(output_folder):
             output_folder = str(Path.home())
         dialog = self._ask_export(shot, output_folder, self.settings.value('adobe_converter'))
         if dialog is None:

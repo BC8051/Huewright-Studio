@@ -275,6 +275,32 @@ class Window(unittest.TestCase):
             self.wait(lambda: answers and window.folder == self.folder.resolve() and len(window.photos) == 3, 'folder')
         self.close(window)
 
+    @unittest.skipUnless(os.path.exists('/proc/1'), 'needs a folder that answers with an error')
+    def test_folders_that_answer_with_an_error(self):
+        # A network folder that wants a login (Windows error 1326) raises in Path.is_dir: with it as the place of the
+        # folder tree the application did not start, with it as the last export folder Export did nothing.
+        refused = '/proc/1/root/photos'
+        if os.path.isdir(refused):
+            self.skipTest('this folder can be read here')
+        with self.assertRaises(OSError):
+            Path(refused).is_dir()
+        settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
+        for key in ('browse_root', 'last_photo_folder', 'output_folder'):
+            settings.setValue(key, refused)
+        settings.sync()
+        window = self.open()
+        window.open_last_folder()
+        self.wait(lambda: not window.jobs, 'folder')
+        asked = []
+        window._ask_export = lambda shot, folder, converter, **options: asked.append(folder)
+        window._export()
+        window._export_batch()
+        self.assertEqual(asked, [str(Path.home())] * 2)
+        with patch('tone_relay.shortcuts.exec_localized', return_value=0):
+            window.catalog.set_deleted([Path(refused) / 'a.jpg'], 5)
+            window._deleted_dialog()
+        self.close(window)
+
     def test_photos_can_be_dropped_on_the_grid_and_the_strip(self):
         window = self.open()
         extra = self.folder / 'later.jpg'
