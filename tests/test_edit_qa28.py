@@ -970,7 +970,7 @@ class Messages(unittest.TestCase):
     HIDDEN = {'tool_search.py': r'^[a-z]', 'edit_state.py': '', 'same_scene.py': '^(不支援的|無效的)同場景',
               'content_guard.py': '^(不支援的|無效的)內容保護', 'film_negative.py': '^(底片轉正參數|片基取樣)',
               'raw_engine.py': '^(RAW 調整需|未辨識的 RAW 顯影方式)', 'model_store.py': r'^U²-Net-P · ',
-              'denoise.py': '^等待運算$', 'desktop.py': '^(拾色 RAW · ToneRelay|7色|視窗正在關閉)$',
+              'denoise.py': '^等待運算$', 'former_name.py': '', 'desktop.py': '^(7色|視窗正在關閉)$',
               'failures.py': r'^\['}
     # Pieces: the message they are part of is in PUT_TOGETHER.
     PIECES = ('載入底片預設失敗 · ', '7（7 張）', '約 ', '；估算值，可能與 Lightroom 不同。', '；相機記錄的色溫設定。',

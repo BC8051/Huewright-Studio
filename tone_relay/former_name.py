@@ -27,12 +27,12 @@ CACHES = ('thumbnails', 'lens-analysis', 'raw-denoise')     # made again when th
 _LOG = logging.getLogger(__name__)
 
 
-def log_folders():
+def log_folders(windows=os.name == 'nt'):
     """(the folder of the session logs, the one an earlier version wrote to)."""
     if sys.platform == 'darwin':
         base = Path.home() / 'Library' / 'Logs'
         return base / PRODUCT, base / FORMER
-    base = Path(os.environ.get('LOCALAPPDATA') or Path.home()) if os.name == 'nt' else \
+    base = Path(os.environ.get('LOCALAPPDATA') or Path.home()) if windows else \
         Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state')
     return base / PRODUCT / 'Logs', base / FORMER / 'Logs'
 

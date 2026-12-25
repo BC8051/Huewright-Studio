@@ -7660,7 +7660,7 @@ def _enable_crash_log():
     if _crash_file is not None:
         return
     try:
-        folder, _ = former_name.log_folders()
+        folder, _ = former_name.log_folders(_WINDOWS)
         folder.mkdir(parents=True, exist_ok=True)
         # Separate sessions, do not truncate a previous crash report.
         path = folder / f'crash-{time_ns()}-{os.getpid()}.log'
