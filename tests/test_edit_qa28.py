@@ -323,6 +323,21 @@ class Marks(Driven):
         self.assertEqual(len(w._selected_photos()), 1)
 
 
+class SeveralPhotos(Driven):
+    def test_undoing_a_paste_keeps_the_selection(self):
+        w = self.w
+        w.grade_knobs['contrast'].slider.setValue(30)
+        w._copy_photo_settings()
+        w.list.selectAll()
+        w._paste_photo_settings()                           # (the photo on screen has the settings already)
+        self.assertEqual([shot.grade.contrast for shot in w.photos], [.3] * 3)
+        w._undo()
+        self.assertEqual([shot.grade.contrast for shot in w.photos], [.3, 0., 0.])
+        self.assertEqual((len(w._selected_photos()), w.current), (3, w.photos[0]))
+        w._redo()
+        self.assertEqual(([shot.grade.contrast for shot in w.photos], len(w._selected_photos())), ([.3] * 3, 3))
+
+
 class CropOpen(Driven):
     """Commands that set the crop while the crop tool is open on the photo."""
 

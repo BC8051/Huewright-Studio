@@ -6238,7 +6238,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self._mark_saved(change.shot for change in entry.changes)
         self._reload_changed_development(entry.changes)
         shown = next((change.shot for change in entry.changes if change.shot.entry.listWidget() is self.list), None)
-        if shown is not None and all(change.shot is not self.current for change in entry.changes):
+        seen = (self.current, *self._selected_photos())     # (a paste onto several: they stay selected)
+        if shown is not None and not any(change.shot is shot for change in entry.changes for shot in seen):
             self.list.setCurrentItem(shown.entry)
         self._sync()
         if self.current is not None:
