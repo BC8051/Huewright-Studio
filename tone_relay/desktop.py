@@ -7212,6 +7212,26 @@ def _watch_unhandled(fd):
     atexit.register(kernel.SetUnhandledExceptionFilter, kinds(former or 0))
 
 
+class _SessionLog(logging.Handler):
+    """Warnings of the program (a save that failed, a GPU that was given up, a repair that did not work) go to the
+    session's log too. The packages have no terminal: every one of them was lost."""
+    LIMIT = 300
+
+    def __init__(self):
+        super().__init__(logging.WARNING)
+        self.left = self.LIMIT
+
+    def emit(self, record):
+        if logging.lastResort is not None and logging.getLogger().handlers == [self]:
+            logging.lastResort.handle(record)       # (as without any handler)
+        if self.left > 0 and record.name != 'tone_relay.ui_watch':      # (that one writes to the log itself)
+            self.left -= 1
+            try:
+                _perf(f'{record.levelname.lower()} {record.name}: {record.getMessage()[:1000]}')
+            except Exception:           # noqa: BLE001 - a diagnostic must never take the editor down
+                pass
+
+
 def _log_python_errors(limit=100):
     """An exception that ends a slot, a timer or a thread goes to the session's log as well. The packages have no
     terminal (pythonw has no stderr at all): such a fault left no trace, and the window went on half updated."""
@@ -7270,6 +7290,8 @@ def _enable_crash_log():
             return
         _crash_file = stream
         _log_python_errors()
+        if not any(isinstance(handler, _SessionLog) for handler in logging.getLogger().handlers):
+            logging.getLogger().addHandler(_SessionLog())
         if _WINDOWS and os.environ.get('TONERELAY_CRASH_FILTER', '1') != '0':
             try:
                 _watch_unhandled(stream.fileno())
@@ -7342,4 +7364,5 @@ def main():
         receipt.replace(probe / 'startup-ok.txt')
     if window.jobs:
         _leave(window, result)
+    _perf('session ended')      # (a log without this line: the process was ended, or crashed without a trace)
     sys.exit(result)

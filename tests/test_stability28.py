@@ -914,13 +914,15 @@ class CrashLog(unittest.TestCase):
 
     def test_exceptions_of_slots_and_threads_are_in_the_sessions_log(self):
         script = '''
-import sys, threading
+import logging, sys, threading
 sys.stderr = sys.stdout = None              # pythonw
 from PySide6.QtCore import QCoreApplication, QTimer
 from tone_relay import desktop
 desktop._enable_crash_log()
 app = QCoreApplication([])
-def a_slot(): raise ValueError('of a slot')
+def a_slot():
+    logging.getLogger('tone_relay.lama').warning('repair %d failed', 7)
+    raise ValueError('of a slot')
 def a_thread(): raise KeyError('of a thread')
 QTimer.singleShot(0, a_slot)
 threading.Thread(target=a_thread, name='worker-7').start()
@@ -936,7 +938,7 @@ app.exec()
             self.assertEqual(done.returncode, 0, done.stderr[-2000:])
             log, = Path(name).rglob('crash-*.log')
             text = log.read_text(encoding='utf-8')
-        for line in ('in a_slot', 'ValueError: of a slot', 'in thread worker-7', 'in a_thread', "KeyError: 'of a thread'"):
+        for line in ('warning tone_relay.lama: repair 7 failed', 'in a_slot', 'ValueError: of a slot', 'in thread worker-7', 'in a_thread', "KeyError: 'of a thread'"):
             self.assertIn(line, text)
 
     def test_a_filter_that_cannot_be_set_leaves_the_log(self):
