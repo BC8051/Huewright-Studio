@@ -59,7 +59,7 @@ def free_stem(folder, stem, tails):
     name, serial = stem, 2
     while any((name + tail).casefold() in taken for tail in tails):
         count = f'_{serial:02d}'
-        name = stem[:96 - len(count)] + count
+        name = stem[:len(stem) - len(count) if len(stem.encode('utf-8')) > 190 or len(stem) > 96 - len(count) else len(stem)] + count
         serial += 1
     return name
 

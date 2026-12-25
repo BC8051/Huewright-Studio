@@ -397,6 +397,17 @@ def combo(entries):
         widget.addItem(title, data)
     return widget
 
+def usable_folder(stored, fallback):
+    """A folder from the preferences if it is one and is there, else `fallback`. A damaged preferences file gives
+    anything; a network folder that wants a login makes Path.is_dir raise."""
+    try:
+        if isinstance(stored, str) and stored and os.path.isdir(stored):
+            return stored
+    except (OSError, ValueError):
+        pass
+    return str(fallback)
+
+
 READ_HERE = 64              # up to this many photos the catalog is read on the interface thread (.5 to 5 ms each)
 
 
@@ -6923,9 +6934,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             return
         shot = self.current or self.photos[0]
         reference = self._batch_reference(shot)
-        folder = self.settings.value('output_folder') or str(shot.path.parent)
-        if not os.path.isdir(folder):       # (Path.is_dir raises for a network folder that wants a login)
-            folder = str(Path.home())
+        folder = usable_folder(self.settings.value('output_folder') or str(shot.path.parent), Path.home())
         dialog = self._ask_export(
             shot, folder, self.settings.value('adobe_converter'), batch=tuple(targets),
             reference_ready=reference is not None,
@@ -7062,9 +7071,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
             return
         self._commit_crop()
-        output_folder = self.settings.value('output_folder') or str(shot.path.parent)
-        if not os.path.isdir(output_folder):
-            output_folder = str(Path.home())
+        output_folder = usable_folder(self.settings.value('output_folder') or str(shot.path.parent), Path.home())
         dialog = self._ask_export(shot, output_folder, self.settings.value('adobe_converter'))
         if dialog is None:
             return

@@ -187,7 +187,10 @@ class OutputFinishControls(QWidget):
         knob = QSpinBox()
         knob.setRange(minimum, maximum)
         knob.setSuffix(suffix)
-        knob.setValue(self.settings.value(key, default, type=int))
+        try:
+            knob.setValue(self.settings.value(key, default, type=int))
+        except (TypeError, ValueError, OverflowError):      # a damaged preferences file ("nan")
+            knob.setValue(default)
         rows.addRow(label(title), knob)
         return knob
 

@@ -109,7 +109,7 @@ def _claim_stem(photo, suffix, reserved, tails=OUTPUT_SUFFIXES):
     serial = 2
     while any((name + tail).casefold() in reserved for tail in tails):
         count = f'_{serial:02d}'
-        name = base[:96-len(count)] + count
+        name = base[:len(base) - len(count) if len(base.encode('utf-8')) > 190 or len(base) > 96 - len(count) else len(base)] + count
         serial += 1
     reserved.update((name + tail).casefold() for tail in tails)
     return name

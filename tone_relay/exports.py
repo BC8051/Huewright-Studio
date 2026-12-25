@@ -351,6 +351,8 @@ def _publish(outputs, destination):
 
 def safe_stem(stem):
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', stem.strip()).strip('. ')[:96]
+    # (macOS and Linux count a name in bytes, 255 at most: room for 200, the longest ending and a serial number)
+    stem = stem.encode('utf-8')[:200].decode('utf-8', 'ignore').rstrip('. ')
     if not stem:
         raise ValueError('請輸入匯出檔名。')
     if re.fullmatch(r'(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(COM|LPT)[0-9¹²³]) *(?:\..*)?', stem, re.IGNORECASE):

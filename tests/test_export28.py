@@ -98,7 +98,7 @@ class Export(Folder):
         names = ' .jpg', '..jpg', 'a.jpg'
         photos = []
         for name in names:
-            Image.new('RGB', (30, 20)).save(self.folder / name)
+            Image.new('RGB', (30, 20)).save(self.folder / name, 'JPEG')
             photos.append(BatchPhoto(self.folder / name, None, Color(), Optics(), Retouch(), (), None, None, .65, .85, .4))
         results = process_batch(photos, destination=self.out, suffix='', formats=Formats(jpeg=True, plain_names=True))
         self.assertEqual([result.problems for result in results], [[], [], []])
@@ -117,6 +117,28 @@ class Export(Folder):
             self.assertEqual(safe_stem(name), '_' + name)
         for name in ('console', 'com10', 'auxiliary.x'):
             self.assertEqual(safe_stem(name), name)
+
+    def test_a_long_name_in_chinese_fits_the_file_system(self):
+        # 96 characters were allowed whatever their size: 288 bytes in Chinese, more than macOS and Linux take (255).
+        for name in ('長' * 100, '😀' * 90, 'é' * 200, 'a' * 200):
+            stem = safe_stem(name)
+            self.assertLessEqual(len((stem + '_Rendered.webp').encode()), 255)
+            self.assertLessEqual(len(stem), 96)
+            self.assertEqual(stem, name[:len(stem)])
+        self.assertEqual(len(safe_stem('a' * 200)), 96)
+        self.assertEqual(self.export_long(), [])
+
+    def export_long(self):
+        source = self.folder / ('長' * 70 + '.png')
+        Image.new('RGB', (30, 20)).save(source)
+        photo = BatchPhoto(source, None, Color(), Optics(), Retouch(), (), None, None, .65, .85, .4)
+        return process_batch([photo, photo], destination=self.out, formats=Formats(webp=True))[1].problems
+
+    def test_stored_preferences_that_are_no_text(self):
+        from tone_relay.desktop import usable_folder
+        for value in (None, '', {'a': 1}, .5, True, ['a'], '/no/such/folder', 'a\0b'):
+            self.assertEqual(usable_folder(value, self.folder), str(self.folder))
+        self.assertEqual(usable_folder(str(self.out), self.folder), str(self.out))
 
 
 class Dialog(Folder):
