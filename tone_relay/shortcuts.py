@@ -43,7 +43,7 @@ COMMANDS = (
     ('photos_panel', '檢視', '顯示／隱藏照片面板', ('P',), lambda w: w.folder_action.trigger()),
     ('info', '檢視', '照片資訊', ('I',), lambda w: w._toggle_info()),
     ('clipping', '檢視', '亮暗溢位指示', ('J',), lambda w: w.clipping_toggle.toggle()),
-    ('histogram', '檢視', '顯示／隱藏色階分布圖', ('Ctrl+0',), lambda w: w.histogram.setVisible(not w.histogram.isVisible())),
+    ('histogram', '檢視', '顯示／隱藏色階分布圖', ('Ctrl+0',), lambda w: w._toggle_histogram()),
     ('shortcuts', '檢視', '鍵盤快捷鍵', ('?', 'Shift+/'), lambda w: w._show_shortcuts()),
     *((f'rate{n}', '照片', f'評分 {n} 星' if n else '清除評分', (str(n),),
        (lambda n: lambda w: w._set_photo_mark(rating=n))(n)) for n in range(6)),
@@ -373,6 +373,13 @@ class LightroomCommands:
         if index >= 0:
             self.light_kind.setCurrentIndex(index)
         self._click(self.add_light_button)
+
+    def _toggle_histogram(self):
+        """The graph over the adjustments and the one of the colour match page. (The key asked the second one, which
+        is out of sight on the edit page, whether it was visible: nothing happened there.)"""
+        shown = self.scopes.isHidden()
+        for widget in (self.scopes, self.scope_picker, self.histogram):
+            widget.setVisible(shown)
 
     def _brush_size(self, direction):
         # (2.8: the mask brush's size while that brush is in use)

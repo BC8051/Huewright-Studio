@@ -517,6 +517,16 @@ class Controls(Driven):
         self.type(Qt.Key.Key_Backslash)
         self.assertEqual((self.canvas.mode, w.modes.checkedId()), ('after', 2))
 
+    def test_the_histogram_key_on_the_edit_page(self):
+        w = self.w
+        w._open_fine('light')
+        self.pump()
+        self.assertTrue(w.scopes.isVisible())
+        self.type(Qt.Key.Key_0, CTRL)
+        self.assertFalse(w.scopes.isVisible() or w.scope_picker.isVisible())
+        self.type(Qt.Key.Key_0, CTRL)
+        self.assertTrue(w.scopes.isVisible() and w.scope_picker.isVisible())
+
     def test_enter_and_esc_in_a_number_field(self):
         w = self.w
 
