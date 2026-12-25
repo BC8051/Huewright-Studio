@@ -1758,7 +1758,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if group == 'detail':
             changes['raw'] = replace(shot.raw, **_clean_amounts(LEGACY))
         verb = tr('重設')
-        title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + tr(self.GRADE_GROUP_TITLES[group])
+        # (A category is called what its header says: '效果' alone is the edited view, 'Edited' in English.)
+        name = (self.fine_folds[group].header.text()[3:] if group in self.fine_folds
+                else tr(self.GRADE_GROUP_TITLES[group]))
+        title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + name
         if self._change_photo(title, **changes):
             self._sync()
             self._queue_preview()
