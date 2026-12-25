@@ -268,6 +268,12 @@ def _face_geometry(grid, face, cfg):
     center = np.array([left + width / 2, top + height / 2], dtype=np.float32)
     eye_center = (eye1 + eye2) * .5
     mouth = (mouth1 + mouth2) * .5
+    # A head that lies on its side or is upside down (the detector finds those since 2.8.1): the mouth says which way
+    # is down, and the box of a head on its side is as wide as the face is tall.
+    if face[10:14].any() and float((mouth - eye_center) @ down) < 0:
+        axis, down = -axis, -down
+    if abs(down[0]) > abs(down[1]):
+        width, height = height, width
     grid.oval(center, axis, (width * .80, height * .77),
               width=.35 * cfg.face_width, height=.27 * cfg.face_length)
     grid.oval(eye_center + down * .22 * height, axis, (width * .71, height * .26), width=.33 * cfg.cheeks)

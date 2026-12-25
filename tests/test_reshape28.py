@@ -241,5 +241,31 @@ class OneControlDoesNotWeakenAnother(unittest.TestCase):
         self.assertEqual(float(taken[moved].max()), 0.)         # and no moved pixel is taken from it
 
 
+
+class FaceOfAHeadThatLies(unittest.TestCase):
+    """The detector finds a face at any roll since 2.8.1; the chin and jaw sliders then pulled at the nose."""
+
+    @staticmethod
+    def turned(face, quarters):
+        """The detector's row for the picture turned `quarters` times to the left (np.rot90)."""
+        x, y, w, h = face[0, :4]
+        points = face[0, 4:14].reshape(5, 2)
+        for _ in range(quarters):
+            x, y, w, h = y, 1 - x - w, h, w
+            points = np.column_stack((points[:, 1], 1 - points[:, 0]))
+        return np.array([[x, y, w, h, *points.ravel(), face[0, 14]]], np.float32)
+
+    def test_the_face_sliders_follow_the_head(self):
+        for slider in ('chin', 'jaw', 'cheeks', 'smile', 'head', 'face_length', 'eyes'):
+            def moved(quarters):
+                warp = portrait_warp((1000, 1000), Reshape(**{slider: .8}), self.turned(FACE, quarters), None)
+                offset = warp.offsets
+                return np.rot90(np.hypot(offset[..., 0], offset[..., 1]), -quarters)
+            upright = moved(0)
+            for quarters in (1, 2, 3):
+                with self.subTest(slider=slider, quarters=quarters):
+                    self.assertLess(np.abs(moved(quarters) - upright).max(), .08 * upright.max())
+
+
 if __name__ == '__main__':
     unittest.main()
