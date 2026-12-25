@@ -27,14 +27,17 @@ def read_cube(path):
         raise ValueError('此 .cube 檔案超過 28 MB。')
     low, high = np.zeros(3, np.float32), np.ones(3, np.float32)
     name, size, cursor, table = path.stem, None, 0, None
-    with path.open('r', encoding='utf-8-sig') as f:
+    # (A title or a comment in another encoding - GBK, Big5, Latin-1 - is no reason to refuse the table: the file's
+    # name stands for a title that cannot be read.)
+    with path.open('r', encoding='utf-8-sig', errors='replace') as f:
         for lineno, line in enumerate(f, start=1):
             line = line.strip()
             if not line or line.startswith('#'):
                 continue
             parts = line.split(maxsplit=1)
             if parts[0].upper() == 'TITLE' and len(parts) == 2:
-                name = parts[1].strip().strip('"') or name
+                title = parts[1].strip().strip('"')
+                name = title if title and '\ufffd' not in title else name
                 continue
             tokens = line.split('#', 1)[0].split()
             if not tokens:
