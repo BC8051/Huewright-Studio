@@ -117,5 +117,27 @@ class Reasons(Folder):
         self.assertTrue(catalog)
 
 
+class HighBitPng(Folder):
+    def test_every_kind_keeps_its_samples_and_does_not_take_a_minute(self):
+        image = np.random.default_rng(1).integers(0, 65536, (1500, 2000, 3), np.uint16)
+        path = self.folder / 'rgb.png'
+        cv2.imwrite(str(path), image[..., ::-1])
+        began = process_time()
+        self.assertTrue(np.array_equal(load_photo(path).image, image))
+        self.assertLess(process_time() - began, 1.)             # about 3 s in Python (24 MP on a busy machine: 55 s)
+        for name, data, expected in (
+                ('gray.png', image[..., 0], image[..., [0, 0, 0]]),
+                ('alpha.png', np.dstack([image[..., ::-1], image[..., 0]]), image)):
+            cv2.imwrite(str(self.folder / name), data)
+            self.assertTrue(np.array_equal(load_photo(self.folder / name).image, expected), name)
+
+    def test_a_damaged_one_is_refused(self):
+        path = self.folder / 'a.png'
+        cv2.imwrite(str(path), np.random.default_rng(1).integers(0, 65536, (90, 140, 3), np.uint16))
+        path.write_bytes(path.read_bytes()[:20000])
+        with self.assertRaisesRegex(ValueError, '「a.png」無法讀取'):
+            load_photo(path)
+
+
 if __name__ == '__main__':
     unittest.main()

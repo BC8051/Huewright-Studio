@@ -15,7 +15,6 @@ from time import perf_counter
 import cv2
 import numpy as np
 from PIL import Image, ImageCms, ImageOps
-import png
 import rawpy
 import tifffile
 
@@ -750,9 +749,13 @@ def _read_tiff(path):
         return _orientation(_rgb16(values, icc.value if icc else None), orientation.value if orientation else 1)
 
 def _read_png16(path, pil):
-    w, h, rows, info = png.Reader(filename=str(path)).asDirect()
-    data = np.fromiter((v for row in rows for v in row), dtype=np.uint16, count=w*h*info['planes'])
-    values = data.reshape(h, w, info['planes'])
+    # OpenCV's decoder (2.8.1): the former one, in Python, took 55 s for a 24 MP file (this application's own PNG
+    # export), and the window hardly moved meanwhile. The samples are the same; a damaged file gives None.
+    values = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_UNCHANGED)
+    if values is None or values.dtype != np.uint16:
+        raise OSError('damaged or incomplete PNG data')
+    if values.ndim == 3:
+        values = values[..., 2::-1]                 # BGR(A) to RGB
     return _orientation(_rgb16(values, pil.info.get('icc_profile')), pil.getexif().get(274, 1))
 
 def _read_pillow(path):
