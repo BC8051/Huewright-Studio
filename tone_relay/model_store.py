@@ -478,6 +478,12 @@ class ModelStore:
                 if not match or tuple(map(int, match.groups())) != (offset, part.size - 1, part.size):
                     raise OSError('模型伺服器回傳的續傳範圍不符')
             elif response.status == 200:
+                # A network that wants a login answers with its own page. Kept as the start of the file, it spoiled the
+                # download that later went on after it: found only by the digest, hundreds of megabytes on.
+                length = response.headers.get('Content-Length', '')
+                kind = response.headers.get('Content-Type', '').lower()
+                if (length.isdecimal() and int(length) != part.size) or kind.startswith('text/html'):
+                    raise OSError('下載到的不是模型檔案。這個網路可能需要先在瀏覽器登入。')
                 offset = 0
             else:
                 raise OSError(f'模型下載失敗（HTTP {response.status}）')
