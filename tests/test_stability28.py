@@ -142,5 +142,25 @@ class Window(unittest.TestCase):
         return edits[path].grade.exposure if path in edits else None, store.read_marks([path]).get(path, CatalogMark())
 
 
+class LiveFrameAfterTheDrag(Window):
+    """A drag whose frame had no plan (nothing prepared to draw it from) and that ended before the frame came:
+    `complete` read a variable that did not exist."""
+
+    def test_a_frame_that_comes_after_its_drag(self):
+        w = self.w
+        self.open('a.jpg')
+        with patch.object(w, '_live_plan', lambda shot: None):
+            knob = w.grade_knobs['exposure']
+            knob.slider.setSliderDown(True)
+            knob.slider.setValue(40)
+            w.live_timer.stop()
+            w._start_live_preview()
+            self.assertTrue(w.live_running)
+            knob.slider.setSliderDown(False)
+            self.wait(lambda: not w.live_running, 'live frame')
+        self.settled()
+        self.assertEqual(self.raised, [])
+
+
 if __name__ == '__main__':
     unittest.main()

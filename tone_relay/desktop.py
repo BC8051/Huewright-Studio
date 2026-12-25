@@ -6328,6 +6328,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         temperatures = self._kelvin_change(shot)
         renderer, scope_renderer = self.live_renderer, self.scope_renderer
         kind = plan[0] if plan is not None else None
+        tile = None                         # (no plan, no tile: `complete` asks for it after a drag that has ended)
         watch = live_view.Stopwatch()
 
         if kind == 'colour':
