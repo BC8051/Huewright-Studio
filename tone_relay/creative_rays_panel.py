@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, 
 
 from . import creative_rays as R
 from .i18n import set_text, tr
-from .widgets import Knob, label
+from .widgets import Knob, label, show_number
 
 # (field, title, slider min, slider max, divisor, suffix). Slider value / divisor = engine value.
 LIGHT_KNOBS = (
@@ -284,6 +284,7 @@ class RaysPanel(QWidget):
         self.hex.setMaxLength(7)
         self.hex.setFixedWidth(78)
         self.hex.editingFinished.connect(self._hex)
+        self.hex_shown = None
         numbers.addWidget(label('HEX'), 5, 0)
         numbers.addWidget(self.hex, 5, 1)
         wheel_row.addLayout(numbers)
@@ -541,11 +542,14 @@ class RaysPanel(QWidget):
         self.wheel.set_value(light.light_hue, light.light_sat)
         boxes = (self.hue_box, self.sat_box, *self.rgb_boxes, self.hex)
         blockers = [QSignalBlocker(b) for b in boxes]
-        self.hue_box.setValue(round(light.light_hue) % 360)
-        self.sat_box.setValue(round(light.light_sat * 100))
+        show_number(self.hue_box, round(light.light_hue) % 360)
+        show_number(self.sat_box, round(light.light_sat * 100))
         for box, value in zip(self.rgb_boxes, R.hs_to_rgb255(light.light_hue, light.light_sat)):
-            box.setValue(value)
-        self.hex.setText(R.hs_to_hex(light.light_hue, light.light_sat))
+            show_number(box, value)
+        colour = R.hs_to_hex(light.light_hue, light.light_sat)
+        if not (self.hex.hasFocus() and self.hex.isModified()) or colour != self.hex_shown:
+            self.hex.setText(colour)            # (not over a code that is being typed, as in the number fields)
+        self.hex_shown = colour
         del blockers
         r, g, b = R.light_rgb(light)
         self.swatch.setStyleSheet(f'background: rgb({round(r * 255)}, {round(g * 255)}, {round(b * 255)});'
@@ -566,12 +570,18 @@ class RaysPanel(QWidget):
         if scene is None:
             return []
         frame = QRectF(self.editor.canvas.rect()).adjusted(HANDLE + 2, HANDLE + 2, -HANDLE - 2, -HANDLE - 2)
+        # (`box` and what is returned are the tools' positions; the edge of the canvas is where things are drawn.
+        # On a turned photo that is zoomed in the two differ: a light in view was pinned somewhere else.)
+        warp = self.editor.canvas._warp()
+        inverse = warp.inverted()[0] if warp is not None else None
         out = []
         for i, light in enumerate(scene.lights):
             origin = QPointF(box.x() + light.x * box.width(), box.y() + light.y * box.height())
-            shown = QPointF(min(max(origin.x(), frame.left()), frame.right()),
-                            min(max(origin.y(), frame.top()), frame.bottom()))
-            outside = shown != origin or not box.contains(origin)
+            drawn = origin if warp is None else warp.map(origin)
+            pinned = QPointF(min(max(drawn.x(), frame.left()), frame.right()),
+                             min(max(drawn.y(), frame.top()), frame.bottom()))
+            shown = origin if pinned == drawn else pinned if inverse is None else inverse.map(pinned)
+            outside = pinned != drawn or not box.contains(origin)
             out.append((i, light, shown, shown + _direction(light.direction) * ARROW, outside))
         return out
 
@@ -673,8 +683,9 @@ class RaysPanel(QWidget):
                     self._set_light('光束方向', gesture=self, direction=round(math.degrees(math.atan2(d.y(), d.x())), 1))
             return True
         if kind == QEvent.Type.MouseButtonRelease and self.drag is not None:
-            self.drag = None
-            self.editor._finish_drag_edit()
+            if event.button() == Qt.MouseButton.LeftButton:     # (another button does not end the drag)
+                self.drag = None
+                self.editor._finish_drag_edit()
             return True
         return False
 

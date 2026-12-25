@@ -168,6 +168,15 @@ def release_button(widget, button=Qt.MouseButton.LeftButton):
         Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
 
 
+def show_number(box, value):
+    """The value in a number field, except over a number that is being typed there while the value is what it was:
+    the window brings its controls up to date also when a job ends in the background (the next photo has loaded),
+    and the digits typed so far were gone."""
+    editor = box.lineEdit()
+    if not (editor.hasFocus() and editor.isModified()) or abs(box.value() - value) > 1e-9:
+        box.setValue(value)
+
+
 class ResetSlider(QSlider):
     reset_requested = Signal()
 
@@ -265,12 +274,7 @@ class Knob(QWidget):
             self._show(self.slider.value() / self.divisor)
 
     def _show(self, value):
-        """The value in the box, except over a number that is being typed there while the value is what it was:
-        the window brings its controls up to date also when a job ends in the background (the next photo has
-        loaded), and the digits typed so far were gone."""
-        editor = self.box.lineEdit()
-        if not (editor.hasFocus() and editor.isModified()) or abs(self.box.value() - value) > 1e-9:
-            self.box.setValue(value)
+        show_number(self.box, value)
 
     @property
     def value(self):

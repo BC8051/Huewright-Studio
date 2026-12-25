@@ -740,6 +740,55 @@ class Compare(Driven):
         self.assertAlmostEqual(canvas.split, .2, places=2)  # (it stays while it is in the picture)
 
 
+class Beams(Driven):
+    """創意光束: what is taken hold of on the photo, and the number fields of a light."""
+
+    def start_beam(self, geometry=Geometry()):
+        w = self.w
+        w._change_photo('t', geometry=geometry)
+        w._change_page(7)
+        w.rays_panel.apply.click()
+        w.rays_panel._set_light('t', x=.42, y=.6)
+        self.settled()
+        return w.current.optics.rays.parsed().lights[0]
+
+    def drawn(self, x, y):
+        """Where a place of the frame is on screen."""
+        canvas = self.canvas
+        at = canvas._view_point((x, y), canvas.photo_rect())
+        warp = canvas._warp()
+        return canvas.mapTo(self.w, (at if warp is None else warp.map(at)).toPoint())
+
+    def test_a_light_on_a_turned_photo_is_taken_where_it_is_seen(self):
+        self.start_beam(Geometry(turns=1))
+        self.canvas.zoom_to(3.)
+        self.canvas.pan = QPointF(150, 0)
+        self.pump()
+        at = self.drawn(.42, .6)                            # (in view; it was pinned to an edge it is not near)
+        self.press(at)
+        self.assertEqual(self.w.rays_panel.drag, (0, 'origin'))
+        self.move(at + QPoint(30, -20))
+        self.press(self.pointer, RIGHT)                     # (another button does not end the drag)
+        self.release(RIGHT)
+        self.move(at + QPoint(60, -40))
+        self.release()
+        light = self.w.current.optics.rays.parsed().lights[0]
+        self.assertLess((self.drawn(light.x, light.y) - at - QPoint(60, -40)).manhattanLength(), 4)
+
+    def test_a_number_being_typed_for_a_light_stays_when_a_job_ends(self):
+        self.start_beam()
+        panel = self.w.rays_panel
+        panel._set_light('t', color_mode='custom', light_hue=10., light_sat=.5)
+        self.click(self.place(panel.hue_box.lineEdit()))
+        self.type(Qt.Key.Key_A, CTRL)
+        for key in (Qt.Key.Key_7, Qt.Key.Key_5):
+            self.type(key)
+        self.w._sync()
+        self.assertEqual(panel.hue_box.lineEdit().text().rstrip('°'), '75')
+        self.type(Qt.Key.Key_Return)
+        self.assertEqual(self.w.current.optics.rays.parsed().lights[0].light_hue, 75.)
+
+
 class Texts(Driven):
     def test_english_names_with_an_ampersand_and_the_preset_list(self):
         w = self.w
