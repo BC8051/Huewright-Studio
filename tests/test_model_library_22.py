@@ -21,7 +21,7 @@ class ProfileTests(unittest.TestCase):
             with (patch.object(manager, 'bundled_directory', return_value=Path(folder)),
                   patch.object(manager, 'installed', return_value=False),
                   patch('tone_relay.model_store.physical_memory_mib', return_value=8192)):
-                self.assertIs(manager.active('subject'), SUBJECT)
+                self.assertIs(manager.active('subject'), BIREFNET)      # 2.8: the fine network is the default where it fits
                 self.assertIs(manager.active('depth'), DEPTH_FP32)
                 manager.set_quality_profile('professional')
                 self.assertEqual(ModelStore(folder).quality_profile(), 'professional')
@@ -47,7 +47,8 @@ class ProfileTests(unittest.TestCase):
             (root / 'subject' / 'active.json').write_text('{"current": [], "previous": {}}')
             (root / 'quality.json').write_text('{"profile": []}')
             manager = ModelStore(root)
-            with patch.object(manager, 'bundled_directory', return_value=root):
+            with (patch.object(manager, 'bundled_directory', return_value=root),
+                  patch('tone_relay.model_store.physical_memory_mib', return_value=4096)):     # (too little for BiRefNet)
                 self.assertEqual(manager.quality_profile(), 'balanced')
                 self.assertIs(manager.active('subject'), SUBJECT)
                 self.assertFalse(manager.can_rollback('subject'))

@@ -138,6 +138,30 @@
     "provider_status": "Verified Linux ONNX Runtime CPU; native GPU paths still require on-device evidence."
   },
   {
+    "family": "scene",
+    "version": "eomt-small-10f53267",
+    "label": "EoMT Small · 人物、天空與場景",
+    "files": [
+      {
+        "name": "model.safetensors",
+        "size": 95927796,
+        "sha256": "516b0b23acace639cc27739593881dda1c0010b3bec06aae138b615717fb8855",
+        "url": "https://huggingface.co/tue-mps/coco_panoptic_eomt_small_640_2x/resolve/10f5326794a8ce7e0e975791033ae1c13aec3767/model.safetensors"
+      }
+    ],
+    "license": "MIT",
+    "source": "https://huggingface.co/tue-mps/coco_panoptic_eomt_small_640_2x",
+    "source_revision": "10f5326794a8ce7e0e975791033ae1c13aec3767",
+    "paper": "https://arxiv.org/abs/2503.19108",
+    "memory_mib": 768,
+    "bundled": "models/scene/eomt-small-10f53267/model.safetensors",
+    "installation": "full-release-or-on-demand",
+    "purpose": "People, sky, buildings, plants, mountains, water and ground selections (COCO panoptic classes)",
+    "input": "pixel_values float32 RGB NCHW [1,3,640,640], ImageNet normalized, photo in the upper left",
+    "output": "class logits [1,200,134] and mask logits [1,200,160,160]; the graph is tone_relay/assets/scene_eomt.onnx",
+    "provider_status": "Verified Linux ONNX Runtime 1.23.2 CPU only; macOS and Windows (DirectML build, CPU provider) not yet run on a device."
+  },
+  {
     "family": "portrait_alpha",
     "version": "modnet-fp32-fa2fa546",
     "label": "MODNet · 人像透明度 FP32（實驗性）",
