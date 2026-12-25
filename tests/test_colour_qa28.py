@@ -43,8 +43,25 @@ class NegativePreviewAndExport(unittest.TestCase):
             self.assertLess(abs(apart), .008, mode)      # 0.016 and 0.021 before; 0.004 and 0.002
 
 
+class DevelopDialogKeeps(keys.Window):
+    def test_a_negative_set_in_the_dialog_keeps_the_distortion_of_each_photo(self):
+        shot = self.w.current
+        self.w._change_photo('d', raw=replace(shot.raw, distortion=30., lens_correction='off'))
+        self.settled()
+
+        def accept(dialog):
+            dialog.negative_mode.setCurrentIndex(dialog.negative_mode.findData('color'))
+            return QDialog.DialogCode.Accepted
+        with patch('tone_relay.desktop.exec_localized', accept):
+            self.w._develop_options()
+        self.settled()
+        self.assertEqual(shot.negative.mode, 'color')
+        self.assertEqual((shot.raw.distortion, shot.raw.lens_correction), (30., 'off'))
+
+
 def load_tests(loader, _tests, _pattern):
     suite = loader.loadTestsFromTestCase(NegativePreviewAndExport)
+    suite.addTest(DevelopDialogKeeps('test_a_negative_set_in_the_dialog_keeps_the_distortion_of_each_photo'))
     return suite
 
 
