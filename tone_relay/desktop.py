@@ -592,6 +592,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.setWindowTitle('拾色 RAW · Huewright')
         self.setMinimumSize(1030, 670)
         self.resize(1380, 865)
+        self.setAcceptDrops(True)
         self.settings = settings if settings is not None else QSettings('ToneRelay', 'ToneRelay')
         self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
         self.updates = UpdateCenter(self, automatic=settings is None)
@@ -3002,6 +3003,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.catalog_told = aside, kept = self.catalog.recovered
             self._alert('照片設定資料庫已修復', f'資料庫檔案損壞，已重新建立並取回 {kept} 張照片的設定。'
                         f'損壞的檔案保留為「{aside.name}」。')
+
+    # Photos and folders can be dropped anywhere on the window. Only the picture itself took them before 2.8.1: in
+    # the grid, where a folder opens, and on the photo strip nothing happened.
+    def dragEnterEvent(self, event):
+        self.canvas.dragEnterEvent(event)
+
+    def dropEvent(self, event):
+        self.canvas.dropEvent(event)
 
     def open_photos(self):
         names, _ = QFileDialog.getOpenFileNames(self, tr('選擇來源照片'),

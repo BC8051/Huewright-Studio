@@ -16,7 +16,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtCore import QMimeData, QPointF, QSettings, Qt, QUrl  # noqa: E402
+from PySide6.QtGui import QDragEnterEvent, QDropEvent  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 from tone_relay.color import Color  # noqa: E402
@@ -251,6 +252,25 @@ class Window(unittest.TestCase):
         self.assertNotIn(extra, window.photo_index)
         self.assertEqual(self.alerts[-1][0], '無法讀取照片設定')
         self.assertIn('照片設定資料庫正被另一個程式使用', self.alerts[-1][1])
+        self.close(window)
+
+    def test_photos_can_be_dropped_on_the_grid_and_the_strip(self):
+        window = self.open()
+        extra = self.folder / 'later.jpg'
+        for place in (window.gallery, window.list):
+            extra = extra.with_name('x' + extra.name)
+            extra.write_bytes(self.paths[0].read_bytes())
+            window._set_gallery(place is window.gallery)
+            self.app.processEvents()
+            data = QMimeData()
+            data.setUrls([QUrl.fromLocalFile(str(extra))])
+            spot = QPointF(place.mapTo(window, place.rect().center()))
+            keys = Qt.DropAction.CopyAction, data, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+            handle = window.windowHandle()                  # as the system delivers it
+            self.app.sendEvent(handle, QDragEnterEvent(spot.toPoint(), *keys))
+            self.app.sendEvent(handle, QDropEvent(spot, *keys))
+            self.assertIn(extra, window.photo_index)
+        self.wait(lambda: window.current is not None and not window.loading, 'loaded')
         self.close(window)
 
 
