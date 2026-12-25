@@ -572,6 +572,18 @@ class Controls(Driven):
         self.show(0)
         self.assertEqual(w.light_picker.currentRow(), 0)
 
+    def test_a_double_click_on_the_name_of_a_slider_resets_it(self):
+        w = self.w
+        w._open_fine('light')
+        knob = w.grade_knobs['contrast']
+        knob.slider.setValue(40)
+        at = self.place(knob.findChild(QLabel))
+        self.click(at)
+        self.assertEqual(w.current.grade.contrast, .4)
+        QTest.mouseDClick(w.windowHandle(), LEFT, PLAIN, at)
+        self.pump()
+        self.assertEqual((w.current.grade.contrast, w.undo_history[-1].title), (0., '對比'))
+
     def test_enter_and_esc_in_a_number_field(self):
         w = self.w
 

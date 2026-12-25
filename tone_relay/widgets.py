@@ -197,6 +197,7 @@ class Knob(QWidget):
         title.setMinimumWidth(70)
         title.setMaximumWidth(116)
         title.setWordWrap(True)
+        title.installEventFilter(self)      # (a double click on the name resets it too, as in Lightroom)
         self.slider = ResetSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(minimum, maximum)
         self.slider.setToolTip('雙擊滑桿恢復預設值')
@@ -223,9 +224,13 @@ class Knob(QWidget):
         self.box.valueChanged.connect(self._from_box)
 
     def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.MouseButtonDblClick and isinstance(watched, QLabel) and self.isEnabled():
+            self.slider.reset_requested.emit()
+            return True
+        if event.type() not in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
+            return False
         editor = self.box.lineEdit()
-        if (event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress) and editor.isModified()
-                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)):
+        if (editor.isModified() and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)):
             # A number is being typed. Enter enters it and Esc gives it up, as in Lightroom: with the crop tool open
             # they finished or cancelled the crop, and a number given up with Esc was entered all the same later.
             if event.type() == QEvent.Type.ShortcutOverride:
