@@ -852,6 +852,85 @@ desktop.main()
 '''
 
 
+QUIT = '''
+import sys, time
+from pathlib import Path
+from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtWidgets import QMessageBox
+from tone_relay import desktop
+from tone_relay.exports import Formats
+folder = Path(sys.argv[1])
+(folder / 'out').mkdir()
+build, show, real = desktop.MainWindow.__init__, desktop.MainWindow.show, desktop.process_batch
+desktop.MainWindow.__init__ = lambda self, **_: build(
+    self, settings=QSettings(str(folder / 'p.ini'), QSettings.Format.IniFormat), data_dir=folder)
+desktop.process_batch = lambda *k, progress, **v: real(
+    *k, progress=lambda event: (progress(event), '寫入' in event.text and time.sleep(.4)), **v)
+
+def answer(text):
+    box = desktop.QApplication.activeModalWidget()
+    if not isinstance(box, QMessageBox):
+        QTimer.singleShot(20, lambda: answer(text))
+        return
+    print(box.windowTitle(), [button.text() for button in box.buttons()], flush=True)
+    if text is None:
+        desktop.QApplication.quit()                 # (at the notice that the export is finished)
+    else:
+        next(button for button in box.buttons() if button.text() == text).click()
+
+def go(w):
+    if w.current is None:
+        w.add_files([str(folder / f'{name}.jpg') for name in 'abc'])
+    if w.current.photo is None:
+        QTimer.singleShot(50, lambda: go(w))
+        return
+    w._run_batch(w.photos, None, folder / 'out', '_x', Formats(jpeg=True), None)
+    def leave():
+        QTimer.singleShot(50, lambda: answer(sys.argv[2]))
+        desktop.QApplication.quit()
+        print('cancelled', w.batch_cancel is not None and w.batch_cancel.is_set() and not w.closing, flush=True)
+        if not w.closing:
+            answer(None)
+    QTimer.singleShot(300, leave)
+desktop.MainWindow.show = lambda self: (show(self), QTimer.singleShot(0, lambda: go(self)))
+desktop.main()
+'''
+
+
+class QuitDuringABatch(unittest.TestCase):
+    """Cmd+Q while photos were exported: Qt closes the batch's own window first, which means "stop after this photo".
+    The export ended early without a question, and the program stayed open."""
+
+    def quit(self, answer):
+        with TemporaryDirectory(ignore_cleanup_errors=True) as name:
+            folder = Path(name)
+            for index, letter in enumerate('abc'):
+                photo(folder / f'{letter}.jpg', 60 + 40 * index)
+            root = Path(__file__).resolve().parents[1]
+            homes = {key: name for key in ('HOME', 'USERPROFILE', 'LOCALAPPDATA', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME',
+                                           'XDG_STATE_HOME', 'XDG_CACHE_HOME')}
+            done = subprocess.run([sys.executable, '-X', 'utf8', '-c', QUIT, name, answer], cwd=root, timeout=120,
+                                  capture_output=True, text=True,
+                                  env={**os.environ, **homes, 'PYTHONPATH': str(root), 'QT_QPA_PLATFORM': 'offscreen'})
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            log, = folder.rglob('crash-*.log')
+            self.assertIn('session ended', log.read_text(encoding='utf-8'))
+            return done.stdout.splitlines(), sorted(path.name for path in (folder / 'out').iterdir())
+
+    def test_the_export_goes_on_when_the_user_says_so(self):
+        lines, files = self.quit('繼續匯出')
+        self.assertEqual(files, ['a_x_Rendered.jpg', 'b_x_Rendered.jpg', 'c_x_Rendered.jpg'])
+        self.assertEqual(lines[1], 'cancelled False')
+        self.assertTrue(lines[0].startswith('匯出仍在進行'), lines)
+        # ... and Quit at the notice that it is finished works (a box with two buttons and no way out ignored it)
+        self.assertTrue(lines[2].startswith('批次匯出完成'), lines)
+
+    def test_the_program_ends_when_the_user_says_so(self):
+        lines, files = self.quit('停止並關閉')
+        self.assertLess(len(files), 3)
+        self.assertEqual((len(lines), lines[1]), (2, 'cancelled False'))
+
+
 class TheProgramEnds(unittest.TestCase):
     def test_with_a_job_that_never_does(self):
         """From start to exit in a process of its own: a regular exit would wait for the job's thread."""

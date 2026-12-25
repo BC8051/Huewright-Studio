@@ -6955,6 +6955,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             reveal = notice.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole) if destination else None
             done = notice.addButton('完成', QMessageBox.ButtonRole.AcceptRole)
             notice.setDefaultButton(done)
+            notice.setEscapeButton(done)        # (Esc, the window's close button and Quit did nothing with two buttons)
             exec_localized(notice)
             if reveal is not None and notice.clickedButton() is reveal:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(destination)))
@@ -7047,6 +7048,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             reveal = dialog.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole)
             done = dialog.addButton('完成', QMessageBox.ButtonRole.AcceptRole)
             dialog.setDefaultButton(done)
+            dialog.setEscapeButton(done)
             exec_localized(dialog)
             if dialog.clickedButton() is reveal:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
@@ -7314,6 +7316,20 @@ def _leave(window, result):
     lama.end_helpers()
     window.settings.sync()
     os._exit(result)
+class Application(QApplication):
+    """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and
+    closing the batch's own window means "stop after this photo": the export ended early without a question, and
+    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close)."""
+
+    def event(self, event):
+        if event.type() == QEvent.Type.Quit:
+            window = next((window for window in self.topLevelWidgets() if isinstance(window, MainWindow)
+                           and window.batch_progress is not None and not window.closing), None)
+            if window is not None:
+                event.ignore()
+                window.close()
+                return True
+        return super().event(event)
 
 
 def app_icon():
@@ -7327,7 +7343,7 @@ def app_icon():
 def main():
     _enable_crash_log()
     cv2.setNumThreads(max(1, min(4, os.cpu_count() or 1)))
-    app = QApplication(sys.argv)
+    app = Application(sys.argv)
     # Qt derives the catalog, model and preset folder from these two names. They keep the product's former
     # name so an upgrade finds the user's edits; nothing shows them (window title and bundle name are separate).
     app.setApplicationName('拾色 RAW · ToneRelay')
