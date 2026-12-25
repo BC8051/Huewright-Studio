@@ -162,5 +162,66 @@ class LiveFrameAfterTheDrag(Window):
         self.assertEqual(self.raised, [])
 
 
+class CatalogThatCannotBeWritten(Window):
+    """A save that failed dropped its edits: on screen, and gone in the next session."""
+
+    def quick(self):
+        """Give a locked catalog up at once."""
+        connect = EditStore.connect
+        self.enterContext(patch.object(EditStore, 'connect', lambda store, wait=0.: sqlite3.connect(store.location, timeout=.05)))
+        return connect
+
+    def test_a_failed_save_is_tried_again(self):
+        w = self.w
+        self.open('a.jpg')
+        self.quick()
+        other = self.lock()
+        self.expose(1.25)
+        w._set_photo_mark(rating=4)
+        self.wait(lambda: w.save_failures, 'a save that fails')
+        self.assertEqual(w.status.text(), '無法儲存本機照片設定，稍後會再試')
+        self.expose(1.5)                                    # a later change of the same photo wins
+        other.execute('ROLLBACK')
+        self.wait(lambda: not w.pending_saves and not w.pending_marks and not w.save_jobs, 'saved in the end')
+        self.assertEqual((self.stored('a.jpg')[0], self.stored('a.jpg')[1].rating, w.save_failures), (1.5, 4, 0))
+
+    def test_a_save_that_fails_while_the_window_closes_is_tried_again(self):
+        w = self.w
+        self.open('a.jpg')
+        self.quick()
+        other = self.lock()
+        self.expose(.75)
+        w.close()
+        self.wait(lambda: w.save_failures, 'a save that fails')
+        self.assertFalse(w.closed)
+        other.execute('ROLLBACK')
+        self.wait(lambda: w.closed, 'closed')
+        self.assertEqual(self.stored('a.jpg')[0], .75)
+
+    def test_a_record_that_cannot_be_stored_does_not_hold_up_the_others(self):
+        w = self.w
+        self.open('a.jpg', 'b.jpg')
+        shown = w.current
+        other, = (shot for shot in w.photos if shot is not shown)       # (its sliders are not on screen)
+        other.grade, shown.grade = replace(other.grade, exposure=float('nan')), replace(shown.grade, exposure=.5)
+        w._mark_saved((other, shown))
+        self.saved()
+        self.assertEqual((w.pending_saves, w.save_failures), ({}, 0))
+        self.assertEqual((self.stored(other.path.name)[0], self.stored(shown.path.name)[0]), (None, .5))
+
+    def test_a_save_does_not_wait_behind_long_jobs(self):
+        w = self.w
+        self.open('a.jpg')
+        until = monotonic() + 3.
+        done = []
+        for _ in range(w.pool.maxThreadCount()):
+            w._job(lambda _: sleep(max(0., until - monotonic())), lambda *_: done.append(1), busy=False)
+        self.expose(.5)
+        self.saved()
+        self.assertLess(monotonic(), until)
+        self.assertEqual((done, self.stored('a.jpg')[0]), ([], .5))
+        self.wait(lambda: len(done) == w.pool.maxThreadCount(), 'the long jobs')
+
+
 if __name__ == '__main__':
     unittest.main()

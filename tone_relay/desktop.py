@@ -382,6 +382,45 @@ def combo(entries):
         widget.addItem(title, data)
     return widget
 
+READ_HERE = 64              # up to this many photos the catalog is read on the interface thread (.5 to 5 ms each)
+
+
+def _stored_settings(catalog, paths, wait=15.):
+    """The edits and marks the catalog has of `paths`. A catalog that stays locked for `wait` seconds is an error:
+    taken for "no edits" (until 2.8), the photos opened without them and the next change overwrote them."""
+    if catalog is None or not paths:
+        return {}, {}
+    try:
+        return catalog.read_many(paths, wait), catalog.read_marks(paths, wait)
+    except sqlite3.Error as error:
+        if catalog_busy(error):
+            raise ValueError('照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。') from error
+        logging.warning('Catalog cannot be read: %s', error)
+        return {}, {}
+
+
+def _save_records(catalog, edits, marks):
+    """Write the waiting edits and marks (path -> record) to the catalog, on a worker. A failure of the catalog
+    itself is raised (everything is tried again); a record that cannot be stored at all must not hold up the
+    others for good: then each goes on its own, and the photos of those that failed are returned."""
+    try:
+        catalog.save_many(tuple(edits.values()), marks=tuple(marks.values()))
+        return []
+    except (sqlite3.Error, OSError):
+        raise
+    except Exception:           # noqa: BLE001 - a value that cannot be encoded
+        rejected = []
+        for path in dict.fromkeys((*edits, *marks)):
+            try:
+                catalog.save_many([edits[path]] if path in edits else (), marks=[marks[path]] if path in marks else ())
+            except (sqlite3.Error, OSError):
+                raise
+            except Exception as error:      # noqa: BLE001
+                rejected.append(path)
+                logging.warning('Settings of %s cannot be stored: %s', path.name, str(error)[:200])
+        return rejected
+
+
 class BatchActivity(QDialog):
     def __init__(self, parent, title, total, cancellation):
         super().__init__(parent)
@@ -604,10 +643,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.quick_pool.setMaxThreadCount(1)
         self.warm_pool = QThreadPool(self)          # full-size frames developed ahead of a zoom (2.5)
         self.warm_pool.setMaxThreadCount(1)
+        # 2.8: the catalog saves have a thread of their own. In `pool` they waited behind a batch and another long
+        # job for minutes; whatever ended the program in that time took the edits with it.
+        self.save_pool = QThreadPool(self)
+        self.save_pool.setMaxThreadCount(1)
         if sys.platform == 'darwin':
             # Keep GUI-side metadata probes off small default Qt worker stacks.
             for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
-                         self.quick_pool, self.warm_pool):
+                         self.quick_pool, self.warm_pool, self.save_pool):
                 pool.setStackSize(8 * 1024 * 1024)
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
@@ -628,6 +671,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.catalog = None
         self.pending_saves = {}
         self.pending_marks = {}
+        self.save_jobs = set()              # the catalog saves under way
+        self.save_failures = 0              # saves that failed since the last one that worked
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
         self.save_timer.timeout.connect(self._save_catalog)
@@ -2944,6 +2989,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.busy_jobs.discard(key)
         self.progress.setVisible(bool(self.busy_jobs))
         if self.closing:
+            if key in self.save_jobs and item is not None:
+                item[1](result, error)      # (what could not be saved is asked about before the window goes)
             if not self.jobs:
                 self.close()
         elif item is not None:
@@ -3696,12 +3743,30 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
     def _save_catalog(self):
         if not self.pending_saves and not self.pending_marks:
             return
-        snapshot = tuple(self.pending_saves.values())
-        marks = tuple(self.pending_marks.values())
+        edits, marks = dict(self.pending_saves), dict(self.pending_marks)
         self.pending_saves.clear()
         self.pending_marks.clear()
-        self._job(lambda _: self.catalog.save_many(snapshot, marks=marks),
-                  lambda _result, error: self._message('無法儲存本機照片設定') if error else None, busy=False)
+
+        def saved(rejected, error):
+            self.save_jobs.discard(key)
+            if not error:
+                self.save_failures = 0
+                if rejected:
+                    self._message('無法儲存本機照片設定')
+                return
+            # 2.8: a save that fails (the catalog locked by another program, a full disk) keeps its photos waiting
+            # and is tried again. Until then it dropped them: the edits were on screen and gone in the next session.
+            for waiting, held in ((self.pending_saves, edits), (self.pending_marks, marks)):
+                for path, record in held.items():
+                    waiting.setdefault(path, record)        # (a later change of the same photo stays)
+            self.save_failures += 1
+            logging.warning('Catalog save failed (%d in a row): %s', self.save_failures, error[:200])
+            if not self.closing:
+                self._message('無法儲存本機照片設定，稍後會再試')
+                self.save_timer.start(min(60, 2 ** min(self.save_failures, 6)) * 1000)
+
+        key = self._job(lambda _: _save_records(self.catalog, edits, marks), saved, busy=False, pool=self.save_pool)
+        self.save_jobs.add(key)
 
     def _save_selected_sidecars(self):
         if self.batch_job is not None or self.export_job is not None:

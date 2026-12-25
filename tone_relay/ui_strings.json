@@ -1648,7 +1648,11 @@
     "塗抹": "Paint",
     "塗抹時改為擦掉；按住 Alt／Option 塗抹也是擦除。": "Strokes erase instead of paint; holding Alt/Option while painting erases too.",
     "在照片上塗抹。按住 Alt／Option 或勾選「擦除」可以擦掉。": "Paint on the photo. Hold Alt/Option, or tick Erase, to remove.",
-    "這個筆刷已有 {count} 筆，請另外加入一個筆刷組成。": "This brush already has {count} strokes; add another brush component."
+    "這個筆刷已有 {count} 筆，請另外加入一個筆刷組成。": "This brush already has {count} strokes; add another brush component.",
+    "無法儲存本機照片設定，稍後會再試": "Could not save the photo settings. Trying again shortly.",
+    "照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。": "Another program is using the photo settings. The photos were not opened, so that your earlier edits are not overwritten. Try again in a moment.",
+    "無法開啟照片": "Could Not Open the Photos",
+    "無法讀取已刪除的照片": "Could Not Read the Deleted Photos"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3299,6 +3303,10 @@
     "塗抹": "涂抹",
     "塗抹時改為擦掉；按住 Alt／Option 塗抹也是擦除。": "涂抹时改为擦掉；按住 Alt／Option 涂抹也是擦除。",
     "在照片上塗抹。按住 Alt／Option 或勾選「擦除」可以擦掉。": "在照片上涂抹。按住 Alt／Option 或勾选“擦除”可以擦掉。",
-    "這個筆刷已有 {count} 筆，請另外加入一個筆刷組成。": "这个笔刷已有 {count} 笔，请另外添加一个笔刷组成。"
+    "這個筆刷已有 {count} 筆，請另外加入一個筆刷組成。": "这个笔刷已有 {count} 笔，请另外添加一个笔刷组成。",
+    "無法儲存本機照片設定，稍後會再試": "无法保存本机照片设置，稍后会重试",
+    "照片設定正被其他程式使用。為了不覆蓋先前的編輯，照片沒有開啟，請稍後再試。": "照片设置正被其他程序使用。为了不覆盖之前的编辑，照片没有打开，请稍后重试。",
+    "無法開啟照片": "无法打开照片",
+    "無法讀取已刪除的照片": "无法读取已删除的照片"
   }
 }
