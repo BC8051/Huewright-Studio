@@ -126,6 +126,17 @@ def chest_available(pose):
                 and _length(pose.points[[23, 24]].mean(axis=0) - center) > .085)
 
 
+def _toward_feet(pose, points, shoulder, down):
+    """`down` (square to the shoulder line) turned to point from the shoulders to the feet. The shoulder line
+    alone cannot say which side the head is on: 2.8.0 took the lower side of the picture, so on a person lying
+    down, upside down, or in a photo not yet turned upright, the neck sliders worked on the chest."""
+    for body in (shoulder - points[0], points[[23, 24]].mean(axis=0) - shoulder):     # the nose, else the hips
+        along = float(body @ down)
+        if np.isfinite(along) and abs(along) > .18 * _length(body):
+            return -down if along < 0 else down
+    return down
+
+
 def facing_away(pose):
     """The person's back is to the camera (the torso normal points away from it). 胸部豐盈 rounds the chest out
     from its middle; on a back that is a hump between the shoulder blades (2.8.0 offered it there)."""
@@ -166,7 +177,7 @@ def _chest_region(pose, size):
     if shoulder_axis[0] < 0:
         shoulder_axis = -shoulder_axis
     span = max(4., _length(shoulder_axis))
-    down = _perpendicular(_axis(shoulder_axis))
+    down = _toward_feet(pose, points, shoulder, _perpendicular(_axis(shoulder_axis)))
     length = span * 1.17
     front = _torso_front(pose)
     if pose.visible(23, 24):
@@ -409,7 +420,7 @@ def _body_geometry(grid, pose, cfg, segments):
         span = max(4., _length(points[11] - points[12]))
         across = _axis(points[12] - points[11])
         across = across if across[0] >= 0 else -across
-        down = _perpendicular(across)
+        down = _toward_feet(pose, points, shoulder, _perpendicular(across))
         grid.oval(shoulder - down * .11 * span, across, (.86 * span, .37 * span), .32 * cfg.shoulders)
         for joint in points[[11, 12]]:
             grid.oval(joint, across, (.43 * span, .43 * span),

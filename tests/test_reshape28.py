@@ -100,5 +100,58 @@ class BackToTheCamera(unittest.TestCase):
         self.assertIsNotNone(portrait_warp((1500, 1000), Reshape(bust_width=1.), faces, back))
 
 
+def turned_over(pose):
+    """The same person in a picture turned by 180 degrees."""
+    world = pose.world.copy()
+    world[:, :2] *= -1
+    return BodyPose(1 - pose.points, pose.visibility, np.ascontiguousarray(pose.mask[::-1, ::-1]), pose.presence, world)
+
+
+class HeadSideOfTheShoulders(unittest.TestCase):
+    """脖子寬度, 脖子長度, 肩線高度 and the chest of a half-length portrait took "down" to be the lower side of the
+    picture. On a person lying down or upside down (p3m_01 and p3m_03 of the QA set turned by 180 degrees,
+    cocoP_35) they worked on the chest side of the shoulders, and the chest was put on the neck."""
+
+    def where(self, pose, **sliders):
+        warp = portrait_warp((1500, 1000), Reshape(**sliders), np.empty((0, 15), np.float32), pose)
+        size = np.array(warp.offsets.shape[1::-1], np.float32) - 1
+        strength = np.hypot(*np.moveaxis(warp.offsets, -1, 0))
+        rows, columns = np.nonzero(strength > .5 * strength.max())
+        shoulder, nose = pose.points[[11, 12]].mean(axis=0) * size, pose.points[0] * size
+        centre = np.array((columns.mean(), rows.mean()))
+        return float((centre - shoulder) @ (nose - shoulder) / np.linalg.norm(nose - shoulder) ** 2), warp
+
+    def test_the_neck_is_between_the_shoulders_and_the_head_either_way_up(self):
+        for pose in (figure(), turned_over(figure()), figure(hips_in_frame=False), turned_over(figure(hips_in_frame=False))):
+            for slider in ('neck', 'neck_length'):
+                toward_head, _ = self.where(pose, **{slider: 1.})
+                self.assertGreater(toward_head, .15, slider)
+
+    def test_the_shoulder_line_is_raised_toward_the_head(self):
+        for pose in (figure(), turned_over(figure())):
+            _, warp = self.where(pose, shoulder_line=1.)
+            size = np.array(warp.offsets.shape[1::-1], np.float32) - 1
+            x, y = np.rint(pose.points[11] * size).astype(int)
+            head = (pose.points[0] - pose.points[[11, 12]].mean(axis=0)) * size
+            # a backward map: raising the shoulder samples from the side away from the head
+            self.assertLess(float(warp.offsets[y, x] @ head), 0)
+
+    def test_the_chest_of_a_half_length_portrait_is_on_the_body_side(self):
+        for pose in (figure(hips_in_frame=False), turned_over(figure(hips_in_frame=False))):
+            region = reshape._chest_region(pose, SIZE)
+            shoulder, nose = pose.points[[11, 12]].mean(axis=0) * SIZE, pose.points[0] * SIZE
+            self.assertLess(float((region.center - shoulder) @ (nose - shoulder)), 0)
+
+    def test_an_upright_person_is_as_before(self):
+        pose = figure()
+        size = np.array((340., 511.), np.float32)
+        for slider, expected in (('neck', (0., -1.)), ('shoulder_line', (0., -1.))):
+            toward_head, warp = self.where(pose, **{slider: .6})
+            self.assertGreater(toward_head, 0)
+        down = reshape._toward_feet(pose, pose.points * size, pose.points[[11, 12]].mean(axis=0) * size,
+                                    np.array((0., 1.), np.float32))
+        np.testing.assert_array_equal(down, (0., 1.))
+
+
 if __name__ == '__main__':
     unittest.main()
