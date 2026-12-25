@@ -353,6 +353,20 @@ class Controls(Driven):
         self.release()
         self.assertTrue(self.canvas.grade_overlay.isNull())     # (顯示遮罩 is off)
 
+    def test_a_drag_that_ends_before_its_last_frame(self):
+        """The frame of a drag the settled base cannot serve (AI noise reduction, retouch) that came after the
+        button was let go: `complete` asked for a name only the other drags had."""
+        w = self.w
+        w._open_fine('detail')
+        self.press(self.handle(w.optical_knobs['denoise'].slider))
+        for _ in range(3):
+            self.pointer += QPoint(12, 0)
+            QTest.mouseMove(w.windowHandle(), self.pointer)
+            self.wait(lambda: w.live_running, 'a drag frame under way')
+        QTest.mouseRelease(w.windowHandle(), LEFT, PLAIN, self.pointer)
+        self.wait(lambda: not w.live_running, 'the frame has come')
+        self.settled()
+
 
 if __name__ == '__main__':
     unittest.main()
