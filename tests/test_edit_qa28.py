@@ -314,6 +314,18 @@ class Controls(Driven):
         w.profile_amount.slider.setValue(30)
         self.assertEqual((w.current.film.amount, w.film_knobs['amount'].value), (.3, 30))
 
+    def test_one_geometry_slider_leaves_the_others_and_upright_alone(self):
+        w, line = self.w, ((.1, .1), (.12, .9))
+        g = Geometry(vertical=54.4, horizontal=-3.4, rotate=.1, upright='guided', guides=(line, line))
+        w._change_page(8)
+        w._set_geometry('t', g)
+        w.geometry_knobs['scale'].slider.setValue(110)
+        self.assertEqual(w.current.geometry, replace(g, scale=110.))
+        w.geometry_knobs['angle'].slider.setValue(12)
+        self.assertEqual(w.current.geometry, replace(g, scale=110., angle=1.2))
+        w.geometry_knobs['vertical'].slider.setValue(60)    # one of the sliders Upright sets: no longer its result
+        self.assertEqual(w.current.geometry, replace(g, scale=110., angle=1.2, vertical=60., upright='off', guides=()))
+
 
 if __name__ == '__main__':
     unittest.main()

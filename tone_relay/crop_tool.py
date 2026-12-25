@@ -186,9 +186,15 @@ class CropCommands:
         shot = self.current
         if shot is None or shot.photo is None or self.syncing:
             return
-        values = {name: item.value / item.divisor for name, item in self.geometry_knobs.items()}
-        bend = values.pop('distortion')
-        if bend != shot.raw.distortion:
+        # Only the slider that moved is read. The others show what is stored to their own step, and Upright's numbers
+        # are finer (54.4 on a slider of whole steps): reading them all back changed the correction by a fraction,
+        # which looked like a slider moved by hand and took Upright and its guide lines away.
+        name = next(key for key, item in self.geometry_knobs.items() if item is knob)
+        value = knob.value / knob.divisor
+        if name == 'distortion':
+            bend = value
+            if bend == shot.raw.distortion:
+                return
             # Distortion bends the frame itself (raw_engine.RawOptions.distortion): the photo is loaded again,
             # as for the lens correction, when the slider is let go. 2.8: until then the canvas follows the drag
             # with the picture it has, bent as far as the slider says.
@@ -197,8 +203,8 @@ class CropCommands:
                 if not (dragging and self._bend_preview(shot, bend)):
                     self._queue_preview()
             return
-        g = replace(shot.geometry, **values)
-        if any(getattr(g, name) != getattr(shot.geometry, name) for name in ('vertical', 'horizontal', 'rotate')):
+        g = replace(shot.geometry, **{name: value})
+        if name in ('vertical', 'horizontal', 'rotate') and value != getattr(shot.geometry, name):
             g = replace(g, upright='off', guides=())         # a slider moved by hand: no longer what Upright found
         self._set_geometry('幾何', g, knob=knob)
 
