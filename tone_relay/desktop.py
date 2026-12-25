@@ -3122,6 +3122,14 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         if selected:
             self.browse_folder(Path(selected), root=True)
 
+    def open_last_folder(self):
+        """The folder of the last session, if it is still there. Asked on a worker: a network drive that is not
+        connected answers after many seconds, and the application did not start until then."""
+        recent = self.settings.value('last_photo_folder')
+        if recent:
+            self._job(lambda _: os.path.isdir(recent), lambda there, _error: self.browse_folder(Path(recent), root=True)
+                      if there and self.folder is None and not self.photos else None, busy=False)
+
     def _folder_clicked(self, index):
         self.browse_folder(Path(self.folder_model.filePath(index)))
 
@@ -7167,9 +7175,7 @@ def main():
     elif '--demo' in sys.argv:
         QTimer.singleShot(0, window.open_demo)
     else:
-        recent_folder = window.settings.value('last_photo_folder')
-        if recent_folder and Path(recent_folder).is_dir():
-            QTimer.singleShot(0, lambda: window.browse_folder(Path(recent_folder), root=True))
+        QTimer.singleShot(0, window.open_last_folder)
     result = app.exec()
     if check_dir and result == 0 and window.catalog is not None and not window.isVisible() and not window.jobs:
         receipt = probe / 'startup-ok.pending'

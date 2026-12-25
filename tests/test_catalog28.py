@@ -254,6 +254,27 @@ class Window(unittest.TestCase):
         self.assertIn('照片設定資料庫正被另一個程式使用', self.alerts[-1][1])
         self.close(window)
 
+    def test_a_slow_folder_of_the_last_session_does_not_hold_the_start(self):
+        from tone_relay import desktop
+        window = self.open()
+        window._remove_selected()
+        window.photos, window.folder = [], None
+        window.settings.setValue('last_photo_folder', str(self.folder))
+        real, answers = os.path.isdir, []
+
+        def slow(path):
+            if str(path) == str(self.folder):
+                sleep(1.)
+                answers.append(path)
+            return real(path)
+
+        with patch.object(desktop.os.path, 'isdir', slow):
+            began = monotonic()
+            window.open_last_folder()
+            self.assertLess(monotonic() - began, .5)
+            self.wait(lambda: answers and window.folder == self.folder.resolve() and len(window.photos) == 3, 'folder')
+        self.close(window)
+
     def test_photos_can_be_dropped_on_the_grid_and_the_strip(self):
         window = self.open()
         extra = self.folder / 'later.jpg'
