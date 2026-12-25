@@ -84,7 +84,7 @@ from .raw_denoise_ui import RawDenoiseRow
 from .raw_engine import CLEAN_FIELDS, LEGACY, RawOptions
 from .removal import spot_selection
 from .removal_panel import RemovalPanel
-from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, length_legs,
+from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
                       pose_guides, protected_clothing)
 from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
@@ -131,6 +131,8 @@ RESET_PHOTO_TITLE = '還原原始設定'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋：「腿部塑形時保護裙襬與衣物」開啟時不會變形。要調整請先關閉這個選項。'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
+NO_FACE_NOTE = '這張照片找不到看得清楚的臉，五官比例無法調整。'
+BACK_VIEW_TIP = '人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。'
 IMAGE_GLOBS = ' '.join(f'*{x}' for x in sorted(PHOTO_EXTS)) + ' *.HIF'
 FILTER = f'影像檔案 ({IMAGE_GLOBS});;所有檔案 (*)'
 REFERENCE_FILTER = f'參考照片或 LUT ({IMAGE_GLOBS} *.cube *.CUBE);;全部 (*)'
@@ -4386,6 +4388,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
                     set_text(self.face_status, '可調小腿寬度與可見腿長。裁切邊緣會保持固定。')
                 else:
                     set_text(self.face_status, '已定位主要人物，可調整身形比例。')
+            elif self.portrait_tabs.checkedId() == 1 and not count:
+                # 2.8.0: every 五官比例 slider was grey on a photo without a detected face, and nothing said why.
+                set_text(self.face_status, NO_FACE_NOTE)
             else:
                 set_text(self.face_status, f'已建立人物遮罩 · {count} 張臉' if count else NO_FACE_NOTE)
         else:
@@ -4602,7 +4607,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             **dict.fromkeys(('head',), face),
             **dict.fromkeys(('neck','neck_length','shoulders','shoulder_line'), can_shoulder),
             **dict.fromkeys(('body','torso','contour','waist','waist_length','hips','hip_lift'), torso),
-            **dict.fromkeys(('bust', 'bust_width'), chest_available(pose)),
+            'bust_width': chest_available(pose),
+            'bust': chest_available(pose) and not facing_away(pose),
             'height': bool(length and not length[0].cropped),
             'legs': bool(length),
             'arms': pose is not None and any(pose.visible(*pair) for pair in ((11,13),(13,15),(12,14),(14,16))),
@@ -4614,7 +4620,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         for name, knob in self.shape_knobs.items():
             knob.setEnabled(availability[name])
             knob.set_value(getattr(shot.portrait.shape, name) * 100 if shot else 0)
-            set_tooltip(knob, CLOTHES_HELD_TIP if name in held else '')
+            set_tooltip(knob, CLOTHES_HELD_TIP if name in held else
+                        BACK_VIEW_TIP if name == 'bust' and facing_away(pose) else '')
         self.clothes_protection.setEnabled(shot is not None)
         self.clothes_protection.setChecked(protect)
         names = [title for name, title in BODY_CONTROLS if name in held and availability.get(name)]

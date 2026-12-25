@@ -1794,7 +1794,9 @@
     "精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。": "The fine model could not run (perhaps too little memory). This is a coarser selection.",
     "場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。": "The scene model EoMT Small could not run, perhaps for lack of memory. Close other programs and try again.",
     "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "The fine subject model could not run, perhaps for lack of memory. Close other programs and try again, or choose Lite in the model library.",
-    "這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。": "No face was found in this photo: eyes, teeth, lips, blush, dark circles and blemish removal have no effect; the skin sliders act only on the skin that was recognised."
+    "這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。": "No face was found in this photo: eyes, teeth, lips, blush, dark circles and blemish removal have no effect; the skin sliders act only on the skin that was recognised.",
+    "人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。": "The person has their back to the camera and the chest is not in the picture, so this slider does not apply. Bust Width still works.",
+    "這張照片找不到看得清楚的臉，五官比例無法調整。": "No clearly visible face was found in this photo, so the facial proportions cannot be adjusted."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3591,6 +3593,8 @@
     "精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。": "精细模型无法运行（可能是内存不足），目前是较粗略的选取。",
     "場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。": "场景模型 EoMT Small 无法运行，可能是内存不足。请关闭其他程序后再试。",
     "精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。": "精细主体模型无法运行，可能是内存不足。请关闭其他程序后再试，或在模型库选 Lite。",
-    "這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。": "这张照片没有找到脸：眼睛、牙齿、嘴唇、腮红、黑眼圈与修痘不会作用；肤质滑杆只作用在识别到的皮肤上。"
+    "這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。": "这张照片没有找到脸：眼睛、牙齿、嘴唇、腮红、黑眼圈与修痘不会作用；肤质滑杆只作用在识别到的皮肤上。",
+    "人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。": "人物背对镜头，照片里看不到胸部，这个滑杆不适用。胸围宽度仍可调整。",
+    "這張照片找不到看得清楚的臉，五官比例無法調整。": "这张照片找不到看得清楚的脸，五官比例无法调整。"
   }
 }
