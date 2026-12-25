@@ -295,9 +295,8 @@ class Selection(Driven):
         self.click(strip(1), CTRL)
         self.assertIs(w.current, w.photos[1])
         self.click(strip(1), CTRL)                          # out of the selection again: Lightroom shows another one
-        self.pump()
         self.assertEqual(w._selected_photos(), [w.photos[0]])
-        self.assertIs(w.current, w.photos[0])
+        self.wait(lambda: w.current is w.photos[0], 'the photo that is still selected')
         asked = []
         w._ask_export = lambda shot, *args, **more: asked.append(shot)
         self.settled()
@@ -305,9 +304,8 @@ class Selection(Driven):
         self.assertEqual(asked, [w.photos[0]])
         self.click(strip(2), CTRL)
         self.click(strip(0), CTRL)
-        self.pump()
         self.assertEqual(w._selected_photos(), [w.photos[2]])
-        self.assertIs(w.current, w.photos[2])
+        self.wait(lambda: w.current is w.photos[2], 'the photo that is still selected')
         w.list.clearSelection()                             # nothing selected: the photo stays on screen
         self.pump()
         self.assertIs(w.current, w.photos[2])

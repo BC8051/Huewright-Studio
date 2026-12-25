@@ -1115,8 +1115,8 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         self.follow_timer = QTimer(self)                    # (after the click: the view sets the two in turn)
         self.follow_timer.setSingleShot(True)
         self.follow_timer.timeout.connect(self._follow_selection)
-        self.list.itemSelectionChanged.connect(self.follow_timer.start)
-        self.list.currentRowChanged.connect(lambda _row: self.follow_timer.start())
+        self.list.itemSelectionChanged.connect(lambda: self.follow_timer.start(0))
+        self.list.currentRowChanged.connect(lambda _row: self.follow_timer.start(0))
         self.list.customContextMenuRequested.connect(self._photo_context_menu)
         self.list.horizontalScrollBar().valueChanged.connect(self._queue_thumbnails)
         self.list.horizontalScrollBar().rangeChanged.connect(self._queue_thumbnails)
@@ -3252,6 +3252,9 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         """The photo on screen is one of the selected ones, as in Lightroom: a Ctrl click that takes it out of the
         selection shows the nearest photo that is still selected. Before, it stayed on screen: ratings, flags and
         paste went to the photos selected beside it, and 匯出… exported the one that was not selected."""
+        if QApplication.mouseButtons() != Qt.MouseButton.NoButton:
+            self.follow_timer.start(30)     # (a selection being dragged open in the grid: when it is done)
+            return
         rows = [self.list.row(item) for item in self.list.selectedItems()]
         current = self.list.currentRow()
         if rows and current >= 0 and current not in rows and not self.closing and not self.closed:
