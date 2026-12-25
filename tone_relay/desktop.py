@@ -3,12 +3,15 @@ from collections import deque
 from concurrent.futures import CancelledError
 from dataclasses import dataclass, field, replace
 from threading import Event, Lock
+import atexit
 import faulthandler
 import logging
 import os
 from pathlib import Path
 import sqlite3
 import sys
+import threading
+import traceback
 from time import monotonic, strftime, time_ns
 
 os.environ.setdefault('OMP_NUM_THREADS', '4')
@@ -7063,7 +7066,10 @@ def _watch_unhandled(fd):
     """Windows: before the system ends the process for an exception that nothing handled, write every
     thread's Python stack to the session's log. The callback is Python's own, so it holds the interpreter lock
     while it reads the frames; it writes to the file descriptor, never through a stream that has a lock of its
-    own. What Windows does next is unchanged."""
+    own. What Windows does next is unchanged.
+
+    The filter is taken out again when the interpreter ends: the callback's code lives in Python's memory, and a
+    fault while Qt and the drivers are torn down after that would have jumped into it."""
     global _unhandled
     import ctypes
     from ctypes import wintypes
@@ -7081,7 +7087,33 @@ def _watch_unhandled(fd):
     kernel.SetUnhandledExceptionFilter.argtypes = [kinds]
     kernel.SetUnhandledExceptionFilter.restype = ctypes.c_void_p
     _unhandled = kinds(crashed)
-    kernel.SetUnhandledExceptionFilter(_unhandled)
+    former = kernel.SetUnhandledExceptionFilter(_unhandled)
+    atexit.register(kernel.SetUnhandledExceptionFilter, kinds(former or 0))
+
+
+def _log_python_errors(limit=100):
+    """An exception that ends a slot, a timer or a thread goes to the session's log as well. The packages have no
+    terminal (pythonw has no stderr at all): such a fault left no trace, and the window went on half updated."""
+    left = [limit]
+
+    def write(kind, error, trace, where=''):
+        if left[0] <= 0 or _crash_file is None:
+            return
+        left[0] -= 1
+        text = ''.join(traceback.format_exception(kind, error, trace))
+        _perf(f'unhandled Python exception{where}\n{text[-6000:]}')
+
+    def hook(kind, error, trace):
+        write(kind, error, trace)
+        former(kind, error, trace)
+
+    def thread_hook(arguments):
+        name = arguments.thread.name if arguments.thread is not None else '?'
+        write(arguments.exc_type, arguments.exc_value, arguments.exc_traceback, f' in thread {name}')
+        former_thread(arguments)
+
+    former, sys.excepthook = sys.excepthook, hook
+    former_thread, threading.excepthook = threading.excepthook, thread_hook
 
 
 def _enable_crash_log():
@@ -7111,12 +7143,17 @@ def _enable_crash_log():
             # the exception is in alone (nothing for a thread that is not Python's), and the stacks of all
             # threads are written, with the lock held, only for an exception nothing handled: a real crash.
             faulthandler.enable(file=stream, all_threads=not _WINDOWS)
-            if _WINDOWS and os.environ.get('TONERELAY_CRASH_FILTER', '1') != '0':
-                _watch_unhandled(stream.fileno())
         except Exception:
+            faulthandler.disable()          # (it keeps the file's number, which the next file opened would get)
             stream.close()
             return
         _crash_file = stream
+        _log_python_errors()
+        if _WINDOWS and os.environ.get('TONERELAY_CRASH_FILTER', '1') != '0':
+            try:
+                _watch_unhandled(stream.fileno())
+            except Exception as error:      # noqa: BLE001 - the log does without it
+                _perf(f'no filter for unhandled exceptions: {error!r}')
     except (OSError, RuntimeError, ValueError):
         # Diagnostics must never prevent the editor from starting.
         return

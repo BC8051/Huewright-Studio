@@ -357,5 +357,85 @@ class HelperThatDoesNotAnswer(unittest.TestCase):
         self.repair('run')
 
 
+class CrashLog(unittest.TestCase):
+    def test_the_windows_filter_is_taken_out_when_the_interpreter_ends(self):
+        """Read against the documentation (SetUnhandledExceptionFilter, ctypes callbacks) and run here with a
+        kernel that only records: the callback's code is gone after the interpreter, the filter must be too."""
+        import ctypes
+        from tone_relay import desktop
+        set_filters, at_exit = [], []
+
+        class Kernel:
+            class SetUnhandledExceptionFilter:
+                argtypes = restype = None
+
+                def __call__(self, function):
+                    kind, = self.argtypes
+                    assert isinstance(function, kind) and self.restype is ctypes.c_void_p
+                    set_filters.append(ctypes.cast(function, ctypes.c_void_p).value)
+                    return FORMER
+
+            SetUnhandledExceptionFilter = SetUnhandledExceptionFilter()
+
+        for FORMER, expected in ((0x12340, 0x12340), (None, None)):
+            read, write = os.pipe()
+            self.addCleanup(os.close, read)
+            set_filters.clear(), at_exit.clear()
+            with patch.object(ctypes, 'WINFUNCTYPE', ctypes.CFUNCTYPE, create=True), \
+                    patch.object(ctypes, 'WinDLL', lambda name: Kernel, create=True), \
+                    patch.object(desktop.atexit, 'register', lambda *call: at_exit.append(call)), \
+                    patch.object(desktop, '_unhandled', None):
+                desktop._watch_unhandled(write)
+                self.assertEqual(set_filters, [ctypes.cast(desktop._unhandled, ctypes.c_void_p).value])
+                self.assertEqual(desktop._unhandled(None), 0)               # what Windows calls: continue the search
+                os.close(write)
+                (function, *arguments), = at_exit
+                function(*arguments)
+                self.assertEqual(set_filters[1:], [expected])
+            text = os.read(read, 1 << 16).decode()
+            self.assertIn('Unhandled Windows exception', text)
+            self.assertIn('test_the_windows_filter_is_taken_out', text)
+
+    def test_exceptions_of_slots_and_threads_are_in_the_sessions_log(self):
+        script = '''
+import sys, threading
+sys.stderr = sys.stdout = None              # pythonw
+from PySide6.QtCore import QCoreApplication, QTimer
+from tone_relay import desktop
+desktop._enable_crash_log()
+app = QCoreApplication([])
+def a_slot(): raise ValueError('of a slot')
+def a_thread(): raise KeyError('of a thread')
+QTimer.singleShot(0, a_slot)
+threading.Thread(target=a_thread, name='worker-7').start()
+QTimer.singleShot(300, app.quit)
+app.exec()
+'''
+        with TemporaryDirectory(ignore_cleanup_errors=True) as name:
+            root = Path(__file__).resolve().parents[1]
+            homes = {key: name for key in ('HOME', 'USERPROFILE', 'LOCALAPPDATA', 'XDG_STATE_HOME')}
+            done = subprocess.run([sys.executable, '-X', 'utf8', '-c', script], cwd=root, timeout=120,
+                                  capture_output=True, text=True,
+                                  env={**os.environ, **homes, 'PYTHONPATH': str(root), 'QT_QPA_PLATFORM': 'offscreen'})
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            log, = Path(name).rglob('crash-*.log')
+            text = log.read_text(encoding='utf-8')
+        for line in ('in a_slot', 'ValueError: of a slot', 'in thread worker-7', 'in a_thread', "KeyError: 'of a thread'"):
+            self.assertIn(line, text)
+
+    def test_a_filter_that_cannot_be_set_leaves_the_log(self):
+        from tone_relay import desktop
+        with TemporaryDirectory(ignore_cleanup_errors=True) as folder, patch.object(desktop, '_crash_file', None), \
+                patch.object(desktop, '_WINDOWS', True), patch.object(desktop.faulthandler, 'enable'), \
+                patch.object(desktop, '_log_python_errors'), patch.object(desktop.sys, 'platform', 'win32'), \
+                patch.dict(os.environ, {'LOCALAPPDATA': folder}), \
+                patch.object(desktop, '_watch_unhandled', side_effect=OSError('no kernel32')):
+            desktop._enable_crash_log()
+            self.assertIsNotNone(desktop._crash_file)
+            desktop._crash_file.close()
+            log, = Path(folder).rglob('crash-*.log')
+            self.assertIn('no kernel32', log.read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()
