@@ -4722,7 +4722,10 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             set_text(self.match_note, self._same_scene_note(shot.match_p1))
         elif shot.match and shot.reference_epoch != self.reference_epoch:
             set_text(self.match_note, '目前仍用上一組追色。可用新的參考照重新分析。')
-        elif shot.match and shot.fitted_mode != shot.match_mode:
+        elif (shot.match and self.reference and not ref_is_lut
+              and shot.fitted_mode != ('scene' if isinstance(self.reference, ReferenceGroup) else shot.match_mode)):
+            # (several references are always fitted cross-scene, whatever mode the photo had before: 2.8.0 then
+            # asked to fit again for ever, and the button answered that the match was already applied)
             set_text(self.match_note, '按「分析並追色」重新擬合。')
         elif shot.match:
             set_text(self.match_note, self._fit_note(shot))

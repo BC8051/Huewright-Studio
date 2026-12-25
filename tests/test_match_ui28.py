@@ -230,6 +230,20 @@ class Window(unittest.TestCase):
         w._select_language('en')
         self.assertIsNone(HAN.search(w.match_note.text()), w.match_note.text())
 
+    def test_several_references_do_not_ask_for_another_fit_for_ever(self):
+        w = self.w
+        self.mode('distribution')                                          # the photo's mode before the group
+        self.reference(*self.references)
+        self.assertEqual(w.mode_combo.currentData(), 'scene')              # a group is fitted cross-scene
+        self.match()
+        self.assertEqual(w.current.fitted_mode, 'scene')
+        note = w.match_note.text()
+        self.assertNotEqual(note, '按「分析並追色」重新擬合。')              # 2.8.0: this, while the button said
+        self.assertIn('變化量', note)                                       #        the match was already applied
+        w.match_button.click()
+        self.app.processEvents()
+        self.assertEqual(w.status.text(), '這張照片已套用目前的參考色調。')
+
     def test_the_export_and_the_other_photo_carry_what_the_screen_shows(self):
         w, desktop = self.w, self.desktop
         plain = self.pixels()
