@@ -170,9 +170,12 @@ class Dog(Base):
 
     def test_idle_in_the_event_loop_with_nothing_running_is_left_alone(self):
         """A display that sleeps naps the frontmost application too: late ticks, the application "active"."""
+        # The process does nothing: said here, not measured. Work that earlier tests of the same process left behind
+        # used the processor meanwhile (hosted Mac, 2026-12-26), and then a dump is right.
+        self.enterContext(patch('tone_relay.ui_watch.process_time', return_value=1.))
         dog = self.dog()
         dog.beat(True, sys._getframe())                     # this frame runs the "loop" ...
-        sleep(1.2)                                              # ... and waits in it; the process does nothing
+        sleep(1.2)                                              # ... and waits in it
         self.assertEqual((dog.dumps, self.text()), (0, ''))
 
     def test_idle_in_the_event_loop_while_the_process_works_is_a_stall(self):

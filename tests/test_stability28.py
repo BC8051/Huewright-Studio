@@ -1,6 +1,7 @@
 """Studio 2.8: found by the stability round of 2026-12-25 (hangs, lost edits, shutdown). Each class names its case."""
 from dataclasses import replace
 import os
+from contextlib import closing
 from pathlib import Path
 import signal
 import sqlite3
@@ -129,7 +130,7 @@ class Window(unittest.TestCase):
             if predicate():
                 return
             sleep(.004)
-        self.fail(message)
+        self.fail(f'{message}; said meanwhile: {self.alerts}')
 
     def close_window(self, w):
         if not w.closed:
@@ -317,7 +318,7 @@ class CatalogThatCannotBeRead(Window):
         self.edited().close()
         store = self.folder / 'photo-edits.sqlite3'
         content = bytearray(store.read_bytes())
-        with sqlite3.connect(store) as catalog:
+        with closing(sqlite3.connect(store)) as catalog:    # (closed: Windows moves no file that is still open)
             size, = catalog.execute('PRAGMA page_size').fetchone()
             root, = catalog.execute("SELECT rootpage FROM sqlite_master WHERE name = 'edits'").fetchone()
         content[size * (root - 1):size * root] = b'\xff' * size
