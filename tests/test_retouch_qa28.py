@@ -183,5 +183,55 @@ class TurnedFaces(unittest.TestCase):
             self.assertGreater(iou(there, changed), .5, turns)
 
 
+class NoFaceIsSaid(unittest.TestCase):
+    """A photo without a face: the panel said 分析完成，可預覽皮膚遮罩 and the eye, teeth, lip and blemish sliders did
+    nothing without a word."""
+
+    def test_the_panel_says_that_no_face_was_found_in_three_languages(self):
+        import json
+        import os
+        from tempfile import TemporaryDirectory
+        from time import monotonic, sleep
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from PIL import Image
+        from PySide6.QtCore import QSettings
+        from PySide6.QtWidgets import QApplication
+        app = QApplication.instance() or QApplication([])
+        import tone_relay.desktop as desktop
+        catalog = json.loads(Path(desktop.__file__).with_name('ui_strings.json').read_text(encoding='utf-8'))
+        for language in ('en', 'zh-Hans'):
+            self.assertIn(desktop.NO_FACE_NOTE, catalog[language])
+        folder = TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
+        path = Path(folder.name) / 'wall.png'
+        Image.fromarray(np.random.default_rng(1).integers(90, 130, (300, 400, 3), np.uint8)).save(path)
+        w = desktop.MainWindow(settings=QSettings(str(Path(folder.name) / 'p.ini'), QSettings.Format.IniFormat),
+                               data_dir=folder.name)
+        w._alert = lambda title, error: self.fail(f'{title}: {error}')
+        w.show()
+
+        def wait(done):
+            end = monotonic() + 120
+            while not done():
+                app.processEvents()
+                sleep(.005)
+                self.assertLess(monotonic(), end)
+
+        def close():
+            w.warm_timer.stop()
+            wait(lambda: not w.jobs and not w.thumbnail_running)
+            w.close()
+            w.deleteLater()
+        self.addCleanup(close)
+        w.add_files([str(path)])
+        wait(lambda: w.current is not None and w.current.photo is not None)
+        w._change_page(2)
+        w.retouch_knobs['teeth_white'].box.setValue(60)
+        wait(lambda: w.current.analysis is not None and not w.detecting)
+        self.assertEqual(len(w.current.analysis.faces), 0)
+        self.assertEqual(w.face_status.text(), desktop.NO_FACE_NOTE)
+
+
 if __name__ == '__main__':
     unittest.main()
