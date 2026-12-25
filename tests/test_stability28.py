@@ -459,6 +459,32 @@ class FilesAppearWhole(unittest.TestCase):
                 file.unlink()
 
 
+class LeftOverExports(unittest.TestCase):
+    """An export whose program was killed left its folder of unfinished files in the user's folder for good."""
+
+    def test_the_next_export_removes_old_ones_and_nothing_else(self):
+        from tone_relay import exports
+        with TemporaryDirectory() as name:
+            folder = Path(name)
+            for entry, age in (('.tonerelay-ab12cd_9', 90000), ('.tonerelay-ab12cd_8', 60), ('.tonerelay-notes', 90000),
+                               ('holiday', 90000)):
+                (folder / entry).mkdir()
+                (folder / entry / 'x.tif').write_bytes(b'x')
+                os.utime(folder / entry, (time() - age,) * 2)
+            (folder / '.tonerelay-qwertyui').write_bytes(b'x')         # an unfinished XMP
+            os.utime(folder / '.tonerelay-qwertyui', (1, 1))
+            with exports._stage(folder) as stage:
+                self.assertTrue(stage.is_dir())
+                left = {entry.name for entry in folder.iterdir()} - {stage.name}
+                self.assertEqual(exports._UNFINISHED, {str(stage)})
+            self.assertEqual(left, {'.tonerelay-ab12cd_8', '.tonerelay-notes', 'holiday'})
+            self.assertEqual(exports._UNFINISHED, set())
+            with exports._stage(folder) as stage:
+                exports.discard_unfinished()                    # the program ends while it writes
+                self.assertFalse(stage.exists())
+                stage.mkdir()
+
+
 class CrashLog(unittest.TestCase):
     def test_the_windows_filter_is_taken_out_when_the_interpreter_ends(self):
         """Read against the documentation (SetUnhandledExceptionFilter, ctypes callbacks) and run here with a

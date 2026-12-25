@@ -1,4 +1,5 @@
 """Publish original-data DNG copies and full-resolution rendered files."""
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from time import time
 import zlib
 
 import cv2
@@ -386,6 +388,48 @@ def _encoder_rgb8(image):
         output[start:start + 128] = (stripe + 128) // 257
     return Image.fromarray(output)
 
+def _remove_left_overs(destination, age=24 * 3600):
+    """Folders and files of this name are the unfinished output of a program that was ended (a crash, a power cut):
+    up to hundreds of megabytes that stayed among the user's pictures. Another window may be at work: old ones only."""
+    try:
+        entries = [entry for entry in os.scandir(destination) if re.fullmatch(r'\.tonerelay-[a-z0-9_]{8}', entry.name)]
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if time() - entry.stat(follow_symlinks=False).st_mtime < age:
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path, ignore_errors=True)
+            elif entry.is_file(follow_symlinks=False):
+                os.unlink(entry.path)
+        except OSError:
+            continue
+
+
+@contextmanager
+def _stage(destination):
+    if destination not in _SEEN:            # (once a session for a folder, not for every photo of a batch)
+        _SEEN.add(destination)
+        _remove_left_overs(destination)
+    with tempfile.TemporaryDirectory(prefix='.tonerelay-', dir=destination) as directory:
+        _UNFINISHED.add(directory)
+        try:
+            yield Path(directory)
+        finally:
+            _UNFINISHED.discard(directory)
+
+
+_SEEN = set()
+_UNFINISHED = set()         # the folders where files are being written before they are moved to their place
+
+
+def discard_unfinished():
+    """The program ends while an export runs: take its unfinished files out of the user's folder."""
+    for folder in tuple(_UNFINISHED):
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def export_photo(source, destination, stem, formats, cube, optics=Optics(), retouch=Retouch(),
                  strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
                  state=None, render_workers=1, developed=None):
@@ -397,8 +441,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
         raise ValueError('請指定已存在的輸出資料夾。')
     stem = safe_stem(stem)
     outputs = []
-    with tempfile.TemporaryDirectory(prefix='.tonerelay-', dir=destination) as directory:
-        stage = Path(directory)
+    with _stage(destination) as stage:
         if formats.raw_dng:
             if source.suffix.lower() not in RAW_EXTS:
                 raise ValueError('保留 RAW 的 DNG 需要 RAF、ARW 或其他相機 RAW 來源。')
