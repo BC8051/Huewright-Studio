@@ -19,13 +19,14 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from build_desktop import embedded_runtime, rename_seed
 
 
-class UserDataStaysInPlace(TestCase):
-    def test_settings_and_catalog_keep_their_location(self):
-        """These names decide where Qt stores preferences, the catalog, models and presets."""
+class UserDataIsTakenOver(TestCase):
+    def test_settings_and_catalog_have_the_products_name(self):
+        """Until 2.8 they stayed under the former name; former_name.py takes them over (test_former_name28)."""
         source = (ROOT / 'tone_relay/desktop.py').read_text(encoding='utf-8')
-        for line in ("QSettings('ToneRelay', 'ToneRelay')", "app.setApplicationName('拾色 RAW · ToneRelay')",
-                     "app.setOrganizationName('ToneRelay')"):
+        for line in ('former_name.settings()', 'former_name.data_folder()', 'app.setApplicationName(former_name.PRODUCT)',
+                     'app.setOrganizationName(former_name.PRODUCT)'):
             self.assertEqual(source.count(line), 1, line)
+        self.assertNotIn("'ToneRelay'", source)
         self.assertIn("setWindowTitle('拾色 RAW · Huewright')", source)
 
     def test_edit_namespace_is_unchanged(self):

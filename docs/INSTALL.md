@@ -12,7 +12,7 @@ Apple Silicon 版最低 macOS 13，Intel 版最低 macOS 14。解壓縮 ZIP，�
 
 ## 操作與資料遷移
 
-1. 關閉 ToneRelay 後備份 app 的本機資料目錄。macOS 預設通常在 `~/Library/Application Support/ToneRelay/ToneRelay`，Windows 在 `%LOCALAPPDATA%\ToneRelay\ToneRelay`。Qt 依使用者設定可能回傳不同路徑。用 `photo-edits.sqlite3` 定位該目錄，並備份同層的 `film-presets` 和 `models`。
+1. 關閉 Huewright 後備份本機資料目錄。macOS 在 `~/Library/Application Support/Huewright/Data`，Windows 在 `%LOCALAPPDATA%\Huewright\Data`，Linux 在 `~/.local/share/Huewright/Data`。2.4 以前的版本用的是同一處的 `ToneRelay/拾色 RAW · ToneRelay`；2.8 第一次啟動時會複製過來，舊資料夾保留不動。
 2. 第一次開啟 beta，應能直接讀取原資料夾和原有編輯。舊相片保持 Legacy，畫面上的顯影與負片選項隨每張相片儲存。ZIP 之外可另外保存原 RAW、XMP、LUT 與匯出檔。
 3. 回滾時關閉 beta 並開啟 1.8.1。如要完整回到升級前狀態，先將目前本機資料改名留存，再放回升級前的備份。1.8.1 可讀共用 v1 編輯資料結構，舊版未定義的 beta 選項會被略過。用舊版在同一張照片重存會失去該張的 beta 專屬設定。
 4. 新版「本機 AI 模型中心」可在下載後離線使用模型。離線匯入時從鎖定來源下載同一版的圖形與外部資料檔，放同一資料夾再匯入。完整模型與雜湊見 `tone_relay/model_store.py`。

@@ -10,7 +10,7 @@ and logged, with what the editor was doing, so the next report names the cause.
 
 2.5: given the session's log file (`record`), a stall is also written there, and when the thread has not run for
 DUMP seconds every thread's Python stack is written while the stall is still going on: the file is
-~/Library/Logs/ToneRelay/crash-*.log (Windows: %LOCALAPPDATA%\\ToneRelay\\Logs).
+~/Library/Logs/Huewright/crash-*.log (Windows: %LOCALAPPDATA%\\Huewright\\Logs; until 2.8 ToneRelay).
 
 2.8 (owner hang report, 2026-12-24: back in the editor after a while in other applications, the beach ball for
 good): until now the stacks were written by `faulthandler.dump_traceback_later`, re-armed from the timer. Its

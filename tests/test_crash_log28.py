@@ -57,7 +57,7 @@ class Setting(unittest.TestCase):
             self.addCleanup(stream.close)
             logs = list(Path(folder).rglob('crash-*.log'))
             self.assertEqual(len(logs), 1)
-            self.assertEqual(logs[0].parent, Path(folder) / 'ToneRelay' / 'Logs')
+            self.assertEqual(logs[0].parent, Path(folder) / 'Huewright' / 'Logs')
             return enable.call_args.kwargs, watch.call_args, stream
 
     def test_windows_writes_the_excepting_thread_alone_and_all_threads_for_a_crash(self):
@@ -85,7 +85,7 @@ class Session(unittest.TestCase):
             done = subprocess.run([sys.executable, '-X', 'utf8', '-c', textwrap.dedent(SESSION), folder, how],
                                   cwd=ROOT, capture_output=True, text=True, timeout=180,
                                   env={**os.environ, 'PYTHONPATH': str(ROOT), 'QT_QPA_PLATFORM': 'offscreen'})
-            (log,) = (Path(folder) / 'ToneRelay' / 'Logs').glob('crash-*.log')
+            (log,) = (Path(folder) / 'Huewright' / 'Logs').glob('crash-*.log')
             return done, log.read_text(encoding='utf-8', errors='replace')
 
     def test_handled_exceptions_do_not_walk_the_other_threads(self):

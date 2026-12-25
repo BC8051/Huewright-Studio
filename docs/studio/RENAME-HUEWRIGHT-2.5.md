@@ -13,13 +13,25 @@
 
 | 項目 | 原因 |
 |---|---|
-| `QSettings('ToneRelay', 'ToneRelay')`、`setOrganizationName`、`setApplicationName` | 決定設定、編輯目錄、模型、預設集的資料夾位置 |
-| 紀錄檔資料夾 `ToneRelay` | 與上列一致，使用者看不到差別 |
 | `https://tonerelay.photo/ns/edits/1.0/`、`tonerelay.*` 結構代號 | 寫在使用者既有的 XMP、DNG 與目錄裡 |
 | `org.tonerelay.desktop` | macOS 依它記住資料夾權限 |
 | `ToneRelay.py` | 1.8.1 執行環境內已編譯的啟動器固定開這個檔名 |
 | `tone_relay` 套件、`TONERELAY_*` 環境變數、原生核心原始碼 | 內部名稱；原生核心有雜湊鎖定 |
 | 已發布的版本、標籤、檔名，以及歷史報告 | 保留事實紀錄與 SHA-256 |
+
+## 2.8：設定、編輯目錄、模型與紀錄檔也改名（擁有者 2026-12-25）
+
+| | 以前 | 現在 |
+|---|---|---|
+| 編輯目錄、模型、預設集、快取 | `ToneRelay/拾色 RAW · ToneRelay` | `Huewright/Data` |
+| 設定 | `ToneRelay` | `Huewright` |
+| 紀錄檔（Mac） | `~/Library/Logs/ToneRelay` | `~/Library/Logs/Huewright` |
+| 紀錄檔（Windows） | `%LOCALAPPDATA%\ToneRelay\Logs` | `%LOCALAPPDATA%\Huewright\Logs` |
+
+- 第一次啟動時把舊資料夾整份複製過來（`tone_relay/former_name.py`）：編輯目錄用 SQLite 的備份功能，模型與快取用硬連結，不會多占一份空間。
+- 全部複製完成才換用新資料夾；磁碟滿或目錄損壞時這次先沿用舊資料夾，下次啟動再試。
+- 舊資料夾原封不動。退回舊版時看得到改名前的編輯；改名後的新編輯只在新資料夾裡。
+- 測試：`tests/test_former_name28.py`。Mac、Windows 上尚未實際執行。
 
 ## 圖示
 
