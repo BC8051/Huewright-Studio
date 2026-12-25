@@ -190,8 +190,11 @@ def main():
                 dialog_rows.extend(dialog.choice.topLevelItem(i).text(2)
                                    for i in range(dialog.choice.topLevelItemCount()))
                 dialog.reject()
+            elif not dialog_rows:           # (2.8: the library opens once a worker has read the models' files)
+                QTimer.singleShot(50, read_library)
         QTimer.singleShot(50, read_library)
         window.model_library_button.click()
+        wait_for(app, lambda: dialog_rows)
         # 16 since 2.5's RAW noise reduction model (RawNIND): fetched on request, never in a package, so the
         # embedded count below stays 14 and it is the second row that is not installed.
         assert len(dialog_rows) == 16, dialog_rows

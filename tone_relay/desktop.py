@@ -658,6 +658,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
         data_path = (Path(data_dir) if data_dir is not None else
                      Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.models = configure_store(data_path / 'models')
+        self.models_checked = False         # the installed models' files were read once (see _check_models)
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
@@ -6164,7 +6165,24 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
 
+    def _check_models(self, then=None):
+        """Whether a model is installed is answered from the SHA-256 of its whole file, kept for the session: asked
+        for the first time on the interface thread (the model library, a depth mask, Lens Blur) the window stood
+        still while up to half a gigabyte was read. Asked once here, on a worker, shortly after the start."""
+        models = self.models
+
+        def done(_result, _error):
+            self.models_checked = True
+            if then is not None:
+                then()
+        if then is not None:
+            self._message('正在核對模型檔案…')
+        self._job(lambda _: [models.location(model) for model in REGISTRY], done, busy=False, pool=self.warm_pool)
+
     def _model_center(self):
+        if not self.models_checked:
+            self._check_models(self._model_center)
+            return
         image = self.current.photo.image if self.current is not None and self.current.photo is not None else None
         families = {model.family for model in REGISTRY}
         before = {name: self.models.model_path(name) for name in families}
@@ -7206,6 +7224,8 @@ def main():
         recent_folder = window.settings.value('last_photo_folder')
         if recent_folder and Path(recent_folder).is_dir():
             QTimer.singleShot(0, lambda: window.browse_folder(Path(recent_folder), root=True))
+        QTimer.singleShot(5000, lambda: None if window.closing or window.closed or window.models_checked
+                          else window._check_models())
     result = app.exec()
     if check_dir and result == 0 and window.catalog is not None and not window.isVisible() and not window.jobs:
         receipt = probe / 'startup-ok.pending'

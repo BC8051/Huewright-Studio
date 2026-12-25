@@ -538,6 +538,38 @@ class DialogsGoAway(Window):
         self.assertEqual(self.raised, [])
 
 
+class ModelsAreCheckedOnAWorker(Window):
+    """The model library read every installed model's file for its SHA-256 on the interface thread: 12 s from a cold
+    disk here, for 540 MB."""
+
+    def test_the_library_opens_after_the_files_were_read_elsewhere(self):
+        from tone_relay import model_store
+        import threading
+        readers, shown = [], []
+
+        class Library:
+            def __init__(self, parent, models, image):
+                shown.append(parent)
+
+        def digest(path, *stamp):
+            readers.append(threading.current_thread() is threading.main_thread())
+            return ''
+        kept = model_store._digest
+        with patch.object(model_store, '_digest', model_store.lru_cache(digest)), \
+                patch.object(self.desktop, 'ModelDialog', Library), patch.object(model_store, '_verify', self.verify):
+            self.w._model_center()
+            self.wait(lambda: shown, 'the library')
+        self.assertIs(model_store._digest, kept)
+        self.assertEqual((shown, self.w.models_checked), ([self.w], True))
+        self.assertTrue(readers)
+        self.assertNotIn(True, readers)
+
+    @staticmethod
+    def verify(path, part):
+        from tone_relay import model_store
+        return model_store._digest(path, 1) == part.sha256
+
+
 class CrashLog(unittest.TestCase):
     def test_the_windows_filter_is_taken_out_when_the_interpreter_ends(self):
         """Read against the documentation (SetUnhandledExceptionFilter, ctypes callbacks) and run here with a
