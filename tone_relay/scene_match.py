@@ -31,12 +31,15 @@ TONE_QUANTILES = [.04, .14, .30, .50, .70, .86, .96]
 # 2.8.1: the quantiles of the tone curve. The seven above stay for the agreement of several references; these
 # reach to both ends, where a faded look shows (a black that is no longer black, a white that is no longer white).
 TONE_RANGE = np.array([.005, .02, .06, .15, .30, .50, .70, .85, .94, .98, .995])
+HUE_TONES = (.15, .5, .85)  # sample_scene: where the lightness of each hue is noted, for _tone_evidence
 TONE_LIMIT = .16            # the largest move of a lightness at full strength (approached, never passed)
-TONE_SLOPES = (.45, 1.9)    # the curve never flattens and never reverses
+TONE_SLOPES = (.45, 1.9)    # the slopes the curve is built with
+TONE_FLOOR = .40            # the slope it never falls below, also after an end was drawn into the range
 TONE_TRUST = (.06, .125)    # mean distance of the tone quantiles: a look up to the first, another scene from the second
 # The largest overall change of saturation, as a logarithm: less (to x 0.54) and more (to x 1.25). Taking colour
 # away is what strong looks do; adding it is what a more colourful scene looks like, and it shows first on skin.
 SATURATION_LIMIT = (.62, .22)
+SKIN_MARGIN = .24           # a change of saturation up to this (x 0.79 to x 1.27) is not carried to skin hues
 SATURATION_PLAIN = 1.2      # for a reference without colours (to x 0.30)
 
 def angle_dist(hue, center):
@@ -62,6 +65,7 @@ class SceneSample:
     # 2.8.1 (None in a sample made by hand in a test: the match then leaves tone range and saturation alone).
     tone_range: np.ndarray | None = None     # lightness at TONE_RANGE
     saturation: np.ndarray | None = None     # per hue: colourfulness, lightness, support (see sample_scene)
+    hue_tones: np.ndarray | None = None      # per hue: the lightness of its darker, middle and lighter colours
 
 
 @dataclass(frozen=True)
@@ -131,8 +135,11 @@ def combine_scenes(samples, weights):
                            weights=exposure_weights)
     tone = np.average(tones, axis=0, weights=exposure_weights)
     reliability = float(np.dot(exposure_weights, [sample.tone_reliability for sample in samples]))
-    tone_range = saturation = None
-    if all(sample.tone_range is not None and sample.saturation is not None for sample in samples):
+    tone_range = saturation = hue_tones = None
+    if all(sample.tone_range is not None and sample.saturation is not None and sample.hue_tones is not None
+           for sample in samples):
+        tones_each = np.stack([sample.hue_tones for sample in samples])
+        hue_tones = np.zeros_like(tones_each[0])
         tone_range = np.average(np.stack([sample.tone_range for sample in samples]), axis=0, weights=exposure_weights)
         each = np.stack([sample.saturation for sample in samples])
         saturation = np.zeros_like(each[0])
@@ -144,7 +151,9 @@ def combine_scenes(samples, weights):
                 saturation[band, :2] = np.average(values, axis=0, weights=support)
                 saturation[band, 0] = np.exp(saturation[band, 0])
                 saturation[band, 2] = support.sum()
-    return SceneSample(neutral_center, trust.sum(axis=0), hues, histogram, tone, reliability, tone_range, saturation)
+                hue_tones[band] = np.average(tones_each[:, band], axis=0, weights=support)
+    return SceneSample(neutral_center, trust.sum(axis=0), hues, histogram, tone, reliability, tone_range, saturation,
+                       hue_tones)
 
 def sample_scene(image):
     image = np.asarray(image)
@@ -220,6 +229,7 @@ def sample_scene(image):
     # above that line are as colourful as before, and the look measured as no change at all. Here every colour
     # above the noise floor counts, weighted by its own chroma (so the pale ones cannot dilute the figure).
     saturation = np.zeros((len(HUE_CENTERS), 3), np.float32)
+    hue_tones = np.zeros((len(HUE_CENTERS), len(HUE_TONES)), np.float32)
     coloured = (chroma >= .02) & (light > .16) & (light < .94)
     for index, center in enumerate(HUE_CENTERS):
         keep = coloured & (np.abs(angle_dist(hue, center)) < 22)
@@ -230,9 +240,11 @@ def sample_scene(image):
             support = min(1., count / (len(pixels)*.022)) * (.42 + .58*smoothstep(1, 12, spread))
             saturation[index] = (np.average(chroma[keep], weights=weights),
                                  np.average(light[keep], weights=weights), support)
+            hue_tones[index] = np.quantile(light[keep], HUE_TONES)
     counts = np.histogram(light.clip(0, 1), HIST_EDGES)[0]
     return SceneSample(neutral, trust, groups, counts / max(1, counts.sum()),
-                       np.quantile(light, TONE_QUANTILES), 1., np.quantile(light, TONE_RANGE), saturation)
+                       np.quantile(light, TONE_QUANTILES), 1., np.quantile(light, TONE_RANGE), saturation,
+                       hue_tones)
 
 @dataclass(frozen=True)
 class SceneStyle:
@@ -315,7 +327,13 @@ def _tone_curve(source, target, trust=1.):
         curve[middle:] = pivot + (curve[middle:] - pivot) * ((1 - pivot) / (curve[-1] - pivot))
     if curve[0] < 0:
         curve[:middle + 1] = pivot - (pivot - curve[:middle + 1]) * (pivot / (pivot - curve[0]))
-    return grid, np.clip(curve, 0., 1.)
+    curve = np.clip(curve, 0., 1.)
+    # Drawing an end in can press it below the first bound. TONE_FLOOR is what holds without exception: a curve
+    # flatter than that anywhere is mixed with the straight line until it is not.
+    flattest = float(np.min(np.diff(curve))) / step
+    if flattest < TONE_FLOOR:
+        curve = grid + (curve - grid) * ((1 - TONE_FLOOR) / (1 - flattest))
+    return grid, curve
 
 
 def _tone_trust(source, target):
@@ -329,6 +347,39 @@ def _tone_trust(source, target):
     reference cannot say which of the two it shows."""
     distance = float(np.mean(np.abs(np.asarray(target) - np.asarray(source))[2:-2]))
     return 1. - float(smoothstep(*TONE_TRUST, distance))
+
+
+def _tone_evidence(a, b, tone):
+    """Whether the colours of the photo confirm the tone curve its quantiles ask for (0..1).
+
+    Another framing of the same scene has other quantiles (more sky, less shadow) as large as those of a tone
+    look: between a photo and a crop of it they lie .035 apart in the median, a look moves them .04 to .09. What
+    tells the two apart is that a look makes each thing lighter or darker, and a framing only shows more or less
+    of it. So the lightness at which each hue is found in the photo and in the reference is compared with what
+    the curve would do to it (its darker, middle and lighter colours apart): the curve counts as far as the hues follow it (the least-squares share, 0 to 1).
+    Hues the two do not share say nothing; with none shared, a reference or a photo without colours leaves the
+    quantiles to decide alone (a black-and-white look), and two coloured ones without a common hue are two
+    scenes."""
+    if a.saturation is None or b.saturation is None or a.hue_tones is None or b.hue_tones is None:
+        return 1.
+    x, y = tone
+    own, shown = float(a.saturation[:, 2].sum()), float(b.saturation[:, 2].sum())
+    plain = float(max(1 - smoothstep(.05, .30, shown), 1 - smoothstep(.05, .30, own)))
+    support = np.minimum(a.saturation[:, 2], b.saturation[:, 2])
+    total = float(support.sum())
+    support = support[:, None]
+    asked = np.interp(a.hue_tones, x, y) - a.hue_tones
+    found = b.hue_tones - a.hue_tones
+    share = float(np.sum(support * asked * found)
+                  / (np.sum(support * asked * asked) + total * len(HUE_TONES) * .012**2 + 1.e-12))
+    share = float(np.clip(share, 0., 1.))
+    # The hues must follow the curve and do little else: what they do beside it (things that came into the frame
+    # or left it) is weighed against what the curve explains.
+    explained = float(np.sum(support * np.square(share * asked)))
+    beside = float(np.sum(support * np.square(found - share * asked)))
+    share *= float(smoothstep(.45, .80, explained / (explained + beside + total * len(HUE_TONES) * .006**2 + 1.e-12)))
+    share *= float(smoothstep(.2, .8, total))
+    return plain + (1 - plain) * share
 
 
 def _saturation(a, b, tone):
@@ -381,6 +432,8 @@ def match_scene(source, reference):
     tone_trust = min(a.tone_reliability, b.tone_reliability)
     if a.tone_range is not None and b.tone_range is not None:
         tone_trust *= _tone_trust(a.tone_range, b.tone_range)
+        if tone_trust > 0:
+            tone_trust *= _tone_evidence(a, b, _tone_curve(a.tone_range, b.tone_range))
         x, y = _tone_curve(a.tone_range, b.tone_range, tone_trust)
     else:
         x = np.linspace(0., 1., 65)
@@ -397,6 +450,11 @@ def match_scene(source, reference):
     # saturation edits and damp matches whose underlying colors differ greatly.
     # What all shared hues agree on is the look's own saturation (2.8.1) and goes to every hue; what one hue
     # shows beyond that is treated as before.
+    # Skin lies in the first two hues (29 and 53 degrees). Two scenes differ in saturation by a quarter without any
+    # look (the middle half of pairs within x 0.88 to x 1.14, one in ten beyond x 1.5), and on skin that shows
+    # first: there only what exceeds SKIN_MARGIN is taken for a look, elsewhere what exceeds half of it.
+    margin = np.where(np.arange(len(HUE_CENTERS)) < 2, SKIN_MARGIN, SKIN_MARGIN / 2)
+    overall = np.sign(overall) * np.maximum(np.abs(overall) - margin, 0.)
     local = chroma_ratio - overall * evidence
     hue_trust_local = hue_trust * (1 - .84 * smoothstep(.35, 1.1, np.abs(local)))
     hue_settings = np.column_stack((np.clip(same_hue, -10, 10) * .64 * hue_trust,

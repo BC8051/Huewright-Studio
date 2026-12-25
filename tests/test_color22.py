@@ -13,7 +13,7 @@ from tone_relay.edit_state import EditSettings, decode_state, encode_state
 from tone_relay.exports import Formats
 from tone_relay.imaging import Optics, load_photo
 from tone_relay.retouch import Retouch
-from tone_relay.scene_match import TONE_SLOPES, _tone_curve, combine_scenes, match_scene, sample_scene
+from tone_relay.scene_match import TONE_FLOOR, TONE_SLOPES, _tone_curve, combine_scenes, match_scene, sample_scene
 
 
 def scene_fixture(cast=0.):
@@ -67,7 +67,7 @@ class CrossSceneTests(TestCase):
         slopes = np.diff(y) / np.diff(x)
         self.assertGreaterEqual(float(y[0]), 0.)
         self.assertLessEqual(float(y[-1]), 1.)
-        self.assertGreater(float(slopes.min()), .12)
+        self.assertGreaterEqual(float(slopes.min()), TONE_FLOOR - 1.e-6)
         self.assertLessEqual(float(slopes.max()), TONE_SLOPES[1] + 1.e-6)
         flat_x, flat_y = _tone_curve(np.full(11, .4), np.full(11, .9), .4)
         self.assertTrue(np.isfinite(flat_y).all())
