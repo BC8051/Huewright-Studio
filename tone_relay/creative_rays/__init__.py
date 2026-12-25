@@ -322,6 +322,24 @@ def _slot(source, keep):
         return slot
 
 
+_NATIVE = None
+
+
+def _native_ready():
+    """False when the C core cannot be loaded or built here (the panel's backend line says why). A photo that
+    carries a Creative Rays edit must still open, preview and export: before 2.8.1 the render raised."""
+    global _NATIVE
+    if _NATIVE is None:
+        try:
+            from .core import native
+            native.lib()
+            _NATIVE = True
+        except Exception as error:      # noqa: BLE001 - missing library, no compiler, wrong architecture
+            _LOG.warning('Creative Rays skipped, native core unavailable: %s: %s', type(error).__name__, error)
+            _NATIVE = False
+    return _NATIVE
+
+
 def clear_cache():
     with _LOCK:
         _SLOTS.clear()
@@ -333,6 +351,8 @@ def render(graded, source, edit, *, depth=None, subject=None, quality='final', f
     so colour, intensity and opacity changes only re-run the composite."""
     if not edit.active:
         return graded
+    if not _native_ready():
+        return graded            # no native core on this machine: the photo is shown and exported without the light
     light8, _, _ = _core()
     scene = edit.parsed()
     slot = _slot(source, keep)
