@@ -126,6 +126,15 @@ def chest_available(pose):
                 and _length(pose.points[[23, 24]].mean(axis=0) - center) > .085)
 
 
+def facing_away(pose):
+    """The person's back is to the camera (the torso normal points away from it). 胸部豐盈 rounds the chest out
+    from its middle; on a back that is a hump between the shoulder blades (2.8.0 offered it there)."""
+    if pose is None:
+        return False
+    front = _torso_front(pose, hips_in_frame=False)
+    return bool(front is not None and front[2] > .15)
+
+
 @dataclass(frozen=True, eq=False)
 class _ChestRegion:
     center: np.ndarray
@@ -379,8 +388,9 @@ def _reshape_chest(grid, pose, points, cfg):
         return
     chest = _Deformation(*grid.x.shape)
     center, across, span, length = region.center, region.across, region.span, region.torso_length
-    chest.oval(center, across, (.62 * span, (.35 - .078 * region.profile) * length),
-               width=.29 * cfg.bust, height=.34 * cfg.bust)
+    if not facing_away(pose):
+        chest.oval(center, across, (.62 * span, (.35 - .078 * region.profile) * length),
+                   width=.29 * cfg.bust, height=.34 * cfg.bust)
     chest.oval(center, across, (.95 * span, (.31 - .045 * region.profile) * length),
                width=.57 * cfg.bust_width)
     _guard_chest_arms(chest, pose, points, length)

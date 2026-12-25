@@ -81,5 +81,24 @@ class ChestOfATurnedHalfLengthPortrait(unittest.TestCase):
         self.assertAlmostEqual(region.span, span, delta=.5)
 
 
+class BackToTheCamera(unittest.TestCase):
+    """胸部豐盈 was offered for a person seen from behind and rounded out the back (aimP_01, aimP_10, p3m_18)."""
+
+    def test_a_back_is_told_from_a_front(self):
+        self.assertTrue(reshape.facing_away(figure(back=True)))
+        self.assertTrue(reshape.facing_away(figure(back=True, turn=40)))
+        self.assertFalse(reshape.facing_away(figure()))
+        self.assertFalse(reshape.facing_away(figure(turn=60)))
+        self.assertFalse(reshape.facing_away(figure(hips_in_frame=False)))
+        self.assertFalse(reshape.facing_away(None))
+
+    def test_bust_fullness_leaves_a_back_alone_and_bust_width_still_works(self):
+        back, front = figure(back=True), figure()
+        faces = np.empty((0, 15), np.float32)
+        self.assertIsNone(portrait_warp((1500, 1000), Reshape(bust=1.), faces, back))
+        self.assertIsNotNone(portrait_warp((1500, 1000), Reshape(bust=1.), faces, front))
+        self.assertIsNotNone(portrait_warp((1500, 1000), Reshape(bust_width=1.), faces, back))
+
+
 if __name__ == '__main__':
     unittest.main()

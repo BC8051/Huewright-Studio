@@ -1661,7 +1661,8 @@
     "場景模型輸出無效": "Invalid output from the scene model",
     "匯出此 AI 遮罩需要先安裝場景模型 EoMT Small": "Install the scene model EoMT Small to export this AI mask",
     "需要下載 EoMT Small": "Download EoMT Small first",
-    "建立{name}遮罩": "Create {name} Mask"
+    "建立{name}遮罩": "Create {name} Mask",
+    "人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。": "The person has their back to the camera and the chest is not in the picture, so this slider does not apply. Bust Width still works."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3325,6 +3326,7 @@
     "場景模型輸出無效": "场景模型输出无效",
     "匯出此 AI 遮罩需要先安裝場景模型 EoMT Small": "导出此 AI 蒙版需要先安装场景模型 EoMT Small",
     "需要下載 EoMT Small": "需要下载 EoMT Small",
-    "建立{name}遮罩": "创建{name}蒙版"
+    "建立{name}遮罩": "创建{name}蒙版",
+    "人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。": "人物背对镜头，照片里看不到胸部，这个滑杆不适用。胸围宽度仍可调整。"
   }
 }
