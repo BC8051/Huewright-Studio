@@ -81,6 +81,10 @@ class ThumbnailCache:
                     stream.write(LOOK_TAG + look.encode('ascii'))
             os.replace(temporary, file)
         except (OSError, ValueError):
+            try:
+                temporary.unlink(missing_ok=True)       # a full disk left one of these for every thumbnail
+            except (OSError, NameError):
+                pass
             return
         with self._lock:
             self._writes += 1

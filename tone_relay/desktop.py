@@ -53,7 +53,7 @@ from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
-from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab
+from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
 from .export_simple import SimpleExportDialog, interface as export_interface
 from .failures import describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
@@ -569,6 +569,17 @@ class ExportDialog(QDialog):
         except (OSError, ValueError, ImageCms.PyCMSError) as error:
             QMessageBox.warning(self, tr('匯出浮水印'), tr(str(error)))
             return
+        if not self.batch:
+            # Said here and not after the whole export has been computed (a taken name is never written over).
+            try:
+                stem = safe_stem(self.filename.text())
+                taken = any((folder / (stem + tail)).exists() for tail in planned_tails(self.formats))
+            except (OSError, ValueError) as error:
+                QMessageBox.warning(self, tr('請檢查匯出位置'), tr(describe(error)))
+                return
+            if taken:
+                QMessageBox.warning(self, tr('請檢查匯出位置'), tr('同名檔案已存在。請更換匯出檔名，原檔仍保留。'))
+                return
         self.formats = replace(self.formats, long_edge=self.finish.edge.value(), watermark=mark,
                                sharpening=self.finish.sharpening(), encoding=self.finish.encoding())
         self.finish.save()

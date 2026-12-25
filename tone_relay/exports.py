@@ -80,6 +80,15 @@ def output_tails(formats):
     return tuple(dict.fromkeys(output_tail(tail, formats) for tail in OUTPUT_SUFFIXES))
 
 
+def planned_tails(formats):
+    """The endings of the files an export with exactly these formats writes."""
+    kinds = (('_RAW.dng', formats.raw_dng), ('_Profile.xmp', formats.raw_dng), ('_Editable.dng', formats.editable_dng),
+             ('_Rendered.dng', formats.linear_dng), ('_Rendered.tif', formats.tiff), ('_Rendered.png', formats.png),
+             ('_Rendered.jpg', formats.jpeg), ('_Rendered.webp', formats.webp), ('_Rendered.psd', formats.psd),
+             ('.cube', formats.cube))
+    return tuple(output_tail(tail, formats) for tail, wanted in kinds if wanted)
+
+
 def _fetch_tiff_root(file):
     head = file.read(8)
     if len(head) != 8 or head[:2] not in (b'II', b'MM'):
@@ -344,7 +353,7 @@ def safe_stem(stem):
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', stem.strip()).strip('. ')[:96]
     if not stem:
         raise ValueError('請輸入匯出檔名。')
-    if re.fullmatch(r'(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?', stem, re.IGNORECASE):
+    if re.fullmatch(r'(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(COM|LPT)[0-9¹²³]) *(?:\..*)?', stem, re.IGNORECASE):
         stem = '_' + stem
     return stem
 
@@ -400,7 +409,9 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
         raise ValueError('請指定已存在的輸出資料夾。')
     stem = safe_stem(stem)
     outputs = []
-    with tempfile.TemporaryDirectory(prefix='.tonerelay-', dir=destination) as directory:
+    # (a folder that a virus scanner or a sync program still looks into on Windows must not turn a finished export
+    # into a failed one)
+    with tempfile.TemporaryDirectory(prefix='.tonerelay-', dir=destination, ignore_cleanup_errors=True) as directory:
         stage = Path(directory)
         if formats.raw_dng:
             if source.suffix.lower() not in RAW_EXTS:
@@ -519,6 +530,10 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 write_psd16(target, image, packet)
                 outputs.append(target)
             if formats.jpeg or formats.webp:
+                for name, wanted, limit in (('WebP', formats.webp, 16383), ('JPEG', formats.jpeg, 65500)):
+                    if wanted and max(image.shape[:2]) > limit:
+                        raise ValueError(f'{name} 的長邊上限是 {limit} px，這張是 {max(image.shape[:2])} px。'
+                                         '請縮小輸出尺寸，或改用 TIFF。')
                 rgb = _encoder_rgb8(image)
                 metadata = {'icc_profile': SRGB_PROFILE.tobytes(), 'xmp': packet}
                 if exif is not None:
