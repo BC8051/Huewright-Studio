@@ -9,7 +9,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGroupBox,
                                QHBoxLayout, QProgressBar, QPushButton, QVBoxLayout)
 
-from .i18n import set_text
+from .i18n import set_text, tr
 from . import native_f
 from .film_negative import Negative
 from .imaging import load_photo
@@ -236,8 +236,8 @@ class DevelopDialog(QDialog):
                             if diag.sensor_saturated is not None else '')
                 iso = f' · ISO {sensor.iso:g}' if sensor.iso else ''
                 levels = ', '.join(f'{b:g}→{w:g}' for b, w in zip(sensor.black, sensor.white))
-                set_text(self.status, f'{sensor.family} · {diag.method}{iso}\n黑／白電平 {levels}{fraction}'
-                                    f'\n{diag.fallback}'.rstrip())
+                self.status.setText('\n'.join((f'{sensor.family} · {tr(diag.method)}{iso}', *map(tr, (
+                    f'黑／白電平 {levels}{fraction}\n{diag.fallback}'.rstrip().splitlines())))))
             self._overlay()
             self._sync()
 

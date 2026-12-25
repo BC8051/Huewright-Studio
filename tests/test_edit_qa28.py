@@ -3,7 +3,10 @@
 The events go to the window, not to a widget, so that Qt decides who gets them (a widget hidden under a held button
 is never told that the button was let go). An exception in a slot does not stop Qt: every test fails on one.
 """
+import ast
 from dataclasses import replace
+from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -14,7 +17,7 @@ from PySide6.QtWidgets import QLabel, QMessageBox, QScrollArea, QStyle, QStyleOp
 
 import test_shortcuts25 as keys
 from tone_relay.geometry import Geometry
-from tone_relay.i18n import set_language
+from tone_relay.i18n import set_language, tr
 
 LEFT, RIGHT, PLAIN = Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier
 CTRL = Qt.KeyboardModifier.ControlModifier
@@ -698,6 +701,72 @@ class Texts(Driven):
         w._select_language('zh-Hant')
         self.assertEqual(w.nav.button(5).text(), 'AI 移除與修復')
         self.assertIn('CineStill 800T 風格', [w.film_list.item(row).text() for row in range(w.film_list.count())])
+
+
+class Messages(unittest.TestCase):
+    """Every text of the program has its translations: also the messages, which no window shows by itself."""
+    HAN = re.compile('[\u3400-\u9fff]')
+    OWN = ('model_dialog.py', 'i18n.py')            # (have their texts in three languages themselves)
+    # Never shown: words the tool search finds, and errors of records nobody typed (the edit is then left out).
+    HIDDEN = {'tool_search.py': r'^[a-z]', 'edit_state.py': '', 'same_scene.py': '^(不支援的|無效的)同場景',
+              'content_guard.py': '^(不支援的|無效的)內容保護', 'film_negative.py': '^(底片轉正參數|片基取樣)',
+              'raw_engine.py': '^(RAW 調整需|未辨識的 RAW 顯影方式)', 'model_store.py': r'^U²-Net-P · ',
+              'denoise.py': '^等待運算$', 'desktop.py': '^(拾色 RAW · ToneRelay|7色)$'}
+    # Pieces: the message they are part of is in PUT_TOGETHER.
+    PIECES = ('載入底片預設失敗 · ', '7（7 張）', '約 ', '；估算值，可能與 Lightroom 不同。', '；相機記錄的色溫設定。',
+              ' 已保留舊版暖度；第一次修改色溫時會移除舊暖度。', ' 滴管／色調仍屬額外顯影後校色。', '原尺寸 · ',
+              ' · 本階段約剩 7 秒', ' · AI RAW 降噪未套用（模型未安裝）', '全解析預覽無法載入 · ', '已忽略不同場景的參考。',
+              '已7「7」', '預覽失敗 · ', '，共匯出 7 個檔案', '\n另有 7 張尚未處理。', ' 張', '完成 · ', ' 線性插值', ' 邊緣／色差',
+              '黑／白電平 77\n7', '\n碰到白電平的原始取樣 7', 'RAW 轉檔失敗。\n', ' · Native F 未套用', '（軟體轉譯，僅供測試）',
+              '；上次回退：7', '；7 塊記憶體不足，已單獨重算', '；按兩下標題重設此區', '評分 7 星')
+    PUT_TOGETHER = (
+        '載入底片預設失敗 · 此 XMP 檔案無法解析。', '還原原始設定（3 張）', '拍攝時色溫（As Shot）：約 5200 K',
+        'Fujifilm MakerNote（相機 K 設定）；相機記錄的色溫設定。', 'LibRaw 拍攝白平衡係數＋相機色彩矩陣；估算值，可能與 Lightroom 不同。',
+        '拖曳：快速色溫預覽（近似）；放開：RAW 精確重新顯影。',
+        '拖曳：快速色溫預覽（近似）；放開：RAW 精確重新顯影。 已保留舊版暖度；第一次修改色溫時會移除舊暖度。',
+        '拖曳：快速色溫預覽（近似）；放開：RAW 精確重新顯影。 滴管／色調仍屬額外顯影後校色。',
+        '拖曳：快速色溫預覽（近似）；放開：RAW 精確重新顯影。 已保留舊版暖度；第一次修改色溫時會移除舊暖度。 滴管／色調仍屬額外顯影後校色。',
+        '原尺寸 · 解碼來源照片… · 本階段約剩 12 秒', '全解析預覽無法載入 · 暫不支援 .x。', '預覽失敗 · 無法執行 FFDNet 降噪。',
+        '已復原「陰影色彩分級」', '已重做「建立AI 主體遮罩」', '復原「照片旗標」', '重做「亮度曲線」', '批次匯出完成 · 3 張',
+        '9 / 12 張已完成，共匯出 9 個檔案。\n1 張有格式或處理錯誤，詳情可展開查看。\n另有 2 張尚未處理。',
+        '9 / 12 張已完成。\n另有 2 張尚未處理。', '3 / 3 張已完成，共匯出 6 個檔案', '批次匯出已停止', '批次追色完成', '批次匯出失敗',
+        'FP32 線性插值', 'Native F 邊緣／色差', 'FP32 邊緣／色差 · Native F 未套用', '黑／白電平 1024→16383', '碰到白電平的原始取樣 0.01%',
+        'RAW 轉檔失敗。\nexit 3', 'GPU · Metal · M4（軟體轉譯，僅供測試）', '小核心與小區塊仍用 CPU；上次回退：lost',
+        '可用記憶體 3.2 GB；2 塊記憶體不足，已單獨重算', '按一下展開或收合；按兩下標題重設此區', '評分 3 星')
+
+    def test_every_message_is_translated(self):
+        self.addCleanup(set_language, 'zh-Hant')
+        texts = {}
+        folder = Path(sys.modules[tr.__module__].__file__).parent
+        for path in sorted(folder.glob('*.py')):
+            if path.name in self.OWN:
+                continue
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            skipped = {id(node.body[0].value) for node in ast.walk(tree)            # the docstrings
+                       if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and isinstance(node.body[0], ast.Expr)}
+            for node in ast.walk(tree):
+                if isinstance(node, ast.JoinedStr):
+                    skipped |= {id(value) for value in node.values}
+            for node in ast.walk(tree):
+                if id(node) in skipped:
+                    continue
+                if isinstance(node, ast.JoinedStr):         # (what is put into it stands as a 7)
+                    text = ''.join(value.value if isinstance(value, ast.Constant) else '7' for value in node.values)
+                elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    text = node.value
+                else:
+                    continue
+                hidden = self.HIDDEN.get(path.name)
+                if (self.HAN.search(text) and '{size:' not in text and not any(piece in (text, text.lstrip('7')) for piece in self.PIECES)
+                        and (hidden is None or not re.search(hidden, text))):
+                    texts.setdefault(text, f'{path.name}:{node.lineno}')
+        self.assertGreater(len(texts), 1000)
+        set_language('en')
+        self.assertEqual([(where, text) for text, where in texts.items() if self.HAN.search(tr(text))], [])
+        self.assertEqual([text for text in self.PUT_TOGETHER if self.HAN.search(tr(text))], [])
+        chinese = {text: tr(text) for text in (*texts, *self.PUT_TOGETHER)}
+        set_language('zh-Hans')
+        self.assertEqual([text for text in chinese if set(tr(text)) & set('張個檔資設畫圖調濾鏡顯預覽選變應無這裡開關匯轉換誤')], [])
 
 
 if __name__ == '__main__':

@@ -407,7 +407,7 @@ class BatchActivity(QDialog):
         self._cancel()
 
     def set_progress(self, event):
-        set_text(self.detailed, event.text)
+        self.detailed.setText('\n'.join(map(tr, event.text.splitlines())))     # (the photo's name, then the step)
         self.bar.setValue(event.done)
 
 class ExportDialog(QDialog):
@@ -6940,7 +6940,7 @@ class MainWindow(LightroomCommands, CropCommands, QMainWindow):
             if failures:
                 text += f'。\n{len(failures)} 張有格式或處理錯誤，詳情可展開查看。'
             if unprocessed:
-                text += f'。\n另有 {unprocessed} 張尚未處理。'
+                text += ('' if failures else '。') + f'\n另有 {unprocessed} 張尚未處理。'
             self._message(title + '完成 · ' + str(successes) + ' 張')
             notice = QMessageBox(QMessageBox.Icon.Information, title + ('已停止' if unprocessed else '完成'),
                                  text, parent=self)
