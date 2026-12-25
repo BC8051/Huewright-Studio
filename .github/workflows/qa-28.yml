@@ -96,7 +96,7 @@ jobs:
       # Eight processes of neighbouring test modules (four on 2026-12-24, eight since the 2.8 QA round added 250 tests): as one process the suite kept every closed test
       # window's pictures (5.8 GB after 297 of 1065 tests on Linux) and the Ubuntu runner was shut down 22 minutes
       # into the unit run (run 51541762529). The 3300 s are for all of them together.
-      - run: python harness/tools/verify.py --project . --output qa-results --timeout 3300 --parts 8 --keep-going
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 3300 --parts 8 --keep-going --part-timeout 900
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures
@@ -162,6 +162,16 @@ jobs:
                   message = (head[0] + ' | ' + ' | '.join(tail)).replace('%', '%25').replace('\r', '').replace('\n', ' ')
                   print(f'::error title=unit test::{message[:900]}')
                   shown += 1
+          # A part that hung: the last test that began, and the lines after it.
+          import json
+          report = Path('qa-results/report.json')
+          unit = json.loads(report.read_text(encoding='utf-8'))['checks'][0] if report.is_file() else {}
+          for number, part in enumerate(unit.get('parts', ()), 1):
+              print(f"::notice title=part {number}::{part}")
+          for piece in re.findall(r'hung part: (.*?)\n-- end of hung part', text, re.S):
+              message = ' | '.join(l for l in piece.splitlines() if l.strip())[-1500:].replace('%', '%25').replace('\r', '')
+              print(f'::error title=hung::{message}')
+              shown += 1
           if not shown:
               # The run ended without a unittest report (a crash or a kill): say where it was.
               last = [l for l in text.splitlines() if l.strip()][-14:]
