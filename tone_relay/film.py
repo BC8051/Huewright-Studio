@@ -219,7 +219,9 @@ class Film:
                         offset = slopes[channel, int(strength < 0)]
                         output += abs(strength) * apply_cube(rgb, offset)
             else:
-                midtone = (4 * output * (1 - output)) ** .7
+                # (clipped: the table's interpolation can end a rounding step outside 0..1, an imported one far
+                # outside, and a negative number to the power .7 is no number at all)
+                midtone = (4 * output.clip(0, 1) * (1 - output.clip(0, 1))) ** .7
                 output -= midtone * np.array(filters, dtype=np.float32) * .09
         if self.paper == 'soft':
             output += .10 * (.50 - output) * np.sqrt(4 * output.clip(0, 1) * (1 - output.clip(0, 1)))
