@@ -71,6 +71,7 @@ class CropCommands:
     crop_return = 1             # the page to go back to when the tool is done
     crop_free = FULL            # the crop as the user last drew it (what a constraint starts from)
     crop_origin = FULL          # the photo's crop when the tool opened on it
+    crop_base = FULL            # that crop, turned with the picture since: what the photo keeps when the tool is cancelled
     crop_hold = False           # the tool is being closed for something else: it does not open again at once
     bend_drag = None            # 2.8: what the canvas showed when a drag of the Distortion slider began (`_bend_preview`)
 
@@ -155,9 +156,13 @@ class CropCommands:
         photo = self.current.photo if self.current is not None else None
         return None if photo is None else tuple(photo.size)
 
-    def _set_geometry(self, title, g, *, knob=None, crop=None):
+    def _set_geometry(self, title, g, *, knob=None, crop=None, base=None):
         """Give the current photo the geometry `g` (one edit). The crop follows: `crop` if given, and it is kept
-        inside the picture when the geometry asks for that (straightened, or "constrain" on)."""
+        inside the picture when the geometry asks for that (straightened, or "constrain" on).
+
+        With the crop tool open `crop` is the window being drawn, and the photo's own crop (`base`) follows in the
+        same edit: it stayed as it was, so that cancelling the tool after a turn, or Ctrl+Z, left a crop of the
+        picture as it had been before the turn, and a straightened photo its white corners."""
         shot, frame = self.current, self._frame()
         if shot is None or shot.photo is None or frame is None:
             return False
@@ -172,9 +177,15 @@ class CropCommands:
         values = {'geometry': g}
         if tool:
             self.canvas.edit_crop(window)
-        elif window != shot.crop:
+            if base is not None:
+                self.crop_base = base
+            window = self.crop_base
+            if g.constrain or g.angle:
+                window = geo.constrained(window, g, *frame)
+        if window != shot.crop:
             values['crop'] = valid(window)
         changed = self._change_photo(title, knob=knob, **values)
+        self.crop_origin = shot.crop
         self.canvas.set_geometry(shot.geometry)
         if tool:
             self.canvas.crop_ratio = self._crop_ratio()
@@ -283,7 +294,8 @@ class CropCommands:
         if shot.photo is None:
             return
         window = self.canvas.crop_edit if self.canvas.crop_edit is not None else shot.crop
-        self._set_geometry('旋轉 90°', geo.turned(shot.geometry, quarter), crop=geo.turn_crop(window, quarter))
+        self._set_geometry('旋轉 90°', geo.turned(shot.geometry, quarter), crop=geo.turn_crop(window, quarter),
+                           base=geo.turn_crop(self.crop_base, quarter))
 
     def _turn_selected(self, quarter):
         from .desktop import PhotoChange
@@ -303,7 +315,7 @@ class CropCommands:
             return
         window = self.canvas.crop_edit if self.canvas.crop_edit is not None else shot.crop
         self._set_geometry('垂直翻轉' if vertical else '水平翻轉', geo.mirrored(shot.geometry, vertical),
-                           crop=geo.mirror_crop(window, vertical))
+                           crop=geo.mirror_crop(window, vertical), base=geo.mirror_crop(self.crop_base, vertical))
 
     def _upright(self, mode):
         """An Upright button: find the correction in the photo and put it on the sliders."""
@@ -444,7 +456,7 @@ class CropCommands:
             self.canvas.guides_edited.connect(self._guides_edited)
         for shortcut in self.crop_keys:
             shortcut.setEnabled(True)
-        self.crop_origin = self.crop_free = shot.crop
+        self.crop_origin = self.crop_base = self.crop_free = shot.crop
         self.canvas.begin_crop(shot.crop, self._crop_ratio())
         localize(self.crop_bar)
         self.crop_bar.place()
@@ -516,7 +528,7 @@ class CropCommands:
             if self.crop_page and not self.crop_hold:
                 self._begin_crop()
         elif shot is not None and shot.crop != self.crop_origin:       # undone, pasted, reset: follow the photo
-            self.crop_origin = self.crop_free = shot.crop
+            self.crop_origin = self.crop_base = self.crop_free = shot.crop
             self.canvas.edit_crop(shot.crop)
             self.canvas.crop_ratio = self._crop_ratio()
         if hasattr(self, 'geometry_knobs'):

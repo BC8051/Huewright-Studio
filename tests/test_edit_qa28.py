@@ -16,7 +16,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel, QMessageBox, QScrollArea, QStyle, QStyleOptionSlider
 
 import test_shortcuts25 as keys
-from tone_relay.geometry import Geometry
+from tone_relay.crop import crop_pixels
+from tone_relay.geometry import Geometry, apply_pixels, mirror_crop, turn_crop
 from tone_relay.i18n import set_language, tr
 
 LEFT, RIGHT, PLAIN = Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier
