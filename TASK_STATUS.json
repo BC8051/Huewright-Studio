@@ -1910,8 +1910,11 @@
       "lens blur or relight without the depth model fails the preview",
       "hot pixel repair has no memory bound",
       "macOS Core ML, Windows DirectML, real GPUs and two displays are not tested",
-      "the Windows crash with the file dialog is not confirmed: Event Viewer entry wanted"
+      "the Windows crash with the file dialog is not confirmed: Event Viewer entry wanted",
+      "a renamed photo with the size and time of its neighbour (uncompressed burst RAW) is not matched, and nothing says so",
+      "no package of this commit has been built on macOS or Windows; scripts/build_trial_win.ps1 was tried with stand-in tools only"
     ],
+    "hosted_tests": "qa-28.yml run 51839525624 @ caf8533, 2026-12-26 04:49: ubuntu-24.04, macos-15-intel, windows-2022 all passed, none skipped. After it only tests/test_stall_watch28.py changed (30 of 30 on hosted Mac). tone_relay/ is unchanged since 3e137cb.",
     "evidence": "project documents Huewright_2.8_深度測試總報告_2026-12-25 and _各代理原始報告_2026-12-25; workflow qa-28.yml (tests only)"
   }
 }
