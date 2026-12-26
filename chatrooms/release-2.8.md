@@ -1,10 +1,19 @@
 # 2.8.0 發佈準備
 
-- **最後更新：** 2026-12-26 04:50（台北）
-- **狀態：** **發佈仍暫停**，沒有草稿、沒有打包在跑。深度測試與修正已全部合併到 `wip/integrate-2.8`，等擁有者自己建置試用、同意後才發佈。
-- **程式分支：** `wip/integrate-2.8` @ `4bf1898`（包含 `release/2.8.0` 的全部內容），版本 `2.8.0 · Build 20810`。`release/2.8.0` 沒有動。
-- **測試：** `qa-28.yml` 只跑測試、不打包；推送到 `wip/integrate-2.8` 就會啟動，新的推送會取消正在跑的那一輪。結果：run 51839525624（`caf8533`）在 Linux、Intel Mac、Windows 全部通過；之後只改了一個測試檔和帳本。
-- **請不要推送 `release/2.8.0` 或 `wip/integrate-2.8`。** 帶 `[release-28]` 的推送會啟動打包，擁有者同意前不要用。
+- **最後更新：** 2026-12-26 11:39（台北）
+- **狀態：** **發佈仍暫停**，沒有草稿、沒有打包在跑。**版本改為 `3.0.0 · Build 30000`**（擁有者 12-26 10:04；2.8.0 從未公開）。
+- **程式分支：** `wip/integrate-2.8` @ `433a743`。`release/2.8.0` 沒有動；`release/3.0.0` 還不存在。
+- **測試：** `qa-28.yml` 只跑測試、不打包；推送到 `wip/integrate-2.8` 就會啟動，新的推送會取消正在跑的那一輪。
+- **請不要推送 `wip/integrate-2.8`。** 發佈流程改名為 `release-30.yml`，帶 `[release-30]` 的推送會啟動打包，擁有者同意前不要用。
+
+## 12-26 的改動（已合併，其他聊天室開工前請先併入）
+
+- **經典工作區已移除**（擁有者 10:02）：`workspace.py` 沒有 `MODES`／`DEFAULT_MODE`；`MainWindow` 沒有 `workspace_mode`、`_set_workspace_mode`、`mode_switch`、`mode_actions`、`model_library_button`。假設 2.4 版面的測試改成設定 `workspace/simple/folders`。
+- **版本與檔名**：`RELEASE-2.8.0*.md` → `RELEASE-3.0.0*.md`，`docs/readme/2.8` → `docs/readme/3.0`，`release-28.yml` → `release-30.yml`；顯影風格「2.8 之前」→「3.0 之前」（存檔值仍是 `camera`）。
+- **移除工具**：筆刷畫一圈就選取圈內（`removal.encircled`），路人移除與物件分頁都有。
+- **四個 agent 深度審核**：修正 16 項，另補修 8 項；待擁有者決定的事項在專案文件 `claude/Huewright_3.0_深度審核與待決定事項_2026-12-26.md`。
+- **新增使用者看得到的文字時**，請跑 `test_edit_qa28.Messages` 與 `test_languages28`：每一句都要有英文與簡體，拼接的片段要登記在該測試的 `PIECES`。
+- 帳本：`TASK_STATUS.json` 的 `release_30`。
 
 ## 12-25 深度測試與修正（已合併）
 
