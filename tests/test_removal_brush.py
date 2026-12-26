@@ -65,6 +65,26 @@ class BrushMaskTests(TestCase):
                 paint_selection_brush(mask, self.ring(0, end), 4, 1, fill_loops=True)
                 self.assertEqual(mask[150, 200], 0)
 
+    def test_a_wedge_and_a_bent_line_stay_lines(self):
+        # Audit of 2026-12-26: a V (two branches, two wires that meet) had the half towards its point filled: the
+        # middles of its arms are as near to each other as the ends of a ring. Only an END that comes back counts.
+        shapes = {'V 30': [(-1, -.27), (1, 0), (-1, .27)], 'V 45': [(-1, -.41), (1, 0), (-1, .41)],
+                  'tick': [(-1, -.2), (-.4, .5), (1, -.6)], 'W': [(-1, -.5), (-.5, .5), (0, -.5), (.5, .5), (1, -.5)]}
+        for name, shape in shapes.items():
+            for scale in (60, 200, 500):
+                q = np.rint(np.array(shape) * scale + (900, 600)).astype(np.int32)
+                for radius in (1, 2, 4):            # (a tip as wide as the gap between the ends closes it)
+                    with self.subTest(name, scale=scale, radius=radius):
+                        line, filled = np.zeros((1200, 1800), np.int8), np.zeros((1200, 1800), np.int8)
+                        paint_selection_brush(line, q, radius, 1)
+                        paint_selection_brush(filled, q, radius, 1, fill_loops=True)
+                        np.testing.assert_array_equal(filled, line)
+        # A narrow loop whose ends do come back to each other is a ring, as before.
+        q = np.rint(np.array([(-1, -.05), (1, -.05), (1, .05), (-1, .05)]) * 200 + (900, 600)).astype(np.int32)
+        mask = np.zeros((1200, 1800), np.int8)
+        paint_selection_brush(mask, q, 2, 1, fill_loops=True)
+        self.assertTrue(np.all(mask[592:609, 710:1090] == 1))
+
     def test_circle_at_the_selection_limit(self):
         theta = np.linspace(0., 2 * np.pi, 257)
         q = np.rint(np.column_stack((900 + 450*np.cos(theta), 600 + 450*np.sin(theta)))).astype(np.int32)
@@ -201,11 +221,25 @@ class BrushWindowTests(TestCase):
         for lang, phrase in (('zh-Hant', '圈內全部選取'), ('zh-Hans', '圈内全部选取'), ('en', 'release to fill')):
             self.w._select_language(lang)
             self.assertIn(phrase, self.p.hint.text())
-        for tool in ('clone', 'people', 'background'):
+        for tool in ('clone', 'background'):
             self.p.choose(tool)
             self.draw(self.loop)
             self.assertEqual(self.p.mask[120, 180], 0, tool)
             self.assertTrue(self.p.mask.any(), tool)
+        self.assertFalse(self.w.current.strokes)
+
+    def test_a_ring_on_the_tab_the_page_opens_on(self):
+        # Audit of 2026-12-26: the page opens on 路人移除 (brush, LaMa), and there a ring stayed hollow.
+        self.w._change_page(1)
+        self.p.tabs.setCurrentIndex(0)
+        self.w.nav.button(5).click()
+        self.app.processEvents()
+        self.assertEqual((self.p.tabs.currentIndex(), self.p.overlay.shape), (0, 'brush'))
+        self.draw(self.loop[:-1] + ((.4, .42),))
+        self.assertEqual(self.p.mask[120, 180], 255)
+        self.p.subtract.click()
+        self.draw(((.47, .47), (.53, .47), (.53, .53), (.47, .53), (.47, .47)))
+        self.assertEqual((self.p.mask[120, 180], self.p.mask[120, 150]), (0, 255))
         self.assertFalse(self.w.current.strokes)
 
     def test_confirm_undo_redo_and_export(self):

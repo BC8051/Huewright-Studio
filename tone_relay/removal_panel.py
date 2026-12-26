@@ -688,7 +688,11 @@ class RemovalPanel(QScrollArea):
                 cv2.fillPoly(self.changes, [q], value)
         else:
             radius = max(1, round(min(w, h)*self.overlay.radius))
-            fill = self.tabs.currentIndex() == 1 and self.method.currentData() in ('lama', 'heal')
+            # A ring is filled wherever the brush marks what is to go: on 路人移除 too, the tab the page opens on
+            # (it stayed hollow there, and LaMa then took a ring-shaped strip out of the person). Not for the
+            # clone stamp, nor where the brush only corrects the edge of the background.
+            tab = self.tabs.currentIndex()
+            fill = tab == 0 or (tab == 1 and self.method.currentData() in ('lama', 'heal'))
             paint_selection_brush(self.changes, q, radius, value, fill_loops=fill)
         self._refresh()
 
