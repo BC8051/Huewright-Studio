@@ -456,17 +456,20 @@ def _key(path):
     return str(path).encode('utf-8', 'backslashreplace').decode('utf-8')
 
 
-def _gone(name, path):
-    """Whether the file a record was stored for is at its path `name` no more, `path` being where the photo is now.
+def _gone(name, path, stored):
+    """Whether the file a record was stored for (`stored`: its size and time) is at its path `name` no more, `path`
+    being where the photo is now.
+
     Windows and macOS ignore the case of a name (macOS also how an accented letter is written): after IMG_1.JPG
-    became IMG_1.jpg the old name still "exists", as the photo itself, and its edits were offered to nobody."""
+    became IMG_1.jpg the old name still "exists", as the photo itself. And a name can have been given to another
+    photo since (a renumbered series). In both cases the edits were offered to nobody."""
     if not os.path.lexists(name):
         return True
     now = _key(path)
-    if _folded(name) != _folded(now):
-        return False
     try:
-        return os.path.samefile(name, now)
+        if _folded(name) == _folded(now) and os.path.samefile(name, now):
+            return True
+        return not same_file(stored, file_signature(Path(name)))
     except OSError:
         return False
 
@@ -675,7 +678,7 @@ class EditStore:
             same = [name for name, (signature, *_) in rows.items() if same_file(signature, now)]
             for name in same:
                 if name not in gone:
-                    gone[name] = name != _key(path) and _gone(name, path)
+                    gone[name] = name != _key(path) and _gone(name, path, rows[name][0])
             named = [name for name in same if gone[name] and Path(name).name == path.name]
             candidates = [name for name in same if gone[name] and rows[name][0] == tuple(now)]
             if named:
@@ -704,11 +707,11 @@ class EditStore:
             while name in became and name not in seen:      # (A to B to C and back to A: C has the last edits)
                 seen.add(name)
                 name = became[name]
-            if name == own or not _gone(name, path):
+            if name == own:
                 continue
             rows = self._rows_like(db, {now[0]}, brought=True)
             last = rows.get(name)
-            if last is None or not same_file(last[0], now):
+            if last is None or not same_file(last[0], now) or not _gone(name, path, last[0]):
                 continue
             mine = rows.get(own)
             if (mine is not None and same_file(mine[0], now)
@@ -769,7 +772,8 @@ class EditStore:
         rows = tuple((str(old), _key(new)) for old, new in pairs.items())
 
         def note(db):
-            db.executemany('DELETE FROM moved_photos WHERE path = ?', ((new,) for _, new in rows))
+            left = {old for old, _ in rows}
+            db.executemany('DELETE FROM moved_photos WHERE path = ?', ((new,) for _, new in rows if new not in left))
             db.executemany('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', rows)
         self._run(note, wait)
 
@@ -816,3 +820,9 @@ class EditStore:
                                    {', '.join(f'{name}=excluded.{name}' for name in values)}
                                WHERE excluded.revision >= {table}.revision OR {table}.revision > ?''',
                            ((*row, now) for row in rows))
+        # A record written for a photo that is there is that photo's: if the path was once left by another photo
+        # whose edits were brought over to its new one (note_moved), that does not hold for this record.
+        names = {row[0] for row in edits} | {row[0] for row in marks}
+        for name, in db.execute('SELECT path FROM moved_photos').fetchall() if names else ():
+            if name in names and os.path.lexists(name):
+                db.execute('DELETE FROM moved_photos WHERE path = ?', (name,))

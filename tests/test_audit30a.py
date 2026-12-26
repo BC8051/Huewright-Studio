@@ -283,6 +283,84 @@ class ANameThatOnlyChangedItsCase(unittest.TestCase):
         self.assertEqual(self.store.find_moved({copy: file_signature(copy)}), ({}, 0))
 
 
+def plain_file(path, size, stamp):
+    """A file of a size and time of its own (the catalog knows a photo's file by these)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'p' * size)
+    os.utime(path, ns=(stamp, stamp))
+    return path
+
+
+class NamesThatAreUsedAgain(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.store = EditStore(self.root / 'data' / 'c.sqlite3')
+        self.clock = time_ns()
+
+    def save(self, path, value):
+        self.clock += 10**9
+        self.store.save_many([(path, file_signature(path), self.clock, exposed(value))])
+
+    def find(self, *paths):
+        found, unsure = self.store.find_moved({path: file_signature(path) for path in paths})
+        return {path.name: (Path(record.old).name, record.state.grade.exposure) for path, record in found.items()}, unsure
+
+    def bring(self, *paths):
+        """As the window does with what was found: noted, then stored under the new path."""
+        found, _ = self.store.find_moved({path: file_signature(path) for path in paths})
+        self.store.note_moved({record.old: path for path, record in found.items()})
+        for path, record in found.items():
+            self.save(path, record.state.grade.exposure)
+        return {path.name: record.state.grade.exposure for path, record in found.items()}
+
+    def test_a_series_numbered_again(self):
+        """2 became 3 and 1 became 2: the name 2 is still there, as another photo. Its record's own file is gone
+        all the same, and the photo that is 3 now got nothing."""
+        one = plain_file(self.root / '1.jpg', 1001, 10**18)
+        two = plain_file(self.root / '2.jpg', 1002, 10**18 + 10**9)
+        self.save(one, .5)
+        self.save(two, .7)
+        three = two.rename(self.root / '3.jpg')
+        two = one.rename(self.root / '2.jpg')
+        self.assertEqual(self.find(three, two), ({'3.jpg': ('2.jpg', .7), '2.jpg': ('1.jpg', .5)}, 0))
+
+    def test_a_copy_under_another_name_is_still_no_move(self):
+        one = plain_file(self.root / '1.jpg', 1001, 10**18)
+        self.save(one, .5)
+        copy = Path(shutil.copy2(one, self.root / 'copy.jpg'))
+        self.assertEqual(self.find(copy), ({}, 0))
+
+    def test_a_new_photo_under_a_name_whose_photo_was_moved_away(self):
+        """The camera counts from DSCF0001 again. The name's first photo went to the archive with its edits; the
+        record written for the second photo under that name is its own, and goes with it when it is moved."""
+        first = plain_file(self.root / 'import' / 'DSCF0001.jpg', 2001, 10**18)
+        self.save(first, .5)
+        archived = self.root / 'archive' / '2025' / 'DSCF0001.jpg'
+        archived.parent.mkdir(parents=True)
+        shutil.move(first, archived)
+        self.assertEqual(self.bring(archived), {'DSCF0001.jpg': .5})
+        second = plain_file(self.root / 'import' / 'DSCF0001.jpg', 2002, 10**18 + 5 * 10**9)
+        self.assertEqual(self.find(second), ({}, 0))                # (not the first one's edits)
+        self.save(second, .7)
+        later = self.root / 'archive' / '2026' / 'DSCF0001.jpg'
+        later.parent.mkdir(parents=True)
+        shutil.move(second, later)
+        self.assertEqual(self.find(later), ({'DSCF0001.jpg': ('DSCF0001.jpg', .7)}, 0))
+
+    def test_a_series_numbered_again_and_then_once_more(self):
+        one = plain_file(self.root / '1.jpg', 1001, 10**18)
+        two = plain_file(self.root / '2.jpg', 1002, 10**18 + 10**9)
+        self.save(one, .5)
+        self.save(two, .7)
+        three = two.rename(self.root / '3.jpg')
+        two = one.rename(self.root / '2.jpg')
+        self.assertEqual(self.bring(three, two), {'3.jpg': .7, '2.jpg': .5})
+        nine = two.rename(self.root / '9.jpg')
+        self.assertEqual(self.find(nine), ({'9.jpg': ('2.jpg', .5)}, 0))
+
+
 class AFolderMovedAndMovedBack(Window):
     def edits(self, w):
         return {path.name: (round(shot.grade.exposure, 2), shot.catalog_mark.rating)
