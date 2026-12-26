@@ -231,6 +231,58 @@ class APhotoThatCameBack(unittest.TestCase):
         self.assertEqual(self.find(a), {a: (str(c), 1.5, 1)})
 
 
+class ANameThatOnlyChangedItsCase(unittest.TestCase):
+    """IMG_1.JPG became IMG_1.jpg (what a renaming tool does to a whole card). On Windows and macOS the old name
+    still answers, with the photo itself, so its record did not count as one whose file is gone and the edits were
+    offered to nobody. Where the disk tells the two names apart, the answer of such a disk is played."""
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.store = EditStore(self.root / 'data' / 'c.sqlite3')
+        probe = self.root / 'Probe.TMP'
+        probe.write_bytes(b'')
+        self.ignores_case = (self.root / 'probe.tmp').exists()
+        probe.unlink()
+
+    def rename(self, old, new):
+        """`old` gets the name `new`, which differs by case only; then the disk is one that ignores case."""
+        os.rename(old, new)
+        if self.ignores_case:
+            return
+        from tone_relay import edit_state
+        exists, same = os.path.lexists, os.path.samefile
+
+        def spelled(name):
+            folder = Path(name).parent
+            found = [item for item in (folder.iterdir() if folder.is_dir() else ())
+                     if item.name.casefold() == Path(name).name.casefold()]
+            return found[0] if found else Path(name)
+        self.enterContext(patch.object(edit_state.os.path, 'lexists', lambda name: exists(spelled(name))))
+        self.enterContext(patch.object(edit_state.os.path, 'samefile',
+                                       lambda one, other: same(spelled(one), spelled(other))))
+
+    def saved(self, name, seed=1):
+        path = stamped(self.root / 'card' / name, seed, 10**18 + seed * 10**9)
+        self.store.save_many([(path, file_signature(path), time_ns(), exposed(.5))])
+        return path
+
+    def test_the_edits_are_offered_under_the_new_spelling(self):
+        old = self.saved('IMG_1.JPG')
+        new = old.with_name('IMG_1.jpg')
+        self.rename(old, new)
+        found, unsure = self.store.find_moved({new: file_signature(new)})
+        self.assertEqual(({path: record.old for path, record in found.items()}, unsure), ({new: str(old)}, 0))
+
+    def test_a_copy_beside_it_is_still_no_move(self):
+        old = self.saved('IMG_1.JPG')
+        self.rename(old, old.with_name('IMG_1.jpg'))        # (so that the disk ignores case here as well)
+        os.rename(old.with_name('IMG_1.jpg'), old)
+        copy = Path(shutil.copy2(old, old.with_name('IMG_1 copy.JPG')))
+        self.assertEqual(self.store.find_moved({copy: file_signature(copy)}), ({}, 0))
+
+
 class AFolderMovedAndMovedBack(Window):
     def edits(self, w):
         return {path.name: (round(shot.grade.exposure, 2), shot.catalog_mark.rating)

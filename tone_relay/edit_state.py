@@ -10,6 +10,7 @@ from pathlib import Path
 import sqlite3
 from threading import Lock
 from time import sleep, time_ns
+from unicodedata import normalize
 import zlib
 
 import numpy as np
@@ -455,6 +456,25 @@ def _key(path):
     return str(path).encode('utf-8', 'backslashreplace').decode('utf-8')
 
 
+def _gone(name, path):
+    """Whether the file a record was stored for is at its path `name` no more, `path` being where the photo is now.
+    Windows and macOS ignore the case of a name (macOS also how an accented letter is written): after IMG_1.JPG
+    became IMG_1.jpg the old name still "exists", as the photo itself, and its edits were offered to nobody."""
+    if not os.path.lexists(name):
+        return True
+    now = _key(path)
+    if _folded(name) != _folded(now):
+        return False
+    try:
+        return os.path.samefile(name, now)
+    except OSError:
+        return False
+
+
+def _folded(name):
+    return normalize('NFC', name).casefold()
+
+
 _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, state BLOB"""),
            ('photo_marks', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER,
                        rating INTEGER CHECK(rating BETWEEN 0 AND 5), tag TEXT"""),
@@ -655,7 +675,7 @@ class EditStore:
             same = [name for name, (signature, *_) in rows.items() if same_file(signature, now)]
             for name in same:
                 if name not in gone:
-                    gone[name] = name != _key(path) and not os.path.lexists(name)
+                    gone[name] = name != _key(path) and _gone(name, path)
             named = [name for name in same if gone[name] and Path(name).name == path.name]
             candidates = [name for name in same if gone[name] and rows[name][0] == tuple(now)]
             if named:
@@ -684,7 +704,7 @@ class EditStore:
             while name in became and name not in seen:      # (A to B to C and back to A: C has the last edits)
                 seen.add(name)
                 name = became[name]
-            if name == own or os.path.lexists(name):
+            if name == own or not _gone(name, path):
                 continue
             rows = self._rows_like(db, {now[0]}, brought=True)
             last = rows.get(name)
