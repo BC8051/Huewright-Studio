@@ -1,8 +1,8 @@
 # 2.8.0 發佈準備
 
-- **最後更新：** 2026-12-26 15:01（台北）
+- **最後更新：** 2026-12-26 17:27（台北）
 - **狀態：** **發佈仍暫停**，沒有草稿、沒有打包在跑。**版本改為 `3.0.0 · Build 30000`**（擁有者 12-26 10:04；2.8.0 從未公開）。
-- **程式分支：** `wip/integrate-2.8` @ `a376544`（`407d699` 三平台測試通過；`a376544` 的測試 15:00 開始）。`release/2.8.0` 沒有動；`release/3.0.0` 還不存在。
+- **程式分支：** `wip/integrate-2.8` @ `b1801b0`。`051d3b8` 三平台測試通過（run 51918905417）；`b1801b0` 只多改了量測腳本 `benchmarks/smooth_drag25_bench.py`，它的測試 17:27 開始。`release/2.8.0` 沒有動；`release/3.0.0` 還不存在。
 - **測試：** `qa-28.yml` 只跑測試、不打包；推送到 `wip/integrate-2.8` 就會啟動，新的推送會取消正在跑的那一輪。
 - **請不要推送 `wip/integrate-2.8`。** 發佈流程改名為 `release-30.yml`，帶 `[release-30]` 的推送會啟動打包，擁有者同意前不要用。
 
@@ -18,6 +18,7 @@
   - RAW 旁邊的 XMP 比編輯目錄的記錄新而且內容不同時會詢問（`adobe.later_sidecar_settings`、`MainWindow._tell_sidecar`）。`EditSettings` 是以物件本身比較，要比內容請用 `says_the_same`。
   - 照片邊緣算成圈的一部分（`removal.close_along_edge`）；「已套用區域」按 Delete 刪掉修復；仿製來源保留；工具搜尋改用右緣按鈕的名稱；`i18n.listed`。
   - 色彩：`color.lab_to_rgb` 的兩個寬容值刻意不同（判斷 1e-4、拉回 1e-6），`tests/test_gamut30.py`。動到色域的分支請先併入。
+  - Windows 測試機「Smooth drag measurements」步驟的 Segmentation fault（六輪三次）：是量測腳本在視窗還開著時用 `os._exit` 結束造成的，不是編輯程式當掉。腳本已改用 `desktop._end_process`。其他腳本若要在視窗開著時結束行程，請用同一個函式。
 - 帳本：`TASK_STATUS.json` 的 `release_30`。
 
 ## 12-25 深度測試與修正（已合併）
