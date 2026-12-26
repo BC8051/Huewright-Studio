@@ -96,11 +96,15 @@ def encircled(points, radius):
     length = along[-1]
     steps = np.linspace(0, length, 257)
     even = np.column_stack([np.interp(steps, along, local[:, axis]) for axis in (0, 1)])
-    head, tail = even[:65], even[-65:]          # (the ends may run past each other: the nearest places of both)
-    gaps = np.hypot(*(head[:, None] - tail[None]).transpose(2, 0, 1))
-    a, b = np.unravel_index(gaps.argmin(), gaps.shape)
-    if gaps[a, b] <= min(length / 4, max(4 * radius, length / 10)):
-        cv2.line(band, tuple(np.rint(head[a]).astype(int).tolist()), tuple(np.rint(tail[b]).astype(int).tolist()), 1, 1)
+    # An END has to come near the other end's quarter of the line (the ends may run past each other). The nearest
+    # places of the two quarters, whichever they were, joined the arms of a V half-way down and filled its point.
+    joins = []
+    for end, others in ((even[0], even[-65:]), (even[-1], even[:65])):
+        gaps = np.hypot(*(others - end).T)
+        joins.append((gaps.min(), end, others[gaps.argmin()]))
+    gap, end, other = min(joins, key=lambda join: join[0])
+    if gap <= min(length / 4, max(4 * radius, length / 10)):
+        cv2.line(band, tuple(np.rint(end).astype(int).tolist()), tuple(np.rint(other).astype(int).tolist()), 1, 1)
     # The padding is a certain outside; four-connected flooding does not leak through a diagonal line.
     cv2.floodFill(band, None, (0, 0), 1, flags=4)
     inside = band == 0

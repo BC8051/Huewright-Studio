@@ -65,6 +65,26 @@ class BrushMaskTests(TestCase):
                 paint_selection_brush(mask, self.ring(0, end), 4, 1, fill_loops=True)
                 self.assertEqual(mask[150, 200], 0)
 
+    def test_a_wedge_and_a_bent_line_stay_lines(self):
+        # Audit of 2026-12-26: a V (two branches, two wires that meet) had the half towards its point filled: the
+        # middles of its arms are as near to each other as the ends of a ring. Only an END that comes back counts.
+        shapes = {'V 30': [(-1, -.27), (1, 0), (-1, .27)], 'V 45': [(-1, -.41), (1, 0), (-1, .41)],
+                  'tick': [(-1, -.2), (-.4, .5), (1, -.6)], 'W': [(-1, -.5), (-.5, .5), (0, -.5), (.5, .5), (1, -.5)]}
+        for name, shape in shapes.items():
+            for scale in (60, 200, 500):
+                q = np.rint(np.array(shape) * scale + (900, 600)).astype(np.int32)
+                for radius in (1, 2, 4):            # (a tip as wide as the gap between the ends closes it)
+                    with self.subTest(name, scale=scale, radius=radius):
+                        line, filled = np.zeros((1200, 1800), np.int8), np.zeros((1200, 1800), np.int8)
+                        paint_selection_brush(line, q, radius, 1)
+                        paint_selection_brush(filled, q, radius, 1, fill_loops=True)
+                        np.testing.assert_array_equal(filled, line)
+        # A narrow loop whose ends do come back to each other is a ring, as before.
+        q = np.rint(np.array([(-1, -.05), (1, -.05), (1, .05), (-1, .05)]) * 200 + (900, 600)).astype(np.int32)
+        mask = np.zeros((1200, 1800), np.int8)
+        paint_selection_brush(mask, q, 2, 1, fill_loops=True)
+        self.assertTrue(np.all(mask[592:609, 710:1090] == 1))
+
     def test_circle_at_the_selection_limit(self):
         theta = np.linspace(0., 2 * np.pi, 257)
         q = np.rint(np.column_stack((900 + 450*np.cos(theta), 600 + 450*np.sin(theta)))).astype(np.int32)
