@@ -4318,12 +4318,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if self.tool_waiting is not None:
             QTimer.singleShot(0, self, lambda: self._take_up_waiting_tool(shot))    # (when the panel is in step too)
 
-    @staticmethod
-    def _read_external_settings(shot):
+    def _read_external_settings(self, shot):
+        """The settings of a photo that has not been opened yet (a batch, a paste, a selection of several)."""
         if not shot.settings_ready:
-            state = read_photo_settings(shot.path)
+            newer = {}
+            state = read_photo_settings(shot.path, newer)
             if state is not None:
                 PhotoChange.apply(shot, **state.changes())
+                if newer:
+                    self._tell_newer(shot)
             shot.settings_ready = True
 
     def _maybe_demo(self):
