@@ -40,7 +40,8 @@ class Unanswered(unittest.TestCase):
         self.assertIsNot(clicked, self.apply)                           # as cancelled, never as agreed to
         line = said.getvalue()
         self.assertIn('UNANSWERED MODAL WINDOW after 0.3 s: QMessageBox', line)
-        for part in ('照片先前的編輯', '有 2 張照片的檔案被改過', '套用先前的編輯', '不套用'):
+        # (not the title: macOS keeps none for a message box)
+        for part in ('有 2 張照片的檔案被改過', '套用先前的編輯', '不套用'):
             self.assertIn(part, line)
         self.assertEqual(line.count('\n'), 1)
 
