@@ -39,6 +39,10 @@ Installation and known limitations are in the [3.0.0 release notes](https://gith
 - **New selections**: AI Architecture, AI Vegetation, AI Mountains, AI Water, AI Ground.
 - **No feather on a new AI mask**: its edge is the outline that was found; pull Feather for a softer one.
 
+#### Removal and repair
+- **Draw round it to select it.** In AI Removal & Repair, draw a ring round what should go with the brush and release: everything inside is selected, with no need to paint it in. The ends need not quite meet, and the ring may leave the photo's edge and come back.
+- **A repair that was interrupted can be run again.** If you change photos while a repair is being computed, the photo says on your return that the repair was not applied and offers Repair Again.
+
 #### Portrait, beams and blur
 - **Even Backdrop and Smooth Clothes** (Portrait › Skin › Backdrop & Clothes).
 - **Reference color match** recognises a reference that is the same photo (graded again or cropped) and applies its look exactly; an ungraded reference changes nothing. References of other scenes have more effect than before, and the panel says how much the photo changed and which control makes the match stronger.
@@ -73,6 +77,14 @@ Installation and known limitations are in the [3.0.0 release notes](https://gith
 - Strong height or leg sliders weakened the other reshaping sliders; the chest was misplaced on people turned sideways or away; and face retouching was misplaced on people lying down and on upside-down photos.
 - Blemish removal took eyelashes, eyebrows and nostrils for blemishes.
 - Scatter Density and Haze of Creative Rays had almost no effect.
+- Without the depth model, or without the LaMa version that a stored repair needs, the photo had no preview at all. Now only that effect is left out, and the status line says what is missing and which model to install in the Model Library.
+- When the fine subject model was damaged or missing, AI Subject, Background and People masks silently used the coarser model. A ⚠️ beside the mask now says so.
+- Very flat or very narrow photos had no thumbnail.
+- A RAW file with unusual data made Hot Pixel Removal use several GB of memory.
+- A folder moved away and back showed the edits from before the move; a name whose letter case alone changed lost its edits; and burst photos that could not be told apart after renaming were passed over without a word.
+- Settings from a newer version in a photo's XMP were opened without a warning and overwritten by the next edit.
+- Batch export into the photo's own folder added "_02" to every file name.
+- In Focus view, F6, F7 and F8 did nothing at the first press; and an editor panel that had been put away was open again after a restart.
 
 ### Changed
 1. **RAW photos look different by default** (Legacy engine). Shadows are deeper, highlights brighter and colours more saturated, with Sharpening 40, Colour Noise Reduction 25, False Colour Suppression 50 and lens corrections on. **RAW photos you have already edited change too.** To get close to the earlier look, set Look to "Before 3.0 (follows the camera JPEG's brightness)", set Lens Corrections to Off and set those sliders to 0. Older photos with masks, brush strokes or portrait edits get the vignetting correction only, so nothing moves out of place.
@@ -87,6 +99,7 @@ Installation and known limitations are in the [3.0.0 release notes](https://gith
 10. **B is now the mask brush** (AI Removal is H). Ratings, flags and tags can be undone with Ctrl+Z.
 11. Older edits with several reshaping sliders look stronger, because the sliders no longer weaken each other.
 12. The most saturated colors differ very slightly after any edit (by up to 4/255), because an edit that changes nothing no longer moves them.
+13. The version is 3.0.0. Test builds were shown as 2.5 and 2.8; the look "Before 2.8" is now called "Before 3.0", and stored settings are unaffected.
 
 ## 2.4.0 · Build 20410
 

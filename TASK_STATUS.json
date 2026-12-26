@@ -1877,6 +1877,30 @@
       "The first stack dump of every session is the window being built (2.2 s on his PC): the stall watch counts from its creation, not from the first turn of the event loop."
     ]
   },
+  "release_30": {
+    "owner": "2026-12-26 10:01 to 11:29 (Taipei): a ring drawn with the removal brush selects what is inside, by default; the classic workspace goes, only the simple one stays; four agents audit in depth and fix what they find; then the release notes in three languages; the release is 3.0, not 2.8; the six open items of worker D fixed at once; a damaged or missing fine subject model is said with a warning sign.",
+    "branch": "wip/integrate-2.8 (release/3.0.0 does not exist yet; no push with [release-30], no draft, no publishing until the owner says so)",
+    "version": "3.0.0 · Build 30000 (2.8.0 · Build 20810 was never published)",
+    "merged": ["audit30/A aeb7d37", "audit30/B 14e6642", "audit30/C 6063db1", "audit30/D e53ec7f"],
+    "done": [
+      "removal.encircled / fill_encircled: ring selection on the people and the objects tab, gap between the ends, way past the photo's edge",
+      "workspace.py: rails only; MainWindow without workspace_mode; a stored workspace/mode is ignored",
+      "ai_masks.fine_subject_lost, ModelStore.lost: warning sign on the mask, under it and in the preview's status",
+      "preview: an effect whose model is missing is left out and named (relight, lens blur, a stored LaMa repair); the export stops and says why",
+      "raw_clean: hot-site search in stripes (byte-identical on three real RAWs with injected sites)",
+      "moved photos: back at an earlier path, case-only rename, names used again, burst frames said",
+      "XMP of a newer version said; batch export into the photo's own folder keeps the name",
+      "screenshots docs/readme/3.0 retaken; RELEASE-3.0.0*.md and CHANGELOG*.md in three languages"
+    ],
+    "open": [
+      "owner decisions collected from the four reports (project document Huewright_3.0_深度審核與待決定事項_2026-12-26)",
+      "moved photos: a fuzz of renames still fails 16 of 100 seeds in extreme patterns (a name used by several photos in turn); the mark would have to be kept by photo, not by path",
+      "blemish removal differs between preview and export; content digest for burst frames: not done",
+      "README*.md give 2026-12-24 as the date of 3.0.0: set the real date when publishing",
+      "publishing rules of the update centre (audit C): tag v3.0.0, title with exactly one 'Build 30000', not a pre-release, exactly the four ZIPs as assets; the workflow's draft has two of them until the Apple silicon package and the source ZIP are added"
+    ],
+    "evidence": "/home/claude/AUDIT30/*.md of this session, written into the project document named above; hosted tests: see the run of qa-28.yml on the tip"
+  },
   "qa_round_28": {
     "owner": "2026-12-25 10:40 to 13:14: more accurate AI masks; test every function in depth and report each problem, its cause and its solution; colour match hardly noticeable; portrait retouch; study how to improve lighting. 12-26 00:00: hosted Mac/Windows/Linux test runs under way.",
     "branch": "wip/integrate-2.8 (not release/2.8.0; release still paused, no package run, no draft)",
