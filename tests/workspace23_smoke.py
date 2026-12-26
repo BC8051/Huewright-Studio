@@ -6,18 +6,11 @@ from tone_relay.tool_search import ToolSearch, matching_tools
 
 
 def exercise_workspace(app, window):
-    """Both workspaces of 2.5 offer the same controls: classic (the 2.4 layout) and simple (the default)."""
-    chosen = window.workspace_mode
-    assert chosen == 'simple', chosen                    # a first start opens the simple workspace
-    for mode in ('classic', 'simple'):
-        window._set_workspace_mode(mode)
-        app.processEvents()
-        assert window.workspace_tabs.isVisible() == (mode == 'classic')
-        assert window.tool_rail.isVisible() == window.left_rail.isVisible() == (mode == 'simple')
-        _exercise(app, window, mode)
-    assert window.settings.value('workspace/mode') == 'simple'
-    print('Tool search, keyboard activation, three languages and resizable workspace controls verified '
-          'in the classic and simple workspaces', flush=True)
+    """The one arrangement of the window (the classic one of 2.4 went in 2.8): rails at both edges, no tab row."""
+    assert not window.workspace_tabs.isVisible()
+    assert window.tool_rail.isVisible() and window.left_rail.isVisible()
+    _exercise(app, window, 'simple')
+    print('Tool search, keyboard activation, three languages and resizable workspace controls verified', flush=True)
 
 
 def _exercise(app, window, mode):
@@ -51,15 +44,13 @@ def _exercise(app, window, mode):
             app.processEvents()
         assert window.width() == window.minimumWidth()
         # Nothing in the header is pushed off the window or squeezed at the minimum width (it drops what also
-        # lives in the menus first); the classic tab row keeps its last button inside, as in 2.3.
+        # lives in the menus first).
         for item in window.header.children():
             if item.isWidgetType() and item.isVisible():
                 name = (mode, language, item.objectName())
                 assert 0 <= item.x() and item.geometry().right() < window.header.width(), name
                 assert item.width() >= item.minimumSizeHint().width(), name
-        if mode == 'classic':
-            assert window.focus_button.geometry().right() < window.focus_button.parentWidget().width()
-        if mode == 'simple':
+        if True:
             rail = window.tool_rail
             assert all(item.geometry().bottom() < rail.height() for item in rail.buttons.values()), (mode, language)
         search_for(term, {5: 'background', 4: 'optical', 1: 'curve'}[expected_page])
@@ -70,8 +61,8 @@ def _exercise(app, window, mode):
     app.processEvents()
     normal_width = window.canvas.width()
     folders = window.folder_panel.isVisible()
-    assert folders == (mode == 'classic')                # simple keeps the folders behind its left rail
-    focus = window.focus_button.click if mode == 'classic' else window.focus_action.trigger
+    assert not folders                                   # the folders are behind the left rail
+    focus = window.focus_action.trigger
     focus()
     app.processEvents()
     assert window.canvas.width() > normal_width

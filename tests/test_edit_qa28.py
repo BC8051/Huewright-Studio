@@ -350,8 +350,7 @@ class Marks(Driven):
 
     def test_a_filter_that_lets_nothing_through_can_be_changed_again(self):
         w = self.w
-        for mode in ('simple', 'classic'):
-            w._set_workspace_mode(mode)
+        for _ in (1,):
             for grid in (False, True):
                 w._set_gallery(grid)
                 self.pump()

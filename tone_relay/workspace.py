@@ -1,18 +1,14 @@
-"""The two arrangements of the editor window (Studio 2.5, owner decision 2026-12-21).
+"""The rails of the editor window (Studio 2.5, owner decision 2026-12-21).
 
-`simple` (the default): the tools sit in a rail on the right edge and one panel is open at a time; photo sources
-sit in a rail on the left edge; the photo gets the room. `classic`: the folder panel on the left, the tool tabs
-across the top and the adjustment panel on the right, as in 2.4. Both drive the same pages and the same controls;
-only what is shown, and where, differs.
+The tools sit in a rail on the right edge and one panel is open at a time; photo sources sit in a rail on the left
+edge; the photo gets the room. The second arrangement, "classic" (folder panel, tool tabs across the top, as in 2.4),
+was taken out in 2.8 (owner, 2026-12-26); a stored choice of it is ignored.
 
 The rail and its icons are Huewright's own drawing (strokes on a 24-unit grid).
 """
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QToolButton, QVBoxLayout
-
-MODES = ('simple', 'classic')
-DEFAULT_MODE = 'simple'
 
 # (rail key, label, nav page index). 'mask' opens the masks group of the edit page.
 TOOLS = (('edit', '編輯', 1), ('crop', '裁切', 8), ('presets', '預設集', 3), ('match', '追色', 0), ('portrait', '人像', 2),

@@ -34,8 +34,8 @@ class Beta2InterfaceTests(unittest.TestCase):
 
     def open_window(self):
         settings = QSettings(str(self.root / 'preferences.ini'), QSettings.Format.IniFormat)
-        if not settings.contains('workspace/mode'):
-            settings.setValue('workspace/mode', 'classic')      # the 2.4 layout these tests describe (2.5: "classic")
+        if not settings.contains('workspace/simple/folders'):
+            settings.setValue('workspace/simple/folders', True)     # the folder panel open, as these tests of 2.4 expect
         self.w = MainWindow(settings=settings, data_dir=str(self.root))
         self.w.resize(1400, 900)
         self.w.show()
@@ -63,11 +63,11 @@ class Beta2InterfaceTests(unittest.TestCase):
         w = self.w
         self.assertTrue(w.folder_panel.isVisible())
         self.assertEqual(w.folder_action.shortcut().toString(), 'F7')
-        w.folder_toggle.click()
+        w.left_rail.buttons['folders'].click()
         self.app.processEvents()
         self.assertFalse(w.folder_panel.isVisible())
         self.assertFalse(w.folder_action.isChecked())
-        w.folder_toggle.click()
+        w.left_rail.buttons['folders'].click()
         self.app.processEvents()
         self.assertTrue(w.folder_panel.isVisible())
         # Dragged closed, then brought back at a usable width.
@@ -80,7 +80,7 @@ class Beta2InterfaceTests(unittest.TestCase):
         self.app.processEvents()
         self.assertTrue(w.folder_panel.isVisible())
         self.assertGreaterEqual(w.workspace_splitter.sizes()[0], 120)
-        w.editor_toggle.click()
+        w.editor_action.trigger()
         self.app.processEvents()
         self.assertFalse(w.editor_panel.isVisible())
         # The choice is remembered.
@@ -88,7 +88,7 @@ class Beta2InterfaceTests(unittest.TestCase):
         w = self.open_window()
         self.assertFalse(w.editor_action.isChecked())
         self.assertFalse(w.editor_panel.isVisible())
-        w.editor_toggle.click()
+        w.editor_action.trigger()
         self.app.processEvents()
         self.assertTrue(w.editor_panel.isVisible())
 

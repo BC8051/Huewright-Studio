@@ -103,7 +103,7 @@ from .update_center import UpdateCenter
 from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
                       photo_pixmap, reduced_image, release_button)
 from .workspace_style import WORKSPACE_STYLE
-from .workspace import DEFAULT_MODE, MODES, Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
+from .workspace import Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
 from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
 
 ASSETS = Path(__file__).with_name('assets')
@@ -693,9 +693,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
         self.updates = UpdateCenter(self, automatic=settings is None)
         self.focus_mode = False
-        mode = self.settings.value('workspace/mode', DEFAULT_MODE)
-        self.workspace_mode = mode if mode in MODES else DEFAULT_MODE      # 'simple' | 'classic' (workspace.py)
-        self.filter_shown = False           # simple workspace: rating and tag filter row above the photo strip
+        self.filter_shown = False           # rating and tag filter row above the photo strip
         self.rail_tool = 'edit'             # the tool of the right rail that is open
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(2)
@@ -910,11 +908,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.warm_timer.timeout.connect(self._warm_full)
         self._build()
         self._menu()
-        if self.workspace_mode == 'simple':
-            # The simple workspace opens on the edit tools, with the folder panel put away unless it was left open.
-            self.folder_action.setChecked(self.settings.value('workspace/simple/folders', False, type=bool))
-            self._change_page(1)
-        self._apply_workspace_mode()
+        # The window opens on the edit tools, with the folder panel put away unless it was left open.
+        self.folder_action.setChecked(self.settings.value('workspace/simple/folders', False, type=bool))
+        panel = self.editor_action.isChecked()
+        self._change_page(1)
+        if not panel:                       # (opening a page shows the panel: it stays put away if it was left so)
+            self._set_panel_preference('editor', False)
+        self._sync_rail()
+        self._sync_workspace()
+        self._fit_header()
         self._sync()
         localize(self)
         if self.catalog is None or self.catalog.recovered is not None:
@@ -939,7 +941,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                                   Qt.TransformationMode.SmoothTransformation))
         top.addWidget(logo)
         self.header, self.brand_label = header, label('拾色 RAW', 'Brand')
-        header.installEventFilter(self)                  # refit when its contents change size (language, workspace)
+        header.installEventFilter(self)                  # refit when its contents change size (language)
         top.addWidget(self.brand_label)
         top.addSpacing(8)
         self.search_button = button('搜尋工具…', self._search_tools)
@@ -961,8 +963,6 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             group.idClicked.connect(chosen)
             return frame, group
 
-        # Simple workspace: grid / one photo / compare sit in the header (the classic workspace keeps them under
-        # the photo).
         self.view_switch, self.view_group = segmented(('格狀', '單張', '比較'), 'ViewSegment', self._view_chosen)
         top.addSpacing(10)
         top.addWidget(self.view_switch)
@@ -971,15 +971,6 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.toolbar_redo = button('重做', self._redo, 'Quiet')
         top.addWidget(self.toolbar_undo)
         top.addWidget(self.toolbar_redo)
-        self.mode_caption = label('工作區', 'Meta')
-        top.addWidget(self.mode_caption)
-        self.mode_switch, self.mode_group = segmented(('簡潔', '經典'), 'ModeSegment',
-                                                      lambda index: self._set_workspace_mode(MODES[index]))
-        set_tooltip(self.mode_switch, '簡潔：工具在右緣，一次開一個面板。經典：左側資料夾、上方工具分頁。兩者功能相同。')
-        top.addWidget(self.mode_switch)
-        self.model_library_button = button('模型庫', self._model_center)
-        self.model_library_button.setObjectName('ModelLibraryButton')
-        top.addWidget(self.model_library_button)
         self.batch_export_button = button('批次匯出…', self._export_batch)
         top.addWidget(self.batch_export_button)
         self.export_button = button('匯出…', self._export, 'Primary')
@@ -1014,7 +1005,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.editor_toggle = button('◨', lambda shown: self._set_panel_preference('editor', shown), 'PanelToggle', True)
         self.editor_toggle.setAccessibleName('顯示或隱藏調整面板')
         tabs.addWidget(self.editor_toggle)
+        # Never shown: the tab row of the classic workspace, which went in 2.8 (owner, 2026-12-26). Its buttons still
+        # say which page is open and are how the rest of the program opens one.
         self.workspace_tabs = workspaces
+        workspaces.setVisible(False)
         layout.addWidget(workspaces)
 
         body = QHBoxLayout()
@@ -1024,7 +1018,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.workspace_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.workspace_splitter.setChildrenCollapsible(False)
         self.workspace_splitter.setHandleWidth(8)
-        # Simple workspace: photo sources on the left edge, tools on the right edge (tone_relay.workspace).
+        # Photo sources on the left edge, tools on the right edge (tone_relay.workspace).
         self.left_rail = Rail(SOURCES)
         self.left_rail.buttons['photos'].clicked.connect(self._set_gallery)
         self.left_rail.buttons['folders'].clicked.connect(lambda shown: self._set_panel_preference('folders', shown))
@@ -1042,7 +1036,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         for key, _, _ in TOOLS:
             self.rail_group.addButton(self.tool_rail.buttons[key])
             self.tool_rail.buttons[key].clicked.connect(lambda _=False, name=key: self._rail_tool(name))
-        # The short rail names are the classic tabs' tools; the tip gives the full name.
+        # The rail has short names; the tip gives the full one.
         for key, hint in (('edit', '細部調色'), ('crop', '裁切、旋轉與幾何（C）'), ('presets', '設定檔與預設集'), ('match', '參考追色'), ('portrait', '人像修飾'),
                           ('remove', 'AI 移除與修復'), ('mask', 'AI 遮罩'), ('optics', '光學效果'), ('rays', '創意光束')):
             set_tooltip(self.tool_rail.buttons[key], hint)
@@ -1166,6 +1160,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.gallery_toggle = button('格狀檢視', self._set_gallery, 'Tab', checkable=True)
         set_tooltip(self.gallery_toggle, '切換整個資料夾的照片格狀檢視與單張修圖。')
         tools.addWidget(self.gallery_toggle)
+        self.gallery_toggle.setVisible(False)       # (the header has grid / photo / compare; kept for the shortcut)
         self.photo_controls = QWidget()
         photo_tools = QHBoxLayout(self.photo_controls)
         photo_tools.setContentsMargins(0, 0, 0, 0)
@@ -2715,15 +2710,6 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         photos.addSeparator()
         self._build_moved_menu(photos)
         view_menu = self.menuBar().addMenu('檢視')
-        modes_menu = view_menu.addMenu('工作區')
-        self.mode_actions = {}
-        for mode, text, keys in (('simple', '簡潔', 'Ctrl+Alt+1'), ('classic', '經典', 'Ctrl+Alt+2')):
-            action = modes_menu.addAction(text)
-            action.setCheckable(True)
-            action.setShortcut(QKeySequence(keys))
-            action.triggered.connect(lambda _=False, name=mode: self._set_workspace_mode(name))
-            self.mode_actions[mode] = action
-        view_menu.addSeparator()
         self.focus_action = view_menu.addAction('專注檢視')
         self.focus_action.setCheckable(True)
         self.focus_action.setShortcut(QKeySequence('Ctrl+Alt+F'))
@@ -2810,55 +2796,21 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 sizes[1] = max(300, sizes[1] - (width - sizes[index]))
                 sizes[index] = width
                 self.workspace_splitter.setSizes(sizes)
-        self.settings.setValue(f'workspace/{panel}', shown)
-        if panel == 'folders':              # (kept for each workspace: until 2.8 only when changing to the other one)
-            self.settings.setValue(f'workspace/{self.workspace_mode}/folders', shown)
+        self.settings.setValue('workspace/simple/folders' if panel == 'folders' else f'workspace/{panel}', shown)
         if shown and self.focus_mode:
             self._set_focus_view(False)
         else:
             self._sync_workspace()
 
-    # ------------------------------------------------------------------ workspaces (tone_relay.workspace)
-    def _set_workspace_mode(self, mode):
-        """Switch between the simple and the classic arrangement; the same pages and controls serve both."""
-        if mode not in MODES:
-            return
-        if mode != self.workspace_mode:
-            # Each arrangement remembers whether its folder panel was open (simple starts with it put away).
-            self.settings.setValue(f'workspace/{self.workspace_mode}/folders', self.folder_action.isChecked())
-            self.workspace_mode = mode
-            self.settings.setValue('workspace/mode', mode)
-            self._set_panel_preference('folders', self.settings.value(f'workspace/{mode}/folders',
-                                                                       mode == 'classic', type=bool))
-        self._apply_workspace_mode()
-
-    def _apply_workspace_mode(self):
-        simple = self.workspace_mode == 'simple'
-        self.workspace_tabs.setVisible(not simple)
-        self.left_rail.setVisible(simple)
-        self.tool_rail.setVisible(simple)
-        self.view_switch.setVisible(True)            # grid / photo / compare sits in the header in both workspaces
-        self.gallery_toggle.setVisible(False)        # (the footer's grid button is kept for shortcuts and old tests)
-        self.model_library_button.setVisible(not simple)
-        for index, mode in enumerate(MODES):
-            with QSignalBlocker(self.mode_group.button(index)):
-                self.mode_group.button(index).setChecked(mode == self.workspace_mode)
-            self.mode_actions[mode].setChecked(mode == self.workspace_mode)
-        self._sync_rail()
-        self._sync_workspace()
-        self._fit_header()
-
+    # ------------------------------------------------------------------ header, rails, panels (tone_relay.workspace)
     def _fit_header(self):
-        """A narrow window drops, in this order, the workspace caption, the name beside the logo, then the header's
-        undo / redo, batch export, model library (classic) and tool search (all stay in the menus with their
-        shortcuts) before a control is squeezed. English needs about 200 px more than Chinese, and fonts differ
+        """A narrow window drops, in this order, the name beside the logo, then the header's undo / redo, batch export
+        and tool search (all stay in the menus with their shortcuts) before a control is squeezed. English needs about 200 px more than Chinese, and fonts differ
         by platform.
 
         Asked for by a LayoutRequest only when something differs (eventFilter): the fit itself asks for a layout."""
-        optional = [(self.mode_caption,), (self.brand_label,), (self.toolbar_undo, self.toolbar_redo),
+        optional = [(self.brand_label,), (self.toolbar_undo, self.toolbar_redo),
                     (self.batch_export_button,), (self.search_button,)]
-        if self.workspace_mode == 'classic':        # its header also has the model library (説明 › 模型庫 too)
-            optional.insert(4, (self.model_library_button,))
         row, room = self.header.layout(), self._header_room
         row.invalidate()
         cost = [sum(room(item) + row.spacing() for item in group) for group in optional]
@@ -2884,7 +2836,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         """What the fit goes by: the window's width, and which controls the header shows and how wide they are."""
         row = self.header.layout()
         items = [row.itemAt(index).widget() for index in range(row.count())]
-        return self.width(), self.workspace_mode, tuple((item.isHidden(), self._header_room(item)) for item in items if item)
+        return self.width(), tuple((item.isHidden(), self._header_room(item)) for item in items if item)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -2899,7 +2851,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             # background thumbnail gives way to it too.
             self._stop_look()
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
-                and hasattr(self, 'mode_caption') and self._header_state() != self.header_fitted):
+                and hasattr(self, 'export_button') and self._header_state() != self.header_fitted):
             # (Only when something is different: the fit itself asks for a layout, whose request came back here.
             # The header was laid out again for ever, a hundred times a second and more, also in an idle window.)
             self._fit_header()
@@ -2996,12 +2948,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         + f'（{key}）' if toggle.isChecked() else
                         tr('顯示照片資料夾' if toggle is self.folder_toggle else '顯示調整面板') + f'（{key}）')
         strip = self.filmstrip_action.isChecked()
-        simple = self.workspace_mode == 'simple'
         # (With a filter that lets no photo through the filter bar is what brings them back: it was hidden then, and
         # every photo was gone until the program was started again.)
         filtered_out = bool(self.display_paths) and not self.photos
         self.catalog_bar.setVisible(filtered_out or bool(self.photos) and (
-            self.gallery_open or (strip and not self.focus_mode)) and (not simple or self.filter_shown or self.gallery_open))
+            self.gallery_open or (strip and not self.focus_mode)) and (self.filter_shown or self.gallery_open))
         for key, on in (('photos', self.gallery_open), ('folders', self.folder_panel.isVisibleTo(self)),
                         ('filter', self.filter_shown)):
             with QSignalBlocker(self.left_rail.buttons[key]):
@@ -3030,7 +2981,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         for title, hint in (
                 ('開啟照片', '拖曳 RAW 或其他影像到視窗。使用格狀檢視瀏覽資料夾，雙擊一張照片開始修圖。'),
                 ('找到工具', '點擊上方的搜尋工具，可直接跳到裁切、曲線、降噪或人物移除。按 ? 可看全部快捷鍵。'),
-                ('選擇工作區', '右上角可在「簡潔」與「經典」之間切換：簡潔把工具放在右緣、一次開一個面板；經典保留左側資料夾與上方工具分頁。'),
+                ('認識視窗', '修圖工具在右緣，一次開一個面板，再按一次就收起。左緣是照片、資料夾、篩選與模型庫。'),
                 ('裁切與校正', '按 C 開啟裁切。同一頁可以旋轉、拉直，並用 Upright 校正歪斜的水平線與建築。'),
                 ('調整 RAW 細節', '在「編輯 › 細節」選擇顯影風格，調整銳利化、降噪與鏡頭校正。'),
                 ('套用預設集', '在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。'),

@@ -317,28 +317,21 @@ class Grid(Base):
 
 
 class Views(Base):
-    workspace = 'classic'
-
-    def test_header_switch_in_both_workspaces_and_edited_view_first(self):
+    def test_header_switch_and_edited_view_first(self):
         w = self.w
         self.assertEqual(w.canvas.mode, 'after')                              # a photo opens on the edit
         self.assertTrue(w.modes.button(2).isChecked())
         self.assertTrue(w.view_group.button(1).isChecked())
-        for mode in ('classic', 'simple'):
-            w._set_workspace_mode(mode)
-            self.pump(50)
-            self.assertTrue(w.view_switch.isVisible(), mode)
-            self.assertFalse(w.gallery_toggle.isVisible(), mode)
-            w.view_group.button(2).click()
-            self.assertEqual(w.canvas.mode, 'split')
-            w.view_group.button(0).click()
-            self.assertTrue(w.gallery_open)
-            w.view_group.button(1).click()
-            self.assertFalse(w.gallery_open)
-            self.assertEqual(w.canvas.mode, 'after')
-        self.assertEqual(w.workspace_tabs.isVisible(), False)
-        w._set_workspace_mode('classic')
-        self.assertTrue(w.workspace_tabs.isVisible())
+        self.assertTrue(w.view_switch.isVisible())
+        self.assertFalse(w.gallery_toggle.isVisible())
+        w.view_group.button(2).click()
+        self.assertEqual(w.canvas.mode, 'split')
+        w.view_group.button(0).click()
+        self.assertTrue(w.gallery_open)
+        w.view_group.button(1).click()
+        self.assertFalse(w.gallery_open)
+        self.assertEqual(w.canvas.mode, 'after')
+        self.assertFalse(w.workspace_tabs.isVisible())      # (the classic workspace and its tab row went in 2.8)
 
 
 class PresetHover(Base):

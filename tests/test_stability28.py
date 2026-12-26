@@ -578,8 +578,7 @@ class AnIdleWindowIsIdle(Window):
         rounds = []
         fit = w._fit_header
         self.enterContext(patch.object(w, '_fit_header', lambda **how: (rounds.append(1), fit(**how))))
-        for change in (lambda: None, lambda: w._set_workspace_mode('classic'), lambda: w._select_language('en'),
-                       lambda: w.resize(1040, 700), lambda: w._set_workspace_mode('simple'),
+        for change in (lambda: None, lambda: w._select_language('en'), lambda: w.resize(1040, 700),
                        lambda: w._select_language('zh-Hant'), lambda: w._set_gallery(True)):
             change()
             self.wait(lambda: not w.jobs, 'the work')
@@ -620,17 +619,19 @@ class TheFolderPanelComesBack(Window):
     """Left open in the simple workspace, the folder panel was closed again at the next start."""
 
     def test_after_a_restart(self):
-        for mode in ('simple', 'classic'):
+        for stored in (None, 'classic'):        # (a choice of the classic workspace, stored by 2.5 to 2.8, is ignored)
             for shown in (True, False):
-                with self.subTest(mode=mode, shown=shown):
-                    self.w._set_workspace_mode(mode)
+                with self.subTest(stored=stored, shown=shown):
+                    if stored:
+                        self.w.settings.setValue('workspace/mode', stored)
                     if self.w.folder_action.isChecked() != shown:
                         self.w.folder_action.trigger()
                     self.w.close()
                     self.wait(lambda: self.w.closed, 'closed')
                     self.w = self.window()
-                    self.assertEqual((self.w.workspace_mode, self.w.folder_action.isChecked(),
-                                      self.w.folder_panel.isVisibleTo(self.w)), (mode, shown, shown))
+                    self.assertEqual((self.w.tool_rail.isVisibleTo(self.w), self.w.workspace_tabs.isVisibleTo(self.w),
+                                      self.w.folder_action.isChecked(), self.w.folder_panel.isVisibleTo(self.w)),
+                                     (True, False, shown, shown))
 
 
 class CutoutOfAProgramThatWasEnded(unittest.TestCase):

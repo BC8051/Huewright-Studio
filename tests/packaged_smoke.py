@@ -193,7 +193,7 @@ def main():
             elif not dialog_rows:           # (2.8: the library opens once a worker has read the models' files)
                 QTimer.singleShot(50, read_library)
         QTimer.singleShot(50, read_library)
-        window.model_library_button.click()
+        window.left_rail.buttons['models'].click()
         wait_for(app, lambda: dialog_rows)
         # 16 since 2.5's RAW noise reduction model (RawNIND): fetched on request, never in a package, so the
         # embedded count below does not have it, and it is the second row that is not installed.

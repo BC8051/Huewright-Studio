@@ -18,7 +18,7 @@ from tone_relay.film import BUILTINS, import_preset, preset_files  # noqa: E402
 from tone_relay.imaging import Optics  # noqa: E402
 from tone_relay.lr_profile import creative_profile, make_look  # noqa: E402
 from tone_relay.presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample  # noqa: E402
-from tone_relay.workspace import ICONS, MODES, SOURCES, TOOLS, icon_path  # noqa: E402
+from tone_relay.workspace import ICONS, SOURCES, TOOLS, icon_path  # noqa: E402
 
 XMP_PRESET = '''<x:xmpmeta xmlns:x="adobe:ns:meta/">
  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -127,7 +127,6 @@ class Rails(unittest.TestCase):
     def test_every_rail_item_has_an_icon_and_a_page(self):
         from PySide6.QtWidgets import QApplication
         QApplication.instance() or QApplication([])
-        self.assertEqual(MODES, ('simple', 'classic'))
         for key, text, page in TOOLS:
             self.assertIn(key, ICONS)
             self.assertFalse(icon_path(key).isEmpty())
@@ -180,17 +179,17 @@ class Editor(unittest.TestCase):
         Image.fromarray(rng.integers(40, 215, (400, 600, 3), dtype=np.uint8)).save(path)
         return path
 
-    def test_simple_is_the_default_and_classic_is_one_click_away(self):
+    def test_the_one_workspace_and_a_stored_choice_of_the_classic_one(self):
         with TemporaryDirectory() as folder:
             os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder
             win = self.window(folder)
-            self.assertEqual(win.workspace_mode, 'simple')
             self.assertTrue(win.tool_rail.isVisible() and win.left_rail.isVisible() and win.view_switch.isVisible())
             self.assertFalse(win.workspace_tabs.isVisible())
             self.assertFalse(win.folder_panel.isVisible())               # put away until asked for
             self.assertEqual(win.pages.currentIndex(), 1)                # opens on the edit tools
             self.assertTrue(win.tool_rail.buttons['edit'].isChecked())
-            # The rail drives the same pages as the classic tabs.
+            # Every page has its tool in the rail.
+            self.assertEqual({page for _, _, page in TOOLS}, set(range(win.pages.count())))
             for key, _, page in TOOLS:
                 win.tool_rail.buttons[key].click()
                 self.assertEqual(win.pages.currentIndex(), page, key)
@@ -208,29 +207,21 @@ class Editor(unittest.TestCase):
             win.left_rail.buttons['folders'].click()
             self.assertFalse(win.folder_panel.isVisible())
 
-            win.mode_group.button(1).click()                              # classic
-            self.assertEqual(win.workspace_mode, 'classic')
-            self.assertTrue(win.workspace_tabs.isVisible() and win.folder_panel.isVisible())
-            self.assertFalse(win.tool_rail.isVisible() or win.left_rail.isVisible())
-            self.assertTrue(win.view_switch.isVisible())                  # grid / photo / compare stays in the header
-            self.assertTrue(win.mode_actions['classic'].isChecked())
-            win.nav.button(6).click()
-            self.assertEqual(win.pages.currentIndex(), 6)
-            win._set_panel_preference('folders', False)                   # classic with the folders closed ...
-            win.mode_actions['simple'].trigger()
-            self.assertEqual(win.workspace_mode, 'simple')
-            self.assertTrue(win.tool_rail.buttons['blur'].isChecked())    # the page carried over
-            win.mode_actions['classic'].trigger()
-            self.assertFalse(win.folder_panel.isVisible())                # ... is how classic comes back
+            # The classic workspace went in 2.8 (owner, 2026-12-26): no switch, no menu, no keys.
+            self.assertFalse(hasattr(win, 'mode_switch') or hasattr(win, 'mode_actions'))
+            titles = [action.text() for menu in win.menuBar().actions() for action in menu.menu().actions()]
+            self.assertFalse({'工作區', 'Workspace', '工作区'} & set(titles))
+            self.assertFalse([a for a in win.findChildren(__import__('PySide6.QtGui').QtGui.QAction) if a.shortcut().toString() in ('Ctrl+Alt+1', 'Ctrl+Alt+2')])
+            win.settings.setValue('workspace/mode', 'classic')            # what 2.5 to 2.8 stored for it
             self.close(win)
 
-            again = self.window(folder)                                   # the choice is remembered
-            self.assertEqual(again.workspace_mode, 'classic')
-            self.assertTrue(again.workspace_tabs.isVisible())
-            self.assertFalse(again.tool_rail.isVisible())
+            again = self.window(folder)
+            self.assertTrue(again.tool_rail.isVisible() and again.left_rail.isVisible())
+            self.assertFalse(again.workspace_tabs.isVisible())
+            self.assertEqual(again.pages.currentIndex(), 1)
             self.close(again)
 
-    def test_minimum_window_fits_in_three_languages_and_both_workspaces(self):
+    def test_minimum_window_fits_in_three_languages(self):
         """Also with much wider button text than here: fonts differ by platform (Windows' English is wider)."""
         from PySide6.QtGui import QFontMetrics
         from tone_relay.desktop import STYLE, WORKSPACE_STYLE
@@ -238,7 +229,7 @@ class Editor(unittest.TestCase):
         style = STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE                # as the application starts
         before = self.app.styleSheet()
         wide = ('QPushButton, QPushButton#Quiet, QPushButton#Primary, QPushButton#ToolSearchButton, '
-                'QPushButton#ViewSegment, QPushButton#ModeSegment { font-size: 19px; }')
+                'QPushButton#ViewSegment { font-size: 26px; }')
         # Windows (runs 50658833670, 50660007739): the search button's text is wider than its style's minimum
         # width, and a layout lets a widget with a minimum width shrink to it whatever its text needs.
         tight = 'QPushButton#ToolSearchButton { min-width: 30px; font-size: 20px; }'
@@ -249,8 +240,7 @@ class Editor(unittest.TestCase):
                 win = self.window(folder)
                 try:
                     dropped, proportional = set(), set()
-                    for mode in MODES:
-                        win._set_workspace_mode(mode)
+                    for mode in ('simple',):
                         for language in ('zh-Hant', 'zh-Hans', 'en'):
                             win._select_language(language)
                             win.resize(win.minimumSize())
@@ -266,9 +256,9 @@ class Editor(unittest.TestCase):
                                     self.assertLess(item.geometry().right(), win.header.width(), name)
                                     self.assertGreaterEqual(item.width(), item.minimumSizeHint().width(), name)
                             # What has no other home always stays.
-                            self.assertTrue(win.mode_switch.isVisible() and win.export_button.isVisible(), where)
-                            self.assertTrue(win.view_switch.isVisible(), where)        # in both workspaces (12-21)
-                            dropped |= {item for item in (win.mode_caption, win.brand_label, win.toolbar_undo,
+                            self.assertTrue(win.export_button.isVisible(), where)
+                            self.assertTrue(win.view_switch.isVisible(), where)
+                            dropped |= {item for item in (win.brand_label, win.toolbar_undo,
                                                           win.batch_export_button) if not item.isVisible()}
                             if mode == 'simple' and not wider:
                                 for rail in (win.tool_rail, win.left_rail):
@@ -293,7 +283,7 @@ class Editor(unittest.TestCase):
                     win.resize(3600, 950)
                     for _ in range(8):
                         self.app.processEvents()
-                    back = (win.brand_label, win.mode_caption, win.toolbar_undo, win.toolbar_redo,
+                    back = (win.brand_label, win.toolbar_undo, win.toolbar_redo,
                             win.batch_export_button, win.search_button)
                     hidden = [item.objectName() or item.text() for item in back if not item.isVisible()]
                     self.assertEqual(hidden, [], (wider[:24], win.width(), win.header.layout().minimumSize().width()))
