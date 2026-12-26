@@ -4,13 +4,18 @@ the jump on release. Works on 2.4.0 and on the smooth-drag branch.
 usage: smooth_drag25_bench.py REPO PHOTO OUT.json [--knob 曝光度 ...] [--seconds 3] [--zoom fit|100] [--size 1600x1000]
 Run with QT_SCALE_FACTOR=2 to emulate a Retina display.
 """
-import os, sys, json, shutil
+import faulthandler, os, sys, json, shutil
 from argparse import ArgumentParser
 from pathlib import Path
 from tempfile import mkdtemp
 from time import monotonic, sleep
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+# The Windows runner ended this script with a segmentation fault twice in five runs (2026-12-25 21:23 UTC and
+# 2026-12-26 07:36 UTC), each time after the last knob's numbers and before the summary, with nothing else in the
+# log: every thread's Python stack is written from now on. (No native file dialog is opened here, whose handled
+# exceptions are why the editor itself asks for one thread only on Windows.)
+faulthandler.enable(all_threads=True)
 parser = ArgumentParser()
 parser.add_argument('repo'); parser.add_argument('photo'); parser.add_argument('out')
 parser.add_argument('--knob', action='append')
@@ -198,9 +203,11 @@ for name in (args.knob or ['曝光度', '對比', '紋理', '清晰度']):   # t
                canvas_sizes=sorted(geometry), activity_states=sorted(activity))
     report['runs'].append(run)
     print(json.dumps(run, ensure_ascii=False), flush=True)
+    print(f'undo after {name}', file=sys.stderr, flush=True)
     if len(w.undo_history):
         w._undo()
     wait(lambda: settled(w))
+    print(f'settled after {name}', file=sys.stderr, flush=True)
 print(json.dumps({k: v for k, v in report.items() if k != 'runs'}, ensure_ascii=False))
 Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
 os._exit(0)

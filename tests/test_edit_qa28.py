@@ -730,8 +730,9 @@ class Controls(Driven):
         self.type(Qt.Key.Key_Right)                         # entered: the keys are the window's again
         self.assertIs(w.current, w.photos[1])
         w._change_page(8)
+        # (the tool opens once the photo is there: on a slow runner that is later than a few rounds of events)
+        self.wait(lambda: self.canvas.crop_edit is not None, 'the crop tool is open on the photo that was come to')
         self.pump()
-        self.assertIsNotNone(self.canvas.crop_edit)
         angle = w.geometry_knobs['angle']
         write(angle, Qt.Key.Key_2)
         self.type(Qt.Key.Key_Return)                        # the crop tool stays open (Enter finished it)
