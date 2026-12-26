@@ -134,7 +134,8 @@ def _native_grade(desc, grade):
     return replace(grade, **values, curves=replace(grade.curves, **curves))
 
 
-def read_packet(packet):
+def read_packet(packet, notes=None):
+    """`notes`, when given, collects what a newer version put into these settings (edit_state.FEATURES)."""
     if not packet or len(packet) > MAX_XMP:
         return None
     raw = packet.encode('utf-8') if isinstance(packet, str) else bytes(packet)
@@ -143,7 +144,7 @@ def read_packet(packet):
     if desc.get(ns(STATE_NS, 'Kind')) == 'rendered' or desc.get(_crs('AlreadyApplied'), '').lower() == 'true':
         return None
     saved = desc.get(ns(STATE_NS, 'State'))
-    original = decode_state(b64decode(saved, validate=True)) if saved else EditSettings()
+    original = decode_state(b64decode(saved, validate=True), notes) if saved else EditSettings()
     updated = _native_grade(desc, original.grade)
     if saved or updated != Color():
         return replace(original, grade=updated)
@@ -156,7 +157,10 @@ def _sidecar_path(source):
     return upper if not lower.exists() and upper.is_file() else lower
 
 
-def read_photo_settings(source):
+def read_photo_settings(source, notes=None):
+    """The settings a photo brings along: the .xmp beside a RAW file, the XMP inside a DNG, TIFF or JPEG. `notes` as
+    for read_packet: such settings are how the edits of a newer version arrive (each version has its own catalog),
+    and until 3.0 they were opened without a word, the unknown parts dropped and written over by the next save."""
     source = Path(source)
     try:
         suffix = source.suffix.lower()
@@ -170,7 +174,7 @@ def read_photo_settings(source):
         else:
             with Image.open(source) as photo:
                 packet = photo.info.get('xmp') or photo.info.get('XML:com.adobe.xmp')
-        return read_packet(packet)
+        return read_packet(packet, notes)
     except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
         return None
 
