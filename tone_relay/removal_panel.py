@@ -246,7 +246,7 @@ class RemovalPanel(QScrollArea):
     def _tools(self):
         tab = self.tabs.currentIndex()
         if tab == 0:
-            hint = '點選編號切換。綠色保留，紅色待移除。確認前不會更動照片。'
+            hint = '點選編號切換，綠色保留，紅色待移除。也可以用筆刷畫一圈，圈住要移除的人。確認前不會更動照片。'
             action = '確認移除'
         elif tab == 1:
             hint = ('按住 Alt／Option 點選來源，再刷過要替換的範圍。' if self.method.currentData() == 'clone'
