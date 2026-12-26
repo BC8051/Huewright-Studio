@@ -63,7 +63,7 @@ from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_file
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
-from . import file_dialogs, former_name, scene
+from . import file_dialogs, former_name, one_window, scene
 from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
@@ -7887,6 +7887,14 @@ def main():
     app.setStyleSheet(STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE)
     app.setWindowIcon(app_icon())
     check_dir = os.environ.get('TONERELAY_STARTUP_CHECK')
+    one = None
+    if not check_dir:
+        # 3.0: a second start brings the window of the first to the front and ends (one_window.py).
+        one = one_window.OneWindow(one_window.folder(), app)
+        if not one.first():
+            if one.tell([argument for argument in sys.argv[1:] if not argument.startswith('-')]):
+                sys.exit(0)
+            one = None                      # (the one that runs does not answer: this start goes on)
     if check_dir:
         probe = Path(check_dir)
         settings = QSettings(str(probe / 'launch.ini'), QSettings.Format.IniFormat)
@@ -7894,6 +7902,8 @@ def main():
     else:
         window = MainWindow()
     window.show()
+    if one is not None:
+        one.receive(lambda paths: one_window.come_forward(window, paths))
     if check_dir:
         QTimer.singleShot(100, window.close)
     elif '--demo' in sys.argv:
@@ -7904,6 +7914,8 @@ def main():
                           else window._check_models())
         QTimer.singleShot(8000, window._backup_catalog)
     result = app.exec()
+    if one is not None:
+        one.release()
     if check_dir and result == 0 and window.catalog is not None and not window.isVisible() and not window.jobs:
         receipt = probe / 'startup-ok.pending'
         receipt.write_text(f'{__version__} {__build__}\n', encoding='ascii')
