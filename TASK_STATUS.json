@@ -1881,7 +1881,13 @@
     "owner": "2026-12-26 10:01 to 11:29 (Taipei): a ring drawn with the removal brush selects what is inside, by default; the classic workspace goes, only the simple one stays; four agents audit in depth and fix what they find; then the release notes in three languages; the release is 3.0, not 2.8; the six open items of worker D fixed at once; a damaged or missing fine subject model is said with a warning sign.",
     "branch": "wip/integrate-2.8 (release/3.0.0 does not exist yet; no push with [release-30], no draft, no publishing until the owner says so)",
     "version": "3.0.0 · Build 30000 (2.8.0 · Build 20810 was never published)",
-    "merged": ["audit30/A aeb7d37", "audit30/B 14e6642", "audit30/C 6063db1", "audit30/D e53ec7f"],
+    "merged": [
+      "audit30/A aeb7d37",
+      "audit30/B 14e6642",
+      "audit30/C 6063db1",
+      "audit30/D e53ec7f",
+      "audit30/C 13e58dd (second round: colours out of range)"
+    ],
     "done": [
       "removal.encircled / fill_encircled: ring selection on the people and the objects tab, gap between the ends, way past the photo's edge",
       "workspace.py: rails only; MainWindow without workspace_mode; a stored workspace/mode is ignored",
@@ -1890,16 +1896,23 @@
       "raw_clean: hot-site search in stripes (byte-identical on three real RAWs with injected sites)",
       "moved photos: back at an earlier path, case-only rename, names used again, burst frames said",
       "XMP of a newer version said; batch export into the photo's own folder keeps the name",
-      "screenshots docs/readme/3.0 retaken; RELEASE-3.0.0*.md and CHANGELOG*.md in three languages"
+      "screenshots docs/readme/3.0 retaken; RELEASE-3.0.0*.md and CHANGELOG*.md in three languages",
+      "removal.close_along_edge: the photo's edge closes a ring; Delete takes the chosen repair of the removal page; the clone source stays; tool search names the rail's tools; i18n.listed",
+      "moved photos: earlier edits taken back with undo are asked about again; a precise match keeps its sentence over a restart; a large classical repair says to check at 100%",
+      "adobe.later_sidecar_settings, MainWindow._tell_sidecar: the .xmp beside a RAW that is later than the catalog's settings and differs is asked about (EditSettings.says_the_same compares what is stored)",
+      "MainWindow.repair_pool, _prepare_repair, RemovalPanel._detach/_attach/_ended_away: a repair goes on when its photo or page is left and is applied to its photo (measured with real LaMa on two RAWs: next photo shown after 1.05 s against 0.98 s without a repair; applied 38.6 s after it was asked for; back on the photo in 0.08 s)",
+      "color.lab_to_rgb (audit C, second round): 1e-4 only tells what is outside the range, a reduced colour stays within 1e-6 as in 2.8.0; 240 strong renders against 2.8.0: worst 1.4 levels (6.5 before), 2 of 100 extreme states still differ behind near-vertical curves"
     ],
     "open": [
-      "owner decisions collected from the four reports (project document Huewright_3.0_深度審核與待決定事項_2026-12-26)",
       "moved photos: a fuzz of renames still fails 16 of 100 seeds in extreme patterns (a name used by several photos in turn); the mark would have to be kept by photo, not by path",
       "blemish removal differs between preview and export; content digest for burst frames: not done",
       "README*.md give 2026-12-24 as the date of 3.0.0: set the real date when publishing",
-      "publishing rules of the update centre (audit C): tag v3.0.0, title with exactly one 'Build 30000', not a pre-release, exactly the four ZIPs as assets; the workflow's draft has two of them until the Apple silicon package and the source ZIP are added"
+      "publishing rules of the update centre (audit C): tag v3.0.0, title with exactly one 'Build 30000', not a pre-release, exactly the four ZIPs as assets; the workflow's draft has two of them until the Apple silicon package and the source ZIP are added",
+      "a repair still computed in the background when the window closes is dropped (said in the known limits)",
+      "the photo's edge does not close a ring on a photo that is straightened but not cropped (known limits)"
     ],
-    "evidence": "the four audit reports of this session, written into the project document named above; hosted tests: see the run of qa-28.yml on the tip"
+    "evidence": "the four audit reports of this session, written into the project document named above; hosted tests: see the run of qa-28.yml on the tip",
+    "owner_1200": "2026-12-26 12:00 (Taipei), on the 18 open items: 1 the spot brush of the portrait page keeps filling a ring, its hint says so; 2 the photo's edge counts as part of a ring; 3 Delete removes the chosen repair; 4 stays; 5 a repair interrupted by another photo is finished in the background; 6, 8, 9 not done; 7 a difference between the catalog and the XMP is said; 10 to 15 left to the session; 16 to 18 later."
   },
   "qa_round_28": {
     "owner": "2026-12-25 10:40 to 13:14: more accurate AI masks; test every function in depth and report each problem, its cause and its solution; colour match hardly noticeable; portrait retouch; study how to improve lighting. 12-26 00:00: hosted Mac/Windows/Linux test runs under way.",

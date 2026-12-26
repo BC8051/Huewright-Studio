@@ -40,8 +40,9 @@ Installation and known limitations are in the [3.0.0 release notes](https://gith
 - **No feather on a new AI mask**: its edge is the outline that was found; pull Feather for a softer one.
 
 #### Removal and repair
-- **Draw round it to select it.** In AI Removal & Repair, draw a ring round what should go with the brush and release: everything inside is selected, with no need to paint it in. The ends need not quite meet, and the ring may leave the photo's edge and come back.
-- **A repair that was interrupted can be run again.** If you change photos while a repair is being computed, the photo says on your return that the repair was not applied and offers Repair Again.
+- **Draw round it to select it.** In AI Removal & Repair, draw a ring round what should go with the brush and release: everything inside is selected, with no need to paint it in. The ends need not quite meet. For something at the photo's edge, draw in from the edge and back to it: the edge counts as part of the ring.
+- **Changing photos no longer interrupts a repair.** While a repair is being computed you can go to another photo or page: it is finished in the background and applied to its photo (it can be undone), and the next photo's preview does not wait for it. If that photo was edited meanwhile and the repair cannot be applied, the photo offers Repair Again on your return.
+- In Applied Regions, **Delete** removes the selected repair. The clone stamp keeps its source after a repair, so you can stamp again.
 
 #### Portrait, beams and blur
 - **Even Backdrop and Smooth Clothes** (Portrait › Skin › Backdrop & Clothes).
@@ -83,6 +84,10 @@ Installation and known limitations are in the [3.0.0 release notes](https://gith
 - A RAW file with unusual data made Hot Pixel Removal use several GB of memory.
 - A folder moved away and back showed the edits from before the move; a name whose letter case alone changed lost its edits; and burst photos that could not be told apart after renaming were passed over without a word.
 - Settings from a newer version in a photo's XMP were opened without a warning and overwritten by the next edit.
+- When the XMP beside a RAW file was newer than the edits on this computer and differed from them (saved after editing on another computer, for example), the edits of this computer were shown without a word. The app now asks which to use.
+- After undoing "Apply earlier edits", the question was not asked again at the next start; the note of a same-scene precise match disappeared after a restart.
+- A large classical repair can show another texture in the fitted preview than in the export; the app now says to check it at 100%.
+- Tool search still showed the names of the old tabs.
 - Batch export into the photo's own folder added "_02" to every file name.
 - In Focus view, F6, F7 and F8 did nothing at the first press; and an editor panel that had been put away was open again after a restart.
 
@@ -98,7 +103,7 @@ Installation and known limitations are in the [3.0.0 release notes](https://gith
 9. The app, its files and its folders are named Huewright and have a new icon. The first start copies your edits, settings and models from the ToneRelay folder to the new one; the old folder stays as it is.
 10. **B is now the mask brush** (AI Removal is H). Ratings, flags and tags can be undone with Ctrl+Z.
 11. Older edits with several reshaping sliders look stronger, because the sliders no longer weaken each other.
-12. The most saturated colors differ very slightly after any edit (by up to 4/255), because an edit that changes nothing no longer moves them.
+12. The most saturated colors (one of red, green or blue already at its limit) are no longer changed by an edit. Against earlier versions these colors differ by at most 4/255, nearer to the original, and by more only behind a very steep curve or levels.
 13. The version is 3.0.0. Test builds were shown as 2.5 and 2.8; the look "Before 2.8" is now called "Before 3.0", and stored settings are unaffected.
 
 ## 2.4.0 · Build 20410
