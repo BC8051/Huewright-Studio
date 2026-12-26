@@ -31,6 +31,13 @@ Installation and known limitations are in the [3.0.0 release notes](https://gith
 - **Export is for the selected photos**: with several photos selected, Export… exports those, and the button says how many.
 - **Live histogram**: while you drag Exposure, Contrast and the other sliders, the histogram above them and the clipped shares follow; you no longer wait for the release.
 
+#### Protecting your edits
+- **A daily backup of the edit catalog.** A copy is made after the first start of each day, and the five newest are kept. When the catalog file is damaged, the repair brings back from the backup the edits that can no longer be read from the damaged file, and tells you how many and from which day's backup.
+- **One window only.** Starting the app while it is running brings its window to the front. Before, a second copy opened, and of two edits of the same photo the one saved last replaced the other.
+- **Earlier XMP versions** (File › Earlier XMP Versions…). The versions that saving an XMP replaces are kept, up to ten per photo; you can apply the settings of one (it can be undone) or save it as a file. No `.bak` files are left in the photo folder any more; those left earlier are taken in the next time that photo's XMP is saved or this window is opened.
+- **After another program has changed a photo's file, you can choose to apply the earlier edits all the same** (it can be undone). Before, you were only told that they had not been applied.
+- **Windows: Huewright's own file window** (File › Use Huewright's Own File Window). Turn it on for a computer on which the app quits by itself when a file is opened or chosen: nothing that other software has put into File Explorer is loaded then.
+
 #### Masks
 - **You see a gradient while you draw it**: the covered area and the adjustment follow the pointer. Afterwards, drag the handles on the photo to move it, turn it or change its size; there is no need to draw it again.
 - **Masks can be added to and subtracted from**: any mask takes further components with Add, Subtract or Intersect: a brush, a gradient or an AI selection. For example, select the person, then brush away what was selected by mistake.
