@@ -20,7 +20,7 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
 
 - The right edge holds the tools: Edit, Crop, Presets, Match, Portrait, Remove, Mask, Optics, Blur and Beams. Click one to open its panel and click it again to close it.
 - The left edge holds Photo, Folder, Filter and Model.
-- The top center switches between Grid, Photo and Compare. The top right switches between the Simple and Classic workspaces. Choose Classic if you prefer folders on the left and tabs across the top.
+- The top center switches between Grid, Photo and Compare.
 - To find a function, press Ctrl+K and search, or press ? for every shortcut.
 
 2. Add and pick photos
@@ -151,7 +151,6 @@ On a Mac, Ctrl is ⌘. Press ? in the app for the full list.
   Ctrl+E / Shift+E — Export with previous settings / open the export dialog
   Ctrl+Z — Undo (redo: Ctrl+Y on Windows, ⌘⇧Z on a Mac)
   Ctrl+K — Search tools
-  Ctrl+Alt+1 / 2 — Simple / Classic workspace
   F6 / F7 / F8 — Hide the filmstrip / left folders / right panel
 
 EXPORTING TO ADOBE LIGHTROOM, CAMERA RAW OR PHOTOSHOP

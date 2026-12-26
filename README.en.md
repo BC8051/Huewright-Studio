@@ -89,7 +89,7 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
 
 - The **right edge** holds the tools: Edit, Crop, Presets, Match, Portrait, Remove, Mask, Optics, Blur and Beams. Click one to open its panel and click it again to close it.
 - The **left edge** holds Photo, Folder, Filter and Model.
-- The **top center** switches between Grid, Photo and Compare. The **top right** switches between the Simple and Classic workspaces. Choose Classic if you prefer folders on the left and tabs across the top.
+- The **top center** switches between Grid, Photo and Compare.
 - To find a function, press **Ctrl+K** and search, or press **?** for every shortcut.
 
 ### 2. Add and pick photos
@@ -231,7 +231,6 @@ On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
 | Ctrl+E / Shift+E | Export with previous settings / open the export dialog |
 | Ctrl+Z | Undo (redo: Ctrl+Y on Windows, ⌘⇧Z on a Mac) |
 | Ctrl+K | Search tools |
-| Ctrl+Alt+1 / 2 | Simple / Classic workspace |
 | F6 / F7 / F8 | Hide the filmstrip / left folders / right panel |
 
 ## Known limitations
@@ -251,7 +250,7 @@ Full notes and SHA-256 values are on each [release page](https://github.com/BC80
 ### 3.0.0 · Build 30000 (2026-12-24) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md)
 
 **New**
-- Simple and Classic workspaces, Lightroom-style shortcuts, flags, an edited badge and filter, and deletion you can undo.
+- A new interface with the tools on the right edge, Lightroom-style shortcuts, flags, an edited badge and filter, and deletion you can undo.
 - Crop, rotate, straighten, geometry sliders and Upright.
 - Looks, Fujifilm lens and fringe corrections, AI RAW Denoise, sharpening, noise reduction, false-colour suppression and hot-pixel removal.
 - Preset browser with live preview, copying settings by group, and a simple export sheet.

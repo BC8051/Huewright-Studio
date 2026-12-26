@@ -9,7 +9,7 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 ## New
 
 ### Interface and browsing
-- **Two workspaces.** Simple keeps the tools on the right edge and opens one panel at a time. Classic keeps the folders on the left and the tabs across the top. Switch at the top right, or with Ctrl+Alt+1 / 2.
+- **A new interface.** The editing tools are on the right edge; one panel is open at a time, and a second click puts it away. Photos, folders, the filter and the model library are on the left edge. Grid, Photo and Compare are at the top.
 - **Lightroom-style shortcuts.** G / D for grid and photo, C to crop, 0–5 to rate, Z / X / U for flags, arrow keys to move between photos, Space to zoom, and more. Press **?** for the full list.
 - **Deleting photos.** Delete moves a photo to the Deleted Photos list, where you can restore it. The file goes to the system trash only if you choose to delete it permanently there and confirm again.
 - **Edited badge.** Edited photos carry a small badge, and their thumbnails show the edit. The filter bar can show edited or unedited photos, or filter by flag.
@@ -85,7 +85,7 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 4. Fast Fuji RAW develop is on by default for full-size X-Trans photos, and the Mac app now uses several cores. Turn it off in the Compute menu to go back to the slower three-pass develop.
 5. JPEG quality 99 and 100 use compression close to Lightroom's highest quality. A test photo at 100 is about 37% smaller. Quality 98 and below is unchanged.
 6. The edit panel is regrouped into Profile, Light, Color, Effects, Detail and Mask. The Film Lab tab is now called Presets.
-7. The Simple workspace is the default (switch back to Classic at the top right). Photos open on the Edited view, and the histogram shows the cropped and rotated picture.
+7. The old layout (folders on the left, tabs across the top) has been removed; only the new interface remains. Photos open on the Edited view, and the histogram shows the cropped and rotated picture.
 8. Saved same-scene color matches have to be analysed again once.
 9. The app, its files and its folders are named Huewright and have a new icon. The first start copies your edits, settings and models from the ToneRelay folder to the new one; the old folder stays as it is.
 10. **B is now the mask brush** (AI Removal is H). Ratings, flags and tags can be undone with Ctrl+Z.
@@ -96,7 +96,7 @@ The first stable release named **Huewright** (formerly ToneRelay). It has a rewo
 1. Quit the old version and back up your catalog, XMP files, presets, models and settings.
 2. Extract the ZIP to a **new folder** and open `Huewright.app` or `Huewright.exe`. Your existing edits carry over.
 3. The Mac app has an ad-hoc signature and is not notarized by Apple. If macOS blocks the first launch, open System Settings › Privacy & Security and click Open Anyway.
-4. To roll back, quit 2.8, open the old version and restore the backup from step 1.
+4. To roll back, quit 3.0, open the old version and restore the backup from step 1.
 5. Versions from before the rename (ToneRelay) are not notified of this update. Download it manually.
 
 ## Known limitations
