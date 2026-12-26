@@ -74,6 +74,10 @@ def lab_to_linear(lab):
     return transform_channels(transform_channels(lab, LAB_INV) ** 3, LMS_INV)
 
 GAMUT_MARGIN = 1e-4     # linear light; 1e-4 is a third of an 8-bit step at black and less everywhere else
+# How far outside a colour that is brought into the range may stay: a millionth, as up to 2.8.0. With the margin
+# above (2.8.1 used one number for both) the channel that is cut was off by a third of a level, but the other
+# channels of a dark colour by several levels, and a curve after this step multiplied that (tests/test_gamut30.py).
+GAMUT_INSIDE = 1e-6
 
 
 def lab_to_rgb(lab):
@@ -95,7 +99,7 @@ def lab_to_rgb(lab):
             mid = (hi + lo) * 0.5
             work[:, 1:] = chroma * mid[:, None]
             sample = lab_to_linear(work)
-            valid = np.all((sample >= -GAMUT_MARGIN) & (sample <= 1 + GAMUT_MARGIN), axis=-1)
+            valid = np.all((sample >= -GAMUT_INSIDE) & (sample <= 1 + GAMUT_INSIDE), axis=-1)
             lo = np.where(valid, mid, lo)
             hi = np.where(valid, hi, mid)
         work[:, 1:] = chroma * lo[:, None]
