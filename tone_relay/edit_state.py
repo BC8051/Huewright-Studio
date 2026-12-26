@@ -715,6 +715,25 @@ class EditStore:
                     self.unread.add(name)
         return loaded
 
+    def read_changed(self, paths, wait=5.):
+        """The settings stored for photos whose file was changed since (`changed`), whatever the file is now: for
+        the user who wants them all the same (3.0). Those that cannot be read are left out."""
+        keys = {_key(path): path for path in paths}
+        names = tuple(name for name in keys if name in self.changed)
+
+        def read(db):
+            found = {}
+            for start in range(0, len(names), 400):
+                group = names[start:start + 400]
+                for name, payload in db.execute(
+                        f'SELECT path, state FROM edits WHERE path IN ({",".join("?" for _ in group)})', group):
+                    try:
+                        found[keys[name]] = decode_state(payload)
+                    except Exception:       # noqa: BLE001 - as in _read_many
+                        continue
+            return found
+        return self._run(read, wait) if names else {}
+
     def read_marks(self, paths, wait=5.):
         return self._run(lambda db: self._read_marks(db, paths), wait)
 

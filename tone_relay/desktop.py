@@ -3253,8 +3253,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         for names, text in (
                 ({str(path) for path in self.catalog.newer},
                  '有 {count} 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。'),
-                (self.catalog.unread, '有 {count} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。'),
-                (self.catalog.changed, '有 {count} 張照片的檔案在編輯之後被其他程式改過，先前的編輯沒有套用；原來的記錄會保留。')):
+                (self.catalog.unread, '有 {count} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。')):
             untold = names - self.stored_told
             if untold:
                 self.stored_told |= untold
@@ -3262,7 +3261,67 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if notes:
             QTimer.singleShot(0, lambda: None if self.closing or self.closed
                               else self._alert('照片先前的編輯', '\n\n'.join(notes)))
+        # 3.0 (owner, 2026-12-26): for photos whose file another program has changed since, the earlier edits can
+        # be asked for all the same. They were only said to be kept, and nothing in the program could reach them.
+        changed = set(self.catalog.changed) - self.stored_told
+        if changed:
+            self.stored_told |= changed
+            QTimer.singleShot(0, lambda: self._offer_changed(changed))
         self._tell_catalog()
+
+    def _offer_changed(self, names):
+        if self.closing or self.closed or self.catalog is None:
+            return
+        paths = [shot.path for shot in self.photos if str(shot.path) in names and str(shot.path) in self.catalog.changed]
+        count = len(paths) or len(names)
+        text = tr(f'有 {count} 張照片的檔案在編輯之後被其他程式改過，先前的編輯沒有套用；原來的記錄會保留。')
+        if not paths:                       # (not in the list any more: said, as before)
+            self._alert('照片先前的編輯', text)
+        elif self._ask_changed(text):
+            self._apply_changed(paths)
+
+    def _ask_changed(self, text):
+        box = QMessageBox(QMessageBox.Icon.Question, '照片先前的編輯', text, parent=self)
+        box.setInformativeText('如果只是別的程式改了檔案裡的資訊（例如關鍵字、評分），可以照樣套用。'
+                               '照片的內容或尺寸已經不同時，結果可能不對；套用後可以用復原取消。')
+        apply = box.addButton('套用先前的編輯', QMessageBox.ButtonRole.AcceptRole)
+        leave = box.addButton('不套用', QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(leave)
+        box.setEscapeButton(leave)
+        exec_localized(box)
+        return box.clickedButton() is apply
+
+    def _apply_changed(self, paths):
+        """The settings stored for an earlier state of these files, as one step that can be undone. Stored again
+        with it, they are the settings of the files as they are now (the earlier record stays in the catalog)."""
+        try:
+            stored = self.catalog.read_changed(paths, .5)
+        except (sqlite3.Error, OSError) as error:
+            self._alert('無法讀取照片設定', describe(error))
+            return
+        self._let_go()
+        self._commit_crop()
+        changes = []
+        for path, state in stored.items():
+            shot = self.photo_index.get(path)
+            if shot is None:
+                continue
+            self._invalidate_match(shot)
+            shot.settings_ready = True
+            change = PhotoChange.apply(shot, **state.changes())
+            if change is not None:
+                changes.append(change)
+        if not changes:
+            self._message('先前的編輯和現在的設定相同')
+            return
+        self._record_edit('套用先前的編輯', changes)
+        self._sync()
+        if self.current is not None and self.current.path in stored:
+            if self.current.portrait != Retouch():
+                self._request_detection()
+            if self.current.photo is not None:
+                self._queue_preview(1)
+        self._message(f'已套用 {len(changes)} 張照片先前的編輯，可復原。')
 
     def _tell_newer(self, shot):
         """The settings this photo brought along (its .xmp, or the XMP inside it) are of a newer version: said once,

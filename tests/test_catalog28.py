@@ -229,6 +229,8 @@ class Window(unittest.TestCase):
         from tone_relay.desktop import MainWindow
         window = MainWindow(settings=QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat), data_dir=self.folder)
         window._alert = lambda title, error: self.alerts.append((title, error))
+        # (3.0: the photos changed by another program are asked about: test_changed_apply30)
+        window._ask_changed = lambda text: self.alerts.append(('照片先前的編輯', text)) or False
         window.show()
         window.add_files([str(path) for path in self.paths])
         self.wait(lambda: window.current is not None and window.current.photo is not None, 'photo')
