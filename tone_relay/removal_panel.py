@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QHBoxLayout,
                                QPushButton, QScrollArea, QTabBar, QVBoxLayout, QWidget)
 
+from . import file_dialogs
 from .i18n import set_text, set_tooltip, tr
 from .imaging import load_photo, resize_photo
 from .removal import (LIMIT, Selection, close_along_edge, compose_mask, dust_candidates, paint_selection_brush,
@@ -875,12 +876,12 @@ class RemovalPanel(QScrollArea):
     def _export(self, replace_background):
         background = None
         if replace_background:
-            name, _ = QFileDialog.getOpenFileName(self, tr('選擇背景照片'))
+            name, _ = file_dialogs.getOpenFileName(self, tr('選擇背景照片'))
             if not name:
                 return
             background = Path(name)
         shot = self.editor.current
-        name, _ = QFileDialog.getSaveFileName(self, tr('另存 PNG…'), shot.path.stem+'_cutout.png', 'PNG (*.png)')
+        name, _ = file_dialogs.getSaveFileName(self, tr('另存 PNG…'), shot.path.stem+'_cutout.png', 'PNG (*.png)')
         if not name:
             return
         path = Path(name).with_suffix('.png')

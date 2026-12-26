@@ -19,6 +19,7 @@ from .crop import crop_pixels, cropped_size
 from .exports import Formats, find_adobe, find_dnglab, output_tail, photo_stem, safe_stem
 from .failures import describe
 from .geometry import apply_pixels, output_size
+from . import file_dialogs
 from .i18n import set_text, set_tooltip, tr
 from .imaging import RAW_EXTS
 from .memory_budget import recent_bytes
@@ -308,7 +309,7 @@ class SimpleExportDialog(QDialog):
         control.setCurrentIndex(max(0, control.findData(self.settings.value('export_simple/' + key, default, type=str))))
 
     def _choose_folder(self):
-        selection = QFileDialog.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
+        selection = file_dialogs.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
         if selection:
             self.folder.setText(selection)
 

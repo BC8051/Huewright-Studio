@@ -39,6 +39,10 @@ def _messages(language):
     return static, formatted
 
 
+def current_language():
+    return _language
+
+
 def set_language(language):
     global _language
     _language = language if any(code == language for code, _ in LANGUAGES) else DEFAULT_LANGUAGE

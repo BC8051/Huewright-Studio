@@ -63,7 +63,7 @@ from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_file
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
-from . import former_name, scene
+from . import file_dialogs, former_name, scene
 from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
@@ -630,12 +630,12 @@ class ExportDialog(QDialog):
         self.reject()
 
     def choose_folder(self):
-        selection = QFileDialog.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
+        selection = file_dialogs.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
         if selection:
             self.folder.setText(selection)
 
     def pick_converter(self):
-        result, _ = QFileDialog.getOpenFileName(self, tr('選擇 Adobe DNG Converter'))
+        result, _ = file_dialogs.getOpenFileName(self, tr('選擇 Adobe DNG Converter'))
         if result:
             self.converter = result
             set_text(self.converter_status, result)
@@ -741,6 +741,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.catalog_told = None            # the damaged catalog the user has been told of
         self.stored_told = set()            # the photos whose stored settings could not be shown, as told to the user
         self.sidecar_looked, self.sidecar_differs = set(), {}   # photos whose .xmp was compared; those that differ
+        # 3.0: Qt's own file window in place of the system's, where that one ends the program (file_dialogs.py)
+        self.drawn_icons = self.system_icons = None
+        file_dialogs.set_own(self.settings.value('own_file_dialogs', False, type=bool))
         try:
             self.catalog = EditStore(data_path / 'photo-edits.sqlite3')
         except (OSError, sqlite3.Error) as error:
@@ -1074,6 +1077,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.folder_tree = QTreeView()
         self.folder_tree.setObjectName('Folders')
         self.folder_tree.setModel(self.folder_model)
+        self._folder_icons()
         self.folder_tree.setRootIndex(self.folder_model.setRootPath(str(start_folder)))
         self.folder_tree.setHeaderHidden(True)
         self.folder_tree.setAnimated(False)
@@ -2243,7 +2247,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.film_thumb_job = self._job(work, done, busy=False)
 
     def _import_film_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, tr('匯入資料夾內的 LUT／XMP'))
+        folder = file_dialogs.getExistingDirectory(self, tr('匯入資料夾內的 LUT／XMP'))
         if folder:
             self._import_preset_paths((Path(folder),))
 
@@ -2460,7 +2464,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._queue_preview(1)
 
     def _import_films(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, tr('匯入底片預設'), '',
+        paths, _ = file_dialogs.getOpenFileNames(self, tr('匯入底片預設'), '',
                                                tr('LUT／XMP (*.cube *.CUBE *.xmp *.XMP)'))
         if paths:
             self._load_film_files(tuple(map(Path, paths)), keep_copy=True)
@@ -2671,6 +2675,14 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 item.setShortcut(QKeySequence(key))
             item.triggered.connect(action)
             file.addAction(item)
+        file.addSeparator()
+        self.own_dialogs_action = file.addAction('使用 Huewright 自己的檔案視窗')
+        self.own_dialogs_action.setCheckable(True)
+        self.own_dialogs_action.setChecked(file_dialogs.own())
+        self.own_dialogs_action.setToolTip('開啟或選擇檔案時程式會自己結束的電腦請開啟：改用程式內建的檔案視窗和資料夾圖示，'
+                                           '不載入其他軟體裝在 Windows 檔案總管裡的外掛。')
+        self.own_dialogs_action.triggered.connect(self._set_own_dialogs)
+        self.own_dialogs_action.setVisible(_WINDOWS)        # (the reports are of Windows; the setting works anywhere)
         edit = self.menuBar().addMenu('編輯')
         self.undo_action = QAction('復原', self)
         self.undo_action.setShortcuts(QKeySequence.StandardKey.Undo)
@@ -3147,6 +3159,27 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self._alert('照片設定資料庫已修復', f'資料庫檔案損壞，已重新建立並取回 {kept} 張照片的設定。'
                             f'損壞的檔案保留為「{name}」。')
 
+    def _set_own_dialogs(self, on):
+        on = bool(on)
+        self.settings.setValue('own_file_dialogs', on)
+        file_dialogs.set_own(on)
+        self.own_dialogs_action.setChecked(on)
+        self._folder_icons()
+        self._message('已改用 Huewright 自己的檔案視窗' if on else '已改回系統的檔案視窗')
+
+    def _folder_icons(self):
+        """The folder list asks the system for every folder's icon, which loads the same extensions as its file
+        window: with the program's own file window it draws its own."""
+        model = getattr(self, 'folder_model', None)
+        if model is None:
+            return
+        if file_dialogs.own():
+            if self.drawn_icons is None:
+                self.system_icons, self.drawn_icons = model.iconProvider(), file_dialogs.DrawnIcons()
+            model.setIconProvider(self.drawn_icons)
+        elif self.drawn_icons is not None:
+            model.setIconProvider(self.system_icons)
+
     def _backup_catalog(self):
         """The day's copy of the catalog (five are kept), on the thread of the saves: called a moment after the
         program has started."""
@@ -3164,7 +3197,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.canvas.dropEvent(event)
 
     def open_photos(self):
-        names, _ = QFileDialog.getOpenFileNames(self, tr('選擇來源照片'),
+        names, _ = file_dialogs.getOpenFileNames(self, tr('選擇來源照片'),
                                                 self.settings.value('input_folder', str(Path.home())), tr(FILTER))
         if names:
             self.add_files(names)
@@ -3315,7 +3348,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
     def open_folder(self):
         base = str(self.folder or Path(self.settings.value('browse_root', str(Path.home()))))
-        selected = QFileDialog.getExistingDirectory(self, tr('選擇照片資料夾'), base)
+        selected = file_dialogs.getExistingDirectory(self, tr('選擇照片資料夾'), base)
         if selected:
             self.browse_folder(Path(selected), root=True)
 
@@ -4058,7 +4091,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._sync()
 
     def open_reference(self):
-        names, _ = QFileDialog.getOpenFileNames(self, tr('選擇一至八張參考照片或一個 sRGB LUT'),
+        names, _ = file_dialogs.getOpenFileNames(self, tr('選擇一至八張參考照片或一個 sRGB LUT'),
                                                self.settings.value('input_folder', str(Path.home())), tr(REFERENCE_FILTER))
         if len(names) == 1:
             self._load_reference(Path(names[0]))

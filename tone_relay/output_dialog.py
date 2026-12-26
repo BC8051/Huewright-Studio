@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, 
                                QGroupBox, QHBoxLayout, QLineEdit, QPushButton, QSpinBox, QVBoxLayout,
                                QWidget)
 
+from . import file_dialogs
 from .i18n import set_text, tr
 from .output_finish import ANCHORS, EncodingOptions, Sharpening, Watermark, finish_output, resize_output
 from .widgets import label, photo_pixmap
@@ -225,7 +226,7 @@ class OutputFinishControls(QWidget):
             self._queue_preview()
 
     def _pick_logo(self):
-        selected, _ = QFileDialog.getOpenFileName(self, tr('選擇浮水印圖檔'), '',
+        selected, _ = file_dialogs.getOpenFileName(self, tr('選擇浮水印圖檔'), '',
                                                    tr('圖檔 (*.png *.PNG *.jpg *.JPG *.jpeg *.JPEG)'))
         if selected:
             self.graphic.setText(selected)

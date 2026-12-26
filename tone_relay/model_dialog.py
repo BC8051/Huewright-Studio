@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QHe
                                QPlainTextEdit, QProgressBar,
                                QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
-from . import i18n
+from . import file_dialogs, i18n
 from .builtin_models import FILES
 from .i18n import set_text, tr
 from .ai_masks import clear_model_sessions, subject_probability
@@ -406,7 +406,7 @@ class ModelDialog(QDialog):
         self._run(work, pause=folder is None)
 
     def _import(self):
-        folder = QFileDialog.getExistingDirectory(self, tr('選擇包含完整 ONNX 模型檔案的資料夾'))
+        folder = file_dialogs.getExistingDirectory(self, tr('選擇包含完整 ONNX 模型檔案的資料夾'))
         if folder:
             self._install(folder)
 
