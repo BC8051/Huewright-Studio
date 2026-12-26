@@ -13,42 +13,42 @@ from .widgets import label
 class Tool:
     key: str
     name: str
-    location: str
+    location: str      # the name of its tool on the right edge (3.0: it was the name of a tab of the classic workspace)
     aliases: str = ''
 
 
 TOOLS = (
     Tool('open', '選擇照片…', '檔案', 'open import raw 匯入 导入'),
     Tool('grid', '格狀檢視', '照片', 'grid gallery catalog 格状检视 縮圖 缩略图'),
-    Tool('match', '參考追色', '調色', 'match reference 参考追色 白平衡'),
-    Tool('exposure', '曝光與白平衡', '細部調色', 'exposure kelvin light 曝光与白平衡 contrast highlights shadows whites blacks tint '
+    Tool('match', '參考追色', '追色', 'match 調色 reference 参考追色 白平衡'),
+    Tool('exposure', '曝光與白平衡', '編輯', 'edit 細部調色 细部调色 exposure kelvin light 曝光与白平衡 contrast highlights shadows whites blacks tint '
          'vibrance saturation 對比 对比 亮部 陰影 阴影 白色 黑色 色調 色调 飽和度 饱和度'),
     Tool('crop', '裁切與幾何', '裁切', 'crop straighten rotate flip upright perspective geometry transform 裁剪 旋轉 旋转 '
          '拉直 翻轉 翻转 水平 垂直 透視 透视 變形 变形'),
-    Tool('curve', '曲線', '細部調色', 'curve curves levels 曲线'),
-    Tool('hsl', '混色', '細部調色', 'hsl mixer hue saturation 色相 飽和度 饱和度'),
-    Tool('grading', '顏色分級', '細部調色', 'color grading wheel split toning 色輪 色轮 分離色調 分离色调'),
-    Tool('effects', '效果（紋理、暗角、顆粒）', '細部調色', 'effects texture clarity dehaze vignette grain glow halation 紋理 纹理 清晰度 去朦朧 去朦胧 '
+    Tool('curve', '曲線', '編輯', 'edit 細部調色 细部调色 curve curves levels 曲线'),
+    Tool('hsl', '混色', '編輯', 'edit 細部調色 细部调色 hsl mixer hue saturation 色相 飽和度 饱和度'),
+    Tool('grading', '顏色分級', '編輯', 'edit 細部調色 细部调色 color grading wheel split toning 色輪 色轮 分離色調 分离色调'),
+    Tool('effects', '效果（紋理、暗角、顆粒）', '編輯', 'edit 細部調色 细部调色 effects texture clarity dehaze vignette grain glow halation 紋理 纹理 清晰度 去朦朧 去朦胧 '
          '暗角 顆粒 颗粒 柔光 光暈 光晕'),
-    Tool('mask', 'AI 遮罩', '細部調色', 'mask subject sky gradient linear radial brush local 人物 天空 主體 主体 漸層 渐变 筆刷 笔刷 '
+    Tool('mask', 'AI 遮罩', '遮罩', 'edit 細部調色 细部调色 mask subject sky gradient linear radial brush local 人物 天空 主體 主体 漸層 渐变 筆刷 笔刷 '
          '局部 線性 线性 放射 蒙版'),
-    Tool('denoise', 'AI 降噪', '細部調色', 'noise denoise raw rawnind sharpen detail 雜訊 噪点 降噪 銳利化 锐化 細節 细节 '
+    Tool('denoise', 'AI 降噪', '編輯', 'edit 細部調色 细部调色 noise denoise raw rawnind sharpen detail 雜訊 噪点 降噪 銳利化 锐化 細節 细节 '
          '鏡頭校正 镜头校正 顯影風格 显影风格'),
-    Tool('skin', '磨皮', '人像修飾', 'skin smoothing 皮膚 皮肤'),
-    Tool('hair', 'AI 去雜毛', '人像修飾', 'hair flyaway stray 去杂毛 髮絲 发丝 假髮 假发'),
-    Tool('body', '身形', '人像修飾', 'body reshape 腿長 腿长 胸圍 胸围'),
+    Tool('skin', '磨皮', '人像', 'portrait 人像修飾 人像修饰 skin smoothing 皮膚 皮肤'),
+    Tool('hair', 'AI 去雜毛', '人像', 'portrait 人像修飾 人像修饰 hair flyaway stray 去杂毛 髮絲 发丝 假髮 假发'),
+    Tool('body', '身形', '人像', 'portrait 人像修飾 人像修饰 body reshape 腿長 腿长 胸圍 胸围'),
     Tool('film', '設定檔與預設集', '預設集', 'film lut preset profile cube xmp 底片模擬 膠片 胶片 底片模拟 预设集 配置文件 设定档'),
     Tool('negative', 'RAW 顯影與底片轉正…', '照片', 'negative develop 顯影 显影 轉正 转正'),
-    Tool('lens', '鏡頭模糊', '鏡頭模糊', 'lens blur focus depth bokeh 镜头模糊 景深 散景'),
-    Tool('rays', '創意光束', '創意光束', 'rays tyndall volumetric god rays light beam 丁達爾 丁达尔 光束 體積光 体积光 '
+    Tool('lens', '鏡頭模糊', '模糊', 'blur 鏡頭模糊 lens blur focus depth bokeh 镜头模糊 景深 散景'),
+    Tool('rays', '創意光束', '光束', 'beams 創意光束 rays tyndall volumetric god rays light beam 丁達爾 丁达尔 光束 體積光 体积光 '
          '创意光束 色溫 色温 色輪 色轮'),
-    Tool('optical', '光學效果', '光學效果', 'bloom diffusion 輝光 辉光 擴散 扩散'),
-    Tool('people', '移除路人', 'AI 移除與修復', 'people remove person distraction 人物 路人 移除路人'),
-    Tool('brush', 'AI 污點移除', 'AI 移除與修復', 'spot blemish dust repair 污点 去污 汙點 修補 修补'),
-    Tool('box', '框選物件', 'AI 移除與修復', 'object box rectangle 框选物件 移除物件 移除物体'),
-    Tool('heal', '修復筆刷', 'AI 移除與修復', 'heal healing 修复笔刷'),
-    Tool('clone', '仿製圖章', 'AI 移除與修復', 'clone stamp 仿制图章'),
-    Tool('background', '去背與背景替換', 'AI 移除與修復', 'remove background cutout transparent 去背 抠图 去背景 背景替换 透明'),
+    Tool('optical', '光學效果', '光學', 'optics 光學效果 光学效果 bloom diffusion 輝光 辉光 擴散 扩散'),
+    Tool('people', '移除路人', '移除', 'remove 移除與修復 移除与修复 people remove person distraction 人物 路人 移除路人'),
+    Tool('brush', 'AI 污點移除', '移除', 'remove 移除與修復 移除与修复 spot blemish dust repair 污点 去污 汙點 修補 修补'),
+    Tool('box', '框選物件', '移除', 'remove 移除與修復 移除与修复 object box rectangle 框选物件 移除物件 移除物体'),
+    Tool('heal', '修復筆刷', '移除', 'remove 移除與修復 移除与修复 heal healing 修复笔刷'),
+    Tool('clone', '仿製圖章', '移除', 'remove 移除與修復 移除与修复 clone stamp 仿制图章'),
+    Tool('background', '去背與背景替換', '移除', 'remove 移除與修復 移除与修复 remove background cutout transparent 去背 抠图 去背景 背景替换 透明'),
     Tool('models', '模型庫', '運算', 'models gpu 模型库 模型下載 模型下载'),
     Tool('updates', '檢查更新', '說明', 'updates release github 检查更新'),
     Tool('export', '匯出…', '檔案', 'export watermark 浮水印 水印 导出'),

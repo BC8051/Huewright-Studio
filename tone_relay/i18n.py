@@ -61,6 +61,11 @@ def tr(value):
     return value
 
 
+def listed(items):
+    """Names in a row: with the Chinese comma, and with ", " in English (it was "Height、Thigh Width" there)."""
+    return (', ' if _language == 'en' else '、').join(items)
+
+
 def _apply(obj, property_name, value, setter):
     translated = tr(value)
     if '&' in translated and (isinstance(obj, (QAbstractButton, QAction)) and property_name == 'text'

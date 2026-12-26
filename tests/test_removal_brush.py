@@ -1,15 +1,17 @@
 """Single-stroke object selection. The explicit check_lama_* case requires bundled LaMa."""
+from dataclasses import replace
 from hashlib import sha256
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from unittest import TestCase
+from unittest.mock import patch
 
 import cv2
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QPoint, QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 import tifffile
@@ -19,7 +21,7 @@ from tone_relay.desktop import MainWindow
 from tone_relay.edit_state import EditSettings, decode_state, encode_state
 from tone_relay.exports import Formats, export_photo
 from tone_relay.model_store import LAMA_COMPACT
-from tone_relay.removal import Selection, paint_selection_brush
+from tone_relay.removal import Selection, close_along_edge, paint_selection_brush
 from tone_relay.retouch import Stroke
 
 
@@ -84,6 +86,28 @@ class BrushMaskTests(TestCase):
         mask = np.zeros((1200, 1800), np.int8)
         paint_selection_brush(mask, q, 2, 1, fill_loops=True)
         self.assertTrue(np.all(mask[592:609, 710:1090] == 1))
+
+    def test_the_edge_of_the_photo_closes_a_ring_that_bulges_into_it(self):
+        # Owner, 2026-12-26: what stands against the edge can only be half encircled; the edge is the other half.
+        box, reach = (0., 0., 400., 300.), 8.
+        half = [(400 - 90 * np.sin(a), 150 - 90 * np.cos(a)) for a in np.linspace(0, np.pi, 40)]       # at the right side
+        quarter = [(80 * np.cos(a), 80 * np.sin(a)) for a in np.linspace(0, np.pi / 2, 30)]             # round a corner
+        square = [(0, 200), (120, 200), (120, 300)]                                                      # the same, angular
+        for name, stroke, corners in (('half', half, 2), ('quarter', quarter, 3), ('square', square, 3),
+                                      ('half, drawn the other way', half[::-1], 2)):
+            with self.subTest(name):
+                way = close_along_edge(stroke, box, reach)
+                self.assertEqual(len(way), corners)
+                self.assertLess(np.hypot(*np.subtract(way[-1], stroke[0])), reach + 1)      # back at the start
+        wire = [(0, 150 + 4 * np.sin(x / 40)) for x in range(0, 1)] + [(x, 150 + 6 * np.sin(x / 60)) for x in range(0, 401, 20)]
+        sag = [(x, 30 * np.sin(np.pi * x / 400)) for x in range(0, 401, 20)]                 # a cable under the top edge
+        cut = [(0, 200), (50, 250), (100, 300)]                                              # a line across a corner
+        inside = [(100, 100), (200, 60), (300, 100)]
+        one_end = half[:-8]
+        for name, stroke in (('wire from side to side', wire), ('sagging cable', sag), ('across a corner', cut),
+                             ('no end at the edge', inside), ('one end at the edge', one_end), ('two points', cut[:2])):
+            with self.subTest(name):
+                self.assertEqual(close_along_edge(stroke, box, reach), [])
 
     def test_circle_at_the_selection_limit(self):
         theta = np.linspace(0., 2 * np.pi, 257)
@@ -201,6 +225,97 @@ class BrushWindowTests(TestCase):
         self.p.clear.click()
         self.draw(((.8, .5), (.9, .5), (1.02, .5), (1.02, .7), (1.02, .9)))         # a line out of the photo
         self.assertFalse(self.p.mask[140:].any(), 'the way outside is not painted')
+
+    def test_half_a_ring_at_the_edge_and_strokes_from_and_to_outside(self):
+        self.w.canvas.fit()
+        half = ((.995, .3), (.85, .3), (.75, .4), (.75, .6), (.85, .7), (.995, .7))
+        for name, path in (('ends at the edge', half), ('begun and let go beside the photo', ((1.04, .3),) + half[1:-1] + ((1.04, .7),)),
+                           ('let go beside the photo', half[:-1] + ((1.04, .7),))):
+            with self.subTest(name):
+                self.draw(path)
+                self.assertIsNotNone(self.p.mask, name)
+                self.assertEqual(self.p.mask[120, 320], 255)            # between the stroke and the edge
+                self.assertEqual(self.p.mask[120, 200], 0)
+                self.assertEqual(self.p.mask[30, 340], 0)
+                self.p.clear.click()
+        self.draw(((.005, .5), (.3, .52), (.7, .48), (.995, .5)))       # a wire from side to side is a line
+        self.assertEqual((self.p.mask[60, 180], self.p.mask[200, 180], self.p.mask[120, 180] > 0), (0, 0, True))
+        self.p.clear.click()
+        QTest.mousePress(self.w.canvas, Qt.MouseButton.LeftButton, pos=self.w.canvas.rect().topLeft() + QPoint(2, 2))
+        QTest.mouseRelease(self.w.canvas, Qt.MouseButton.LeftButton, pos=self.w.canvas.rect().topLeft() + QPoint(2, 2))
+        self.assertIsNone(self.p.mask)                                  # pressed and let go beside the photo
+        self.draw(self.loop)                                            # and the next stroke is an ordinary one
+        self.assertEqual(self.p.mask[120, 180], 255)
+
+    def test_the_edge_is_the_edge_of_what_is_shown(self):
+        from tone_relay.geometry import Geometry
+        w, p, c = self.w, self.p, self.w.canvas
+        for name, values in (('cropped', {'crop': (.2, .1, .9, .9)}), ('turned', {'geometry': replace(Geometry(), turns=1)})):
+            with self.subTest(name):
+                self.assertTrue(w._change_photo(name, **values))
+                w._sync()
+                w._queue_preview()
+                self.settle()
+                p.sync()
+                self.app.processEvents()
+                shown = c.crop_rect()
+                right, middle = int(shown.right()), int(shown.center().y())
+                tall, deep = int(shown.height() * .2), int(shown.width() * .25)
+                points = [QPoint(right - 1, middle - tall), QPoint(right - deep // 2, middle - tall),
+                          QPoint(right - deep, middle - tall // 2), QPoint(right - deep, middle + tall // 2),
+                          QPoint(right - deep // 2, middle + tall), QPoint(right - 1, middle + tall)]
+                QTest.mousePress(c, Qt.MouseButton.LeftButton, pos=points[0])
+                for point in points[1:-1]:
+                    QTest.mouseMove(c, point)
+                QTest.mouseRelease(c, Qt.MouseButton.LeftButton, pos=points[-1])
+                height, width = p.mask.shape
+                at = lambda x: w._input_point(c.image_point(QPoint(x, middle)))
+                value = lambda xy: p.mask[min(height - 1, int(xy[1] * (height - 1))), min(width - 1, int(xy[0] * (width - 1)))]
+                self.assertEqual((value(at(right - deep // 3)), value(at(int(shown.left() + shown.width() * .3)))), (255, 0))
+                p.clear.click()
+                w._undo()
+                self.settle()
+                p.sync()
+
+    def test_delete_is_for_the_chosen_repair_and_the_clone_source_stays(self):
+        w, p = self.w, self.p
+        p.choose('heal')
+        for corner in (.2, .6):
+            self.draw(((corner, .2), (corner + .1, .2), (corner + .1, .3), (corner, .3), (corner, .2)))
+            p.apply.click()
+            self.settle()
+        self.assertEqual(len(w.current.strokes), 2)
+        first = w.current.strokes[0]
+        asked = []
+        with patch.object(type(w), '_delete_photos', lambda window: asked.append(1)):
+            w._delete_pressed()                     # nothing chosen by the user: the key is the photo's, as before
+            self.assertEqual((asked, len(w.current.strokes)), ([1], 2))
+            p.history.setCurrentIndex(1)
+            p.history.activated.emit(1)             # (as a choice in the list)
+            w._delete_pressed()
+            self.settle()
+            self.assertEqual((asked, w.current.strokes), ([1], (first,)))
+            w._undo()
+            self.settle()
+            self.assertEqual(len(w.current.strokes), 2)
+            w.list.setFocus()                       # the strip of photos was touched last: the photo
+            self.app.processEvents()
+            if w.list.hasFocus():
+                w._delete_pressed()
+                self.assertEqual((asked, len(w.current.strokes)), ([1, 1], 2))
+        p.choose('clone')
+        c = w.canvas
+        QTest.mouseClick(c, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.AltModifier,
+                         c._view_point((.3, .7), c.photo_rect()).toPoint())
+        source = p.clone
+        self.assertIsNotNone(source)
+        self.draw(((.5, .7), (.55, .7)))
+        p.clear.click()
+        self.assertEqual((p.clone, p.overlay.sample is not None), (source, True))      # until another is chosen
+        self.draw(((.5, .8), (.55, .8)))
+        p.apply.click()
+        self.settle()
+        self.assertEqual(p.clone, source)
 
     def test_zoom_near_misses_and_leaving_photo(self):
         for zoom in (1., 2.):

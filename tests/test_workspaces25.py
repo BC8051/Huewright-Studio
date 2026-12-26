@@ -242,6 +242,21 @@ class Editor(unittest.TestCase):
                 self.assertEqual(again.folder_panel.isVisible(), not shown)
                 self.close(again)
 
+    def test_the_tool_search_names_the_tools_of_the_rail(self):
+        from tone_relay.i18n import listed, set_language, tr
+        from tone_relay.tool_search import TOOLS as FOUND, matching_tools
+        rail = {text for _, text, _ in TOOLS}
+        elsewhere = {'檔案', '照片', '運算', '說明'}                      # the menus
+        self.assertEqual({tool.location for tool in FOUND} - rail, elsewhere)
+        self.assertEqual({tool.key: tool.location for tool in FOUND if tool.key in ('curve', 'skin', 'people', 'mask')},
+                         {'curve': '編輯', 'skin': '人像', 'people': '移除', 'mask': '遮罩'})
+        for old in ('細部調色', '人像修飾', '移除與修復'):                  # who knows the earlier names still finds them
+            self.assertTrue(matching_tools(old), old)
+        self.addCleanup(set_language, 'zh-Hant')
+        self.assertEqual(listed(['a', 'b']), 'a、b')
+        set_language('en')
+        self.assertEqual((listed(['a', 'b']), tr('編輯')), ('a, b', 'Edit'))
+
     def test_minimum_window_fits_in_three_languages(self):
         """Also with much wider button text than here: fonts differ by platform (Windows' English is wider)."""
         from PySide6.QtGui import QFontMetrics

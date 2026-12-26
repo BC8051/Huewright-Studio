@@ -387,7 +387,22 @@ class CropCommands:
         if self._mask_has_keys():
             (self._remove_light_mask if self._light_part_index() is None else self._remove_light_part)()
             return
+        if self._region_has_keys():         # 3.0 (owner): the chosen repair goes, as the selected spot in Lightroom
+            self.removal._delete()
+            return
         self._delete_photos()
+
+    def _region_has_keys(self):
+        """On the removal page a region of 已套用區域 was chosen by the user (or the list has the keyboard), no repair is
+        running, and what was touched last is not the strip of photos."""
+        panel = self.removal
+        if (self.gallery_open or self.pages.currentWidget() is not panel or panel.repairing
+                or panel.history.currentData() is None):
+            return False
+        held = QApplication.focusWidget()
+        if held is not None and (held is self.list or self.list.isAncestorOf(held)):
+            return False
+        return panel.picked or held is panel.history
 
     def _mask_has_keys(self):
         """The mask brush is in hand, or what was touched last is the list of masks or, on the photo, a gradient that

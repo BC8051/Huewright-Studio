@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 
 from .export_metadata import heif_header, raw_tags
 from .failures import describe
-from .i18n import LANGUAGES, exec_localized, tr
+from .i18n import LANGUAGES, exec_localized, listed as in_a_row, tr
 from .imaging import HEIF_EXTS, RAW_EXTS
 from .widgets import label
 
@@ -131,7 +131,7 @@ def listed(window):
 
 
 def _keys(action):
-    return '、'.join(key.toString(QKeySequence.SequenceFormat.NativeText) for key in action.shortcuts())
+    return in_a_row(key.toString(QKeySequence.SequenceFormat.NativeText) for key in action.shortcuts())
 
 
 def clashes(window):

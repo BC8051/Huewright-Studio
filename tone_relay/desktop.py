@@ -69,7 +69,7 @@ from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
                       is_photo, quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
 from .thumbnail_cache import ThumbnailCache
-from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, localize,
+from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, listed, localize,
                    set_language, set_text, set_tooltip, tr)
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
@@ -161,7 +161,7 @@ FACE_PRESETS = [
 ]
 BRUSHES = [
     ('瀏覽與比較', None, '拖曳分割線，比較處理前後。'),
-    ('AI 污點移除', 'ai_remove', '點一下或刷過污點。放開筆刷後，用 LaMa 重建該區的紋理。'),
+    ('AI 污點移除', 'ai_remove', '點一下、刷過污點，或畫一圈把它圍住（圈內全部重建）。放開後用 LaMa 重建紋理。'),
     ('去雜毛 · 保護筆刷', 'hair_keep', '在要保留的髮絲、配件或背景細節刷過。'),
     ('修復／背景雜物', 'heal', '在小瑕疵或背景雜物上塗刷，以周圍的影像填補。'),
     ('仿製／背景雜物', 'clone', '先按住 Alt／Option 點選乾淨處，再刷過要移除的區域。'),
@@ -4418,7 +4418,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             for name, knob in self.guard_knobs.items():
                 knob.set_value(round(getattr(guard or ContentGuard(), name) * 100))
             missing = missing_models() if guard is not None and guard.spatial else ()
-            set_text(self.guard_note, GUARD_TEXT['missing'].format(names='、'.join(missing)) if missing
+            set_text(self.guard_note, GUARD_TEXT['missing'].format(names=listed(missing)) if missing
                      else GUARD_TEXT['explain'])
             for field_name, knob in self.grade_knobs.items():
                 knob.set_value(getattr(shot.grade, field_name) * 100)
@@ -4705,7 +4705,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.clothes_protection.setEnabled(shot is not None)
         self.clothes_protection.setChecked(protect)
         names = [title for name, title in BODY_CONTROLS if name in held and availability.get(name)]
-        set_text(self.clothes_note, CLOTHES_HELD_NOTE.format(names='、'.join(tr(name) for name in names)) if names else '')
+        set_text(self.clothes_note, CLOTHES_HELD_NOTE.format(names=listed(tr(name) for name in names)) if names else '')
         self.clothes_note.setVisible(bool(names))
         self.clothes_off.setVisible(bool(names))
         self.clothes_held_now = held

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, 
 
 from .i18n import set_text, set_tooltip, tr
 from .imaging import load_photo, resize_photo
-from .removal import (LIMIT, Selection, compose_mask, dust_candidates, paint_selection_brush,
+from .removal import (LIMIT, Selection, close_along_edge, compose_mask, dust_candidates, paint_selection_brush,
                       select_at, write_cutout)
 from .retouch import Stroke
 from .widgets import Knob, label
@@ -109,6 +109,8 @@ class RemovalPanel(QScrollArea):
         self.people, self.keep, self.pinned = [], set(), set()
         self.active = False
         self._outside = []
+        self._from_outside = None
+        self.picked = False             # a region of 已套用區域 was chosen by the user: Delete is for it
         self.tint = QColor('#ff475b')
         self.solid = QColor('#e8dfd2')
         self.anchor = self.clone = None
@@ -211,6 +213,7 @@ class RemovalPanel(QScrollArea):
         _row(layout, self.retry, self.delete)
         layout.addStretch()
         self.history.currentIndexChanged.connect(self._history)
+        self.history.activated.connect(lambda _: setattr(self, 'picked', True))
         self.radius.changed.connect(self._cursor)
         self.form.currentIndexChanged.connect(self._cursor)
         self.method.currentIndexChanged.connect(self._tools)
@@ -277,6 +280,8 @@ class RemovalPanel(QScrollArea):
             self._cancel()
             self.photo = photo if active else None
             self.source = resize_photo(photo.image, LIMIT) if active else None
+            self.clone = self.overlay.sample = None     # (another photo, or the page was left)
+            self.picked = False
             self._reset()
             self._offer_again()
         if active and not self.active:
@@ -426,8 +431,9 @@ class RemovalPanel(QScrollArea):
         self.overlay.image = QImage()
         self.overlay.path = []
         self.overlay.pins = []
-        self.overlay.sample = self.anchor = self.clone = None
+        self.anchor = None              # (3.0: the clone source stays until another is chosen, as in Lightroom)
         self._outside = []              # the stroke's way past the edge of the photo, along that edge
+        self._from_outside = None       # where a press beside the photo is now: the stroke begins when it comes in
         self.overlay.update()
         self.base = np.zeros(self.source.shape[:2], np.uint8) if self.source is not None else None
         self.changes = np.zeros_like(self.base, dtype=np.int8) if self.source is not None else None
@@ -663,6 +669,14 @@ class RemovalPanel(QScrollArea):
         point = watched.image_point(event.position())
         if kind == QEvent.Type.MouseMove:
             self.overlay.cursor_point = watched.virtual_pos(event.position()) if point else None
+            if self._from_outside is not None and not self.overlay.path:
+                if not event.buttons() & Qt.MouseButton.LeftButton:
+                    self._from_outside = None
+                elif point:                     # a stroke that began beside the photo begins at its edge
+                    self.overlay.path = self._edge_point(self._from_outside) + [point]
+                    self._from_outside, self._outside = None, []
+                else:
+                    self._from_outside = event.position()
             if self.overlay.path and point:
                 self.overlay.path += self._outside + [point]
                 self._outside = []
@@ -672,6 +686,13 @@ class RemovalPanel(QScrollArea):
             return bool(self.overlay.path)
         if event.button() != Qt.MouseButton.LeftButton:
             return False
+        if kind == QEvent.Type.MouseButtonRelease and self._from_outside is not None:
+            self._from_outside = None           # (pressed and let go beside the photo: nothing)
+            return True
+        if (kind == QEvent.Type.MouseButtonPress and point is None and self.overlay.shape == 'brush'
+                and not self.pick.isChecked() and not watched.photo_rect().isEmpty()):
+            self._from_outside = event.position()
+            return True
         if kind == QEvent.Type.MouseButtonPress and point:
             for index, pin, _ in self.overlay.pins:
                 if (watched._view_point(pin, watched.photo_rect())
@@ -695,6 +716,8 @@ class RemovalPanel(QScrollArea):
             path = self.overlay.path
             if point:
                 path += self._outside + [point]
+            else:                               # let go beside the photo: the stroke ends where it left
+                path += self._outside[:1] or self._edge_point(event.position())
             self.overlay.path, self._outside = [], []
             self._paint(path)
             return True
@@ -708,7 +731,25 @@ class RemovalPanel(QScrollArea):
                                            min(max(position.y(), shown.top() + .01), shown.bottom() - .01)))
         return [point] if point else []
 
+    def _along_edge(self, path):
+        """The points that close a brush stroke along the edge of the shown photo (removal.close_along_edge), in the
+        frame as the path is; measured on the screen, where that edge is straight whatever the geometry."""
+        canvas = self.editor.canvas
+        box, shown, warp = canvas.photo_rect(), canvas.crop_rect(), canvas._warp()
+        if box.isEmpty() or shown.isEmpty():
+            return []
+        screen = [canvas._view_point(p, box) for p in path]
+        if warp is not None:
+            screen = [warp.map(p) for p in screen]
+        reach = self.overlay.radius * min(box.width(), box.height()) * (1. if warp is None else abs(warp.m11()) or 1.) + 4
+        way = close_along_edge([(p.x(), p.y()) for p in screen],
+                               (shown.left(), shown.top(), shown.right(), shown.bottom()), reach)
+        return [q for x, y in way for q in self._edge_point(QPointF(x, y))]
+
     def _paint(self, path):
+        if (self.overlay.shape == 'brush' and (self.tabs.currentIndex() == 0 or self.tabs.currentIndex() == 1
+                                               and self.method.currentData() in ('lama', 'heal'))):
+            path = list(path) + self._along_edge(path)
         points = tuple(map(self.editor._input_point, path))
         if self.anchor is None:
             self.anchor = points[0]

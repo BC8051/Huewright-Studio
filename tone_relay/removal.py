@@ -111,6 +111,49 @@ def encircled(points, radius):
     return (x - pad, y - pad, inside) if inside.any() else None
 
 
+def close_along_edge(points, box, reach):
+    """The way along the edge of the shown photo that closes a stroke whose two ends lie at that edge, as a list of
+    points (empty: the stroke is not closed). `points`: the stroke in pixels of the screen; `box`: left, top, right,
+    bottom of the shown photo; `reach`: how near the edge an end has to be.
+
+    Owner, 2026-12-26: the edge counts as part of a ring (what stands against the edge can only be half encircled).
+    Both ends on one side, or on two sides that meet in a corner; and the stroke has to bulge into the photo: a wire
+    painted from edge to edge, or a line across a corner, is a line (area over the square of the way along the
+    edge: half a circle .39, a quarter circle in a corner .20, a straight cut across a corner .125, a wire that
+    sags by a tenth .07; the limit is .16)."""
+    points = np.asarray(points, np.float64)
+    if len(points) < 3:
+        return []
+    left, top, right, bottom = box
+
+    def sides(p):
+        return [name for name, near in (('l', p[0] - left), ('t', p[1] - top), ('r', right - p[0]), ('b', bottom - p[1]))
+                if near <= reach]
+
+    def on(p, side):
+        return {'l': (left, p[1]), 't': (p[0], top), 'r': (right, p[1]), 'b': (p[0], bottom)}[side]
+
+    corners = {frozenset('lt'): (left, top), frozenset('tr'): (right, top), frozenset('rb'): (right, bottom),
+               frozenset('bl'): (left, bottom)}
+    first, last = points[0], points[-1]
+    ways = []
+    for a in sides(last):
+        for b in sides(first):
+            if a == b:
+                ways.append([on(last, a), on(first, b)])
+            elif frozenset((a, b)) in corners:
+                ways.append([on(last, a), corners[frozenset((a, b))], on(first, b)])
+    best = None
+    for way in ways:
+        ring = np.vstack((points, way))
+        along = float(np.hypot(*np.diff(np.asarray(way), axis=0).T).sum())
+        x, y = ring[:, 0], ring[:, 1]
+        area = abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))) / 2
+        if along > 2 * reach and area >= .16 * along * along and (best is None or along < best[0]):
+            best = along, way
+    return [] if best is None else [tuple(map(float, p)) for p in best[1]]
+
+
 def fill_encircled(mask, points, radius, value):
     found = encircled(points, radius)
     if found is None:
