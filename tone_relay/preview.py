@@ -1,5 +1,7 @@
 """Reusable stages for the settled preview and the low-latency drag preview."""
+from concurrent.futures import CancelledError
 from dataclasses import dataclass, replace
+import logging
 from weakref import ref
 
 from .buffers import owned_rgb16
@@ -8,9 +10,12 @@ from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_key, denoise_rgb
 from .grade_widgets import ScopeData
-from .imaging import render_color, resize_photo, resolve_render_depth, resolve_render_mattes
+from .imaging import (render_color, resize_photo, resolve_render_depth, resolve_render_mattes,
+                      without_depth_light)
 from .relight import LightShafts
 from .retouch import has_retouch, plan_hair, render_retouch, retouch_warp
+
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -249,8 +254,20 @@ class PreviewRenderer:
         else:
             mattes = resolve_render_mattes(self.adjusted, effective, self.ai_cache,
                                            include_overlays=True, progress=report, gpu=accelerator.enabled)
-            depth, provider = resolve_render_depth(self.adjusted, effective, self.ai_cache,
-                                                   gpu=accelerator.enabled, progress=report)
+            # 3.0: an effect whose model is not installed (or cannot run) is left out of this frame and the window
+            # says so (`mattes['_skipped']`). Before, the whole preview failed and the photo could not be looked at
+            # until the effect was switched off; a missing Creative Rays core was already treated this way.
+            skipped = mattes['_skipped'] = {}
+            try:
+                depth, provider = resolve_render_depth(self.adjusted, effective, self.ai_cache,
+                                                       gpu=accelerator.enabled, progress=report)
+            except CancelledError:
+                raise
+            except Exception as error:              # noqa: BLE001 - the rest of the edit still renders
+                _LOG.warning('Lighting that needs depth skipped: %s', error)
+                skipped['relight'] = str(error)
+                depth = provider = None
+                effective = without_depth_light(effective)
             if depth is not None:
                 mattes['_relight_depth'] = depth
                 mattes['_relight_backend'] = provider
@@ -271,10 +288,20 @@ class PreviewRenderer:
                     effective = replace(effective, lens=replace(effective.lens, enabled=False))
             else:
                 from .lens_analysis import analyze
-                lens_maps = analyze(self.adjusted, effective.lens, gpu=accelerator.enabled,
-                                    cache=self._lens_cache(alignment), progress=report,
-                                    path=lens_path, geometry_changed=self.warp is not None or bool(strokes))
-                mattes['_lens'], mattes['_lens_key'] = lens_maps, key
+                try:
+                    lens_maps = analyze(self.adjusted, effective.lens, gpu=accelerator.enabled,
+                                        cache=self._lens_cache(alignment), progress=report,
+                                        path=lens_path, geometry_changed=self.warp is not None or bool(strokes))
+                except CancelledError:
+                    raise
+                except Exception as error:          # noqa: BLE001 - the photo is shown without Lens Blur
+                    _LOG.warning('Lens Blur skipped: %s', error)
+                    mattes['_skipped']['lens'] = str(error)
+                    lens_maps = None
+                    lens_view = False
+                    effective = replace(effective, lens=replace(effective.lens, enabled=False))
+                else:
+                    mattes['_lens'], mattes['_lens_key'] = lens_maps, key
         guard_plan = None
         if self.base_cube is not None:
             guard = self.color_settings[5]

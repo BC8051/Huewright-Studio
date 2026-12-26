@@ -68,7 +68,10 @@ class Workflow(unittest.TestCase):
                       return_value=(self.subject, 'CPU', SUBJECT)) as subject:
             renderer = PreviewRenderer(scopes=False)
             args = (None,), self.optics, Retouch(), (), None
-            self.assertRaises(RuntimeError, renderer.render, self.source, *args)
+            # 3.0: a failed analysis costs the blur of that frame, not the preview; it is tried again the next time.
+            *_, failed = renderer.render(self.source, *args)
+            self.assertEqual(failed['_skipped'], {'lens': 'retry'})
+            self.assertNotIn('_lens', failed)
             *_, maps = renderer.render(self.source, *args)
             PreviewRenderer(live=True).render(self.source, *args, cached_ai=maps)
             renderer.render(self.source, (None,), Optics(lens=self.s.preset('ring')), Retouch(), (), None)

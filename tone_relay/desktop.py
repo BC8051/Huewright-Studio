@@ -101,7 +101,7 @@ from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
 from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
-                      photo_pixmap, reduced_image, release_button)
+                      photo_pixmap, reduced_image, release_button, thumbnail_icon)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
 from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
@@ -3711,7 +3711,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         """The settled preview of the photo on screen is its thumbnail: at once, cropped as the photo is, and
         for an edited photo kept on disk so that the next session shows it too."""
         small = look_thumbnail.view(pixels, shot.geometry, shot.crop)
-        shot.entry.setIcon(QIcon(photo_pixmap(small)))
+        shot.entry.setIcon(thumbnail_icon(small))
         shot.thumb_stamp = shot.edit_stamp
         shot.thumb_look = True
         if shot.edited and shot.signature is not None:
@@ -3790,7 +3790,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             if not error:
                 for shot, image in images.items():
                     if shot.entry.icon().isNull() or shot.thumb_stamp < stamps[shot]:
-                        shot.entry.setIcon(QIcon(photo_pixmap(image, 168)))
+                        shot.entry.setIcon(thumbnail_icon(image, 168))
                         shot.thumb_stamp = stamps[shot]
                         shot.thumb_look = shot in kept
                     # Read again only if the settings have changed meanwhile; a photo that gave no picture
@@ -3896,7 +3896,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             else:
                 self.look_wait = LOOK_QUIET
                 if shot.edit_stamp == stamp:
-                    shot.entry.setIcon(QIcon(photo_pixmap(small)))
+                    shot.entry.setIcon(thumbnail_icon(small))
                     shot.thumb_stamp = stamp
                     shot.thumb_look = True
             self._queue_looks(soon=not stopped)     # (the next one follows at once if nothing else has begun)
@@ -4267,7 +4267,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 shot.decoded_options = options
                 self._cache_preview(shot)
                 if not shot.edited:             # (an edited photo keeps the thumbnail that shows its edits)
-                    shot.entry.setIcon(QIcon(photo_pixmap(photo.image, 168)))
+                    shot.entry.setIcon(thumbnail_icon(photo.image, 168))
                     shot.thumb_stamp = shot.edit_stamp
                     shot.thumb_look = False
                 if self.current is shot and not self.gallery_open:
@@ -4760,7 +4760,35 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if shot is not None and shot.photo is not None and shot.photo.ai_missing:
             # 2.8: said where the eye is, not only under the slider: this picture is without the noise reduction.
             text += ' · AI RAW 降噪未套用（模型未安裝）'
+        for note in self._skipped_notes():
+            # 3.0: this picture is without an effect whose model is missing or cannot run; said where the eye is.
+            text += ' · 未套用 · ' + note
         self._show_preview_progress(PreviewProgress(text), active=False)
+
+    def _skipped_notes(self):
+        """What the settled preview left out because a model is not installed or could not run
+        (`PreviewRenderer.render`: `mattes['_skipped']`), one sentence each."""
+        skipped = self.display_ai_mattes.get('_skipped') or {}
+        notes = []
+        if 'relight' in skipped:
+            notes.append('AI 打光：' + skipped['relight'][:120])
+        if 'lens' in skipped:
+            why = skipped['lens'][:120]
+            notes.append(why if why.startswith('鏡頭模糊') else '鏡頭模糊：' + why)
+        shot = self.current
+        if '_skipped' in self.display_ai_mattes and shot is not None:
+            # An AI mask without its selection had no effect and only its own panel said why.
+            failed = self.display_ai_mattes.get('_failed', {})
+            for kind in dict.fromkeys(kind for mask in shot.optics.masks if mask.active for kind in mask.ai_kinds):
+                if self.display_ai_mattes.get(kind) is not None:
+                    continue
+                made_by = {'background': 'subject', 'depth_far': 'depth_near'}.get(kind, kind)
+                why = (failed.get(made_by, '')[:120]
+                       or ('需要下載 Depth Anything V2 Small' if kind in DEPTH_KINDS and not depth_ready() else
+                           '需要下載 EoMT Small' if kind in SCENE_KINDS[1:] and scene.model_file() is None else ''))
+                if why:
+                    notes.append(f'{AI_MASK_LABELS[kind]}遮罩：{why}')
+        return notes
 
     def _preview_event(self, shot, revision, event, *, detail=False):
         if (self.current is shot and revision == self.preview_revision and self.drag_edit is None
@@ -7042,9 +7070,12 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         self.canvas.live_after = None
                     self.display_hair = (shot.analysis, shot.portrait.flyaway, hair_plan)
                     self.preview_pixels = pixels
-                    if own_look:
+                    if own_look and not self.display_ai_mattes.get('_skipped'):
+                        # (a frame without an effect whose model is missing is not kept as the photo's thumbnail)
                         self._thumbnail_from_preview(shot, pixels)
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
+                    if 'lens' in (self.display_ai_mattes.get('_skipped') or {}):
+                        set_text(self.lens_panel.focus_note, '未套用 · ' + self._skipped_notes()[-1])
                     if compared is not None and compared is not shot.compare_photo:
                         # The comparison side for these settings (other noise amounts): developed with them.
                         shot.compare_photo = compared

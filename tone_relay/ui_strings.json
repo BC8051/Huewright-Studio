@@ -1959,7 +1959,21 @@
     "已為 {count} 張改名或搬移的照片套用之前的編輯": "Earlier edits applied to {count} renamed or moved photo(s)",
     "這張照片的{names}被衣物覆蓋，衣物保護開啟時滑桿沒有作用。": "{names}: covered by clothes in this photo. The sliders have no effect while clothes protection is on.",
     "這張照片關閉衣物保護": "Turn clothes protection off for this photo",
-    "下載到的不是模型檔案。這個網路可能需要先在瀏覽器登入。": "What was downloaded is not the model file. This network may need a sign-in in the browser first."
+    "下載到的不是模型檔案。這個網路可能需要先在瀏覽器登入。": "What was downloaded is not the model file. This network may need a sign-in in the browser first.",
+    "{text} · 未套用 · {note}": "{text} · Not applied · {note}",
+    "未套用 · {note}": "Not applied · {note}",
+    "AI 打光：{why}": "AI Relight: {why}",
+    "鏡頭模糊：{why}": "Lens Blur: {why}",
+    "鏡頭模糊需要深度模型，請在模型庫安裝或修復": "Lens Blur needs the depth model: install or repair it in the Model Library",
+    "鏡頭模糊需要主體模型，請在模型庫安裝或修復": "Lens Blur needs the subject model: install or repair it in the Model Library",
+    "鏡頭模糊需要人像透明度模型，請在模型庫安裝或修復": "Lens Blur needs the portrait alpha model: install or repair it in the Model Library",
+    "這張照片的 AI 打光需要深度模型。請先在模型庫安裝 Depth Anything V2 Small，或關閉打光後再匯出。": "The AI Relight of this photo needs the depth model. Install Depth Anything V2 Small in the Model Library, or turn the lighting off before exporting.",
+    "再修復一次": "Repair Again",
+    "這張照片的修復在換照片時取消了，還沒有套用。": "The repair of this photo was cancelled when the photo changed. It has not been applied.",
+    "有 {count} 張照片無法確定是之前編輯過的哪一張，之前的編輯沒有套用。": "{count} photo(s) could not be matched to their earlier edits with certainty. The earlier edits were not applied.",
+    "這些照片的檔案大小和時間與另一張完全相同（連拍的未壓縮 RAW 常會這樣），改名之後分不出來。把檔名改回原來的名稱，之前的編輯就會回來。": "These photos have exactly the size and time of another one (common for uncompressed RAW files of a burst) and cannot be told apart after a rename. Give the files their former names and the earlier edits come back.",
+    "知道了": "OK",
+    "{label}遮罩：{why}": "{label} mask: {why}"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3921,6 +3935,20 @@
     "已為 {count} 張改名或搬移的照片套用之前的編輯": "已为 {count} 张改名或移动的照片应用之前的编辑",
     "這張照片的{names}被衣物覆蓋，衣物保護開啟時滑桿沒有作用。": "这张照片的{names}被衣物覆盖，衣物保护开启时滑块没有作用。",
     "這張照片關閉衣物保護": "这张照片关闭衣物保护",
-    "下載到的不是模型檔案。這個網路可能需要先在瀏覽器登入。": "下载到的不是模型文件。这个网络可能需要先在浏览器登录。"
+    "下載到的不是模型檔案。這個網路可能需要先在瀏覽器登入。": "下载到的不是模型文件。这个网络可能需要先在浏览器登录。",
+    "{text} · 未套用 · {note}": "{text} · 未应用 · {note}",
+    "未套用 · {note}": "未应用 · {note}",
+    "AI 打光：{why}": "AI 打光：{why}",
+    "鏡頭模糊：{why}": "镜头模糊：{why}",
+    "鏡頭模糊需要深度模型，請在模型庫安裝或修復": "镜头模糊需要深度模型，请在模型库安装或修复",
+    "鏡頭模糊需要主體模型，請在模型庫安裝或修復": "镜头模糊需要主体模型，请在模型库安装或修复",
+    "鏡頭模糊需要人像透明度模型，請在模型庫安裝或修復": "镜头模糊需要人像透明度模型，请在模型库安装或修复",
+    "這張照片的 AI 打光需要深度模型。請先在模型庫安裝 Depth Anything V2 Small，或關閉打光後再匯出。": "这张照片的 AI 打光需要深度模型。请先在模型库安装 Depth Anything V2 Small，或关闭打光后再导出。",
+    "再修復一次": "再修复一次",
+    "這張照片的修復在換照片時取消了，還沒有套用。": "这张照片的修复在换照片时取消了，还没有应用。",
+    "有 {count} 張照片無法確定是之前編輯過的哪一張，之前的編輯沒有套用。": "有 {count} 张照片无法确定是之前编辑过的哪一张，之前的编辑没有应用。",
+    "這些照片的檔案大小和時間與另一張完全相同（連拍的未壓縮 RAW 常會這樣），改名之後分不出來。把檔名改回原來的名稱，之前的編輯就會回來。": "这些照片的文件大小和时间与另一张完全相同（连拍的未压缩 RAW 常会这样），改名之后分不出来。把文件名改回原来的名称，之前的编辑就会回来。",
+    "知道了": "知道了",
+    "{label}遮罩：{why}": "{label}遮罩：{why}"
   }
 }

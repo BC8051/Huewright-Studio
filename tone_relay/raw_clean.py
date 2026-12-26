@@ -82,6 +82,7 @@ FALSE_STRIPE = 256              # its rows (taller than STRIPE: the rows read be
 # LibRaw's linear sRGB (D65) to XYZ, as its cam_xyz_coeff uses it.
 INNER = (6, 7, 8, 11, 13, 16, 17, 18)                # the eight neighbours in a 5 x 5 window read row by row
 OUTLIER_BATCH = 1 << 16         # hot-site candidates judged at a time (bounds the memory)
+OUTLIER_STRIPE = 1 << 19        # sites searched for candidates at a time, a thread (bounds the memory)
 APART = 6                       # sites this far apart in a row or a column have one colour (Bayer and X-Trans)
 XYZ_FROM_SRGB = np.array([[0.4124564, 0.3575761, 0.1804375],
                           [0.2126729, 0.7151522, 0.0721750],
@@ -199,18 +200,26 @@ def repair_outliers(raw, strength=DEFAULT_AMOUNT):
             found.append((cv2.findNonZero(cv2.bitwise_and(
                 cv2.compare(dark, 0, cv2.CMP_GT), cv2.compare(around, 8 * (base + 1.5 * shade), cv2.CMP_LT))), 2., gate))
         sites = []
-        for places, factor, above in found:
-            if places is None:
+        for line, (places, factor, above) in enumerate(found):
+            if places is None or counted[line] > most[line]:    # (that line is not followed: see below)
                 sites.append(np.empty((0, 2), np.int32))
                 continue
             places = places[:, 0] + (0, first)
             rows, cols = places[:, 1], places[:, 0]
             sites.append(places[frame[rows, cols] - np.float32(base) > factor * np.maximum(apart(rows, cols), 0) + above])
+            counted[line] += len(sites[-1])
         return sites
 
+    # 3.0: in stripes of at most OUTLIER_STRIPE sites. It was one band a thread, and a frame whose sites nearly all
+    # pass the cheap first pass (a region below black, as in a file that was not copied whole) took about 100
+    # bytes a site for the list of places: 2.3 GB at 24 MP, measured. The stripes overlap by a row, so every site
+    # gets the value it got before; a line that has passed its limit is not collected further (it is dropped
+    # below either way).
     threads = workers(frame.size)
-    band = -(-frame.shape[0] // threads)
+    band = max(1, min(-(-frame.shape[0] // threads), OUTLIER_STRIPE // frame.shape[1]))
     firsts = range(0, frame.shape[0], band)
+    most = values.size // 50, values.size // 100
+    counted = [0, 0]
     if threads > 1:
         with ThreadPoolExecutor(threads, thread_name_prefix='tonerelay-clean') as pool:
             found = list(pool.map(candidates, firsts))
@@ -219,7 +228,6 @@ def repair_outliers(raw, strength=DEFAULT_AMOUNT):
     # So many candidates are not single faulty sites: a line that finds that many is not followed (the dark-area
     # one in a frame with much dark texture; the other only in a frame full of spikes).
     lines = [np.concatenate([bands[i] for bands in found]) for i in range(len(found[0]))]
-    most = values.size // 50, values.size // 100
     shadows = len(lines) > 1 and len(lines[1]) <= most[1]
     lines = [line for line, limit in zip(lines, most) if len(line) <= limit]
     if not lines or not sum(map(len, lines)):

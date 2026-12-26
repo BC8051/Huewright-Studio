@@ -526,7 +526,17 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 progress('人像 V2 · 套用調整…')
                 image = pv2.apply(image, retouch.v2, v2_analysis)
             effective = state.film.apply_optics(optics) if state is not None else optics
-            depth, _ = resolve_render_depth(image, effective, gpu=accelerator.enabled, progress=progress)
+            try:
+                depth, _ = resolve_render_depth(image, effective, gpu=accelerator.enabled, progress=progress)
+            except ValueError as error:
+                from .depth import ready
+                if ready():
+                    raise
+                # 3.0: said with the name of the effect (it was only 請先在模型庫安裝 Depth Anything V2 Small). The
+                # export stops, like one with an AI mask whose model is missing: a file without the lighting
+                # would look like the finished photo.
+                raise ValueError('這張照片的 AI 打光需要深度模型。請先在模型庫安裝 Depth Anything V2 Small，'
+                                 '或關閉打光後再匯出。') from error
             lens_maps = None
             if effective.lens.active:
                 from .lens_analysis import analyze

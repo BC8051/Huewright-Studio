@@ -77,11 +77,26 @@ class MovedPhotos:
         found = {path: record for path, record in found.items() if path in self.photo_index and path not in touched}
         doubt = tr(f'另有 {unsure} 張無法確定是哪一張，沒有套用。') if unsure else ''
         if not found:
+            if unsure:
+                # 3.0: said. Frames of a burst (uncompressed RAW: one size, and on a card one time) that were renamed
+                # came up without their edits and without a word; the question below is only asked when at least
+                # one photo was recognised.
+                self._tell_unsure(unsure)
             return
         if self._moved_choice() == 'ask' and not self._ask_moved(found, doubt):
             return
         self._apply_moved(found)
+        if unsure and self._moved_choice() != 'ask':        # (when asked, the question itself said so)
+            self._tell_unsure(unsure)
         self._message(f'已為 {len(found)} 張改名或搬移的照片套用之前的編輯')
+
+    def _tell_unsure(self, count):
+        box = QMessageBox(QMessageBox.Icon.Information, '照片改名或搬移',
+                          tr(f'有 {count} 張照片無法確定是之前編輯過的哪一張，之前的編輯沒有套用。'), parent=self)
+        box.setInformativeText('這些照片的檔案大小和時間與另一張完全相同（連拍的未壓縮 RAW 常會這樣），改名之後分不出來。'
+                               '把檔名改回原來的名稱，之前的編輯就會回來。')
+        box.addButton('知道了', QMessageBox.ButtonRole.AcceptRole)
+        exec_localized(box)
 
     @staticmethod
     def _dialog_open():

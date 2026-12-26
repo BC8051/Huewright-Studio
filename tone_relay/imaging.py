@@ -643,6 +643,15 @@ def resolve_render_mattes(image, optics, cache=None, *, include_overlays=False, 
     return mattes
 
 
+def without_depth_light(optics):
+    """The edit without the lighting that cannot be computed without a depth map (no depth model on this computer,
+    or it cannot run): what the drag preview already left out while no depth was at hand."""
+    shafts = optics.light_shafts
+    return replace(optics, relight=0.,
+                   studio_lights=tuple(light for light in optics.studio_lights if not light.needs_depth),
+                   light_shafts=LightShafts() if shafts.active and not shafts.procedural else shafts)
+
+
 def resolve_render_depth(image, optics, cache=None, *, gpu=True, progress=None):
     required = bool(optics.relight or studio_needs_depth(optics))
     if not required and not shaft_uses_depth(optics.light_shafts):
