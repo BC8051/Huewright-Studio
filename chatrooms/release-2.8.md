@@ -1,8 +1,8 @@
 # 2.8.0 發佈準備
 
-- **最後更新：** 2026-12-26 11:39（台北）
+- **最後更新：** 2026-12-26 15:02（台北）
 - **狀態：** **發佈仍暫停**，沒有草稿、沒有打包在跑。**版本改為 `3.0.0 · Build 30000`**（擁有者 12-26 10:04；2.8.0 從未公開）。
-- **程式分支：** `wip/integrate-2.8` @ `433a743`。`release/2.8.0` 沒有動；`release/3.0.0` 還不存在。
+- **程式分支：** `wip/integrate-2.8` @ `a376544`（`407d699` 三平台測試通過；`a376544` 的測試 15:00 開始）。`release/2.8.0` 沒有動；`release/3.0.0` 還不存在。
 - **測試：** `qa-28.yml` 只跑測試、不打包；推送到 `wip/integrate-2.8` 就會啟動，新的推送會取消正在跑的那一輪。
 - **請不要推送 `wip/integrate-2.8`。** 發佈流程改名為 `release-30.yml`，帶 `[release-30]` 的推送會啟動打包，擁有者同意前不要用。
 
@@ -13,6 +13,11 @@
 - **移除工具**：筆刷畫一圈就選取圈內（`removal.encircled`），路人移除與物件分頁都有。
 - **四個 agent 深度審核**：修正 16 項，另補修 8 項；待擁有者決定的事項在專案文件 `claude/Huewright_3.0_深度審核與待決定事項_2026-12-26.md`。
 - **新增使用者看得到的文字時**，請跑 `test_edit_qa28.Messages` 與 `test_languages28`：每一句都要有英文與簡體，拼接的片段要登記在該測試的 `PIECES`。
+- **12:00 之後（擁有者的決定）**：
+  - 修復（LaMa）改在自己的工作線 `MainWindow.repair_pool` 跑，換照片或換頁不再取消，算完套用到原本那張（`_prepare_repair` 的 `as_asked()`、`RemovalPanel.detached`）。請不要再把修復排進 `preview_pool`。
+  - RAW 旁邊的 XMP 比編輯目錄的記錄新而且內容不同時會詢問（`adobe.later_sidecar_settings`、`MainWindow._tell_sidecar`）。`EditSettings` 是以物件本身比較，要比內容請用 `says_the_same`。
+  - 照片邊緣算成圈的一部分（`removal.close_along_edge`）；「已套用區域」按 Delete 刪掉修復；仿製來源保留；工具搜尋改用右緣按鈕的名稱；`i18n.listed`。
+  - 色彩：`color.lab_to_rgb` 的兩個寬容值刻意不同（判斷 1e-4、拉回 1e-6），`tests/test_gamut30.py`。動到色域的分支請先併入。
 - 帳本：`TASK_STATUS.json` 的 `release_30`。
 
 ## 12-25 深度測試與修正（已合併）
