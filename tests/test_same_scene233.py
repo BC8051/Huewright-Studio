@@ -309,6 +309,8 @@ class EditorTests(unittest.TestCase):
         win = MainWindow(settings=settings, data_dir=str(root))
         self.errors = []
         win._alert = lambda title, error: self.errors.append((title, error))
+        # (3.0: a photo changed by another program is asked about, test_changed_apply30; here the answer is no)
+        win._ask_changed = lambda text: self.errors.append(('照片先前的編輯', text)) or False
         win.show()
         return win
 
