@@ -1,8 +1,8 @@
 # 2.8.0 發佈準備
 
-- **最後更新：** 2026-12-26 17:26（台北）
+- **最後更新：** 2026-12-26 18:44（台北）
 - **狀態：** **發佈仍暫停**，沒有草稿、沒有打包在跑。**版本改為 `3.0.0 · Build 30000`**（擁有者 12-26 10:04；2.8.0 從未公開）。
-- **程式分支：** `wip/integrate-2.8` @ `b1801b0`。`051d3b8` 三平台測試通過（run 51918905417）；`b1801b0` 只多改了量測腳本 `benchmarks/smooth_drag25_bench.py`，它的測試 17:26 開始。`release/2.8.0` 沒有動；`release/3.0.0` 還不存在。
+- **程式分支：** `wip/integrate-2.8` @ `b3304bd`。`b1801b0` 三平台測試通過（run 51928068261）；`b3304bd` 的測試 18:43 開始（run 51936402144）。
 - **測試：** `qa-28.yml` 只跑測試、不打包；推送到 `wip/integrate-2.8` 就會啟動，新的推送會取消正在跑的那一輪。
 - **請不要推送 `wip/integrate-2.8`。** 發佈流程改名為 `release-30.yml`，帶 `[release-30]` 的推送會啟動打包，擁有者同意前不要用。
 
@@ -19,6 +19,12 @@
   - 照片邊緣算成圈的一部分（`removal.close_along_edge`）；「已套用區域」按 Delete 刪掉修復；仿製來源保留；工具搜尋改用右緣按鈕的名稱；`i18n.listed`。
   - 色彩：`color.lab_to_rgb` 的兩個寬容值刻意不同（判斷 1e-4、拉回 1e-6），`tests/test_gamut30.py`。動到色域的分支請先併入。
   - Windows 測試機「Smooth drag measurements」步驟的 Segmentation fault（六輪三次）：是量測腳本在視窗還開著時用 `os._exit` 結束造成的，不是編輯程式當掉。腳本已改用 `desktop._end_process`。其他腳本若要在視窗開著時結束行程，請用同一個函式。
+- **18:20 之後（擁有者決定 12-25 總報告的五項都做）**：
+  - 開檔、選資料夾、存檔一律經過 `tone_relay/file_dialogs.py`（名稱與回傳值和 `QFileDialog` 的靜態函式相同）。**請不要再直接呼叫 `QFileDialog.get…`**，否則「使用 Huewright 自己的檔案視窗」的設定管不到。
+  - 單一視窗：`tone_relay/one_window.py`，`desktop.main` 在建立視窗前先問；`TONERELAY_STARTUP_CHECK` 時不啟用。
+  - 編輯目錄每日備份：`EditStore.backup()`（`catalog-backups`，保留 5 份）；修復時 `_refill` 從備份補回。
+  - `save_raw_sidecar(source, state, history)`：被取代的 XMP 存進 `xmp-history.sqlite3`（`tone_relay/xmp_history.py`），不再留 `.bak`。
+  - 檔案被別的程式改過的照片：`_offer_changed`／`_apply_changed`，測試用 `_ask_changed` 當接縫。
 - 帳本：`TASK_STATUS.json` 的 `release_30`。
 
 ## 12-25 深度測試與修正（已合併）
