@@ -6,6 +6,7 @@ The catalog knows a photo by its path. A photo opened under a path it has nothin
 step of the history (Ctrl+Z takes it back) and stored under the new path; the old record stays where it is, because
 "gone" may also be a disk that is not connected.
 """
+import logging
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
@@ -17,6 +18,8 @@ from .i18n import exec_localized, tr
 
 SETTING = 'catalog/moved'
 CHOICES = (('ask', '每次詢問'), ('always', '一律套用之前的編輯'), ('never', '不套用'))
+
+_LOG = logging.getLogger(__name__)
 
 
 class MovedPhotos:
@@ -54,9 +57,10 @@ class MovedPhotos:
             shot = self.photo_index.get(path)
             if shot is None or shot.signature is None or path in self.moved_asked:
                 continue
-            if path in self.catalogued:
+            plain = not shot.edited and shot.catalog_mark == CatalogMark()
+            if path in self.catalogued and not plain:
                 back[path] = shot.signature     # (its record may be the one of before a journey: EditStore._came_back)
-            elif shot.catalog_mark == CatalogMark():
+            elif plain:                         # (also with a record that says nothing: earlier edits taken back)
                 photos[path] = shot.signature
         if not photos and not back:
             return
@@ -94,6 +98,16 @@ class MovedPhotos:
         if unsure and self._moved_choice() != 'ask':        # (when asked, the question itself said so)
             self._tell_unsure(unsure)
         self._message(f'已為 {len(found)} 張改名或搬移的照片套用之前的編輯')
+
+    def _moved_stepped(self, entry, forward):
+        """Undo or redo has passed the step that applied earlier edits."""
+        held = getattr(self, 'moved_steps', None)
+        if held is None or held[0] is not entry or self.catalog is None:
+            return
+        try:
+            (self.catalog.note_moved if forward else self.catalog.forget_moved)(held[1])
+        except Exception as error:      # noqa: BLE001 - a catalog that is busy just now: the step itself stands
+            _LOG.warning('The earlier records could not be marked: %r', error)
 
     def _tell_unsure(self, count):
         box = QMessageBox(QMessageBox.Icon.Information, '照片改名或搬移',
@@ -151,6 +165,9 @@ class MovedPhotos:
         if not changes:                     # (a photo that is back where it was, with what it already shows)
             return
         self._record_edit('套用之前的編輯', changes)
+        # 3.0 (owner: decide the best): taken back with undo, the earlier edits are offered again at the next start,
+        # as after 不要. They were marked as brought over for good, and nothing could reach them any more.
+        self.moved_steps = self.undo_history[-1], {record.old: path for path, record in found.items()}
         self._marks_changed([change.shot for change in changes if 'catalog_mark' in change.after])
         self._sync()
         if self.current is not None and self.current.path in found:

@@ -220,6 +220,32 @@ class Window(unittest.TestCase):
         self.assertEqual(self.edits(w)['wedding.jpg'], (.6, 5))
         self.assertEqual(len(self.asked), 1)
 
+    def test_taken_back_with_undo_they_are_offered_again_at_the_next_start(self):
+        """They were marked as brought over for good, and nothing could reach the earlier edits any more."""
+        self.open_and_edit()
+        (self.photos / 'p1.jpg').rename(self.photos / 'wedding.jpg')
+        w = self.window('套用之前的編輯')
+        w.browse_folder(self.photos)
+        self.wait(lambda: self.asked, 'the question')
+        self.settled(w)
+        w._undo()
+        self.assertEqual(self.edits(w)['wedding.jpg'], (0., 0))
+        self.close(w)
+        w = self.window('套用之前的編輯')
+        w.browse_folder(self.photos)
+        self.wait(lambda: len(self.asked) == 2, 'the question, again')
+        self.settled(w)
+        self.assertEqual(self.edits(w)['wedding.jpg'], (.6, 5))
+        w._undo()
+        w._redo()                                                   # taken back and done again: brought over
+        self.settled(w)
+        self.close(w)
+        w = self.window('不要')
+        w.browse_folder(self.photos)
+        self.wait(lambda: len(w.photos) == 3, 'folder')
+        self.settled(w)
+        self.assertEqual((self.edits(w)['wedding.jpg'], len(self.asked)), ((.6, 5), 2))
+
     def test_no_and_never_again(self):
         self.open_and_edit()
         shutil.move(self.photos, self.folder / 'elsewhere')

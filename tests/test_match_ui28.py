@@ -337,3 +337,22 @@ class Window(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TheNoteAfterARestart(unittest.TestCase):
+    """3.0: with no reference loaded (a new session) a precise match of the same photo was called 已套用 LUT."""
+
+    def test_a_precise_match_is_called_what_it_is(self):
+        from types import SimpleNamespace
+        from tone_relay import match_report
+        from tone_relay.desktop import MainWindow
+        window = SimpleNamespace(_same_scene_note=MainWindow._same_scene_note)
+        precise = {'status': 'same-scene-paired', 'reasons': ()}
+        shot = SimpleNamespace(match=SimpleNamespace(lut=object()), match_p1=precise, tone=65, chroma=85, photo=None)
+        self.assertIn('同一張照片', MainWindow._fit_note(window, shot))
+        shot.tone = shot.chroma = 0                                          # both sliders at nothing: said as before
+        self.assertEqual(MainWindow._fit_note(window, shot), match_report.OFF)
+        shot.tone, shot.match_p1 = 65, None                                  # a LUT as the reference
+        self.assertIn('LUT', MainWindow._fit_note(window, shot))
+        shot.match_p1 = {'status': 'cross-scene', 'reasons': ()}
+        self.assertNotIn('同一張照片', MainWindow._fit_note(window, shot))

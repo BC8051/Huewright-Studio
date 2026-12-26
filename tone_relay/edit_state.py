@@ -777,6 +777,12 @@ class EditStore:
             db.executemany('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', rows)
         self._run(note, wait)
 
+    def forget_moved(self, pairs, wait=5.):
+        """{earlier path: new path}: these records were not brought over after all (the user took it back): they are
+        offered for the photo again."""
+        rows = tuple((str(old), _key(new)) for old, new in pairs.items())
+        self._run(lambda db: db.executemany('DELETE FROM moved_photos WHERE path = ? AND became = ?', rows), wait)
+
     def deleted(self, wait=5.):
         """{path: when} of the photos deleted from the application (nanoseconds since the epoch)."""
         return self._run(lambda db: {Path(name): when for name, when in

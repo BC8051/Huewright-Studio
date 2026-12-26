@@ -6685,6 +6685,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             if self.current.portrait != Retouch():
                 self._request_detection()
             self._queue_preview(1)
+        self._moved_stepped(entry, forward)
         action = '重做' if forward else '復原'
         self._message(f'已{action}「{entry.title}」')
 
@@ -7161,6 +7162,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         """What the photo's fitted match does, measured on its own pixels (match_report.note). The 2.8.0 text was
         已套用參考色調 whatever the match did; a cross-scene match often moves a photo by less than can be seen."""
         match = shot.match
+        if (shot.match_p1 is not None and shot.match_p1['status'] not in ('cross-scene', 'identity')
+                and (shot.tone or shot.chroma)):
+            # 3.0: also when the reference is not loaded (after a restart): it said 已套用 LUT, which this is not
+            return self._same_scene_note(shot.match_p1)
         if match.lut is not None:
             return '已套用 LUT。可拖曳分割線比較。' if shot.tone or shot.chroma else match_report.OFF
         pixels = shot.photo.image if shot.photo is not None else None

@@ -798,13 +798,18 @@ class RemovalPanel(QScrollArea):
         if len(strokes) >= 2000 or len(region.alpha) + sum(len(s.selection.alpha) for s in strokes if s.selection) > 5_000_000:
             set_text(self.message, '區域資料過大。請先另存修圖結果。')
             return
+        large = np.count_nonzero(self.mask) > .012 * self.mask.size
+
         def applied():
             self.history.setCurrentIndex(self.history.count()-1)
             self._reset()
             if method == 'lama':
                 set_text(self.message, 'LaMa · CPU · 補景為推估內容，可復原。')
             elif method == 'heal':
-                set_text(self.message, '傳統修復已套用，可復原。')
+                # 3.0: a large region over a clear edge is filled from the reduced picture in the fitted view and from
+                # the whole one in the export, and the two textures differ (100 % agrees with the export): said.
+                set_text(self.message, '傳統修復已套用，可復原。範圍較大：請放大到 100% 確認，匯出的紋路以 100% 檢視為準；'
+                                       '大範圍建議改用 AI 修復筆刷。' if large else '傳統修復已套用，可復原。')
 
         self._save('AI 移除與修復', strokes+(stroke,), applied=applied)
 
