@@ -4,6 +4,7 @@ from dataclasses import replace
 from errno import EEXIST
 import os
 from pathlib import Path
+import sqlite3
 import tempfile
 from xml.etree import ElementTree as ET
 import zlib
@@ -160,6 +161,19 @@ def _sidecar_path(source):
     return upper if not lower.exists() and upper.is_file() else lower
 
 
+def sidecar_path(source):
+    """The .xmp beside a RAW file (the one that is there, .xmp or .XMP)."""
+    return _sidecar_path(Path(source))
+
+
+def packet_settings(packet):
+    """The settings in an XMP packet, or None when it has none that can be read (for a kept earlier version)."""
+    try:
+        return read_packet(packet)
+    except (AttributeError, KeyError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
+        return None
+
+
 def later_sidecar_settings(source, stored_at):
     """Huewright's own settings in the .xmp beside a RAW file, when that file was written after `stored_at` (ns since
     the epoch: when the catalog's settings for the photo were stored); else None. 3.0 (owner, 2026-12-26): settings
@@ -226,7 +240,10 @@ def move_new(stage, target):
         os.unlink(stage)
 
 
-def save_raw_sidecar(source, state):
+def save_raw_sidecar(source, state, history=None):
+    """`history` (xmp_history.XmpHistory) keeps the .xmp that is replaced, and takes in the .bak files earlier
+    versions left beside it. Without one, or when it cannot keep the file, a .bak is written as before: an .xmp is
+    never replaced without a copy of what it was."""
     source = Path(source)
     if source.suffix.lower() not in RAW_EXTS - {'.dng'}:
         raise ValueError('外部 XMP 適用於相機 RAW。DNG 或一般照片可匯出可續編 DNG。')
@@ -253,9 +270,18 @@ def save_raw_sidecar(source, state):
         else:
             if target.read_bytes() != old:
                 raise ValueError('XMP 在儲存時已被其他程式更新。請重新讀取後再試。')
-            with tempfile.NamedTemporaryFile(prefix=target.name + '.', suffix='.bak', dir=target.parent,
-                                             delete=False) as backup:
-                backup.write(old)
+            kept = False
+            if history is not None:
+                try:
+                    history.add(target, old, target.stat().st_mtime_ns)
+                    kept = True
+                    history.take_in(target)
+                except (OSError, sqlite3.Error):
+                    pass
+            if not kept:
+                with tempfile.NamedTemporaryFile(prefix=target.name + '.', suffix='.bak', dir=target.parent,
+                                                 delete=False) as backup:
+                    backup.write(old)
             os.replace(stage, target)
     finally:
         stage.unlink(missing_ok=True)

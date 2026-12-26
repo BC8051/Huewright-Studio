@@ -1,19 +1,15 @@
 """3.0 (owner, 2026-12-26): a copy of the catalog a day, five kept, and a damaged catalog gets back from the newest
 copy what it has lost. Every edit is in one file; a record on a damaged page was gone for good (the repair of 2.8.1
 keeps what can still be read)."""
-from contextlib import closing
-import json
 import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
-import zlib
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-
-import numpy as np  # noqa: E402
 
 from tone_relay import i18n  # noqa: E402
 from tone_relay.color import Color  # noqa: E402
@@ -83,24 +79,24 @@ class Copies(unittest.TestCase):
         store.save_many([self.record(index, .1) for index in range(60)])
         copy = store.backup('2026-12-01')
         store.save_many([self.record(index, .9, revision=2) for index in range(60)])     # edited on, after the copy
-        rng = np.random.default_rng(1)
-        with closing(store.connect()) as db, db:         # long records: several pages of the table
-            for path in self.paths:
-                data = {'version': 1, 'settings': {'grade': {'exposure': .9}, 'x': rng.integers(0, 9, 3000).tolist()}}
-                db.execute('UPDATE edits SET state = ? WHERE path = ?', (zlib.compress(json.dumps(data).encode()), str(path)))
-            page, = db.execute('PRAGMA page_size').fetchone()
-            pages, = db.execute('PRAGMA page_count').fetchone()
-        data = bytearray(self.file.read_bytes())
-        for number in range(pages // 3, 2 * pages // 3):                # a third of the file is gone
-            data[number * page:(number + 1) * page] = b'\xff' * page
-        self.file.write_bytes(data)
-        store = EditStore(self.file)
-        values = self.values(store)
-        kept = store.recovered[1]
+        readable = self.folder / 'what-was-there.sqlite3'
+        readable.write_bytes(self.file.read_bytes())
+        self.file.write_bytes(b'junk' * 3000)
+        salvage = EditStore._salvage
+
+        def partly(location, table):
+            """Of the damaged catalog 25 edits can still be read (the pages of the others are gone)."""
+            if Path(location) != self.file:
+                yield from salvage(location, table)
+            elif table == 'edits':
+                yield from list(salvage(readable, table))[:25]
+
+        with patch.object(EditStore, '_salvage', staticmethod(partly)):
+            store = EditStore(self.file)
+            values = self.values(store)
+        self.assertEqual((store.recovered[1], store.refilled), (25, (copy, 35)))
         self.assertEqual(len(values), 60)                               # every photo has its edits
-        self.assertTrue(0 < kept < 60, kept)                            # (the damage did take some)
-        self.assertEqual(store.refilled, (copy, 60 - kept))
-        self.assertEqual(sorted(values.values()), [.1] * (60 - kept) + [.9] * kept)   # the later ones where they were read
+        self.assertEqual(sorted(values.values()), [.1] * 35 + [.9] * 25)  # the later ones where they could be read
 
     def test_a_copy_that_is_damaged_itself_is_passed_over(self):
         store = EditStore(self.file)

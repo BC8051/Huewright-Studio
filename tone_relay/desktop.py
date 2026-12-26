@@ -9,6 +9,8 @@ import logging
 import os
 from pathlib import Path
 import sqlite3
+import zlib
+from datetime import datetime
 import sys
 import threading
 import traceback
@@ -34,7 +36,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication
 from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
-from .adobe import later_sidecar_settings, read_photo_settings, save_raw_sidecar
+from .adobe import later_sidecar_settings, packet_settings, read_photo_settings, save_raw_sidecar, sidecar_path
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -64,6 +66,7 @@ from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
+from .xmp_history import VersionsDialog, XmpHistory
 from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
@@ -743,6 +746,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.sidecar_looked, self.sidecar_differs = set(), {}   # photos whose .xmp was compared; those that differ
         # 3.0: Qt's own file window in place of the system's, where that one ends the program (file_dialogs.py)
         self.drawn_icons = self.system_icons = None
+        self.xmp_history = XmpHistory(data_path / 'xmp-history.sqlite3')     # the .xmp files that were replaced
         file_dialogs.set_own(self.settings.value('own_file_dialogs', False, type=bool))
         try:
             self.catalog = EditStore(data_path / 'photo-edits.sqlite3')
@@ -2675,6 +2679,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 item.setShortcut(QKeySequence(key))
             item.triggered.connect(action)
             file.addAction(item)
+        file.addAction('較早的 XMP 版本…', self._xmp_versions)
         file.addSeparator()
         self.own_dialogs_action = file.addAction('使用 Huewright 自己的檔案視窗')
         self.own_dialogs_action.setCheckable(True)
@@ -4120,6 +4125,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if not selected:
             return
 
+        history = self.xmp_history
+
         def write(report):
             written, errors = [], []
             reserved = set()
@@ -4131,7 +4138,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 reserved.add(key)
                 report(f'儲存 Adobe 設定 · {path.name}')
                 try:
-                    written.append(save_raw_sidecar(path, settings or read_photo_settings(path) or EditSettings()))
+                    written.append(save_raw_sidecar(path, settings or read_photo_settings(path) or EditSettings(),
+                                                    history))
                 except Exception as error:
                     errors.append(f'{path.name} · {tr(describe(error))}')
             return written, errors
@@ -4148,6 +4156,60 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
         self.export_job = self._job(write, complete)
         self._sync()
+
+    def _xmp_versions(self):
+        """3.0: the .xmp files of the current photo that a save has replaced, and the way back to one of them
+        (its settings as one step that can be undone, or the file itself under another name)."""
+        shot = self.current
+        if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
+            return
+        self._finish_drag_edit()
+        versions, sidecar = [], None
+        if shot.path.suffix.lower() in RAW_EXTS - {'.dng'}:
+            sidecar = sidecar_path(shot.path)
+            try:
+                self.xmp_history.take_in(sidecar)
+                versions = self.xmp_history.versions(sidecar)
+            except (sqlite3.Error, OSError) as error:
+                self._alert('無法讀取較早的 XMP 版本', describe(error))
+                return
+        if not versions:
+            self._message('這張照片沒有較早的 XMP 版本')
+            return
+        dialog = VersionsDialog(self, sidecar.name, versions)
+        accepted = exec_localized(dialog) == QDialog.DialogCode.Accepted
+        version, export = dialog.chosen, dialog.export
+        if not accepted or version is None or self.current is not shot:
+            return
+        try:
+            packet = self.xmp_history.packet(sidecar, version.saved)
+        except (sqlite3.Error, OSError, zlib.error) as error:
+            self._alert('無法讀取較早的 XMP 版本', describe(error))
+            return
+        if packet is None:
+            return
+        if export:
+            when = datetime.fromtimestamp(version.written / 1e9).strftime('%Y%m%d-%H%M%S')
+            name, _ = file_dialogs.getSaveFileName(self, tr('另存 XMP…'), str(sidecar.with_name(f'{sidecar.stem}_{when}.xmp')),
+                                                   'XMP (*.xmp)')
+            if name:
+                try:
+                    Path(name).write_bytes(packet)
+                    self._message(f'已另存「{Path(name).name}」')
+                except OSError as error:
+                    self._alert('無法儲存 XMP', describe(error))
+            return
+        settings = packet_settings(packet)
+        if settings is None:
+            self._alert('較早的 XMP 版本', '這個版本裡沒有可以套用的設定。可以用「另存為 XMP 檔…」取回檔案本身。')
+        elif self._change_photo('套用較早的 XMP 版本', **settings.changes()):
+            self._sync()
+            if shot.portrait != Retouch():
+                self._request_detection()
+            self._queue_preview(1)
+            self._message('已套用較早的 XMP 版本，可復原。')
+        else:
+            self._message('這個版本和現在的設定相同')
 
     def open_reference(self):
         names, _ = file_dialogs.getOpenFileNames(self, tr('選擇一至八張參考照片或一個 sRGB LUT'),

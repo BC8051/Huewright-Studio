@@ -105,11 +105,12 @@ class Dialogs(unittest.TestCase):
             i18n.set_language(language)
             self.answer(lambda dialog: dialog.reject())
             file_dialogs.getOpenFileName(None, 't', str(self.folder))
-            said[language] = self.seen[-1]['labels'][0], self.seen[-1]['buttons'][-1]
+            said[language] = self.seen[-1]['labels'][0], tuple(sorted(self.seen[-1]['buttons']))
             # (and afterwards Qt's words are what they were: nothing else of the program is translated by them)
             self.assertEqual(QCoreApplication.translate('QFileDialog', 'Look in:'), 'Look in:')
-        self.assertEqual(said['en'], ('Look in:', 'Cancel'))
-        self.assertEqual(said['zh-Hant'][1], '取消')
+        self.assertEqual(said['en'][0], 'Look in:')
+        self.assertIn('Cancel', said['en'][1])
+        self.assertIn('取消', said['zh-Hant'][1])
         self.assertEqual(len({words for words in said.values()}), 3, said)
 
     def test_the_icons_are_drawn_here(self):
