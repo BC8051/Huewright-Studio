@@ -1,8 +1,8 @@
 # 2.8.0 發佈準備
 
-- **最後更新：** 2026-12-26 18:44（台北）
+- **最後更新：** 2026-12-26 21:44（台北）
 - **狀態：** **發佈仍暫停**，沒有草稿、沒有打包在跑。**版本改為 `3.0.0 · Build 30000`**（擁有者 12-26 10:04；2.8.0 從未公開）。
-- **程式分支：** `wip/integrate-2.8` @ `b3304bd`。`b1801b0` 三平台測試通過（run 51928068261）；`b3304bd` 的測試 18:43 開始（run 51936402144）。
+- **程式分支：** `wip/integrate-2.8` @ `9f6c7e7`。`1919106`：Linux、Windows 全過，Mac 只有一個新測試失敗（測試假設訊息視窗有標題，macOS 沒有；程式沒有問題）。`9f6c7e7` 只改那個測試，它的三平台測試 21:43 開始（run 51956170735）。
 - **測試：** `qa-28.yml` 只跑測試、不打包；推送到 `wip/integrate-2.8` 就會啟動，新的推送會取消正在跑的那一輪。
 - **請不要推送 `wip/integrate-2.8`。** 發佈流程改名為 `release-30.yml`，帶 `[release-30]` 的推送會啟動打包，擁有者同意前不要用。
 
@@ -25,6 +25,10 @@
   - 編輯目錄每日備份：`EditStore.backup()`（`catalog-backups`，保留 5 份）；修復時 `_refill` 從備份補回。
   - `save_raw_sidecar(source, state, history)`：被取代的 XMP 存進 `xmp-history.sqlite3`（`tone_relay/xmp_history.py`），不再留 `.bak`。
   - 檔案被別的程式改過的照片：`_offer_changed`／`_apply_changed`，測試用 `_ask_changed` 當接縫。
+- **測試時要注意（20:41 之後）**：
+  - 單元測試分批執行時會設 `HUEWRIGHT_MODAL_LIMIT=600`：程式的詢問視窗（經 `i18n.exec_localized`）沒人回答超過 10 分鐘會被取消，並在紀錄寫一行 `UNANSWERED MODAL WINDOW …`；流程會把它列成註記。新增會跳出詢問的功能時，請替既有測試補上替身（今天 `_ask_changed` 沒補，卡住一批 25 分鐘）。
+  - 分批的指令多了 `-X faulthandler`；某一批沒有報告就結束時，紀錄會有 `ended with code N without a report` 和最後 40 行。
+  - 測試用的照片若大小相同又在同一瞬間寫出，在 Windows 上檔案時間可能完全相同，會被「改名照片」的偵測當成同一張。
 - 帳本：`TASK_STATUS.json` 的 `release_30`。
 
 ## 12-25 深度測試與修正（已合併）
