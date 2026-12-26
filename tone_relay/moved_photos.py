@@ -49,15 +49,19 @@ class MovedPhotos:
         """Look, on a worker, for the earlier records of photos that were just opened without any."""
         if self.catalog is None or self._moved_choice() == 'never':
             return
-        photos = {}
+        photos, back = {}, {}
         for path in paths:
             shot = self.photo_index.get(path)
-            if (shot is not None and shot.signature is not None and path not in self.moved_asked
-                    and path not in self.catalogued and shot.catalog_mark == CatalogMark()):
+            if shot is None or shot.signature is None or path in self.moved_asked:
+                continue
+            if path in self.catalogued:
+                back[path] = shot.signature     # (its record may be the one of before a journey: EditStore._came_back)
+            elif shot.catalog_mark == CatalogMark():
                 photos[path] = shot.signature
-        if not photos:
+        if not photos and not back:
             return
         self.moved_asked.update(photos)
+        self.moved_asked.update(back)
         catalog = self.catalog
 
         def completed(result, error):
@@ -65,7 +69,8 @@ class MovedPhotos:
                 self._offer_moved(*result)
             elif error:
                 self.moved_asked.difference_update(photos)
-        self._job(lambda _: catalog.find_moved(photos), completed, busy=False)
+                self.moved_asked.difference_update(back)
+        self._job(lambda _: catalog.find_moved(photos, back=back), completed, busy=False)
 
     def _offer_moved(self, found, unsure):
         if self.closing or self.closed:
@@ -127,11 +132,11 @@ class MovedPhotos:
             change = PhotoChange.apply(shot, **values, catalog_mark=record.mark)
             if change is not None:
                 changes.append(change)
-        if not changes:
+        self.catalog.note_moved({record.old: path for path, record in found.items()})
+        if not changes:                     # (a photo that is back where it was, with what it already shows)
             return
         self._record_edit('套用之前的編輯', changes)
         self._marks_changed([change.shot for change in changes if 'catalog_mark' in change.after])
-        self.catalog.note_moved({record.old: path for path, record in found.items()})
         self._sync()
         if self.current is not None and self.current.path in found:
             if self.current.portrait != self.current.portrait.__class__():

@@ -642,11 +642,13 @@ class EditStore:
                     continue
         return loaded
 
-    def find_moved(self, photos, wait=15.):
+    def find_moved(self, photos, wait=15., back=None):
         """`photos`: path -> signature of photos the catalog has nothing for. -> ({path: MovedRecord}, how many could
         not be told apart). A record counts when its file is gone from its path and had the same size and time. The
         same name settles it (another folder). Under another name it must be the only record for the only photo: an
-        uncompressed RAW of a burst has the size, and on a memory card the time, of its neighbour."""
+        uncompressed RAW of a burst has the size, and on a memory card the time, of its neighbour.
+
+        `back`: path -> signature of photos that have a record: see _came_back."""
         rows = self._run(lambda db: self._rows_like(db, {size for size, _ in photos.values()}), wait)
         gone, found, unsure = {}, {}, 0
         for path, now in photos.items():
@@ -665,25 +667,64 @@ class EditStore:
                 elif not any(Path(name).name == other.name for name in candidates for other in rivals):
                     unsure += 1
         records = self._run(lambda db: {path: self._moved_record(db, name) for path, name in found.items()}, wait)
+        records.update(self._run(lambda db: self._came_back(db, back or {}), wait))
         return {path: record for path, record in records.items() if record is not None}, unsure
 
+    def _came_back(self, db, photos):
+        """{path: MovedRecord} for photos that are again at a path they were brought over from: A's edits went to B
+        (note_moved), the photo was edited there and is back at A. A's own record is the one from before the journey;
+        the record of where it was last, whose file is gone, is the photo's (2.8 showed the old one and kept the
+        later edits out of sight). Where A's record is the newer one or says the same, A is simply the photo's
+        path again."""
+        became = dict(db.execute('SELECT path, became FROM moved_photos')) if photos else {}
+        found = {}
+        for path, now in photos.items():
+            own, seen = _key(path), set()
+            name = own
+            while name in became and name not in seen:      # (A to B to C and back to A: C has the last edits)
+                seen.add(name)
+                name = became[name]
+            if name == own or os.path.lexists(name):
+                continue
+            rows = self._rows_like(db, {now[0]}, brought=True)
+            last = rows.get(name)
+            if last is None or not same_file(last[0], now):
+                continue
+            mine = rows.get(own)
+            if (mine is not None and same_file(mine[0], now)
+                    and (mine[1] >= last[1] or self._stored(db, own) == self._stored(db, name))):
+                db.execute('DELETE FROM moved_photos WHERE path = ?', (own,))
+                db.execute('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', (name, own))
+            else:
+                found[path] = self._moved_record(db, name, plain=True)
+        return found
+
     @staticmethod
-    def _rows_like(db, sizes):
-        """{path: ((size, modified), revision)} of every record of a file of one of these sizes."""
+    def _stored(db, name):
+        """What the three tables have for a path, as stored."""
+        return (db.execute('SELECT state FROM edits WHERE path = ?', (name,)).fetchone(),
+                db.execute('SELECT rating, tag FROM photo_marks WHERE path = ?', (name,)).fetchone(),
+                db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)).fetchone())
+
+    @staticmethod
+    def _rows_like(db, sizes, brought=False):
+        """{path: ((size, modified), revision)} of every record of a file of one of these sizes that was not brought
+        over to another path or deleted (`brought`: of those that were, too)."""
         rows, sizes = {}, tuple(sizes)
         for start in range(0, len(sizes), 400):
             group = sizes[start:start + 400]
             for table in ('edits', 'photo_marks', 'photo_flags'):
                 for name, size, modified, revision in db.execute(
                         f"""SELECT path, size, modified, revision FROM {table} WHERE size IN ({','.join('?' * len(group))})
-                            AND path NOT IN (SELECT path FROM deleted_photos)
-                            AND path NOT IN (SELECT path FROM moved_photos)""", group):
+                            AND path NOT IN (SELECT path FROM deleted_photos)"""
+                        + ('' if brought else ' AND path NOT IN (SELECT path FROM moved_photos)'), group):
                     if name not in rows or revision > rows[name][1]:
                         rows[name] = (size, modified), revision
         return rows
 
     @staticmethod
-    def _moved_record(db, name):
+    def _moved_record(db, name, plain=False):
+        """`plain`: a record without edits counts too (the photo was reset where it was last)."""
         state, rating, tag, flag = None, 0, '', 0
         for payload, in db.execute('SELECT state FROM edits WHERE path = ?', (name,)):
             try:
@@ -696,13 +737,21 @@ class EditStore:
             pass
         mark = CatalogMark(rating, str(tag)[:80], flag)
         from .copy_settings import modified         # (that module is built on this one)
-        plain = state is None or not modified(state)
-        return None if plain and mark == CatalogMark() else MovedRecord(name, state, mark)
+        empty = state is None or not modified(state)
+        if plain:
+            return None if state is None and mark == CatalogMark() else MovedRecord(name, state, mark)
+        return None if empty and mark == CatalogMark() else MovedRecord(name, state, mark)
 
     def note_moved(self, pairs, wait=5.):
-        """{earlier path: new path}: these records are not offered for a photo again."""
+        """{earlier path: new path}: these records are not offered for a photo again. The record of the new path
+        is the photo's from now on: if it was brought over to another path itself (the photo is back), that is
+        forgotten, or its edits would be offered to nobody after the next change of name."""
         rows = tuple((str(old), _key(new)) for old, new in pairs.items())
-        self._run(lambda db: db.executemany('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', rows), wait)
+
+        def note(db):
+            db.executemany('DELETE FROM moved_photos WHERE path = ?', ((new,) for _, new in rows))
+            db.executemany('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', rows)
+        self._run(note, wait)
 
     def deleted(self, wait=5.):
         """{path: when} of the photos deleted from the application (nanoseconds since the epoch)."""

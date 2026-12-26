@@ -1,10 +1,12 @@
 """Audit of 2026-12-26 before 3.0 (worker A): the window as one workspace, and the seams of what was merged in the
 two days before. Each class names its case."""
 import os
+from dataclasses import replace
 from pathlib import Path
+import shutil
 import sys
 from tempfile import TemporaryDirectory
-from time import monotonic, sleep
+from time import monotonic, sleep, time_ns
 import unittest
 from unittest.mock import patch
 
@@ -14,6 +16,8 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, file_signature  # noqa: E402
 
 
 def photo(path, level=120, seed=3, size=(300, 400)):
@@ -127,6 +131,141 @@ class APanelAskedForInFocusView(Window):
             press()
             self.app.processEvents()
             self.assertTrue(panel.isVisible(), name)
+
+
+def stamped(path, seed, stamp):
+    """A photo with a time of its own (two of one size got the same time from the clock of Windows)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    photo(path, 100, seed, size=(96, 144))
+    os.utime(path, ns=(stamp, stamp))
+    return path
+
+
+def exposed(value):
+    plain = EditSettings()
+    return replace(plain, grade=replace(plain.grade, exposure=value))
+
+
+class APhotoThatCameBack(unittest.TestCase):
+    """A photo's edits were brought over to its new path (moved_photos) and the record of the old path stays, in
+    case that disk is only not connected. Back at the old path (a folder moved to another disk and home again, a
+    name changed and changed back) the photo showed that old record: everything done on the way was out of sight,
+    and the next save went on from the old state."""
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.store = EditStore(self.root / 'data' / 'c.sqlite3')
+        self.clock = time_ns()
+
+    def save(self, path, state=None, mark=None):
+        self.clock += 10**9                                         # (later than the last save, whatever the clock)
+        signature = file_signature(path)
+        self.store.save_many([(path, signature, self.clock, state)] if state else [],
+                             marks=[(path, signature, self.clock, mark)] if mark else [])
+
+    def find(self, path, known=True):
+        """As the window asks: a photo with a record of its own is asked about as one that may be back."""
+        signature = {path: file_signature(path)}
+        found, _ = self.store.find_moved({} if known else signature, back=signature if known else None)
+        return {where: (record.old, record.state.grade.exposure if record.state else None, record.mark.rating)
+                for where, record in found.items()}
+
+    def journey(self, *, edit_away=True):
+        a = stamped(self.root / 'x' / 'a.jpg', 1, 10**18)
+        self.save(a, exposed(.6), CatalogMark(5))
+        b = self.root / 'y' / 'a.jpg'
+        b.parent.mkdir()
+        shutil.move(a, b)
+        self.assertEqual(self.find(b, known=False), {b: (str(a), .6, 5)})
+        self.save(b, exposed(.6), CatalogMark(5))                   # the window stores it under the new path
+        self.store.note_moved({str(a): b})
+        if edit_away:
+            self.save(b, exposed(-.9), CatalogMark(3))
+        shutil.move(b, a)
+        return a, b
+
+    def test_the_edits_made_on_the_way_come_back_with_it(self):
+        a, b = self.journey()
+        self.assertEqual(self.find(a), {a: (str(b), -.9, 3)})
+        self.save(a, exposed(-.9), CatalogMark(3))
+        self.store.note_moved({str(b): a})
+        self.assertEqual(self.find(a), {})                          # (once)
+        c = a.rename(a.with_name('c.jpg'))                          # and its record is the photo's again
+        self.assertEqual(self.find(c, known=False), {c: (str(a), -.9, 3)})
+
+    def test_a_reset_on_the_way_comes_back_too(self):
+        a, b = self.journey(edit_away=False)
+        shutil.move(a, b)
+        self.save(b, EditSettings(), CatalogMark())
+        shutil.move(b, a)
+        self.assertEqual(self.find(a), {a: (str(b), 0., 0)})
+
+    def test_nothing_is_offered_when_nothing_was_done_on_the_way(self):
+        a, b = self.journey(edit_away=False)
+        self.assertEqual(self.find(a), {})
+        self.save(a, exposed(.2))                                   # edited at home again, then given a new name
+        c = a.rename(a.with_name('c.jpg'))
+        self.assertEqual(self.find(c, known=False), {c: (str(a), .2, 5)})
+
+    def test_edits_made_after_coming_back_are_not_replaced(self):
+        a, b = self.journey()
+        self.save(a, exposed(.1))                                   # ("no" was answered, and the photo edited here)
+        self.assertEqual(self.find(a), {})
+
+    def test_a_copy_that_is_still_there_is_another_photo(self):
+        a, b = self.journey()
+        shutil.copy2(a, b)                                          # both files exist: each keeps its own record
+        self.assertEqual(self.find(a), {})
+
+    def test_through_two_other_places(self):
+        a, b = self.journey()
+        c = self.root / 'z' / 'a.jpg'
+        c.parent.mkdir()
+        shutil.move(a, c)
+        self.assertEqual(self.find(c, known=False), {c: (str(b), -.9, 3)})
+        self.save(c, exposed(1.5), CatalogMark(1))
+        self.store.note_moved({str(b): c})
+        shutil.move(c, a)
+        self.assertEqual(self.find(a), {a: (str(c), 1.5, 1)})
+
+
+class AFolderMovedAndMovedBack(Window):
+    def edits(self, w):
+        return {path.name: (round(shot.grade.exposure, 2), shot.catalog_mark.rating)
+                for path, shot in w.photo_index.items()}
+
+    def session(self, folder, row=None, exposure=None, rating=None):
+        w = self.window()
+        w._set_moved_choice('always')
+        w.browse_folder(folder)
+        self.wait(lambda: len(w.photos) == 3 and not w.jobs, 'the folder')
+        end = monotonic() + .4
+        while monotonic() < end or w.jobs:
+            self.app.processEvents()
+        seen = self.edits(w)
+        if row is not None:
+            w.list.setCurrentRow(row)
+            w._set_gallery(False)
+            self.settled(w)
+            w._change_photo('曝光度', grade=replace(w.current.grade, exposure=exposure))
+            w._set_photo_mark(rating=rating)
+            self.wait(lambda: not w.save_timer.isActive() and not w.save_jobs and not w.jobs, 'saved')
+        self.close_window(w)
+        return seen
+
+    def test_the_photo_shows_its_last_edits(self):
+        self.close_window(self.w)
+        home, away = self.folder / 'photos', self.folder / 'elsewhere'
+        for index in range(3):
+            stamped(home / f'p{index}.jpg', index, 10**18 + index * 10**9)
+        self.session(home, 1, .6, 5)
+        shutil.move(home, away)
+        self.assertEqual(self.session(away, 1, -.9, 3)['p1.jpg'], (.6, 5))
+        shutil.move(away, home)
+        self.assertEqual(self.session(home)['p1.jpg'], (-.9, 3))
+        self.assertEqual(self.session(home)['p1.jpg'], (-.9, 3))       # and they are stored there
 
 
 if __name__ == '__main__':
