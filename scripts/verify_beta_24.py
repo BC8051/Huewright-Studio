@@ -27,8 +27,8 @@ PREVIOUS_RELEASE = ('2.3.3', 20303, '548f3a01f5847440db6e342fce4bae31ca76a16e')
 def verify_native(target, downloads, manifest, previous, previous_digest, commit):
     if platform_id() != target:
         raise ValueError(f'{platform.system()} {platform.machine()} cannot validate {target}')
-    if (VERSION, RELEASE_ID, BUILD) != ('2.8.0', '2.8.0', 20810):
-        raise ValueError('Expected Huewright 2.8.0 Build 20810 (2.8 release)')
+    if (VERSION, RELEASE_ID, BUILD) != ('3.0.0', '3.0.0', 30000):
+        raise ValueError('Expected Huewright 3.0.0 Build 30000 (3.0 release)')
     names = [f'{PRODUCT}_{VERSION}_{target}.zip']
     if target == 'Mac_AppleSilicon':
         names.append(f'{PRODUCT}_{VERSION}_Source.zip')

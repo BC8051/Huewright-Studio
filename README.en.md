@@ -9,9 +9,9 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 [![Latest release](https://img.shields.io/github/v/release/BC8051/Huewright-Studio?label=latest%20release)](https://github.com/BC8051/Huewright-Studio/releases/latest)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20x64-555)
 
-![Huewright Studio 2.8, Edit page](docs/readme/2.8/en/02-edit.jpg)
+![Huewright Studio 2.8, Edit page](docs/readme/3.0/en/02-edit.jpg)
 
-> The text and screenshots on this page are for the stable release **2.8.0 (Build 20810)**. Sources of the sample photos are listed at the end.
+> The text and screenshots on this page are for the stable release **3.0.0 (Build 30000)**. Sources of the sample photos are listed at the end.
 
 ## Contents
 
@@ -48,9 +48,9 @@ Download the ZIP for your computer from the [**latest release**](https://github.
 
 | Computer | File | How to open |
 | --- | --- | --- |
-| Mac with Apple silicon (M series) | `Huewright_2.8.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
-| Mac with Intel | `Huewright_2.8.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
-| Windows 10/11 (64-bit) | `Huewright_2.8.0_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
+| Mac with Apple silicon (M series) | `Huewright_3.0.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
+| Mac with Intel | `Huewright_3.0.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
+| Windows 10/11 (64-bit) | `Huewright_3.0.0_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
 
 You need macOS 13 or later for Apple silicon and macOS 14 or later for Intel. There is no native Windows ARM64 build.
 
@@ -64,7 +64,7 @@ The Mac app has an ad-hoc signature and is **not notarized by Apple**. If macOS 
 2. Extract the new ZIP to a **new folder**. Do not overwrite the old version.
 3. Open Huewright. Your existing edits load automatically.
 
-Versions from before the rename (ToneRelay) are not notified of this update, so download it manually. The default look of RAW photos has changed: read [what changed in 2.8.0](https://github.com/BC8051/Huewright-Studio/blob/v2.8.0/docs/studio/RELEASE-2.8.0.en.md#changed) before you upgrade.
+Versions from before the rename (ToneRelay) are not notified of this update, so download it manually. The default look of RAW photos has changed: read [what changed in 3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#changed) before you upgrade.
 
 ### Rolling back
 
@@ -76,9 +76,9 @@ Each release page lists the SHA-256 of its ZIPs. Check yours with:
 
 ```bash
 # macOS
-shasum -a 256 Huewright_2.8.0_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.0.0_Mac_AppleSilicon.zip
 # Windows (PowerShell)
-Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.0.0_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## Tutorial
@@ -94,7 +94,7 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
 
 ### 2. Add and pick photos
 
-![Grid view](docs/readme/2.8/en/01-grid.jpg)
+![Grid view](docs/readme/3.0/en/01-grid.jpg)
 
 1. Drag photos into the window, or click Folder on the left edge and choose a folder.
 2. Press **G** to see all photos. Double-click one or press **D** to see it alone, and use **← →** to move between photos.
@@ -104,7 +104,7 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
 
 ### 3. Basic adjustments
 
-![Edit](docs/readme/2.8/en/02-edit.jpg)
+![Edit](docs/readme/3.0/en/02-edit.jpg)
 
 1. Click **Edit** on the right edge, or press **E**.
 2. Use Light for exposure, contrast, highlights and shadows; Color for white balance, vibrance and saturation; and Effects for texture, clarity and dehaze. For a starting point, press **Shift+A** for Auto Tone.
@@ -113,7 +113,7 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
 
 ### 4. RAW detail, noise and lens corrections
 
-![RAW detail](docs/readme/2.8/en/03-raw-detail.jpg)
+![RAW detail](docs/readme/3.0/en/03-raw-detail.jpg)
 
 Select a RAW photo and open Edit › Detail:
 
@@ -125,7 +125,7 @@ Select a RAW photo and open Edit › Detail:
   | Scene exposure (brightness in line with Lightroom) | You want brightness close to Lightroom's default |
   | Scene exposure + protected highlights | The same, with more color kept in the highlights |
   | Scene exposure + lowered highlights | Backlight, windows or pale clothes, when highlights matter most |
-  | Before 2.8 | To keep the look of earlier versions |
+  | Before 3.0 | To keep the look of earlier versions |
 
 - **Lens Corrections** fix vignetting and distortion automatically for Fujifilm RAF files. If the photo already has masks or brush strokes, you can use Vignetting only.
 - **Sharpening** starts at 40 and **Colour Noise Reduction** at 25. If fine texture shows coloured speckles, raise **False Colour Suppression**.
@@ -134,7 +134,7 @@ Select a RAW photo and open Edit › Detail:
 
 ### 5. Crop, straighten and correct perspective
 
-![Crop and geometry](docs/readme/2.8/en/04-crop.jpg)
+![Crop and geometry](docs/readme/3.0/en/04-crop.jpg)
 
 1. Press **C** and drag the frame on the photo. Choose an aspect ratio below it.
 2. Level the horizon with Straighten, or rotate by 90° with **Ctrl+[** and **Ctrl+]**.
@@ -144,7 +144,7 @@ Select a RAW photo and open Edit › Detail:
 
 ### 6. Presets and film looks
 
-![Presets](docs/readme/2.8/en/05-presets.jpg)
+![Presets](docs/readme/3.0/en/05-presets.jpg)
 
 1. Press **Shift+P**. Each thumbnail is your current photo with that look. Point at one to preview it on the photo.
 2. Select one and click Apply to Current or Apply to Selection, then adjust Amount.
@@ -154,7 +154,7 @@ Select a RAW photo and open Edit › Detail:
 
 ### 7. Match the color of another photo
 
-![Color match](docs/readme/2.8/en/06-match.jpg)
+![Color match](docs/readme/3.0/en/06-match.jpg)
 
 1. Click **Match** on the right edge, then Choose Reference or LUT… and pick a photo you like.
 2. Click **Analyze and Match**. For several photos, select them first and click Batch Color Match.
@@ -171,7 +171,7 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 
 ### 9. Lens Blur (experimental)
 
-![Lens Blur](docs/readme/2.8/en/07-lens-blur.jpg)
+![Lens Blur](docs/readme/3.0/en/07-lens-blur.jpg)
 
 1. Click **Blur** on the right edge and tick Apply Lens Blur. The first time, depth analysis takes a few seconds.
 2. Adjust Blur Amount and Bokeh. If the focus is wrong, use Subject Focus or Point or Area.
@@ -183,7 +183,7 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 
 ### 10. Creative Rays
 
-![Creative Rays](docs/readme/2.8/en/08-creative-rays.jpg)
+![Creative Rays](docs/readme/3.0/en/08-creative-rays.jpg)
 
 1. Click **Beams** on the right edge, tick Enable Creative Rays and choose a light mode.
 2. Drag the dot on the photo to move the light and the arrow to change its direction.
@@ -198,7 +198,7 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 
 ### 12. Export
 
-![Export](docs/readme/2.8/en/09-export.jpg)
+![Export](docs/readme/3.0/en/09-export.jpg)
 
 1. Click **Export…** at the top right (**Shift+E**) and choose the file type, size, quality and folder.
 2. After that, **Ctrl+E** exports with the same settings right away.
@@ -248,7 +248,7 @@ On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
 
 Full notes and SHA-256 values are on each [release page](https://github.com/BC8051/Huewright-Studio/releases).
 
-### 2.8.0 · Build 20810 (2026-12-24) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.8.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v2.8.0/docs/studio/RELEASE-2.8.0.en.md)
+### 3.0.0 · Build 30000 (2026-12-24) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md)
 
 **New**
 - Simple and Classic workspaces, Lightroom-style shortcuts, flags, an edited badge and filter, and deletion you can undo.
@@ -264,7 +264,7 @@ Full notes and SHA-256 values are on each [release page](https://github.com/BC80
 - Misplaced eye and mouth masks, distant people not selected, and one photo's analysis affecting the next.
 
 **Changed**
-- RAW photos look different by default, including ones you have already edited. You can switch back to Before 2.8.
+- RAW photos look different by default, including ones you have already edited. You can switch back to Before 3.0.
 - Ctrl+E exports with the previous settings, Shift+E opens the export dialog, and Delete deletes photos.
 - Fast Fuji RAW develop is on by default, and JPEG files at quality 99 and 100 are smaller.
 - The edit panel is regrouped, Film Lab is now Presets, and the app is named Huewright.
@@ -340,4 +340,4 @@ Full notes and SHA-256 values are on each [release page](https://github.com/BC80
 
 ## Sample photos
 
-The photos in the screenshots come from the [Kodak Lossless True Color Image Suite](https://r0k.us/graphics/kodak/) (released by Kodak for unrestricted use; images kodim11, 13, 21, 22, 23 and 24) and a public Fujifilm X-T5 RAW sample from [raw.pixls.us](https://raw.pixls.us/) (CC0), edited in Huewright 2.8.0.
+The photos in the screenshots come from the [Kodak Lossless True Color Image Suite](https://r0k.us/graphics/kodak/) (released by Kodak for unrestricted use; images kodim11, 13, 21, 22, 23 and 24) and a public Fujifilm X-T5 RAW sample from [raw.pixls.us](https://raw.pixls.us/) (CC0), edited in Huewright 3.0.0.

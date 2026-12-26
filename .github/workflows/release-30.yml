@@ -1,10 +1,10 @@
-name: Huewright 2.8.0 release (draft only; publishing is a separate step)
+name: Huewright 3.0.0 release (draft only; publishing is a separate step)
 # Owner instruction 2026-12-24 19:07 (Taipei): publish 2.8 now, with what is new, fixed and changed and the tutorial
 # in three languages. Same build and verification as beta-24.yml, then one final job that creates a DRAFT release
 # from the exact ZIPs that passed the clean-download verification in this run. It never publishes.
 on:
   push:
-    branches: [release/2.8.0]
+    branches: [release/3.0.0]
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   test:
-    if: github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-28]'))
+    if: github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-30]'))
     strategy:
       fail-fast: false
       matrix:
@@ -177,7 +177,7 @@ jobs:
 
   native:
     needs: test
-    if: github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-28]'))
+    if: github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-30]'))
     strategy:
       fail-fast: false
       matrix:
@@ -186,7 +186,7 @@ jobs:
             target: Mac_Intel
           - runner: windows-2022
             target: Windows_x64
-    name: Build and verify downloaded ${{ matrix.target }} 2.8.0
+    name: Build and verify downloaded ${{ matrix.target }} 3.0.0
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     env:
@@ -341,12 +341,12 @@ jobs:
           if-no-files-found: warn
 
   draft:
-    # Creates the v2.8.0 DRAFT from the ZIPs that this run built, read back from GitHub and verified on
+    # Creates the v3.0.0 DRAFT from the ZIPs that this run built, read back from GitHub and verified on
     # their own platform: the Windows and Intel Mac ZIPs always, the Apple-silicon and source ZIPs when that
     # job found a hosted runner (owner 2026-12-24: he builds the Apple-silicon package on his own Mac and adds
     # it to the draft; the source ZIP is then added from a clean checkout of the same commit).
     needs: native
-    if: ${{ always() && github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-28]')) }}
+    if: ${{ always() && github.repository == 'BC8051/Huewright-Studio' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release-30]')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -358,7 +358,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: Huewright-2.8.0-*
+          pattern: Huewright-3.0.0-*
           path: assets/
           merge-multiple: true
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -380,16 +380,16 @@ jobs:
           for target in verified:
               r = json.load(open(f'receipts/{target}.json'))
               assert r['commit'] == os.environ['GITHUB_SHA'], (target, r['commit'])
-              assert (r['release'], r['build']) == ('2.8.0', 20810), (target, r['release'], r['build'])
+              assert (r['release'], r['build']) == ('3.0.0', 30000), (target, r['release'], r['build'])
               for f in r['files']:
                   expected[f['file']] = (f['size_bytes'], f['sha256'])
           for extra in [p for p in assets.iterdir() if p.name not in expected]:
               print('not verified in this run, left out:', extra.name)
               extra.unlink()
           names = sorted(p.name for p in assets.iterdir())
-          want = ['Huewright_2.8.0_Mac_Intel.zip', 'Huewright_2.8.0_Windows_x64.zip']
+          want = ['Huewright_3.0.0_Mac_Intel.zip', 'Huewright_3.0.0_Windows_x64.zip']
           if 'Mac_AppleSilicon' in verified:
-              want += ['Huewright_2.8.0_Mac_AppleSilicon.zip', 'Huewright_2.8.0_Source.zip']
+              want += ['Huewright_3.0.0_Mac_AppleSilicon.zip', 'Huewright_3.0.0_Source.zip']
           assert names == sorted(want) == sorted(expected), (names, sorted(expected))
           lines = []
           for name in names:
@@ -400,34 +400,34 @@ jobs:
           pathlib.Path('SHA256SUMS.txt').write_text('\n'.join(lines) + '\n')
           print('\n'.join(lines))
           PY
-      - name: Create the v2.8.0 draft
+      - name: Create the v3.0.0 draft
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          if gh release view v2.8.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view v3.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # A superseded DRAFT from an earlier run of this workflow may be replaced; a published release never.
-            if [ "$(gh release view v2.8.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
-              gh release delete v2.8.0 --repo "$GITHUB_REPOSITORY" --yes
+            if [ "$(gh release view v3.0.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+              gh release delete v3.0.0 --repo "$GITHUB_REPOSITORY" --yes
             else
-              echo "v2.8.0 is already published; refusing to modify it"; exit 1
+              echo "v3.0.0 is already published; refusing to modify it"; exit 1
             fi
           fi
           {
             # The three languages one after another; the first is the one the update center quotes.
-            sed '1,4d' docs/studio/RELEASE-2.8.0.md
+            sed '1,4d' docs/studio/RELEASE-3.0.0.md
             printf '\n---\n\n# 简体中文\n\n'
-            sed '1,4d' docs/studio/RELEASE-2.8.0.zh-CN.md
+            sed '1,4d' docs/studio/RELEASE-3.0.0.zh-CN.md
             printf '\n---\n\n# English\n\n'
-            sed '1,4d' docs/studio/RELEASE-2.8.0.en.md
+            sed '1,4d' docs/studio/RELEASE-3.0.0.en.md
             printf '\n---\n\n來源 / Source: `%s`\n\nSHA-256\n```\n' "$GITHUB_SHA"
             cat SHA256SUMS.txt
             printf '```\n'
           } > notes.md
           cd assets
-          if [ ! -f Huewright_2.8.0_Mac_AppleSilicon.zip ]; then
+          if [ ! -f Huewright_3.0.0_Mac_AppleSilicon.zip ]; then
             printf '\n(Draft: the Apple-silicon and source ZIPs and their SHA-256 are still to be added.)\n' >> ../notes.md
           fi
-          gh release create v2.8.0 --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-            --title 'Huewright Studio 2.8.0 · Build 20810' --notes-file ../notes.md Huewright_2.8.0_*.zip
+          gh release create v3.0.0 --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title 'Huewright Studio 3.0.0 · Build 30000' --notes-file ../notes.md Huewright_3.0.0_*.zip

@@ -9,9 +9,9 @@
 [![最新正式版](https://img.shields.io/github/v/release/BC8051/Huewright-Studio?label=%E6%9C%80%E6%96%B0%E6%AD%A3%E5%BC%8F%E7%89%88)](https://github.com/BC8051/Huewright-Studio/releases/latest)
 ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-macOS%20%7C%20Windows%20x64-555)
 
-![Huewright Studio 2.8 编辑画面](docs/readme/2.8/zh-CN/02-edit.jpg)
+![Huewright Studio 3.0 编辑画面](docs/readme/3.0/zh-CN/02-edit.jpg)
 
-> 本页说明与截图都是正式版 **2.8.0（Build 20810）**。示例照片来源见文末。
+> 本页说明与截图都是正式版 **3.0.0（Build 30000）**。示例照片来源见文末。
 
 ## 目录
 
@@ -48,9 +48,9 @@
 
 | 电脑 | 下载文件 | 打开方式 |
 | --- | --- | --- |
-| Mac（M 系列 Apple 芯片） | `Huewright_2.8.0_Mac_AppleSilicon.zip` | 解压后打开 `Huewright.app` |
-| Mac（Intel） | `Huewright_2.8.0_Mac_Intel.zip` | 解压后打开 `Huewright.app` |
-| Windows 10／11（64 位） | `Huewright_2.8.0_Windows_x64.zip` | **整个文件夹**解压后打开 `Huewright.exe` |
+| Mac（M 系列 Apple 芯片） | `Huewright_3.0.0_Mac_AppleSilicon.zip` | 解压后打开 `Huewright.app` |
+| Mac（Intel） | `Huewright_3.0.0_Mac_Intel.zip` | 解压后打开 `Huewright.app` |
+| Windows 10／11（64 位） | `Huewright_3.0.0_Windows_x64.zip` | **整个文件夹**解压后打开 `Huewright.exe` |
 
 系统要求：Apple 芯片版需 macOS 13 以上，Intel 版需 macOS 14 以上；Windows ARM64 没有原生版。
 
@@ -64,7 +64,7 @@ Mac 版采用 ad-hoc 签名，**没有经过 Apple 公证**。第一次打开若
 2. 把新版 ZIP 解压到**新的文件夹**，不要覆盖旧版。
 3. 打开 Huewright，旧的编辑会自动读入。
 
-改名前的旧版（ToneRelay）收不到这次的更新通知，请手动下载。RAW 照片的默认样子有改变，升级前请先看 [2.8.0 的「改动」](https://github.com/BC8051/Huewright-Studio/blob/v2.8.0/docs/studio/RELEASE-2.8.0.zh-CN.md#改动)。
+改名前的旧版（ToneRelay）收不到这次的更新通知，请手动下载。RAW 照片的默认样子有改变，升级前请先看 [3.0.0 的「改动」](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.zh-CN.md#改动)。
 
 ### 回退到旧版
 
@@ -76,9 +76,9 @@ Mac 版采用 ad-hoc 签名，**没有经过 Apple 公证**。第一次打开若
 
 ```bash
 # macOS
-shasum -a 256 Huewright_2.8.0_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.0.0_Mac_AppleSilicon.zip
 # Windows（PowerShell）
-Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.0.0_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## 使用教程
@@ -94,7 +94,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 2. 加入照片、挑片
 
-![网格视图](docs/readme/2.8/zh-CN/01-grid.jpg)
+![网格视图](docs/readme/3.0/zh-CN/01-grid.jpg)
 
 1. 把照片拖进窗口，或点左缘的「文件夹」选择文件夹。
 2. 按 **G** 看全部照片，双击或按 **D** 看单张，用 **← →** 换照片。
@@ -104,7 +104,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 3. 基本调整
 
-![编辑](docs/readme/2.8/zh-CN/02-edit.jpg)
+![编辑](docs/readme/3.0/zh-CN/02-edit.jpg)
 
 1. 点右缘的 **编辑**（或按 **E**）。
 2. 在「亮度」调曝光、对比、高光、阴影；在「颜色」调白平衡、自然饱和度与饱和度；在「效果」调纹理、清晰度、去朦胧。想先有个起点，可按 **Shift+A** 自动色调。
@@ -113,7 +113,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 4. RAW 细节、降噪与镜头校正
 
-![RAW 细节](docs/readme/2.8/zh-CN/03-raw-detail.jpg)
+![RAW 细节](docs/readme/3.0/zh-CN/03-raw-detail.jpg)
 
 选一张 RAW 照片，展开「编辑 › 细节」：
 
@@ -125,7 +125,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
   | 场景曝光（亮度比照 Lightroom） | 想要和 Lightroom 默认相近的亮度 |
   | 场景曝光＋保护亮部 | 同上，但保留更多亮部颜色 |
   | 场景曝光＋压低亮部 | 逆光、窗户、浅色衣服，亮部最重要时 |
-  | 2.8 之前 | 维持旧版的样子 |
+  | 3.0 之前 | 维持旧版的样子 |
 
 - **镜头校正**：富士 RAF 会自动修正暗角与畸变。照片上已经放了蒙版或画笔，可改用「只修暗角」。
 - **锐化**默认 40；**颜色噪点减少**默认 25；细纹理出现彩色杂点时，提高**伪色抑制**。
@@ -134,7 +134,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 5. 裁切、拉直与透视校正
 
-![裁切与几何](docs/readme/2.8/zh-CN/04-crop.jpg)
+![裁切与几何](docs/readme/3.0/zh-CN/04-crop.jpg)
 
 1. 按 **C** 打开裁切，在照片上拖动边框；下方可选比例。
 2. 用「拉直」转正水平线，或用 **Ctrl+[**、**Ctrl+]** 旋转 90°。
@@ -144,7 +144,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 6. 预设集与胶片风格
 
-![预设集](docs/readme/2.8/zh-CN/05-presets.jpg)
+![预设集](docs/readme/3.0/zh-CN/05-presets.jpg)
 
 1. 按 **Shift+P** 打开预设集。每张缩略图都是当前照片套用后的样子，把光标停上去，照片会直接显示预览。
 2. 点选后按「套用到目前」或「套用到选取照片」，再调整「套用强度」。
@@ -154,7 +154,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 7. 参考追色
 
-![参考追色](docs/readme/2.8/zh-CN/06-match.jpg)
+![参考追色](docs/readme/3.0/zh-CN/06-match.jpg)
 
 1. 点右缘的 **追色**，再点「选择参考照或 LUT…」选一张喜欢的照片。
 2. 点 **分析并追色**。要套到多张照片，先选取再点「批量追色」。
@@ -171,7 +171,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 9. 镜头模糊（实验性）
 
-![镜头模糊](docs/readme/2.8/zh-CN/07-lens-blur.jpg)
+![镜头模糊](docs/readme/3.0/zh-CN/07-lens-blur.jpg)
 
 1. 点右缘的 **模糊**，勾选「启用镜头模糊」。第一次要先分析深度，需要几秒钟。
 2. 调整「模糊量」与「散景形状」；对焦位置不对时，点「主体对焦」或「点选或框选」。
@@ -183,7 +183,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 10. 创意光束
 
-![创意光束](docs/readme/2.8/zh-CN/08-creative-rays.jpg)
+![创意光束](docs/readme/3.0/zh-CN/08-creative-rays.jpg)
 
 1. 点右缘的 **光束**，勾选「启用创意光束」，再选光效模式。
 2. 在照片上拖动圆点移动光源，拖动箭头改变方向。
@@ -198,7 +198,7 @@ Get-FileHash Huewright_2.8.0_Windows_x64.zip -Algorithm SHA256
 
 ### 12. 导出
 
-![导出](docs/readme/2.8/zh-CN/09-export.jpg)
+![导出](docs/readme/3.0/zh-CN/09-export.jpg)
 
 1. 点右上角 **导出…**（**Shift+E**），选文件类型、尺寸、品质与文件夹。
 2. 之后按 **Ctrl+E** 会直接用上次的设置导出。
@@ -248,7 +248,7 @@ Mac 上的 Ctrl 为 ⌘。完整列表在程序里按 **?**。
 
 完整说明与 SHA-256 请看各版本的 [Release 页面](https://github.com/BC8051/Huewright-Studio/releases)。
 
-### 2.8.0 · Build 20810（2026-12-24）· [下载](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.8.0) · [完整说明](https://github.com/BC8051/Huewright-Studio/blob/v2.8.0/docs/studio/RELEASE-2.8.0.zh-CN.md)
+### 3.0.0 · Build 30000（2026-12-24）· [下载](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0) · [完整说明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.zh-CN.md)
 
 **新增**
 - 简洁／经典两种工作区、Lightroom 式快捷键、旗标、已编辑标记与筛选、可还原的删除。
@@ -264,7 +264,7 @@ Mac 上的 Ctrl 为 ⌘。完整列表在程序里按 **?**。
 - 眼睛与嘴巴蒙版错位、远处人物漏选、前一张照片影响下一张。
 
 **改动**
-- RAW 照片的默认样子变了，已编辑过的 RAW 也会跟着变；可改回「2.8 之前」。
+- RAW 照片的默认样子变了，已编辑过的 RAW 也会跟着变；可改回「3.0 之前」。
 - Ctrl+E 改为以上次的设置导出，导出窗口改按 Shift+E；Delete 改为删除照片。
 - 富士 RAW 快速显影默认开启；JPEG 99、100 的文件变小。
 - 编辑面板重新分类；「胶片模拟」改名为「预设集」；App 改名为 Huewright。
@@ -340,4 +340,4 @@ Mac 上的 Ctrl 为 ⌘。完整列表在程序里按 **?**。
 
 ## 示例照片来源
 
-本页截图中的照片取自 [Kodak Lossless True Color Image Suite](https://r0k.us/graphics/kodak/)（Kodak 公开供不受限使用的测试图集，编号 kodim11、13、21、22、23、24），以及 [raw.pixls.us](https://raw.pixls.us/) 的公开 Fujifilm X-T5 RAW 样本（CC0），在 Huewright 2.8.0 中编辑。
+本页截图中的照片取自 [Kodak Lossless True Color Image Suite](https://r0k.us/graphics/kodak/)（Kodak 公开供不受限使用的测试图集，编号 kodim11、13、21、22、23、24），以及 [raw.pixls.us](https://raw.pixls.us/) 的公开 Fujifilm X-T5 RAW 样本（CC0），在 Huewright 3.0.0 中编辑。

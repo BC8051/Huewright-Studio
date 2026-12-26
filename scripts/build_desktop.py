@@ -386,7 +386,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
             if BUILD >= 20800:
                 # The release notes and the quick start in the three languages of the interface.
-                for name in ('RELEASE-2.8.0.md', 'RELEASE-2.8.0.zh-CN.md', 'RELEASE-2.8.0.en.md'):
+                for name in ('RELEASE-3.0.0.md', 'RELEASE-3.0.0.zh-CN.md', 'RELEASE-3.0.0.en.md'):
                     shutil.copy2(ROOT / 'docs/studio' / name, docs)
                 for name in ('快速使用.zh-CN.txt', 'Quick_Start.txt'):
                     shutil.copy2(ROOT / name, docs)

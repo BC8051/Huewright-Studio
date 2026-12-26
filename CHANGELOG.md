@@ -1,6 +1,6 @@
-## 2.8.0 · Build 20810
+## 3.0.0 · Build 30000
 
-Installation and known limitations are in the [2.8.0 release notes](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.8.0).
+Installation and known limitations are in the [3.0.0 release notes](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0).
 
 ### New
 
@@ -18,7 +18,7 @@ Installation and known limitations are in the [2.8.0 release notes](https://gith
 - **Upright**: Auto, Level, Vertical and Full. With Guided you draw two to four lines on the photo; their ends can be moved and each line can be removed on its own.
 
 #### RAW development (Edit › Detail)
-- **Five looks**: Standard, three Scene exposure looks, and Before 2.8 to keep the earlier rendering.
+- **Five looks**: Standard, three Scene exposure looks, and Before 3.0 to keep the earlier rendering.
 - **Lens Corrections** read the data inside Fujifilm RAF files to correct vignetting and distortion, and reduce red and blue fringes automatically.
 - **AI RAW Denoise**, a noise-reduction model that keeps detail. It shows its GPL-3.0 licence first and downloads (about 58 MB) only after you agree.
 - Sliders for **Sharpening, Luminance Noise Reduction, Colour Noise Reduction, False Colour Suppression and Hot Pixel Removal**.
@@ -75,7 +75,7 @@ Installation and known limitations are in the [2.8.0 release notes](https://gith
 - Scatter Density and Haze of Creative Rays had almost no effect.
 
 ### Changed
-1. **RAW photos look different by default** (Legacy engine). Shadows are deeper, highlights brighter and colours more saturated, with Sharpening 40, Colour Noise Reduction 25, False Colour Suppression 50 and lens corrections on. **RAW photos you have already edited change too.** To get close to the earlier look, set Look to "Before 2.8 (follows the camera JPEG's brightness)", set Lens Corrections to Off and set those sliders to 0. Older photos with masks, brush strokes or portrait edits get the vignetting correction only, so nothing moves out of place.
+1. **RAW photos look different by default** (Legacy engine). Shadows are deeper, highlights brighter and colours more saturated, with Sharpening 40, Colour Noise Reduction 25, False Colour Suppression 50 and lens corrections on. **RAW photos you have already edited change too.** To get close to the earlier look, set Look to "Before 3.0 (follows the camera JPEG's brightness)", set Lens Corrections to Off and set those sliders to 0. Older photos with masks, brush strokes or portrait edits get the vignetting correction only, so nothing moves out of place.
 2. **Ctrl+E now exports with the previous settings.** The export dialog is on **Shift+E**.
 3. **Delete now deletes photos** (it asks first, and the file stays on disk).
 4. Fast Fuji RAW develop is on by default for full-size X-Trans photos, and the Mac app now uses several cores. Turn it off in the Compute menu to go back to the slower three-pass develop.

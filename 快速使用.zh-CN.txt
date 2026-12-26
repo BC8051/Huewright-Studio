@@ -1,4 +1,4 @@
-拾色 RAW · Huewright 2.8.0（原名 ToneRelay）
+拾色 RAW · Huewright 3.0.0（原名 ToneRelay）
 使用教程
 
 【打开程序】
@@ -8,7 +8,7 @@ Mac　　　解压 ZIP，把 Huewright.app 拖到「应用程序」再打开。
 　　　　　到「系统设置 › 隐私与安全性」，确认名称后点「仍要打开」。
 Windows　将 ZIP 完整解压到同一文件夹，双击 Huewright.exe（Windows 10／11 x64）。
 程序可离线使用，原始照片不会被覆盖。升级与回退见 INSTALL.zh-CN.md，
-新增、修复与改动见 RELEASE-2.8.0.zh-CN.md。
+新增、修复与改动见 RELEASE-3.0.0.zh-CN.md。
 
 【使用教程】
 
@@ -51,7 +51,7 @@ Windows　将 ZIP 完整解压到同一文件夹，双击 Huewright.exe（Window
     场景曝光（亮度比照 Lightroom） — 想要和 Lightroom 默认相近的亮度
     场景曝光＋保护亮部 — 同上，但保留更多亮部颜色
     场景曝光＋压低亮部 — 逆光、窗户、浅色衣服，亮部最重要时
-    2.8 之前 — 维持旧版的样子
+    3.0 之前 — 维持旧版的样子
 
 - 镜头校正：富士 RAF 会自动修正暗角与畸变。照片上已经放了蒙版或画笔，可改用「只修暗角」。
 - 锐化默认 40；颜色噪点减少默认 25；细纹理出现彩色杂点时，提高伪色抑制。

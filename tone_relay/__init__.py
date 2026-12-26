@@ -1,3 +1,3 @@
-__version__ = '2.8.0'
-__release__ = '2.8.0'
-__build__ = 20810
+__version__ = '3.0.0'
+__release__ = '3.0.0'
+__build__ = 30000

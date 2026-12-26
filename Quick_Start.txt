@@ -1,4 +1,4 @@
-Huewright Studio 2.8.0 (formerly ToneRelay)
+Huewright Studio 3.0.0 (formerly ToneRelay)
 Quick start
 
 OPENING THE APP
@@ -9,7 +9,7 @@ Mac       Extract the ZIP, drag Huewright.app to Applications and open it.
           and click Open Anyway.
 Windows   Extract the whole ZIP to one folder and open Huewright.exe (Windows 10/11 x64).
 The app works offline and never overwrites your original photos. See INSTALL.en.md for
-upgrading and rolling back, and RELEASE-2.8.0.en.md for what is new, fixed and changed.
+upgrading and rolling back, and RELEASE-3.0.0.en.md for what is new, fixed and changed.
 
 TUTORIAL
 
@@ -52,7 +52,7 @@ Select a RAW photo and open Edit › Detail:
     Scene exposure (brightness in line with Lightroom) — You want brightness close to Lightroom's default
     Scene exposure + protected highlights — The same, with more color kept in the highlights
     Scene exposure + lowered highlights — Backlight, windows or pale clothes, when highlights matter most
-    Before 2.8 — To keep the look of earlier versions
+    Before 3.0 — To keep the look of earlier versions
 
 - Lens Corrections fix vignetting and distortion automatically for Fujifilm RAF files. If the photo already has masks or brush strokes, you can use Vignetting only.
 - Sharpening starts at 40 and Colour Noise Reduction at 25. If fine texture shows coloured speckles, raise False Colour Suppression.

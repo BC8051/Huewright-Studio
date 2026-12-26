@@ -1,3 +1,10 @@
+# 3.0.0: the release is called 3.0.0, and the classic workspace is gone (wip/integrate-2.8, 2026-12-26)
+- Owner, 2026-12-26 10:02-10:04 (Taipei): only the simple workspace stays ("經典的那個反應都不太好"); the release is 3.0.0, not 2.8.0. `2.8.0 · Build 20810` was never published: testers' builds only. Now `3.0.0 · Build 30000`.
+- Renamed: `.github/workflows/release-28.yml` -> `release-30.yml` (branch `release/3.0.0`, trigger `[release-30]` in a commit message or a manual run, draft `v3.0.0`), `docs/studio/RELEASE-2.8.0*.md` -> `RELEASE-3.0.0*.md`, `docs/readme/2.8` -> `docs/readme/3.0`, the RAW look "2.8 之前" -> "3.0 之前" (stored as `camera`, unchanged). `qa-28.yml` (tests only, pushes to `wip/integrate-2.8`) keeps its name. Where the sections below say `release-28` or `v2.8.0`, read `release-30` and `v3.0.0`.
+- Still paused: no push with `[release-30]`, no draft, no publishing until the owner says so. "Studio 3.0" is NOT the research lines called RAW Engine 3.0, Unified Engine 3.0 or AI Color Matching 3.0 in the project documents; none of them is in this release, and the release notes must not suggest it.
+- Workspace: `tone_relay/workspace.py` has the rails only (`MODES`, `DEFAULT_MODE` are gone); `MainWindow` has no `workspace_mode`, `_set_workspace_mode`, `mode_switch`, `mode_actions`, `model_library_button`. The tab row `workspace_tabs` stays, never shown: `self.nav` says which page is open. A stored `workspace/mode` is ignored; the folder panel's state is `workspace/simple/folders`.
+- Removal brush: `removal.encircled` decides what a stroke goes round by its painted width, closes a small gap between its ends, and `removal_panel._edge_point` lets a ring pass the edge of the photo.
+
 # 2.8.0: `faulthandler.enable(all_threads=True)` is not for Windows (release/2.8.0)
 
 - Ledger `windows_dialog_crash_28`. On Windows the handler runs for handled structured exceptions too (a native file dialog raises hundreds). `desktop._enable_crash_log` asks for the excepting thread alone there and `_watch_unhandled` writes all threads at a real crash.

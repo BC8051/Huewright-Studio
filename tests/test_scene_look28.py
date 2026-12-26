@@ -652,7 +652,7 @@ class Options(unittest.TestCase):
         names = {'scene': '場景曝光（亮度比照 Lightroom）', 'scene_soft': '場景曝光＋保護亮部（色版不頂到上限）',
                  'scene_wide': '場景曝光＋壓低亮部（只有飽和處是白）'}
         entries = ["('標準', 'standard')", *("('%s', '%s')" % (names[look], look) for look in SCENE_LOOKS),
-                   "('2.8 之前（跟隨相機 JPEG 的亮度）', 'camera')"]
+                   "('3.0 之前（跟隨相機 JPEG 的亮度）', 'camera')"]
         places = [block.index(entry) for entry in entries]
         self.assertEqual(places, sorted(places))
         self.assertEqual(block.count("', '"), len(LOOKS))                # an entry for every look, no other
@@ -661,12 +661,12 @@ class Options(unittest.TestCase):
                '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
                '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'
                '「壓低亮部」每張照片的亮部都壓低，只有感光元件飽和處才是白色，亮部最暗、反差較平。'
-               '「2.8 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
+               '「3.0 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
         self.assertIn(tip[:24], block)
         self.assertIn(tip[-28:], block)
         catalog = json.loads(Path(raw_develop.__file__).with_name('ui_strings.json').read_text(encoding='utf-8'))
         for language in ('en', 'zh-Hans'):
-            for text in ('標準', *names.values(), '2.8 之前（跟隨相機 JPEG 的亮度）', '顯影風格', tip):
+            for text in ('標準', *names.values(), '3.0 之前（跟隨相機 JPEG 的亮度）', '顯影風格', tip):
                 self.assertIn(text, catalog[language], (language, text))
         self.assertEqual(catalog['en'][names['scene']], 'Scene exposure (brightness in line with Lightroom)')
         self.assertEqual(len({catalog['en'][name] for name in names.values()}), 3)
