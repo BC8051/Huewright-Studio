@@ -283,6 +283,56 @@ class ANameThatOnlyChangedItsCase(unittest.TestCase):
         self.assertEqual(self.store.find_moved({copy: file_signature(copy)}), ({}, 0))
 
 
+def plain_file(path, size, stamp):
+    """A file of a size and time of its own (the catalog knows a photo's file by these)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'p' * size)
+    os.utime(path, ns=(stamp, stamp))
+    return path
+
+
+class NamesThatAreUsedAgain(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.store = EditStore(self.root / 'data' / 'c.sqlite3')
+        self.clock = time_ns()
+
+    def save(self, path, value):
+        self.clock += 10**9
+        self.store.save_many([(path, file_signature(path), self.clock, exposed(value))])
+
+    def find(self, *paths):
+        found, unsure = self.store.find_moved({path: file_signature(path) for path in paths})
+        return {path.name: (Path(record.old).name, record.state.grade.exposure) for path, record in found.items()}, unsure
+
+    def bring(self, *paths):
+        """As the window does with what was found: noted, then stored under the new path."""
+        found, _ = self.store.find_moved({path: file_signature(path) for path in paths})
+        self.store.note_moved({record.old: path for path, record in found.items()})
+        for path, record in found.items():
+            self.save(path, record.state.grade.exposure)
+        return {path.name: record.state.grade.exposure for path, record in found.items()}
+
+    def test_a_series_numbered_again(self):
+        """2 became 3 and 1 became 2: the name 2 is still there, as another photo. Its record's own file is gone
+        all the same, and the photo that is 3 now got nothing."""
+        one = plain_file(self.root / '1.jpg', 1001, 10**18)
+        two = plain_file(self.root / '2.jpg', 1002, 10**18 + 10**9)
+        self.save(one, .5)
+        self.save(two, .7)
+        three = two.rename(self.root / '3.jpg')
+        two = one.rename(self.root / '2.jpg')
+        self.assertEqual(self.find(three, two), ({'3.jpg': ('2.jpg', .7), '2.jpg': ('1.jpg', .5)}, 0))
+
+    def test_a_copy_under_another_name_is_still_no_move(self):
+        one = plain_file(self.root / '1.jpg', 1001, 10**18)
+        self.save(one, .5)
+        copy = Path(shutil.copy2(one, self.root / 'copy.jpg'))
+        self.assertEqual(self.find(copy), ({}, 0))
+
+
 class AFolderMovedAndMovedBack(Window):
     def edits(self, w):
         return {path.name: (round(shot.grade.exposure, 2), shot.catalog_mark.rating)
