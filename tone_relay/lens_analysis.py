@@ -24,6 +24,9 @@ from .portrait_matte import portrait_alpha
 DEVICE = 'device-gdepth-v1'
 
 
+_FAMILY_NAMES = {'depth': '深度模型', 'subject': '主體模型', 'portrait_alpha': '人像透明度模型'}
+
+
 def _registered(family, version):
     manager = store()
     if manager is not None:
@@ -33,7 +36,8 @@ def _registered(family, version):
             folder = manager.location(item)
             if folder is not None:
                 return item, folder / item.files[0].name
-    raise ValueError(f'Lens Blur · {version or family} · 請在模型庫安裝或修復模型')
+    # (3.0: in plain words. It was 'Lens Blur · q4-c3b67641 · 請在模型庫安裝或修復模型'.)
+    raise ValueError('鏡頭模糊需要{kind}，請在模型庫安裝或修復'.format(kind=_FAMILY_NAMES.get(family, family)))
 
 
 def pin_models(settings, manager, previous=None):

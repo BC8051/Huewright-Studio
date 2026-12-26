@@ -4760,7 +4760,22 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if shot is not None and shot.photo is not None and shot.photo.ai_missing:
             # 2.8: said where the eye is, not only under the slider: this picture is without the noise reduction.
             text += ' · AI RAW 降噪未套用（模型未安裝）'
+        for note in self._skipped_notes():
+            # 3.0: this picture is without an effect whose model is missing or cannot run; said where the eye is.
+            text += ' · 未套用 · ' + note
         self._show_preview_progress(PreviewProgress(text), active=False)
+
+    def _skipped_notes(self):
+        """What the settled preview left out because a model is not installed or could not run
+        (`PreviewRenderer.render`: `mattes['_skipped']`), one sentence each."""
+        skipped = self.display_ai_mattes.get('_skipped') or {}
+        notes = []
+        if 'relight' in skipped:
+            notes.append('AI 打光：' + skipped['relight'][:120])
+        if 'lens' in skipped:
+            why = skipped['lens'][:120]
+            notes.append(why if why.startswith('鏡頭模糊') else '鏡頭模糊：' + why)
+        return notes
 
     def _preview_event(self, shot, revision, event, *, detail=False):
         if (self.current is shot and revision == self.preview_revision and self.drag_edit is None
@@ -7045,6 +7060,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     if own_look:
                         self._thumbnail_from_preview(shot, pixels)
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
+                    if 'lens' in (self.display_ai_mattes.get('_skipped') or {}):
+                        set_text(self.lens_panel.focus_note, '未套用 · ' + self._skipped_notes()[-1])
                     if compared is not None and compared is not shot.compare_photo:
                         # The comparison side for these settings (other noise amounts): developed with them.
                         shot.compare_photo = compared
