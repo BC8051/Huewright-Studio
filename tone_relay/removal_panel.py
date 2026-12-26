@@ -166,6 +166,11 @@ class RemovalPanel(QScrollArea):
         layout.addWidget(self.message)
         self.stop = _button('停止辨識', self._stop)
         layout.addWidget(self.stop)
+        # 3.0: a repair that another photo interrupted is offered again on its photo (it was dropped without a word).
+        self.asked = self.interrupted = None
+        self.resume = _button('再修復一次', self._resume)
+        self.resume.hide()
+        layout.addWidget(self.resume)
         self.form = _combo([('筆刷', 'brush'), ('矩形框選', 'box'), ('套索', 'lasso')])
         self.subtract = QCheckBox('扣除選區')
         _row(layout, self.form, self.subtract)
@@ -267,10 +272,13 @@ class RemovalPanel(QScrollArea):
         active = self.editor.pages.currentWidget() is self and photo is not None
         self.widget().setEnabled(photo is not None)
         if self.active != active or (active and self.photo is not photo):
+            if self.repairing and self.asked is not None:
+                self.interrupted = self.asked       # stopped by the change of photo or page, not by the user
             self._cancel()
             self.photo = photo if active else None
             self.source = resize_photo(photo.image, LIMIT) if active else None
             self._reset()
+            self._offer_again()
         if active and not self.active:
             self._after()
         self.active = active
@@ -278,6 +286,26 @@ class RemovalPanel(QScrollArea):
         if active:
             self.overlay.setGeometry(self.editor.canvas.rect())
             self._history_items()
+
+    def _offer_again(self):
+        """On the photo whose repair was interrupted, with the strokes it had then: say so and offer the repair.
+        The request is forgotten once the photo has other strokes or another frame."""
+        held, shot = self.interrupted, self.editor.current
+        fits = False
+        if held is not None and self.photo is not None and shot is held[0]:
+            fits = shot.strokes == held[2] and self.photo.image.shape == held[1]
+            if not fits:
+                self.interrupted = None
+        self.resume.setVisible(fits)
+        if fits:
+            set_text(self.message, '這張照片的修復在換照片時取消了，還沒有套用。')
+
+    def _resume(self):
+        held = self.interrupted
+        self.interrupted = None
+        self.resume.hide()
+        if held is not None and self.editor.current is held[0] and self.editor.current.strokes == held[2]:
+            self._save(held[3], held[4])
 
     def _history_items(self):
         selected = self.history.currentData()
@@ -362,6 +390,10 @@ class RemovalPanel(QScrollArea):
 
         event = self.cancel = Event()
         self.repairing = True
+        shot = self.editor.current
+        self.asked = shot, shot.photo.image.shape, shot.strokes, title, strokes
+        self.interrupted = None
+        self.resume.hide()
         self._controls()
         self._history()
         self.apply.setEnabled(False)
@@ -372,6 +404,7 @@ class RemovalPanel(QScrollArea):
                 return
             self.cancel = None
             self.repairing = False
+            self.asked = None
             if error:
                 self._history()
                 set_text(self.message, f'修復未套用。{error}')
@@ -459,6 +492,7 @@ class RemovalPanel(QScrollArea):
 
     def _stop(self):
         repairing = self.repairing
+        self.asked = None                   # the user's own stop: nothing to offer again
         self._cancel()
         if repairing:
             set_text(self.message, '已取消修復。選區與歷史保持原狀。')
