@@ -170,6 +170,8 @@ class RemovalPanel(QScrollArea):
         layout.addWidget(self.stop)
         # 3.0: a repair that another photo interrupted is offered again on its photo (it was dropped without a word).
         self.asked = self.interrupted = None
+        # 3.0 (owner, 2026-12-26): a repair whose photo or page was left goes on, and is applied when done.
+        self.detached = {}                  # its Event -> what was asked (as `asked`)
         self.resume = _button('再修復一次', self._resume)
         self.resume.hide()
         layout.addWidget(self.resume)
@@ -276,7 +278,7 @@ class RemovalPanel(QScrollArea):
         self.widget().setEnabled(photo is not None)
         if self.active != active or (active and self.photo is not photo):
             if self.repairing and self.asked is not None:
-                self.interrupted = self.asked       # stopped by the change of photo or page, not by the user
+                self._detach()                      # (it goes on: the next photo's preview no longer waits for it)
             self._cancel()
             self.photo = photo if active else None
             self.source = resize_photo(photo.image, LIMIT) if active else None
@@ -284,6 +286,11 @@ class RemovalPanel(QScrollArea):
             self.picked = False
             self._reset()
             self._offer_again()
+            if active:
+                self._attach()
+                if self.detached and not self.repairing and self.resume.isHidden():
+                    # (said here too: the status line is taken by the photo that loads)
+                    set_text(self.message, '修復會在背景繼續，完成後自動套用。')
         if active and not self.active:
             self._after()
         self.active = active
@@ -291,6 +298,55 @@ class RemovalPanel(QScrollArea):
         if active:
             self.overlay.setGeometry(self.editor.canvas.rect())
             self._history_items()
+
+    def _detach(self):
+        """The repair that runs goes on without the panel: its photo, or this page, was left."""
+        self.detached[self.cancel] = self.asked
+        self.cancel = self.asked = None
+        self.repairing = False
+        self.message.clear()
+        self._controls()
+        self._history()
+        self._refresh()
+        self.editor._message('修復會在背景繼續，完成後自動套用。')
+
+    def _attach(self):
+        """Back on a photo whose repair still runs: the panel shows it again (progress, 取消修復)."""
+        shot = self.editor.current
+        event = next((event for event, asked in self.detached.items() if asked[0] is shot), None)
+        if event is None or self.cancel is not None:
+            return
+        self.asked = self.detached.pop(event)
+        self.cancel = event
+        self.repairing = True
+        self.resume.hide()
+        self._controls()
+        self._history()
+        self.apply.setEnabled(False)
+        set_text(self.message, '這張照片的修復還在計算，完成後會自動套用。')
+
+    def _ended_away(self, asked, error):
+        """A repair has ended while its photo (or this page) was not shown."""
+        name = asked[0].path.name
+        if error:
+            self.interrupted = asked            # offered again on its photo
+            said = f'「{name}」的修復沒有套用，回到這張照片可以再修復一次。'
+        else:
+            said = f'「{name}」的修復已在背景完成並套用，可復原。'
+        self.editor._message(said)
+        if self.active and not self.repairing:
+            set_text(self.message, said)
+            if self.editor.current is asked[0]:
+                self._history_items()
+                self._after()
+                self._offer_again()
+
+    def stop_all(self):
+        """The window closes: nothing goes on."""
+        for event in self.detached:
+            event.set()
+        self.detached.clear()
+        self._cancel()
 
     def _offer_again(self):
         """On the photo whose repair was interrupted, with the strokes it had then: say so and offer the repair.
@@ -303,7 +359,7 @@ class RemovalPanel(QScrollArea):
                 self.interrupted = None
         self.resume.setVisible(fits)
         if fits:
-            set_text(self.message, '這張照片的修復在換照片時取消了，還沒有套用。')
+            set_text(self.message, '這張照片的修復沒有完成，還沒有套用。')
 
     def _resume(self):
         held = self.interrupted
@@ -406,6 +462,9 @@ class RemovalPanel(QScrollArea):
 
         def completed(error):
             if self.cancel is not event:
+                away = self.detached.pop(event, None)
+                if away is not None:
+                    self._ended_away(away, error)
                 return
             self.cancel = None
             self.repairing = False

@@ -1,13 +1,19 @@
-"""3.0 audit (2026-12-26): an object removal that another photo interrupted is offered again.
+"""3.0 (owner, 2026-12-26): an object removal goes on when another photo is shown, and is applied when it is done.
 
-Changing the photo while LaMa computes stops that repair (the next photo's preview uses the same single thread and
-would wait behind it for up to two minutes). The selection and the request were dropped without a word; back on
-the photo, the panel now says so and one button asks for the same repair again."""
+Up to 2.8 a change of photo stopped the repair (the next photo's preview used the same single thread and would
+have waited behind LaMa for up to two minutes), and the selection and the request were dropped without a word. The
+3.0 audit offered the repair again on its photo; the owner asked for it to be finished in the background. A repair
+has a thread of its own now: the panel lets it go, the window applies it to its photo as one step that can be
+undone, and back on the photo while it runs the panel shows it again. One that could not be applied (the photo was
+edited meanwhile) is offered again with a button."""
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
+from types import SimpleNamespace
 from time import monotonic, sleep
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
@@ -16,10 +22,13 @@ from PIL import Image  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
+import tone_relay.desktop as desktop  # noqa: E402
 from tone_relay.desktop import MainWindow  # noqa: E402
 
 
-class Interrupted(unittest.TestCase):
+class Base(unittest.TestCase):
+    mocked = True
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
@@ -52,8 +61,10 @@ class Interrupted(unittest.TestCase):
         self.addCleanup(self.close_window)
         self.p = self.w.removal
         self.requests = []
-        # LaMa itself is not needed: the request is taken and never answered, as during a long repair.
-        self.w._prepare_repair = lambda *request: self.requests.append(request)
+        if self.mocked:     # LaMa itself is not needed: the request is taken and answered by the test
+            self.w._prepare_repair = lambda *request: self.requests.append(request)
+        self.alerts = []
+        self.w._alert = lambda *said: self.alerts.append(said)
         self.w.show()
         self.w.add_files([str(path) for path in paths])
         self.settle()
@@ -78,51 +89,169 @@ class Interrupted(unittest.TestCase):
         self.assertTrue(p.apply.isEnabled())
         p._commit()
         self.assertTrue(p.repairing)
-        return self.requests[-1]
+        return self.requests[-1] if self.mocked else None
 
-    def test_back_on_the_photo_the_repair_is_offered_again(self):
+class ThePanel(Base):
+    def test_another_photo_does_not_stop_the_repair_and_its_photo_shows_it_again(self):
         p = self.p
-        self.assertTrue(p.resume.isHidden())
-        title, strokes, stop, _, _ = self.ask()
+        title, strokes, stop, completed, progress = self.ask()
         self.show(1)
-        self.assertTrue(stop.is_set())              # stopped, so that this photo's preview does not wait
+        self.assertFalse(stop.is_set())             # it goes on
+        self.assertFalse(p.repairing)               # this photo's panel is free
+        self.assertEqual((p.cancel, list(p.detached)), (None, [stop]))
+        self.assertTrue(p.resume.isHidden())
+        self.assertIn('背景繼續', p.message.text())
+        self.show(0)
+        self.assertTrue(p.repairing and p.cancel is stop and not p.detached)
+        self.assertIn('還在計算', p.message.text())
+        self.assertFalse(p.apply.isEnabled())
+        completed(None)                             # done while its photo is shown: as ever
         self.assertFalse(p.repairing)
+        self.assertTrue(p.resume.isHidden())
+
+    def test_the_page_can_be_left_too(self):
+        p = self.p
+        _, _, stop, _, _ = self.ask()
+        self.w._change_page(1)
+        self.app.processEvents()
+        self.assertFalse(stop.is_set())
+        self.assertEqual(list(p.detached), [stop])
+        self.w._change_page(5)
+        self.app.processEvents()
+        self.assertTrue(p.repairing and p.cancel is stop)
+
+    def test_done_away_it_is_said_and_nothing_is_offered(self):
+        p = self.p
+        _, _, _, completed, _ = self.ask()
+        self.show(1)
+        completed(None)
+        self.assertEqual(p.detached, {})
+        self.assertIn('photo0.png', self.w.status.text())
+        self.assertIn('背景完成', self.w.status.text())
+        self.assertIn('背景完成', p.message.text())
+        self.show(0)
+        self.assertTrue(p.resume.isHidden() and not p.repairing)
+
+    def test_one_that_could_not_be_applied_is_offered_again_on_its_photo(self):
+        p = self.p
+        title, strokes, _, completed, _ = self.ask()
+        self.show(1)
+        completed('照片或設定已變更。請重試修復。')
+        self.assertIn('photo0.png', self.w.status.text())
         self.assertTrue(p.resume.isHidden())        # nothing to offer on another photo
-        self.assertEqual(self.w.photos[0].strokes, ())
         self.show(0)
         self.assertFalse(p.resume.isHidden())
         self.assertIn('還沒有套用', p.message.text())
         p.resume.click()
-        self.assertEqual(len(self.requests), 2)
         again = self.requests[-1]
-        self.assertEqual((again[0], again[1]), (title, strokes))
-        self.assertFalse(again[2].is_set())
+        self.assertEqual((len(self.requests), again[0], again[1]), (2, title, strokes))
         self.assertTrue(p.resume.isHidden())
-        again[3](None)                              # the repair is done: nothing is offered any more
+        again[3](None)
         self.show(1)
         self.show(0)
         self.assertTrue(p.resume.isHidden())
 
     def test_the_users_own_stop_and_a_changed_photo_offer_nothing(self):
         p = self.p
-        self.ask()
+        _, _, stop, _, _ = self.ask()
         p._stop()
+        self.assertTrue(stop.is_set())
         self.show(1)
         self.show(0)
-        self.assertTrue(p.resume.isHidden())
-        _, strokes, _, _, _ = self.ask()
+        self.assertTrue(p.resume.isHidden() and not p.repairing)
+        _, strokes, _, completed, _ = self.ask()
         self.show(1)
         self.w.photos[0].strokes = strokes[:-1] + (strokes[-1], strokes[-1])       # edited meanwhile (a paste)
+        completed('照片或設定已變更。請重試修復。')
         self.show(0)
         self.assertTrue(p.resume.isHidden())
+
+    def test_a_closing_window_stops_them_all(self):
+        p = self.p
+        _, _, first, _, _ = self.ask()
+        self.show(1)
+        _, _, second, _, _ = self.ask()
+        p.stop_all()
+        self.assertTrue(first.is_set() and second.is_set())
+        self.assertEqual((p.detached, p.cancel), ({}, None))
 
     def test_the_words_have_their_languages(self):
         import json
         from tone_relay import i18n
         catalog = json.loads(Path(i18n.__file__).with_name('ui_strings.json').read_text(encoding='utf-8'))
         for language in ('en', 'zh-Hans'):
-            for text in ('再修復一次', '這張照片的修復在換照片時取消了，還沒有套用。'):
+            for text in ('再修復一次', '這張照片的修復沒有完成，還沒有套用。', '修復會在背景繼續，完成後自動套用。',
+                         '這張照片的修復還在計算，完成後會自動套用。', '「{name}」的修復沒有套用，回到這張照片可以再修復一次。',
+                         '「{name}」的修復已在背景完成並套用，可復原。'):
                 self.assertIn(text, catalog[language])
+
+
+class TheWindow(Base):
+    """With the window's own part: only LaMa is replaced, by a render that waits for the test."""
+    mocked = False
+
+    def setUp(self):
+        gate = self.gate = Event()
+        real = desktop.PreviewRenderer
+        self.addCleanup(gate.set)
+
+        class Slow:                                 # the renderer a repair makes for itself
+            def render(self, *_, progress=None, **__):
+                while not gate.wait(.02):
+                    progress(SimpleNamespace(stage='LaMa', completed=0, total=0))   # (where it hears of a cancel)
+
+        patched = patch.object(desktop, 'PreviewRenderer',
+                               lambda **options: Slow() if options == {'scopes': False} else real(**options))
+        patched.start()
+        self.addCleanup(patched.stop)
+        super().setUp()
+
+    def test_it_is_applied_to_its_photo_while_another_is_shown(self):
+        w, p = self.w, self.p
+        first, second = w.photos
+        self.ask()
+        count = len(w.undo_history)
+        self.show(1)                                # settles: this photo's preview does not wait for the repair
+        self.assertEqual(first.strokes, ())
+        self.gate.set()
+        self.wait(lambda: first.strokes, 'applied in the background')
+        self.assertIs(w.current, second)
+        self.assertEqual((len(first.strokes), first.strokes[0].selection.method, second.strokes), (1, 'lama', ()))
+        self.assertEqual((len(w.undo_history), w.undo_history[-1].title), (count + 1, 'AI 移除與修復'))
+        self.assertIn(first.path, w.pending_saves)
+        self.assertEqual((p.detached, p.interrupted), ({}, None))
+        self.assertIn('photo0.png', w.status.text())
+        w._undo()
+        self.app.processEvents()
+        self.assertEqual(first.strokes, ())
+
+    def test_left_and_shown_again_it_is_applied_as_ever(self):
+        w, p = self.w, self.p
+        first = w.photos[0]
+        self.ask()
+        self.show(1)
+        self.show(0)                                # (the count of previews has moved on: "changed", up to 3.0)
+        self.assertTrue(p.repairing)
+        self.gate.set()
+        self.wait(lambda: first.strokes and not p.repairing, 'applied')
+        self.assertIn('可復原', p.message.text())
+        self.assertEqual(self.alerts, [])
+
+    def test_a_photo_edited_meanwhile_keeps_its_settings(self):
+        w, p = self.w, self.p
+        first = w.photos[0]
+        self.ask()
+        self.show(1)
+        first.tone = first.tone - 10                # (settings pasted to it from here)
+        self.gate.set()
+        self.wait(lambda: p.interrupted is not None, 'not applied')
+        self.assertEqual(first.strokes, ())
+        self.assertIn('沒有套用', w.status.text())
+
+    def test_closing_ends_a_repair_that_goes_on(self):
+        self.ask()
+        self.show(1)
+        self.assertEqual(len(self.p.detached), 1)   # (the window's own closing in the cleanup must not wait for it)
 
 
 if __name__ == '__main__':

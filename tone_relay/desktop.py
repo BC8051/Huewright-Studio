@@ -699,6 +699,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.pool.setMaxThreadCount(2)
         self.preview_pool = QThreadPool(self)
         self.preview_pool.setMaxThreadCount(1)
+        # 3.0: a repair (LaMa takes up to minutes) has a thread of its own. In `preview_pool` the next photo's preview
+        # waited behind it, so a change of photo had to stop the repair; now it goes on and is applied when done.
+        self.repair_pool = QThreadPool(self)
+        self.repair_pool.setMaxThreadCount(1)
         self.live_pool = QThreadPool(self)
         self.live_pool.setMaxThreadCount(1)
         self.detail_pool = QThreadPool(self)
@@ -716,7 +720,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.save_pool.setMaxThreadCount(1)
         if sys.platform == 'darwin':
             # Keep GUI-side metadata probes off small default Qt worker stacks.
-            for pool in (self.pool, self.preview_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
+            for pool in (self.pool, self.preview_pool, self.repair_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
                          self.quick_pool, self.warm_pool, self.save_pool):
                 pool.setStackSize(8 * 1024 * 1024)
         data_path = Path(data_dir) if data_dir is not None else former_name.data_folder()
@@ -6426,17 +6430,27 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._prepare_repair('AI 污點移除', shot.strokes + (stroke,), cancel, completed, progress)
 
     def _prepare_repair(self, title, strokes, cancel, completed, progress):
-        """Validate a proposed repair with the settled preview pipeline before saving it."""
+        """Validate a proposed repair with the settled preview pipeline before saving it.
+
+        3.0 (owner, 2026-12-26): the repair goes on when another photo is shown, and is applied to its photo when
+        done, as one step that can be undone. What counts is that the photo's file and settings are the ones the
+        repair was asked for (the count of previews said "changed" for a photo that was only left and shown again)."""
         self._finish_drag_edit()
         shot = self.current
-        photo, prior, revision = shot.photo, shot.strokes, self.preview_revision
+        prior, signature, asked_for = shot.strokes, shot.signature, EditSettings.from_edit(shot).changes()
+
+        def as_asked():
+            now = EditSettings.from_edit(shot).changes()
+            return (shot in self.photos and shot.signature == signature and shot.strokes == prior
+                    and all(now[name] is value or (name != 'match' and now[name] == value)
+                            for name, value in asked_for.items()))
         source, color, optics, portrait, _, analysis, film = self._render_snapshot(shot)
         path, raw, negative = shot.path, shot.raw, shot.negative
         redevelop = shot.decoded_options != (raw, negative)
 
         def work(report):
             def stage(event):
-                if cancel.is_set():
+                if cancel.is_set() or self.close_stop.is_set():
                     raise CancelledError('已取消修復。選區與歷史保持原狀。')
                 report(event)
 
@@ -6450,14 +6464,19 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         def done(_, error):
             if cancel.is_set():
                 return
-            if (self.current is not shot or shot.photo is not photo or shot.strokes != prior
-                    or self.preview_revision != revision or self.gallery_open):
+            if not error and not as_asked():
                 error = '照片或設定已變更。請重試修復。'
-            if not error and self._change_photo(title, strokes=strokes):
-                self._queue_preview(1)
+            if not error:
+                shown = self.current is shot and shot.photo is not None
+                if not (shown and self._change_photo(title, strokes=strokes)):
+                    change = PhotoChange.apply(shot, strokes=strokes)       # its photo is not the one shown
+                    if change is not None:
+                        self._record_edit(title, (change,))
+                if shown:
+                    self._queue_preview(1)
             completed(error)
 
-        self._job(work, done, busy=False, pool=self.preview_pool, progress=progress)
+        self._job(work, done, busy=False, pool=self.repair_pool, progress=progress)
 
     def _bind_edit_knob(self, knob, callback):
         knob.changed.connect(lambda: callback(knob))
@@ -7572,7 +7591,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._cancel_running_preview()
         if self.portrait_v2_panel.downloading is not None:
             self.portrait_v2_panel.downloading.set()        # (a thread of its own, not one of the jobs)
-        self.removal._cancel()
+        self.removal.stop_all()
         self._let_go()
         self.preview_timer.stop()
         self.live_timer.stop()
