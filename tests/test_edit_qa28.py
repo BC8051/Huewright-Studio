@@ -357,7 +357,7 @@ class Marks(Driven):
                 w.rating_filter.setCurrentIndex(5)
                 self.pump()
                 self.assertEqual((w.photos, w.current), ([], None))
-                self.assertTrue(w.rating_filter.isVisible(), (mode, grid))      # (it was hidden with the photos)
+                self.assertTrue(w.rating_filter.isVisible(), grid)      # (it was hidden with the photos)
                 w.rating_filter.setCurrentIndex(0)
                 self.pump()
                 self.assertEqual(len(w.photos), 3)
@@ -832,7 +832,7 @@ class Idle(Driven):
             self.assertLess(len(seen), 12)
         w.resize(2200, 850)                                 # (and it is still fitted when there is room again)
         self.pump(10)
-        self.assertFalse(w.mode_caption.isHidden() or w.brand_label.isHidden())
+        self.assertFalse(w.toolbar_undo.isHidden() or w.brand_label.isHidden())
 
 
 class Beams(Driven):
