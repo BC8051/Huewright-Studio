@@ -208,6 +208,25 @@ class Window(unittest.TestCase):
                 self.assertIn(word, w.preview_caption.text())
         self.assertFalse(w.retry_preview.isVisible())
 
+    def test_an_ai_mask_without_its_model_is_named(self):
+        from tone_relay import scene
+        from tone_relay.imaging import LightMask
+        w = self.w
+        plain = w.preview_pixels.copy()
+        masks = tuple(LightMask(kind, (0., 0.), (1., 1.), exposure=.8) for kind in ('depth_near', 'water'))
+        with patch.object(scene, 'model_file', return_value=None):
+            w._change_photo('遮罩', optics=replace(Optics(), masks=masks))
+            w._queue_preview()
+            self.wait(lambda: w.last_preview != w.preview_revision or w.preview_running, 'a preview starts', 20)
+            self.settled()
+            self.assertFalse(w.preview_failed)
+            np.testing.assert_array_equal(w.preview_pixels, plain)
+            for words in ('AI 深度 · 近景遮罩：需要下載 Depth Anything V2 Small', 'AI 水面遮罩：需要下載 EoMT Small'):
+                self.assertIn(words, w.preview_caption.text())
+        self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
+        i18n.set_language('en')
+        self.assertNotRegex(i18n.tr('預覽處理完成 · 未套用 · AI 水面遮罩：需要下載 EoMT Small'), '[\u3400-\u9fff]')
+
 
 if __name__ == '__main__':
     unittest.main()

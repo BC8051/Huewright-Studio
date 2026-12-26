@@ -4775,6 +4775,19 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if 'lens' in skipped:
             why = skipped['lens'][:120]
             notes.append(why if why.startswith('鏡頭模糊') else '鏡頭模糊：' + why)
+        shot = self.current
+        if '_skipped' in self.display_ai_mattes and shot is not None:
+            # An AI mask without its selection had no effect and only its own panel said why.
+            failed = self.display_ai_mattes.get('_failed', {})
+            for kind in dict.fromkeys(kind for mask in shot.optics.masks if mask.active for kind in mask.ai_kinds):
+                if self.display_ai_mattes.get(kind) is not None:
+                    continue
+                made_by = {'background': 'subject', 'depth_far': 'depth_near'}.get(kind, kind)
+                why = (failed.get(made_by, '')[:120]
+                       or ('需要下載 Depth Anything V2 Small' if kind in DEPTH_KINDS and not depth_ready() else
+                           '需要下載 EoMT Small' if kind in SCENE_KINDS[1:] and scene.model_file() is None else ''))
+                if why:
+                    notes.append(f'{AI_MASK_LABELS[kind]}遮罩：{why}')
         return notes
 
     def _preview_event(self, shot, revision, event, *, detail=False):
@@ -7057,7 +7070,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         self.canvas.live_after = None
                     self.display_hair = (shot.analysis, shot.portrait.flyaway, hair_plan)
                     self.preview_pixels = pixels
-                    if own_look:
+                    if own_look and not self.display_ai_mattes.get('_skipped'):
+                        # (a frame without an effect whose model is missing is not kept as the photo's thumbnail)
                         self._thumbnail_from_preview(shot, pixels)
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
                     if 'lens' in (self.display_ai_mattes.get('_skipped') or {}):
