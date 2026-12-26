@@ -332,6 +332,34 @@ class NamesThatAreUsedAgain(unittest.TestCase):
         copy = Path(shutil.copy2(one, self.root / 'copy.jpg'))
         self.assertEqual(self.find(copy), ({}, 0))
 
+    def test_a_new_photo_under_a_name_whose_photo_was_moved_away(self):
+        """The camera counts from DSCF0001 again. The name's first photo went to the archive with its edits; the
+        record written for the second photo under that name is its own, and goes with it when it is moved."""
+        first = plain_file(self.root / 'import' / 'DSCF0001.jpg', 2001, 10**18)
+        self.save(first, .5)
+        archived = self.root / 'archive' / '2025' / 'DSCF0001.jpg'
+        archived.parent.mkdir(parents=True)
+        shutil.move(first, archived)
+        self.assertEqual(self.bring(archived), {'DSCF0001.jpg': .5})
+        second = plain_file(self.root / 'import' / 'DSCF0001.jpg', 2002, 10**18 + 5 * 10**9)
+        self.assertEqual(self.find(second), ({}, 0))                # (not the first one's edits)
+        self.save(second, .7)
+        later = self.root / 'archive' / '2026' / 'DSCF0001.jpg'
+        later.parent.mkdir(parents=True)
+        shutil.move(second, later)
+        self.assertEqual(self.find(later), ({'DSCF0001.jpg': ('DSCF0001.jpg', .7)}, 0))
+
+    def test_a_series_numbered_again_and_then_once_more(self):
+        one = plain_file(self.root / '1.jpg', 1001, 10**18)
+        two = plain_file(self.root / '2.jpg', 1002, 10**18 + 10**9)
+        self.save(one, .5)
+        self.save(two, .7)
+        three = two.rename(self.root / '3.jpg')
+        two = one.rename(self.root / '2.jpg')
+        self.assertEqual(self.bring(three, two), {'3.jpg': .7, '2.jpg': .5})
+        nine = two.rename(self.root / '9.jpg')
+        self.assertEqual(self.find(nine), ({'9.jpg': ('2.jpg', .5)}, 0))
+
 
 class AFolderMovedAndMovedBack(Window):
     def edits(self, w):

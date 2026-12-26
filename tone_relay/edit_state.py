@@ -772,7 +772,8 @@ class EditStore:
         rows = tuple((str(old), _key(new)) for old, new in pairs.items())
 
         def note(db):
-            db.executemany('DELETE FROM moved_photos WHERE path = ?', ((new,) for _, new in rows))
+            left = {old for old, _ in rows}
+            db.executemany('DELETE FROM moved_photos WHERE path = ?', ((new,) for _, new in rows if new not in left))
             db.executemany('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', rows)
         self._run(note, wait)
 
@@ -819,3 +820,9 @@ class EditStore:
                                    {', '.join(f'{name}=excluded.{name}' for name in values)}
                                WHERE excluded.revision >= {table}.revision OR {table}.revision > ?''',
                            ((*row, now) for row in rows))
+        # A record written for a photo that is there is that photo's: if the path was once left by another photo
+        # whose edits were brought over to its new one (note_moved), that does not hold for this record.
+        names = {row[0] for row in edits} | {row[0] for row in marks}
+        for name, in db.execute('SELECT path FROM moved_photos').fetchall() if names else ():
+            if name in names and os.path.lexists(name):
+                db.execute('DELETE FROM moved_photos WHERE path = ?', (name,))
