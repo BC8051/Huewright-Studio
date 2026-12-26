@@ -2788,6 +2788,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._let_go()                      # (a slider hidden while it is held would never hear of the release)
         action = {'folders': self.folder_action, 'editor': self.editor_action,
                   'filmstrip': self.filmstrip_action}[panel]
+        if self.focus_mode and not shown:
+            # Focus view hides the panel whatever its setting says, and what asks here (F6 / F7 / F8, the arrow at
+            # the photo's edge, the open tool of the rail) goes by the setting: it switched the setting off behind
+            # the hidden panel and nothing was seen. Asked for in focus view, a panel comes back.
+            shown = True
         action.setChecked(shown)
         if shown and panel != 'filmstrip':
             index, width = (0, 210) if panel == 'folders' else (2, 362)
