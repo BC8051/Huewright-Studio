@@ -6,8 +6,8 @@ import math
 import cv2
 import numpy as np
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal, QSignalBlocker
-from PySide6.QtGui import (QColor, QColorSpace, QCursor, QImage, QKeySequence, QMouseEvent, QPainter, QPen, QPixmap,
-                           QPolygonF, QTransform, QWheelEvent)
+from PySide6.QtGui import (QColor, QColorSpace, QCursor, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPen,
+                           QPixmap, QPolygonF, QTransform, QWheelEvent)
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox,
                                QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QScrollBar, QSizePolicy, QSlider,
                                QVBoxLayout, QWidget)
@@ -94,9 +94,28 @@ def photo_pixmap(values, max_side=None):
     image.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
     pix = QPixmap.fromImage(image)
     if max_side and max(w, h) > max_side:
-        pix = pix.scaled(QSize(max_side, max_side), Qt.AspectRatioMode.KeepAspectRatio,
-                         Qt.TransformationMode.SmoothTransformation)
+        scale = max_side / max(w, h)                    # (at least a pixel: Qt gives none for 5000 x 3)
+        pix = pix.scaled(QSize(max(1, round(w * scale)), max(1, round(h * scale))),
+                         Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
     return pix
+
+
+THIN = 40       # a thumbnail's short side is at least this part of its long side
+
+
+def thumbnail_icon(values, max_side=None):
+    """A photo's icon for the strip and the grid. 3.0: a very flat or very narrow photo (5000 x 3) keeps a strip that
+    can be seen. Its thumbnail was one pixel high, the strip scaled that to nothing (Qt: `QPainter::begin: Paint
+    device returned engine == 0`) and the photo had no picture at all; now the short side is widened to a
+    fortieth of the long one, which leaves at least a pixel in the smallest strip."""
+    pix = photo_pixmap(values, max_side)
+    w, h = pix.width(), pix.height()
+    least = -(-max(w, h) // THIN)
+    if 0 < min(w, h) < least:
+        pix = pix.scaled(QSize(max(w, least), max(h, least)), Qt.AspectRatioMode.IgnoreAspectRatio,
+                         Qt.TransformationMode.SmoothTransformation)
+    return QIcon(pix)
+
 
 def photo_image(values):
     # Input may be a strided crop. Copy directly into a contiguous RGBX64

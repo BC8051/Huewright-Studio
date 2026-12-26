@@ -101,7 +101,7 @@ from .lens_analysis import pin_models
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
 from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
-                      photo_pixmap, reduced_image, release_button)
+                      photo_pixmap, reduced_image, release_button, thumbnail_icon)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
 from .presets import PRESET_THUMB, expand_preset, preset_preview, preset_sample
@@ -3711,7 +3711,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         """The settled preview of the photo on screen is its thumbnail: at once, cropped as the photo is, and
         for an edited photo kept on disk so that the next session shows it too."""
         small = look_thumbnail.view(pixels, shot.geometry, shot.crop)
-        shot.entry.setIcon(QIcon(photo_pixmap(small)))
+        shot.entry.setIcon(thumbnail_icon(small))
         shot.thumb_stamp = shot.edit_stamp
         shot.thumb_look = True
         if shot.edited and shot.signature is not None:
@@ -3790,7 +3790,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             if not error:
                 for shot, image in images.items():
                     if shot.entry.icon().isNull() or shot.thumb_stamp < stamps[shot]:
-                        shot.entry.setIcon(QIcon(photo_pixmap(image, 168)))
+                        shot.entry.setIcon(thumbnail_icon(image, 168))
                         shot.thumb_stamp = stamps[shot]
                         shot.thumb_look = shot in kept
                     # Read again only if the settings have changed meanwhile; a photo that gave no picture
@@ -3896,7 +3896,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             else:
                 self.look_wait = LOOK_QUIET
                 if shot.edit_stamp == stamp:
-                    shot.entry.setIcon(QIcon(photo_pixmap(small)))
+                    shot.entry.setIcon(thumbnail_icon(small))
                     shot.thumb_stamp = stamp
                     shot.thumb_look = True
             self._queue_looks(soon=not stopped)     # (the next one follows at once if nothing else has begun)
@@ -4267,7 +4267,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 shot.decoded_options = options
                 self._cache_preview(shot)
                 if not shot.edited:             # (an edited photo keeps the thumbnail that shows its edits)
-                    shot.entry.setIcon(QIcon(photo_pixmap(photo.image, 168)))
+                    shot.entry.setIcon(thumbnail_icon(photo.image, 168))
                     shot.thumb_stamp = shot.edit_stamp
                     shot.thumb_look = False
                 if self.current is shot and not self.gallery_open:
