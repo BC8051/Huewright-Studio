@@ -33,7 +33,10 @@ def unit_commands(root, parts):
     if parts <= 1:
         return [discover]
     cuts = [round(index * len(modules) / parts) for index in range(parts + 1)]
-    return [[sys.executable, '-m', 'unittest', '-v', *modules[start:stop]] for start, stop in zip(cuts, cuts[1:])]
+    # -X faulthandler (2026-12-26, run 51942232498): a part ended without unittest's report and nothing in the log
+    # said where; a fault now writes every thread's stack into the log.
+    return [[sys.executable, '-X', 'faulthandler', '-m', 'unittest', '-v', *modules[start:stop]]
+            for start, stop in zip(cuts, cuts[1:])]
 
 
 def run_check(name, commands, root, output, env, timeout, prerequisite=None, keep_going=False, part_timeout=None):
@@ -52,7 +55,7 @@ def run_check(name, commands, root, output, env, timeout, prerequisite=None, kee
             left = timeout - (time.monotonic() - start)
             if part_timeout:
                 left = min(left, part_timeout)
-            part = {'modules': len(command) - 4} if len(commands) > 1 else {}
+            part = {'modules': len(command) - 6} if len(commands) > 1 else {}
             began = time.monotonic()
             try:
                 if left <= 0:
@@ -72,6 +75,13 @@ def run_check(name, commands, root, output, env, timeout, prerequisite=None, kee
                 f.write(b'\nhung part: ' + b'\n'.join(text.splitlines()[-12:]) + b'\n-- end of hung part\n')
                 f.flush()
             match = re.search(rb'Ran (\d+) tests? in ', text)
+            if not match and not part.get('timed_out') and result.get('returncode') and len(commands) > 1:
+                # Ended without unittest's report (a fault, or the system ended it): where it was, for the
+                # annotations of the workflow, which show these blocks.
+                part.update(returncode=result['returncode'])
+                f.write(b'\nhung part: ended with code %d without a report | ' % result['returncode']
+                        + b'\n'.join(text.splitlines()[-40:]) + b'\n-- end of hung part\n')
+                f.flush()
             counts.append(int(match.group(1)) if match else 0)
             skipped = re.search(rb'skipped=(\d+)', text)
             skipped_count += int(skipped.group(1)) if skipped else 0

@@ -58,12 +58,19 @@ class OneWindow(QObject):
             receiver(paths)
 
     def _connected(self):
+        # (No function of Python's keeps a socket: each is the server's child and goes with it, on this thread.
+        # Objects of Qt that only Python's collector lets go can be let go on whichever thread it runs.)
         while self.server is not None and self.server.hasPendingConnections():
             socket = self.server.nextPendingConnection()
-            socket.readyRead.connect(lambda socket=socket: self._asked(socket))
+            socket.readyRead.connect(self._read)
             socket.disconnected.connect(socket.deleteLater)
             if socket.canReadLine():
                 self._asked(socket)
+
+    def _read(self):
+        socket = self.sender()
+        if isinstance(socket, QLocalSocket):
+            self._asked(socket)
 
     def _asked(self, socket):
         if not socket.canReadLine():
@@ -108,7 +115,9 @@ class OneWindow(QObject):
     def release(self):
         if self.server is not None:
             self.server.close()
+            self.server.deleteLater()
             self.server = None
+        self.receiver = None
         self.lock.unlock()
 
 

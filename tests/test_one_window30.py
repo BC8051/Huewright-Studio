@@ -53,6 +53,17 @@ class Starts(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name).resolve()
 
+    def one(self, place=None):
+        """A start of this process; let go on this thread when the test ends (not whenever Python collects it)."""
+        one = OneWindow(place or self.folder)
+
+        def end():
+            one.release()
+            one.deleteLater()
+            self.app.processEvents()
+        self.addCleanup(end)
+        return one
+
     def later(self, *paths, wait=5.):
         """A later start in a process of its own; the events of this one go on meanwhile."""
         process = subprocess.Popen([sys.executable, '-c', LATER, ROOT, str(self.folder), str(wait), *paths],
@@ -76,8 +87,7 @@ class Starts(unittest.TestCase):
         return process
 
     def test_a_later_start_tells_the_first_and_is_not_the_first(self):
-        one = OneWindow(self.folder)
-        self.addCleanup(one.release)
+        one = self.one()
         self.assertTrue(one.first())
         asked = []
         one.receive(asked.append)
@@ -85,12 +95,11 @@ class Starts(unittest.TestCase):
         self.assertEqual(asked, [[]])
         self.assertEqual(self.later('a photo.jpg', '相片.raf'), 'told')
         self.assertEqual(asked, [[], ['a photo.jpg', '相片.raf']])
-        again = OneWindow(self.folder)                                  # (in this very process too)
+        again = self.one()                                              # (in this very process too)
         self.assertFalse(again.first())
 
     def test_what_is_asked_before_the_window_is_there_waits_for_it(self):
-        one = OneWindow(self.folder)
-        self.addCleanup(one.release)
+        one = self.one()
         self.assertTrue(one.first())
         self.assertEqual(self.later('x.jpg'), 'told')                   # answered at once, kept
         asked = []
@@ -98,18 +107,17 @@ class Starts(unittest.TestCase):
         self.assertEqual((asked, one.waiting), ([['x.jpg']], []))
 
     def test_after_the_first_has_ended_the_next_start_is_the_first(self):
-        one = OneWindow(self.folder)
+        one = self.one()
         self.assertTrue(one.first())
         one.release()
         self.assertEqual(self.later(), 'first')
 
     def test_a_start_that_was_ended_without_a_word_does_not_keep_the_place(self):
         process = self.holder()
-        self.assertFalse(OneWindow(self.folder).first())
+        self.assertFalse(self.one().first())
         process.kill()
         process.wait()
-        one = OneWindow(self.folder)
-        self.addCleanup(one.release)
+        one = self.one()
         self.assertTrue(one.first())                                    # (the lock of a process that is gone)
         asked = []
         one.receive(asked.append)
@@ -122,11 +130,10 @@ class Starts(unittest.TestCase):
         self.assertLess(monotonic() - began, 30)
 
     def test_another_data_folder_is_another_program(self):
-        one = OneWindow(self.folder)
-        self.addCleanup(one.release)
+        one = self.one()
         self.assertTrue(one.first())
         with TemporaryDirectory(ignore_cleanup_errors=True) as elsewhere:
-            other = OneWindow(elsewhere)
+            other = self.one(elsewhere)
             self.assertNotEqual(other.name, one.name)
             self.assertTrue(other.first())
             other.release()
