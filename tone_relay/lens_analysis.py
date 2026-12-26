@@ -24,7 +24,9 @@ from .portrait_matte import portrait_alpha
 DEVICE = 'device-gdepth-v1'
 
 
-_FAMILY_NAMES = {'depth': '深度模型', 'subject': '主體模型', 'portrait_alpha': '人像透明度模型'}
+# (Whole sentences: each has its English and Simplified Chinese in ui_strings.json.)
+_NEEDS = {'depth': '鏡頭模糊需要深度模型，請在模型庫安裝或修復', 'subject': '鏡頭模糊需要主體模型，請在模型庫安裝或修復',
+          'portrait_alpha': '鏡頭模糊需要人像透明度模型，請在模型庫安裝或修復'}
 
 
 def _registered(family, version):
@@ -37,7 +39,7 @@ def _registered(family, version):
             if folder is not None:
                 return item, folder / item.files[0].name
     # (3.0: in plain words. It was 'Lens Blur · q4-c3b67641 · 請在模型庫安裝或修復模型'.)
-    raise ValueError('鏡頭模糊需要{kind}，請在模型庫安裝或修復'.format(kind=_FAMILY_NAMES.get(family, family)))
+    raise ValueError(_NEEDS.get(family, '鏡頭模糊需要的模型還沒有安裝，請在模型庫安裝或修復'))
 
 
 def pin_models(settings, manager, previous=None):
