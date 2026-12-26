@@ -24,11 +24,9 @@ from tone_relay.retouch import Stroke
 
 
 class BrushMaskTests(TestCase):
-    def test_open_strokes_match_the_original_including_overlapping_tips(self):
-        # At radius 7 even a two-pixel gap between centreline samples has
-        # overlapping caps. A visible brush footprint is not a closing gesture.
+    def test_open_strokes_fill_nothing(self):
         for points in ([(25, 20)], [(3, 7), (65, 70)], [(20, 10), (90, 40), (40, 73), (10, 68)],
-                       [(20, 10), (80, 10), (80, 75), (20, 75), (20, 12)],
+                       [(20, 45), (90, 45)], [(80, 12), (15, 12), (15, 45), (15, 75), (80, 75)],
                        [(0, 15), (80, 15), (80, 72), (0, 72)]):
             q = np.asarray(points, np.int32)
             for value in (1, -1):
@@ -41,6 +39,31 @@ class BrushMaskTests(TestCase):
                         cv2.circle(expected, tuple(end), 7, value, -1)
                     paint_selection_brush(actual, q, 7, value, fill_loops=True)
                     np.testing.assert_array_equal(actual, expected)
+
+    @staticmethod
+    def ring(start, end, centre=(200, 150), size=(90, 70)):
+        angle = np.radians(np.linspace(start, end, 80))
+        wobble = 1 + .05 * np.sin(3 * angle)
+        return np.rint(np.column_stack((centre[0] + size[0] * np.cos(angle) * wobble,
+                                        centre[1] + size[1] * np.sin(angle) * wobble))).astype(np.int32)
+
+    def test_a_ring_drawn_by_hand_is_filled(self):
+        # Owner, 2026-12-26: a ring that looks closed stayed hollow. The pointer's thin track had not crossed itself.
+        inward = np.vstack((self.ring(0, 340), [(275, 145), (268, 150)]))      # the end comes to lie inside the ring
+        for name, points, radius in (('ends touch', self.ring(0, 354), 6), ('end inside', inward, 9),
+                                     ('ends past each other', self.ring(-20, 372) + np.int32([0, 0]), 4),
+                                     ('small gap', self.ring(0, 330), 4), ('thin brush', self.ring(5, 340), 1)):
+            for value in (1, -1):
+                with self.subTest(name, value=value):
+                    mask = np.zeros((300, 400), np.int8)
+                    paint_selection_brush(mask, points, radius, value, fill_loops=True)
+                    self.assertTrue(np.all(mask[110:190, 150:250] == value))
+                    self.assertFalse(mask[:60].any() or mask[250:].any() or mask[:, :90].any() or mask[:, 320:].any())
+        for end in (180, 270, 300):
+            with self.subTest('open', end=end):
+                mask = np.zeros((300, 400), np.int8)
+                paint_selection_brush(mask, self.ring(0, end), 4, 1, fill_loops=True)
+                self.assertEqual(mask[150, 200], 0)
 
     def test_circle_at_the_selection_limit(self):
         theta = np.linspace(0., 2 * np.pi, 257)
@@ -141,10 +164,28 @@ class BrushWindowTests(TestCase):
             QTest.mouseMove(c, pt)
         QTest.mouseRelease(c, Qt.MouseButton.LeftButton, pos=pts[-1])
 
+    def test_the_ring_is_filled_without_choosing_anything(self):
+        self.assertEqual((self.p.overlay.shape, self.p.method.currentData()), ('brush', 'lama'))
+        for zoom in (1., 2.):
+            self.w.canvas.zoom_to(zoom)
+            self.draw(self.loop[:-1] + ((.4, .42),))                # (the ends do not meet)
+            self.assertEqual(self.p.mask[120, 180], 255)
+            self.p.clear.click()
+
+    def test_a_ring_past_the_edge_of_the_photo(self):
+        self.w.canvas.fit()
+        self.draw(((.85, .3), (.95, .3), (1.02, .3), (1.02, .1), (1.02, -.02), (.9, -.02), (.85, -.02), (.85, .05),
+                   (.85, .28)))
+        self.assertTrue(np.all(self.p.mask[2:70, 310:358] == 255))      # the corner too
+        self.assertFalse(self.p.mask[90:].any() or self.p.mask[:, :290].any())
+        self.p.clear.click()
+        self.draw(((.8, .5), (.9, .5), (1.02, .5), (1.02, .7), (1.02, .9)))         # a line out of the photo
+        self.assertFalse(self.p.mask[140:].any(), 'the way outside is not painted')
+
     def test_zoom_near_misses_and_leaving_photo(self):
         for zoom in (1., 2.):
             self.w.canvas.zoom_to(zoom)
-            self.draw(self.loop[:-1] + ((.4, .42),))
+            self.draw(self.loop[:3] + ((.45, .6),))
             self.assertEqual(self.p.mask[120, 180], 0)
             self.p.clear.click()
             self.draw(self.loop)
@@ -154,12 +195,10 @@ class BrushWindowTests(TestCase):
             self.assertIsNone(self.p.mask)
             self.assertFalse(self.p.apply.isEnabled())
         self.w.canvas.fit()
-        self.draw(self.loop[:2] + ((-.005, .5),) + self.loop[2:])
-        self.assertEqual(self.p.mask[120, 180], 0)
         self.assertFalse(self.w.current.strokes)
 
     def test_scope_and_localized_hint(self):
-        for lang, phrase in (('zh-Hant', '自動填滿'), ('zh-Hans', '自动填满'), ('en', 'release to fill')):
+        for lang, phrase in (('zh-Hant', '圈內全部選取'), ('zh-Hans', '圈内全部选取'), ('en', 'release to fill')):
             self.w._select_language(lang)
             self.assertIn(phrase, self.p.hint.text())
         for tool in ('clone', 'people', 'background'):

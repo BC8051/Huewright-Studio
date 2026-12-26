@@ -78,6 +78,45 @@ def decode_selection(item):
     return region
 
 
+def encircled(points, radius):
+    """What one stroke goes round, as (x, y, bool array) in mask pixels, or None.
+
+    The painted line counts, not the pointer's own thin track: a ring that looks closed is closed (until 2.8 the
+    track had to cross itself to the pixel, and most rings drawn by hand stayed hollow). A ring whose ends nearly
+    meet is closed too: up to a tenth of its length or one more tip between the ends, never more than a quarter."""
+    points = np.asarray(points, np.int32)
+    if len(points) < 3:
+        return None
+    x, y, w, h = cv2.boundingRect(points)
+    pad = radius + 2
+    band = np.zeros((h + 2 * pad, w + 2 * pad), np.uint8)
+    local = points - np.array((x - pad, y - pad), np.int32)
+    cv2.polylines(band, [local], False, 1, 2 * radius)
+    along = np.concatenate(([0.], np.cumsum(np.hypot(*np.diff(local, axis=0).T))))
+    length = along[-1]
+    steps = np.linspace(0, length, 257)
+    even = np.column_stack([np.interp(steps, along, local[:, axis]) for axis in (0, 1)])
+    head, tail = even[:65], even[-65:]          # (the ends may run past each other: the nearest places of both)
+    gaps = np.hypot(*(head[:, None] - tail[None]).transpose(2, 0, 1))
+    a, b = np.unravel_index(gaps.argmin(), gaps.shape)
+    if gaps[a, b] <= min(length / 4, max(4 * radius, length / 10)):
+        cv2.line(band, tuple(np.rint(head[a]).astype(int).tolist()), tuple(np.rint(tail[b]).astype(int).tolist()), 1, 1)
+    # The padding is a certain outside; four-connected flooding does not leak through a diagonal line.
+    cv2.floodFill(band, None, (0, 0), 1, flags=4)
+    inside = band == 0
+    return (x - pad, y - pad, inside) if inside.any() else None
+
+
+def fill_encircled(mask, points, radius, value):
+    found = encircled(points, radius)
+    if found is None:
+        return
+    x, y, inside = found
+    left, top = max(0, x), max(0, y)
+    target = mask[top:max(0, y + inside.shape[0]), left:max(0, x + inside.shape[1])]
+    target[inside[top - y:top - y + target.shape[0], left - x:left - x + target.shape[1]]] = value
+
+
 def spot_selection(shape, points, radius):
     h, w = shape
     scale = min(1., LIMIT / max(h, w))
@@ -88,6 +127,7 @@ def spot_selection(shape, points, radius):
     cv2.polylines(mask, [points], False, 255, radius * 2, lineType=cv2.LINE_8)
     cv2.circle(mask, tuple(points[0]), radius, 255, -1)
     cv2.circle(mask, tuple(points[-1]), radius, 255, -1)
+    fill_encircled(mask, points, radius, 255)
     if mask.all():
         raise RepairError('請在選區周圍留一些背景。')
     distance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
@@ -100,22 +140,8 @@ def paint_selection_brush(changes, points, radius, value, *, fill_loops=False):
     cv2.polylines(changes, [points], False, value, 2 * radius)
     cv2.circle(changes, tuple(points[0]), radius, value, -1)
     cv2.circle(changes, tuple(points[-1]), radius, value, -1)
-    if not fill_loops or len(points) < 4:
-        return
-
-    # Test only this stroke's thin centreline. Overlapping brush tips, older
-    # strokes and the photo edge must not close an otherwise open selection.
-    x, y, w, h = cv2.boundingRect(points)
-    if min(w, h) <= 2 * radius + 1:
-        return
-    outside = np.zeros((h + 2, w + 2), np.uint8)
-    local = points - np.array((x - 1, y - 1), np.int32)
-    cv2.polylines(outside, [local], False, 1, 1, cv2.LINE_8)
-    # The padded border gives a guaranteed exterior seed. Four-connected
-    # flooding cannot leak through an eight-connected diagonal contour.
-    cv2.floodFill(outside, None, (0, 0), 1, flags=4)
-    target = changes[y:y+h, x:x+w]
-    target[outside[1:-1, 1:-1] == 0] = value
+    if fill_loops:              # (this stroke alone: older strokes do not close it)
+        fill_encircled(changes, points, radius, value)
 
 
 def compose_mask(base, changes, people, keep, grow, feather):

@@ -5,7 +5,7 @@ from threading import Event
 
 import cv2
 import numpy as np
-from PySide6.QtCore import QEvent, QRectF, QSignalBlocker, Qt
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSignalBlocker, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QHBoxLayout,
                                QPushButton, QScrollArea, QTabBar, QVBoxLayout, QWidget)
@@ -108,6 +108,7 @@ class RemovalPanel(QScrollArea):
         self.photo = self.source = self.mask = None
         self.people, self.keep, self.pinned = [], set(), set()
         self.active = False
+        self._outside = []
         self.tint = QColor('#ff475b')
         self.solid = QColor('#e8dfd2')
         self.anchor = self.clone = None
@@ -244,7 +245,7 @@ class RemovalPanel(QScrollArea):
             action = '確認移除'
         elif tab == 1:
             hint = ('按住 Alt／Option 點選來源，再刷過要替換的範圍。' if self.method.currentData() == 'clone'
-                    else '直接塗刷，或一筆圈回起點，放開後自動填滿圈內。也可框選或用套索。')
+                    else '用筆刷塗過，或畫一圈圍住，放開後圈內全部選取，頭尾留一點縫也可以。')
             action = '套用修復'
         else:
             hint = '先選取背景，再用筆刷修正邊緣。透明 PNG 會保留主體。'
@@ -393,7 +394,7 @@ class RemovalPanel(QScrollArea):
         self.overlay.path = []
         self.overlay.pins = []
         self.overlay.sample = self.anchor = self.clone = None
-        self._stroke_in_photo = False
+        self._outside = []              # the stroke's way past the edge of the photo, along that edge
         self.overlay.update()
         self.base = np.zeros(self.source.shape[:2], np.uint8) if self.source is not None else None
         self.changes = np.zeros_like(self.base, dtype=np.int8) if self.source is not None else None
@@ -619,7 +620,6 @@ class RemovalPanel(QScrollArea):
             self.overlay.setGeometry(watched.rect())
         if kind == QEvent.Type.Leave:
             self.overlay.cursor_point = None
-            self._stroke_in_photo = False
             self.overlay.update()
         if kind not in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove, QEvent.Type.MouseButtonRelease):
             return False
@@ -630,9 +630,10 @@ class RemovalPanel(QScrollArea):
         if kind == QEvent.Type.MouseMove:
             self.overlay.cursor_point = watched.virtual_pos(event.position()) if point else None
             if self.overlay.path and point:
-                self.overlay.path.append(point)
-            elif self.overlay.path:
-                self._stroke_in_photo = False
+                self.overlay.path += self._outside + [point]
+                self._outside = []
+            elif self.overlay.path:             # past the edge: it counts, along the edge, once the pointer is back
+                self._outside += self._edge_point(event.position())
             self.overlay.update()
             return bool(self.overlay.path)
         if event.button() != Qt.MouseButton.LeftButton:
@@ -653,19 +654,27 @@ class RemovalPanel(QScrollArea):
                 self._suggest(self.editor._input_point(point))
                 return True
             self.overlay.path = [point]
-            self._stroke_in_photo = True
+            self._outside = []
             self.overlay.update()
             return True
         if kind == QEvent.Type.MouseButtonRelease and self.overlay.path:
             path = self.overlay.path
             if point:
-                path.append(point)
-            self.overlay.path = []
-            self._paint(path, allow_fill=self._stroke_in_photo and point is not None)
+                path += self._outside + [point]
+            self.overlay.path, self._outside = [], []
+            self._paint(path)
             return True
         return False
 
-    def _paint(self, path, *, allow_fill=True):
+    def _edge_point(self, position):
+        """The place on the edge of the shown photo that is nearest to a pointer outside it: [point] or []."""
+        canvas = self.editor.canvas
+        shown = canvas.crop_rect()
+        point = canvas.image_point(QPointF(min(max(position.x(), shown.left() + .01), shown.right() - .01),
+                                           min(max(position.y(), shown.top() + .01), shown.bottom() - .01)))
+        return [point] if point else []
+
+    def _paint(self, path):
         points = tuple(map(self.editor._input_point, path))
         if self.anchor is None:
             self.anchor = points[0]
@@ -679,8 +688,7 @@ class RemovalPanel(QScrollArea):
                 cv2.fillPoly(self.changes, [q], value)
         else:
             radius = max(1, round(min(w, h)*self.overlay.radius))
-            fill = (allow_fill and self.tabs.currentIndex() == 1
-                    and self.method.currentData() in ('lama', 'heal'))
+            fill = self.tabs.currentIndex() == 1 and self.method.currentData() in ('lama', 'heal')
             paint_selection_brush(self.changes, q, radius, value, fill_loops=fill)
         self._refresh()
 
