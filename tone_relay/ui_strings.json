@@ -1973,7 +1973,8 @@
     "有 {count} 張照片無法確定是之前編輯過的哪一張，之前的編輯沒有套用。": "{count} photo(s) could not be matched to their earlier edits with certainty. The earlier edits were not applied.",
     "這些照片的檔案大小和時間與另一張完全相同（連拍的未壓縮 RAW 常會這樣），改名之後分不出來。把檔名改回原來的名稱，之前的編輯就會回來。": "These photos have exactly the size and time of another one (common for uncompressed RAW files of a burst) and cannot be told apart after a rename. Give the files their former names and the earlier edits come back.",
     "知道了": "OK",
-    "{label}遮罩：{why}": "{label} mask: {why}"
+    "{label}遮罩：{why}": "{label} mask: {why}",
+    "AI 移除：{why}": "AI Removal: {why}"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -3949,6 +3950,7 @@
     "有 {count} 張照片無法確定是之前編輯過的哪一張，之前的編輯沒有套用。": "有 {count} 张照片无法确定是之前编辑过的哪一张，之前的编辑没有应用。",
     "這些照片的檔案大小和時間與另一張完全相同（連拍的未壓縮 RAW 常會這樣），改名之後分不出來。把檔名改回原來的名稱，之前的編輯就會回來。": "这些照片的文件大小和时间与另一张完全相同（连拍的未压缩 RAW 常会这样），改名之后分不出来。把文件名改回原来的名称，之前的编辑就会回来。",
     "知道了": "知道了",
-    "{label}遮罩：{why}": "{label}遮罩：{why}"
+    "{label}遮罩：{why}": "{label}遮罩：{why}",
+    "AI 移除：{why}": "AI 移除：{why}"
   }
 }

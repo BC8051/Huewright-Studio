@@ -17,7 +17,7 @@ from .portrait_landmarks import face_axes, face_outlines, upright_score
 from .portrait_segments import PortraitSegments, at_shape, segment_portrait
 from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
-from .removal import Selection, apply_selection
+from .removal import RepairError, Selection, apply_selection
 from .surfaces import even_backdrop, smooth_cloth
 
 ASSETS = Path(__file__).with_name('assets')
@@ -727,7 +727,10 @@ def retouch_warp(shape, cfg, strokes, analysis):
 
 
 def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=True, detect_pose=True,
-                   hair_plan=UNPROCESSED_HAIR, fast=False, progress=None):
+                   hair_plan=UNPROCESSED_HAIR, fast=False, progress=None, skipped=None):
+    """`skipped`: a list. A stored repair that cannot be made (its LaMa version is not installed, the model cannot
+    run) is then left out and its reason added to the list, for a picture on screen. Without the list the error
+    is raised: an export, and the check of a repair before it is stored."""
     if not has_retouch(cfg, strokes):
         return image
     local = replace(cfg, shape=Reshape(), flyaway=0., hair_search=0., hair_protect=0., hair_grain=0.,
@@ -756,7 +759,12 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     if progress is not None and (auto or brush):
         progress('套用筆刷修飾…')
     for stroke in (*auto, *brush):
-        _apply_stroke(result, stroke, neural=not fast,
-                      progress=(lambda done, total: progress('LaMa · 局部修補', done, total)) if progress else None)
+        try:
+            _apply_stroke(result, stroke, neural=not fast,
+                          progress=(lambda done, total: progress('LaMa · 局部修補', done, total)) if progress else None)
+        except RepairError as error:
+            if skipped is None:
+                raise
+            skipped.append(str(error))
     warp = retouch_warp(image.shape[:2], cfg, strokes, analysis) if reshape else None
     return warp.apply(result) if warp is not None else result
