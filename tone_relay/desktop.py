@@ -3137,8 +3137,23 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         + (f'\n{self.catalog_error}' if self.catalog_error else ''))
         elif self.catalog.recovered is not None and self.catalog.recovered is not self.catalog_told:
             self.catalog_told = aside, kept = self.catalog.recovered
-            self._alert('照片設定資料庫已修復', f'資料庫檔案損壞，已重新建立並取回 {kept} 張照片的設定。'
-                        f'損壞的檔案保留為「{aside.name}」。')
+            name = aside.name
+            if self.catalog.refilled is not None:       # (3.0: what the daily copy still had)
+                copy, count = self.catalog.refilled
+                day = copy.stem[-10:]
+                self._alert('照片設定資料庫已修復', f'資料庫檔案損壞，已重新建立並取回 {kept} 張照片的設定，'
+                            f'另外從 {day} 的備份補回 {count} 張。損壞的檔案保留為「{name}」。')
+            else:
+                self._alert('照片設定資料庫已修復', f'資料庫檔案損壞，已重新建立並取回 {kept} 張照片的設定。'
+                            f'損壞的檔案保留為「{name}」。')
+
+    def _backup_catalog(self):
+        """The day's copy of the catalog (five are kept), on the thread of the saves: called a moment after the
+        program has started."""
+        if self.catalog is None or self.closing or self.closed:
+            return
+        catalog = self.catalog
+        self._job(lambda report: catalog.backup(), lambda made, error: None, busy=False, pool=self.save_pool)
 
     # Photos and folders can be dropped anywhere on the window. Only the picture itself took them before 2.8.1: in
     # the grid, where a folder opens, and on the photo strip nothing happened.
@@ -7854,6 +7869,7 @@ def main():
         QTimer.singleShot(0, window.open_last_folder)
         QTimer.singleShot(5000, lambda: None if window.closing or window.closed or window.models_checked
                           else window._check_models())
+        QTimer.singleShot(8000, window._backup_catalog)
     result = app.exec()
     if check_dir and result == 0 and window.catalog is not None and not window.isVisible() and not window.jobs:
         receipt = probe / 'startup-ok.pending'

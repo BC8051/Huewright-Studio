@@ -2,6 +2,7 @@
 from hashlib import sha1
 from base64 import b64decode, b64encode
 from contextlib import closing
+from datetime import date
 from dataclasses import asdict, dataclass, fields, replace
 import json
 import math
@@ -501,6 +502,7 @@ _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, r
            # 2.8.1: records that were brought over to a photo's new path (find_moved): not offered again.
            ('moved_photos', 'path TEXT PRIMARY KEY, became TEXT'))
 _DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
+BACKUPS = 5                 # daily copies of the catalog that are kept
 
 
 @dataclass(frozen=True)
@@ -515,12 +517,17 @@ class MovedRecord:
 class EditStore:
     """The catalog. A damaged file is put aside under another name and replaced by a new one with every record that
     can still be read (`recovered`: the file put aside and the number of edits brought over); before 2.8.1 the
-    application went on without a catalog and lost every edit of the session without a word."""
+    application went on without a catalog and lost every edit of the session without a word.
+
+    3.0 (owner, 2026-12-26): a copy a day, five kept (`backup`). What a damaged catalog has lost and the newest
+    copy that can be read still has is brought back with the repair (`refilled`: that copy and the number of
+    edits it gave). Every edit is in this one file, and a record on a damaged page was gone for good."""
 
     def __init__(self, location):
         self.location = Path(location)
         self.location.parent.mkdir(parents=True, exist_ok=True)
         self.recovered = None
+        self.refilled = None            # (the copy, edits taken from it) of the last repair that took any
         self.newer, self.unread = {}, set()
         self.saved_at = {}              # path -> when its settings were stored (ns): is a sidecar XMP later?
         self.changed = set()            # photos whose file is another one than their stored settings were made for
@@ -587,6 +594,7 @@ class EditStore:
                         except sqlite3.Error:
                             continue
                 kept, = db.execute('SELECT count(*) FROM edits').fetchone()
+                refilled = self._refill(db, kept)
             for attempt in range(30):
                 try:
                     os.replace(self.location, aside)
@@ -602,7 +610,67 @@ class EditStore:
             os.replace(fresh, self.location)
         finally:
             fresh.unlink(missing_ok=True)
+        self.refilled = refilled
         self.recovered = aside, kept
+
+    def _refill(self, db, kept):
+        """Into the catalog being made again: every record of the newest daily copy that can be read which the
+        damaged file no longer gave. What was salvaged stays as it is (it is the later state)."""
+        for copy in self.backups():
+            took = False
+            for name, _ in _TABLES:
+                for row in self._salvage(copy, name):
+                    took = True
+                    try:
+                        db.execute(f'INSERT OR IGNORE INTO {name} VALUES ({",".join("?" * len(row))})', row)
+                    except sqlite3.OperationalError:
+                        raise
+                    except sqlite3.Error:
+                        continue
+            if took:
+                total, = db.execute('SELECT count(*) FROM edits').fetchone()
+                return (copy, total - kept) if total > kept else None
+        return None
+
+    @property
+    def backup_folder(self):
+        return self.location.parent / 'catalog-backups'
+
+    def backups(self):
+        """The daily copies, newest first."""
+        try:
+            return sorted(self.backup_folder.glob(f'{self.location.stem}-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+                                                  f'{self.location.suffix}'), reverse=True)
+        except OSError:
+            return []
+
+    def backup(self, day=None, keep=BACKUPS):
+        """Today's copy of the catalog, unless there is one: the file, or None when none was made (there is one, or
+        the catalog has nothing in it, or what was copied does not pass SQLite's check: a damaged copy must not push
+        a good one out). The `keep` newest stay. For a worker: SQLite copies page by page beside whoever writes."""
+        day = day or date.today().isoformat()
+        target = self.backup_folder / f'{self.location.stem}-{day}{self.location.suffix}'
+        if target.exists() or not self.location.is_file():
+            return None
+        target.parent.mkdir(parents=True, exist_ok=True)
+        stage = target.with_name(f'.{target.name}.{time_ns()}.part')
+        try:
+            with closing(sqlite3.connect(self.location.absolute().as_uri() + '?mode=ro', uri=True, timeout=5.)) as source, \
+                    closing(sqlite3.connect(stage)) as copy:
+                if not any(source.execute(f'SELECT 1 FROM {name} LIMIT 1').fetchone()
+                           for name in ('edits', 'photo_marks', 'photo_flags')):
+                    return None
+                source.backup(copy)
+                if copy.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+                    return None
+            os.replace(stage, target)
+        except (sqlite3.Error, OSError):     # (a full disk, a catalog that cannot be read: no copy today)
+            return None
+        finally:
+            stage.unlink(missing_ok=True)
+        for old in self.backups()[max(1, keep):]:
+            old.unlink(missing_ok=True)
+        return target
 
     @staticmethod
     def _salvage(location, table):
