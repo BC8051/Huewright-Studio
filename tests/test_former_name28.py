@@ -104,6 +104,40 @@ class Data(unittest.TestCase):
         self.assertFalse(left.exists())
 
 
+def _links():
+    """Whether this account may make symbolic links (on Windows only with a privilege or developer mode)."""
+    with TemporaryDirectory() as folder:
+        try:
+            os.symlink(folder, Path(folder) / 'link', target_is_directory=True)
+        except (OSError, NotImplementedError):
+            return False
+    return True
+
+
+if _links():                # (defined only where it can run: a skipped test counts as a failure here)
+    class Links(Data):
+        def test_a_broken_link_is_left_behind_and_the_rest_is_taken_over(self):
+            """It failed the takeover at every start: the program stayed in the folder of the former name for good."""
+            self.fill()
+            os.symlink(self.root / 'gone.xmp', self.old / 'presets' / 'broken.xmp')
+            self.assertEqual(F.take_data(self.new, self.old), self.new)
+            self.assertEqual((self.new / 'presets/my.xmp').read_bytes(), b'presets/my.xmp')
+            self.assertFalse(os.path.lexists(self.new / 'presets' / 'broken.xmp'))
+            self.assertEqual(EditStore(self.new / F.CATALOG).read_many([self.photo])[self.photo].tone, 12)
+
+        def test_models_kept_on_another_drive_are_still_found(self):
+            """A linked folder was not walked into, and the new folder came up without the models."""
+            self.fill()
+            drive = self.root / 'drive' / 'models'
+            drive.parent.mkdir()
+            (self.old / 'models').rename(drive)
+            os.symlink(drive, self.old / 'models', target_is_directory=True)
+            self.assertEqual(F.take_data(self.new, self.old), self.new)
+            self.assertEqual((self.new / 'models/subject/x/model.onnx').read_bytes(), b'models/subject/x/model.onnx')
+            self.assertTrue((self.new / 'models').is_symlink())
+            self.assertEqual((drive / 'subject/x/model.onnx').read_bytes(), b'models/subject/x/model.onnx')
+
+
 class Settings(unittest.TestCase):
     def test_read_once(self):
         with TemporaryDirectory() as folder:

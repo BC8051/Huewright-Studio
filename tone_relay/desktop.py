@@ -909,6 +909,12 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._build()
         self._menu()
         # The window opens on the edit tools, with the folder panel put away unless it was left open.
+        folders = self.settings.value('workspace/simple/folders')
+        if folders is None and self.settings.value('workspace/mode') == 'classic':
+            # Who used the classic workspace (2.4 to 2.8) had the folders open at the left unless they were put
+            # away: the first start without that workspace keeps them as they were left.
+            self.settings.setValue('workspace/simple/folders', self.settings.value(
+                'workspace/classic/folders', self.settings.value('workspace/folders', True, type=bool), type=bool))
         self.folder_action.setChecked(self.settings.value('workspace/simple/folders', False, type=bool))
         panel = self.editor_action.isChecked()
         self._change_page(1)

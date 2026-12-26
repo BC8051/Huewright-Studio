@@ -111,6 +111,7 @@ The first stable release named **Huewright** (formerly ToneRelay), and the succe
 3. The Mac app has an ad-hoc signature and is not notarized by Apple. If macOS blocks the first launch, open System Settings › Privacy & Security and click Open Anyway.
 4. To roll back, quit 3.0, open the old version and restore the backup from step 1.
 5. Versions from before the rename (ToneRelay) are not notified of this update. Download it manually.
+6. After upgrading, use the new version only. The old folder is copied once, at the first start; edits made in an old version afterwards stay in the old folder and do not appear in 3.0.
 
 ## Known limitations
 - Lens corrections, looks and AI RAW Denoise work with the Legacy engine only and were checked mainly on the Fujifilm X-T5. Lens corrections support Fujifilm RAF files only.

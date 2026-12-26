@@ -221,6 +221,27 @@ class Editor(unittest.TestCase):
             self.assertEqual(again.pages.currentIndex(), 1)
             self.close(again)
 
+    def test_who_used_the_classic_workspace_keeps_the_folders_as_they_were(self):
+        from PySide6.QtCore import QSettings
+        for name, stored, shown in (('a.ini', {'workspace/mode': 'classic'}, True),          # 2.5 to 2.8, never touched
+                                    ('b.ini', {'workspace/mode': 'classic', 'workspace/classic/folders': False}, False),
+                                    ('c.ini', {'workspace/mode': 'classic', 'workspace/folders': False}, False),
+                                    ('d.ini', {'workspace/mode': 'classic', 'workspace/simple/folders': False}, False),
+                                    ('e.ini', {'workspace/mode': 'simple'}, False), ('f.ini', {}, False)):
+            with self.subTest(stored=stored), TemporaryDirectory() as folder:
+                os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder
+                settings = QSettings(str(Path(folder) / name), QSettings.Format.IniFormat)
+                for key, value in stored.items():
+                    settings.setValue(key, value)
+                settings.sync()
+                win = self.window(folder, name)
+                self.assertEqual(win.folder_panel.isVisible(), shown)
+                win.left_rail.buttons['folders'].click()                  # and the user's own choice holds from then on
+                self.close(win)
+                again = self.window(folder, name)
+                self.assertEqual(again.folder_panel.isVisible(), not shown)
+                self.close(again)
+
     def test_minimum_window_fits_in_three_languages(self):
         """Also with much wider button text than here: fonts differ by platform (Windows' English is wider)."""
         from PySide6.QtGui import QFontMetrics

@@ -93,9 +93,22 @@ def take_data(current, former):
             inside = here.relative_to(former)
             (work / inside).mkdir(exist_ok=True)
             top = inside.parts[0] if inside.parts else ''
+            for name in names:
+                # 3.0: a folder that is a link (the models kept on another drive) is the same link in the new
+                # place. It was not walked into, and the new folder came up without the models.
+                if (here / name).is_symlink() and (here / name).is_dir():
+                    try:
+                        os.symlink(os.path.realpath(here / name), work / inside / name, target_is_directory=True)
+                    except OSError as error:
+                        _LOG.warning('The linked folder %s was not taken over: %r', name, error)
             for name in files:
                 if not top and name.startswith(CATALOG):
                     continue                            # (the catalog and its journal files: below)
+                if (here / name).is_symlink() and not (here / name).exists():
+                    # 3.0: a link to a file that is gone is left behind. It failed the whole takeover, at every
+                    # start, and the program stayed in the folder of the former name for good.
+                    _LOG.warning('The broken link %s was not taken over', name)
+                    continue
                 if top == 'models' and not name.endswith(('.json', '.lock')):
                     _place(here / name, work / inside / name)
                 elif top in CACHES:
