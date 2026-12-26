@@ -221,11 +221,25 @@ class BrushWindowTests(TestCase):
         for lang, phrase in (('zh-Hant', '圈內全部選取'), ('zh-Hans', '圈内全部选取'), ('en', 'release to fill')):
             self.w._select_language(lang)
             self.assertIn(phrase, self.p.hint.text())
-        for tool in ('clone', 'people', 'background'):
+        for tool in ('clone', 'background'):
             self.p.choose(tool)
             self.draw(self.loop)
             self.assertEqual(self.p.mask[120, 180], 0, tool)
             self.assertTrue(self.p.mask.any(), tool)
+        self.assertFalse(self.w.current.strokes)
+
+    def test_a_ring_on_the_tab_the_page_opens_on(self):
+        # Audit of 2026-12-26: the page opens on 路人移除 (brush, LaMa), and there a ring stayed hollow.
+        self.w._change_page(1)
+        self.p.tabs.setCurrentIndex(0)
+        self.w.nav.button(5).click()
+        self.app.processEvents()
+        self.assertEqual((self.p.tabs.currentIndex(), self.p.overlay.shape), (0, 'brush'))
+        self.draw(self.loop[:-1] + ((.4, .42),))
+        self.assertEqual(self.p.mask[120, 180], 255)
+        self.p.subtract.click()
+        self.draw(((.47, .47), (.53, .47), (.53, .53), (.47, .53), (.47, .47)))
+        self.assertEqual((self.p.mask[120, 180], self.p.mask[120, 150]), (0, 255))
         self.assertFalse(self.w.current.strokes)
 
     def test_confirm_undo_redo_and_export(self):
