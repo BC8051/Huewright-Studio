@@ -66,17 +66,22 @@ class Starts(unittest.TestCase):
 
     def later(self, *paths, wait=5.):
         """A later start in a process of its own; the events of this one go on meanwhile."""
-        process = subprocess.Popen([sys.executable, '-c', LATER, ROOT, str(self.folder), str(wait), *paths],
-                                   stdout=subprocess.PIPE, text=True)
+        process = subprocess.Popen([sys.executable, '-X', 'faulthandler', '-c', LATER, ROOT, str(self.folder), str(wait), *paths],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace')
         end = monotonic() + 60
         while process.poll() is None and monotonic() < end:
             self.app.processEvents()
             sleep(.01)
-        if process.poll() is None:
+        late = process.poll() is None
+        if late:
             process.kill()
-        said = process.communicate()[0].strip()
+        said, errors = process.communicate()
         self.app.processEvents()
-        return said
+        if late or process.returncode or not said.strip():
+            # (in one line, for the annotations of the workflow, which show the end of a failure)
+            self.fail(f'the later start said {said.strip()!r} and ended with {process.returncode}'
+                      f'{" after it was stopped at 60 s" if late else ""}: ' + ' | '.join(errors.split('\n')[-14:]))
+        return said.strip()
 
     def holder(self):
         process = subprocess.Popen([sys.executable, '-c', HOLDER, ROOT, str(self.folder)], stdout=subprocess.PIPE, text=True)

@@ -60,9 +60,12 @@ class Window(unittest.TestCase):
         self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
         self.alerts, self.asked, self.answer = [], [], True
         self.paths = []
+        self.moved = []
         for index in range(3):
             path = self.folder / f'photo{index}.jpg'
-            Image.fromarray(np.full((120, 160, 3), 60 + 50 * index, np.uint8)).save(path)
+            # (Each of its own size: three files of one size written within one step of the clock are, to the
+            # search for renamed photos, one photo; its question is not this test's.)
+            Image.fromarray(np.full((120 + 8 * index, 160, 3), 60 + 50 * index, np.uint8)).save(path)
             self.paths.append(path)
 
     def open(self):
@@ -70,6 +73,8 @@ class Window(unittest.TestCase):
         window = MainWindow(settings=QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat), data_dir=self.folder)
         window._alert = lambda title, error: self.alerts.append((title, error))
         window._ask_changed = lambda text: self.asked.append(text) or self.answer
+        window._ask_moved = lambda found, doubt: self.moved.append(('ask', len(found))) or False
+        window._tell_unsure = lambda count: self.moved.append(('unsure', count))
         window.show()
         window.add_files([str(path) for path in self.paths])
         self.wait(lambda: window.current is not None and window.current.photo is not None, 'photo')
@@ -97,7 +102,7 @@ class Window(unittest.TestCase):
             window._change_photo('曝光', grade=replace(window.current.grade, exposure=value))
         self.close(window)
         for index in changed:
-            Image.fromarray(np.full((120, 160, 3), 200 + index, np.uint8)).save(self.paths[index])
+            Image.fromarray(np.full((96 + 8 * index, 160, 3), 200 + index, np.uint8)).save(self.paths[index])
 
     def test_applied_they_are_the_photos_settings_again_and_can_be_taken_back(self):
         self.edited_and_changed(0, 1)
@@ -106,7 +111,7 @@ class Window(unittest.TestCase):
         self.wait(lambda: window.photos[0].grade.exposure == .5, 'applied')
         self.assertEqual(len(self.asked), 1)
         self.assertIn('有 2 張照片的檔案在編輯之後被其他程式改過', self.asked[0])
-        self.assertEqual(self.alerts, [])
+        self.assertEqual((self.alerts, self.moved), ([], []))
         self.assertEqual([shot.grade.exposure for shot in window.photos], [.5, -.25, 0.])
         self.assertEqual((window.undo_history[-1].title, len(window.undo_history[-1].changes)), ('套用先前的編輯', 2))
         self.assertTrue(all(shot.edited for shot in window.photos[:2]))

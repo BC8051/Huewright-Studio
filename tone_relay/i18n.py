@@ -1,9 +1,11 @@
 """Built-in UI languages. Edits, paths and model identifiers keep their original values."""
 from functools import lru_cache
 import json
+import os
 from pathlib import Path
 import re
 from string import Formatter
+import sys
 
 from PySide6.QtCore import QObject, QSignalBlocker
 from PySide6.QtGui import QAction
@@ -142,11 +144,37 @@ def localize(root):
     root.update()
 
 
+def _limit_unanswered(dialog):
+    """For runs nobody attends (HUEWRIGHT_MODAL_LIMIT: seconds): a window that waits for an answer longer than that
+    is closed as if it had been cancelled, and a line on stderr says which one it was. An unattended test run met a
+    question nobody had foreseen twice on 2026-12-26; each time the run waited for its time limit (25 minutes) and
+    nothing said which window it was."""
+    limit = os.environ.get('HUEWRIGHT_MODAL_LIMIT')
+    if not limit or not hasattr(dialog, 'reject'):
+        return
+    from PySide6.QtCore import QTimer
+    timer = QTimer(dialog)
+    timer.setSingleShot(True)
+
+    def give_up():
+        said = ' | '.join(filter(None, (dialog.windowTitle(), getattr(dialog, 'text', lambda: '')(),
+                                        ', '.join(button.text() for button in dialog.findChildren(QAbstractButton)))))
+        print(f'UNANSWERED MODAL WINDOW after {limit} s: {type(dialog).__name__} | {said}'.replace('\n', ' '),
+              file=sys.stderr, flush=True)
+        dialog.reject()
+    timer.timeout.connect(give_up)
+    try:
+        timer.start(int(float(limit) * 1000))
+    except ValueError:
+        pass
+
+
 def exec_localized(dialog, *args):
     """Show a dialog or a menu and wait for its answer. It is deleted when control is back in the event loop that
     called it: the caller reads what it needs right away. Without that every dialog stayed, hidden, with its window
     for the whole session, and with it the photo it showed."""
     localize(dialog)
+    _limit_unanswered(dialog)
     try:
         return dialog.exec(*args)
     finally:

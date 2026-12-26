@@ -170,6 +170,9 @@ jobs:
           unit = json.loads(report.read_text(encoding='utf-8'))['checks'][0] if report.is_file() else {}
           for number, part in enumerate(unit.get('parts', ()), 1):
               print(f"::notice title=part {number}::{part}")
+          for line in re.findall(r'UNANSWERED MODAL WINDOW.*', text)[:10]:
+              print('::error title=unanswered window::' + line[:900].replace('%', '%25').replace('\r', ''))
+              shown += 1
           for piece in re.findall(r'hung part: (.*?)\n-- end of hung part', text, re.S):
               message = ' | '.join(l for l in piece.splitlines() if l.strip())[-1500:].replace('%', '%25').replace('\r', '')
               print(f'::error title=hung::{message}')

@@ -130,6 +130,9 @@ def main(argv=None):
     env['PYTHONPATH'] = str(root) + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
     commands = unit_commands(root, args.parts)
     unit_env = env if len(commands) == 1 else dict(env, PYTHONPATH=str(root/'tests') + os.pathsep + env['PYTHONPATH'])   # as discovery: the tests folder first
+    # A question of the application that no test answers is cancelled after ten minutes and named in the log
+    # (i18n._limit_unanswered), instead of holding its part until the part's time limit.
+    unit_env = dict(unit_env, HUEWRIGHT_MODAL_LIMIT=unit_env.get('HUEWRIGHT_MODAL_LIMIT', '600'))
     checks = [run_check('unit', commands, root, output, unit_env, args.timeout, root/'tests', args.keep_going, args.part_timeout)]
     if args.raw:
         env['QT_QPA_PLATFORM'] = 'offscreen'

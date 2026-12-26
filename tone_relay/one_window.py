@@ -88,12 +88,13 @@ class OneWindow(QObject):
 
     def tell(self, paths=(), wait=5.):
         """From a later start: ask the one that runs to come forward with `paths`. False when it does not answer."""
-        pid = self.lock.getLockInfo()[1] if self.lock.getLockInfo()[0] else 0
-        if os.name == 'nt' and pid:         # (Windows lets a program come to the front only if it is allowed to)
+        if os.name == 'nt':                 # (Windows lets a program come to the front only if it is allowed to)
             try:
                 import ctypes
-                ctypes.windll.user32.AllowSetForegroundWindow(int(pid))
-            except (AttributeError, OSError):
+                held, pid, *_ = self.lock.getLockInfo()
+                if held and pid:
+                    ctypes.windll.user32.AllowSetForegroundWindow(int(pid))
+            except Exception:               # noqa: BLE001 - a courtesy: the message goes out whatever happens here
                 pass
         message = json.dumps({'paths': [str(path) for path in paths]}).encode('utf-8') + b'\n'
         end = monotonic() + wait

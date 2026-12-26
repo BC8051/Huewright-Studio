@@ -55,10 +55,16 @@ class XmpHistory:
         packed = zlib.compress(bytes(packet), 6)
 
         def work(db):
+            nonlocal moment
             newest = db.execute('SELECT packet FROM versions WHERE path = ? ORDER BY saved DESC LIMIT 1', (name,)).fetchone()
             if newest is not None and bytes(newest[0]) == packed:
                 return False
-            db.execute('INSERT OR REPLACE INTO versions VALUES (?, ?, ?, ?, ?)', (name, moment, written, len(packet), packed))
+            # Two versions can have one time: a file system gives two files written one after the other the same time
+            # (the clock of Windows moves in steps of milliseconds, FAT keeps two seconds). The later one took the
+            # place of the earlier one (found by the test on the Windows runner, 2026-12-26).
+            while db.execute('SELECT 1 FROM versions WHERE path = ? AND saved = ?', (name, moment)).fetchone():
+                moment += 1
+            db.execute('INSERT INTO versions VALUES (?, ?, ?, ?, ?)', (name, moment, written, len(packet), packed))
             db.execute('DELETE FROM versions WHERE path = ? AND saved NOT IN '
                        '(SELECT saved FROM versions WHERE path = ? ORDER BY saved DESC LIMIT ?)', (name, name, KEEP))
             return True

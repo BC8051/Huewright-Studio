@@ -79,6 +79,19 @@ class Kept(unittest.TestCase):
         self.assertEqual(sorted(round(state.grade.exposure, 2) for state in states), [.1, .2])
         self.assertEqual(self.history.take_in(self.xmp), 0)
 
+    def test_two_versions_with_one_time_are_two_versions(self):
+        # (Windows gave the two .bak files of the test above one time, and the second took the place of the first.)
+        for name, content in (('DSCF0001.xmp.aaaaaaaa.bak', b'<first/>'), ('DSCF0001.xmp.bbbbbbbb.bak', b'<second/>')):
+            (self.photos / name).write_bytes(content)
+            os.utime(self.photos / name, ns=(10**18, 10**18))
+        self.xmp.write_bytes(b'<now/>')
+        self.assertEqual(self.history.take_in(self.xmp), 2)
+        versions = self.history.versions(self.xmp)
+        self.assertEqual(sorted(self.history.packet(self.xmp, version.saved) for version in versions), [b'<first/>', b'<second/>'])
+        self.assertEqual([version.written for version in versions], [10**18, 10**18])
+        self.assertTrue(self.history.add(self.xmp, b'<third/>', moment=versions[0].saved))    # the same moment once more
+        self.assertEqual(len(self.history.versions(self.xmp)), 3)
+
     def test_a_history_that_cannot_keep_the_file_leaves_a_bak_as_before(self):
         adobe.save_raw_sidecar(self.raw, edited(.1), self.history)
         first = self.xmp.read_bytes()
