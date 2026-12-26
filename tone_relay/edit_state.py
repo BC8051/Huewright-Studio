@@ -75,6 +75,14 @@ class EditSettings:
     def changes(self):
         return {item.name: getattr(self, item.name) for item in fields(self)}
 
+    def says_the_same(self, other):
+        """Whether two sets of settings are the same once stored and read (the class compares by identity: a match
+        carries tables; and a record that was read has 0 where a new one has 0.0, so each goes through a reading
+        first)."""
+        def stored(state):
+            return encode_state(decode_state(encode_state(state)))
+        return other is not None and stored(self) == stored(other)
+
 
 def _pack_table(array):
     if array is None:
@@ -514,6 +522,7 @@ class EditStore:
         self.location.parent.mkdir(parents=True, exist_ok=True)
         self.recovered = None
         self.newer, self.unread = {}, set()
+        self.saved_at = {}              # path -> when its settings were stored (ns): is a sidecar XMP later?
         self.changed = set()            # photos whose file is another one than their stored settings were made for
         self.prepared = False           # the tables are there
         self._repair_lock = Lock()
@@ -619,9 +628,10 @@ class EditStore:
         for start in range(0, len(names), 400):
             group = names[start:start + 400]
             placeholders = ','.join('?' for _ in group)
-            for name, size, modified, payload in db.execute(
-                    f'SELECT path, size, modified, state FROM edits WHERE path IN ({placeholders})', group):
+            for name, size, modified, payload, saved in db.execute(
+                    f'SELECT path, size, modified, state, revision FROM edits WHERE path IN ({placeholders})', group):
                 path = keys[name]
+                self.saved_at[path] = saved
                 try:
                     if not same_file((size, modified), file_signature(path)):
                         self.changed.add(name)

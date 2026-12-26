@@ -134,8 +134,9 @@ def _native_grade(desc, grade):
     return replace(grade, **values, curves=replace(grade.curves, **curves))
 
 
-def read_packet(packet, notes=None):
-    """`notes`, when given, collects what a newer version put into these settings (edit_state.FEATURES)."""
+def read_packet(packet, notes=None, own=False):
+    """`notes`, when given, collects what a newer version put into these settings (edit_state.FEATURES). `own`: only
+    settings that Huewright itself stored in the packet (None for a packet that has Adobe's values alone)."""
     if not packet or len(packet) > MAX_XMP:
         return None
     raw = packet.encode('utf-8') if isinstance(packet, str) else bytes(packet)
@@ -144,6 +145,8 @@ def read_packet(packet, notes=None):
     if desc.get(ns(STATE_NS, 'Kind')) == 'rendered' or desc.get(_crs('AlreadyApplied'), '').lower() == 'true':
         return None
     saved = desc.get(ns(STATE_NS, 'State'))
+    if own and not saved:
+        return None
     original = decode_state(b64decode(saved, validate=True), notes) if saved else EditSettings()
     updated = _native_grade(desc, original.grade)
     if saved or updated != Color():
@@ -155,6 +158,23 @@ def _sidecar_path(source):
     lower = source.with_suffix('.xmp')
     upper = source.with_suffix('.XMP')
     return upper if not lower.exists() and upper.is_file() else lower
+
+
+def later_sidecar_settings(source, stored_at):
+    """Huewright's own settings in the .xmp beside a RAW file, when that file was written after `stored_at` (ns since
+    the epoch: when the catalog's settings for the photo were stored); else None. 3.0 (owner, 2026-12-26): settings
+    saved on another computer are said, as Lightroom marks metadata that was changed outside; the catalog's were
+    shown without a word."""
+    source = Path(source)
+    try:
+        if stored_at is None or source.suffix.lower() not in RAW_EXTS - {'.dng'}:
+            return None
+        sidecar = _sidecar_path(source)
+        if sidecar.stat().st_mtime_ns <= stored_at + 2_000_000_000:        # (two seconds: the clocks of file systems)
+            return None
+        return read_packet(sidecar.read_bytes(), own=True)
+    except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
+        return None
 
 
 def read_photo_settings(source, notes=None):

@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication
 from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
-from .adobe import read_photo_settings, save_raw_sidecar
+from .adobe import later_sidecar_settings, read_photo_settings, save_raw_sidecar
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -736,6 +736,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.catalog_error = ''             # why there is no catalog, or why the last save into it failed
         self.catalog_told = None            # the damaged catalog the user has been told of
         self.stored_told = set()            # the photos whose stored settings could not be shown, as told to the user
+        self.sidecar_looked, self.sidecar_differs = set(), {}   # photos whose .xmp was compared; those that differ
         try:
             self.catalog = EditStore(data_path / 'photo-edits.sqlite3')
         except (OSError, sqlite3.Error) as error:
@@ -4245,9 +4246,14 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         needs_metadata = not shot.settings_ready
         raw, negative = shot.raw, shot.negative
         newer = {}                  # what a newer version put into the settings the file brings along
+        stored_at = None            # when the catalog's settings were stored: is the .xmp beside the RAW later?
+        if not needs_metadata and self.catalog is not None and shot.path not in self.sidecar_looked:
+            self.sidecar_looked.add(shot.path)
+            stored_at = self.catalog.saved_at.get(shot.path)
 
         def read(report):
             metadata = read_photo_settings(shot.path, newer) if needs_metadata else None
+            outside = later_sidecar_settings(shot.path, stored_at)
             options = (metadata.raw, metadata.negative) if metadata is not None else (raw, negative)
             def decode(pair):
                 began = monotonic()
@@ -4261,7 +4267,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             original_options = _comparison_options(options)
             # A saved Kelvin edit must never become the comparison baseline.
             original = photo if original_options == options else decode(original_options)
-            return photo, original, metadata, options
+            return photo, original, metadata, options, outside
 
         def loaded(result, error):
             self.loading.discard(shot)
@@ -4274,7 +4280,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     self._show_preview_progress(PreviewProgress('照片載入失敗'), active=False)
                     self._alert('無法開啟這張照片', error)
             else:
-                photo, original, metadata, options = result
+                photo, original, metadata, options, outside = result
+                if outside is not None and shot.settings_ready and not outside.says_the_same(EditSettings.from_edit(shot)):
+                    self.sidecar_differs[shot] = outside
                 if not shot.settings_ready:
                     if metadata is not None:
                         PhotoChange.apply(shot, **metadata.changes())
@@ -4328,6 +4336,37 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._maybe_demo()
         if self.tool_waiting is not None:
             QTimer.singleShot(0, self, lambda: self._take_up_waiting_tool(shot))    # (when the panel is in step too)
+        if shot in self.sidecar_differs:
+            QTimer.singleShot(0, self, lambda: self._tell_sidecar(shot))
+
+    def _tell_sidecar(self, shot):
+        """The .xmp beside this RAW was stored after the settings shown here and says something else (saved on
+        another computer): said once a session, when the photo is shown, with the choice of which to keep."""
+        if (self.closing or self.closed or self.current is not shot or self.gallery_open or shot.photo is None
+                or self.batch_job is not None or self.export_job is not None):
+            return                              # (said the next time the photo is shown)
+        outside = self.sidecar_differs.pop(shot, None)
+        if outside is None or outside.says_the_same(EditSettings.from_edit(shot)):
+            return
+        if self._ask_sidecar(shot):
+            if self._change_photo('讀取 XMP 的設定', **outside.changes()):
+                self._sync()
+                if shot.photo is not None:
+                    self._queue_preview(1)
+                self._message('已改用 XMP 的設定，可復原。')
+        else:
+            self._mark_saved([shot])            # stored again, now: this .xmp is not asked about a second time
+
+    def _ask_sidecar(self, shot):
+        box = QMessageBox(QMessageBox.Icon.Question, '照片的 XMP 和這裡的編輯不同',
+                          tr(f'「{shot.path.name}」旁邊的 XMP 是在這裡的編輯之後儲存的，內容不同。'), parent=self)
+        box.setInformativeText('可能是在另一台電腦上修改後存的。目前顯示的是這台電腦上的編輯。')
+        use = box.addButton('改用 XMP 的設定', QMessageBox.ButtonRole.AcceptRole)
+        keep = box.addButton('保留這裡的編輯', QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(keep)
+        box.setEscapeButton(keep)
+        exec_localized(box)
+        return box.clickedButton() is use
 
     def _read_external_settings(self, shot):
         """The settings of a photo that has not been opened yet (a batch, a paste, a selection of several)."""
