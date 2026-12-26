@@ -1899,7 +1899,7 @@
       "README*.md give 2026-12-24 as the date of 3.0.0: set the real date when publishing",
       "publishing rules of the update centre (audit C): tag v3.0.0, title with exactly one 'Build 30000', not a pre-release, exactly the four ZIPs as assets; the workflow's draft has two of them until the Apple silicon package and the source ZIP are added"
     ],
-    "evidence": "/home/claude/AUDIT30/*.md of this session, written into the project document named above; hosted tests: see the run of qa-28.yml on the tip"
+    "evidence": "the four audit reports of this session, written into the project document named above; hosted tests: see the run of qa-28.yml on the tip"
   },
   "qa_round_28": {
     "owner": "2026-12-25 10:40 to 13:14: more accurate AI masks; test every function in depth and report each problem, its cause and its solution; colour match hardly noticeable; portrait retouch; study how to improve lighting. 12-26 00:00: hosted Mac/Windows/Linux test runs under way.",
