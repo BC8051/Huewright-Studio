@@ -78,13 +78,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
+          # (Six tries over five minutes: on 2026-12-26 the server of the RAW samples answered 503 to three tries
+          # within 15 seconds, and the Windows job ended before a single test. What is there already is kept.)
+          for attempt in 1 2 3 4 5 6; do
             if gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir source-zip --clobber \
                 --pattern ToneRelay_2.3.3_Source.zip &&
                python scripts/stage_test_assets.py --source-zip source-zip/ToneRelay_2.3.3_Source.zip \
                 --portrait-models models/portrait_v2 &&
                python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
-            sleep "$((attempt * 5))"
+            sleep "$((attempt * 20))"
           done
           exit 1
       - run: python harness/tools/selftest.py
