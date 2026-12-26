@@ -3200,6 +3200,17 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                               else self._alert('照片先前的編輯', '\n\n'.join(notes)))
         self._tell_catalog()
 
+    def _tell_newer(self, shot):
+        """The settings this photo brought along (its .xmp, or the XMP inside it) are of a newer version: said once,
+        in the words used for such edits in the catalog. Until 3.0 only the catalog was looked at, and that is never
+        where they come from: each version keeps its own."""
+        name = str(shot.path)
+        if name not in self.stored_told:
+            self.stored_told.add(name)
+            text = '有 {count} 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。'
+            QTimer.singleShot(0, lambda: None if self.closing or self.closed
+                              else self._alert('照片先前的編輯', tr(text.format(count=1))))
+
     def _register_photos(self, paths, stored, marks, signatures=None):
         """`signatures`: of the files that are there, asked for on the worker that read the folder: each is a round
         trip to a network drive, and three thousand of them held the window for seconds."""
@@ -4222,9 +4233,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.loading.add(shot)
         needs_metadata = not shot.settings_ready
         raw, negative = shot.raw, shot.negative
+        newer = {}                  # what a newer version put into the settings the file brings along
 
         def read(report):
-            metadata = read_photo_settings(shot.path) if needs_metadata else None
+            metadata = read_photo_settings(shot.path, newer) if needs_metadata else None
             options = (metadata.raw, metadata.negative) if metadata is not None else (raw, negative)
             def decode(pair):
                 began = monotonic()
@@ -4255,6 +4267,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 if not shot.settings_ready:
                     if metadata is not None:
                         PhotoChange.apply(shot, **metadata.changes())
+                        if newer:
+                            self._tell_newer(shot)
                     shot.settings_ready = True
                     self._mark_edited(shot)
                 if (shot.raw, shot.negative) != options:
