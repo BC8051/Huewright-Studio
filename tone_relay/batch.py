@@ -11,7 +11,7 @@ from .crop import FULL as CROP_FULL
 from .geometry import Geometry
 from .color import Color, Match, build_cube, fit_match
 from .edit_state import EditSettings
-from .exports import Formats, OUTPUT_SUFFIXES, export_photo, output_tails, photo_stem
+from .exports import Formats, OUTPUT_SUFFIXES, export_photo, photo_stem, planned_tails
 from .film import Film
 from .failures import describe
 from .film_negative import Negative
@@ -238,7 +238,9 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
         if item is None:
             return None
         index, photo = item
-        stem = _claim_stem(photo, suffix, reserved, output_tails(formats)) if folder is not None else None
+        # The endings this export writes, as the dialog for one photo looks (free_stem): with every ending there is,
+        # a TIFF or PNG exported as "scan.jpg" into its own folder was named "scan_02.jpg" for the file it came from.
+        stem = _claim_stem(photo, suffix, reserved, planned_tails(formats)) if folder is not None else None
         return index, photo, stem
 
     workers = max(1, min(int(workers), 4, len(photos)))

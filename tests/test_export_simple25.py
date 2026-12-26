@@ -59,6 +59,33 @@ class Names(unittest.TestCase):
         self.assertEqual(batch._claim_stem(photo, '', reserved, tails), 'DSCF0001_03')
         self.assertEqual(batch._claim_stem(photo, '_Huewright', {'dscf0001.jpg'}), 'DSCF0001_Huewright')
 
+    def test_a_batch_names_a_photo_as_the_export_of_one_photo_does(self):
+        """3.0: several photos exported under their own names into their own folder. A file of another type is not
+        in the way of "scan 01.jpg" (it was "scan 01_02.jpg", though the same export of one photo wrote "scan 01.jpg");
+        a file of the same name still is, and the photo it is exported from is never written over."""
+        from tone_relay.color import Color
+        from tone_relay.imaging import Optics
+        from tone_relay.retouch import Retouch
+        with TemporaryDirectory() as folder:
+            folder = Path(folder).resolve()
+            names = 'scan 01.png', 'scan 02.tif', 'DSCF0003.jpg', 'pair.png', 'pair.JPG'
+            for name in names:
+                Image.fromarray(np.full((40, 60, 3), 120, np.uint8)).save(folder / name)
+            before = {name: (folder / name).read_bytes() for name in names}
+            photos = [batch.BatchPhoto(folder / name, None, Color(), Optics(), Retouch(), (), None, None, .65, .85, .4)
+                      for name in names]
+            formats = Formats(jpeg=True, plain_names=True)
+            results = batch.process_batch(photos, destination=folder, suffix='', formats=formats)
+            self.assertEqual([result.problems for result in results], [[]] * 5)
+            written = [output.name for result in results for output in result.outputs]
+            self.assertEqual(written, ['scan 01.jpg', 'scan 02.jpg', 'DSCF0003_02.jpg', 'pair_02.jpg', 'pair_03.jpg'])
+            self.assertEqual({name: (folder / name).read_bytes() for name in names}, before)
+            # two kinds at once (the classic dialog): one name for both files of a photo, free for both endings
+            (folder / 'scan 01_Huewright_Rendered.tif').write_bytes(b'x')
+            results = batch.process_batch(photos[:1], destination=folder, formats=Formats(jpeg=True, tiff=True))
+            self.assertEqual(sorted(output.name for output in results[0].outputs),
+                             ['scan 01_Huewright_02_Rendered.jpg', 'scan 01_Huewright_02_Rendered.tif'])
+
     def test_workers_follow_processors_and_memory(self):
         with patch('tone_relay.export_simple.os.cpu_count', return_value=10), \
                 patch('tone_relay.export_simple.recent_bytes', return_value=32 * 2**30):
