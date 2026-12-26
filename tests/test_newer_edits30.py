@@ -125,6 +125,20 @@ class Told(unittest.TestCase):
         self.assertEqual(len(self.said), 1)
         self.assertIn(NEWER, self.said[0])
 
+    def test_a_photo_that_is_exported_or_pasted_to_before_it_was_ever_shown(self):
+        w = self.w
+        path = tiff(self.folder / 'unseen.tif', {'masks': FEATURES['masks'] + 1})
+        w.add_files([str(self.folder / 'photo0.jpg'), str(path)])
+        shot = w.photo_index[path]
+        self.assertFalse(shot.settings_ready)       # (listed, not loaded yet)
+        w._read_external_settings(shot)             # what a batch export, a paste and the crop of several do first
+        self.wait(lambda: self.said, 'the user is told', 10)
+        self.settled()
+        self.app.processEvents()
+        self.assertEqual(shot.optics.clarity, .25)
+        self.assertEqual(len(self.said), 1)
+        self.assertIn(NEWER, self.said[0])
+
     def test_edits_of_this_version_are_opened_without_a_word(self):
         shot = self.open(tiff(self.folder / 'same.tif', dict(FEATURES)))
         self.assertEqual(shot.optics.clarity, .25)
