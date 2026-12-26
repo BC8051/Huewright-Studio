@@ -885,7 +885,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.letting_go = False             # (see _let_go)
         self.tool_waiting = None            # (photo, what to do) of a tool key pressed while it was being opened
         self.header_fitted = None           # what the header's controls were last fitted to (_header_state)
-        self.preview_renderer = PreviewRenderer(defer_v2=True)
+        self.preview_renderer = PreviewRenderer(defer_v2=True, keep_going=True)
         self.live_renderer = PreviewRenderer(live=True)
         self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
         self.live_pace = live_view.Pace()
@@ -4791,6 +4791,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         notes = []
         if 'relight' in skipped:
             notes.append('AI 打光：' + skipped['relight'][:120])
+        if 'repair' in skipped:
+            notes.append('AI 移除：' + skipped['repair'][:120])
         if 'lens' in skipped:
             why = skipped['lens'][:120]
             notes.append(why if why.startswith('鏡頭模糊') else '鏡頭模糊：' + why)
@@ -4924,7 +4926,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         original = (self.canvas.detail_before.pixels
                     if same and self.canvas.detail_before is not None else None)
         renderer = (self.detail_renderer if same and self.detail_renderer is not None
-                    else PreviewRenderer(scopes=False, defer_v2=True))
+                    else PreviewRenderer(scopes=False, defer_v2=True, keep_going=True))
         if same:
             self.detail_renderer = renderer
         abort = self.detail_abort = Event()
@@ -6590,7 +6592,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         exec_localized(ModelDialog(self, self.models, image))
         self._sync_optics(image is not None)
         if any(before[name] != self.models.model_path(name) for name in families):
-            self.preview_renderer = PreviewRenderer(defer_v2=True)
+            self.preview_renderer = PreviewRenderer(defer_v2=True, keep_going=True)
             self.live_renderer = PreviewRenderer(live=True)
             self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
             self.detail_renderer = None

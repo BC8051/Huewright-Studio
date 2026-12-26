@@ -114,6 +114,52 @@ class Renderer(EmptyStore):
         self.assertEqual(left.light_shafts, shafts if shafts.procedural else LightShafts())
 
 
+def lama_stroke(shape):
+    """A removed region as it is stored: made with LaMa FP32 on a computer that has that model."""
+    from dataclasses import replace as changed
+    from tone_relay.model_store import LAMA_FP32
+    from tone_relay.removal import Selection
+    from tone_relay.retouch import Stroke
+    mask = np.zeros(shape, np.uint8)
+    mask[60:100, 80:140] = 255
+    selection = changed(Selection.make(mask, 'heal'), method='lama', model=LAMA_FP32.version)
+    return Stroke('region', ((.3, .3),), .03, 1., selection=selection)
+
+
+class StoredRepair(EmptyStore):
+    """A photo with a LaMa repair, on a computer without that LaMa version and without the kept answer."""
+
+    def setUp(self):
+        super().setUp()
+        self.source = scene()
+        self.stroke = lama_stroke(self.source.shape[:2])
+
+    def test_on_screen_the_repair_is_left_out_and_named(self):
+        plain, _ = self.render(Optics())
+        renderer = preview.PreviewRenderer(scopes=False, keep_going=True)
+        pixels, _, _, _, mattes = renderer.render(self.source, COLOR, Optics(), Retouch(), (self.stroke,), None)
+        self.assertIn('LaMa', mattes['_skipped']['repair'])
+        self.assertIn('模型庫', mattes['_skipped']['repair'])
+        np.testing.assert_array_equal(pixels, plain)
+        pixels, _, _, _, mattes = renderer.render(self.source, COLOR, Optics(glow=.2), Retouch(), (self.stroke,), None)
+        self.assertIn('repair', mattes['_skipped'])         # still said for a frame that reuses the retouched one
+
+    def test_the_check_of_a_new_repair_and_the_export_still_stop(self):
+        from tone_relay.color import build_cube
+        from tone_relay.exports import Formats, export_photo
+        from tone_relay.removal import RepairError
+        with self.assertRaises(RepairError):                # (`MainWindow._prepare_repair` stores nothing then)
+            preview.PreviewRenderer(scopes=False).render(self.source, COLOR, Optics(), Retouch(), (self.stroke,), None)
+        Image.fromarray((self.source >> 8).astype(np.uint8)).save(self.folder / 'a.png')
+        out = self.folder / 'out'
+        out.mkdir()
+        with self.assertRaises(RepairError) as raised:
+            export_photo(self.folder / 'a.png', out, 'a', Formats(jpeg=True), build_cube(None, .65, .85, .4, Color()),
+                         Optics(), Retouch(), (self.stroke,))
+        self.assertIn('模型庫', str(raised.exception))
+        self.assertEqual([item.name for item in out.iterdir() if not item.name.startswith('.')], [])
+
+
 class Export(EmptyStore):
     def test_the_export_stops_and_names_the_effect(self):
         from tone_relay.color import build_cube
@@ -207,6 +253,22 @@ class Window(unittest.TestCase):
             for word in words:
                 self.assertIn(word, w.preview_caption.text())
         self.assertFalse(w.retry_preview.isVisible())
+
+    def test_a_stored_repair_without_its_model_is_named(self):
+        w = self.w
+        plain = w.preview_pixels.copy()
+        self.assertTrue(w.preview_renderer.keep_going)
+        w._change_photo('AI 移除與修復', strokes=(lama_stroke(w.current.photo.image.shape[:2]),))
+        w._queue_preview()
+        self.wait(lambda: w.last_preview != w.preview_revision or w.preview_running, 'a preview starts', 20)
+        self.settled()
+        self.assertFalse(w.preview_failed)
+        np.testing.assert_array_equal(w.preview_pixels, plain)
+        for word in ('未套用', 'AI 移除', 'LaMa', '模型庫'):
+            self.assertIn(word, w.preview_caption.text())
+        self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
+        i18n.set_language('en')
+        self.assertNotRegex(i18n.tr(w.preview_caption.property('_tonerelay_source_text')[0]), '[\u3400-\u9fff]')
 
     def test_an_ai_mask_without_its_model_is_named(self):
         from tone_relay import scene

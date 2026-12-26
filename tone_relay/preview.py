@@ -46,8 +46,13 @@ class PreviewProgress:
 
 
 class PreviewRenderer:
-    def __init__(self, live=False, *, scopes=True, defer_v2=False, gpu=True):
+    def __init__(self, live=False, *, scopes=True, defer_v2=False, gpu=True, keep_going=False):
         self.live = live
+        # 3.0: for a picture on screen. A stored LaMa repair whose model is not installed (or cannot run) is left
+        # out and named in `mattes['_skipped']`; before, such a photo had no preview at all. Off (the default) the
+        # error is raised: the check of a new repair before it is stored relies on that.
+        self.keep_going = keep_going
+        self.repairs_skipped = ()
         self.scopes = scopes and not live
         self.gpu = gpu              # False: the colour step stays on the CPU (2.8, small background thumbnails)
         self.source = None
@@ -200,9 +205,12 @@ class PreviewRenderer:
             if has_retouch(portrait, strokes):
                 report('套用局部修飾…')
             self.warp = retouch_warp(self.working.shape[:2], portrait, strokes, analysis)
+            repairs = [] if self.keep_going else None
             self.adjusted = render_retouch(self.working, portrait, strokes, analysis,
                                            reshape=False, detect_pose=False,
-                                           hair_plan=self.hair_plan, fast=self.live, progress=report)
+                                           hair_plan=self.hair_plan, fast=self.live, progress=report,
+                                           skipped=repairs)
+            self.repairs_skipped = tuple(repairs or ())
             if self.warp is not None:
                 self.adjusted = self.warp.apply(self.adjusted)
             self.before_v2 = self.adjusted if not self.live else None
@@ -258,6 +266,8 @@ class PreviewRenderer:
             # says so (`mattes['_skipped']`). Before, the whole preview failed and the photo could not be looked at
             # until the effect was switched off; a missing Creative Rays core was already treated this way.
             skipped = mattes['_skipped'] = {}
+            if self.repairs_skipped:
+                skipped['repair'] = self.repairs_skipped[0]
             try:
                 depth, provider = resolve_render_depth(self.adjusted, effective, self.ai_cache,
                                                        gpu=accelerator.enabled, progress=report)
