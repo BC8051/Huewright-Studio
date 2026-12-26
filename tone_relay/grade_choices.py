@@ -5,6 +5,7 @@ from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QListWidget, QListWidgetItem, QToolButton, QWidget
 
+from .ai_masks import FINE_LOST
 from .color import as_float
 from .i18n import tr
 
@@ -173,6 +174,9 @@ class MaskThumbnails(QListWidget):
             del self._cached[len(masks):]
             for slot, mask in enumerate(masks):
                 name = f'{tr(labels[mask.kind])} {slot + 1}'
+                lost = bool(set(mask.ai_kinds) & mattes.get('_lost', frozenset()))
+                if lost:                    # (3.0: made by the coarser network, the fine model is damaged or gone)
+                    name += ' ⚠️'
                 if slot == self.count():
                     entry = QListWidgetItem(name)
                     entry.setSizeHint(QSize(180, 58))
@@ -181,7 +185,7 @@ class MaskThumbnails(QListWidget):
                     entry = self.item(slot)
                     if entry.text() != name:
                         entry.setText(name)
-                entry.setToolTip(name)
+                entry.setToolTip(tr(FINE_LOST) if lost else name)
                 matte = mattes.get(mask.kind) if mask.is_ai else None
                 # 2.8: the AI selections of its operand and of its parts (compared one by one, by identity)
                 others = tuple(mattes.get(kind) for kind in mask.ai_kinds if kind != mask.kind)

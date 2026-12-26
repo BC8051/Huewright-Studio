@@ -475,6 +475,21 @@ def clear_model_sessions():
         _subject_failed.clear()
 
 
+# 3.0 (owner, 2026-12-26): said, with a warning sign. The coarser network selected 6.0 % of a test photo where the
+# fine one selected 2.6 %, and nothing told the user that the fine model's file was damaged or gone.
+FINE_LOST = '精細主體模型（BiRefNet Lite）損壞或遺失，目前改用較粗略的模型，選取範圍會不同。請到模型庫修復。'
+
+
+def fine_subject_lost():
+    """The fine subject network is the one this computer would use, and its file is damaged or gone (not: never
+    installed, too little memory, the Lite quality or U²-Net-P chosen by the user)."""
+    manager = store()
+    if manager is None or not manager.model_fits(BIREFNET) or not manager.lost(BIREFNET):
+        return False
+    chosen = manager._read_state('subject').get('current')
+    return chosen == BIREFNET.version or (chosen != SUBJECT.version and manager.quality_profile() != 'lite')
+
+
 SCENE_FAILED = '場景模型 EoMT Small 無法執行，可能是記憶體不足。請關閉其他程式後再試。'
 FINE_FAILED = '精細主體模型無法執行，可能是記憶體不足。請關閉其他程式後再試，或在模型庫選 Lite。'
 
@@ -553,7 +568,8 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
 
     A network that cannot run (short memory, a damaged file) never costs the rest of the photo on screen: the
     selection is made by the coarser network (its kind is then in `result['_coarse']`), or left out with the reason
-    in `result['_failed']`. An export (`require_active`) raises instead: it must not differ from the preview."""
+    in `result['_failed']`. `result['_lost']`: the kinds made by the coarser network because the fine one's file is
+    damaged or gone (FINE_LOST). An export (`require_active`) raises instead: it must not differ from the preview."""
     known = {} if cache is None else cache
     result = {}
     weights = scene.model_file()
@@ -609,4 +625,7 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
         result['_failed'] = dict(failed)
     if coarse:
         result['_coarse'] = frozenset(coarse)
+    lost = frozenset(kind for kind in ('subject', 'background', 'person') if kind in result)
+    if lost and fine_subject_lost():
+        result['_lost'] = lost          # made without the fine network, whose file is damaged or gone
     return result

@@ -328,6 +328,17 @@ class ModelStore:
     def location(self, model):
         return self.directory(model) if self.installed(model) else self.bundled_directory(model)
 
+    def lost(self, model):
+        """Whether a model that this computer had is damaged or gone: it is the one chosen, or its folder is still
+        there (every package has the folder of each model it carries), and no whole file is. A model that was never
+        here is not lost."""
+        if self.location(model) is not None:
+            return False
+        folders = [self.directory(model)]
+        if not model.bundled:
+            folders.append(self.assets / 'models' / model.family / model.version)
+        return self._read_state(model.family).get('current') == model.version or any(f.is_dir() for f in folders)
+
     def default(self, family):
         _, *preferred = QUALITY_PROFILES[self.quality_profile()]
         choices = [item for item in preferred if item.family == family]

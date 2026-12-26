@@ -64,7 +64,7 @@ from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import former_name, scene
-from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
+from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
 from .imaging import (BRUSH_STROKES, LightMask, MaskPart, Optics, PHOTO_EXTS, Photo, RAW_EXTS, load_photo,
                       is_photo, quick_kelvin_preview, quick_preview, resize_photo, thumbnail_photo)
@@ -4782,6 +4782,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         for note in self._skipped_notes():
             # 3.0: this picture is without an effect whose model is missing or cannot run; said where the eye is.
             text += ' · 未套用 · ' + note
+        if shot is not None and any(set(mask.ai_kinds) & self.display_ai_mattes.get('_lost', frozenset())
+                                    for mask in shot.optics.masks if mask.active):
+            # 3.0 (owner): a mask of this photo was made by the coarser network; the fine model is damaged or gone.
+            text += ' · ⚠️ AI 遮罩改用較粗略的模型（精細主體模型損壞或遺失，請到模型庫修復）'
         self._show_preview_progress(PreviewProgress(text), active=False)
 
     def _skipped_notes(self):
@@ -6073,12 +6077,14 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             made_by = {{'background': 'subject', 'depth_far': 'depth_near'}.get(kind, kind) for kind in mask.ai_kinds}
             failed = [why for kind, why in self.display_ai_mattes.get('_failed', {}).items() if kind in made_by]
             coarse = made_by & self.display_ai_mattes.get('_coarse', frozenset())
+            lost = set(mask.ai_kinds) & self.display_ai_mattes.get('_lost', frozenset())
             set_text(self.light_status, '需要下載 Depth Anything V2 Small'
                                       if any(kind in DEPTH_KINDS for kind in mask.ai_kinds) and not depth_ready() else
                                       '需要下載 EoMT Small'
                                       if any(kind in SCENE_KINDS[1:] for kind in mask.ai_kinds) and scene.model_file() is None else
                                       f'無法建立選取：{failed[0][:140]}' if failed else
                                       '偵測中…' if waiting else
+                                      '⚠️ ' + FINE_LOST if lost else
                                       '精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。' if coarse else
                                       '這張照片未辨識到此區域' if mask.is_ai and not np.any(matte > .50) else '')
             if self.show_light_range.isChecked() and (matte is not None or not mask.is_ai):
