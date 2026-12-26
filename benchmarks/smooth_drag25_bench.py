@@ -210,4 +210,12 @@ for name in (args.knob or ['曝光度', '對比', '紋理', '清晰度']):   # t
     print(f'settled after {name}', file=sys.stderr, flush=True)
 print(json.dumps({k: v for k, v in report.items() if k != 'runs'}, ensure_ascii=False))
 Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
-os._exit(0)
+# The window is still open and its threads are alive: the process is ended the way the editor ends itself with work
+# left (desktop._end_process, TerminateProcess on Windows). With a bare os._exit, which is ExitProcess there, the
+# libraries' detach code ran after the other threads were ended where they stood, and the Windows runner reported an
+# access violation at this line in three of six runs (2026-12-25/26; every thread's stack: this line and idle
+# workers). The numbers were written each time.
+sys.stdout.flush()
+sys.stderr.flush()
+import tone_relay.desktop as _desktop
+getattr(_desktop, '_end_process', os._exit)(0)
