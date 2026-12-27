@@ -52,6 +52,7 @@ _MAKERS = (('NIKON', 'Nikon'), ('CANON', 'Canon'), ('FUJI', 'Fujifilm'), ('SONY'
            ('PHASE ONE', 'PhaseOne'), ('LEAF', 'Leaf'), ('MAMIYA', 'Mamiya'), ('SEIKO EPSON', 'Epson'), ('EPSON', 'Epson'),
            ('CASIO', 'Casio'))
 MARGIN = 12                         # lines beside the picture that get a copy of it, for the interpolation
+UNSEEN = '這台相機的專用色彩還沒有用實拍檔驗證過。'      # `Calibration.note` of a camera whose colours are its own
 EMPTY_SHARE = .12                   # of a side: the largest empty margin that is cut where the maker states no crop
 
 
@@ -133,7 +134,7 @@ class Calibration:
             return f'這台相機還沒有專用色彩，暫用 {self.lender} 各機型的平均。'
         if self.kind == 'all':
             return '這台相機還沒有專用色彩，暫用各廠牌的平均。'
-        return '這台相機的專用色彩還沒有用實拍檔驗證過。' if self.kind == 'unseen' else ''
+        return UNSEEN if self.kind == 'unseen' else ''
 
 
 def _rows(numbers):
@@ -274,7 +275,10 @@ def calibrate(raw, path):
     """What LibRaw's values are to be replaced by for this file (already unpacked), as a `Calibration`."""
     make, model = raw_container.identity(path)
     entry, maker = entry_of(make, model), maker_of(make)
-    if known(make, model):
+    # A maker the data file does not list, and nothing about its colours in LibRaw or in the file: the mean of all.
+    nobodys = bool(not maker and model and _trichromatic(raw) and not np.any(np.asarray(raw.libraw('rgb_xyz_matrix')))
+                   and not np.any(np.asarray(raw.libraw('color_matrix'))))
+    if known(make, model) and not nobodys:
         # A camera LibRaw knows keeps every pixel, also the one or two empty lines some of them have (X-H2S, X-S20: one
         # row): only one the data file lists for its margin (X-M5: 12 columns) loses that, and only one it has a newer
         # matrix for gets other colours.
