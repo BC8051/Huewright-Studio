@@ -130,10 +130,10 @@ The branch with the helper against `689d57a` without it, SHA-256 of the 16-bit p
   packed files are the only ones that open in addition. (Four `.ori` files and an EOS R8 file open in neither tree.)
 - full size, Legacy and FP32: 14 of 14 identical (A7 V lossless, Z50II, Z5II and Z5II DX lossless, X-T5, 70D, a7R V).
 
-This was run before part 1's later commits (`f76c907` to `fd40813`) were merged in, and not again after; the hook and
-`raw_unpack.py` are the same since. The merged tree ran `test_new_cameras301`, `test_frame_change301`,
-`test_camera_window301` and `test_raw_unpack301` on Linux with the photos: 75 tests, 73 passed, 2 skipped. The whole test
-suite has not run with the helper on any host yet; `qa-28.yml` does that once this branch is merged.
+This was run before part 1's later commits (`f76c907` to `fd40813`) were merged in. It was run again on the merged tree
+(`89de681`, helper built): 115 of 116 previews of known cameras are 3.0.0's bytes (the X-M5 loses its margin on purpose), and
+so are the full-size develops of X-T5, 70D, a7R V, X-T50 and Z50 (Legacy) and of X-T5 and 70D (FP32). The whole suite with the
+helper: run 52067860621, see NEW-CAMERAS-3.0.1.md.
 
 ### Damaged files
 
@@ -154,8 +154,8 @@ suite has not run with the helper on any host yet; `qa-28.yml` does that once th
 - All samples are at ISO 64 to 220: no high ISO was tried. None is turned upright; with the orientation tag of two files
   changed by hand (A7 V HQ in APS-C, Z6III HE, 90° each way) the pictures are turned as they should be. The tag is read by the
   same code as in every other file of the camera.
-- A file whose data are damaged but of full length, and that the helper refuses, gets part 1's sentence for a whole file in a
-  packing this version cannot unpack, not the one for a damaged file.
+- A file whose data are damaged but of full length, and that the helper refuses, is said to be damaged or from a camera newer
+  than this version: the two cannot be told apart.
 - Not tested on the owner's M4 or on a physical Windows PC, and not from a finished package.
 - "Camera RAW copy as DNG" in the export window checks its result against RawPy's data and refuses these files, as
   before.
@@ -163,8 +163,8 @@ suite has not run with the helper on any host yet; `qa-28.yml` does that once th
   up to about 560 MB while it runs, and the file with the unpacked data (120 MB for a Z8) stays in the editor's memory
   until the develop is done. Only one helper runs at a time.
 - `LibRaw` prints "data corrupted at …" on stderr for a Z50II or Z5II file before the helper takes over, as in part 1.
-- Seen on the way, not part of this work: an EOS R8 file (`raw.pixls.us`, CR3) ends in `NotImplementedError: thumb type: 4`
-  in 3.0.0 and here. And the 'standard' look gives the sky of `Z5II-DX-lossless.NEF` and its HE sibling
+- Seen on the way: an EOS R8 file (`raw.pixls.us`, CR3) ended in `NotImplementedError: thumb type: 4` in 3.0.0 (fixed in
+  `6d66401`). And the 'standard' look gives the sky of `Z5II-DX-lossless.NEF` and its HE sibling
   white speckles. LibRaw's develop is smooth there; the steep step is in the curve fitted to the JPEG. 3.0.0 has it on the
   lossless file too, and FP32 does not have it.
 

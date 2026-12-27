@@ -94,6 +94,10 @@ camera that was always right has 3 to 7.
 - **Maker's mean**, against each new camera's own matrix (18 colours, ΔE2000): median 1.3; no matrix at all 8.0. Outliers: PowerShot V1 9.4,
   Q3 4.2 (a DNG, which brings its own), A7R VI 3.7, R50 V 2.7.
 
+- **Hosted**, run [52067860621](https://github.com/BC8051/Huewright-Studio/actions/runs/52067860621) at `7f40f5c`: the whole suite without a skipped test, and ten of
+  these files, on ubuntu-24.04, windows-2022, macos-15 (Apple silicon) and macos-15-intel. All passed; the Intel job in its second attempt (a download of
+  its build tools had broken off in the first).
+
 ### The unpacking check
 
 The order asked for one correlation over the whole picture with a limit of 0.65. That limit was set on 13 files. On 152 rightly unpacked files six stay below it (0.45 to
@@ -135,6 +139,13 @@ compare it with its JPEG. The format has a version (`format`) so that the file c
 - The size of a light, shaft or ray in an old edit goes by the long side: about 2 % smaller on an A7 V file, 10 % on its lossless APS-C files. Its place is right.
 - A Canon HDR PQ file has no preview LibRaw reads: Legacy cannot match its brightness to the camera's, and the grid develops it for its thumbnail.
 - A colour match (追色) made on a photo with the wrong colours was fitted to those; match it again.
+
+## Found, and left as it is: white speckles in an even sky
+
+The 'standard' look with Legacy fits its curve to the camera's JPEG by quantiles. Where a large, even area (a sky) lies on several of them, the curve can get
+a step so steep that noise becomes white dots (`Z5II-DX-lossless.NEF`; FP32 far less, the look "3.0 之前" not at all). Steepest step against a plain gain, 167
+sample files: more than 10 times in six (Z5 II ×3, ILCE-7, DSC-RX100M7A, DMC-G80), about 5 times at most in the other 161. 3.0.0 has it too.
+A limit on the slope would change photos of cameras whose pixels may not change in 3.0.1: the owner has been asked (2026-12-27 14:30).
 
 ## Rollback
 

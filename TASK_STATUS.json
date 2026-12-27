@@ -1992,9 +1992,11 @@
       "129 files of cameras LibRaw knows: previews are the same bytes as 3.0.0's, except X-M5 (its margin goes)",
       "full size, X-T5, 70D, a7R V, X-T50, Z50 with Legacy, X-T5 and 70D with FP32: the same bytes",
       "48 samples by SHA-256: scripts/fetch_new_cameras.py, tests/test_new_cameras301.py",
-      "tests/test_frame_change301.py, test_camera_window301.py, test_raw_unpack301.py"
+      "tests/test_frame_change301.py, test_camera_window301.py, test_raw_unpack301.py",
+      "hosted run 52067860621 at 7f40f5c: the whole suite, the helper and ten real files on ubuntu-24.04, windows-2022, macos-15 and macos-15-intel, all passed (the Intel job in its second attempt: a download of its build tools had broken off)"
     ],
     "open": [
+      "owner to decide after 3.0.1: white speckles in an even sky with Legacy and the 'standard' look (3.0.0 has them too; NEW-CAMERAS-3.0.1.md): the fix would change cameras that may not change",
       "X-T6: no file seen; its matrix is the published one, noted as unverified in the window",
       "no packaging workflow for 3.0.1: release-30.yml still asserts 3.0.0 / 30000",
       "the owner's M4 and a physical Windows PC",
