@@ -11,6 +11,7 @@
 - **新相机偏色**：X-E5、GFX100RF、X-T30 III、Nikon Z50 II、Z5 II、OM-3、Panasonic S1R II、S1 IIE、Sony A7 V、RX1R III，现在使用各自的专用色彩。以前会偏色，而且没有提示。
 - **Canon R6 Mark III、PowerShot V1 整张洋红**：黑位读错，已修正。
 - **照片右边和下面的黑边（或绿边）**：A7 V、A1 II、RX1R III 的无损文件，以及 X-T30 III、X-M5。
+- **Sony 的 Compressed、Compressed HQ，Nikon 的高效率 HE、HE★ 打不开**：3.0.0 误判为“不完整、已损坏”，现在可以正常打开和编辑。用 A7 V、Z8、Z9、Z f、Z6 III、Z5 II、Z50 II 的文件实测过。每次打开比无损文件多约半秒。
 - **Panasonic S1、S1H、S1R、S5、G9、LX3、FZ28、FX150 和 Leica D-LUX 4 的 RAW 打不开**：3.0.0 误判为“不完整、已损坏”，文件其实没有问题，现在可以正常打开。
 - **Canon 开启“HDR PQ”拍的 CR3 打不开**：文件内的预览是 HEVC，不是 JPEG。现在可以正常打开。
 
@@ -18,19 +19,19 @@
 
 - **不认得的相机**：暂用同品牌各机型的平均色彩，并在“编辑 › 细节”说明。以前会直接显示偏色的画面。
 - **色彩更新**：R50 V、S1 II、A1 II、OM-5 II、OM-1 II、Panasonic FZ80／FZ82／FZ83／FZ85 也换成较新的专用色彩，差别很小，多数照片看不出来。
-- **还不能解开的 RAW**：显示相机的 JPEG 并说明原因，不再说文件损坏。
+- **解不开的 RAW**：显示相机的 JPEG 并说明原因，不再一律说文件损坏。
 
 ### 旧的编辑
 
 - 裁掉黑边的机型，蒙版、笔刷、修复、打光和裁剪会自动换算到新的范围，仍在照片上原来的位置。
-- 自定义过色温的照片会换算成新的数字，画面的冷暖不变。
+- 自定义过色温的照片会换算成新的数字，画面的冷暖几乎不变；接近 2500 K 这类极端数字可能差一些。
 - 用偏色的照片做过的“追色”，请重新分析一次。
 
-### 还不能解开的文件
+### 已知限制
 
-- Sony A7 V 的 Compressed 和 Compressed HQ。
-- Nikon 的高效率 HE 和 HE★（Z8、Z9、Z f、Z6 III、Z5 II、Z50 II）。
-- 可以先用 Adobe DNG Converter 转成 DNG（我们没有实测），或在相机改用无损压缩。
+- Sony Compressed 和 Nikon HE 目前只用上面列出的机型实测过，其他相机的同类文件不一定能打开。Native F 解不开这两种压缩，请用 FP32 或 Legacy。
+- 解不开的文件，可以先用 Adobe DNG Converter 转成 DNG（我们没有实测），或在相机改用无损压缩。
+- Canon“HDR PQ”的文件没有可以参考的 JPEG 预览，用 Legacy 打开时可能偏暗，请调高曝光或改用 FP32。
 
 ### 没有用实拍文件验证的机型
 

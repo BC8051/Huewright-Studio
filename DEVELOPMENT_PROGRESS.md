@@ -1,3 +1,11 @@
+## 3.0.1: cameras newer than the decoder — fix/3.0.1-new-cameras (2026-12-27, Claude, with two agents at the owner's wish)
+
+- Ledger `new_cameras_301`. 3.0.0 showed the X-E5, GFX100RF, Z50 II, Z5 II, OM-3 and others in wrong colours without a word, the R6 Mark III and V1 in magenta, the A7 V and A1 II with a black margin, and called Sony Compressed HQ and Nikon HE files damaged.
+- Colours, black level and picture area of these cameras are in a data file; a camera nobody knows gets the mean of its maker and a note; edits of 3.0.0 move with the frame.
+- Sony Compressed HQ and Nikon HE / HE* are unpacked by a helper program; the decoder of every other photo is unchanged.
+- Found on the way and fixed: RW2 files of the S1, S1R, S5, G9 and others were refused as cut short; Canon CR3 files with HDR PQ on did not open.
+- Not packaged and not published.
+
 ## 2.8.0: the Windows build closed in a file dialog — release/2.8.0 (2026-12-25, Claude)
 
 - Owner's log of 00:08: ledger `windows_dialog_crash_28`. faulthandler answered 910 handled COM exceptions of the native file dialog, walking all Python threads from foreign threads. On Windows it now writes the excepting thread alone; all threads are written for an unhandled exception, with the lock held.

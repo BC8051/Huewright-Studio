@@ -41,6 +41,9 @@ class Window(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        off = patch.dict(os.environ, TONERELAY_RAW_UNPACK='0')      # its files stay closed, with the helper built or not
+        off.start()
+        cls.addClassCleanup(off.stop)
         cls.app = QApplication.instance() or QApplication([])
         cls.app.setQuitOnLastWindowClosed(False)
 

@@ -24,8 +24,9 @@ import numpy as np
 from PIL import Image, ImageOps
 import rawpy
 
-from tone_relay import cameras, imaging, raw_container
+from tone_relay import cameras, imaging, raw_container, raw_unpack
 from tone_relay.failures import UnreadablePhoto, UnsupportedRaw
+from tone_relay.i18n import set_language, tr
 from tone_relay.raw_engine import RawOptions
 from synthetic_raw301 import jpeg_of, mosaic, renamed_copy, scene, turned_copy, write_raw
 
@@ -281,10 +282,20 @@ class Unsupported(Written):
         return type(caught.exception), str(caught.exception)
 
     def test_a_packing_nobody_knows_is_not_a_damaged_file(self):
-        kind, text = self.reason(model='ILCE-7M5', jpeg=JPEG)
+        with patch.dict(os.environ, TONERELAY_RAW_UNPACK='0'):      # (without the helper of `raw_unpack`)
+            kind, text = self.reason(model='ILCE-7M5', jpeg=JPEG)
         self.assertIs(kind, UnsupportedRaw)
         self.assertEqual(text, '「a.ARW」是完整的，但這一版還不能解開它的壓縮格式（Sony Compressed / Compressed HQ）。'
                                '可以先用 Adobe DNG Converter 轉成 DNG 再開啟，或在相機改用無失真壓縮。')
+        with patch.object(raw_unpack, 'available', return_value=True), patch.object(raw_unpack, 'uncompressed', return_value=None):
+            kind, text = self.reason(model='ILCE-7M5', jpeg=JPEG)   # the helper could not: it is not said to be whole
+        self.assertIs(kind, UnsupportedRaw)
+        self.assertEqual(text, '解不開「a.ARW」的壓縮格式（Sony Compressed / Compressed HQ）：檔案可能已損壞，或這台相機比這一版新。'
+                               '可以先用 Adobe DNG Converter 轉成 DNG 再開啟，或在相機改用無失真壓縮。')
+        for language in ('en', 'zh-Hans'):
+            self.addCleanup(set_language, 'zh-Hant')
+            set_language(language)
+            self.assertNotIn('解不開', tr(text), language)
         kind, text = self.reason(model='ILCE-9M9', jpeg=JPEG, packing=7777)
         self.assertIs(kind, UnsupportedRaw)
         self.assertIn('還不認得這台相機（ILCE-9M9）', text)
@@ -344,7 +355,7 @@ LISTED = json.loads((Path(__file__).parent / 'fixtures' / 'new_cameras301.json')
 
 class Listed(unittest.TestCase):
     def test_every_sample_has_an_expectation(self):
-        self.assertEqual({entry['file'] for entry in LISTED}, {*SAMPLES, *CLOSED, 'dark_V-Lux5.RWL'})
+        self.assertEqual({entry['file'] for entry in LISTED}, {*SAMPLES, *CLOSED, 'dark_V-Lux5.RWL', 'R8-HDR-PQ.CR3'})
 
 
 @unittest.skipUnless(any((NEW / name).is_file() for name in SAMPLES), 'needs TR_RAW_NEW (scripts/fetch_new_cameras.py)')

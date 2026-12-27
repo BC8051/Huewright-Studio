@@ -38,6 +38,7 @@ the same kind of file; it opens now).
   with repeated values (level streaks at the right edge at 100 %, on the A1 II's lossy files too). For any other camera lines at the right and the bottom are
   cut only where every sample is zero while the black level is 16 or more, and never inside the picture the maker states in the file.
 - **Was an unknown camera's file unpacked rightly?** The picture is compared with the camera's JPEG (`cameras.agreement`).
+- **Sony Compressed / Compressed HQ and Nikon HE / HE*** are unpacked by a program of their own (docs/studio/DECODER-3.0.1.md); LibRaw 0.22.2 stays as it is.
 - **A file that cannot be unpacked** shows the camera's JPEG with the reason (`failures.undecodable`, `UnsupportedRaw`), no
   window to click away.
 - **Edits made with 3.0.0**: masks, strokes, repairs, lights and crop are taken to the frame without its margin, and a stored
@@ -129,6 +130,10 @@ compare it with its JPEG. The format has a version (`format`) so that the file c
   not.
 - Native F has a LibRaw of its own without this data and refuses these cameras; the photo is then shown with FP32, and an export asks for FP32 or Legacy.
 - X-H2S and X-S20 have one empty row at the bottom. They were right to the eye and stay as they are.
+- A stored colour temperature looks the same to about 3 % of a gain between 4500 and 5600 K (7 cameras measured), and up to 12 % off at 2500 K (S1R II, R6 Mark III):
+  one number cannot meet both channels. For a camera without a matrix 3.0.0 could not apply the number at all (OM-3 ...); it takes effect now.
+- The size of a light, shaft or ray in an old edit goes by the long side: about 2 % smaller on an A7 V file, 10 % on its lossless APS-C files. Its place is right.
+- A Canon HDR PQ file has no preview LibRaw reads: Legacy cannot match its brightness to the camera's, and the grid develops it for its thumbnail.
 - A colour match (追色) made on a photo with the wrong colours was fitted to those; match it again.
 
 ## Rollback

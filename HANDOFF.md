@@ -1,3 +1,15 @@
+# 3.0.1: cameras newer than the decoder (fix/3.0.1-new-cameras, 2026-12-27)
+
+- Ledger `new_cameras_301`; accounts in `docs/studio/NEW-CAMERAS-3.0.1.md` and `docs/studio/DECODER-3.0.1.md`. From tag `v3.0.0`, never from `main`. Do not reuse or move that tag.
+- Every RAW is opened through `imaging.open_raw` (a `cameras.CameraRaw`) and, after `unpack()`, `raw.calibrated(path)`: a new place that opens a RAW must do the same, or it has LibRaw's colours, black level and margin. `imaging._unpacked_raw` does both and goes to the helper for what LibRaw refuses.
+- A camera LibRaw knows must keep every pixel. Before a change to `cameras.py` or `cameras.json`: develop known cameras with this tree and with `v3.0.0`, compare SHA-256.
+- `assets/cameras.json` is written by `scripts/make_camera_data.py`; raise `VERSION` there when a matrix changes (thumbnails and kept AI RAW results are named by it).
+- A stored edit carries `frame: 1`. One without it may be from 3.0.0 and goes through `frame_change.carry_over`; a new setting with coordinates needs a line there.
+- The helper: `python scripts/build_raw_unpack.py --check` (each host builds its own; not in the repository). `TONERELAY_RAW_UNPACK=0` turns it off.
+- "支援 X-T6" may not be written before a file of one has been seen (owner).
+- Packages: `release-30.yml` asserts 3.0.0 / 30000. A 3.0.1 release needs its own, and the owner's word. The README of `main` is that of 2.4.0 again (owner, 12:56); the text for 3.0 is in b65ef68.
+- Reproduce: `python scripts/fetch_new_cameras.py <folder>`, then from `tests/`: `TR_RAW_NEW=<folder> TR_RAW_PACKED=<folder> python -m unittest test_new_cameras301 test_frame_change301 test_camera_window301 test_raw_unpack301`.
+
 # 3.0.0: the release is called 3.0.0, and the classic workspace is gone (wip/integrate-2.8, 2026-12-26)
 - Owner, 2026-12-26 10:02-10:04 (Taipei): only the simple workspace stays ("經典的那個反應都不太好"); the release is 3.0.0, not 2.8.0. `2.8.0 · Build 20810` was never published: testers' builds only. Now `3.0.0 · Build 30000`.
 - Renamed: `.github/workflows/release-28.yml` -> `release-30.yml` (branch `release/3.0.0`, trigger `[release-30]` in a commit message or a manual run, draft `v3.0.0`), `docs/studio/RELEASE-2.8.0*.md` -> `RELEASE-3.0.0*.md`, `docs/readme/2.8` -> `docs/readme/3.0`, the RAW look "2.8 之前" -> "3.0 之前" (stored as `camera`, unchanged). `qa-28.yml` (tests only, pushes to `wip/integrate-2.8`) keeps its name. Where the sections below say `release-28` or `v2.8.0`, read `release-30` and `v3.0.0`.

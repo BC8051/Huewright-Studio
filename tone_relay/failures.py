@@ -137,12 +137,15 @@ def undecodable(path, *, mismatch=False):
     Up to 3.0.0 such a file was called incomplete or damaged first, which sends a photographer to his memory card
     and not to his camera's settings. `mismatch`: the decoder did unpack it, and into something else than the
     camera's JPEG shows (`cameras.agreement`)."""
-    from . import cameras, raw_container
+    from . import cameras, raw_container, raw_unpack
     path = Path(path)
     whole = raw_container.whole(path)
     if whole is False:
         return ''                           # its own directory names data beyond its end
     packing = PACKINGS.get(raw_container.packing(path))
+    if packing and raw_unpack.available():      # it was tried, and its data are not what that camera writes
+        return (f'解不開「{path.name}」的壓縮格式（{packing}）：檔案可能已損壞，或這台相機比這一版新。'
+                '可以先用 Adobe DNG Converter 轉成 DNG 再開啟，或在相機改用無失真壓縮。')
     if packing:
         return (f'「{path.name}」是完整的，但這一版還不能解開它的壓縮格式（{packing}）。'
                 '可以先用 Adobe DNG Converter 轉成 DNG 再開啟，或在相機改用無失真壓縮。')

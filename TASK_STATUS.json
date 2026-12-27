@@ -1971,5 +1971,35 @@
     ],
     "hosted_tests": "qa-28.yml run 51839525624 @ caf8533, 2026-12-26 04:49: ubuntu-24.04, macos-15-intel, windows-2022 all passed, none skipped. After it only tests/test_stall_watch28.py changed (30 of 30 on hosted Mac). tone_relay/ is unchanged since 3e137cb.",
     "evidence": "project documents Huewright_2.8_深度測試總報告_2026-12-25 and _各代理原始報告_2026-12-25; workflow qa-28.yml (tests only)"
+  },
+  "new_cameras_301": {
+    "owner": "2026-12-27 11:19: the order (project document Huewright_待辦指令_3.0.1_新相機RAW修正_2026-12-27): a RAW from any camera has reasonable colours, and where that cannot be done it is said; 12:05 every camera a newer colour was found for gets it; 12:09 two agents; 12:56 3.0 off the home page (main 100ef0e reverts b65ef68).",
+    "branch": "fix/3.0.1-new-cameras, from tag v3.0.0 (5e4ebb8)",
+    "version": "3.0.1 · Build 30001",
+    "status": "source complete; no package run, no draft, nothing published: that waits for the owner",
+    "merged": [
+      "wip/3.0.1-window 6c4aabc",
+      "wip/3.0.1-decoder d08e5d2"
+    ],
+    "part_1": "tone_relay/cameras.py + assets/cameras.json (colours, black level, picture area), raw_container.py (a file's own words without LibRaw), frame_change.py (edits of 3.0.0), failures.undecodable, the window",
+    "part_2": "tone_relay/raw_unpack.py + native/raw_unpack.cpp: a helper program from LibRaw a8f6488f unpacks Sony Compressed HQ and Nikon HE / HE*; RawPy's LibRaw 0.22.2 is untouched",
+    "also_fixed": [
+      "RW2 of S1, S1H, S1R, S5, G9, LX3, FZ28, FX150 and RWL of the D-LUX 4 were refused as cut short",
+      "Canon CR3 with HDR PQ did not open (HEVC preview)",
+      "an export asked for with Ctrl+E on a photo that is not open made the next one skip its dialog"
+    ],
+    "tests": [
+      "129 files of cameras LibRaw knows: previews are the same bytes as 3.0.0's, except X-M5 (its margin goes)",
+      "full size, X-T5, 70D, a7R V, X-T50, Z50 with Legacy, X-T5 and 70D with FP32: the same bytes",
+      "48 samples by SHA-256: scripts/fetch_new_cameras.py, tests/test_new_cameras301.py",
+      "tests/test_frame_change301.py, test_camera_window301.py, test_raw_unpack301.py"
+    ],
+    "open": [
+      "X-T6: no file seen; its matrix is the published one, noted as unverified in the window",
+      "no packaging workflow for 3.0.1: release-30.yml still asserts 3.0.0 / 30000",
+      "the owner's M4 and a physical Windows PC",
+      "damaged Nikon HE files crash LibRaw's development decoder (three places, DECODER-3.0.1.md): not reported to LibRaw"
+    ],
+    "evidence": "docs/studio/NEW-CAMERAS-3.0.1.md, docs/studio/DECODER-3.0.1.md"
   }
 }

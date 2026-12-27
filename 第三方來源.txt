@@ -20,6 +20,8 @@
 • LibRaw 開發版（a8f6488f，2026-12-24）· 只解開 Sony Compressed HQ 和 Nikon HE／HE* 的獨立命令列程式（LGPL 2.1／CDDL 1.0）
   對應原始碼 https://github.com/LibRaw/LibRaw/tree/a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3
   未經修改。程式是 tone_relay/native/raw_unpack，建置方式見 scripts/build_raw_unpack.py，授權文字在 raw_unpack-licenses。
+• 新相機的色彩數值（tone_relay/assets/cameras.json）· 取自 LibRaw 開發版與 RawSpeed 的相機資料表（LGPL 2.1）
+  https://github.com/darktable-org/rawspeed
 
 • OpenCV 4.13 · 影像運算、筆刷修復
   https://opencv.org/
