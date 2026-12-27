@@ -51,6 +51,11 @@ SATURATION_RANGE = .8, 1.6
 SHADOW_COLOUR = .003, .03               # display-linear: no extra colour below, all of it above (noise lives there)
 MID_GREY = .18
 REFIT_PIXELS = 3_000_000                # pixels looked at when the curve is fitted to its own per-pixel result
+# Steps the second fit leaves under an even area (3.0.1, owner 2026-12-27; `_calm_steps`). A slope here is
+# d log(display) / d log(scene): 1 is a plain gain, and the noise of a tone is multiplied by it.
+STEP_SLOPE = 3., 4.                     # of an interval between two knots: no step up to the first, a whole one from the second
+STEP_EVEN = .05                         # even: a cell of the analysis image and its eight neighbours within 5 %
+STEP_SHARE = .0025, .01                 # of the frame, even and on the interval: none of it counts below, all above
 # Capture sharpening: an unsharp mask of the finished luminance, less the detail within the frame's own noise.
 # Radius and gain were set on three of the owner's full-size files against Lightroom's default (40, radius 1.0,
 # detail 25): at the default amount 0.4 the detail of 0.7 / 1.4 / 2.8 pixels comes within 0.99 / 1.04 / 1.03 of
@@ -245,6 +250,44 @@ def _refit(x, y, crop, reference):
     return np.r_[0., fitted, 1.]
 
 
+def _calm_steps(x, first, y, sample):
+    """The values `y` that `_refit` gave the curve, without a step under an even area: noise becomes white dots there.
+
+    An even sky lies on several of QUANTILES at nearly the same scene luminance. The spread of its pixels is noise,
+    and the refit, which works on pixels, can meet the camera's tones there with a plateau and a jump (Z5 II: from
+    display 0.478 to 0.771 within 2.4 % of scene luminance, slope 20, where the camera's JPEG has 0.510), which
+    `_shoulder` then carries on to white. The `first` fit works on averaged cells and is not misled. So the knots an
+    even area lies on go back to it, held to a slope of STEP_SLOPE[0]; the other knots keep what the refit gave them.
+
+    Where the even areas are is read from `sample`, the analysis image: preview and export see the same there, but
+    not the same noise. A step without one does no harm and stays (dark trees, GFX100S). In 206 sample files 30 curves
+    have an interval steeper than 3: with 1.7 % or more of the frame even and on it in the 19 that are changed, 0.04 %
+    or less in the 11 that are not.
+
+    `y` itself is returned when there is no such step. From there the change grows from zero with the slope and with
+    the share, because the preview and the export each fit a curve of their own. TONERELAY_TONE_STEPS=0 turns it off."""
+    if len(x) < 4 or os.environ.get('TONERELAY_TONE_STEPS', '1') == '0':
+        return y
+    tone, light = np.log(x[1:-1]), np.log(y[1:-1])
+    low, high = STEP_SLOPE
+    step = np.clip((np.diff(light) / np.diff(tone) - low) / (high - low), 0, 1)
+    if not step.any():
+        return y
+    level = np.log(np.maximum(sample, 1.e-6)).astype(np.float32)
+    around = np.ones((3, 3), np.uint8)
+    even = np.sort(level[cv2.dilate(level, around) - cv2.erode(level, around) < STEP_EVEN])
+    share = (np.searchsorted(even, tone[1:] + STEP_EVEN) - np.searchsorted(even, tone[:-1] - STEP_EVEN)) / level.size
+    weight = np.clip((share - STEP_SHARE[0]) / (STEP_SHARE[1] - STEP_SHARE[0]), 0, 1)
+    amount = float((step * weight).max())
+    if amount == 0:
+        return y
+    # the first fit no steeper than `low`: the middle between the highest such curve below it and the lowest above it
+    calm = np.log(first[1:-1]) - low * tone
+    calm = (np.minimum.accumulate(calm) + np.maximum.accumulate(calm[::-1])[::-1]) / 2 + low * tone
+    knots = amount * np.maximum(np.r_[weight, 0.], np.r_[0., weight])           # a knot belongs to both its intervals
+    return np.r_[y[0], np.maximum.accumulate(np.exp(light + knots * (calm - light))), y[-1]]
+
+
 def _shoulder(x, y):
     """Above the last fitted point the curve keeps its slope there and bends to white, instead of a straight line
     to (1, 1): in a low-key photo that line left the brightest tones far below the camera's."""
@@ -275,7 +318,8 @@ def _tone_curve(prophoto, preview, baseline_ev, look='camera'):
             y = .985 * np.maximum.accumulate(y) + .015 * x
             x, y = np.r_[0., x, 1.], np.r_[0., y, 1.]
             if look == 'standard':
-                y = _refit(x, y, _analysis_crop(prophoto, aspect), _luminance(reference).ravel())
+                y = _calm_steps(x, y, _refit(x, y, _analysis_crop(prophoto, aspect), _luminance(reference).ravel()),
+                                sample)
                 x, y = _shoulder(x, y)
             return x, y
     if baseline_ev is None:
