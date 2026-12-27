@@ -200,6 +200,45 @@ class SelfTest:
                 times.append(round(1000 * (time.perf_counter() - start)))
             return {'ms': times, 'median': sorted(times)[len(times) // 2]}
 
+        def footprint_of(work):
+            """Run `work(tell)` and note the memory every tenth of a second under the last thing it told."""
+            import threading
+            seen, stage, stop = {}, ['start'], [False]
+
+            def watch():
+                while not stop[0]:
+                    value = (memory_mb() or {}).get('now')
+                    if value is not None:
+                        low, high = seen.get(stage[0], (value, value))
+                        seen[stage[0]] = min(low, value), max(high, value)
+                    time.sleep(.1)
+            thread = threading.Thread(target=watch, daemon=True)
+            thread.start()
+            try:
+                result = work(lambda text: stage.__setitem__(0, str(text)))
+            finally:
+                stop[0] = True
+                thread.join()
+            return result, seen
+
+        def given_back():
+            import ctypes
+            import gc
+            found = {'after': memory_mb()}
+            gc.collect()
+            found['collected'] = memory_mb()
+            if sys.platform in ('ios', 'darwin'):
+                relief = ctypes.CDLL(None).malloc_zone_pressure_relief
+                relief.restype, relief.argtypes = ctypes.c_size_t, (ctypes.c_void_p, ctypes.c_size_t)
+                found['relieved_mb'] = round(relief(None, 0) / 2**20)
+                found['then'] = memory_mb()
+            return found
+
+        def developed():
+            from tone_relay.imaging import load_photo
+            _, seen = footprint_of(lambda tell: load_photo(photo, progress=lambda name, *_: tell(name)))
+            return {'stages': seen, **given_back()}
+
         def exported():
             from tone_relay.color import build_cube
             from tone_relay.edit_state import EditSettings
@@ -208,11 +247,17 @@ class SelfTest:
             cube = build_cube(None, state.tone / 100, state.chroma / 100, state.skin / 100, state.grade)
             out = self.folder / 'export'
             out.mkdir(exist_ok=True)
-            made = export_photo(photo, out, 'ipad', Formats(jpeg=True), cube, state.optics, state=state)
-            return [[path.name, path.stat().st_size] for path in map(Path, made)]
+            for old in out.iterdir():
+                old.unlink()
+            made, seen = footprint_of(lambda tell: export_photo(photo, out, 'ipad', Formats(jpeg=True), cube,
+                                                                state.optics, state=state, progress=tell))
+            return {'files': [[path.name, path.stat().st_size] for path in map(Path, made)], 'stages': seen,
+                    **given_back()}
 
         for name, work in (('versions', versions), ('window', shown), ('open RAW', opened), ('edit', changed),
-                           ('slider steps', dragged), ('export full size JPEG', exported)):
+                           ('slider steps', dragged), ('memory after that', given_back),
+                           ('develop full size', developed), ('export full size JPEG', exported),
+                           ('export again', exported)):
             self.step(name, work)
         self.report['done'] = True
         self.report['seconds'] = round(time.time() - STARTED, 1)
