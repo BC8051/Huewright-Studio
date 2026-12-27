@@ -1,0 +1,31 @@
+# Experiment (owner 2026-12-28): PyPI has NumPy for iPads and for the simulator of Apple-silicon Macs, not for the
+# simulator of the Intel hosts, which are the ones that are free. Builds that one wheel into the Actions cache.
+name: iPad port NumPy for the Intel simulator
+on:
+  push:
+    branches: [experiment/ipad-port]
+    paths: ['.github/workflows/ipad-numpy.yml']
+permissions:
+  contents: read
+jobs:
+  numpy:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: numpy-out
+          key: ipad-numpy-2.6.0rc1-cp315-x86_64-1
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -eux
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          python3 -m venv v && v/bin/pip -q install cibuildwheel
+          v/bin/pip download -q --no-deps --pre --no-binary=:all: --no-build-isolation numpy==2.6.0rc1 || curl -sSLfo numpy-2.6.0rc1.tar.gz "$(curl -s https://pypi.org/pypi/numpy/2.6.0rc1/json | python3 -c "import json,sys;print([f['url'] for f in json.load(sys.stdin)['urls'] if f['packagetype']=='sdist'][0])")"
+          tar xzf numpy-2.6.0rc1.tar.gz
+          sed -n '/tool.cibuildwheel/,$p' numpy-2.6.0rc1/pyproject.toml | head -90
+          v/bin/cibuildwheel --version || true
+          CIBW_PLATFORM=ios CIBW_ARCHS_IOS=x86_64_iphonesimulator CIBW_ARCHS=x86_64_iphonesimulator CIBW_BUILD='cp315-*' CIBW_TEST_SKIP='*' CIBW_ENABLE=cpython-prerelease \
+            v/bin/cibuildwheel numpy-2.6.0rc1 --output-dir numpy-out
+          ls -la numpy-out
