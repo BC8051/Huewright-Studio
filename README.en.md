@@ -1,6 +1,6 @@
 # Huewright Studio
 
-**Formerly ToneRelay**, renamed in December 2026. Your edits carry over automatically.
+**Formerly ToneRelay**, renamed in December 2026. Features, your edits and the licences are unchanged.
 
 [繁體中文](README.md) · [简体中文](README.zh-CN.md) · **English**
 
@@ -9,15 +9,17 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 [![Latest release](https://img.shields.io/github/v/release/BC8051/Huewright-Studio?label=latest%20release)](https://github.com/BC8051/Huewright-Studio/releases/latest)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20x64-555)
 
-![Huewright Studio 3.0, Edit page](docs/readme/3.0/en/02-edit.jpg)
+![ToneRelay Studio 2.4, Develop page](docs/readme/03-fine-tuning.jpg)
 
-> The text and screenshots on this page are for the stable release **3.0.0 (Build 30000)**. Sources of the sample photos are listed at the end.
+> The current download, **2.4.0, still uses the old name**: its files, app and interface say ToneRelay. The new name starts with 2.5.
+>
+> Screenshots on this page come from the official release **2.4.0 (Build 20410)** with the interface in Traditional Chinese; switch to English under **Language** in the menu bar. The sample photos are from the Kodak test image suite (see [Sample photos](#sample-photos)).
 
 ## Contents
 
 - [Features](#features)
 - [Download and install](#download-and-install)
-- [Tutorial](#tutorial)
+- [Getting started](#getting-started)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Known limitations](#known-limitations)
 - [Release history](#release-history)
@@ -27,282 +29,155 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 
 | Feature | What it does |
 | --- | --- |
-| **RAW development** | Fujifilm X-Trans, Sony/Canon and other Bayer RAW files; five looks, sharpening, noise reduction, false-color suppression and Fujifilm's embedded lens corrections |
-| **AI RAW Denoise** | A noise-reduction model that keeps detail, downloaded after you agree to its license |
-| **Crop and geometry** | Crop, rotate, straighten, distortion and perspective sliders, plus automatic and guided Upright |
-| **Edit panel** | Profile, Light, Color, Effects, Detail and Mask, in an order close to Lightroom's |
-| **Presets** | More than 200 film and darkroom looks; imports .xmp and .cube; color and black-and-white negative conversion |
-| **Color Match** | Take the look from one to eight reference photos and apply it to one photo or a batch |
-| **AI masks** | Subject, people, background, sky, architecture, vegetation, mountains, water, ground, near and far; add to, subtract from or intersect any mask |
-| **Portrait** | Skin smoothing, flyaway hair, face and body shape, even backdrops, smooth clothes and more |
-| **AI Removal & Repair** | Draw round passers-by, wires or clutter and an on-device model fills in the background; you can work on another photo meanwhile |
-| **Lens Blur (experimental)** | Bokeh from on-device depth estimation |
-| **Creative Rays** | Seven light effects with up to four lights; adjustable width, intensity and color |
-| **Protecting your edits** | A daily backup of the edit catalog, earlier XMP versions, and edits that follow renamed or moved photos |
-| **Export** | JPEG, PNG, TIFF, WebP, PSD and DNG, with size, sharpening, watermark and metadata settings |
+| **RAW development** | Three engines: Legacy, FP32 and the optional Native C++ CPU engine. Fujifilm X-Trans, Sony/Canon and other Bayer RAW files, HEIF/HIF, JPEG, TIFF, PNG |
+| **Color Match** | Take the look from one to eight reference photos and apply it to the current photo or a whole batch, with skin-tone and scene-color protection; .cube LUTs work too |
+| **Develop** | Panels follow the order of Lightroom's edit panel: Basic, Tone Curve, Color Mixer, Color Grading, Detail, Effects, Mask |
+| **AI masks** | Subject, people, background, sky, near/far depth; combine with union, intersect and subtract |
+| **Film Lab** | More than 200 film and darkroom looks; import Lightroom .xmp presets; color and black-and-white negative conversion |
+| **Portrait** | Skin smoothing, under-eye circles, local brightening and darkening, flyaway hair removal and more |
+| **AI Removal & Repair** | Remove passers-by, wires and clutter with the local LaMa model; draw a closed loop to select an area |
+| **Lens Blur (experimental)** | Bokeh from on-device depth estimation, with bokeh shapes, focus range and separate foreground/background blur |
+| **Creative Rays** | Seven light effects (window light, forest light, backlit sun, stage spotlight and more), up to four lights, each with its own color temperature or custom color |
+| **Export** | JPEG, PNG, TIFF, WebP, PSD, DNG; size, output sharpening, watermark, and which capture and copyright metadata to keep |
 
 The interface is available in Traditional Chinese, Simplified Chinese and English (menu bar › **Language**).
 
 ## Download and install
 
-Download the ZIP for your computer from the [**latest release**](https://github.com/BC8051/Huewright-Studio/releases/latest). Each ZIP is the complete program with its runtime and basic models, and works offline once extracted.
+Download the full ZIP for your computer from the [**latest release**](https://github.com/BC8051/Huewright-Studio/releases/latest). Each ZIP includes its runtime and models and works offline once extracted. It is a full installer, not a patch.
 
 | Computer | File | How to open |
 | --- | --- | --- |
-| Mac with Apple silicon (M series) | `Huewright_3.0.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
-| Mac with Intel | `Huewright_3.0.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
-| Windows 10/11 (64-bit) | `Huewright_3.0.0_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
+| Mac with Apple silicon (M series) | `ToneRelay_<version>_Mac_AppleSilicon.zip` | Extract, then open `ToneRelay.app` |
+| Mac with Intel | `ToneRelay_<version>_Mac_Intel.zip` | Extract, then open `ToneRelay.app` |
+| Windows 10/11 (64-bit) | `ToneRelay_<version>_Windows_x64.zip` | Extract the **whole folder**, then open `ToneRelay.exe` |
 
-You need macOS 13 or later for Apple silicon and macOS 14 or later for Intel. There is no native Windows ARM64 build.
+System requirements from the quick-start file in the package: macOS 13 or later for Apple silicon, macOS 14 or later for Intel. There is no native Windows ARM64 build.
 
 ### First launch on a Mac
 
-The Mac app has an ad-hoc signature and is **not notarized by Apple**. If macOS says the developer cannot be verified, open **System Settings › Privacy & Security**, check that the app is Huewright, and click **Open Anyway**.
-
-### First launch on Windows
-
-The Windows app is not code-signed. If "Windows protected your PC" appears, click **More info** and then **Run anyway**. Extract the **whole ZIP** first; do not start the app from inside the archive.
+The Mac app has an ad-hoc signature and is **not notarized by Apple**. If macOS says the developer cannot be verified, open **System Settings › Privacy & Security**, check that the app is ToneRelay, and click **Open Anyway**.
 
 ### Upgrading
 
 1. Quit the old version and back up your catalog, XMP files, presets, models and settings.
-2. Extract the new ZIP to a **new folder**. Do not overwrite the old version.
-3. Open Huewright. Your existing edits load automatically. They are copied once, so use the new version only from then on: edits made in the old version afterwards do not appear in 3.0.
-
-Versions from before the rename (ToneRelay) are not notified of this update, so download it manually. The default look of RAW photos has changed: read [what changed in 3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#changed) before you upgrade.
+2. Extract the new ZIP into a **new folder**. Do not overwrite the old version.
+3. Open the new version. Your existing edits are read automatically.
 
 ### Rolling back
 
-Quit Huewright and open the old version: your edits from before the upgrade are still in its own folder. Restore XMP files that 3.0 has rewritten from the backup of step 1. The [installation guide](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/INSTALL.en.md) says where the data is.
+Quit the new version, open the old one (or extract the old ZIP again), and restore the backup from step 1. When an older version finds settings it does not know, it skips them instead of crashing.
 
-### Checking a download
+### Verifying a download
 
-Each release page lists the SHA-256 of its ZIPs. Check yours with:
+Every release page lists the SHA-256 of each ZIP:
 
 ```bash
 # macOS
-shasum -a 256 Huewright_3.0.0_Mac_AppleSilicon.zip
+shasum -a 256 ToneRelay_2.4.0_Mac_AppleSilicon.zip
 # Windows (PowerShell)
-Get-FileHash Huewright_3.0.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash ToneRelay_2.4.0_Windows_x64.zip -Algorithm SHA256
 ```
 
-## Tutorial
+## Getting started
 
-Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
+### 1. Add photos and browse folders
 
-### 1. Find your way around
+![Grid View](docs/readme/01-grid.jpg)
 
-- The **right edge** holds the tools: Edit, Crop, Presets, Match, Portrait, Remove, Mask, Optics, Blur and Beams. Click one to open its panel and click it again to close it.
-- The **left edge** holds Photo, Folder, Filter and Model.
-- The **top center** switches between Grid, Photo and Compare.
-- To find a function, press **Ctrl+K** and search, or press **?** for every shortcut.
+- Pick a folder under **Photo Folders** on the left, or click **＋ Add Photos**.
+- Below the photo area, switch between **Grid View** and the single-photo view. In Grid View, **double-click a thumbnail** to open it.
+- In the single-photo view, **Original / Compare / Edited** change what you see. In Compare, drag the divider.
+- Shift-click selects a range; ⌘/Ctrl-click adds single photos. Right-click a thumbnail to copy settings, paste them to the selection, or reset to the original.
+- Edits are saved automatically in a local catalog. Your original files are never changed.
 
-### 2. Add and pick photos
+### 2. Color Match: borrow the colors of another photo
 
-![Grid view](docs/readme/3.0/en/01-grid.jpg)
+![Color Match](docs/readme/02-color-match.jpg)
 
-1. Drag photos into the window, or click Folder on the left edge and choose a folder.
-2. Press **G** to see all photos. Double-click one or press **D** to see it alone, and use **← →** to move between photos.
-3. Press **Z** to pick, **X** to reject and **U** to remove the flag. Press **1–5** to rate and **0** to clear the rating.
-4. Filter by flag, rating, tag, or edited and unedited in the bar at the bottom. Edited photos have a small badge at the lower right.
-5. Press **Delete** to delete a photo. After you confirm, it moves to Photo › Deleted Photos…, where you can restore it. The file stays on disk.
+1. Open the **Color Match** tab at the top.
+2. Click **Choose Reference or LUT…** and pick a photo you like (or a .cube LUT).
+3. Click **Analyze and Match**. To process several photos, select them below and click **Batch Color Match**.
+4. Fine-tune with **Match Brightness**, **Match Color** and **Protect Skin Tones**.
 
-### 3. Basic adjustments
+> For photos from different scenes, keep the default **Cross-scene · Preserve Scene Colors**. It carries over the shared color mood without copying the reference's sky or clothing colors onto your photo.
 
-![Edit](docs/readme/3.0/en/02-edit.jpg)
+### 3. Develop
 
-1. Click **Edit** on the right edge, or press **E**.
-2. Use Light for exposure, contrast, highlights and shadows; Color for white balance, vibrance and saturation; and Effects for texture, clarity and dehaze. For a starting point, press **Shift+A** for Auto Tone.
-3. Press **\\** to see the original, or use Original / Compare / Edited below the photo.
-4. **Double-click a slider** to reset it. Reset on a category heading resets only that category. **Ctrl+Z** undoes.
+![Develop](docs/readme/03-fine-tuning.jpg)
 
-### 4. RAW detail, noise and lens corrections
+The **Develop** tab follows the order of Lightroom's edit panel:
 
-![RAW detail](docs/readme/3.0/en/03-raw-detail.jpg)
+- **Basic**: Profile (apply a built-in film look or an imported LUT/XMP directly), White Balance, Exposure, Contrast, Highlights, Shadows, Whites, Blacks, Texture, Clarity, Dehaze.
+- **Tone Curve**, **Color Mixer** (hue/saturation/luminance), **Color Grading** (shadows/midtones/highlights).
+- **Detail** (AI Denoise), **Effects** (Post-Crop Vignetting, Grain), **Mask** (AI subject, people, background, sky, or linear/radial gradients).
 
-Select a RAW photo and open Edit › Detail:
+Tips: **double-click any slider** to reset it; double-click a group title to reset the group; every group can be collapsed.
 
-- **Look** sets the basic brightness and contrast of a RAW photo.
+### 4. Film Lab
 
-  | Option | When to use it |
-  | --- | --- |
-  | Standard | The default; follows the brightness of the camera's JPEG |
-  | Scene exposure (brightness in line with Lightroom) | You want brightness close to Lightroom's default |
-  | Scene exposure + protected highlights | The same, with more color kept in the highlights |
-  | Scene exposure + lowered highlights | Backlight, windows or pale clothes, when highlights matter most |
-  | Before 3.0 | To keep the look of earlier versions |
+![Film Lab](docs/readme/04-film.jpg)
 
-- **Lens Corrections** fix vignetting and distortion automatically for Fujifilm RAF files. If the photo already has masks or brush strokes, you can use Vignetting only.
-- **Sharpening** starts at 40 and **Colour Noise Reduction** at 25. If fine texture shows colored speckles, raise **False Colour Suppression**.
-- **AI RAW Denoise** is for high-ISO photos. The first time you move it, its license is shown, and the model (about 58 MB) downloads after you agree. Try 70–100, release the slider and wait for "Applied to the picture". The first run on each photo takes longer.
-- **AI Denoise** works on JPEG and RAW. If the result is too smooth, raise its Detail slider. Use one of the two AI denoisers at a time.
+In the **Film Lab** tab, search by film name or brand (for example Portra, Velvia, Tri-X) and click a look to preview it on the current photo. Click **Apply to Current** or **Apply to Selection** to keep it, then adjust **Amount**, **Film Grain** and the other sliders. **Import LUT / XMP…** adds your own presets.
 
-### 5. Crop, straighten and correct perspective
+### 5. Lens Blur (experimental)
 
-![Crop and geometry](docs/readme/3.0/en/04-crop.jpg)
+![Lens Blur](docs/readme/05-lens-blur.jpg)
 
-1. Press **C** and drag the frame on the photo. Choose an aspect ratio below it.
-2. Level the horizon with Straighten, or rotate by 90° with **Ctrl+[** and **Ctrl+]**.
-3. For leaning buildings, click Auto, Level, Vertical or Full under **Upright**.
-4. If that does not give a good result, click Guided and drag along lines that should be vertical or horizontal. Draw two to four. You can move their ends, or click a line and press Delete to remove it.
-5. Tick Constrain Crop to keep white edges out. Press **Enter** to apply or **Esc** to cancel.
-
-### 6. Presets and film looks
-
-![Presets](docs/readme/3.0/en/05-presets.jpg)
-
-1. Press **Shift+P**. Each thumbnail is your current photo with that look. Point at one to preview it on the photo.
-2. Select one and click Apply to Current or Apply to Selection, then adjust Amount.
-3. Add your own with Import files… or Import folder…, or drop .xmp / .cube files on the panel.
-4. If an .xmp is made of slider values, click Expand to sliders to continue in the Edit panel.
-5. **Photographed film**: click Negative Conversion and RAW Development… to turn color or black-and-white negatives into positives.
-
-### 7. Match the color of another photo
-
-![Color match](docs/readme/3.0/en/06-match.jpg)
-
-1. Click **Match** on the right edge, then Choose Reference or LUT… and pick a photo you like.
-2. Click **Analyze and Match**. For several photos, select them first and click Batch Color Match. With only one selected, it matches every photo in the list.
-3. Adjust with Match Brightness, Match Color and Protect Skin Tones.
-
-For a different scene, keep the default Cross-scene · Preserve Scene Colors. It does not force the reference's sky or clothing colors onto your photo.
-
-### 8. Masks and portraits
-
-- **Masks**: click Mask on the right edge, choose AI Subject, AI Person, AI Background, AI Sky or Brush, and click Add Mask. Press **L** for a linear gradient or **R** for a radial one; the covered area shows while you draw, and afterwards you drag the handles on the photo to adjust it. Press **O** to show the mask, and **[** or **]** to change the brush size.
-- **Adding to and subtracting from a mask**: with a mask selected, click Add, Subtract or Intersect and choose a brush, a gradient or an AI selection. For example, select the person, then Subtract › Brush and paint over what was selected by mistake; holding Alt/Option while painting erases.
-- **A ⚠️ beside a mask's name** means that the fine subject model is damaged or missing and a coarser one is in use. Click Model on the left edge, select BiRefNet Lite · Detailed Subject and click Download / Resume.
-- **Portrait**: click Detect Main Person, then adjust skin, face or body. For studio photos, try Even Backdrop and Smooth Clothes under Skin › Backdrop & Clothes, starting at 50.
-
-### 9. AI Removal & Repair
-
-1. Click **Remove** on the right edge, open the Objects tab and use AI repair brush · LaMa. For people you can also use Detect people on the People tab.
-2. Paint over the object, or **draw a ring** round it: when you release, everything inside is selected, and the ends need not quite meet. If the object touches the photo's edge, draw in from the edge and back to it.
-3. If too much is selected, tick Subtract and paint it away. To start again, click Clear selection.
-4. Click Apply repair (Confirm removal on the People tab). You can go to another photo or folder while it is computed: it is finished in the background and applied to its own photo. If that photo was edited meanwhile and the repair cannot be applied, go back to it and click Repair Again.
-5. To take a repair away, first choose it in the Applied regions list, then press **Delete** (or click Delete region). Regenerate computes it again. If you have not chosen it in the list, Delete deletes the photo.
-
-> A repair that is still being computed when you quit is not kept. After repairing a large area with Spots & dust · Heal, check it at 100%.
-
-### 10. Lens Blur (experimental)
-
-![Lens Blur](docs/readme/3.0/en/07-lens-blur.jpg)
-
-1. Click **Blur** on the right edge and tick Apply Lens Blur. The first time, depth analysis takes a few seconds.
-2. Adjust Blur Amount and Bokeh. If the focus is wrong, use Subject Focus or Point or Area.
-3. Grain matching gives blurred areas the photo's own grain back.
-4. Correct edges with the Focus and Blur brushes.
+1. Open the **Lens Blur** tab and tick **Apply Lens Blur**. The first time, Huewright analyzes depth, which takes a few seconds.
+2. Set **Blur Amount** and choose a **Bokeh** shape. Use **Foreground blur**, **Background blur** and **Focus transition** to shape the depth of field.
+3. **Visualize Depth** shows what the app thinks is near and far. **Mark low-confidence depth** hatches the least reliable areas.
+4. Fix wrong edges by hand with the **Focus** and **Blur** brushes below.
 
 > [!WARNING]
-> Lens Blur is not at Lightroom's level yet. Hair and body edges can be blurred by mistake, so check them at 100% before exporting.
+> Lens Blur is still experimental and **does not yet match Lightroom's bokeh quality**. Hair and body edges can be blurred by mistake, so zoom in and check before you export.
 
-### 11. Creative Rays
+### 6. Creative Rays
 
-![Creative Rays](docs/readme/3.0/en/08-creative-rays.jpg)
+![Creative Rays](docs/readme/06-creative-rays.jpg)
 
-1. Click **Beams** on the right edge, tick Enable Creative Rays and choose a light mode.
-2. Drag the dot on the photo to move the light and the arrow to change its direction.
-3. For the top light column and stage spotlight, use Beam width and Intensity, or drag the beam's edges on the photo.
-4. Set Light Color by color temperature or with the color wheel. You can use up to four lights.
+1. Open the **Creative Rays** tab and tick **Enable Creative Rays**.
+2. Under **Light mode**, choose window light, forest light, backlit sun, stage spotlight, top light column, indoor smoke or soft ambient light. Switch between **Natural** and **Dramatic** at the top.
+3. **Drag the dot** on the photo to move a light (it can go outside the frame) and **drag the arrow tip** to change its direction.
+4. Under **Light Color**, use a color temperature (2000–12000 K) or pick a custom color on the color wheel. **Add** creates up to four lights.
 
-### 12. Apply edits to other photos
+> Rays are added to the scene before Lens Blur, so rays in the background go out of focus along with it.
 
-1. On the finished photo, press **Ctrl+C** and tick the groups to copy. Modified Only ticks the ones you changed.
-2. Select other photos and press **Ctrl+V**.
-3. To copy everything at once, press **Ctrl+Shift+C**.
+### 7. Export
 
-### 13. Export
+- **Export…** (top right) exports the current photo; **Batch Export…** exports every selected photo.
+- Choose JPEG, PNG, TIFF, WebP, PSD or DNG, and set the long edge, output sharpening, watermark, and which capture and copyright metadata to keep (size, sharpening and watermark apply to JPEG, PNG, TIFF, WebP and PSD).
 
-![Export](docs/readme/3.0/en/09-export.jpg)
+### 8. Model Library
 
-1. Click **Export…** at the top right (**Shift+E**) and choose the file type, size, quality and folder.
-2. After that, **Ctrl+E** exports with the same settings right away.
-3. With several photos selected, **Export…** exports those. **Batch Export…** (**Ctrl+Shift+E**) exports every photo in the list when only one is selected.
-4. For several formats at once, DNG or .cube, click Classic Export Dialog at the bottom of the window.
-
-### 14. Protect your edits
-
-- **Daily backup**: after its first start each day, the app backs up the edit catalog and keeps the five newest copies. If the catalog is damaged, it uses them by itself to bring edits back and tells you how many. The copies are in:
-  - Mac: `~/Library/Application Support/Huewright/Data/catalog-backups`
-  - Windows: `%LOCALAPPDATA%\Huewright\Data\catalog-backups`
-- **Earlier XMP versions** (camera RAW): when you save with Photo › Save XMP for Selected RAWs (**Ctrl+Shift+S**), the version it replaces is kept, up to ten per photo. Click File › Earlier XMP Versions…, choose a time, and click Apply This Version's Settings or Save as XMP File….
-- **A newer XMP**: when the XMP beside a RAW file is newer than the edits on this computer and differs from them, the app asks. Use the XMP's Settings takes the version saved on the other computer; Keep the Edits Here leaves the photo as it is.
-- **A photo changed by another program**: if it only added keywords or a rating, click Apply Earlier Edits. If the picture or its size is different now, click Do not apply.
-- **Renamed or moved photos**: click Apply earlier edits when you open the folder. To do it always or never, use Photo › After a photo is renamed or moved.
-- **One window only**: starting the app while it is running brings its window to the front.
-- **Windows, and the app quits when a file window opens**: tick File › Use Huewright's Own File Window.
-
-Applying any of these can be undone with **Ctrl+Z**.
+**Model Library** (top right) lets you view, switch and repair the local AI models (depth, subject segmentation, LaMa inpainting and so on). The official packages already include the models they need, so there is normally nothing to download.
 
 ## Keyboard shortcuts
 
-On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
+On a Mac, use ⌘ instead of Ctrl.
 
 | Shortcut | Action |
 | --- | --- |
-| G / D / E | Grid view / single photo / Edit panel |
-| ← / → | Previous / next photo |
-| \\ | Show the original |
-| Space | Switch between fit and 100% |
-| F / I / J | Full screen / photo information / clipping warnings |
-| 0–5 | Rate |
-| Z / X / U | Pick / reject / remove flag |
-| Delete | Delete the photo (can be restored) |
-| C | Crop |
-| Ctrl+[ / Ctrl+] | Rotate left / right by 90° |
-| Shift+A / W | Auto Tone / White Balance Selector |
-| H / B / L / R | Heal / brush / linear gradient / radial gradient |
-| O | Show the mask |
-| [ / ] | Smaller / larger brush |
-| Ctrl+1–4 | Light, Color, Effects and Detail panels |
-| Shift+P | Presets |
-| Ctrl+C / Ctrl+V | Choose and copy settings / paste onto the selected photos |
-| Ctrl+E / Shift+E | Export with previous settings / open the export dialog |
-| Ctrl+Z | Undo (redo: Ctrl+Y on Windows, ⌘⇧Z on a Mac) |
 | Ctrl+K | Search tools |
-| F6 / F7 / F8 | Hide the filmstrip / left folders / right panel |
+| Ctrl+Shift+G | Grid View |
+| Ctrl+Alt+F | Focus view (hide all side panels) |
+| F7 / F8 / F6 | Hide or show the folder list / edit panel / filmstrip |
+| Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste edit settings |
+| Ctrl+Z | Undo (Redo: Ctrl+Y on Windows, ⌘⇧Z on Mac) |
+| Double-click a slider | Reset that slider |
 
 ## Known limitations
 
-- Lens corrections support Fujifilm RAF files only. Looks and AI RAW Denoise work with the Legacy engine only and were checked mainly on the X-T5.
-- AI RAW Denoise takes a while the first time on each photo.
-- **Lens Blur** is experimental; hair and body edges may need manual correction.
-- **Creative Rays** can haze the foreground, fade high-key photos and look too regular in forest scenes.
-- .xmp presets, Upright and Auto Tone use our own methods. Results are not identical to Lightroom's.
-- Portrait V2 is a research feature and is off by default. Some of its models allow non-commercial use only; their terms are shown first.
-- AI Stray Hair Removal can take window frames, stone walls or lettering for hair and smear them. Check the result at 100%.
-- The Mac app is not notarized and the Windows app is not code-signed. Full acceptance on a physical Apple M4 and an NVIDIA RTX 3080 is still open.
+- **Lens Blur** is experimental and below Lightroom quality; hair and body edges may need manual fixes.
+- **Creative Rays**: the foreground can look hazy, high-key photos can fade, and forest rays can look too regular. It runs on the CPU only.
+- The Mac app is not notarized. Acceptance testing on a physical Apple M4 and an NVIDIA RTX 3080 is not finished, and GPU acceleration is not enabled.
+- **Portrait V2** is a research feature and is off by default. Some of its models allow non-commercial use only; the license terms are shown before it is enabled.
 
-The complete list is under [Known limitations of 3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#known-limitations).
+Each release page has the full list.
 
 ## Release history
 
-Full notes and SHA-256 values are on each [release page](https://github.com/BC8051/Huewright-Studio/releases).
-
-### 3.0.0 · Build 30000 (2026-12-27) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md)
-
-**New**
-- A new interface with the tools on the right edge, Lightroom-style shortcuts, flags, an edited badge and filter, and deletion you can undo.
-- Crop, rotate, straighten, geometry sliders and Upright.
-- Looks, Fujifilm lens and fringe corrections, AI RAW Denoise, sharpening, noise reduction, false-color suppression and hot-pixel removal.
-- Preset browser with live preview, copying settings by group, and a simple export sheet.
-- Masks you can add to and subtract from, a mask brush, and gradients shown while you draw; more accurate AI selections, with new ones for architecture, vegetation, mountains, water and ground.
-- Draw a ring to select what to remove, and go on to another photo while a repair is computed.
-- Protection of your edits: a daily backup of the edit catalog, earlier XMP versions, one window only, and edits that follow renamed or moved photos.
-- Even Backdrop and Smooth Clothes; beam width and intensity.
-
-**Fixed**
-- Several ways in which edits could be lost: a failed save, a locked or damaged catalog, a clock set back, a crash.
-- Freezes when browsing RAW folders and on the first AI removal; the app closing when a file window opened on Windows.
-- Green previews of Fujifilm night photos, color noise and dots at high ISO, and false color on fine texture.
-- Blurry picture while dragging sliders, and the mouse wheel changing sliders by accident.
-- Misplaced eye and mouth masks, distant people not selected, and one photo's analysis affecting the next.
-
-**Changed**
-- RAW photos look different by default, including ones you have already edited. You can switch back to Before 3.0.
-- Ctrl+E exports with the previous settings, Shift+E opens the export dialog, and Delete deletes photos.
-- Fast Fuji RAW develop is on by default, and JPEG files at quality 99 and 100 are smaller.
-- The old layout is gone, the edit panel is regrouped, Film Lab is now Presets, and the app is named Huewright.
+See each [release page](https://github.com/BC8051/Huewright-Studio/releases) for full notes and SHA-256 checksums.
 
 ### 2.4.0 · Build 20410 (2026-12-18) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.4.0)
 
@@ -320,7 +195,7 @@ Full notes and SHA-256 values are on each [release page](https://github.com/BC80
 - **Creative Rays** tab: 7 light effects × Natural/Dramatic, up to 4 lights, each with a color temperature (CIE Planckian locus) or custom color, draggable on the photo.
 - **Lens Blur**: native CPU acceleration; new foreground blur, background blur and focus transition; a low-confidence depth marker.
 - **Portrait V2** (research, optional): models download only after you accept their terms; sliders for skin, 28 face and feature controls, 13 body controls.
-- **AI color matching** (optional, off by default): when the reference is the same photo, its look is applied exactly; also gentle style suggestions.
+- **AI color matching**: precise same-scene matching (research) and gentle style suggestions, both off by default.
 - Fujifilm X-Trans Legacy decoding now uses a single thread, so the same RAF gives the same result every time (slightly slower).
 
 ### 2.3.3 · Build 20303 (2026-12-16) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v2.3.3)
@@ -368,11 +243,11 @@ Full notes and SHA-256 values are on each [release page](https://github.com/BC80
 
 ## For developers
 
-- Every official release includes a rebuildable source ZIP (`Huewright_<version>_Source.zip`) with its SHA-256.
+- Every official release includes a rebuildable source ZIP (`ToneRelay_<version>_Source.zip`) with its SHA-256.
 - The `main` branch keeps the verified Build 20009 source (origin and hashes in [BASELINE.json](BASELINE.json)). For the code of each release, see the matching [tag](https://github.com/BC8051/Huewright-Studio/tags).
 - Model weights and other large assets are restored from verified sources listed in [SOURCE_ASSETS.json](SOURCE_ASSETS.json) and are not stored in Git. Third-party components and licenses: [第三方來源.txt](第三方來源.txt).
 - Builds and tests: [GitHub Actions](https://github.com/BC8051/Huewright-Studio/actions).
 
 ## Sample photos
 
-The photos in the screenshots come from the [Kodak Lossless True Color Image Suite](https://r0k.us/graphics/kodak/) (released by Kodak for unrestricted use; images kodim11, 13, 21, 22, 23 and 24) and a public Fujifilm X-T5 RAW sample from [raw.pixls.us](https://raw.pixls.us/) (CC0), edited in Huewright 3.0.0.
+The photos in the screenshots come from the [Kodak Lossless True Color Image Suite](https://r0k.us/graphics/kodak/), which Kodak released for unrestricted use (images kodim11, 13, 21, 22, 23 and 24). They were upscaled and edited in ToneRelay 2.4.0.
