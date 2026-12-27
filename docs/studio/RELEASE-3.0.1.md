@@ -12,6 +12,7 @@
 - **Canon R6 Mark III、PowerShot V1 整張洋紅**：黑位讀錯，已修正。
 - **照片右邊和下面的黑邊（或綠邊）**：A7 V、A1 II、RX1R III 的無失真檔，以及 X-T30 III、X-M5。
 - **Panasonic S1、S1H、S1R、S5、G9、LX3、FZ28、FX150 和 Leica D-LUX 4 的 RAW 打不開**：3.0.0 誤判為「不完整、已損壞」，檔案其實沒有問題，現在可以正常開啟。
+- **Canon 開啟「HDR PQ」拍的 CR3 打不開**：檔案內的預覽是 HEVC，不是 JPEG。現在可以正常開啟。
 
 ## 改動
 

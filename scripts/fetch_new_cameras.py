@@ -1,6 +1,6 @@
 """Stage the CC0 RAW files of cameras newer than the decoder (3.0.1) by exact digest.
 
-    python scripts/fetch_new_cameras.py ../new-cameras            # all of them: 47 files, 1.5 GB
+    python scripts/fetch_new_cameras.py ../new-cameras            # all of them: 48 files, 1.5 GB
     python scripts/fetch_new_cameras.py ../new-cameras A7V X-E5   # those with one of these in their name
 
 The list is tests/fixtures/new_cameras301.json (raw.pixls.us, public domain). The files stay outside the repository;

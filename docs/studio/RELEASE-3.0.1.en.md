@@ -12,6 +12,7 @@ This version fixes RAW files only: the colors of new cameras, black borders, and
 - **Magenta pictures from the Canon R6 Mark III and PowerShot V1.** Their black level was read wrongly.
 - **Black (or green) borders at the right and the bottom** of lossless files from the A7 V, A1 II and RX1R III, and of files from the X-T30 III and X-M5.
 - **RAW files from the Panasonic S1, S1H, S1R, S5, G9, LX3, FZ28 and FX150 and the Leica D-LUX 4 did not open.** 3.0.0 called them incomplete or damaged. The files were fine, and they open now.
+- **Canon CR3 files taken with HDR PQ on did not open.** Their built-in preview is HEVC, not JPEG. They open now.
 
 ## Changed
 

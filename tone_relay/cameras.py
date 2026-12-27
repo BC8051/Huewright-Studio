@@ -370,6 +370,14 @@ class CameraRaw(rawpy.RawPy):
             _LOG.info('camera data for %s %s: %s', self.calibration.make, self.calibration.model, self.calibration)
         return self
 
+    def extract_thumb(self):
+        """A preview in a format RawPy has no name for (HEVC: a Canon CR3 taken with HDR PQ on) is one that cannot be
+        read, like every other such: 3.0.0 did not open these photos at all."""
+        try:
+            return super().extract_thumb()
+        except NotImplementedError as error:
+            raise rawpy.LibRawUnsupportedThumbnailError(str(error)) from error
+
     def libraw(self, name):
         kept, self.calibration = self.calibration, CameraRaw.calibration
         try:

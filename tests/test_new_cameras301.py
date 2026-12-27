@@ -17,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
@@ -124,6 +124,14 @@ class Colours(Written):
                 ours = raw.postprocess(output_color=space, **settings).astype(int)
                 given = plain.postprocess(output_color=space, **settings).astype(int)
                 self.assertLessEqual(np.percentile(np.abs(ours - given), 99.9), 2)
+
+    def test_a_preview_rawpy_has_no_name_for_is_one_that_cannot_be_read(self):
+        """RawPy answers an HEVC preview with NotImplementedError, which nothing expected: the photo did not open."""
+        path = self.write(model='ILCE-7M4', sensor=SENSOR, jpeg=JPEG)
+        rawpys = SimpleNamespace(extract_thumb=Mock(side_effect=NotImplementedError('thumb type: 4')))
+        with imaging.open_raw(path) as raw, patch.object(cameras, 'super', Mock(return_value=rawpys), create=True):
+            with self.assertRaises(rawpy.LibRawUnsupportedThumbnailError):
+                raw.extract_thumb()
 
     def test_names(self):
         self.assertEqual(cameras.key('Canon EOS R6 Mark III', 'Canon'), 'EOSR6MARKIII')
@@ -416,6 +424,15 @@ class Samples(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = turned_copy(NEW / 'A7V-HQ.ARW', Path(folder) / 'a.ARW', 8)
             self.assertEqual(imaging.quick_preview(path, 1600).shape[:2], (1600, 1067))
+
+    @unittest.skipUnless((NEW / 'R8-HDR-PQ.CR3').is_file(), 'needs R8-HDR-PQ.CR3')
+    def test_a_photo_whose_previews_are_no_jpeg(self):
+        """A Canon taken with HDR PQ on holds HEVC previews: 3.0.0 did not open it, nor show it in the grid."""
+        path = NEW / 'R8-HDR-PQ.CR3'
+        photo = imaging.load_photo(path, 900)
+        self.assertEqual((photo.size, photo.camera_note), ((6022, 4024), ''))
+        self.assertIsNone(imaging.quick_preview(path, 1600))
+        self.assertEqual(max(imaging.thumbnail_photo(path, 168).shape), 168)
 
 
 if __name__ == '__main__':
