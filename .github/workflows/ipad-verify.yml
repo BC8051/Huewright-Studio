@@ -15,7 +15,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Huewright_iPad_trial_Xcode_project
-          run-id: 52171967418
+          run-id: 52173330313
           github-token: ${{ github.token }}
           path: got
       - run: |
@@ -25,7 +25,7 @@ jobs:
           cd got/Huewright_iPad
           xcodebuild -project Huewright.xcodeproj -list
           xcodebuild -project Huewright.xcodeproj -scheme Huewright -configuration Debug -destination 'generic/platform=iOS' \
-            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO EXPANDED_CODE_SIGN_IDENTITY=- build > "$RUNNER_TEMP/log" 2>&1 || { grep -nE 'error' "$RUNNER_TEMP/log" | cut -c1-400 | head -20; exit 1; }
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO EXPANDED_CODE_SIGN_IDENTITY=- build > "$RUNNER_TEMP/log" 2>&1 || { grep -nE 'error:' "$RUNNER_TEMP/log" | cut -c1-3000 | head -20; exit 1; }
           tail -2 "$RUNNER_TEMP/log"; A=$(find "$RUNNER_TEMP/build" -name Huewright.app -maxdepth 6 | head -1); du -sh "$A"
           ls "$A" "$A/packages" | head -60; ls "$A/Frameworks" | wc -l; file "$A/Huewright_bin"
           plutil -p "$A/Info.plist" | head -40
