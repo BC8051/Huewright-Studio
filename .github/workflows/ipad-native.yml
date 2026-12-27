@@ -1,0 +1,50 @@
+# Experiment (owner 2026-12-28): OpenCV and RawPy for iOS. Builds only; the results go to the Actions cache of this
+# branch, for ipad.yml. Publishes nothing.
+name: iPad port native parts
+on:
+  push:
+    branches: [experiment/ipad-port]
+    paths: ['.github/workflows/ipad-native.yml', 'scripts/ipad_native.py']
+concurrency:
+  group: ipad-native
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [device, simulator-arm64, simulator-x86_64]
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: native-out
+          key: ipad-native-${{ matrix.target }}-${{ hashFiles('scripts/ipad_native.py') }}
+      - name: Sources
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -eux
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          curl -sSLfO https://www.python.org/ftp/python/3.15.0/python-3.15.0-iOS-XCframework.tar.gz
+          shasum -a 256 python-3.15.0-iOS-XCframework.tar.gz
+          mkdir py && tar xzf python-3.15.0-iOS-XCframework.tar.gz -C py
+          ls py/Python.xcframework py/Python.xcframework/*/include/python3.15 | head -30; find py/Python.xcframework -name 'pyconfig*.h'
+          python3 -m venv v && v/bin/pip -q install cython numpy
+          plat=$([ "${{ matrix.target }}" = device ] && echo ios_17_0_arm64_iphoneos || echo ios_17_0_arm64_iphonesimulator)
+          v/bin/pip download -q --no-deps --pre --only-binary=:all: --python-version 3.15 --implementation cp --abi cp315 --platform $plat -d wheels numpy==2.6.0rc1
+          ls -la wheels
+      - name: RawPy
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: v/bin/python scripts/ipad_native.py --only rawpy --target ${{ matrix.target }} --python py/Python.xcframework --numpy wheels/numpy*.whl --out native-out
+      - name: OpenCV
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          v/bin/python scripts/ipad_native.py --only opencv --target ${{ matrix.target }} --python py/Python.xcframework --numpy wheels/numpy*.whl --out native-out > opencv.log 2>&1; code=$?
+          grep -nE "error|Error|Python 3|To be built|Disabled|Unavailable|numpy" opencv.log | cut -c1-300 | head -60; tail -25 opencv.log | cut -c1-300; exit $code
+      - name: What was made
+        run: find native-out -type f | xargs ls -la; file native-out/*.so native-out/rawpy/*.so; otool -L native-out/*.so native-out/rawpy/*.so
