@@ -24,6 +24,10 @@ X-T5 lossless RAF, 40 MP, `b2a067e7…` from raw.pixls.us. Apple-silicon host (v
 | full-size develop | 26.3 | 1688 MB |
 | export JPEG, twice | 25.3, 21.1 | 1688 MB, back to 330 MB |
 
+The Intel host's simulator (run 52173330313) reached 2834 MB and came back to 565 MB. The exported JPEG against the
+same program on Linux, the middle 700 x 700 pixels: 87.4% of the values equal, 98.4% within one of 256 levels, 4 at
+most. One photo, one place.
+
 ## The one real fault found: nothing was given back
 
 At first every export kept 3.5 GB. Qt for iOS runs `main()` on a half of the main thread's 1 MB stack that it sets
