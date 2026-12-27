@@ -3881,7 +3881,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         shot.thumb_look = True
         if shot.edited and shot.signature is not None:
             cache, path, signature, settings = self.thumb_cache, shot.path, shot.signature, EditSettings.from_edit(shot)
-            self._job(lambda _: cache.put_look(path, signature, 168, small, look_digest(settings)),
+            self._job(lambda _: cache.put_look(path, signature, 168, small, look_digest(settings, path)),
                       lambda _result, _error: None, busy=False, pool=self.thumbnail_pool)
 
     def _queue_thumbnails(self, *_):
@@ -3935,7 +3935,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             for shot, path, signature, settings in work:
                 image = None
                 if settings is not None:
-                    image = cache.get_look(path, signature, 168, look_digest(settings))
+                    image = cache.get_look(path, signature, 168, look_digest(settings, path))
                     if image is not None:
                         images[shot] = image
                         kept.add(shot)
@@ -4046,7 +4046,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         def draw(_):
             small = look_thumbnail.render(path, settings, cancelled=abort.is_set)
             if not abort.is_set():
-                cache.put_look(path, signature, look_thumbnail.SIDE, small, look_digest(settings))
+                cache.put_look(path, signature, look_thumbnail.SIDE, small, look_digest(settings, path))
             return small
 
         def drawn(small, error):

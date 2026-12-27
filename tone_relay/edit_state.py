@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import frame_change
+from . import cameras, frame_change
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -311,11 +311,13 @@ def encode_state(state, frame=True):
     return zlib.compress(payload.encode('utf-8'), 3)
 
 
-def look_digest(state):
+def look_digest(state, path=None):
     """A name for exactly these settings (the thumbnail of an edited photo is kept under it). It is taken from
     the settings as the catalog gives them back (limits applied, numbers as it reads them), so the next session
-    finds the same name for what this one saved."""
-    return sha1(encode_state(decode_state(encode_state(state)), frame=False)).hexdigest()
+    finds the same name for what this one saved. `path`: the photo; one whose camera got other colours than LibRaw's
+    (3.0.1) is drawn again instead of shown as 3.0.0 drew it."""
+    return sha1(encode_state(decode_state(encode_state(state)), frame=False)
+                + (cameras.mark(path).encode() if path is not None else b'')).hexdigest()
 
 
 def _decode_kelvin(value):

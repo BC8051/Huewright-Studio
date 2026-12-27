@@ -107,6 +107,15 @@ def known(make, model):
     return not name or maker not in listed or name in listed[maker]
 
 
+def mark(path):
+    """'' for a photo LibRaw alone answers for; else a name of the data its colours come from (a thumbnail that was
+    kept before shows other ones)."""
+    make, model = raw_container.identity(path)
+    if not model or known(make, model) and maker_of(make) and entry_of(make, model) is None:
+        return ''
+    return str(data().get('version', ''))
+
+
 @dataclass(frozen=True)
 class Calibration:
     """What replaces LibRaw's values for one file; None and '' where LibRaw's stand."""
