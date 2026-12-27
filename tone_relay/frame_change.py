@@ -25,6 +25,7 @@ from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
 VERSION = 1                 # what `frame` says in a stored record
+NOT_RAW = frozenset('.jpg .jpeg .png .tif .tiff .webp .bmp .heic .heif .hif'.split())   # (their frame never changed)
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,9 @@ def _change_of(name, _size, _modified):
                 raw.unpack()
                 now = raw.calibrated(name).calibration.size
             return turned(was, tuple(now), sizes.flip) if now and tuple(now) != was else None
-    except (rawpy.LibRawError, OSError, ValueError):
+    except (rawpy.LibRawIOError, rawpy.LibRawUnsufficientMemoryError) as error:
+        raise OSError(str(error)) from error        # (as an OSError: not an answer to keep, `change_of`)
+    except (rawpy.LibRawError, ValueError):
         return None
 
 
@@ -92,12 +95,44 @@ def _within(point):
     return tuple(min(max(value, 0.), 1.) for value in point)
 
 
-def _path(points, change, reach):
-    """A stroke's points in the new frame; those that lay in the margin, further than the brush reaches, are left
-    out (all of them: an empty tuple)."""
+def _clipped(a, b, across=0., down=0.):
+    """The part (0 to 1 along it, from and to) of the line a-b inside the frame widened by `across` and `down`, or
+    None."""
+    first, last = 0., 1.
+    for start, end, low, high in ((a[0], b[0], -across, 1 + across), (a[1], b[1], -down, 1 + down)):
+        way = end - start
+        if not way:
+            if not low <= start <= high:
+                return None
+            continue
+        near, far = sorted(((low - start) / way, (high - start) / way))
+        first, last = max(first, near), min(last, far)
+    return (first, last) if first <= last else None
+
+
+def _between(a, b, part):
+    return a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part
+
+
+def _runs(points, change, reach):
+    """What is left of a stroke's path in the new frame, as one or more paths. `reach`: the brush's radius in pixels
+    of the frame. What lay in the margin, further than the brush reaches, is left out; a stroke that went through
+    it and came back is two strokes then (joined, it would cross a part of the picture it never touched)."""
+    across, down = reach / change.now[0], reach / change.now[1]
     moved = [change.point(point) for point in points]
-    return tuple(_within(point) for point in moved
-                 if -reach <= point[0] <= 1 + reach and -reach <= point[1] <= 1 + reach)
+    if len(moved) == 1:
+        moved *= 2
+    runs, going = [], False
+    for a, b in zip(moved, moved[1:]):
+        part = _clipped(a, b, across, down)
+        if part is None:
+            going = False
+            continue
+        if not going or part[0] > 0:
+            runs.append([_between(a, b, part[0])])
+        runs[-1].append(_between(a, b, part[1]))
+        going = part[1] == 1
+    return [run[:1] if len(points) == 1 else run for run in runs]
 
 
 def _brush(strokes, change):
@@ -126,20 +161,30 @@ def _selection(selection, change):
 
 
 def _stroke(stroke, change):
-    points = _path(stroke.points, change, stroke.radius)
-    if not points:
-        return None
-    return replace(stroke, points=points, radius=min(stroke.radius * change.short, .25),
-                   source=_within(change.point(stroke.source)) if stroke.source is not None else None,
-                   selection=_selection(stroke.selection, change) if stroke.selection is not None else None)
+    """The stroke in the new frame: none, one, or several (`_runs`). A clone copies from as far away as before."""
+    first = change.point(stroke.points[0]) if stroke.points else None
+    if stroke.selection is not None:            # a repair: its mask says where it is, the point is only its handle
+        selection = _selection(stroke.selection, change)
+        runs = [[first]] if first is not None and selection.mask().any() else []
+    else:
+        selection, runs = None, _runs(stroke.points, change, stroke.radius * min(change.was)) if first is not None else []
+    found = []
+    for run in runs:
+        points, source = tuple(_within(point) for point in run), None
+        if stroke.source is not None:
+            source = change.point(stroke.source)
+            source = _within((source[0] + points[0][0] - first[0], source[1] + points[0][1] - first[1]))
+        found.append(replace(stroke, points=points, radius=min(stroke.radius * change.short, .25), source=source,
+                             selection=selection))
+    return found
 
 
 def _lens(lens, change):
-    strokes = tuple(replace(item, points=points, size=min(item.size * change.short, 1.)) for item in lens.strokes
-                    if (points := _path(item.points, change, item.size)))
+    strokes = tuple(replace(item, points=tuple(_within(point) for point in run), size=min(item.size * change.short, 1.))
+                    for item in lens.strokes for run in _runs(item.points, change, item.size / 2 * min(change.was)))
     x0, y0, x1, y1 = lens.region
     region = (*_within(change.point((x0, y0))), *_within(change.point((x1, y1))))
-    return replace(lens, strokes=strokes, region=region if lens.mode == 'area' else lens.region)
+    return replace(lens, strokes=strokes, region=region if lens.region != type(lens)().region else lens.region)
 
 
 def _rays(rays, change):
@@ -187,21 +232,60 @@ def _crop(crop, shape, change):
     x0, y0, x1, y1 = crop
     corners = np.array([[x0 * was[0], x1 * was[0], x1 * was[0], x0 * was[0]],
                         [y0 * was[1], y0 * was[1], y1 * was[1], y1 * was[1]], [1., 1., 1., 1.]])
+    whole = geometry.picture(shape, *change.was)
     shift = np.array([[1, 0, -change.left], [0, 1, -change.top], [0, 0, 1.]])
     moved = new @ shift @ np.linalg.inv(old) @ corners
     xs, ys = np.sort(moved[0] / moved[2] / now[0]), np.sort(moved[1] / moved[2] / now[1])
-    return valid(((xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2, (xs[2] + xs[3]) / 2, (ys[2] + ys[3]) / 2))
+    box = (xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2, (xs[2] + xs[3]) / 2, (ys[2] + ys[3]) / 2
+    if whole is not None and _overhang(crop, whole) <= 1e-6:
+        box = _trimmed(box, geometry.picture(shape, *change.now))
+    return valid(box)
+
+
+def _edges(quad):
+    """The lines around the picture, as (a, b, c): a x + b y + c is how far a point lies outside."""
+    turn = np.sign(sum(quad[i - 1][0] * quad[i][1] - quad[i][0] * quad[i - 1][1] for i in range(4)))
+    for (x0, y0), (x1, y1) in zip(quad, np.roll(quad, -1, axis=0)):
+        a, b = turn * (y1 - y0), -turn * (x1 - x0)
+        length = np.hypot(a, b) or 1.
+        yield a / length, b / length, -(a * x0 + b * y0) / length
+
+
+def _overhang(box, quad):
+    return max(max(a * x + b * y + c for x in box[::2] for y in box[1::2]) for a, b, c in _edges(quad))
+
+
+def _trimmed(box, quad):
+    """A crop that lay inside the picture without the strips that lie outside it now: a straightened photo's crop
+    reached into the empty margin, and would show the white corner that is there instead. Each side of the picture
+    moves the side of the crop that faces it, and no other."""
+    if quad is None:
+        return box
+    box = [min(max(value, 0.), 1.) for value in box]
+    for a, b, c in _edges(quad):
+        over = max(a * x + b * y + c for x in box[::2] for y in box[1::2])
+        if over > 0:
+            side = (2 if a > 0 else 0) if abs(a) >= abs(b) else (3 if b > 0 else 1)
+            box[side] -= over / (a if abs(a) >= abs(b) else b)
+    return tuple(box)
+
+
+def _guide(line, change):
+    """A line of the Guided Upright, cut off where it ran into the margin (its direction is what counts)."""
+    a, b = (change.point(point) for point in line)
+    part = _clipped(a, b)
+    return (_within(_between(a, b, part[0])), _within(_between(a, b, part[1]))) if part is not None else None
 
 
 def moved(state, change):
     """The settings with everything that has a place in the frame taken over to the new one."""
     shape, negative = state.geometry, state.negative
-    guides = tuple(tuple(_within(change.point(point)) for point in line) for line in shape.guides)
+    guides = tuple(filter(None, (_guide(line, change) for line in shape.guides)))
     return replace(
         state, optics=_optics(state.optics, change),
-        strokes=tuple(filter(None, (_stroke(stroke, change) for stroke in state.strokes))),
+        strokes=tuple(part for stroke in state.strokes for part in _stroke(stroke, change)),
         negative=replace(negative, sample=_within(change.point(negative.sample))) if negative.sample is not None else negative,
-        geometry=replace(shape, guides=guides) if guides else shape,
+        geometry=replace(shape, guides=guides) if shape.guides else shape,
         crop=_crop(state.crop, shape, change))
 
 
@@ -216,13 +300,14 @@ def placed(state):
 
 def carry_over(state, path):
     """Settings from a record of 3.0.0 or earlier for the photo at `path`, in the fractions of its frame now."""
-    if Path(path).suffix.lower() not in ('.arw', '.raf', '.nef', '.cr3', '.rw2', '.orf') or not placed(state):
+    if Path(path).suffix.lower() in NOT_RAW or not placed(state):
         return state
     change = change_of(path)
     if change is None:
         return state
     try:
-        result = moved(state, change)
+        from .edit_state import decode_state, encode_state
+        result = decode_state(encode_state(moved(state, change)))       # within the limits a stored record has
     except Exception:       # noqa: BLE001 - one odd record must not close a folder: it stays as it was stored
         _LOG.exception('edits of %s could not be taken to the new frame', Path(path).name)
         return state
