@@ -327,7 +327,8 @@ SAMPLES = {
     'new_X-T30III-lossy.RAF': ((6252, 4176), 1022, 'own', 4.1), 'x_7747.RAF': ((6252, 4175), 1023, '', 4.6),
     'x_7748.RAF': ((6252, 4175), 1023, '', 4.6), 'x_7749.RAF': ((6252, 4176), 1023, '', 4.8), 'x_7750.RAF': ((4998, 3348), 1019, '', 4.9),
 }
-# What this decoder does not unpack. (A later one may: `test_each_file` then asks for a line above.)
+# What LibRaw 0.22.2 does not unpack. With the helper of `raw_unpack` they open (tests/test_raw_unpack301.py); here they
+# are asked without it. (A later LibRaw may unpack them: `test_each_file` then asks for a line above.)
 CLOSED = {'A7V-HQ.ARW': 'Sony', 'A7V-compressed.ARW': 'Sony', 'new_A7V-APSC-HQ.ARW': 'Sony', 'Z50II-HE.NEF': 'Nikon',
           'Z5II-DX-HE.NEF': 'Nikon', 'new_Z6III-HE.NEF': 'Nikon'}
 LISTED = json.loads((Path(__file__).parent / 'fixtures' / 'new_cameras301.json').read_text(encoding='utf-8'))
@@ -374,7 +375,7 @@ class Samples(unittest.TestCase):
     def test_what_does_not_open_is_named(self):
         there = [name for name in CLOSED if (NEW / name).is_file()]
         for name in there:
-            with self.subTest(name):
+            with self.subTest(name), patch.dict(os.environ, TONERELAY_RAW_UNPACK='0'):
                 with self.assertRaises(UnsupportedRaw) as caught:
                     imaging.load_photo(NEW / name, 900)
                 self.assertIn(CLOSED[name], str(caught.exception))
