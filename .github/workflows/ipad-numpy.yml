@@ -26,6 +26,7 @@ jobs:
           tar xzf numpy-2.6.0rc1.tar.gz
           sed -n '/tool.cibuildwheel/,$p' numpy-2.6.0rc1/pyproject.toml | head -90
           v/bin/cibuildwheel --version || true
-          CIBW_PLATFORM=ios CIBW_ARCHS_IOS=x86_64_iphonesimulator CIBW_ARCHS=x86_64_iphonesimulator CIBW_BUILD='cp315-*' CIBW_TEST_SKIP='*' CIBW_ENABLE=cpython-prerelease \
+          # (no BLAS here: only for this test in the simulator; PyPI's iPad wheel has its own)
+          CIBW_CONFIG_SETTINGS='setup-args=-Dallow-noblas=true' CIBW_PLATFORM=ios CIBW_ARCHS_IOS=x86_64_iphonesimulator CIBW_ARCHS=x86_64_iphonesimulator CIBW_BUILD='cp315-*' CIBW_TEST_SKIP='*' CIBW_ENABLE=cpython-prerelease \
             v/bin/cibuildwheel numpy-2.6.0rc1 --output-dir numpy-out
           ls -la numpy-out
