@@ -1114,7 +1114,9 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
             raw_denoise.note_skipped()          # (`Photo.ai_missing`: the window says so and develops again later)
         ai_key = (raw_denoise.cache_key(lens_source, half=bool(preview_side), hot_pixels=round(float(hot_pixels), 4),
                                         gains=None if wb_gains is None else [round(float(v), 6) for v in wb_gains],
-                                        passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled())
+                                        passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled(),
+                                        # (only where there is one, so that every other photo keeps its results)
+                                        **({'camera': has.values} if (has := getattr(raw, 'calibration', None)) and has.replaces else {}))
                   if ai_denoise > 0 and lens_source else None)
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,

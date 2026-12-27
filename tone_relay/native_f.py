@@ -284,6 +284,11 @@ def develop(path, side, options, negative, progress, cancel):
         if progress:
             progress('Native F · 讀取白平衡', 0, 0)
         with open_raw(path) as probe:
+            probe.unpack()
+            used = probe.calibrated(path).calibration
+            if used.black is not None or used.size is not None or not used.slight and used.matrix is not None:
+                # (3.0.1) The core has a LibRaw of its own, without the camera data of `cameras`.
+                raise NativeUnavailable('這台相機的色彩、黑位或畫面範圍要另外校正')
             sensor = sensor_info(probe, path)
             wb, gains = _raw_wb_settings(probe, path, options, True)
         if sensor.family not in ('Bayer', 'X-Trans') or not sensor.letters.startswith('RGB'):
