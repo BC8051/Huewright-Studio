@@ -32,10 +32,13 @@ def grown(memory, work, times=20):
     return (memory().get('now') or 0) - before
 
 
-def run(memory, photo, app):
+def run(memory, photo, app, log):
     from PySide6.QtCore import QTimer
     from PySide6.QtGui import QImage, QPainter, QPixmap
-    say = lambda *words: print('PROBE', *words, flush=True)
+
+    def say(*words):        # (Python on iOS sends what is printed to the system's log: a file is surer)
+        with open(log, 'a', encoding='utf-8') as stream:
+            print('PROBE', *words, file=stream)
     for name, call in (('direct', local), ('thread', lambda: (lambda t: (t.start(), t.join()))(threading.Thread(target=local)))):
         Told.count = 0
         call()
@@ -93,3 +96,4 @@ def run(memory, photo, app):
         say(round(entry.size_diff / 2**20, 1), 'MB', entry.count_diff, 'blocks', ' < '.join(
             f'{frame.filename.rsplit("/", 1)[-1]}:{frame.lineno}' for frame in reversed(list(entry.traceback))))
     tracemalloc.stop()
+    say('DONE')

@@ -338,10 +338,10 @@ def start():
             if os.environ.get('HUEWRIGHT_IPAD_PROBE'):
                 try:
                     from tone_relay import ipad_leaks
-                    ipad_leaks.run(memory_mb, check.photo, app)
+                    ipad_leaks.run(memory_mb, check.photo, app, folder / 'probe.txt')
                 except Exception:       # noqa: BLE001 - a probe
-                    traceback.print_exc()
-                print('PROBE DONE', flush=True)
+                    with open(folder / 'probe.txt', 'a', encoding='utf-8') as stream:
+                        stream.write('PROBE ' + traceback.format_exc() + 'PROBE DONE\n')
                 if os.environ['HUEWRIGHT_IPAD_PROBE'] == 'only':
                     os._exit(0)
             check.run()

@@ -18,7 +18,7 @@ jobs:
         include:
           - {target: simulator-x86_64, runner: macos-15-intel, tag: ios_x86_64_simulator, sdk: iphonesimulator, arch: x86_64}
           - {target: simulator-arm64, runner: macos-15, tag: ios_arm64_simulator, sdk: iphonesimulator, arch: arm64}
-          - {target: device, runner: macos-15-intel, tag: ios_arm64, sdk: iphoneos, arch: arm64}
+          # (off while a leak is looked for) - {target: device, runner: macos-15-intel, tag: ios_arm64, sdk: iphoneos, arch: arm64}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
@@ -86,18 +86,22 @@ jobs:
           export SIMCTL_CHILD_HUEWRIGHT_IPAD_TEST="$D/Documents/test" SIMCTL_CHILD_HUEWRIGHT_IPAD_PHOTO="$D/Documents/xt5.RAF"
           export SIMCTL_CHILD_HUEWRIGHT_IPAD_PROBE=only
           (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/probe.log 2>&1 &)
-          for i in $(seq 1 60); do sleep 5; grep -qE 'PROBE DONE|Python script failed' keep/probe.log && break; done
-          grep -E 'PROBE|Error|error' keep/probe.log | cut -c1-600
+          T="$D/Documents/test"
+          for i in $(seq 1 60); do sleep 5; grep -q 'PROBE DONE' "$T/probe.txt" 2>/dev/null && break; done 2>/dev/null
+          cut -c1-600 "$T/probe.txt"; cp "$T/probe.txt" keep/
           unset SIMCTL_CHILD_HUEWRIGHT_IPAD_PROBE; xcrun simctl terminate $U com.bc8051.huewright.trial
           (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/console.log 2>&1 &)
-          for i in $(seq 1 90); do sleep 6; grep -qE 'SELFTEST DONE|Python script failed|start-error|Traceback' keep/console.log && break
+          set +x
+          for i in $(seq 1 90); do sleep 6; grep -q '"done": true' "$T/report.json" 2>/dev/null && break
+            [ -e "$D/Documents/start-error.txt" ] || [ -e "$T/start-error.txt" ] && break
             [ $i = 6 ] && xcrun simctl io $U screenshot keep/screen-early.png; [ $((i%10)) = 0 ] && xcrun simctl io $U screenshot keep/screen.png; done
           sleep 3; xcrun simctl io $U screenshot keep/screen.png
           grep -vE '^\s*$' keep/console.log | cut -c1-700 | tail -120
           cp -R "$D/Documents/test/"*.png "$D/Documents/test/report.json" "$D/Documents/start-error.txt" "$D/Documents/test/start-error.txt" keep/ 2>/dev/null
           ls -la "$D/Documents" "$D/Documents/test" "$D/Documents/test/export" "$D/Library" 2>/dev/null
           cp ~/Library/Logs/DiagnosticReports/*uewright* keep/ 2>/dev/null
-          grep -q 'SELFTEST DONE' keep/console.log; code=$?
+          set -x
+          grep -q '"done": true' "$T/report.json"; code=$?
           # and as a person starts it: the photos of the app's folder are there
           unset SIMCTL_CHILD_HUEWRIGHT_IPAD_TEST SIMCTL_CHILD_HUEWRIGHT_IPAD_PHOTO
           (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/console-session.log 2>&1 &); sleep 45
