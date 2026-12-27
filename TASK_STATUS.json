@@ -2008,5 +2008,15 @@
       "checked": "by a second agent from the pictures, 206 CC0 files: 30 with dots or patches to be seen, 25 corrected; 173 previews the same bytes as before, 37 photos change in the preview or the export; X-T5, 70D, a7R V, Z50 full size the same bytes; X-T50's sample had visible dots and changes",
       "evidence": "docs/studio/NEW-CAMERAS-3.0.1.md"
     }
+  },
+  "ipad_port_experiment": {
+    "owner": "Claude (iPad chat)",
+    "branch": "experiment/ipad-port",
+    "base": "v3.0.1 2335b7a",
+    "status": "experiment; works in the iPad simulator; waits for the owner's iPad",
+    "evidence": "runs 52171967418 (self test, memory), 52173330313 (project), 52174335986 (the download builds)",
+    "record": "docs/studio/IPAD-PORT.md",
+    "not_verified": "no physical iPad; tone_relay unchanged; unit suite not run",
+    "next": "owner installs the trial and sends report.json"
   }
 }
