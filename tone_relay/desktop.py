@@ -51,7 +51,7 @@ from .denoise import backend_label, denoise_key
 from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
-from . import copy_settings, shortcuts
+from . import cameras, copy_settings, shortcuts
 from . import look_thumbnail
 from .shortcuts import LightroomCommands
 from .crop import crop_pixels
@@ -136,6 +136,7 @@ RESET_PHOTO_TITLE = '還原原始設定'
 REDEVELOPING_NOTE = '照片正在重新顯影，完成後再按一次「分析並追色」。'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CAMERA_JPEG_ONLY = '相機 JPEG，不能當 RAW 編輯'        # over a RAW this version cannot unpack (3.0.1)
+CANNOT_OPEN = '無法開啟這張照片'                       # (and for one without a JPEG inside)
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋，衣物保護開啟時滑桿沒有作用。'
 CLOTHES_HELD_OFF = '這張照片關閉衣物保護'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
@@ -3085,7 +3086,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.updates.retranslate()
         self.removal.retranslate()
         self.lens_panel.refresh_backend()
+        self.quick_look.retranslate()
+        for shot in self.photos:
+            if shot.path in self.unsupported:
+                shot.entry.setToolTip(tr(self.unsupported[shot.path]))
         self._sync()                                # (texts put together from several: undo, tips, notes, masks)
+        if self.current is not None and self.current.photo is not None and not self.gallery_open:
+            self._show_file_status(self.current)
         self._refresh_light_thumbnails()
         self._filter_films()                        # (the names in the preset list)
         self.canvas.update()
@@ -4387,13 +4394,17 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._message('解碼來源照片…')
         self._load_source(shot)
 
-    def _show_quick_look(self, shot):
-        """Show something at once: the camera's embedded preview (cached), else the thumbnail, while the
-        real decode runs. Display only; editing waits for the decoded photo."""
+    def _first_look(self, shot):
         pixmap = self.quick_looks.get(shot.path)
         if pixmap is None and not shot.entry.icon().isNull():
             pixmap = shot.entry.icon().pixmap(QSize(168, 168))
-        self.quick_look.show_image(pixmap, tr('載入中…'))
+        return pixmap
+
+    def _show_quick_look(self, shot):
+        """Show something at once: the camera's embedded preview (cached), else the thumbnail, while the
+        real decode runs. Display only; editing waits for the decoded photo."""
+        pixmap = self._first_look(shot)
+        self.quick_look.show_image(pixmap, '載入中…')
         self.stage_stack.setCurrentWidget(self.quick_look)
         if shot.path in self.quick_looks or shot.path in self.quick_pending:
             return
@@ -4405,28 +4416,36 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
         def complete(image, error):
             self.quick_pending.discard(path)
+            shown = (self.current is not None and self.current.path == path and self.current.photo is None
+                     and self.stage_stack.currentWidget() is self.quick_look)
+            refused = shown and path in self.unsupported and self.current not in self.loading
             if error or image is None:
+                if refused:
+                    self._show_unsupported(self.current)        # (there is no JPEG: not to be called one)
                 return
             pixmap = QPixmap.fromImage(QImage(image.data, image.shape[1], image.shape[0], image.strides[0],
                                               QImage.Format.Format_RGB888).copy())
             self.quick_looks[path] = pixmap
             while len(self.quick_looks) > 24:
                 self.quick_looks.pop(next(iter(self.quick_looks)))
-            if (self.current is not None and self.current.path == path and self.current.photo is None
-                    and self.stage_stack.currentWidget() is self.quick_look):
-                if path in self.unsupported and self.current not in self.loading:
-                    self._show_unsupported(self.current)
-                else:
-                    self.quick_look.show_image(pixmap, tr('載入中…'))
+            if refused:
+                self._show_unsupported(self.current)
+            elif shown:
+                self.quick_look.show_image(pixmap, '載入中…')
 
         self._job(read, complete, busy=False, pool=self.quick_pool)
 
     def _show_unsupported(self, shot):
         """The camera's JPEG of a RAW this version cannot unpack, saying what it is and why."""
-        self.quick_look.show_image(self.quick_looks.get(shot.path), tr(CAMERA_JPEG_ONLY),
-                                   tr(self.unsupported[shot.path]))
+        title = self._unsupported_title(shot)
+        self.quick_look.show_image(self._first_look(shot), title, self.unsupported[shot.path])
         self.stage_stack.setCurrentWidget(self.quick_look)
-        self._message(CAMERA_JPEG_ONLY)
+        self._message(title)
+        self._show_file_status(shot)
+
+    def _unsupported_title(self, shot):
+        there = self._first_look(shot) is not None or shot.path in self.quick_pending
+        return CAMERA_JPEG_ONLY if there else CANNOT_OPEN
 
     def _prefetch_neighbours(self):
         """beta.2: once the current photo is ready, decode the next (then previous) photo in the background
@@ -4486,7 +4505,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 # under it why it cannot be edited.
                 self.load_failed.add(shot)
                 self.unsupported[shot.path] = str(result)
-                shot.entry.setToolTip(tr(str(result)))
+                shot.entry.setToolTip(tr(self.unsupported[shot.path]))
                 if self.current is shot and not self.gallery_open:
                     self.preview_activity.hide()
                     self._show_unsupported(shot)
@@ -4542,13 +4561,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.canvas.set_images(photo_image(original.image), photo_image(shot.photo.image),
                                shot.photo.size)
         self.stage_stack.setCurrentIndex(1)
-        w, h = shot.photo.size
-        diag = shot.photo.diagnostics
-        engine = f'   ·   {diag.method}' if diag else ''
-        if shot.photo.camera_note:
-            engine += '   ·   ' + tr('暫用色彩')
-        set_text(self.file_status, f'{shot.path.name}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
-        set_tooltip(self.file_status, shot.photo.camera_note or (diag.fallback if diag else ''))
+        self._show_file_status(shot)
         self._refresh_mask()
         self._queue_preview(10)
         if self.pages.currentIndex() == 2:
@@ -4560,6 +4573,21 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             QTimer.singleShot(0, self, lambda: self._take_up_waiting_tool(shot))    # (when the panel is in step too)
         if shot in self.sidecar_differs:
             QTimer.singleShot(0, self, lambda: self._tell_sidecar(shot))
+
+    def _show_file_status(self, shot):
+        if shot is None or shot.photo is None:
+            refused = shot is not None and shot.path in self.unsupported and shot not in self.loading
+            set_text(self.file_status, '正在載入來源照片' if shot in self.loading else
+                     f'{shot.path.name}   ·   {tr(self._unsupported_title(shot))}' if refused else '尚未載入照片')
+            set_tooltip(self.file_status, self.unsupported[shot.path] if refused else '')
+            return
+        w, h = shot.photo.size
+        diag, note = shot.photo.diagnostics, shot.photo.camera_note
+        engine = f'   ·   {diag.method}' if diag else ''
+        if note:
+            engine += '   ·   ' + tr('色彩未驗證' if note == cameras.UNSEEN else '暫用色彩')
+        set_text(self.file_status, f'{shot.path.name}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
+        set_tooltip(self.file_status, note or (diag.fallback if diag else ''))
 
     def _tell_sidecar(self, shot):
         """The .xmp beside this RAW was stored after the settings shown here and says something else (saved on
@@ -4722,8 +4750,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._sync_optics(ready)
         self._sync_film()
         if not ready:
-            set_text(self.file_status, '正在載入來源照片' if shot in self.loading else
-                     CAMERA_JPEG_ONLY if shot is not None and shot.path in self.unsupported else '尚未載入照片')
+            self._show_file_status(shot)
         self._sync_match_note()
         if shot in self.detecting:
             set_text(self.face_status, '正在偵測人像與可用的關節位置…')
@@ -7690,6 +7717,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             return
         shot = self.current
         if self.export_job is not None or self.batch_job is not None or not shot or not shot.photo:
+            if shot is not None and shot.path in self.unsupported and self.export_job is None and self.batch_job is None:
+                self._alert('匯出失敗', self.unsupported[shot.path])
             return
         self._let_go()
         self._commit_crop()

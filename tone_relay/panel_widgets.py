@@ -7,7 +7,7 @@ from PySide6.QtCore import QEvent, QPoint, QRect, QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
-from .i18n import set_text, set_tooltip
+from .i18n import set_text, set_tooltip, tr
 
 
 class Fold(QWidget):
@@ -188,13 +188,19 @@ class QuickLook(QWidget):
         super().__init__(parent)
         self.setObjectName('QuickLook')
         self.pixmap = QPixmap()
+        self.texts = '', ''
         self.caption = self.note = ''
 
     def show_image(self, pixmap, caption, note=''):
-        """`note`: a few sentences under the picture (3.0.1: why this photo is shown as the camera's JPEG only)."""
+        """`note`: a few sentences under the picture (3.0.1: why this photo is shown as the camera's JPEG only).
+        Both in the language of the source: they are translated here, and again when the language is changed."""
         self.pixmap = pixmap if pixmap is not None else QPixmap()
-        self.caption, self.note = caption, note
-        self.setAccessibleDescription(' '.join(filter(None, (caption, note))))
+        self.texts = caption, note
+        self.retranslate()
+
+    def retranslate(self):
+        self.caption, self.note = map(tr, self.texts)
+        self.setAccessibleDescription(' '.join(filter(None, (self.caption, self.note))))
         self.update()
 
     def paintEvent(self, _event):

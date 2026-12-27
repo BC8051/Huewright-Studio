@@ -610,3 +610,4 @@ class LightroomCommands:
         """Lightroom's export with the previous settings: no dialog once an export has been set up."""
         self.export_quietly = self.settings.value('export/done', False, type=bool)
         self._export()
+        self.export_quietly = False     # (nothing to export: the next export must not go out without its dialog)
