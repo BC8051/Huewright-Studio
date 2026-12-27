@@ -88,6 +88,48 @@ def _change_of(name, _size, _modified):
         return None
 
 
+@lru_cache(maxsize=512)
+def _kelvin(name, _size, _modified, asked):
+    make, model = raw_container.identity(name)
+    if cameras.known(make, model) and cameras.entry_of(make, model) is None:
+        return asked                        # nearly every photo ends here
+    from .imaging import _as_shot_wb, _kelvin_gains, open_raw
+    import rawpy
+    try:
+        with open_raw(name) as raw:
+            raw.unpack()
+            gains = _kelvin_gains(raw, _as_shot_wb(raw, name), asked)       # what 3.0.0 made of it
+            raw.calibrated(name)
+            if gains is None or raw.calibration.matrix is None:
+                return asked
+            shot = _as_shot_wb(raw, name)
+            tried = [round(1e6 / mired) for mired in range(40, 600, 2)]     # 25000 K down to 1670 K
+            best = None
+            for kelvin in tried:
+                now = _kelvin_gains(raw, shot, kelvin)
+                if now is not None:
+                    apart = sum(abs(np.log(now[i] / gains[i])) for i in (0, 2))
+                    best = min(best or (apart, kelvin), (apart, kelvin))
+            return best[1] if best is not None else asked
+    except (rawpy.LibRawError, OSError, ValueError):
+        return asked
+
+
+def same_warmth(state, path):
+    """The settings with the colour temperature that looks as the stored one did, for a camera that has another
+    matrix since 3.0.1. The number of a temperature is worked out from the matrix (the A7 V's daylight frame read
+    6300 K as shot and reads 8350 K now), so the stored number would mean another, much cooler picture."""
+    asked = state.raw.wb_kelvin
+    if not asked:
+        return state
+    try:
+        stat = Path(path).stat()
+        kelvin = _kelvin(str(path), stat.st_size, stat.st_mtime_ns, asked)
+    except OSError:
+        return state
+    return replace(state, raw=replace(state.raw, wb_kelvin=kelvin)) if kelvin != asked else state
+
+
 def _within(point):
     return tuple(min(max(value, 0.), 1.) for value in point)
 
@@ -216,7 +258,10 @@ def placed(state):
 
 def carry_over(state, path):
     """Settings from a record of 3.0.0 or earlier for the photo at `path`, in the fractions of its frame now."""
-    if Path(path).suffix.lower() not in ('.arw', '.raf', '.nef', '.cr3', '.rw2', '.orf') or not placed(state):
+    if Path(path).suffix.lower() not in ('.arw', '.raf', '.nef', '.nrw', '.cr3', '.rw2', '.orf'):
+        return state
+    state = same_warmth(state, path)
+    if not placed(state):
         return state
     change = change_of(path)
     if change is None:

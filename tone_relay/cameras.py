@@ -106,6 +106,15 @@ def known(make, model):
     return not name or maker not in listed or name in listed[maker]
 
 
+def renewed(path):
+    """'' for a photo that is developed as before 3.0.1; else a name of the camera data it is developed with, for
+    pictures of it that are kept (a thumbnail made with the wrong colours is not to come back)."""
+    make, model = raw_container.identity(path)
+    if not model or known(make, model) and entry_of(make, model) is None:
+        return ''
+    return f'{model} {data().get("version", "")}'
+
+
 @dataclass(frozen=True)
 class Calibration:
     """What replaces LibRaw's values for one file; None and '' where LibRaw's stand."""
@@ -118,11 +127,17 @@ class Calibration:
     kind: str = ''
     black: int | None = None
     size: tuple | None = None           # (width, height) of the part with data
-    unsure: bool = False                # a camera nothing is known about: the picture is to be checked (`resembles`)
+    unsure: bool = False                # a camera nothing is known about: the picture is to be checked (`agreement`)
+    slight: bool = False                # the matrix differs from the one LibRaw has by less than anybody would see
 
     @property
     def replaces(self):
         return self.matrix is not None or self.black is not None or self.size is not None
+
+    @property
+    def values(self):
+        """What the pixels of a develop depend on, to name a result that is kept."""
+        return self.matrix, self.black, self.size
 
     @property
     def note(self):
@@ -270,6 +285,16 @@ def _black(raw, entry, maker):
     return None
 
 
+def _near(matrix, raw):
+    """Whether this matrix gives practically the colours LibRaw's own gives (below: a mean of about 1 on the 18
+    colours of a ColorChecker; the S1R's matrix on an S1R II is at 0.31, no matrix at all above 0.5)."""
+    given = np.asarray(raw.libraw('rgb_xyz_matrix'), np.float64)[:3]
+    if matrix is None or not given.any():
+        return matrix is None
+    apart = np.linalg.solve(_normalised(matrix)[0], _normalised(given)[0]) - np.eye(3)
+    return bool(np.abs(apart).max() < .08)
+
+
 def calibrate(raw, path):
     """What LibRaw's values are to be replaced by for this file (already unpacked), as a `Calibration`."""
     make, model = raw_container.identity(path)
@@ -279,7 +304,8 @@ def calibrate(raw, path):
         # row): only one the data file lists for its margin (X-M5: 12 columns) loses that, and only one it has a newer
         # matrix for gets other colours.
         own = colours(make, model) if entry is not None and isinstance(entry.get('matrix'), list) else (None, '', '')
-        return Calibration(make, model, *own, size=_area(raw) if entry is not None and 'area' in entry else None)
+        return Calibration(make, model, *own, size=_area(raw) if entry is not None and 'area' in entry else None,
+                           slight=_near(own[0], raw))
     size = _area(raw)
     if not _trichromatic(raw):
         return Calibration(make, model, size=size)
@@ -289,7 +315,8 @@ def calibrate(raw, path):
         matrix, lender, kind = None, '', ''     # a DNG brings its camera's matrix along
     elif entry is None and given and not _guessed(maker, key(model, make)):
         matrix, lender, kind = None, '', ''     # LibRaw knows it by something else than the beginning of its name
-    return Calibration(make, model, matrix, lender, kind, _black(raw, entry, maker), size, unsure=entry is None)
+    return Calibration(make, model, matrix, lender, kind, _black(raw, entry, maker), size, unsure=entry is None,
+                       slight=_near(matrix, raw))
 
 
 _used = threading.local()
