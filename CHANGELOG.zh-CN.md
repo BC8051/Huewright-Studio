@@ -11,7 +11,7 @@
 - **新相机偏色**：X-E5、GFX100RF、X-T30 III、Nikon Z50 II、Z5 II、OM-3、Panasonic S1R II、S1 IIE、Sony A7 V、RX1R III，现在使用各自的专用色彩。以前会偏色，而且没有提示。
 - **Canon R6 Mark III、PowerShot V1 整张洋红**：黑位读错，已修正。
 - **照片右边和下面的黑边（或绿边）**：A7 V、A1 II、RX1R III 的无损文件，以及 X-T30 III、X-M5。
-- **Panasonic S1、S1H、S1R、S5、G9、LX3、FZ28、FX150 的 RAW 打不开**：3.0.0 误判为“不完整、已损坏”，文件其实没有问题，现在可以正常打开。
+- **Panasonic S1、S1H、S1R、S5、G9、LX3、FZ28、FX150 和 Leica D-LUX 4 的 RAW 打不开**：3.0.0 误判为“不完整、已损坏”，文件其实没有问题，现在可以正常打开。
 
 ### 改动
 
