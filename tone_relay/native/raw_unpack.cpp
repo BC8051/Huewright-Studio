@@ -38,11 +38,15 @@ static const size_t LARGEST = size_t(1) << 30;      // of a file, in bytes
 /* A crash ends the program at once and quietly: no dialog, no crash report of the system's. A damaged Nikon file can
  * do it (a slice height of 0 in its header is divided by). */
 static void crashed(int) { _exit(6); }
+#ifdef _WIN32
+static LONG WINAPI fault(EXCEPTION_POINTERS *) { _exit(6); }    // (a division by zero is no signal there)
+#endif
 
 /* And no file written, and an end to an endless loop. */
 static void confine() {
     for (int which : {SIGSEGV, SIGFPE, SIGILL, SIGABRT}) signal(which, crashed);
 #ifdef _WIN32
+    SetUnhandledExceptionFilter(fault);
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     _set_error_mode(_OUT_TO_STDERR);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);

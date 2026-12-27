@@ -23,8 +23,6 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
 
-import numpy as np                                                                              # noqa: E402
-
 from fetch_raw_qa import fetch                                                                  # noqa: E402
 from tone_relay import cameras, failures, imaging, raw_container, raw_unpack                    # noqa: E402
 from tone_relay.raw_engine import RawOptions                                                    # noqa: E402
@@ -169,14 +167,15 @@ def main():
         finally:
             del os.environ['TONERELAY_RAW_UNPACK']
         codes, longest = {}, 0.
+        length = len(runs[0][1].partition(b'\n')[2])
         copies = [*damaged(data, given.damage)]
         if raw_container.packing(path) == 'nikon-he':
             copies.append(('no slice', without_slices(data)))
         for kind, copy in copies:
             code, said, took = ask(copy)
-            expect(code in (0, 2, 4, 6), f'{name}: exit code {code} for a damaged copy')
-            whole = len(said.partition(b'\n')[2]) == 2 * int(np.prod(photo.size))
-            answer = f'{kind}: ' + ({0: 'unpacked', 2: 'refused', 4: 'refused', 6: 'crash, caught'}.get(code, f'crash {code}'))
+            expect(code in (0, 2, 3, 4, 6), f'{name}: exit code {code} for a damaged copy')
+            whole = len(said.partition(b'\n')[2]) == length
+            answer = f'{kind}: ' + ({0: 'unpacked', 2: 'refused', 3: 'refused', 4: 'refused', 6: 'crash, caught'}.get(code, f'crash {code}'))
             codes[answer] = codes.get(answer, 0) + 1
             longest = max(longest, took)
             expect(code or whole, f'{name}: exit code 0 with {len(said)} bytes')

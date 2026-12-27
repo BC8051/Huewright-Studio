@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
+from time import sleep
 
 from build_desktop import checksum, locked_file
 from build_lens_native import compiler_version, machine, msvc_environment
@@ -68,9 +69,20 @@ def compiler():
     return cc, flags + [f'-D{name}' + (f'={text}' if text else '') for name, text in defines.items()], link, None
 
 
-def build(out, cache):
+def fetched(cache):
     cache.mkdir(parents=True, exist_ok=True)
-    archive = locked_file(LIBRAW, cache)
+    for wait in (5, 20, 60, None):
+        try:
+            return locked_file(LIBRAW, cache)
+        except OSError as error:            # (a hosted runner's connection times out now and then)
+            if wait is None:
+                raise
+            print(LIBRAW['filename'], error, flush=True)
+            sleep(wait)
+
+
+def build(out, cache):
+    archive = fetched(cache)
     cc, flags, link, env = compiler()
     msvc = sys.platform == 'win32'
     with TemporaryDirectory(prefix='hw-raw-unpack-') as folder:

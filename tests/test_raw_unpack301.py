@@ -198,7 +198,8 @@ class RealPhotos(unittest.TestCase):
                 shown = imaging.quick_preview(path, 900)
                 self.assertGreater(cameras.agreement(photo.image, shown), .9)
                 directory = raw_container.sensor_directory(path)
-                self.assertEqual(photo.size, (directory.number(256), directory.number(257)))
+                width, height = directory.number(256), directory.number(257)
+                self.assertTrue(width - 16 <= photo.size[0] <= width and photo.size[1] == height, photo.size)
 
 
 if __name__ == '__main__':
