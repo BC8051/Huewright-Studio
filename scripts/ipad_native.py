@@ -146,6 +146,14 @@ def build_opencv(target, slice_, numpy_include, work, out):
          '-DOPENCV_PYTHON_SKIP_DETECTION=ON', '-DPYTHON3INTERP_FOUND=ON', '-DPYTHON3LIBS_FOUND=ON',
          '-DPYTHON3_VERSION_STRING=3.15.0', '-DPYTHON3_VERSION_MAJOR=3', '-DPYTHON3_VERSION_MINOR=15',
          f'-DOPENCV_PYTHON3_INSTALL_PATH=python', '-DPYTHON3_PACKAGES_PATH=python', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'])
+    # Checks that cannot link (CMAKE_TRY_COMPILE_TARGET_TYPE) let options of the GNU linker through.
+    link = objects / 'modules/python3/CMakeFiles/opencv_python3.dir/link.txt'
+    words = [word for word in link.read_text().split(' ') if not word.startswith('-Wl,--')]
+    text = ' '.join(words).rstrip('\n')
+    if 'Python.framework' not in text:
+        text += f' -F{slice_} -framework Python'
+    link.write_text(text + '\n')
+    print('link', text[:300], '...', text[-900:], flush=True)
     run(['cmake', '--build', objects, '--target', 'opencv_python3', '--parallel', str(os.cpu_count())], env=env)
     made = sorted([*objects.rglob('cv2*.so'), *objects.rglob('cv2*.dylib'), *objects.rglob('cv2*.bundle')])
     print('made', made, flush=True)
