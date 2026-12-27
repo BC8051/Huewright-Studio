@@ -18,7 +18,7 @@ jobs:
         include:
           - {target: simulator-x86_64, runner: macos-15-intel, tag: ios_x86_64_simulator, sdk: iphonesimulator, arch: x86_64}
           - {target: simulator-arm64, runner: macos-15, tag: ios_arm64_simulator, sdk: iphonesimulator, arch: arm64}
-          # (off while a leak is looked for) - {target: device, runner: macos-15-intel, tag: ios_arm64, sdk: iphoneos, arch: arm64}
+          - {target: device, runner: macos-15-intel, tag: ios_arm64, sdk: iphoneos, arch: arm64}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
@@ -87,7 +87,7 @@ jobs:
           export SIMCTL_CHILD_HUEWRIGHT_IPAD_PROBE=only
           (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/probe.log 2>&1 &)
           T="$D/Documents/test"
-          for i in $(seq 1 60); do sleep 5; grep -q 'PROBE DONE' "$T/probe.txt" 2>/dev/null && break; done 2>/dev/null
+          for i in $(seq 1 36); do sleep 5; grep -q 'PROBE DONE' "$T/probe.txt" 2>/dev/null && break; done 2>/dev/null
           cut -c1-600 "$T/probe.txt"; cp "$T/probe.txt" keep/
           unset SIMCTL_CHILD_HUEWRIGHT_IPAD_PROBE; xcrun simctl terminate $U com.bc8051.huewright.trial
           (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/console.log 2>&1 &)

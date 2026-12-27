@@ -50,41 +50,25 @@ def native_cores():
                 module._candidates = lambda path=library: [path]
 
 
-def finished_painters():
-    """Qt for Python's iOS build keeps a QPainter alive after the paintEvent that made it has returned (854 warnings
-    in the first simulator run, "endPaint() called with active painter"); on the computers it ends there. End it."""
-    from PySide6.QtGui import QPainter
-    from PySide6.QtWidgets import QWidget
-    made, depth = [], [0]
+def whole_stack():
+    """Tell Python how large the main thread's stack is. Without this nothing is given back on an iPad.
 
-    class Painter(QPainter):
-        def __init__(self, *arguments):
-            super().__init__(*arguments)
-            if depth[0]:
-                made.append(self)
-
-    def ending(paint):
-        def paintEvent(self, event):    # noqa: N802 - Qt's name
-            first = len(made)
-            depth[0] += 1
-            try:
-                return paint(self, event)
-            finally:
-                depth[0] -= 1
-                for painter in made[first:]:
-                    if painter.isActive():
-                        painter.end()
-                del made[first:]
-        return paintEvent
-
-    for name, module in list(sys.modules.items()):
-        if name.startswith('tone_relay') and module is not None:
-            if getattr(module, 'QPainter', None) is QPainter:
-                module.QPainter = Painter
-            for kind in list(vars(module).values()):
-                if (isinstance(kind, type) and issubclass(kind, QWidget) and kind.__module__ == name
-                        and 'paintEvent' in vars(kind)):
-                    kind.paintEvent = ending(vars(kind)['paintEvent'])
+    Qt for iOS runs main() on a half of the main thread's 1 MB stack that it sets aside (qtentrypoint_ios.mm, 512 KB)
+    and lowers the stack limit of the process to that. Python 3.14 and later ask for the limit when they start, and
+    take the other half, where all events of the interface are handled, for a stack about to overflow: _Py_Dealloc then
+    only puts containers on a list "for later", and later never comes. Measured in the simulator: 3.5 GB more after
+    every 40 MP export, and 854 warnings about painters that had not ended. Both are gone with the true size."""
+    import ctypes
+    system, api = ctypes.CDLL(None), ctypes.pythonapi
+    system.pthread_self.restype = ctypes.c_void_p
+    system.pthread_get_stackaddr_np.restype, system.pthread_get_stackaddr_np.argtypes = ctypes.c_void_p, (ctypes.c_void_p,)
+    api.PyThreadState_Get.restype = ctypes.c_void_p
+    protect = api.PyUnstable_ThreadState_SetStackProtection
+    protect.restype, protect.argtypes = ctypes.c_int, (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t)
+    size = 1000 * 1024          # of 1 MB; the rest is a reserve
+    top = system.pthread_get_stackaddr_np(system.pthread_self())
+    if protect(api.PyThreadState_Get(), top - size, size):
+        raise RuntimeError('Python did not take the size of the stack')
 
 
 def memory_mb():
@@ -313,7 +297,8 @@ def start():
     from PySide6.QtCore import QSettings, QTimer
     from tone_relay import desktop
     native_cores()
-    finished_painters()
+    if sys.platform == 'ios':
+        whole_stack()
     app = desktop.Application(sys.argv[:1])
     app.setApplicationName('Huewright')
     app.setOrganizationName('Huewright')
