@@ -97,7 +97,7 @@ jobs:
             [ $i = 6 ] && xcrun simctl io $U screenshot keep/screen-early.png; [ $((i%10)) = 0 ] && xcrun simctl io $U screenshot keep/screen.png; done
           sleep 3; xcrun simctl io $U screenshot keep/screen.png
           grep -vE '^\s*$' keep/console.log | cut -c1-700 | tail -120
-          cp -R "$D/Documents/test/"*.png "$D/Documents/test/report.json" "$D/Documents/start-error.txt" "$D/Documents/test/start-error.txt" keep/ 2>/dev/null
+          sips -s format png -c 700 700 "$T/export/ipad_Rendered.jpg" --out keep/crop-lossless.PNG > /dev/null; cp -R "$D/Documents/test/"*.png "$D/Documents/test/report.json" "$D/Documents/start-error.txt" "$D/Documents/test/start-error.txt" keep/ 2>/dev/null
           ls -la "$D/Documents" "$D/Documents/test" "$D/Documents/test/export" "$D/Library" 2>/dev/null
           cp ~/Library/Logs/DiagnosticReports/*uewright* keep/ 2>/dev/null
           set -x
@@ -114,6 +114,7 @@ jobs:
         with:
           name: Huewright_iPad_trial_Xcode_project
           path: ${{ runner.temp }}/other place
+          include-hidden-files: true        # (Qt keeps some of its object files in .qt and .rcc folders)
           retention-days: 14
       - name: Keep (the log is the only way out for files)
         if: always()
