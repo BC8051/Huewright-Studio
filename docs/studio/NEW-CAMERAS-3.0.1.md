@@ -160,7 +160,8 @@ correct between two knots of the curve where all three hold, and the correction 
 | what this adds to the grain of such a cell: added slope x its noise, in L* | 0.10 | 0.20 |
 
 Then the knots of every interval that an even area lies on go back to the first fit, itself held to a slope of 3. The other knots keep the second fit.
-In every other photo the very same arrays are handed on. No setting, no list of cameras; `TONERELAY_TONE_STEPS=0` turns it off for a comparison. It takes 2 ms
+Where less than half of the correction is due and it would move 99.5 % of the frame by less than 0.3 L*, it is not made: nobody could see it, and right photos keep every pixel.
+In these and in all other photos the very same arrays are handed on. No setting, no list of cameras; `TONERELAY_TONE_STEPS=0` turns it off for a comparison. It takes 2 ms
 (11 at most).
 
 Why this form:
@@ -170,7 +171,7 @@ Why this form:
 - The steepness alone does not decide: GFX100S has a slope of 5.4 in dark trees and nothing to see, FZ1000 one of 2.9 and white dots.
 - The noise is read from the analysis image, because a cell holds the same part of the sensor in the preview and in the export (e.g. 0.23 / 0.23 %, 1.10 / 1.09 %).
 - The ranges are wide so that preview and export are corrected alike. Limits just around the least visible file (0.20 to 0.21 L*) left more photos alone, but
-  5 % more or less noise then moved the export of the NX1 by 4.2 L*; now no tone of any file at either size moves by more than 0.32 L*, whichever of the three
+  5 % more or less noise then moved the export of the NX1 by 4.2 L*; now 99.5 % of the cells of any file move by less than 0.4 L* at either size, whichever of the three
   values is 5 % larger or smaller.
 - Tried and dropped: limiting the slope itself (the jump moved into the plateau beside it); smoothing the analysis image first (drew in textures, found nothing
   new); going back knot by knot (preview and export apart again, M50 2.7 instead of 0.5 L*).
@@ -184,14 +185,14 @@ by two agents independently, by one of them blind (names and order hidden).
 |---|---|---|
 | preview against export, 204 files, cells of the analysis image: mean / 99.5 % | 0.17 / 0.79 L* | 0.15 / 0.69 L* |
 | the worst of them that is corrected: G80 / X-E4 / D850 / GFX-50S / M50 | 4.6 / 3.8 / 3.9 / 2.2 / 2.2 | 0.1 / 2.3 / 1.5 / 1.0 / 0.5 |
-| largest growth of any file | | 0.18 L* (ILCE-7CM2, 0.44 to 0.62; X-T10, 0.76 to 0.94) |
-| distance to the JPEG by quantiles, mean of the changed files: preview / export | 0.97 / 1.05 L* | 0.60 / 0.68 L* |
+| largest growth of any file | | 0.18 L* (ILCE-7CM2, 0.44 to 0.62; X-T10, 0.76 to 0.94; EOS T7i, 0.37 to 0.54) |
+| distance to the JPEG by quantiles, mean of the changed files: preview / export | 1.09 / 1.17 L* | 0.63 / 0.71 L* |
 | cells of 16 x 24 more than 1 L* further from / nearer to the JPEG, changed previews | | 126 / 486 |
 
 Margin: of the files with dots to be seen, the least have 1.06 % of the frame (X-H2S) and 0.21 L* (NX1 export), where the correction is whole from 1 % and 0.20. The smallest
 added slope is 1.13 (HX99 preview; its export 1.32), just short of the whole.
 
-The 46 files of the 206 that change, in L* over the cells of the analysis image (all others: the same pixels):
+The 37 files of the 206 that change (33 previews, 36 exports), in L* over the cells of the analysis image. All others keep every pixel, 70D-full.CR2 among them:
 
 | File | dots seen before | part of the correction, preview / export | change of the preview, mean / 99.5 % | of the export | preview-export, 99.5 %, before and now |
 |---|---|---|---|---|---|
@@ -225,32 +226,25 @@ The 46 files of the 206 that change, in L* over the cells of the analysis image 
 | Panasonic_DMC-FZ1000_1255.RW2 | yes | 1.00 / 1.00 | 0.11 / 0.5 | 0.13 / 0.5 | 0.4, 0.4 |
 | Fujifilm_X-E4.RAF | no | 0.13 / 0.95 | 0.04 / 0.3 | 0.29 / 1.2 | 3.8, 2.3 |
 | Nikon_Z-6.NEF | no | 0.64 / 0.59 | 0.21 / 1.0 | 0.20 / 1.0 | 0.4, 0.4 |
-| Canon_EOS-REBEL-T7i.CR2 | no | 0.02 / 0.65 | 0.00 / 0.0 | 0.12 / 0.9 | 0.4, 0.5 |
+| Canon_EOS-REBEL-T7i.CR2 | no | 0.00 / 0.65 | 0.00 / 0.0 | 0.12 / 0.9 | 0.4, 0.5 |
 | Sony_ILCE-7CM2.ARW | no | 0.34 / 0.52 | 0.15 / 1.1 | 0.24 / 1.7 | 0.4, 0.6 |
-| Pentax_KP.PEF | no | 0.11 / 0.59 | 0.01 / 0.0 | 0.02 / 0.2 | 1.2, 1.2 |
-| 70D-full.CR2 | no | 0.13 / 0.38 | 0.02 / 0.1 | 0.05 / 0.2 | 0.9, 0.9 |
+| Pentax_KP.PEF | no | 0.00 / 0.59 | 0.00 / 0.0 | 0.02 / 0.2 | 1.2, 1.2 |
 | Fujifilm_X-T3.RAF | no | 0.27 / 0.14 | 0.14 / 0.8 | 0.07 / 0.4 | 0.3, 0.3 |
-| new_A1II-APSC-M.ARW | no | 0.09 / 0.33 | 0.02 / 0.1 | 0.04 / 0.2 | 2.0, 2.0 |
-| Olympus_E-M10_1331.ORF | no | 0.14 / 0.27 | 0.02 / 0.1 | 0.03 / 0.2 | 0.6, 0.6 |
-| Fujifilm_X-S20.RAF | no | 0.14 / 0.01 | 0.17 / 0.9 | 0.02 / 0.1 | 0.8, 0.8 |
+| Fujifilm_X-S20.RAF | no | 0.14 / 0.00 | 0.17 / 0.9 | 0.00 / 0.0 | 0.8, 0.9 |
 | Fujifilm_X-T10_1192.RAF | no | 0.00 / 0.22 | 0.00 / 0.0 | 0.10 / 0.4 | 0.8, 0.9 |
-| A1II-lossy.ARW | no | 0.05 / 0.17 | 0.01 / 0.0 | 0.02 / 0.1 | 0.6, 0.6 |
-| Fujifilm_X-E3.RAF | no | 0.13 / 0.00 | 0.04 / 0.2 | 0.00 / 0.0 | 0.8, 0.8 |
-| Nikon_Z-7_2.NEF | no | 0.00 / 0.16 | 0.00 / 0.0 | 0.08 / 0.9 | 3.7, 2.9 |
-| Sony_ILCE-6400.ARW | no | 0.00 / 0.04 | 0.00 / 0.0 | 0.01 / 0.0 | 0.3, 0.3 |
-| Panasonic_DC-G9.RW2 | no | 0.03 / 0.00 | 0.01 / 0.1 | 0.00 / 0.0 | 0.6, 0.5 |
-| Sony_ILCE-7M4.ARW | no | 0.00 / 0.02 | 0.00 / 0.0 | 0.00 / 0.0 | 0.7, 0.7 |
-| Sony_DSC-RX1RM2.ARW | no | 0.00 / 0.01 | 0.00 / 0.0 | 0.00 / 0.0 | 0.2, 0.2 |
+| Nikon_Z-7_2.NEF | slight, export | 0.00 / 0.16 | 0.00 / 0.0 | 0.08 / 0.9 | 3.7, 2.9 |
 
 ### Limits
 
 - A sky so noisy that its cells differ by 5 % and more is not taken for an even area: from about 10 % noise per pixel in the preview, 20 % in the export (made-up
   skies; with an ordinary JPEG the second fit then adds 0.2 to 0.3 of slope only). `Canon_EOS-R50.CR3` is the one real case: its sky is as grainy in look 'camera'. In
   such skies the shoulder of the look makes the brightest grains lighter than look 'camera' does, as before.
-- Textures can pass for noise (bricks of the GFX100RF, plaster of the Z 6, corrugated iron of the GFX 50S): they change by up to 2.4 L* without having had dots.
+- Textures can pass for noise (bricks of the GFX100RF, plaster of the Z 6, corrugated wall of the GFX 50S): they change by up to 2.4 L* without having had dots.
 - Tones just above an even area move with it, in places away from the JPEG: the lamp and ceiling of the ZV-E10M2 by 2.3 L* (26 cells of 384 are more than 1 L* further off, 39
   nearer), lit stone of the RX100M7A by 4.0 (17 and 91). Look 'camera' has the same tones there.
 - X100V (a dark corner), HX99 (its preview gets 0.77 of the correction): faint grain stays.
+- In five files only one of the two is changed: the exports of the EOS T7i and Z 7II (0.9 L*), X-T10 (0.4) and KP (0.2), the preview of the X-S20 (0.9). At 100 % the Z 7II's grey had a
+  little more grain than in look 'camera' and gets 0.16 of the correction; in the T7i a trace in the dark, in the others nothing.
 - Apart from the photos corrected, preview and export still differ where their second fits do (GFX100S 3.1 L*, EOS M6 Mark II 2.9, S9 2.7): not touched here.
 - FP32 is left alone. It has no second fit and no shoulder. In the sky of `Z5II-DX-lossless.NEF` its frame has the noise of Legacy's (0.73 and 0.72 %) and it shows the grain of look
   'camera' (0.40 and 0.41 L*): what is seen there is the photo's own noise.
