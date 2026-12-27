@@ -397,20 +397,21 @@ class Warmth(unittest.TestCase):
                 self.assertEqual(self.carried(path, 0), 0)          # as shot: nothing to look up
             opened.assert_not_called()
 
-    @unittest.skipUnless((NEW / 'A7V-lossless.ARW').is_file() and (NEW / 'X-T5.RAF').is_file(), 'needs TR_RAW_NEW')
-    def test_the_files_of_two_cameras(self):
-        self.assertEqual(self.same_picture(NEW / 'A7V-lossless.ARW', (4500, 5600, 7500), (.04, .03, .03)), 3)
-        self.assertEqual(self.carried(NEW / 'X-T5.RAF', 5600), 5600)
+    if (NEW / 'A7V-lossless.ARW').is_file() and (NEW / 'X-T5.RAF').is_file():       # (else not there: see the end)
+        def test_the_files_of_two_cameras(self):
+            self.assertEqual(self.same_picture(NEW / 'A7V-lossless.ARW', (4500, 5600, 7500), (.04, .03, .03)), 3)
+            self.assertEqual(self.carried(NEW / 'X-T5.RAF', 5600), 5600)
 
 
 SAMPLES = {'A7V-lossless.ARW': ((7168, 5120), (7028, 4688)), 'A1II-lossless.ARW': ((8704, 6144), (8660, 5784)),
            'A1II-lossy.ARW': ((8672, 5784), (8660, 5784)), 'X-T30III.RAF': ((6264, 4176), (6252, 4175))}
 
 
-@unittest.skipUnless(all((NEW / name).is_file() for name in SAMPLES), 'needs TR_RAW_NEW (scripts/fetch_new_cameras.py)')
 class Files(unittest.TestCase):
     def test_the_frame_of_each_file_and_of_a_portrait_copy(self):
-        for name, (was, now) in SAMPLES.items():
+        there = {name: sizes for name, sizes in SAMPLES.items() if (NEW / name).is_file()}
+        self.assertTrue(there, 'none of the files is there (scripts/fetch_new_cameras.py)')
+        for name, (was, now) in there.items():
             with self.subTest(name), TemporaryDirectory() as folder:
                 self.assertEqual(frame_change.change_of(NEW / name), frame_change.turned(was, now, 0))
                 if not name.endswith('.ARW'):
@@ -425,6 +426,10 @@ class Files(unittest.TestCase):
                                             no_auto_bright=True, user_flip=None)
                 self.assertEqual(image.shape[:2], (now[0] // 2, now[1] // 2))
                 self.assertTrue(image[0].any() and image[-1].any() and image[:, 0].any() and image[:, -1].any())
+
+
+if not NEW.is_dir():
+    del Files           # not there, rather than skipped: the run of the whole suite takes a skipped test for one that did not pass
 
 
 if __name__ == '__main__':

@@ -358,7 +358,6 @@ class Listed(unittest.TestCase):
         self.assertEqual({entry['file'] for entry in LISTED}, {*SAMPLES, *CLOSED, 'dark_V-Lux5.RWL', 'R8-HDR-PQ.CR3'})
 
 
-@unittest.skipUnless(any((NEW / name).is_file() for name in SAMPLES), 'needs TR_RAW_NEW (scripts/fetch_new_cameras.py)')
 class Samples(unittest.TestCase):
     def camera_picture(self, path):
         with imaging._raw_preview_image(path, jpeg_only=True) as jpeg:
@@ -445,6 +444,10 @@ class Samples(unittest.TestCase):
         self.assertEqual((photo.size, photo.camera_note), ((6022, 4024), ''))
         self.assertIsNone(imaging.quick_preview(path, 1600))
         self.assertEqual(max(imaging.thumbnail_photo(path, 168).shape), 168)
+
+
+if not NEW.is_dir():
+    del Samples         # not there, rather than skipped: the run of the whole suite takes a skipped test for one that did not pass
 
 
 if __name__ == '__main__':

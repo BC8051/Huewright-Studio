@@ -103,6 +103,22 @@ jobs:
           TR_RAW_QA: ${{ github.workspace }}/fixtures
       - if: "!cancelled()"
         run: python tests/qt_smoke.py
+      - name: Files of cameras newer than the decoder (3.0.1; ten of the 48 of scripts/fetch_new_cameras.py)
+        if: "!cancelled()"
+        shell: bash
+        run: |
+          set -euo pipefail
+          folder="$RUNNER_TEMP/new-cameras"
+          export TR_RAW_NEW="$folder"
+          for attempt in 1 2 3 4 5 6; do
+            if python scripts/fetch_new_cameras.py "$folder" A7V-lossless X-T30III.RAF X-E5-lossy R6III-CRAW V1-CRAW OM-3 \
+                Z50II S1II.RW2 R8-HDR-PQ; then break; fi
+            [ "$attempt" = 6 ] && exit 1
+            sleep "$((attempt * 20))"
+          done
+          cp fixtures/X-T5.RAF "$folder/"
+          cd tests
+          PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth
       - if: "!cancelled()"
         run: python tests/color22_smoke.py
       - name: Smooth drag measurements on this runner (Studio 2.5; informational, never fails the job)
