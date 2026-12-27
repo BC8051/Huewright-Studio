@@ -975,7 +975,11 @@ def _raw_preview_image(path, *, jpeg_only=False):
         data = raw_container.embedded_jpeg(path)
         if data is None:
             raise
-        return Image.open(BytesIO(data))
+        image = Image.open(BytesIO(data))
+        exif = image.getexif()
+        # Which way up is in the file's own directory, not in the JPEG: LibRaw adds it to what it extracts.
+        exif.setdefault(raw_container.ORIENTATION, raw_container.orientation(path))
+        return image
 
 
 def _heif_thumbnail(path, side):

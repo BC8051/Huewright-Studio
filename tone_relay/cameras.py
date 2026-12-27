@@ -52,6 +52,7 @@ _MAKERS = (('NIKON', 'Nikon'), ('CANON', 'Canon'), ('FUJI', 'Fujifilm'), ('SONY'
            ('PHASE ONE', 'PhaseOne'), ('LEAF', 'Leaf'), ('MAMIYA', 'Mamiya'), ('SEIKO EPSON', 'Epson'), ('EPSON', 'Epson'),
            ('CASIO', 'Casio'))
 MARGIN = 12                         # lines beside the picture that get a copy of it, for the interpolation
+UNSEEN = '這台相機的專用色彩還沒有用實拍檔驗證過。'      # `Calibration.note` of a camera whose colours are its own
 EMPTY_SHARE = .12                   # of a side: the largest empty margin that is cut where the maker states no crop
 
 
@@ -111,7 +112,8 @@ def renewed(path):
     """'' for a photo that is developed as before 3.0.1; else a name of the camera data it is developed with, for
     pictures of it that are kept (a thumbnail made with the wrong colours is not to come back)."""
     make, model = raw_container.identity(path)
-    if not model or known(make, model) and entry_of(make, model) is None:
+    listed = maker_of(make) and known(make, model) and entry_of(make, model) is None
+    if not model or listed or Path(path).suffix.lower() == '.dng':
         return ''
     return f'{model} {data().get("version", "")}'
 
@@ -149,7 +151,7 @@ class Calibration:
             return f'這台相機還沒有專用色彩，暫用 {self.lender} 各機型的平均。'
         if self.kind == 'all':
             return '這台相機還沒有專用色彩，暫用各廠牌的平均。'
-        return '這台相機的專用色彩還沒有用實拍檔驗證過。' if self.kind == 'unseen' else ''
+        return UNSEEN if self.kind == 'unseen' else ''
 
 
 def _rows(numbers):
@@ -321,7 +323,8 @@ def calibrate(raw, path):
     if Path(path).suffix.lower() == '.dng':
         return Calibration(make, model)         # a DNG states its colours, black level and picture area itself
     entry, maker = entry_of(make, model), maker_of(make)
-    if known(make, model):
+    # (A maker the data file does not list, and no colours either: a camera nothing is known about, checked as one.)
+    if known(make, model) and not (not maker and model and _colourless(raw)):
         # A camera LibRaw knows keeps every pixel, also the one or two empty lines some of them have (X-H2S, X-S20: one
         # row): only one the data file lists for its margin (X-M5: 12 columns) loses that, and only one it has a newer
         # matrix for, or LibRaw has none for, gets other colours.
