@@ -22,9 +22,11 @@ CFA = 32803                                             # PhotometricInterpretat
 
 @dataclass
 class Directory:
-    """One image file directory: `tags` (numbers as a tuple, text as str), and where it hangs."""
+    """One image file directory: `tags` (numbers as a tuple, text as str), how deep it hangs, and at which byte of
+    the file it begins."""
     tags: dict = field(default_factory=dict)
     depth: int = 0
+    at: int = 0
 
     def number(self, tag, default=None):
         value = self.tags.get(tag)
@@ -86,7 +88,7 @@ def _tiff(file, base, size):
         if read is None:
             continue
         tags, following = read
-        found.append(Directory(tags, depth))
+        found.append(Directory(tags, depth, base + position))
         below = [(at, depth + 1) for at in tags.get(SUB, ()) if isinstance(at, int)] if depth < 3 else []
         waiting[:0] = below
         if following:

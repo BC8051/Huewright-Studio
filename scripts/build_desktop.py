@@ -358,6 +358,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
         lens_native = build_lens_native()
         rays_native = build_rays_native()
         color_native = build_color_native()
+        raw_unpack = build_raw_unpack(seeds)
         shutil.copytree(ROOT / 'tone_relay', resources / 'tone_relay', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models'))
         ensure_common_assets(resources, seeds)
@@ -368,7 +369,7 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / name, resources)
         (resources / 'BUILD_INFO.json').write_text(json.dumps(
             {'version': VERSION, 'release': RELEASE_ID, 'build': BUILD, 'commit': commit,
-             'lens_native': lens_native, 'rays_native': rays_native, 'color_native': color_native},
+             'lens_native': lens_native, 'rays_native': rays_native, 'color_native': color_native, 'raw_unpack': raw_unpack},
             indent=2) + '\n', encoding='utf-8')
         docs = stage if is_mac else platform
         if BUILD >= 20200:
@@ -528,6 +529,13 @@ def build_color_native():
     return {k: manifest[k] for k in ('file', 'sha256', 'source_sha256', 'abi', 'compiler', 'system', 'machine')}
 
 
+def build_raw_unpack(seeds):
+    """Compile the helper for Sony Compressed HQ and Nikon HE files for this host and prove it runs (3.0.1)."""
+    subprocess.run([sys.executable, str(ROOT / 'scripts/build_raw_unpack.py'), '--cache', str(seeds), '--check'], check=True, cwd=ROOT)
+    manifest = json.loads((ROOT / 'tone_relay/native/raw_unpack.json').read_text(encoding='utf-8'))
+    return {k: manifest[k] for k in ('file', 'sha256', 'source_sha256', 'libraw', 'compiler', 'system', 'machine')}
+
+
 def source(out, *, assets_from=ROOT, commit=None):
     release = out / f'{PRODUCT}_{VERSION}_Source.zip'
     assert_assets(assets_from)
@@ -546,7 +554,9 @@ def source(out, *, assets_from=ROOT, commit=None):
                                 ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'dnglab.exe', 'models',
                                                               'lens_core*.so', 'lens_core*.dylib', 'lens_core*.dll',
                                                               'lens_core.json', 'color_core.so', 'color_core.dylib',
-                                                              'color_core.dll', 'color_core.json'))
+                                                              'color_core.dll', 'color_core.json',
+                                                              'raw_unpack', 'raw_unpack.exe', 'raw_unpack.json',
+                                                              'raw_unpack-licenses'))
             for name in ('ToneRelay.py', 'requirements.txt', 'CHANGELOG.md', '快速使用.txt', '快速使用.zh-CN.txt',
                          'Quick_Start.txt', '第三方來源.txt',
                          'README.md', 'README.zh-CN.md', 'README.en.md', 'AGENTS.md', 'ROADMAP.md', 'ARCHITECTURE.md', 'DEVELOPMENT_STATUS.md',

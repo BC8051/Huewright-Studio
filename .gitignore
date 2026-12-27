@@ -346,6 +346,12 @@ seeds/
 /tone_relay/native/color_core.dll
 /tone_relay/native/color_core.json
 
+# The RAW helper's build products (scripts/build_raw_unpack.py)
+/tone_relay/native/raw_unpack
+/tone_relay/native/raw_unpack.exe
+/tone_relay/native/raw_unpack.json
+/tone_relay/native/raw_unpack-licenses/
+
 # Studio 2.4 Creative Rays native core (built per host by scripts/build_rays_native.py)
 /tone_relay/creative_rays/core/native/libcrays8-*
 /tone_relay/creative_rays/core/native/crays8.json

@@ -61,6 +61,7 @@ jobs:
           python scripts/build_lens_native.py --check
           python scripts/build_rays_native.py --check
           python scripts/build_color_native.py --check
+          python scripts/build_raw_unpack.py --check
       - name: Fetch the pinned subject fixture for the clean-checkout tests
         shell: bash
         run: |
