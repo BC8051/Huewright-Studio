@@ -334,7 +334,19 @@ def start():
     window.showFullScreen() if MOBILE else (window.resize(1180, 820), window.show())
     if test:
         check = SelfTest(app, window, folder, os.environ['HUEWRIGHT_IPAD_PHOTO'])
-        QTimer.singleShot(500, lambda: (check.run(), os._exit(0)))
+        def probe_then_check():
+            if os.environ.get('HUEWRIGHT_IPAD_PROBE'):
+                try:
+                    from tone_relay import ipad_leaks
+                    ipad_leaks.run(memory_mb, check.photo, app)
+                except Exception:       # noqa: BLE001 - a probe
+                    traceback.print_exc()
+                print('PROBE DONE', flush=True)
+                if os.environ['HUEWRIGHT_IPAD_PROBE'] == 'only':
+                    os._exit(0)
+            check.run()
+            os._exit(0)
+        QTimer.singleShot(500, probe_then_check)
     else:
         QTimer.singleShot(0, window.open_last_folder)
     return app.exec()

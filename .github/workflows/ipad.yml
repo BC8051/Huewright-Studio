@@ -84,6 +84,11 @@ jobs:
           xcrun simctl install $U "$APP"
           D=$(xcrun simctl get_app_container $U com.bc8051.huewright.trial data); mkdir -p "$D/Documents/test"; cp xt5.RAF "$D/Documents/"
           export SIMCTL_CHILD_HUEWRIGHT_IPAD_TEST="$D/Documents/test" SIMCTL_CHILD_HUEWRIGHT_IPAD_PHOTO="$D/Documents/xt5.RAF"
+          export SIMCTL_CHILD_HUEWRIGHT_IPAD_PROBE=only
+          (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/probe.log 2>&1 &)
+          for i in $(seq 1 60); do sleep 5; grep -qE 'PROBE DONE|Python script failed' keep/probe.log && break; done
+          grep -E 'PROBE|Error|error' keep/probe.log | cut -c1-600
+          unset SIMCTL_CHILD_HUEWRIGHT_IPAD_PROBE; xcrun simctl terminate $U com.bc8051.huewright.trial
           (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/console.log 2>&1 &)
           for i in $(seq 1 90); do sleep 6; grep -qE 'SELFTEST DONE|Python script failed|start-error|Traceback' keep/console.log && break
             [ $i = 6 ] && xcrun simctl io $U screenshot keep/screen-early.png; [ $((i%10)) = 0 ] && xcrun simctl io $U screenshot keep/screen.png; done

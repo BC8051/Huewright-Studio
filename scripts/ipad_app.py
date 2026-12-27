@@ -46,6 +46,7 @@ def packages(options, folder):
         target = folder / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, target)
+    shutil.copy2(ROOT / 'ipad/leaks.py', folder / 'tone_relay/ipad_leaks.py')       # (for the self test only)
 
 
 def cores(target, folder):
