@@ -25,6 +25,12 @@ jobs:
         with:
           path: native-out
           key: ipad-native-${{ matrix.target }}-${{ hashFiles('scripts/ipad_native.py') }}
+      - uses: actions/cache/restore@v4       # (what a failed run had already compiled)
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: native-work/opencv-build
+          key: ipad-work2-${{ matrix.target }}-none
+          restore-keys: ipad-work2-${{ matrix.target }}-
       - name: Sources
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -46,6 +52,11 @@ jobs:
         run: |
           code=0
           v/bin/python scripts/ipad_native.py --only opencv --target ${{ matrix.target }} --python py/Python.xcframework --numpy wheels/numpy*.whl --out native-out > opencv.log 2>&1 || code=$?
-          grep -nE "error|Error|Python 3|To be built|Disabled|Unavailable|numpy" opencv.log | cut -c1-300 | head -60; tail -25 opencv.log | cut -c1-300; exit $code
+          grep -nE "error:|Error |In file included|To be built|Undefined|ld: " opencv.log | cut -c1-300 | head -80; tail -25 opencv.log | cut -c1-300; exit $code
+      - uses: actions/cache/save@v4
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: native-work/opencv-build
+          key: ipad-work2-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: What was made
         run: find native-out -type f | xargs ls -la; file native-out/*.so native-out/rawpy/*.so; otool -L native-out/*.so native-out/rawpy/*.so

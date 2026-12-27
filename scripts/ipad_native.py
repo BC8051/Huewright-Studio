@@ -98,8 +98,26 @@ def build_rawpy(target, slice_, numpy_include, work, out):
     print('rawpy', library.stat().st_size, flush=True)
 
 
+# Apple's MacTypes.h, which comes in with the system headers, has types named Size, Rect, Point and Ptr of its own;
+# OpenCV's Python module says `using namespace cv`. Read that header first, with its names changed.
+APPLE_NAMES = '''#pragma once
+#define Size AppleSize
+#define Rect AppleRect
+#define Point ApplePoint
+#define Ptr ApplePtr
+#include <MacTypes.h>
+#undef Size
+#undef Rect
+#undef Point
+#undef Ptr
+'''
+
+
 def build_opencv(target, slice_, numpy_include, work, out):
     sdk, arch, _, triple, suffix = TARGETS[target]
+    names = work / 'apple_names.h'
+    if not names.exists():
+        names.write_text(APPLE_NAMES, encoding='ascii')
     tree = work / 'opencv'
     if not tree.exists():
         run(['git', 'clone', '-q', '--depth', '1', '--branch', OPENCV, 'https://github.com/opencv/opencv.git', tree])
@@ -114,7 +132,8 @@ def build_opencv(target, slice_, numpy_include, work, out):
          *(f'-DWITH_{name}=OFF' for name in off), '-DBUILD_PNG=ON', '-DBUILD_JPEG=ON', '-DBUILD_ZLIB=OFF',
          '-DBUILD_TESTS=OFF', '-DBUILD_PERF_TESTS=OFF', '-DBUILD_EXAMPLES=OFF', '-DBUILD_opencv_apps=OFF',
          '-DBUILD_DOCS=OFF', '-DBUILD_JAVA=OFF', '-DBUILD_opencv_python2=OFF', '-DBUILD_opencv_python3=ON',
-         '-DOPENCV_ENABLE_NONFREE=OFF', '-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY',
+         '-DOPENCV_ENABLE_NONFREE=OFF', f'-DCMAKE_CXX_FLAGS=-include {names} -ferror-limit=0',
+         '-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY',
          f'-DPYTHON_DEFAULT_EXECUTABLE={sys.executable}', f'-DPYTHON3_EXECUTABLE={sys.executable}',
          f'-DPYTHON3_INCLUDE_PATH={headers(slice_, arch)}', f'-DPYTHON3_INCLUDE_DIR={headers(slice_, arch)}',
          f'-DPYTHON3_LIBRARIES={slice_ / "Python.framework/Python"}',
