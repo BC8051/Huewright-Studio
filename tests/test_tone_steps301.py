@@ -275,8 +275,8 @@ class Gradual(unittest.TestCase):
         self.assertEqual(change[0], 0.)
         self.assertGreater(change[-1], 3.)
         self.assertTrue(np.all(np.diff(change) >= -1.e-9))
-        self.assertLess(np.diff(change).max(), .5)
-        self.assertGreater(np.count_nonzero((change > 0) & (change < change[-1])), 5)
+        self.assertLess(np.diff(change).max(), .1)                              # L* for a hundred-thousandth of noise
+        self.assertGreater(np.count_nonzero((change > 0) & (change < change[-1])), 50)
 
     def test_it_grows_from_zero_with_the_even_share(self):
         rough = np.random.default_rng(1).uniform(.02, .3, (277, 416)).astype(np.float32)
@@ -286,10 +286,10 @@ class Gradual(unittest.TestCase):
             sample = rough.copy()
             sample[:8, :columns] = .0975 * grain[:8, :columns]
             change.append(self.change(self.curve(6.), sample))
-        self.assertEqual(change[:32], [0.] * 32)
+        self.assertEqual(change[:16], [0.] * 16)                                # (0.36 %)
         self.assertTrue(np.all(np.diff(change) >= -1.e-9))
         self.assertGreater(change[-1], 4.)
-        self.assertGreater(sum(0 < value < change[-1] * .95 for value in change), 5)
+        self.assertGreater(sum(0 < value < change[-1] * .95 for value in change), 15)
 
 
 if __name__ == '__main__':
