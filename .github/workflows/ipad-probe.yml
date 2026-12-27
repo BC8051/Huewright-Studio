@@ -12,7 +12,12 @@ permissions:
   contents: read
 jobs:
   probe:
-    runs-on: macos-15
+    # The Apple-silicon hosts are often all taken: ask three kinds, use what answers.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     steps:
       - name: Xcode and simulators
