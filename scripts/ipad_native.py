@@ -121,7 +121,11 @@ def build_opencv(target, slice_, numpy_include, work, out):
     tree = work / 'opencv'
     if not tree.exists():
         run(['git', 'clone', '-q', '--depth', '1', '--branch', OPENCV, 'https://github.com/opencv/opencv.git', tree])
+        # (old dates: objects kept from an earlier run stay valid)
+        run(['find', tree, names, '-exec', 'touch', '-t', '202601010000', '{}', '+'])
     objects = work / 'opencv-build'
+    # DLPack's header is not on the module's path in a cross build; given like this it is no change of the flags.
+    env = {**os.environ, 'CPLUS_INCLUDE_PATH': str(tree / '3rdparty/dlpack/include')}
     off = ('OPENCL', 'TBB', 'IPP', 'FFMPEG', 'GSTREAMER', 'ITT', 'EIGEN', 'LAPACK', 'PROTOBUF_UPDATE', 'WEBP', 'TIFF',
            'OPENJPEG', 'JASPER', 'OPENEXR', 'AVIF', 'ADE', 'VULKAN', 'AVFOUNDATION', 'CAP_IOS', 'IMGCODEC_HDR',
            'IMGCODEC_SUNRASTER', 'IMGCODEC_PXM', 'IMGCODEC_PFM', 'IMGCODEC_GIF', 'FLATBUFFERS', 'QUIRC')
@@ -142,7 +146,7 @@ def build_opencv(target, slice_, numpy_include, work, out):
          '-DOPENCV_PYTHON_SKIP_DETECTION=ON', '-DPYTHON3INTERP_FOUND=ON', '-DPYTHON3LIBS_FOUND=ON',
          '-DPYTHON3_VERSION_STRING=3.15.0', '-DPYTHON3_VERSION_MAJOR=3', '-DPYTHON3_VERSION_MINOR=15',
          f'-DOPENCV_PYTHON3_INSTALL_PATH=python', '-DPYTHON3_PACKAGES_PATH=python', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'])
-    run(['cmake', '--build', objects, '--target', 'opencv_python3', '--parallel', str(os.cpu_count())])
+    run(['cmake', '--build', objects, '--target', 'opencv_python3', '--parallel', str(os.cpu_count())], env=env)
     made = sorted([*objects.rglob('cv2*.so'), *objects.rglob('cv2*.dylib'), *objects.rglob('cv2*.bundle')])
     print('made', made, flush=True)
     shutil.copy2(made[0], out / f'cv2.cpython-315-{suffix}.so')
