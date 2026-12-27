@@ -5,6 +5,7 @@
 | 元件 | 程式與權重 | 發布方式 |
 | --- | --- | --- |
 | LibRaw、rawpy | LibRaw LGPL‑2.1／CDDL‑1.0，rawpy MIT。發行包沿用原有 LibRaw 解碼編譯選項。 | 隨平台執行環境。 [LibRaw](https://github.com/LibRaw/LibRaw) · [rawpy](https://github.com/letmaik/rawpy) |
+| LibRaw 開發版 `a8f6488f` | LGPL‑2.1／CDDL‑1.0，未修改。只用來解開 Sony Compressed HQ 和 Nikon HE／HE*（3.0.1）。 | 獨立命令列程式 `tone_relay/native/raw_unpack`，授權文字在旁邊的 `raw_unpack-licenses`，由 `scripts/build_raw_unpack.py` 從[固定提交](https://github.com/LibRaw/LibRaw/tree/a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3)建置。 |
 | Qt、PySide6、DNGLab | Qt for Python 的 LGPL 選項與同版 DLL／動態函式庫。DNGLab 為獨立命令列程式，對應授權與源碼置於資源目錄。 | 授權文件及相應源碼另見既有說明。 [Qt](https://www.qt.io/qt-licensing/) · [DNGLab](https://github.com/dnglab/dnglab) |
 | ONNX Runtime、OpenCV、wgpu | ONNX Runtime MIT，OpenCV 4.x Apache‑2.0，wgpu-py BSD‑2-Clause。各自上游及隨附原生依賴項目見 dist-info。 | 平台鎖定，CUDA 需使用相容的 ONNX Runtime GPU 套件。 [ONNX Runtime](https://github.com/microsoft/onnxruntime) · [OpenCV](https://github.com/opencv/opencv) · [wgpu-py](https://github.com/pygfx/wgpu-py) |
 | Depth Anything V2 Small | 作者對 Small 權重授權 Apache‑2.0。標準 FP32 和 Q4 是 ONNX Community 同版匯出，模型卡也標示 Apache‑2.0。 | 由模型中心按需安裝。圖形與外部張量分別以 SHA‑256 核對。 [作者](https://github.com/DepthAnything/Depth-Anything-V2#license) · [匯出權重](https://huggingface.co/onnx-community/depth-anything-v2-small-ONNX/tree/c3b67641fd837b2368757101311e5d21e511441e) |

@@ -2,7 +2,7 @@
 
 The files here are made by the test: a TIFF with a camera's name and a sensor directory in the packing, and in place
 of the helper a few lines of Python that answer as it does. The real helper runs on real photos in
-tests/raw_unpack_smoke.py, and here too where TR_RAW_PACKED names a folder with them."""
+tests/raw_unpack_smoke.py, and here too where TR_RAW_PACKED or TR_RAW_QA names a folder with them."""
 import os
 from pathlib import Path
 import struct
@@ -14,11 +14,11 @@ from unittest.mock import patch
 import numpy as np
 import rawpy
 
-from tone_relay import cameras, failures, imaging, raw_container, raw_unpack
+from tone_relay import cameras, failures, imaging, native_f, raw_container, raw_unpack
 from tone_relay.raw_engine import RawOptions
 
 WIDTH, HEIGHT = 96, 80
-PACKED = Path(os.environ.get('TR_RAW_PACKED') or 'fixtures-packed')
+PACKED = Path(os.environ.get('TR_RAW_PACKED') or os.environ.get('TR_RAW_QA') or 'fixtures-packed')
 READ = 'import sys\nfile = sys.stdin.buffer.read()\nout = sys.stdout.buffer\n'
 
 
@@ -162,6 +162,16 @@ class PackedFiles(unittest.TestCase):
                 self.assertIsNone(raw_unpack.uncompressed(self.nikon(extra=extra)))
                 started.assert_not_called()
 
+    def test_native_f_leaves_them_to_the_others(self):
+        """Its own LibRaw cannot unpack them: the preview is made with FP32, and an export says so."""
+        path = self.nikon()
+        self.answer(scene(1008, 16383), 1008)
+        with patch.object(native_f, '_run', side_effect=AssertionError):
+            photo = imaging.load_photo(path, 60, raw_options=RawOptions(engine='native_f'))
+            self.assertIn('Native F 未套用', photo.diagnostics.fallback)
+            with self.assertRaisesRegex(ValueError, 'Native F'):
+                imaging.load_photo(path, raw_options=RawOptions(engine='native_f'))
+
     def test_no_other_file_comes_near_it(self):
         """A file LibRaw opens, and one it refuses in a packing that is not one of the two."""
         other = packed_file(self.folder, 'NIKON CORPORATION', 'NIKON Z 8', 34713, 'b.NEF', data=bytes(4000))
@@ -175,13 +185,14 @@ class PackedFiles(unittest.TestCase):
             started.assert_not_called()
 
 
-@unittest.skipUnless(raw_unpack.available() and PACKED.is_dir() and any(PACKED.iterdir()),
-                     'needs the helper (scripts/build_raw_unpack.py) and photos (TR_RAW_PACKED)')
+PHOTOS = sorted(path for path in PACKED.iterdir() if raw_container.packing(path)) if PACKED.is_dir() else []
+
+
+@unittest.skipUnless(raw_unpack.available() and PHOTOS,
+                     'needs the helper (scripts/build_raw_unpack.py) and photos (scripts/fetch_raw_qa.py)')
 class RealPhotos(unittest.TestCase):
     def test_they_open_as_the_camera_shows_them(self):
-        for path in sorted(PACKED.iterdir()):
-            if not raw_container.packing(path):
-                continue
+        for path in PHOTOS:
             with self.subTest(path.name):
                 photo = imaging.load_photo(path, 900, raw_options=RawOptions())
                 shown = imaging.quick_preview(path, 900)

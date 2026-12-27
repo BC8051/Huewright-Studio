@@ -6,7 +6,8 @@ Fetches CC0 photos from raw.pixls.us into FOLDER by their SHA-256, unless they a
 the sensor's data are, to the byte, what the Linux build of 2026-12-27 gave (so all systems and runs agree); the
 photo opens at the size of the camera's other files and shows what the camera's JPEG shows; without the helper it is
 an unsupported RAW with its JPEG, as in part 1 of 3.0.1. Then the helper gets damaged copies: cut short and with
-flipped bits. It may refuse them, give wrong data or crash, but it ends in time and the program that asked goes on.
+flipped bits. It may refuse them or give wrong data, but it ends in time and by itself, also where the decoder crashes: for one
+of them (a slice height of 0 in a Nikon header) it is known to.
 """
 from argparse import ArgumentParser
 import hashlib
@@ -112,6 +113,14 @@ def damaged(data, count, seed=301):
         yield 'bits', bytes(copy)
 
 
+def without_slices(data):
+    """A Nikon file whose JPEG XS picture header gives its slices no height (found by flipping bits)."""
+    at = data.index(b"\xff\x12", data.index(b"\xff\x10\xff\x50"))       # its header: length (2 bytes), length of all (4),
+    copy = bytearray(data)              # profile, level, width, height, precinct width, slice height (2 each)
+    copy[at + 18:at + 20] = b'\0\0'
+    return bytes(copy)
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
@@ -160,10 +169,14 @@ def main():
         finally:
             del os.environ['TONERELAY_RAW_UNPACK']
         codes, longest = {}, 0.
-        for kind, copy in damaged(data, given.damage):
+        copies = [*damaged(data, given.damage)]
+        if raw_container.packing(path) == 'nikon-he':
+            copies.append(('no slice', without_slices(data)))
+        for kind, copy in copies:
             code, said, took = ask(copy)
+            expect(code in (0, 2, 4, 6), f'{name}: exit code {code} for a damaged copy')
             whole = len(said.partition(b'\n')[2]) == 2 * int(np.prod(photo.size))
-            answer = f'{kind}: ' + ('crash' if code not in (0, 2, 3, 4) else 'refused' if code else 'unpacked')
+            answer = f'{kind}: ' + ({0: 'unpacked', 2: 'refused', 4: 'refused', 6: 'crash, caught'}.get(code, f'crash {code}'))
             codes[answer] = codes.get(answer, 0) + 1
             longest = max(longest, took)
             expect(code or whole, f'{name}: exit code 0 with {len(said)} bytes')

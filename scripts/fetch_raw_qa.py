@@ -14,6 +14,13 @@ FIXTURES = (
     ('70D-full.CR2', 784, 'Canon%20-%20EOS%2070D%20-%20RAW.CR2',
      24646050, '00e42517013bd043b7145001399bbc320a8ff235a6dcd16033580d8a130bee1e'),
 )
+# 3.0.1: what LibRaw 0.22.2 does not unpack and the helper of tone_relay/raw_unpack.py does.
+PACKED_FIXTURES = (
+    ('A7V-APSC-HQ.ARW', 8849, 'Sony%20-%20ILCE-7M5%20-%2014bit%20%283:2%29.ARW',
+     11481088, 'c16cae99d26a2f8ad183d31a23823310a994aa058d55cfe56e4f82ba56865f57'),
+    ('Z6III-HE.NEF', 7810, 'Nikon%20-%20Z6_3%20-%208bit%20compressed%20%283:2%29.NEF',
+     6520320, 'a8fa2cacadcf9dc85475ebcf37fcc32614072bc155e39d01491cb9e293c1343d'),
+)
 HEIF_FIXTURES = (
     ('cat.hif', 'heif_other/cat.hif', 2641920,
      '3a396202a8bb50c5cccbfd89d3cf6ef0a0fa47794afd785693d882edc2eb30b7'),
@@ -63,7 +70,7 @@ def fetch(directory, name, url, size, digest):
 def stage(directory):
     directory.mkdir(parents=True, exist_ok=True)
     raw = [(name, f'https://raw.pixls.us/getfile.php/{identifier}/nice/{original}', size, digest)
-           for name, identifier, original, size, digest in FIXTURES]
+           for name, identifier, original, size, digest in FIXTURES + PACKED_FIXTURES]
     upstream = 'https://raw.githubusercontent.com/bigcat88/pillow_heif/v1.9.0/tests/images/'
     heif = [(name, upstream + original, size, digest) for name, original, size, digest in HEIF_FIXTURES]
     with ThreadPoolExecutor(max_workers=3) as pool:

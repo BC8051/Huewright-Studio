@@ -125,6 +125,23 @@ def check_raw_open():
         print(f'RAW open: {"by path" if open_file_releases_gil() else "from memory"} on this platform', flush=True)
 
 
+def check_raw_helper():
+    """3.0.1: the program that unpacks Sony Compressed HQ and Nikon HE is in the package and runs there."""
+    from tone_relay import cameras, raw_container, raw_unpack
+    from tone_relay.imaging import quick_preview
+    assert raw_unpack.available(), f'{raw_unpack.HELPER} is not in the package'
+    said = subprocess.run([str(raw_unpack.HELPER), '--version'], capture_output=True, text=True, check=True, timeout=60).stdout
+    print('RAW helper:', said.strip(), flush=True)
+    folder = os.environ.get('TR_RAW_QA')
+    for name in ('A7V-APSC-HQ.ARW', 'Z6III-HE.NEF') if folder else ():
+        path = Path(folder) / name
+        assert raw_container.packing(path), name
+        photo = load_photo(path, 900)
+        agreed = cameras.agreement(photo.image, quick_preview(path, 900))
+        assert agreed > .9, (name, agreed)
+        print(f'{name}: {photo.size}, as the camera shows it ({agreed:.3f})', flush=True)
+
+
 def check_new_in_3(root):
     """3.0: what the one window and the program's own file window need of the packaged Qt, which is older than both:
     a local server that a second start reaches, and Qt's words for its file window in the two Chinese languages."""
@@ -196,6 +213,7 @@ def main():
     check_heif()
     check_xtrans_threads()
     check_raw_open()
+    check_raw_helper()
     with TemporaryDirectory(prefix='tonerelay-qa-') as directory:
         root = Path(directory)
         app = QApplication([])

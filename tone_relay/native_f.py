@@ -21,6 +21,7 @@ from time import monotonic, sleep
 import numpy as np
 from PIL import Image
 
+from . import raw_container
 from .raw_engine import RawDiagnostics, sensor_info
 
 _SLOT = Lock()  # Never allow several 61 MP native scenes to accumulate.
@@ -275,6 +276,8 @@ def develop(path, side, options, negative, progress, cancel):
         raise NativeUnavailable('DNG 和底片轉正保留原有的線性顯影流程')
     if options.method not in ('auto', 'edge', 'linear') or options.noise:
         raise NativeUnavailable('此去馬賽克或 CFA 降噪設定須使用 FP32')
+    if raw_container.packing(path):         # (3.0.1: its LibRaw cannot unpack them; `raw_unpack` serves the others)
+        raise NativeUnavailable('Native F 解不開這種壓縮格式')
     _cancel(cancel)
     while not _SLOT.acquire(timeout=.05):
         _cancel(cancel)

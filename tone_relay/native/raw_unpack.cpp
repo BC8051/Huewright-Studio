@@ -6,7 +6,8 @@
  * reads the whole file from its standard input and writes one line of JSON (what the data are) and then the sensor's
  * data, row by row, as little-endian 16-bit numbers. The exit code says what happened: 0 all is written, 2 not a RAW
  * file this LibRaw opens, 3 one in another packing (those are RawPy's business: nothing is decoded), 4 its data are
- * damaged, 5 the reader has gone. `raw_unpack --version` names the LibRaw it was built with.
+ * damaged, 5 the reader has gone, 6 its data made the decoder crash. `raw_unpack --version` names the LibRaw it was
+ * built with.
  *
  * It is a program of its own and not a library, because the decoders are a development version's (the commit is pinned
  * in scripts/build_raw_unpack.py) and read whatever a file holds: a crash ends this program and not the editor, and
@@ -15,6 +16,7 @@
  * Copyright 2026 Huewright. The decoders are LibRaw's (LGPL 2.1 or CDDL 1.0), unchanged. */
 #include "libraw/libraw.h"
 
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -24,15 +26,22 @@
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
+#include <process.h>
 #include <windows.h>
 #else
 #include <sys/resource.h>
+#include <unistd.h>
 #endif
 
 static const size_t LARGEST = size_t(1) << 30;      // of a file, in bytes
 
-/* No dialog and no crash report when a damaged file ends the program, no file written, an end to an endless loop. */
+/* A crash ends the program at once and quietly: no dialog, no crash report of the system's. A damaged Nikon file can
+ * do it (a slice height of 0 in its header is divided by). */
+static void crashed(int) { _exit(6); }
+
+/* And no file written, and an end to an endless loop. */
 static void confine() {
+    for (int which : {SIGSEGV, SIGFPE, SIGILL, SIGABRT}) signal(which, crashed);
 #ifdef _WIN32
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     _set_error_mode(_OUT_TO_STDERR);
@@ -40,6 +49,7 @@ static void confine() {
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
 #else
+    signal(SIGBUS, crashed);
     const struct { int what; rlim_t most; } limits[] = {{RLIMIT_CORE, 0}, {RLIMIT_FSIZE, 0}, {RLIMIT_CPU, 120}};
     for (auto &limit : limits) {
         struct rlimit both = {limit.most, limit.most};

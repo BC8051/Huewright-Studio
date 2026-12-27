@@ -81,13 +81,17 @@ def build(out, cache):
         objects = work / 'objects'
         objects.mkdir()
 
+        shutil.copy2(SOURCE, tree)
+
         def compile_one(path):
+            # By its name inside the source tree: what a source calls itself is written into the program, and that
+            # must not be a folder of the machine it was built on.
             name = objects / (path.stem + '.obj')
-            subprocess.run([cc, *flags, f'/I{tree}' if msvc else f'-I{tree}', '/c' if msvc else '-c', str(path),
-                            *([f'/Fo{name}'] if msvc else ['-o', str(name)])], check=True, env=env)
+            subprocess.run([cc, *flags, '/I.' if msvc else '-I.', '/c' if msvc else '-c', path.relative_to(tree).as_posix(),
+                            *([f'/Fo{name}'] if msvc else ['-o', str(name)])], check=True, env=env, cwd=tree)
             return str(name)
 
-        files = [*sources(tree), SOURCE]
+        files = [*sources(tree), tree / SOURCE.name]
         if len({path.stem for path in files}) != len(files):
             raise ValueError('two sources of one name')
         with ThreadPoolExecutor(int(os.environ.get('CMAKE_BUILD_PARALLEL_LEVEL') or os.cpu_count() or 1)) as pool:
