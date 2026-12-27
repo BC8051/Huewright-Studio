@@ -25,7 +25,7 @@ import zlib
 import cv2
 import numpy as np
 
-from tone_relay import adobe, cameras, edit_state, frame_change, geometry
+from tone_relay import adobe, edit_state, frame_change, geometry, imaging
 from tone_relay.creative_rays import new_edit, set_light
 from tone_relay.crop import FULL, crop_pixels
 from tone_relay.edit_state import EditSettings, EditStore, decode_state, encode_state, file_signature
@@ -36,6 +36,7 @@ from tone_relay.lens_blur import Correction, LensBlur
 from tone_relay.relight import LightShafts, StudioLight, _illumination, _shaft_holdouts
 from tone_relay.removal import Selection
 from tone_relay.retouch import Stroke, _apply_stroke
+from synthetic_raw301 import mosaic, scene, turned_copy, write_raw
 
 NEW = Path(os.environ.get('TR_RAW_NEW', '/nonexistent'))
 WAS, NOW = (896, 640), (880, 586)               # the A7 V's frames at an eighth
@@ -351,15 +352,64 @@ class Cameras(unittest.TestCase):
         self.assertEqual(opened.call_count, 2)
 
 
-SAMPLES = {'A7V-lossless.ARW': ((7168, 5120), (7040, 4688)), 'A1II-lossless.ARW': ((8704, 6144), (8672, 5784)),
-           'X-T30III.RAF': ((6264, 4176), (6252, 4175))}
+class Warmth(unittest.TestCase):
+    """A colour temperature is a number that is worked out from the camera's matrix. The A7 V's daylight file read 6300 K
+    as shot with the earlier camera's matrix LibRaw had taken, and reads 8350 K with its own: the stored number would
+    have made another, cooler picture. The number is replaced by the one with the same white balance."""
+
+    def gains(self, path, kelvin, calibrated):
+        with imaging.open_raw(path) as raw:
+            raw.unpack()
+            if calibrated:
+                raw.calibrated(path)
+            return imaging._kelvin_gains(raw, imaging._as_shot_wb(raw, path), kelvin)
+
+    def carried(self, path, kelvin):
+        old = EditSettings(raw=replace(EditSettings().raw, wb_kelvin=kelvin))
+        state = decode_state(encode_state(old, frame=False), path=path)
+        self.assertEqual(decode_state(encode_state(state), path=path).raw, state.raw)       # (and never again)
+        return state.raw.wb_kelvin
+
+    def same_picture(self, path, wanted, most):
+        moved = 0
+        for kelvin, apart in zip(wanted, most):
+            now = self.carried(path, kelvin)
+            before, after = np.array(self.gains(path, kelvin, False)), np.array(self.gains(path, now, True))
+            self.assertLess(float(np.abs(after / before - 1).max()), apart, (path.name, kelvin, now))
+            moved += now != kelvin
+        return moved
+
+    def test_a_camera_with_another_matrix_keeps_its_white_balance(self):
+        with TemporaryDirectory() as folder:
+            path = write_raw(Path(folder) / 'a.ARW', model='ILCE-7M5', sensor=mosaic(scene(960, 640)))
+            self.assertGreaterEqual(self.same_picture(path, (3800, 4500, 5600, 7500), (.07, .045, .045, .05)), 3)
+
+    def test_every_other_camera_keeps_its_number(self):
+        with TemporaryDirectory() as folder:
+            sensor = mosaic(scene(960, 640))
+            for name, model in (('a.ARW', 'ILCE-7M4'), ('b.dng', 'ILCE-7M5')):
+                path = write_raw(Path(folder) / name, model=model, sensor=sensor)
+                with patch('tone_relay.imaging.open_raw') as opened:
+                    self.assertEqual(self.carried(path, 4500), 4500)
+                opened.assert_not_called()
+            path = write_raw(Path(folder) / 'c.ARW', model='ILCE-7M5', sensor=sensor)
+            with patch('tone_relay.imaging.open_raw') as opened:
+                self.assertEqual(self.carried(path, 0), 0)          # as shot: nothing to look up
+            opened.assert_not_called()
+
+    @unittest.skipUnless((NEW / 'A7V-lossless.ARW').is_file() and (NEW / 'X-T5.RAF').is_file(), 'needs TR_RAW_NEW')
+    def test_the_files_of_two_cameras(self):
+        self.assertEqual(self.same_picture(NEW / 'A7V-lossless.ARW', (4500, 5600, 7500), (.04, .03, .03)), 3)
+        self.assertEqual(self.carried(NEW / 'X-T5.RAF', 5600), 5600)
+
+
+SAMPLES = {'A7V-lossless.ARW': ((7168, 5120), (7028, 4688)), 'A1II-lossless.ARW': ((8704, 6144), (8660, 5784)),
+           'A1II-lossy.ARW': ((8672, 5784), (8660, 5784)), 'X-T30III.RAF': ((6264, 4176), (6252, 4175))}
 
 
 @unittest.skipUnless(all((NEW / name).is_file() for name in SAMPLES), 'needs TR_RAW_NEW (scripts/fetch_new_cameras.py)')
 class Files(unittest.TestCase):
     def test_the_frame_of_each_file_and_of_a_portrait_copy(self):
-        from tone_relay import imaging
-        from test_new_cameras301 import turned_copy
         for name, (was, now) in SAMPLES.items():
             with self.subTest(name), TemporaryDirectory() as folder:
                 self.assertEqual(frame_change.change_of(NEW / name), frame_change.turned(was, now, 0))
