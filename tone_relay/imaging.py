@@ -1262,7 +1262,7 @@ def _check_whole(path):
     program.
 
     TIFF itself only (3.0.1). A Panasonic RW2 is built like one under a number of its own, and writes -1 where a TIFF
-    has the place of its data: 3.0.0 refused every file of the S1, S1R, S5 and G9 as cut short."""
+    has the place of its data: 3.0.0 refused the files of the S1, S1H, S1R, S5, G9, LX3, FZ28 and FX150 as cut short."""
     try:
         size = path.stat().st_size
         with path.open('rb') as file:

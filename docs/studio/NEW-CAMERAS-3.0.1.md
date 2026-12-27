@@ -17,9 +17,10 @@ CC0 files of raw.pixls.us, one or more per camera.
 | R6 Mark III, PowerShot V1 | magenta | black level read from the wrong place (0/58/145/113; it is 512) |
 | A7 V, A1 II, RX1R III lossless; X-T30 III, X-M5 | black margin at the right and the bottom (green in the A1 II's M and S files) | the frame has lines without data |
 | A7 V Compressed and Compressed HQ; Nikon HE and HE* (Z5 II, Z50 II, Z6 III, Z8, Z9, Zf) | "incomplete, damaged"; the camera's JPEG was not shown for some | LibRaw 0.22.2 cannot unpack them |
-| **S1, S1R, S5, G9 (every RW2)** | **"incomplete, damaged", although LibRaw opens them** | `_check_whole` read an RW2 as a TIFF: it writes -1 where a TIFF has the place of its data |
+| **S1, S1H, S1R, S5, G9, LX3, FZ28, FX150 (all 26 files of them in the list)** | **"incomplete, damaged", although LibRaw opens them** | `_check_whole` read an RW2 as a TIFF: it writes -1 where a TIFF has the place of its data |
 
-The last line was not in the order. It was found by running 3.0.0 over 129 files of cameras LibRaw knows.
+The last line was not in the order. It was found by running 3.0.0 over 129 files of cameras LibRaw knows; its extent by giving its check the headers of all 402 RW2 files in the
+raw.pixls.us list.
 
 ## What is done
 

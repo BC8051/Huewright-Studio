@@ -2,6 +2,39 @@
 
 [简体中文](CHANGELOG.zh-CN.md) · [English](CHANGELOG.md)
 
+## 3.0.1 · Build 30001
+
+安裝方式見 [3.0.1 版本說明](docs/studio/RELEASE-3.0.1.md)。
+
+### 修正
+
+- **新相機偏色**：X-E5、GFX100RF、X-T30 III、Nikon Z50 II、Z5 II、OM-3、Panasonic S1R II、S1 IIE、Sony A7 V、RX1R III，現在使用各自的專用色彩。以前會偏色，而且沒有提示。
+- **Canon R6 Mark III、PowerShot V1 整張洋紅**：黑位讀錯，已修正。
+- **照片右邊和下面的黑邊（或綠邊）**：A7 V、A1 II、RX1R III 的無失真檔，以及 X-T30 III、X-M5。
+- **Panasonic S1、S1H、S1R、S5、G9、LX3、FZ28、FX150 的 RAW 打不開**：3.0.0 誤判為「不完整、已損壞」，檔案其實沒有問題，現在可以正常開啟。
+
+### 改動
+
+- **不認得的相機**：暫用同廠牌各機型的平均色彩，並在「編輯 › 細節」說明。以前會直接顯示偏色的畫面。
+- **色彩更新**：R50 V、S1 II、A1 II、OM-5 II、OM-1 II、Panasonic FZ80／FZ82／FZ83／FZ85 也換成較新的專用色彩，差別很小，多數照片看不出來。
+- **還不能解開的 RAW**：顯示相機的 JPEG 並說明原因，不再說檔案損壞。
+
+### 舊的編輯
+
+- 裁掉黑邊的機型，遮罩、筆刷、修復、打光和裁切會自動換算到新的範圍，仍在照片上原來的位置。
+- 自訂過色溫的照片會換算成新的數字，畫面的冷暖不變。
+- 用偏色的照片做過的「追色」，請重新分析一次。
+
+### 還不能解開的檔案
+
+- Sony A7 V 的 Compressed 和 Compressed HQ。
+- Nikon 的高效率 HE 和 HE★（Z8、Z9、Z f、Z6 III、Z5 II、Z50 II）。
+- 可以先用 Adobe DNG Converter 轉成 DNG（我們沒有實測），或在相機改用無失真壓縮。
+
+### 沒有用實拍檔驗證的機型
+
+- X-T6、Canon C50、Nikon ZR、Sony A7R VI、RX10 V、OM System PEN、Panasonic L10／ZS300、Hasselblad X2D II。色彩用的是公開的專用數值，但手上沒有這些相機的檔案，「編輯 › 細節」會註明。
+
 ## 3.0.0 · Build 30000
 
 完整說明、新功能的教學、安裝方式與已知限制見 [3.0.0 版本說明](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0)。
