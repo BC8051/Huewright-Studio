@@ -64,6 +64,12 @@ def grain(image, clean):
     return float(light.std()), float(np.quantile(light, .999))
 
 
+def even_area(low=.08, high=.11, noise=.005):
+    """An analysis image that is all sky; `noise`: of a cell (0.2 to 1.2 % in the real files)."""
+    grain = np.random.default_rng(2).normal(1, noise, (277, 416))
+    return (np.linspace(low, high, 277)[:, None] * grain).astype(np.float32)
+
+
 def switched_off():
     return mock.patch.dict(os.environ, {'TONERELAY_TONE_STEPS': '0'})
 
@@ -161,8 +167,7 @@ class LeftAlone(unittest.TestCase):
         self.x = np.array([0., .02, .05, .085, .095, .1, .3, 1.])
         self.y = np.array([0., .03, .15, .40, .46, .49, .8, 1.])                # 2.3 at the steepest
 
-    def even(self, low=.08, high=.11):
-        return np.linspace(low, high, 277, dtype=np.float32)[:, None].repeat(416, 1)
+    even = staticmethod(even_area)
 
     def test_a_curve_without_a_step_is_handed_back(self):
         x, y = raw_develop._calm_steps(self.x, self.y, self.y, self.even())
@@ -252,7 +257,7 @@ class Gradual(unittest.TestCase):
         return np.abs(raw_develop._lightness(now) - raw_develop._lightness(np.interp(at, self.x, y))).max()
 
     def test_it_grows_from_zero_with_the_slope(self):
-        sky = np.linspace(.08, .11, 277, dtype=np.float32)[:, None].repeat(416, 1)
+        sky = even_area(noise=.008)                                             # (any step in it would be seen)
         own = slopes_of(self.x, self.first)[3]                                  # 1.2: the first fit's slope there
         excess = np.arange(0, 5, .01)
         change = np.array([self.change(self.curve(own + more), sky) for more in excess])
@@ -263,12 +268,23 @@ class Gradual(unittest.TestCase):
         self.assertTrue(np.all(np.diff(change) >= -1.e-9))
         self.assertLess(np.diff(change).max(), .15)                             # L* for .01 of slope: no jump
 
+    def test_it_grows_from_zero_with_the_noise(self):
+        """A sky as clean as a studio backdrop has nothing the step could turn into dots."""
+        noise = np.arange(0, .004, .00005)
+        change = np.array([self.change(self.curve(4.), even_area(.0975, .0975, value)) for value in noise])
+        self.assertEqual(change[0], 0.)
+        self.assertGreater(change[-1], 3.)
+        self.assertTrue(np.all(np.diff(change) >= -1.e-9))
+        self.assertLess(np.diff(change).max(), 1.)
+        self.assertGreater(np.count_nonzero((change > 0) & (change < change[-1])), 3)
+
     def test_it_grows_from_zero_with_the_even_share(self):
         rough = np.random.default_rng(1).uniform(.02, .3, (277, 416)).astype(np.float32)
+        grain = even_area(1, 1)
         change = []
         for rows in range(0, 13):                                               # 0 to 4 % of the frame
             sample = rough.copy()
-            sample[:rows] = .0975
+            sample[:rows] = .0975 * grain[:rows]
             change.append(self.change(self.curve(6.), sample))
         self.assertEqual(change[0], 0.)
         self.assertEqual(change[1], 0.)

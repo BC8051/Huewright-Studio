@@ -54,6 +54,7 @@ REFIT_PIXELS = 3_000_000                # pixels looked at when the curve is fit
 # Steps the second fit leaves under an even area (3.0.1, owner 2026-12-27; `_calm_steps`). A slope here is
 # d log(display) / d log(scene): 1 is a plain gain, and the noise of a tone is multiplied by it.
 STEP_EXCESS = 1., 1.25                  # slope the second fit adds to the first between two knots: no step below, a whole one above
+STEP_GRAIN = .18, .21                   # L* it adds to the grain of a cell of the analysis image: not seen below, seen above
 STEP_SLOPE = 3.                         # the first fit, where the curve goes back to it, is held to this
 STEP_EVEN = .05                         # even: a cell of the analysis image and its eight neighbours within 5 %
 STEP_SHARE = .0025, .01                 # of the frame, even and between two knots: none of it counts below, all above
@@ -260,14 +261,17 @@ def _calm_steps(x, first, y, sample):
     display 0.478 to 0.771 within 2.4 % of scene luminance, slope 20, where the camera's JPEG has 0.510), which
     `_shoulder` then carries on to white. The `first` fit works on averaged cells and is not misled; what the refit's
     slope has above it is grain the look 'camera' does not have. Where that is more than STEP_EXCESS under an even
-    area, all knots even areas lie on go back to the first fit; the other knots keep what the refit gave them.
+    area, and with that area's own noise enough to be seen (STEP_GRAIN), all knots even areas lie on go back to the
+    first fit; the other knots keep what the refit gave them.
 
-    Where the even areas are is read from `sample`, the analysis image: preview and export see the same there, but
-    not the same noise. A step without one does no harm and stays (dark trees, GFX100S). The limit was set by eye at
-    240 %, on 206 files: grain or dots at 1.1 (a cloud, HX99) and in all but one above it, and 37 files changed.
+    Even areas and their noise are read from `sample`, the analysis image, whose cells hold the same part of the sensor
+    in the preview and in the export: the noise of the pixels is twice as large in the export. A step without an even
+    area does no harm and stays (dark trees, GFX100S). The limits come from 206 files looked at at 100 %: with grain or
+    dots to be seen they have 0.21 L* or more (the least: a sky of the NX1, one of the X-T50, a cloud of the HX99); the
+    files that are left alone 0.18 at most. A few that are changed have texture there, not noise (bricks, plaster).
 
-    The very same x and y are returned when there is no such step. From there the change grows from zero with the
-    excess and with the share, because the preview and the export each fit a curve of their own.
+    The very same x and y are returned when there is nothing to do. From there the change grows from zero with the
+    excess, the grain and the share, because the preview and the export each fit a curve of their own.
     TONERELAY_TONE_STEPS=0 turns it off."""
     if len(x) < 4 or os.environ.get('TONERELAY_TONE_STEPS', '1') == '0':
         return x, y
@@ -284,10 +288,20 @@ def _calm_steps(x, first, y, sample):
         return x, y
     level = np.log(np.maximum(sample, 1.e-6)).astype(np.float32)
     around = np.ones((3, 3), np.uint8)
-    even = np.sort(level[cv2.dilate(level, around) - cv2.erode(level, around) < STEP_EVEN])
-    share = (np.searchsorted(even, tone[1:] + STEP_EVEN) - np.searchsorted(even, tone[:-1] - STEP_EVEN)) / level.size
-    lies = np.clip((share - STEP_SHARE[0]) / (STEP_SHARE[1] - STEP_SHARE[0]), 0, 1)
-    amount = float((step * lies).max())
+    spread = cv2.dilate(level, around) - cv2.erode(level, around)
+    level, spread = level[spread < STEP_EVEN], spread[spread < STEP_EVEN]
+    order = np.argsort(level, kind='stable')
+    level, spread = level[order], spread[order]
+    start, stop = np.searchsorted(level, tone[:-1] - STEP_EVEN), np.searchsorted(level, tone[1:] + STEP_EVEN)
+    lies = np.clip(((stop - start) / sample.size - STEP_SHARE[0]) / (STEP_SHARE[1] - STEP_SHARE[0]), 0, 1)
+    step *= lies
+    for at in np.flatnonzero(step):
+        # Nine cells with noise only span two of its standard deviations or more in nine cases of ten; what spans more
+        # has structure too. L* changes by 116 / 3 * cbrt(display) for a relative change of the display luminance.
+        noise = np.percentile(spread[start[at]:stop[at]], 10) / 2
+        grain = excess[at] * noise * 116 / 3 * np.exp((light[at] + light[at + 1]) / 6)
+        step[at] *= np.clip((grain - STEP_GRAIN[0]) / (STEP_GRAIN[1] - STEP_GRAIN[0]), 0, 1)
+    amount = float(step.max())
     if amount == 0:
         return x, y
     # the first fit no steeper than STEP_SLOPE: halfway from the highest such curve below it to the lowest above it
