@@ -128,7 +128,7 @@ class UnsupportedRaw(UnreadablePhoto):
 
 
 # (3.0.1) What the cameras call the packings of `raw_container.packing`.
-PACKINGS = {'sony-hq': 'Sony Compressed／Compressed HQ', 'nikon-he': 'Nikon HE／HE*'}
+PACKINGS = {'sony-hq': 'Sony Compressed / Compressed HQ', 'nikon-he': 'Nikon HE / HE*'}
 
 
 def undecodable(path, *, mismatch=False):
