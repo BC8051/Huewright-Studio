@@ -1,76 +1,97 @@
 # Experiment (owner 2026-12-28): can the whole desktop program run on an iPad as it is? Builds and tests only; it
-# publishes nothing and touches no release.
+# publishes nothing and touches no release. OpenCV and RawPy come from ipad-native.yml through the cache.
 name: iPad port experiment
 on:
   push:
     branches: [experiment/ipad-port]
-    paths: ['.github/workflows/ipad.yml', 'ipad/**']
+    paths: ['.github/workflows/ipad.yml', 'ipad/**', 'scripts/ipad_app.py', 'tone_relay/**']
 concurrency:
   group: ipad-port
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  tool:
-    runs-on: macos-15-intel
-    timeout-minutes: 40
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: simulator-x86_64, runner: macos-15-intel, tag: ios_x86_64_simulator, sdk: iphonesimulator, arch: x86_64}
+          - {target: simulator-arm64, runner: macos-15, tag: ios_arm64_simulator, sdk: iphonesimulator, arch: arm64}
+          - {target: device, runner: macos-15-intel, tag: ios_arm64, sdk: iphoneos, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     env:
-      ARCH: x86_64
       QT: '6.12.1'
+      TAG: ${{ matrix.tag }}
+      TARGET: ${{ matrix.target }}
     steps:
-      - name: The deployment tool, the wheels and Python
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: native-out
+          key: ipad-native-${{ matrix.target }}-${{ hashFiles('scripts/ipad_native.py') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        if: matrix.target == 'simulator-x86_64'
+        with:
+          path: numpy-out
+          key: ipad-numpy-2.6.0rc1-cp315-x86_64-1
+          fail-on-cache-miss: true
+      - name: Qt, Python and the packages
         run: |
           set -eux
           sudo xcode-select -s /Applications/Xcode_26.2.app
-          mkdir -p dl && cd dl
-          base=https://download.qt.io/official_releases/QtForPython
-          for p in pyside6 shiboken6; do curl -sSLfO "$base/$p/$p-$QT-$QT-cp315-cp315-ios_${ARCH}_simulator.whl"; done
-          shasum -a 256 *; ls -la
-          cd .. && git clone -q --depth 1 --branch v$QT https://code.qt.io/pyside/pyside-setup.git ps
+          mkdir -p dl keep
+          for p in pyside6 shiboken6; do curl -sSLf -o "dl/$p-$QT-$QT-cp315-cp315-$TAG.whl" "https://download.qt.io/official_releases/QtForPython/$p/$p-$QT-$QT-cp315-cp315-$TAG.whl"; done
+          git clone -q --depth 1 --branch v$QT https://code.qt.io/pyside/pyside-setup.git ps
           python3 -m venv v && v/bin/pip -q install tqdm certifi
-      - name: A first window
+          case "$TARGET" in device) p=arm64_iphoneos;; simulator-arm64) p=arm64_iphonesimulator;; *) p=x86_64_iphonesimulator;; esac
+          get() { v/bin/pip download -q --no-deps --pre --only-binary=:all: --python-version 3.15 --implementation cp --abi cp315 --platform "$1" -d dl "$2"; }
+          get ios_13_0_$p Pillow==13.0.0
+          if [ "$TARGET" = simulator-x86_64 ]; then cp numpy-out/*.whl dl/; else get ios_17_0_$p numpy==2.6.0rc1; fi
+          v/bin/pip download -q --no-deps -d dl tifffile==2025.12.20 pypng==0.20220715.0
+          ls -la dl; find native-out -type f | xargs ls -la
+      - name: The Xcode project
         run: |
-          set -ux
-          mkdir hello && cat > hello/main.py <<'P'
-          import sys, os, sqlite3, ctypes, ssl
-          from pathlib import Path
-          print('START', sys.version, sys.platform, sys.path, flush=True)
-          from PySide6.QtCore import QTimer, QStandardPaths
-          from PySide6.QtWidgets import QApplication, QLabel
-          app = QApplication(sys.argv); w = QLabel('Huewright 拾色 iPad'); w.showFullScreen()
-          print('DOCS', QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation), Path.home(), app.primaryScreen().size(), flush=True)
-          QTimer.singleShot(3000, lambda: (w.grab().save(str(Path.home() / 'Documents' / 'hello.png')), print('HELLO OK', flush=True)))
-          app.exec()
-          P
-          cd hello
-          ../v/bin/python ../ps/sources/pyside-tools/ios_deploy.py main.py --name Hello --bundle-id com.bc8051.hello -v \
-            --wheel-pyside=$(ls ../dl/pyside6*.whl) --wheel-shiboken=$(ls ../dl/shiboken6*.whl) 2>&1 | tail -40
-          find . -maxdepth 4 | grep -v _wheels/ | head -40
-          cd .. && mkdir -p keep && cp -R ps/sources/pyside-tools/ios_deploy.py ps/sources/pyside-tools/deploy_lib/ios keep/ && (cd hello/deployment && find . -name _wheels -prune -o -type f -print | cpio -pdm ../../keep/project)
-          ls ~/.pyside6_ios/Python-iOS; find ~/.pyside6_ios/Python-iOS -maxdepth 5 | grep -v "/lib/python3" | head -60
-          cp $(find ~/.pyside6_ios -name '*.sh') keep/ || true
-      - name: Build and run it in the simulator
+          set -eux
+          v/bin/python scripts/ipad_app.py --target $TARGET --pyside ps --wheels dl --native native-out --out build-ipad
+          du -sh build-ipad/app/deployment/$TAG/app_packages
+      - name: Build
         run: |
           set +e -ux
-          cd hello/deployment/*/
-          xcodebuild -project Hello.xcodeproj -scheme Hello -configuration Release -sdk iphonesimulator -arch $ARCH \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > "$GITHUB_WORKSPACE/keep/xcodebuild.log" 2>&1; echo "exit $?"
-          grep -nE 'error|ld: |Undefined|not found' "$GITHUB_WORKSPACE/keep/xcodebuild.log" | cut -c1-700 | head -40; tail -15 "$GITHUB_WORKSPACE/keep/xcodebuild.log" | cut -c1-500
-          A=$(find build -name '*.app' -maxdepth 6 | head -1); du -sh "$A"; ls "$A" | head -40
+          cd build-ipad/app/deployment/$TAG
+          xcodebuild -project Huewright.xcodeproj -scheme Huewright -configuration Release -sdk ${{ matrix.sdk }} -arch ${{ matrix.arch }} \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO EXPANDED_CODE_SIGN_IDENTITY=- EXPANDED_CODE_SIGN_IDENTITY_NAME=adhoc CODE_SIGN_STYLE=Manual build > xcodebuild.log 2>&1; code=$?
+          grep -vE 'warning: duplicate symbol' xcodebuild.log | grep -nE 'error:|error |Undefined|BUILD' | cut -c1-500 | head -30; tail -12 xcodebuild.log | cut -c1-400
+          A=$(find build -name 'Huewright.app' -maxdepth 6 | head -1); du -sh "$A" "$A"/* | sort -h | tail -8
+          ls "$A/Frameworks" | wc -l; echo "APP=$PWD/$A" >> "$GITHUB_ENV"; exit $code
+      - name: Run it in the iPad simulator
+        if: matrix.sdk == 'iphonesimulator'
+        run: |
+          set +e -ux
+          curl -sSLf -o xt5.RAF 'https://raw.pixls.us/getfile.php/6122/nice/Fujifilm%20-%20X-T5%20-%2014bit%2014bit%20compressed%20(3:2).RAF'
+          echo "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3  xt5.RAF" | shasum -a 256 -c
           U=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']; k=[(r,x) for r in sorted(d) for x in d[r] if 'iPad Air 11-inch (M' in x['name']]
           print(k[-1][1]['udid'])")
-          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -2
-          xcrun simctl install $U "$A"
-          (xcrun simctl launch --console-pty $U com.bc8051.hello > "$GITHUB_WORKSPACE/keep/console.log" 2>&1 &) ; sleep 40
-          xcrun simctl io $U screenshot "$GITHUB_WORKSPACE/keep/hello-screen.png"
-          cat "$GITHUB_WORKSPACE/keep/console.log" | head -60
-          cp "$(xcrun simctl get_app_container $U com.bc8051.hello data)/Documents/hello.png" "$GITHUB_WORKSPACE/keep/" || true
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          xcrun simctl install $U "$APP"
+          D=$(xcrun simctl get_app_container $U com.bc8051.huewright.trial data); mkdir -p "$D/Documents/test"; cp xt5.RAF "$D/Documents/"
+          export SIMCTL_CHILD_HUEWRIGHT_IPAD_TEST="$D/Documents/test" SIMCTL_CHILD_HUEWRIGHT_IPAD_PHOTO="$D/Documents/xt5.RAF"
+          (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/console.log 2>&1 &)
+          for i in $(seq 1 90); do sleep 6; grep -qE 'SELFTEST DONE|Python script failed|start-error|Traceback' keep/console.log && break
+            [ $i = 6 ] && xcrun simctl io $U screenshot keep/screen-early.png; [ $((i%10)) = 0 ] && xcrun simctl io $U screenshot keep/screen.png; done
+          sleep 3; xcrun simctl io $U screenshot keep/screen.png
+          grep -vE '^\s*$' keep/console.log | cut -c1-700 | tail -120
+          cp -R "$D/Documents/test/"*.png "$D/Documents/test/report.json" "$D/Documents/start-error.txt" "$D/Documents/test/start-error.txt" keep/ 2>/dev/null
+          ls -la "$D/Documents" "$D/Documents/test" "$D/Documents/test/export" "$D/Library" 2>/dev/null
+          cp ~/Library/Logs/DiagnosticReports/*uewright* keep/ 2>/dev/null
+          grep -q 'SELFTEST DONE' keep/console.log
       - name: Keep (the log is the only way out for files)
         if: always()
         run: |
           set +e
-          ls -la keep; rm -f keep/header.sh
-          tar czf keep.tgz keep; ls -la keep.tgz
-          echo KEEP-BEGIN; base64 -b 4000 -i keep.tgz; echo KEEP-END
+          for f in keep/*.png; do sips -Z 1600 "$f" --setProperty format jpeg --setProperty formatOptions 70 --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          ls -la keep; tar czf keep.tgz keep; echo KEEP-BEGIN; base64 -b 4000 -i keep.tgz; echo KEEP-END

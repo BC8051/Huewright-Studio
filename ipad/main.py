@@ -36,6 +36,20 @@ def no_processes():
     subprocess.Popen = Popen
 
 
+def native_cores():
+    """In the app each .so has become a framework of its own, with a .fwork file in its place that says where."""
+    from tone_relay import color_native, lens_native
+    for module, name in ((color_native, 'color_core'), (lens_native, 'lens_core')):
+        pointer = Path(module.__file__).with_name('native') / f'{name}.fwork'
+        if pointer.is_file():
+            library = (HERE / pointer.read_text('utf-8').strip()).resolve()
+            module._DIR = library.parent
+            if module is color_native:
+                module.library_path = lambda path=library: path
+            else:
+                module._candidates = lambda path=library: [path]
+
+
 def memory_mb():
     """(now, highest so far) of this process, as iOS counts it against the app's limit."""
     try:
@@ -82,7 +96,7 @@ class SelfTest:
     def run(self):
         import importlib
         w = self.window
-        photo = next(iter(sorted((*HERE.glob('*.RAF'), *HERE.glob('*.jpg')))), None)
+        photo = Path(os.environ.get('HUEWRIGHT_IPAD_PHOTO') or next(iter(sorted(HERE.glob('*.RAF')))))
 
         def versions():
             found = {}
@@ -90,6 +104,9 @@ class SelfTest:
                 found[name] = getattr(importlib.import_module(name), '__version__', '?')
             import rawpy
             found['libraw'] = '.'.join(map(str, rawpy.libraw_version))
+            from tone_relay import color_native, lens_native
+            found['color core'] = bool(color_native.available())
+            found['lens core'] = bool(lens_native._library() is not None)
             screen = self.app.primaryScreen()
             found['screen'] = [screen.size().width(), screen.size().height(), screen.devicePixelRatio()]
             found['window'] = [w.width(), w.height()]
@@ -143,9 +160,16 @@ def start():
     sys.path.insert(0, str(HERE))
     sys.meta_path.insert(0, NotOnIPad())
     no_processes()
+    if MOBILE:
+        # An iPad app may write to its Documents, Library and tmp folders only.
+        os.environ.setdefault('XDG_STATE_HOME', str(Path.home() / 'Library/State'))
+        (Path.home() / 'Documents').mkdir(exist_ok=True)
     test = os.environ.get('HUEWRIGHT_IPAD_TEST')
+    # (Qt's tool links the modules it sees imported here: all that tone_relay uses)
+    from PySide6 import QtCore, QtGui, QtNetwork, QtWidgets      # noqa: F401
     from PySide6.QtCore import QSettings, QTimer
     from tone_relay import desktop
+    native_cores()
     app = desktop.Application(sys.argv[:1])
     app.setApplicationName('Huewright')
     app.setOrganizationName('Huewright')
