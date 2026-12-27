@@ -50,22 +50,68 @@ def native_cores():
                 module._candidates = lambda path=library: [path]
 
 
+def finished_painters():
+    """Qt for Python's iOS build keeps a QPainter alive after the paintEvent that made it has returned (854 warnings
+    in the first simulator run, "endPaint() called with active painter"); on the computers it ends there. End it."""
+    from PySide6.QtGui import QPainter
+    from PySide6.QtWidgets import QWidget
+    made, depth = [], [0]
+
+    class Painter(QPainter):
+        def __init__(self, *arguments):
+            super().__init__(*arguments)
+            if depth[0]:
+                made.append(self)
+
+    def ending(paint):
+        def paintEvent(self, event):    # noqa: N802 - Qt's name
+            first = len(made)
+            depth[0] += 1
+            try:
+                return paint(self, event)
+            finally:
+                depth[0] -= 1
+                for painter in made[first:]:
+                    if painter.isActive():
+                        painter.end()
+                del made[first:]
+        return paintEvent
+
+    for name, module in list(sys.modules.items()):
+        if name.startswith('tone_relay') and module is not None:
+            if getattr(module, 'QPainter', None) is QPainter:
+                module.QPainter = Painter
+            for kind in list(vars(module).values()):
+                if (isinstance(kind, type) and issubclass(kind, QWidget) and kind.__module__ == name
+                        and 'paintEvent' in vars(kind)):
+                    kind.paintEvent = ending(vars(kind)['paintEvent'])
+
+
 def memory_mb():
-    """(now, highest so far) of this process, as iOS counts it against the app's limit."""
+    """{'now', 'highest', 'left'}: the memory iOS holds against the app, and how much more it would give."""
+    import ctypes
     try:
-        import resource
-        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        return round(peak / (2**20 if sys.platform in ('ios', 'darwin') else 2**10))
-    except Exception:           # noqa: BLE001 - only a figure for the report
-        return None
+        if sys.platform not in ('ios', 'darwin'):
+            import resource
+            return {'highest': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**10)}
+        system = ctypes.CDLL(None)
+        values = (ctypes.c_uint64 * 64)()       # rusage_info_v4: a 16-byte id, then 64-bit numbers
+        if system.proc_pid_rusage(os.getpid(), 4, ctypes.byref(values)):
+            return None
+        found = {'now': round(values[2 + 7] / 2**20), 'highest': round(values[2 + 28] / 2**20)}
+        if sys.platform == 'ios':
+            system.os_proc_available_memory.restype = ctypes.c_size_t
+            found['left'] = round(system.os_proc_available_memory() / 2**20)
+        return found
+    except Exception as error:           # noqa: BLE001 - only a figure for the report
+        return {'error': repr(error)}
 
 
 class SelfTest:
-    def __init__(self, app, window, folder):
-        self.app, self.window, self.folder = app, window, Path(folder)
+    def __init__(self, app, window, folder, photo):
+        self.app, self.window, self.folder, self.photo = app, window, Path(folder), Path(photo).resolve()
         self.folder.mkdir(parents=True, exist_ok=True)
         self.report = {'platform': sys.platform, 'python': sys.version.split()[0], 'steps': [], 'alerts': []}
-        window._alert = lambda title, error='', *_a, **_k: self.report['alerts'].append([str(title), str(error)])
 
     def wait(self, what, seconds):
         end = time.monotonic() + seconds
@@ -83,9 +129,9 @@ class SelfTest:
         except Exception:       # noqa: BLE001 - the report says what failed; the next step still runs
             detail, passed = traceback.format_exc()[-1800:], False
         self.report['steps'].append({'name': name, 'passed': passed, 'seconds': round(time.time() - start, 2),
-                                     'peak_mb': memory_mb(), 'detail': detail})
+                                     'memory_mb': memory_mb(), 'detail': detail})
         self.save()
-        print('STEP', name, passed, round(time.time() - start, 2), 's peak', memory_mb(), 'MB', detail, flush=True)
+        print('STEP', name, passed, round(time.time() - start, 2), 's', memory_mb(), detail, flush=True)
 
     def save(self):
         (self.folder / 'report.json').write_text(json.dumps(self.report, ensure_ascii=False, indent=1), 'utf-8')
@@ -95,8 +141,9 @@ class SelfTest:
 
     def run(self):
         import importlib
-        w = self.window
-        photo = Path(os.environ.get('HUEWRIGHT_IPAD_PHOTO') or next(iter(sorted(HERE.glob('*.RAF')))))
+        w, photo = self.window, self.photo
+        alert = w._alert
+        w._alert = lambda title, error='', *_a, **_k: self.report['alerts'].append([str(title), str(error)])
 
         def versions():
             found = {}
@@ -118,7 +165,13 @@ class SelfTest:
 
         def opened():
             w.add_files([str(photo)])
-            if not self.wait(lambda: w.current is not None and w.preview_pixels is not None, 180):
+            shot = lambda: next((s for s in w.photos if Path(s.path) == photo), None)
+            if not self.wait(lambda: shot() is not None, 30):
+                raise TimeoutError('the photo was not taken in')
+            self.wait(lambda: False, 1)
+            w._open_from_gallery(shot())
+            if not self.wait(lambda: w.current is not None and Path(w.current.path) == photo
+                             and w.preview_pixels is not None, 180):
                 raise TimeoutError('no preview after 180 s')
             self.wait(lambda: False, 3)
             self.picture('2-raw')
@@ -136,6 +189,17 @@ class SelfTest:
             self.wait(lambda: False, 3)
             self.picture('3-edited')
 
+        def dragged():
+            # the exposure slider in small steps, each waiting for its picture
+            knob, times = w.grade_knobs['exposure'], []
+            for value in range(62, 92, 2):
+                before, start = w.preview_pixels, time.perf_counter()
+                knob.slider.setValue(value)
+                if not self.wait(lambda: w.preview_pixels is not before, 20):
+                    raise TimeoutError(f'no picture for {value}')
+                times.append(round(1000 * (time.perf_counter() - start)))
+            return {'ms': times, 'median': sorted(times)[len(times) // 2]}
+
         def exported():
             from tone_relay.color import build_cube
             from tone_relay.edit_state import EditSettings
@@ -148,12 +212,46 @@ class SelfTest:
             return [[path.name, path.stat().st_size] for path in map(Path, made)]
 
         for name, work in (('versions', versions), ('window', shown), ('open RAW', opened), ('edit', changed),
-                           ('export full size JPEG', exported)):
+                           ('slider steps', dragged), ('export full size JPEG', exported)):
             self.step(name, work)
         self.report['done'] = True
         self.report['seconds'] = round(time.time() - STARTED, 1)
         self.save()
+        w._alert = alert
         print('SELFTEST DONE', flush=True)
+
+
+def ipad_session(app, window):
+    """What a person needs on the iPad: the app's own folder in the Files app as the place for photos and exports,
+    the program's own file window (it shows that folder), and a menu entry for the test with its report."""
+    from PySide6.QtWidgets import QMessageBox
+    from tone_relay import file_dialogs
+    documents = Path.home() / 'Documents'
+    exports = documents / '匯出'
+    exports.mkdir(parents=True, exist_ok=True)
+    # (iOS gives the app's folder a new address with every installation: never keep the old one)
+    for key, value in (('browse_root', documents), ('last_photo_folder', documents), ('input_folder', documents),
+                       ('output_folder', exports)):
+        window.settings.setValue(key, str(value))
+    file_dialogs.set_own(True)
+
+    def test():
+        photo = next(iter(sorted((*documents.glob('*.RAF'), *documents.glob('*.raf')))), None)
+        if photo is None:
+            QMessageBox.information(window, 'iPad 試驗', '請先用「檔案」App 放一張 RAF 到「我的 iPad › Huewright 試驗」。')
+            return
+        import shutil
+        folder = documents / '測試報告'
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        copy = folder / f'測試_{photo.name}'         # a copy: the test must not touch the edits of the photo
+        shutil.copy2(photo, copy)
+        check = SelfTest(app, window, folder, copy)
+        check.run()
+        failed = [step['name'] for step in check.report['steps'] if not step['passed']]
+        QMessageBox.information(window, 'iPad 試驗', ('有步驟沒有通過：' + '、'.join(failed) if failed else '全部通過。')
+                                + '\n報告在「我的 iPad › Huewright 試驗 › 測試報告 › report.json」。')
+    window.menuBar().addMenu('iPad 試驗').addAction('執行測試並寫出報告', test)
 
 
 def start():
@@ -170,6 +268,7 @@ def start():
     from PySide6.QtCore import QSettings, QTimer
     from tone_relay import desktop
     native_cores()
+    finished_painters()
     app = desktop.Application(sys.argv[:1])
     app.setApplicationName('Huewright')
     app.setOrganizationName('Huewright')
@@ -185,10 +284,14 @@ def start():
         window = desktop.MainWindow()
     if window.menuBar() is not None:
         window.menuBar().setNativeMenuBar(False)
+    if not test and (MOBILE or os.environ.get('HUEWRIGHT_IPAD_SESSION')):
+        ipad_session(app, window)
     window.showFullScreen() if MOBILE else (window.resize(1180, 820), window.show())
     if test:
-        check = SelfTest(app, window, folder)
+        check = SelfTest(app, window, folder, os.environ['HUEWRIGHT_IPAD_PHOTO'])
         QTimer.singleShot(500, lambda: (check.run(), os._exit(0)))
+    else:
+        QTimer.singleShot(0, window.open_last_folder)
     return app.exec()
 
 

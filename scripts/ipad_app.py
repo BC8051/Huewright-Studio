@@ -59,6 +59,37 @@ def cores(target, folder):
              '-o', folder / f'tone_relay/native/{name}.so'])
 
 
+def portable(project, stage):
+    """The generated project names folders of the Mac that made it. Bring Python and main.py into its own folder and
+    write every path from there, so that the folder can be zipped, copied and built on another Mac."""
+    folder = project.parent
+    path = project / 'project.pbxproj'
+    text = path.read_text(encoding='utf-8')
+    python = re.search(r'path = "(/[^"]*/Python\.xcframework)"', text)[1]
+    shutil.copytree(python, folder / 'Python.xcframework', symlinks=True)
+    for unused in ('test', 'idlelib', 'turtledemo', 'ensurepip', 'tkinter'):
+        for found in (folder / 'Python.xcframework').glob(f'**/lib*/python3.*/{unused}'):
+            shutil.rmtree(found)
+    shutil.copy2(stage / 'main.py', folder / 'main.py')
+    lines = []
+    for line in text.split('\n'):
+        if 'shellScript = ' in line:
+            line = line.replace(f'{stage}/main.py', '\\"$PROJECT_DIR\\"/main.py')
+            line = line.replace(str(folder), '\\"$PROJECT_DIR\\"')
+            line = re.sub(r'(\.\./)+[^\\ ]*Python\.xcframework', 'Python.xcframework', line)
+        elif 'isa = PBXFileReference' in line and re.search(r'path = "?/', line):
+            line = line.replace(python, 'Python.xcframework').replace(f'{folder}/', '')
+            line = re.sub(r'sourceTree = [^;]*;', 'sourceTree = "<group>";', line)
+        else:
+            line = line.replace(str(folder), '$(PROJECT_DIR)')
+        lines.append(line)
+    text = '\n'.join(lines)
+    left = sorted(set(re.findall(r'/Users/[^"; ]*', text)))
+    if left:
+        raise ValueError(f'The project still names folders of this Mac: {left[:4]}')
+    path.write_text(text, encoding='utf-8')
+
+
 def patch_project(project, folder):
     path = project / 'project.pbxproj'
     text = path.read_text(encoding='utf-8')
@@ -103,6 +134,9 @@ def main():
     packages(options, folder)
     cores(options.target, folder)
     patch_project(folder.parent / 'Huewright.xcodeproj', folder)
+    portable(folder.parent / 'Huewright.xcodeproj', stage)
+    if options.target == 'device':
+        shutil.copy2(ROOT / 'ipad/安裝到iPad.md', folder.parent / '安裝到iPad.md')
     print('PROJECT', folder.parent / 'Huewright.xcodeproj', flush=True)
 
 

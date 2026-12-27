@@ -60,12 +60,16 @@ jobs:
       - name: Build
         run: |
           set +e -ux
-          cd build-ipad/app/deployment/$TAG
+          # (somewhere else, with a space in the name: the project must not need the place it was made in)
+          mkdir -p "$RUNNER_TEMP/other place"; mv "build-ipad/app/deployment/$TAG" "$RUNNER_TEMP/other place/Huewright_iPad"
+          mv build-ipad gone; mv ~/.pyside6_ios ~/gone_pyside6
+          cd "$RUNNER_TEMP/other place/Huewright_iPad"; du -sh . _wheels app_packages Python.xcframework
+          if [ "$TARGET" = device ]; then sign="CODE_SIGNING_ALLOWED=NO"; else sign="CODE_SIGN_IDENTITY=-"; fi
           xcodebuild -project Huewright.xcodeproj -scheme Huewright -configuration Release -sdk ${{ matrix.sdk }} -arch ${{ matrix.arch }} \
-            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO EXPANDED_CODE_SIGN_IDENTITY=- EXPANDED_CODE_SIGN_IDENTITY_NAME=adhoc CODE_SIGN_STYLE=Manual build > xcodebuild.log 2>&1; code=$?
-          grep -vE 'warning: duplicate symbol' xcodebuild.log | grep -nE 'error:|error |Undefined|BUILD' | cut -c1-500 | head -30; tail -12 xcodebuild.log | cut -c1-400
-          A=$(find build -name 'Huewright.app' -maxdepth 6 | head -1); du -sh "$A" "$A"/* | sort -h | tail -8
-          ls "$A/Frameworks" | wc -l; echo "APP=$PWD/$A" >> "$GITHUB_ENV"; exit $code
+            -derivedDataPath "$RUNNER_TEMP/build" $sign CODE_SIGNING_REQUIRED=NO EXPANDED_CODE_SIGN_IDENTITY=- EXPANDED_CODE_SIGN_IDENTITY_NAME=adhoc CODE_SIGN_STYLE=Manual build > "$RUNNER_TEMP/xcodebuild.log" 2>&1; code=$?
+          grep -vE 'warning: duplicate symbol' "$RUNNER_TEMP/xcodebuild.log" | grep -nE 'error:|error |Undefined|BUILD' | cut -c1-500 | head -30; tail -12 "$RUNNER_TEMP/xcodebuild.log" | cut -c1-400
+          A=$(find "$RUNNER_TEMP/build" -name 'Huewright.app' -maxdepth 6 | head -1); [ -n "$A" ] || exit 1; du -sh "$A" "$A"/* | sort -h | tail -8
+          ls "$A/Frameworks" | wc -l; echo "APP=$A" >> "$GITHUB_ENV"; ls; exit $code
       - name: Run it in the iPad simulator
         if: matrix.sdk == 'iphonesimulator'
         run: |
@@ -88,7 +92,20 @@ jobs:
           cp -R "$D/Documents/test/"*.png "$D/Documents/test/report.json" "$D/Documents/start-error.txt" "$D/Documents/test/start-error.txt" keep/ 2>/dev/null
           ls -la "$D/Documents" "$D/Documents/test" "$D/Documents/test/export" "$D/Library" 2>/dev/null
           cp ~/Library/Logs/DiagnosticReports/*uewright* keep/ 2>/dev/null
-          grep -q 'SELFTEST DONE' keep/console.log
+          grep -q 'SELFTEST DONE' keep/console.log; code=$?
+          # and as a person starts it: the photos of the app's folder are there
+          unset SIMCTL_CHILD_HUEWRIGHT_IPAD_TEST SIMCTL_CHILD_HUEWRIGHT_IPAD_PHOTO
+          (xcrun simctl launch --console-pty $U com.bc8051.huewright.trial > keep/console-session.log 2>&1 &); sleep 45
+          xcrun simctl io $U screenshot keep/session.png; tail -5 keep/console-session.log | cut -c1-300
+          grep -cE 'endPaint|Painter' keep/console.log keep/console-session.log
+          exit $code
+      - name: The project for a Mac with an iPad
+        if: matrix.target == 'device'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Huewright_iPad_trial_Xcode_project
+          path: ${{ runner.temp }}/other place
+          retention-days: 14
       - name: Keep (the log is the only way out for files)
         if: always()
         run: |
