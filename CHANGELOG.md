@@ -41,7 +41,7 @@ Installation is in the [3.0.1 release notes](docs/studio/RELEASE-3.0.1.en.md).
 
 ## 3.0.0 · Build 30000
 
-A tutorial for the new features, installation and known limitations are in the [3.0.0 release notes](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0).
+A tutorial for the new features, installation and known limitations are in the [3.0.0 release notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md).
 
 ### New
 

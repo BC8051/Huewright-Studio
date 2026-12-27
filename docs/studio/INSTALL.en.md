@@ -2,9 +2,9 @@
 
 [繁體中文](INSTALL.zh-TW.md) · [简体中文](INSTALL.zh-CN.md) · **English**
 
-## Huewright Studio 3.0.0 · Build 30000 (formerly ToneRelay)
+## Huewright Studio 3.0.1 · Build 30001 (formerly ToneRelay)
 
-What is new, fixed and changed, and a tutorial for the new features: [3.0.0 release notes](RELEASE-3.0.0.en.md).
+What is fixed and changed: [3.0.1 release notes](RELEASE-3.0.1.en.md). The new interface and features of 3.0, with a tutorial: [3.0.0 release notes](RELEASE-3.0.0.en.md).
 
 ### Download and open
 
@@ -12,9 +12,9 @@ Download the ZIP for your computer from [Releases](https://github.com/BC8051/Hue
 
 | Computer | File | How to open |
 | --- | --- | --- |
-| Mac with Apple silicon (M series, macOS 13 or later) | `Huewright_3.0.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
-| Mac with Intel (macOS 14 or later) | `Huewright_3.0.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
-| Windows 10/11 (64-bit) | `Huewright_3.0.0_Windows_x64.zip` | Extract the whole folder, then open `Huewright.exe` |
+| Mac with Apple silicon (M series, macOS 13 or later) | `Huewright_3.0.1_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
+| Mac with Intel (macOS 14 or later) | `Huewright_3.0.1_Mac_Intel.zip` | Extract, then open `Huewright.app` |
+| Windows 10/11 (64-bit) | `Huewright_3.0.1_Windows_x64.zip` | Extract the whole folder, then open `Huewright.exe` |
 
 - **macOS blocks the first launch**: the Mac app has an ad-hoc signature and is not notarized by Apple. Open System Settings › Privacy & Security, check that the app is Huewright, and click Open Anyway.
 - **Windows blocks the first launch**: the Windows app is not code-signed. If "Windows protected your PC" appears, click More info and then Run anyway.

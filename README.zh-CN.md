@@ -11,7 +11,7 @@
 
 ![Huewright Studio 3.0 编辑画面](docs/readme/3.0/zh-CN/02-edit.jpg)
 
-> 本页说明与截图都是正式版 **3.0.0（Build 30000）**。示例照片来源见文末。
+> 本页说明适用于正式版 **3.0.1（Build 30001）**；截图取自 3.0.0，画面相同。示例照片来源见文末。
 
 ## 目录
 
@@ -49,9 +49,9 @@
 
 | 电脑 | 下载文件 | 打开方式 |
 | --- | --- | --- |
-| Mac（M 系列 Apple 芯片） | `Huewright_3.0.0_Mac_AppleSilicon.zip` | 解压后打开 `Huewright.app` |
-| Mac（Intel） | `Huewright_3.0.0_Mac_Intel.zip` | 解压后打开 `Huewright.app` |
-| Windows 10／11（64 位） | `Huewright_3.0.0_Windows_x64.zip` | **整个文件夹**解压后打开 `Huewright.exe` |
+| Mac（M 系列 Apple 芯片） | `Huewright_3.0.1_Mac_AppleSilicon.zip` | 解压后打开 `Huewright.app` |
+| Mac（Intel） | `Huewright_3.0.1_Mac_Intel.zip` | 解压后打开 `Huewright.app` |
+| Windows 10／11（64 位） | `Huewright_3.0.1_Windows_x64.zip` | **整个文件夹**解压后打开 `Huewright.exe` |
 
 系统要求：Apple 芯片版需 macOS 13 以上，Intel 版需 macOS 14 以上；Windows ARM64 没有原生版。
 
@@ -73,7 +73,7 @@ Windows 版没有代码签名。若出现“Windows 已保护你的电脑”，�
 
 ### 回退到旧版
 
-关闭 Huewright，打开原本的旧版：升级前的编辑还在它自己的文件夹里。3.0 改写过的 XMP，请用第 1 步的备份还原。数据放在哪里，见[安装说明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/INSTALL.zh-CN.md)。
+关闭 Huewright，打开原本的旧版：升级前的编辑还在它自己的文件夹里。3.0 改写过的 XMP，请用第 1 步的备份还原。数据放在哪里，见[安装说明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/INSTALL.zh-CN.md)。
 
 ### 核对下载文件
 
@@ -81,9 +81,9 @@ Windows 版没有代码签名。若出现“Windows 已保护你的电脑”，�
 
 ```bash
 # macOS
-shasum -a 256 Huewright_3.0.0_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.0.1_Mac_AppleSilicon.zip
 # Windows（PowerShell）
-Get-FileHash Huewright_3.0.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.0.1_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## 使用教程
@@ -279,7 +279,15 @@ Mac 上的 Ctrl 为 ⌘。完整列表在程序里按 **?**。
 
 完整说明与 SHA-256 请看各版本的 [Release 页面](https://github.com/BC8051/Huewright-Studio/releases)。
 
-### 3.0.0 · Build 30000（2026-12-27）· [下载](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0) · [完整说明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.zh-CN.md)
+### 3.0.1 · Build 30001（2026-12）· [下载](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.1) · [完整说明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/RELEASE-3.0.1.zh-CN.md)
+
+**修复**
+- 新相机的颜色、黑位与黑边：X-E5、GFX100RF、X-T30 III、Z50 II、Z5 II、OM-3、S1R II、R6 Mark III、A7 V 等。
+- Sony Compressed／Compressed HQ、Nikon HE／HE★ 的 RAW 可以打开；S1、S5、G9 等机型不再被误判为损坏。
+- 天空的细白点。
+- 还不认得的相机会注明暂用的色彩；解不开的文件显示相机 JPEG 并说明原因。
+
+### 3.0.0 · Build 30000（2026-12-27）· [完整说明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.zh-CN.md)
 
 **新增**
 - 新的操作界面（工具在右缘）、Lightroom 式快捷键、旗标、已编辑标记与筛选、可还原的删除。

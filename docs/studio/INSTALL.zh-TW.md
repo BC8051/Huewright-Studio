@@ -2,9 +2,9 @@
 
 **繁體中文** · [简体中文](INSTALL.zh-CN.md) · [English](INSTALL.en.md)
 
-## Huewright Studio 3.0.0 · Build 30000（原名 ToneRelay）
+## Huewright Studio 3.0.1 · Build 30001（原名 ToneRelay）
 
-新增、修復、改動與新功能的教學見 [3.0.0 版本說明](RELEASE-3.0.0.md)。
+修復與改動見 [3.0.1 版本說明](RELEASE-3.0.1.md)；3.0 的新介面、新功能與教學見 [3.0.0 版本說明](RELEASE-3.0.0.md)。
 
 ### 下載與開啟
 
@@ -12,9 +12,9 @@
 
 | 電腦 | 下載檔 | 開啟方式 |
 | --- | --- | --- |
-| Mac（M 系列 Apple 晶片，macOS 13 以上） | `Huewright_3.0.0_Mac_AppleSilicon.zip` | 解壓後開啟 `Huewright.app` |
-| Mac（Intel，macOS 14 以上） | `Huewright_3.0.0_Mac_Intel.zip` | 解壓後開啟 `Huewright.app` |
-| Windows 10／11（64 位元） | `Huewright_3.0.0_Windows_x64.zip` | 整個資料夾解壓後開啟 `Huewright.exe` |
+| Mac（M 系列 Apple 晶片，macOS 13 以上） | `Huewright_3.0.1_Mac_AppleSilicon.zip` | 解壓後開啟 `Huewright.app` |
+| Mac（Intel，macOS 14 以上） | `Huewright_3.0.1_Mac_Intel.zip` | 解壓後開啟 `Huewright.app` |
+| Windows 10／11（64 位元） | `Huewright_3.0.1_Windows_x64.zip` | 整個資料夾解壓後開啟 `Huewright.exe` |
 
 - **Mac 第一次開啟被擋下**：Mac 版採 ad-hoc 簽章，沒有經過 Apple 公證。請到「系統設定 › 隱私權與安全性」，確認名稱是 Huewright 後按「強制打開」。
 - **Windows 第一次開啟被擋下**：Windows 版沒有程式碼簽章。若出現「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。

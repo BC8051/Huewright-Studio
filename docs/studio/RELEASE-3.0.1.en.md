@@ -2,9 +2,11 @@
 
 [繁體中文](RELEASE-3.0.1.md) · [简体中文](RELEASE-3.0.1.zh-CN.md) · **English**
 
-This version fixes RAW files only: the colors of new cameras, black borders, and files wrongly called damaged. Features and controls are those of 3.0.0; see the [3.0.0 release notes](RELEASE-3.0.0.en.md) for all that is new in 3.0.
+This version fixes RAW files only: the colors of new cameras, black borders, and files wrongly called damaged. Features and controls are the same as in 3.0.0. The new interface and features of 3.0, with a tutorial, are in the [3.0.0 release notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md).
 
-> **Before you upgrade**: photos from the cameras below will have different colors than in 3.0.0. The colors of cameras that were right (the X-T5, 70D and a7R V, for example) do not change at all. Photos that had white dots in the sky also change a little in brightness, whichever camera took them.
+> **Upgrading from 2.4.0 or earlier**: the default look of RAW photos, some shortcuts and exporting have changed. Please read [what changed in 3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#changed) first.
+>
+> **Upgrading from 3.0.0**: photos from the cameras below will have different colors than in 3.0.0. The colors of cameras that were right (the X-T5, 70D and a7R V, for example) do not change at all. Photos that had white dots in the sky also change a little in brightness, whichever camera took them.
 
 ## Fixed
 

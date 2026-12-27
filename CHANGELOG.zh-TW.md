@@ -41,7 +41,7 @@
 
 ## 3.0.0 · Build 30000
 
-完整說明、新功能的教學、安裝方式與已知限制見 [3.0.0 版本說明](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0)。
+完整說明、新功能的教學、安裝方式與已知限制見 [3.0.0 版本說明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.md)。
 
 ### 新增
 

@@ -11,7 +11,7 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 
 ![Huewright Studio 3.0, Edit page](docs/readme/3.0/en/02-edit.jpg)
 
-> The text and screenshots on this page are for the stable release **3.0.0 (Build 30000)**. Sources of the sample photos are listed at the end.
+> The text on this page is for the stable release **3.0.1 (Build 30001)**; the screenshots are from 3.0.0, which looks the same. Sources of the sample photos are listed at the end.
 
 ## Contents
 
@@ -49,9 +49,9 @@ Download the ZIP for your computer from the [**latest release**](https://github.
 
 | Computer | File | How to open |
 | --- | --- | --- |
-| Mac with Apple silicon (M series) | `Huewright_3.0.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
-| Mac with Intel | `Huewright_3.0.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
-| Windows 10/11 (64-bit) | `Huewright_3.0.0_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
+| Mac with Apple silicon (M series) | `Huewright_3.0.1_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
+| Mac with Intel | `Huewright_3.0.1_Mac_Intel.zip` | Extract, then open `Huewright.app` |
+| Windows 10/11 (64-bit) | `Huewright_3.0.1_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
 
 You need macOS 13 or later for Apple silicon and macOS 14 or later for Intel. There is no native Windows ARM64 build.
 
@@ -73,7 +73,7 @@ Versions from before the rename (ToneRelay) are not notified of this update, so 
 
 ### Rolling back
 
-Quit Huewright and open the old version: your edits from before the upgrade are still in its own folder. Restore XMP files that 3.0 has rewritten from the backup of step 1. The [installation guide](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/INSTALL.en.md) says where the data is.
+Quit Huewright and open the old version: your edits from before the upgrade are still in its own folder. Restore XMP files that 3.0 has rewritten from the backup of step 1. The [installation guide](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/INSTALL.en.md) says where the data is.
 
 ### Checking a download
 
@@ -81,9 +81,9 @@ Each release page lists the SHA-256 of its ZIPs. Check yours with:
 
 ```bash
 # macOS
-shasum -a 256 Huewright_3.0.0_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.0.1_Mac_AppleSilicon.zip
 # Windows (PowerShell)
-Get-FileHash Huewright_3.0.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.0.1_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## Tutorial
@@ -279,7 +279,15 @@ The complete list is under [Known limitations of 3.0.0](https://github.com/BC805
 
 Full notes and SHA-256 values are on each [release page](https://github.com/BC8051/Huewright-Studio/releases).
 
-### 3.0.0 · Build 30000 (2026-12-27) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md)
+### 3.0.1 · Build 30001 (2026-12) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.1) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/RELEASE-3.0.1.en.md)
+
+**Fixed**
+- Colors, black level and black borders of new cameras: X-E5, GFX100RF, X-T30 III, Z50 II, Z5 II, OM-3, S1R II, R6 Mark III, A7 V and others.
+- Sony Compressed / Compressed HQ and Nikon HE / HE★ RAW files open. Files from the S1, S5, G9 and others are no longer called damaged.
+- Fine white dots in the sky.
+- For cameras Huewright does not know yet, it says which colors it borrowed. For files it cannot unpack, it shows the camera's JPEG and the reason.
+
+### 3.0.0 · Build 30000 (2026-12-27) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md)
 
 **New**
 - A new interface with the tools on the right edge, Lightroom-style shortcuts, flags, an edited badge and filter, and deletion you can undo.
