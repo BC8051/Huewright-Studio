@@ -140,12 +140,120 @@ compare it with its JPEG. The format has a version (`format`) so that the file c
 - A Canon HDR PQ file has no preview LibRaw reads: Legacy cannot match its brightness to the camera's, and the grid develops it for its thumbnail.
 - A colour match (追色) made on a photo with the wrong colours was fitted to those; match it again.
 
-## Found, and left as it is: white speckles in an even sky
+## White dots in an even sky (Legacy, look 'standard')
 
-The 'standard' look with Legacy fits its curve to the camera's JPEG by quantiles. Where a large, even area (a sky) lies on several of them, the curve can get
-a step so steep that noise becomes white dots (`Z5II-DX-lossless.NEF`; FP32 far less, the look "3.0 之前" not at all). Steepest step against a plain gain, 167
-sample files: more than 10 times in six (Z5 II ×3, ILCE-7, DSC-RX100M7A, DMC-G80), about 5 times at most in the other 161. 3.0.0 has it too.
-A limit on the slope would change photos of cameras whose pixels may not change in 3.0.1: the owner has been asked (2026-12-27 14:30).
+3.0.0 has them too. Owner, 2026-12-27 16:01: a correction aimed at the photos that have the problem, everything else stays as it is.
+
+**Cause.** The curve is fitted twice. The first fit matches 15 luminance quantiles of the frame, averaged to 416 pixels, to the camera's JPEG; look
+'camera' and FP32 have that one only. `_refit` then fits the curve's values again to the frame's pixels. An even sky lies on several quantiles at nearly the
+same scene luminance, and the spread of its pixels is noise: the second fit could put a plateau and a jump there. Z5 II (`Z5II-DX-lossless.NEF`): from display
+0.478 to 0.771 within 2.4 % of scene luminance, slope 20, where the first fit goes from 0.470 to 0.510. `_shoulder` carried the slope on to white. The steps did not
+follow the JPEG either: they made the brightest 1 % 3 to 6 L* lighter than it.
+
+**What is done** (`raw_develop._calm_steps`, between `_refit` and `_shoulder`). A slope is d log(display) / d log(scene); 1 is a plain gain. There is something to
+correct between two knots of the curve where all three hold, and the correction grows from none to whole within each range:
+
+| Between two knots | from | whole at |
+|---|---|---|
+| slope the second fit adds to the first | 0.75 | 1.25 |
+| part of the frame that is even there: cells of the 416-pixel analysis image that differ by less than 5 % from their eight neighbours | 0.4 % | 1 % |
+| what this adds to the grain of such a cell: added slope x its noise, in L* | 0.10 | 0.20 |
+
+Then the knots of every interval that an even area lies on go back to the first fit, itself held to a slope of 3. The other knots keep the second fit.
+In every other photo the very same arrays are handed on. No setting, no list of cameras; `TONERELAY_TONE_STEPS=0` turns it off for a comparison. It takes 2 ms
+(11 at most).
+
+Why this form:
+
+- The first fit is what the dots are measured against (look 'camera' has none), and preview and export have it in common: median 0.06 L* apart over 204 files, 1.2 at
+  most. The second fits of the two are up to 4.9 L* apart.
+- The steepness alone does not decide: GFX100S has a slope of 5.4 in dark trees and nothing to see, FZ1000 one of 2.9 and white dots.
+- The noise is read from the analysis image, because a cell holds the same part of the sensor in the preview and in the export (e.g. 0.23 / 0.23 %, 1.10 / 1.09 %).
+- The ranges are wide so that preview and export are corrected alike. Limits just around the least visible file (0.20 to 0.21 L*) left more photos alone, but
+  5 % more or less noise then moved the export of the NX1 by 4.2 L*; now no tone of any file at either size moves by more than 0.32 L*, whichever of the three
+  values is 5 % larger or smaller.
+- Tried and dropped: limiting the slope itself (the jump moved into the plateau beside it); smoothing the analysis image first (drew in textures, found nothing
+  new); going back knot by knot (preview and export apart again, M50 2.7 instead of 0.5 L*).
+
+### Measured
+
+On 206 CC0 files (125 of known cameras, 42 of new ones, 39 more with skies, raw.pixls.us); 204 of them have a fitted curve. Dots and grain were judged by eye at 100 %
+by two agents independently, by one of them blind (names and order hidden).
+
+| | before | now |
+|---|---|---|
+| preview against export, 204 files, cells of the analysis image: mean / 99.5 % | 0.17 / 0.79 L* | 0.15 / 0.69 L* |
+| the worst of them that is corrected: G80 / X-E4 / D850 / GFX-50S / M50 | 4.6 / 3.8 / 3.9 / 2.2 / 2.2 | 0.1 / 2.3 / 1.5 / 1.0 / 0.5 |
+| largest growth of any file | | 0.18 L* (ILCE-7CM2, 0.44 to 0.62; X-T10, 0.76 to 0.94) |
+| distance to the JPEG by quantiles, mean of the changed files: preview / export | 0.97 / 1.05 L* | 0.60 / 0.68 L* |
+| cells of 16 x 24 more than 1 L* further from / nearer to the JPEG, changed previews | | 126 / 486 |
+
+Margin: of the files with dots to be seen, the least have 1.06 % of the frame (X-H2S) and 0.21 L* (NX1 export), where the correction is whole from 1 % and 0.20. The smallest
+added slope is 1.13 (HX99 preview; its export 1.32), just short of the whole.
+
+The 46 files of the 206 that change, in L* over the cells of the analysis image (all others: the same pixels):
+
+| File | dots seen before | part of the correction, preview / export | change of the preview, mean / 99.5 % | of the export | preview-export, 99.5 %, before and now |
+|---|---|---|---|---|---|
+| Sony_DSC-RX100M7A.ARW | yes | 1.00 / 1.00 | 1.91 / 6.5 | 2.34 / 8.2 | 1.7, 0.5 |
+| Z5II-DX-HE.NEF | yes | 1.00 / 1.00 | 0.39 / 6.3 | 0.38 / 5.1 | 1.1, 0.5 |
+| Samsung_NX1.srw | yes | 1.00 / 1.00 | 0.63 / 6.2 | 0.48 / 4.4 | 1.7, 1.2 |
+| Z5II-lossless.NEF | yes | 1.00 / 1.00 | 0.41 / 4.8 | 0.47 / 5.7 | 0.9, 0.5 |
+| Sony_ILCE-7.arw | yes | 1.00 / 1.00 | 0.28 / 4.6 | 0.38 / 5.3 | 1.0, 1.0 |
+| Canon_EOS-700D_1474.CR2 | yes | 1.00 / 1.00 | 0.48 / 4.4 | 0.54 / 4.2 | 0.5, 0.5 |
+| Sony_ZV-E10M2.ARW | yes | 1.00 / 1.00 | 0.57 / 4.1 | 0.75 / 4.1 | 0.7, 0.1 |
+| Canon_EOS-M50.CR3 | yes | 1.00 / 1.00 | 0.54 / 3.8 | 0.73 / 5.4 | 2.2, 0.5 |
+| X-T50.RAF | yes | 1.00 / 1.00 | 0.45 / 3.6 | 0.41 / 3.4 | 0.8, 0.8 |
+| Fujifilm_X-Pro3.RAF | yes | 1.00 / 1.00 | 0.31 / 3.4 | 0.32 / 2.7 | 0.7, 0.2 |
+| Panasonic_DC-S5.RW2 | yes | 1.00 / 1.00 | 0.14 / 3.1 | 0.16 / 3.5 | 0.4, 0.3 |
+| Pentax_K-70_1141.PEF | yes | 1.00 / 1.00 | 0.35 / 3.0 | 0.59 / 3.9 | 1.1, 0.0 |
+| Canon_EOS-7D.CR2 | yes | 1.00 / 1.00 | 0.12 / 2.8 | 0.12 / 2.8 | 0.0, 0.0 |
+| Z5II-DX-lossless.NEF | yes | 1.00 / 1.00 | 0.23 / 2.7 | 0.28 / 2.8 | 0.3, 0.3 |
+| Panasonic_DC-GX9.RW2 | yes | 1.00 / 1.00 | 0.16 / 2.6 | 0.24 / 2.9 | 0.5, 0.3 |
+| Sony_ILCE-6100_3837.ARW | yes | 1.00 / 1.00 | 0.21 / 2.5 | 0.23 / 2.7 | 0.3, 0.2 |
+| Panasonic_DMC-TZ100_1451.rw2 | yes | 1.00 / 1.00 | 0.24 / 2.5 | 0.37 / 2.8 | 0.9, 0.3 |
+| GFX100RF.RAF | slight | 1.00 / 1.00 | 0.59 / 2.4 | 0.58 / 2.4 | 1.3, 1.3 |
+| Nikon_D850.NEF | in the export only | 0.63 / 1.00 | 0.13 / 2.3 | 0.42 / 7.7 | 3.9, 1.5 |
+| Panasonic_DMC-G80.RW2 | yes | 1.00 / 1.00 | 0.62 / 2.3 | 1.00 / 6.0 | 4.6, 0.1 |
+| Olympus_E-M1MarkIII.ORF | slight | 0.92 / 1.00 | 0.35 / 2.2 | 0.42 / 2.8 | 0.5, 0.4 |
+| Canon_PowerShot-G7-X-Mark-II_1682.CR2 | yes | 1.00 / 1.00 | 0.46 / 2.1 | 0.77 / 3.7 | 1.6, 0.8 |
+| Fujifilm_X-H2S.raf | yes | 1.00 / 1.00 | 0.09 / 2.0 | 0.08 / 1.9 | 0.4, 0.4 |
+| Canon_EOS-7D-Mark-II_1064.cr2 | yes | 1.00 / 1.00 | 0.15 / 1.8 | 0.17 / 2.1 | 0.3, 0.2 |
+| Fujifilm_GFX-50S.RAF | no | 1.00 / 0.48 | 0.33 / 1.7 | 0.22 / 0.8 | 2.2, 1.0 |
+| Nikon_D90_1325.NEF | yes | 1.00 / 1.00 | 0.24 / 1.1 | 0.27 / 1.1 | 0.3, 0.3 |
+| Sony_DSC-HX99_2886.ARW | yes | 0.77 / 1.00 | 0.08 / 1.0 | 0.17 / 1.6 | 0.5, 0.5 |
+| Panasonic_DMC-FZ1000_1255.RW2 | yes | 1.00 / 1.00 | 0.11 / 0.5 | 0.13 / 0.5 | 0.4, 0.4 |
+| Fujifilm_X-E4.RAF | no | 0.13 / 0.95 | 0.04 / 0.3 | 0.29 / 1.2 | 3.8, 2.3 |
+| Nikon_Z-6.NEF | no | 0.64 / 0.59 | 0.21 / 1.0 | 0.20 / 1.0 | 0.4, 0.4 |
+| Canon_EOS-REBEL-T7i.CR2 | no | 0.02 / 0.65 | 0.00 / 0.0 | 0.12 / 0.9 | 0.4, 0.5 |
+| Sony_ILCE-7CM2.ARW | no | 0.34 / 0.52 | 0.15 / 1.1 | 0.24 / 1.7 | 0.4, 0.6 |
+| Pentax_KP.PEF | no | 0.11 / 0.59 | 0.01 / 0.0 | 0.02 / 0.2 | 1.2, 1.2 |
+| 70D-full.CR2 | no | 0.13 / 0.38 | 0.02 / 0.1 | 0.05 / 0.2 | 0.9, 0.9 |
+| Fujifilm_X-T3.RAF | no | 0.27 / 0.14 | 0.14 / 0.8 | 0.07 / 0.4 | 0.3, 0.3 |
+| new_A1II-APSC-M.ARW | no | 0.09 / 0.33 | 0.02 / 0.1 | 0.04 / 0.2 | 2.0, 2.0 |
+| Olympus_E-M10_1331.ORF | no | 0.14 / 0.27 | 0.02 / 0.1 | 0.03 / 0.2 | 0.6, 0.6 |
+| Fujifilm_X-S20.RAF | no | 0.14 / 0.01 | 0.17 / 0.9 | 0.02 / 0.1 | 0.8, 0.8 |
+| Fujifilm_X-T10_1192.RAF | no | 0.00 / 0.22 | 0.00 / 0.0 | 0.10 / 0.4 | 0.8, 0.9 |
+| A1II-lossy.ARW | no | 0.05 / 0.17 | 0.01 / 0.0 | 0.02 / 0.1 | 0.6, 0.6 |
+| Fujifilm_X-E3.RAF | no | 0.13 / 0.00 | 0.04 / 0.2 | 0.00 / 0.0 | 0.8, 0.8 |
+| Nikon_Z-7_2.NEF | no | 0.00 / 0.16 | 0.00 / 0.0 | 0.08 / 0.9 | 3.7, 2.9 |
+| Sony_ILCE-6400.ARW | no | 0.00 / 0.04 | 0.00 / 0.0 | 0.01 / 0.0 | 0.3, 0.3 |
+| Panasonic_DC-G9.RW2 | no | 0.03 / 0.00 | 0.01 / 0.1 | 0.00 / 0.0 | 0.6, 0.5 |
+| Sony_ILCE-7M4.ARW | no | 0.00 / 0.02 | 0.00 / 0.0 | 0.00 / 0.0 | 0.7, 0.7 |
+| Sony_DSC-RX1RM2.ARW | no | 0.00 / 0.01 | 0.00 / 0.0 | 0.00 / 0.0 | 0.2, 0.2 |
+
+### Limits
+
+- A sky so noisy that its cells differ by 5 % and more is not taken for an even area: from about 10 % noise per pixel in the preview, 20 % in the export (made-up
+  skies; with an ordinary JPEG the second fit then adds 0.2 to 0.3 of slope only). `Canon_EOS-R50.CR3` is the one real case: its sky is as grainy in look 'camera'. In
+  such skies the shoulder of the look makes the brightest grains lighter than look 'camera' does, as before.
+- Textures can pass for noise (bricks of the GFX100RF, plaster of the Z 6, corrugated iron of the GFX 50S): they change by up to 2.4 L* without having had dots.
+- Tones just above an even area move with it, in places away from the JPEG: the lamp and ceiling of the ZV-E10M2 by 2.3 L* (26 cells of 384 are more than 1 L* further off, 39
+  nearer), lit stone of the RX100M7A by 4.0 (17 and 91). Look 'camera' has the same tones there.
+- X100V (a dark corner), HX99 (its preview gets 0.77 of the correction): faint grain stays.
+- Apart from the photos corrected, preview and export still differ where their second fits do (GFX100S 3.1 L*, EOS M6 Mark II 2.9, S9 2.7): not touched here.
+- FP32 is left alone. It has no second fit and no shoulder. In the sky of `Z5II-DX-lossless.NEF` its frame has the noise of Legacy's (0.73 and 0.72 %) and it shows the grain of look
+  'camera' (0.40 and 0.41 L*): what is seen there is the photo's own noise.
 
 ## Rollback
 
