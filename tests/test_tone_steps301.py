@@ -47,10 +47,14 @@ def camera_shows(clean, steep):
     return np.rint(linear_to_srgb(np.clip(rgb, 0, 1).astype(np.float32)) * 255).astype(np.uint8)
 
 
+def slopes_of(x, y):
+    """d log y / d log x between the inner knots of a curve."""
+    return np.diff(np.log(y[1:-1])) / np.diff(np.log(x[1:-1]))
+
+
 def slopes(x, y):
-    """d log y / d log x between the fitted knots of a curve `_tone_curve` gave (the shoulder's 64 points left out)."""
-    inner = slice(1, len(x) - 64)
-    return np.diff(np.log(y[inner])) / np.diff(np.log(x[inner]))
+    """The same for a curve `_tone_curve` gave: between its fitted knots (the shoulder's 64 points left out)."""
+    return slopes_of(x[:len(x) - 63], y[:len(y) - 63])
 
 
 def grain(image, clean):
@@ -81,7 +85,7 @@ class EvenSky(unittest.TestCase):
                     before = slopes(*raw_develop._tone_curve(frame, preview, None, 'standard')).max()
                 x, y = raw_develop._tone_curve(frame, preview, None, 'standard')
                 self.assertGreater(before, 4.)                                  # the defect: 4.2 to 9
-                self.assertLessEqual(slopes(x, y).max(), raw_develop.STEP_SLOPE[0] + 1.e-9)
+                self.assertLessEqual(slopes(x, y).max(), raw_develop.STEP_SLOPE + 1.e-9)
                 self.assertEqual((x[0], y[0], x[-1]), (0., 0., 1.))
                 self.assertTrue(np.all(np.diff(x) > 0) and np.all(np.diff(y) >= 0))
 
@@ -161,15 +165,33 @@ class LeftAlone(unittest.TestCase):
         return np.linspace(low, high, 277, dtype=np.float32)[:, None].repeat(416, 1)
 
     def test_a_curve_without_a_step_is_handed_back(self):
-        self.assertIs(raw_develop._calm_steps(self.x, self.y, self.y, self.even()), self.y)
+        x, y = raw_develop._calm_steps(self.x, self.y, self.y, self.even())
+        self.assertIs(x, self.x)
+        self.assertIs(y, self.y)
+
+    def test_two_knots_in_one_place_are_no_step(self):
+        """A clipped area lies on several quantiles that differ in the last digits: a slope of 1000, and nothing to see."""
+        x = np.insert(self.x, 5, self.x[5] * (1 - 1.e-6))
+        first = np.insert(self.y, 5, self.y[5] * (1 - 1.e-6))
+        y = np.insert(self.y, 5, self.y[5] * (1 - 1.e-3))
+        self.assertIs(raw_develop._calm_steps(x, first, y, self.even())[1], y)
+
+    def test_the_far_end_of_a_wide_interval_stays(self):
+        """The sky ends at a knot far below the next one (a lamp, say): the tones up there keep what they had."""
+        first = np.array([0., .03, .15, .40, .46, .49, .8, 1.])
+        y = np.array([0., .03, .15, .40, .40, .55, .9, 1.])
+        x, now = raw_develop._calm_steps(self.x, first, y, self.even(.08, .1))
+        self.assertAlmostEqual(float(np.interp(.0999, x, now)), .489, delta=.002)
+        at = np.linspace(.21, 1, 50)                                          # (.1 to .3 is looked at in three parts)
+        self.assertTrue(np.allclose(np.interp(at, x, now), np.interp(at, self.x, y), atol=1.e-12))
 
     def test_a_step_without_an_even_area_is_handed_back(self):
         """Foliage, or a sky at other tones."""
         stepped = np.array([0., .03, .15, .40, .41, .60, .8, 1.])               # 7 between .095 and .1
         rough = np.random.default_rng(1).permuted(self.even().ravel()).reshape(277, 416)
-        self.assertIsNot(raw_develop._calm_steps(self.x, self.y, stepped, self.even()), stepped)
-        self.assertIs(raw_develop._calm_steps(self.x, self.y, stepped, rough), stepped)
-        self.assertIs(raw_develop._calm_steps(self.x, self.y, stepped, self.even(.2, .25)), stepped)
+        self.assertIsNot(raw_develop._calm_steps(self.x, self.y, stepped, self.even())[1], stepped)
+        self.assertIs(raw_develop._calm_steps(self.x, self.y, stepped, rough)[1], stepped)
+        self.assertIs(raw_develop._calm_steps(self.x, self.y, stepped, self.even(.2, .25))[1], stepped)
 
     def test_a_step_in_foliage_keeps_the_whole_curve(self):
         """Texture from black to white, and a refit that put a step into it."""
@@ -208,7 +230,7 @@ class LeftAlone(unittest.TestCase):
     def test_it_can_be_turned_off(self):
         stepped = np.array([0., .03, .15, .40, .41, .60, .8, 1.])
         with switched_off():
-            self.assertIs(raw_develop._calm_steps(self.x, self.y, stepped, self.even()), stepped)
+            self.assertIs(raw_develop._calm_steps(self.x, self.y, stepped, self.even())[1], stepped)
 
 
 class Gradual(unittest.TestCase):
@@ -224,17 +246,22 @@ class Gradual(unittest.TestCase):
         return y
 
     def change(self, y, sample):
-        return np.abs(raw_develop._lightness(raw_develop._calm_steps(self.x, self.first, y, sample))
-                      - raw_develop._lightness(y)).max()
+        """The largest change of the curve, in L*."""
+        at = np.geomspace(.015, 1, 2000)
+        now = np.interp(at, *raw_develop._calm_steps(self.x, self.first, y, sample))
+        return np.abs(raw_develop._lightness(now) - raw_develop._lightness(np.interp(at, self.x, y))).max()
 
     def test_it_grows_from_zero_with_the_slope(self):
         sky = np.linspace(.08, .11, 277, dtype=np.float32)[:, None].repeat(416, 1)
-        sweep = np.arange(1.5, 6, .02)
-        change = np.array([self.change(self.curve(slope), sky) for slope in sweep])
-        self.assertEqual(change[sweep <= 3.].max(), 0.)
-        self.assertGreater(change[-1], 4.)
+        own = slopes_of(self.x, self.first)[3]                                  # 1.2: the first fit's slope there
+        excess = np.arange(0, 5, .01)
+        change = np.array([self.change(self.curve(own + more), sky) for more in excess])
+        begins, whole = raw_develop.STEP_EXCESS
+        self.assertEqual(change[excess < begins - .005].max(), 0.)
+        self.assertGreater(change[excess <= begins + .02].max(), 0.)
+        self.assertGreater(change[excess >= whole].min(), 1.5)
         self.assertTrue(np.all(np.diff(change) >= -1.e-9))
-        self.assertLess(np.abs(np.diff(change)).max(), .12)                     # L* for .02 of slope: no jump
+        self.assertLess(np.diff(change).max(), .15)                             # L* for .01 of slope: no jump
 
     def test_it_grows_from_zero_with_the_even_share(self):
         rough = np.random.default_rng(1).uniform(.02, .3, (277, 416)).astype(np.float32)
