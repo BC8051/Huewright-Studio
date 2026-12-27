@@ -279,7 +279,7 @@ The complete list is under [Known limitations of 3.0.0](https://github.com/BC805
 
 Full notes and SHA-256 values are on each [release page](https://github.com/BC8051/Huewright-Studio/releases).
 
-### 3.0.1 · Build 30001 (2026-12) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.1) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/RELEASE-3.0.1.en.md)
+### 3.0.1 · Build 30001 (2026-12-27) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.1) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/RELEASE-3.0.1.en.md)
 
 **Fixed**
 - Colors, black level and black borders of new cameras: X-E5, GFX100RF, X-T30 III, Z50 II, Z5 II, OM-3, S1R II, R6 Mark III, A7 V and others.

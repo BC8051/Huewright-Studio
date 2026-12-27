@@ -279,7 +279,7 @@ Mac 上的 Ctrl 為 ⌘。完整清單在程式裡按 **?**。
 
 完整說明與 SHA-256 請看各版本的 [Release 頁面](https://github.com/BC8051/Huewright-Studio/releases)。
 
-### 3.0.1 · Build 30001（2026-12）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.1) · [完整說明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/RELEASE-3.0.1.md)
+### 3.0.1 · Build 30001（2026-12-27）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.1) · [完整說明](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/RELEASE-3.0.1.md)
 
 **修正**
 - 新相機的顏色、黑位與黑邊：X-E5、GFX100RF、X-T30 III、Z50 II、Z5 II、OM-3、S1R II、R6 Mark III、A7 V 等。
