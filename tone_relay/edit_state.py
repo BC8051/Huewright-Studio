@@ -314,10 +314,10 @@ def encode_state(state, frame=True):
 def look_digest(state, path=None):
     """A name for exactly these settings (the thumbnail of an edited photo is kept under it). It is taken from
     the settings as the catalog gives them back (limits applied, numbers as it reads them), so the next session
-    finds the same name for what this one saved. `path`: the photo; one whose camera got other colours than LibRaw's
-    (3.0.1) is drawn again instead of shown as 3.0.0 drew it."""
-    return sha1(encode_state(decode_state(encode_state(state)), frame=False)
-                + (cameras.mark(path).encode() if path is not None else b'')).hexdigest()
+    finds the same name for what this one saved. `path`: the photo, whose camera may be developed in other colours
+    than before 3.0.1 (`cameras.renewed`); the name of every other photo's stays what it was."""
+    name = encode_state(decode_state(encode_state(state)), frame=False)
+    return sha1(name + cameras.renewed(path).encode('utf-8') if path is not None else name).hexdigest()
 
 
 def _decode_kelvin(value):

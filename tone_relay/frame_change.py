@@ -25,7 +25,7 @@ from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
 VERSION = 1                 # what `frame` says in a stored record
-NOT_RAW = frozenset('.jpg .jpeg .png .tif .tiff .webp .bmp .heic .heif .hif'.split())   # (their frame never changed)
+NOT_RAW = frozenset('.jpg .jpeg .png .tif .tiff .webp .heic .heif .hif .dng'.split())     # (they are as they were)
 
 
 @dataclass(frozen=True)
@@ -80,9 +80,8 @@ def _change_of(name, _size, _modified):
         with open_raw(name) as raw:
             sizes = raw.sizes
             was = sizes.width, sizes.height
-            now = (entry or {}).get('area', {}).get(f'{was[0]}x{was[1]}') if not name.lower().endswith('.dng') else None
-            if not now:         # not listed, or more than one kind of file has this size, or a DNG (one that an
-                                # earlier version exported holds the margin as part of its picture): measured
+            now = cameras.listed_area(entry, *was)
+            if now is None:                     # not listed, or more than one kind of file has this size: measured
                 raw.unpack()
                 now = raw.calibrated(name).calibration.size
             return turned(was, tuple(now), sizes.flip) if now and tuple(now) != was else None
@@ -90,6 +89,50 @@ def _change_of(name, _size, _modified):
         raise OSError(str(error)) from error        # (as an OSError: not an answer to keep, `change_of`)
     except (rawpy.LibRawError, ValueError):
         return None
+
+
+@lru_cache(maxsize=512)
+def _kelvin(name, _size, _modified, asked):
+    make, model = raw_container.identity(name)
+    if cameras.known(make, model) and cameras.entry_of(make, model) is None:
+        return asked                        # nearly every photo ends here
+    from .imaging import _as_shot_wb, _kelvin_gains, open_raw
+    import rawpy
+    try:
+        with open_raw(name) as raw:
+            raw.unpack()
+            gains = _kelvin_gains(raw, _as_shot_wb(raw, name), asked)       # what 3.0.0 made of it
+            raw.calibrated(name)
+            if gains is None or raw.calibration.matrix is None:
+                return asked
+            shot = _as_shot_wb(raw, name)
+            tried = [round(1e6 / mired) for mired in range(40, 600, 2)]     # 25000 K down to 1670 K
+            best = None
+            for kelvin in tried:
+                now = _kelvin_gains(raw, shot, kelvin)
+                if now is not None:
+                    apart = sum(abs(np.log(now[i] / gains[i])) for i in (0, 2))
+                    best = min(best or (apart, kelvin), (apart, kelvin))
+            return best[1] if best is not None else asked
+    except (rawpy.LibRawIOError, rawpy.LibRawUnsufficientMemoryError) as error:
+        raise OSError(str(error)) from error        # (asked again next time, as in `_change_of`)
+    except (rawpy.LibRawError, ValueError):
+        return asked
+
+
+def same_warmth(state, path):
+    """The settings with the colour temperature that looks as the stored one did, for a camera that has another
+    matrix since 3.0.1. The number of a temperature is worked out from the matrix (the A7 V's daylight frame read
+    6300 K as shot and reads 8350 K now), so the stored number would mean another, much cooler picture."""
+    asked = state.raw.wb_kelvin
+    if not asked:
+        return state
+    try:
+        stat = Path(path).stat()
+        kelvin = _kelvin(str(path), stat.st_size, stat.st_mtime_ns, asked)
+    except OSError:
+        return state
+    return replace(state, raw=replace(state.raw, wb_kelvin=kelvin)) if kelvin != asked else state
 
 
 def _within(point):
@@ -301,7 +344,10 @@ def placed(state):
 
 def carry_over(state, path):
     """Settings from a record of 3.0.0 or earlier for the photo at `path`, in the fractions of its frame now."""
-    if Path(path).suffix.lower() in NOT_RAW or not placed(state):
+    if Path(path).suffix.lower() in NOT_RAW:
+        return state
+    state = same_warmth(state, path)
+    if not placed(state):
         return state
     change = change_of(path)
     if change is None:
