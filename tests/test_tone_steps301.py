@@ -270,27 +270,26 @@ class Gradual(unittest.TestCase):
 
     def test_it_grows_from_zero_with_the_noise(self):
         """A sky as clean as a studio backdrop has nothing the step could turn into dots."""
-        noise = np.arange(0, .004, .00005)
+        noise = np.arange(0, .003, .00001)
         change = np.array([self.change(self.curve(4.), even_area(.0975, .0975, value)) for value in noise])
         self.assertEqual(change[0], 0.)
         self.assertGreater(change[-1], 3.)
         self.assertTrue(np.all(np.diff(change) >= -1.e-9))
-        self.assertLess(np.diff(change).max(), 1.)
-        self.assertGreater(np.count_nonzero((change > 0) & (change < change[-1])), 3)
+        self.assertLess(np.diff(change).max(), .5)
+        self.assertGreater(np.count_nonzero((change > 0) & (change < change[-1])), 5)
 
     def test_it_grows_from_zero_with_the_even_share(self):
         rough = np.random.default_rng(1).uniform(.02, .3, (277, 416)).astype(np.float32)
         grain = even_area(1, 1)
         change = []
-        for rows in range(0, 13):                                               # 0 to 4 % of the frame
+        for columns in range(0, 240, 4):                                        # to 1.5 % of the frame
             sample = rough.copy()
-            sample[:rows] = .0975 * grain[:rows]
+            sample[:8, :columns] = .0975 * grain[:8, :columns]
             change.append(self.change(self.curve(6.), sample))
-        self.assertEqual(change[0], 0.)
-        self.assertEqual(change[1], 0.)
+        self.assertEqual(change[:32], [0.] * 32)
         self.assertTrue(np.all(np.diff(change) >= -1.e-9))
-        self.assertTrue(any(0 < value < change[-1] * .9 for value in change))
         self.assertGreater(change[-1], 4.)
+        self.assertGreater(sum(0 < value < change[-1] * .95 for value in change), 5)
 
 
 if __name__ == '__main__':

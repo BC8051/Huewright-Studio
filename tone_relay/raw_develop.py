@@ -54,10 +54,10 @@ REFIT_PIXELS = 3_000_000                # pixels looked at when the curve is fit
 # Steps the second fit leaves under an even area (3.0.1, owner 2026-12-27; `_calm_steps`). A slope here is
 # d log(display) / d log(scene): 1 is a plain gain, and the noise of a tone is multiplied by it.
 STEP_EXCESS = 1., 1.25                  # slope the second fit adds to the first between two knots: no step below, a whole one above
-STEP_GRAIN = .18, .21                   # L* it adds to the grain of a cell of the analysis image: not seen below, seen above
+STEP_GRAIN = .20, .21                   # L* it adds to the grain of a cell of the analysis image: not seen below, seen above
 STEP_SLOPE = 3.                         # the first fit, where the curve goes back to it, is held to this
 STEP_EVEN = .05                         # even: a cell of the analysis image and its eight neighbours within 5 %
-STEP_SHARE = .0025, .01                 # of the frame, even and between two knots: none of it counts below, all above
+STEP_SHARE = .008, .01                  # of the frame, even and between two knots: none of it counts below, all above
 STEP_WIDE = .5                          # knots further apart than this (log of the tone) are looked at in parts
 # Capture sharpening: an unsharp mask of the finished luminance, less the detail within the frame's own noise.
 # Radius and gain were set on three of the owner's full-size files against Lightroom's default (40, radius 1.0,
@@ -266,9 +266,8 @@ def _calm_steps(x, first, y, sample):
 
     Even areas and their noise are read from `sample`, the analysis image, whose cells hold the same part of the sensor
     in the preview and in the export: the noise of the pixels is twice as large in the export. A step without an even
-    area does no harm and stays (dark trees, GFX100S). The limits come from 206 files looked at at 100 %: with grain or
-    dots to be seen they have 0.21 L* or more (the least: a sky of the NX1, one of the X-T50, a cloud of the HX99); the
-    files that are left alone 0.18 at most. A few that are changed have texture there, not noise (bricks, plaster).
+    area does no harm and stays (dark trees, GFX100S). The limits come from 206 files looked at at 100 %: where dots or
+    grain are seen, 0.21 L* and 1.06 % of the frame or more; in what is left alone 0.20 L* or 0.78 % at most.
 
     The very same x and y are returned when there is nothing to do. From there the change grows from zero with the
     excess, the grain and the share, because the preview and the export each fit a curve of their own.
