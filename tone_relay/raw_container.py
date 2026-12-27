@@ -16,7 +16,7 @@ RAF_MAGIC = b'FUJIFILMCCD-RAW '
 _SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4}
 _NUMBERS = {1: 'B', 3: 'H', 4: 'I', 13: 'I'}
 DIRECTORIES, ENTRIES, VALUES = 40, 1024, 4096           # more than any camera writes: a damaged file ends here
-MAKE, MODEL, SUB, COMPRESSION, PHOTOMETRIC = 271, 272, 330, 259, 262
+MAKE, MODEL, SUB, COMPRESSION, PHOTOMETRIC, ORIENTATION = 271, 272, 330, 259, 262, 274
 CFA = 32803                                             # PhotometricInterpretation of a sensor's mosaic
 
 
@@ -139,6 +139,12 @@ def identity(path):
         if make and model:
             return make, model
     return '', ''
+
+
+def orientation(path):
+    """How the photo is turned, as TIFF and EXIF number it (1 to 8); 1 where the file does not say."""
+    value = next((d.number(ORIENTATION) for d in directories(path) if d.number(ORIENTATION)), 1)
+    return value if 1 <= value <= 8 else 1
 
 
 def sensor_directory(path):
