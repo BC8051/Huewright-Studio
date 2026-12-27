@@ -248,13 +248,22 @@ class Gradual(unittest.TestCase):
         """The first fit with the interval .095 to .1 this steep, by lowering its left end."""
         y = self.first.copy()
         y[4] = y[5] * (.095 / .1) ** slope
+        y[:4] = np.minimum(y[:4], y[4])                                         # (a plateau before it, as the refit makes)
         return y
 
     def change(self, y, sample):
-        """The largest change of the curve, in L*."""
-        at = np.geomspace(.015, 1, 2000)
-        now = np.interp(at, *raw_develop._calm_steps(self.x, self.first, y, sample))
-        return np.abs(raw_develop._lightness(now) - raw_develop._lightness(np.interp(at, self.x, y))).max()
+        """By how much 99.5 % of the frame changes at most, in L*."""
+        now = np.interp(sample.ravel(), *raw_develop._calm_steps(self.x, self.first, y, sample))
+        return np.quantile(np.abs(raw_develop._lightness(now)
+                                  - raw_develop._lightness(np.interp(sample.ravel(), self.x, y))), .995)
+
+    def grows(self, change, step):
+        """Nothing, then a beginning too small to be seen, then more by at most `step` from one value to the next."""
+        self.assertEqual(change[0], 0.)
+        first = int(np.flatnonzero(change)[0])
+        self.assertLess(change[first], raw_develop.STEP_LEAST + step)
+        self.assertTrue(np.all(np.diff(change) >= -1.e-9))
+        self.assertLess(np.diff(change[first:]).max(), step)
 
     def test_it_grows_from_zero_with_the_slope(self):
         sky = even_area(noise=.008)                                             # (any step in it would be seen)
@@ -263,19 +272,16 @@ class Gradual(unittest.TestCase):
         change = np.array([self.change(self.curve(own + more), sky) for more in excess])
         begins, whole = raw_develop.STEP_EXCESS
         self.assertEqual(change[excess < begins - .005].max(), 0.)
-        self.assertGreater(change[excess <= begins + .02].max(), 0.)
-        self.assertGreater(change[excess >= whole].min(), 1.5)
-        self.assertTrue(np.all(np.diff(change) >= -1.e-9))
-        self.assertLess(np.diff(change).max(), .15)                             # L* for .01 of slope: no jump
+        self.assertGreater(change[excess <= (begins + whole) / 2 + .01].max(), 0.)
+        self.assertGreater(change[excess >= whole].min(), 1.)
+        self.grows(change, .15)                                                 # L* for .01 of slope: no jump
 
     def test_it_grows_from_zero_with_the_noise(self):
         """A sky as clean as a studio backdrop has nothing the step could turn into dots."""
         noise = np.arange(0, .003, .00001)
         change = np.array([self.change(self.curve(4.), even_area(.0975, .0975, value)) for value in noise])
-        self.assertEqual(change[0], 0.)
-        self.assertGreater(change[-1], 3.)
-        self.assertTrue(np.all(np.diff(change) >= -1.e-9))
-        self.assertLess(np.diff(change).max(), .1)                              # L* for a hundred-thousandth of noise
+        self.assertGreater(change[-1], 2.)
+        self.grows(change, .1)                                                  # L* for a hundred-thousandth of noise
         self.assertGreater(np.count_nonzero((change > 0) & (change < change[-1])), 50)
 
     def test_it_grows_from_zero_with_the_even_share(self):
@@ -286,10 +292,27 @@ class Gradual(unittest.TestCase):
             sample = rough.copy()
             sample[:8, :columns] = .0975 * grain[:8, :columns]
             change.append(self.change(self.curve(6.), sample))
-        self.assertEqual(change[:16], [0.] * 16)                                # (0.36 %)
-        self.assertTrue(np.all(np.diff(change) >= -1.e-9))
+        change = np.array(change)
+        self.assertEqual(change[:16].max(), 0.)                                 # (0.36 %)
         self.assertGreater(change[-1], 4.)
+        self.grows(change, .6)                                                  # L* for .025 % of the frame
         self.assertGreater(sum(0 < value < change[-1] * .95 for value in change), 15)
+
+    def test_a_change_nobody_could_see_is_not_made(self):
+        """70D-full.CR2: a fraction of the correction would move it by 0.2 L*. It keeps every pixel."""
+        sky, y = even_area(noise=.008), self.curve(slopes_of(self.x, self.first)[3] + .85)
+        with mock.patch.object(raw_develop, 'STEP_LEAST', 0.):
+            self.assertIsNot(raw_develop._calm_steps(self.x, self.first, y, sky)[1], y)
+            small = self.change(y, sky)
+        self.assertTrue(0 < small < 1.)
+        with mock.patch.object(raw_develop, 'STEP_LEAST', small):
+            x, same = raw_develop._calm_steps(self.x, self.first, y, sky)
+            self.assertIs(x, self.x)
+            self.assertIs(same, y)
+            # half of the correction and more is made whatever it moves: these are the photos with something to see
+            whole = self.curve(slopes_of(self.x, self.first)[3] + 1.3)
+            with mock.patch.object(raw_develop, 'STEP_LEAST', 99.):
+                self.assertIsNot(raw_develop._calm_steps(self.x, self.first, whole, sky)[1], whole)
 
 
 if __name__ == '__main__':

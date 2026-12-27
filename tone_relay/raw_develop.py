@@ -59,6 +59,7 @@ STEP_SLOPE = 3.                         # the first fit, where the curve goes ba
 STEP_EVEN = .05                         # even: a cell of the analysis image and its eight neighbours within 5 %
 STEP_SHARE = .004, .01                  # of the frame, even and between two knots: none of it counts below, all above
 STEP_WIDE = .5                          # knots further apart than this (log of the tone) are looked at in parts
+STEP_LEAST = .3                         # L*: a change that moves 99.5 % of the frame by less, and is less than half of the whole, is not made
 # Capture sharpening: an unsharp mask of the finished luminance, less the detail within the frame's own noise.
 # Radius and gain were set on three of the owner's full-size files against Lightroom's default (40, radius 1.0,
 # detail 25): at the default amount 0.4 the detail of 0.7 / 1.4 / 2.8 pixels comes within 0.99 / 1.04 / 1.03 of
@@ -268,9 +269,10 @@ def _calm_steps(x, first, y, sample):
     in the preview and in the export: the noise of the pixels is twice as large in the export. A step without an even
     area does no harm and stays (dark trees, GFX100S).
 
-    The very same x and y are returned when there is nothing to do. The three ranges are wide on purpose: the preview
-    and the export each fit a curve of their own and must not be corrected differently. 5 % more or less of any of the
-    three moves no tone of 204 files, at either size, by more than 0.32 L* (at limits just around 0.20 L* it was 4.2).
+    The very same x and y are returned when there is nothing to do, or nothing that could be seen (STEP_LEAST). The three
+    ranges are wide on purpose: the preview and the export each fit a curve of their own and must not be corrected
+    differently. 5 % more or less of any of the three moves no tone of 204 files, at either size, by more than 0.4 L*
+    (at limits just around 0.20 L* of grain it was 4.2).
     Of these files, looked at at 100 %, those with dots or grain to be seen have 0.21 L* and 1.06 % or more.
     TONERELAY_TONE_STEPS=0 turns it off."""
     if len(x) < 4 or os.environ.get('TONERELAY_TONE_STEPS', '1') == '0':
@@ -310,7 +312,13 @@ def _calm_steps(x, first, y, sample):
     calm -= STEP_SLOPE * tone
     calm = (np.minimum.accumulate(calm) + np.maximum.accumulate(calm[::-1])[::-1]) / 2 + STEP_SLOPE * tone
     back = amount * np.maximum(np.r_[lies, 0.], np.r_[0., lies])            # a knot belongs to the intervals on both sides
-    return knots, np.r_[y[0], np.maximum.accumulate(np.exp(light + back * (calm - light))), y[-1]]
+    calm = np.r_[y[0], np.maximum.accumulate(np.exp(light + back * (calm - light))), y[-1]]
+    if amount < .5:
+        seen = sample.ravel()[::8]
+        moved = _lightness(np.interp(seen, *_shoulder(knots, calm))) - _lightness(np.interp(seen, *_shoulder(x, y)))
+        if np.quantile(np.abs(moved), .995) < STEP_LEAST:
+            return x, y
+    return knots, calm
 
 
 def _shoulder(x, y):
