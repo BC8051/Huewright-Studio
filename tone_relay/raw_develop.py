@@ -292,7 +292,9 @@ def _calm_steps(x, first, y, sample):
     level, spread = level[spread < STEP_EVEN], spread[spread < STEP_EVEN]
     order = np.argsort(level, kind='stable')
     level, spread = level[order], spread[order]
-    start, stop = np.searchsorted(level, tone[:-1] - STEP_EVEN), np.searchsorted(level, tone[1:] + STEP_EVEN)
+    # What noise carries across the ends of an interval counts there too, but not at the ends of a wide one.
+    beside = STEP_EVEN * np.clip((.3 - run) / .1, 0, 1)
+    start, stop = np.searchsorted(level, tone[:-1] - beside), np.searchsorted(level, tone[1:] + beside)
     lies = np.clip(((stop - start) / sample.size - STEP_SHARE[0]) / (STEP_SHARE[1] - STEP_SHARE[0]), 0, 1)
     step *= lies
     for at in np.flatnonzero(step):
