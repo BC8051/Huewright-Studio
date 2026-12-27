@@ -1,12 +1,15 @@
 """Write tone_relay/assets/cameras.json: what Huewright knows about cameras that are newer than its decoder (3.0.1).
 
-    python scripts/make_camera_data.py --decoder LibRaw-0.22.2 --later LibRaw-a8f6488f... --names cameras.xml repo.json
+    python scripts/make_camera_data.py --decoder LibRaw-0.22.2 --later LibRaw-a8f6488f... --rawspeed cameras.xml \\
+        --names repo.json
 
 `--decoder`: the source of the LibRaw this release is built with. Its colour table and its list of cameras say which
 cameras it knows; those are left to it. `--later`: the source of a later LibRaw, whose colour table has the matrices
 of cameras that came after it (both tables: "All matrices are from Adobe DNG Converter unless otherwise noted").
-`--names`: other lists of model names as files carry them (rawspeed's cameras.xml, raw.pixls.us' list), so that an
-older camera under a name LibRaw does not print is not taken for a new one. No colour comes from them.
+`--rawspeed`: the camera list of darktable's decoder (data/cameras.xml of darktable-org/rawspeed), for the matrices of
+cameras the later LibRaw does not have either (where both have one the numbers are the same: both are Adobe's), and
+for its names. `--names`: raw.pixls.us' list, for names only. The names are those the files carry, so that an older camera
+under a name LibRaw does not print is not taken for a new one.
 
 What is known of single cameras beyond that is written in this file, below, with where it was seen.
 """
@@ -22,18 +25,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tone_relay.cameras import DATA, FORMAT, XYZ_FROM_SRGB, key, maker_of       # noqa: E402
 
 VERSION = '2026.12.27'
-# Cameras that are not in the decoder's list and whose files it develops as the later LibRaw's own matrix would, but
-# for less than a photographer can see (18 colours of a ColorChecker, mean difference): the pictures 3.0.0 made of
-# them stay as they are.
-KEEP = {'Canon': {'EOS R50 V': 'the EOS R50\'s matrix, 0.9'}, 'Panasonic': {'DC-S1M2': 'the DC-S1\'s matrix, 0.6'},
-        'Sony': {'ILCE-1M2': 'the ILCE-1\'s matrix, 0.9'},
-        'Olympus': {'OM-5 Mark II': 'the matrix in the file itself: as near to the camera\'s JPEG as Adobe\'s'}}
-# No matrix published with either LibRaw; the lender is the owner's decision of 2026-12-27.
-BORROW = {'Fujifilm': {'X-T6': 'X-T5'}}
+# Cameras the decoder knows, or takes for their predecessor, whose own matrix came later: they get it too (owner,
+# 2026-12-27: every camera a newer colour was found for). By the names their files carry.
+RENEWED = {'Panasonic': {model: 'DC-FZ80' for model in ('DC-FZ80', 'DC-FZ81', 'DC-FZ82', 'DC-FZ83', 'DC-FZ85')},
+           'Olympus': {'OM-1 Mark II': 'OM-1 Mark II'}}
+# No matrix of their own anywhere; the camera whose matrix they get. (The ZS300 has three names, one for a region.)
+BORROW = {'Panasonic': {'DC-TZ300': 'DC-ZS300', 'DC-TX3': 'DC-ZS300'}}
 # Developed from real files of the camera and compared with its own JPEG (docs/studio/NEW-CAMERAS-3.0.1.md); the
-# others have the later LibRaw's numbers and were not seen.
+# others have the published numbers and were not seen. (The FZ80 as an FZ83: one camera, a name for each region.)
 SEEN = {'Canon': ('EOS R50 V', 'EOS R6 Mark III', 'PowerShot V1'), 'Fujifilm': ('GFX 100RF', 'X-E5', 'X-T30 III'),
-        'Nikon': ('Z50_2', 'Z5_2'), 'Olympus': ('OM-3', 'OM-5 Mark II'), 'Panasonic': ('DC-S1M2', 'DC-S1M2ES', 'DC-S1RM2'),
+        'Nikon': ('Z50_2', 'Z5_2'), 'Olympus': ('OM-1 Mark II', 'OM-3', 'OM-5 Mark II'),
+        'Panasonic': (*RENEWED['Panasonic'], 'DC-S1M2', 'DC-S1M2ES', 'DC-S1RM2'),
         'Sony': ('DSC-RX1RM3', 'ILCE-1M2', 'ILCE-7M5')}
 # The sensor's level without light where LibRaw 0.22.2 reads another number (measured in the masked border).
 BLACK = {'Canon': {'EOS R6 Mark III': 512, 'EOS C50': 512, 'PowerShot V1': 512}}
@@ -103,6 +105,17 @@ def other_names(path):
     return [(row[0], row[1]) for row in json.loads(text)['data']]
 
 
+def rawspeed(path):
+    """[(maker, model, matrix numbers)] of rawspeed's camera list."""
+    found = {}
+    for make, model, block in re.findall(r'<Camera make="([^"]*)" model="([^"]*)"[^>]*>(.*?)</Camera>',
+                                         path.read_text(encoding='utf-8'), re.S):
+        numbers = [int(n) for row in re.findall(r'<ColorMatrixRow[^>]*>([^<]*)<', block)[:3] for n in row.split()]
+        if maker_of(make) and len(numbers) == 9:
+            found.setdefault((maker_of(make), re.sub(r'(?i)^(nikon|canon|pentax|leica|ricoh|sigma) +', '', model)), numbers)
+    return [(maker, model, numbers) for (maker, model), numbers in found.items()]
+
+
 def mean(matrices):
     """The mean of some XYZ-to-camera matrices, each at the same green, as nine integers."""
     scaled = []
@@ -113,8 +126,8 @@ def mean(matrices):
     return [int(round(value)) for value in middle.ravel()]
 
 
-def make(decoder, later, names):
-    ours, theirs = table(decoder), table(later)
+def make(decoder, later, speed, names):
+    ours, theirs, others = table(decoder), table(later), rawspeed(speed)
     makers = {maker_of(name) for name in ('Nikon', 'Canon', 'Fujifilm', 'Sony', 'Panasonic', 'Olympus', 'Leica', 'Pentax',
                                           'Ricoh', 'Sigma', 'Hasselblad', 'Samsung', 'Kodak', 'Minolta', 'Phase One',
                                           'Leaf', 'Mamiya', 'Epson', 'Casio')}
@@ -125,7 +138,7 @@ def make(decoder, later, names):
             if key(model) not in prefixes[maker]:
                 prefixes[maker].append(key(model))
             known[maker].add(key(model))
-    for brand, model in (*listed(decoder), *(pair for path in names for pair in other_names(path))):
+    for brand, model in (*listed(decoder), *(pair for path in (speed, *names) for pair in other_names(path))):
         maker = maker_of(brand)
         if maker and key(model, brand) not in newer.get(maker, ()):
             known[maker].add(key(model, brand))
@@ -138,15 +151,17 @@ def make(decoder, later, names):
     for maker, model, numbers in theirs:
         if (maker, model) not in have and key(model) in newer.get(maker, ()) and len(numbers) == 9:
             entry(maker, model).update(matrix=numbers, level='usable')
-    for maker, models in KEEP.items():
-        for model, why in models.items():
-            entry(maker, model).update(matrix='libraw', note=why, level='usable')
+    for maker, model, numbers in others:
+        name = key(model)
+        if name in newer.get(maker, ()) and 'matrix' not in cameras.get(maker, {}).get(name, {}):
+            entry(maker, model).update(matrix=numbers, level='usable', source='rawspeed')
+    for maker, models in RENEWED.items():
+        for model, name in models.items():
+            entry(maker, model).update(matrix=next(n for m, other, n in theirs if m == maker and other == name),
+                                       level='usable')
     for maker, models in BORROW.items():
         for model, lender in models.items():
             entry(maker, model).update(borrow=lender, level='borrowed')
-            if key(lender) not in cameras[maker]:
-                numbers = next(n for m, name, n in theirs if m == maker and name == lender)
-                entry(maker, lender).update(matrix=numbers, level='lender')
     for maker, models in SEEN.items():
         for model in models:
             entry(maker, model)['level'] = 'verified'
@@ -158,16 +173,18 @@ def make(decoder, later, names):
             if key(model) in known[maker]:      # a camera the decoder knows, but for its margin
                 entry(maker, model).update(matrix='libraw', level='verified')
             entry(maker, model)['area'] = sizes
-    for maker in cameras:
-        assert not {name for name, item in cameras[maker].items()
-                    if item['level'] != 'lender' and not ('area' in item and item['matrix'] == 'libraw')} & known[maker]
+    renewed = {maker: {key(model) for model in models} for maker, models in RENEWED.items()}
+    for maker, items in cameras.items():        # nothing of a camera the decoder knows changes that is not meant to
+        assert not {name for name, item in items.items() if item.get('matrix') != 'libraw'} & known[maker] - renewed.get(
+            maker, set()), maker
     averages = {maker: mean([n for m, model, n in (*ours, *theirs) if m == maker and len(n) == 9 and any(n)
                              and re.search(pattern, model)]) for maker, pattern in RECENT.items()}
     averages['*'] = mean(list(averages.values()))
     return {
         'format': FORMAT, 'version': VERSION,
-        'source': 'LibRaw colour tables (0.22.2 and commit a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3; matrices from Adobe '
-                  'DNG Converter); written by scripts/make_camera_data.py',
+        'source': 'Colour matrices from Adobe DNG Converter, as in the tables of LibRaw (0.22.2 and commit '
+                  'a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3) and, where marked, rawspeed (data/cameras.xml, develop, '
+                  '2026-12-27); written by scripts/make_camera_data.py',
         'cameras': {maker: dict(sorted(items.items())) for maker, items in sorted(cameras.items())},
         'averages': averages, 'blacks': BLACKS, 'packings': PACKINGS,
         'prefixes': {maker: items for maker, items in sorted(prefixes.items())},
@@ -200,10 +217,11 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--decoder', type=Path, required=True)
     parser.add_argument('--later', type=Path, required=True)
+    parser.add_argument('--rawspeed', type=Path, required=True)
     parser.add_argument('--names', type=Path, nargs='*', default=())
     parser.add_argument('--output', type=Path, default=DATA)
     options = parser.parse_args()
-    text = dump(make(options.decoder, options.later, options.names))
+    text = dump(make(options.decoder, options.later, options.rawspeed, options.names))
     json.loads(text)
     options.output.write_text(text, encoding='utf-8', newline='\n')
     print(options.output, len(text), 'bytes')

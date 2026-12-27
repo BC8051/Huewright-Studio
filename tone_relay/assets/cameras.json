@@ -1,11 +1,11 @@
 {
  "format": 1,
  "version": "2026.12.27",
- "source": "LibRaw colour tables (0.22.2 and commit a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3; matrices from Adobe DNG Converter); written by scripts/make_camera_data.py",
+ "source": "Colour matrices from Adobe DNG Converter, as in the tables of LibRaw (0.22.2 and commit a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3) and, where marked, rawspeed (data/cameras.xml, develop, 2026-12-27); written by scripts/make_camera_data.py",
  "cameras": {
   "Canon": {
    "EOSC50": {"name": "EOS C50", "matrix": [8309, -1786, -1095, -4851, 12736, 2353, -956, 1911, 5534], "level": "usable", "black": 512},
-   "EOSR50V": {"name": "EOS R50 V", "matrix": "libraw", "level": "verified", "note": "the EOS R50's matrix, 0.9"},
+   "EOSR50V": {"name": "EOS R50 V", "matrix": [9089, -1810, -1209, -4294, 12116, 2454, -498, 1862, 4923], "level": "verified"},
    "EOSR6MARKIII": {"name": "EOS R6 Mark III", "matrix": [8309, -1786, -1095, -4851, 12736, 2353, -956, 1911, 5534], "level": "verified", "black": 512},
    "POWERSHOTV1": {"name": "PowerShot V1", "matrix": [12600, -4747, -2027, -6110, 15868, -29, 110, 479, 6011], "level": "verified", "black": 512}
   },
@@ -14,8 +14,10 @@
    "XE5": {"name": "X-E5", "matrix": [11809, -5358, -1141, -4248, 12164, 2343, -514, 1097, 5848], "level": "verified"},
    "XM5": {"name": "X-M5", "matrix": "libraw", "level": "verified", "area": {"6264x4176": [], "5004x3348": [4998, 3348]}},
    "XT30III": {"name": "X-T30 III", "matrix": [12836, -5909, -1032, -3087, 11132, 2236, -35, 872, 5330], "level": "verified", "area": {"6264x4176": []}},
-   "XT5": {"name": "X-T5", "matrix": [11809, -5358, -1141, -4248, 12164, 2343, -514, 1097, 5848], "level": "lender"},
-   "XT6": {"name": "X-T6", "borrow": "X-T5", "level": "borrowed"}
+   "XT6": {"name": "X-T6", "matrix": [12625, -5763, -1378, -3860, 12713, 1224, 141, 401, 5559], "level": "usable", "source": "rawspeed"}
+  },
+  "Hasselblad": {
+   "X2DII100C": {"name": "X2D II 100C", "matrix": [6468, -1899, -545, -4526, 12267, 2542, -388, 1276, 6096], "level": "usable", "source": "rawspeed"}
   },
   "Nikon": {
    "Z502": {"name": "Z50_2", "matrix": [11640, -4829, -1079, -5107, 13006, 2325, -972, 1711, 7380], "level": "verified"},
@@ -23,17 +25,29 @@
    "ZR": {"name": "ZR", "matrix": [11206, -4286, -941, -4879, 12847, 2251, -745, 1654, 7374], "level": "usable"}
   },
   "Olympus": {
+   "OM1MARKII": {"name": "OM-1 Mark II", "matrix": [9090, -3591, -756, -3252, 11396, 2109, -318, 1059, 5606], "level": "verified"},
    "OM3": {"name": "OM-3", "matrix": [9090, -3591, -756, -3252, 11396, 2109, -318, 1059, 5606], "level": "verified"},
-   "OM5MARKII": {"name": "OM-5 Mark II", "matrix": "libraw", "level": "verified", "note": "the matrix in the file itself: as near to the camera's JPEG as Adobe's"}
+   "OM5MARKII": {"name": "OM-5 Mark II", "matrix": [12008, -5230, -1123, -2265, 10496, 2046, 69, 734, 4938], "level": "verified"},
+   "PEN": {"name": "PEN", "matrix": [12008, -5230, -1123, -2265, 10496, 2046, 69, 734, 4938], "level": "usable", "source": "rawspeed"}
   },
   "Panasonic": {
-   "DCS1M2": {"name": "DC-S1M2", "matrix": "libraw", "level": "verified", "note": "the DC-S1's matrix, 0.6"},
+   "DCFZ80": {"name": "DC-FZ80", "matrix": [11532, -4324, -1066, -2375, 10847, 1749, -564, 1699, 4351], "level": "verified"},
+   "DCFZ81": {"name": "DC-FZ81", "matrix": [11532, -4324, -1066, -2375, 10847, 1749, -564, 1699, 4351], "level": "verified"},
+   "DCFZ82": {"name": "DC-FZ82", "matrix": [11532, -4324, -1066, -2375, 10847, 1749, -564, 1699, 4351], "level": "verified"},
+   "DCFZ83": {"name": "DC-FZ83", "matrix": [11532, -4324, -1066, -2375, 10847, 1749, -564, 1699, 4351], "level": "verified"},
+   "DCFZ85": {"name": "DC-FZ85", "matrix": [11532, -4324, -1066, -2375, 10847, 1749, -564, 1699, 4351], "level": "verified"},
+   "DCL10": {"name": "DC-L10", "matrix": [8056, -3376, -782, -4528, 12406, 2376, -790, 2517, 5688], "level": "usable", "source": "rawspeed"},
+   "DCS1M2": {"name": "DC-S1M2", "matrix": [10730, -4442, -922, -4478, 12504, 2199, -380, 1198, 6039], "level": "verified"},
    "DCS1M2ES": {"name": "DC-S1M2ES", "matrix": [11333, -4794, -1062, -3912, 12027, 2115, 42, 784, 5904], "level": "verified"},
-   "DCS1RM2": {"name": "DC-S1RM2", "matrix": [9941, -4056, -871, -3745, 11604, 2433, -254, 1132, 5526], "level": "verified"}
+   "DCS1RM2": {"name": "DC-S1RM2", "matrix": [9941, -4056, -871, -3745, 11604, 2433, -254, 1132, 5526], "level": "verified"},
+   "DCTX3": {"name": "DC-TX3", "borrow": "DC-ZS300", "level": "borrowed"},
+   "DCTZ300": {"name": "DC-TZ300", "borrow": "DC-ZS300", "level": "borrowed"},
+   "DCZS300": {"name": "DC-ZS300", "matrix": [7790, -2736, -755, -3452, 11870, 1769, -628, 1647, 4898], "level": "usable", "source": "rawspeed"}
   },
   "Sony": {
+   "DSCRX10M5": {"name": "DSC-RX10M5", "matrix": [7699, -2566, -629, -2967, 11270, 1928, -378, 1286, 4807], "level": "usable", "source": "rawspeed"},
    "DSCRX1RM3": {"name": "DSC-RX1RM3", "matrix": [9034, -3490, -777, -4004, 11841, 2448, -484, 1352, 5552], "level": "verified", "area": {"9728x6656": [9600, 6376]}},
-   "ILCE1M2": {"name": "ILCE-1M2", "matrix": "libraw", "level": "verified", "note": "the ILCE-1's matrix, 0.9", "area": {"8704x6144": [8672, 5784], "6144x4096": [5664, 3768], "5632x4096": [5628, 3756], "4608x3072": []}},
+   "ILCE1M2": {"name": "ILCE-1M2", "matrix": [10058, -4074, -932, -4777, 12731, 2274, -544, 1282, 6102], "level": "verified", "area": {"8704x6144": [8672, 5784], "6144x4096": [5664, 3768], "5632x4096": [5628, 3756], "4608x3072": []}},
    "ILCE7M5": {"name": "ILCE-7M5", "matrix": [9089, -3577, -787, -3563, 11326, 2557, -114, 928, 5904], "level": "verified", "area": {"7168x5120": [7040, 4688], "5120x3584": [4640, 3088]}},
    "ILCE7RM6": {"name": "ILCE-7RM6", "matrix": [11765, -5595, -1192, -3689, 11507, 2485, 51, 681, 5731], "level": "usable"}
   }

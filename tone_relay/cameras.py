@@ -113,7 +113,9 @@ class Calibration:
     model: str = ''
     matrix: tuple | None = None         # XYZ to the camera's R, G, B: three rows
     lender: str = ''                    # whose matrix it is when it is not the camera's: a model, a maker or '*'
-    kind: str = ''                      # 'own', 'borrowed' (a camera with the same sensor), 'maker', 'all'
+    # 'own' (tried on a file of the camera), 'unseen' (its own, on no file yet), 'borrowed' (another camera's: the
+    # same one under another name, or the same sensor), 'maker' and 'all' (means).
+    kind: str = ''
     black: int | None = None
     size: tuple | None = None           # (width, height) of the part with data
     unsure: bool = False                # a camera nothing is known about: the picture is to be checked (`resembles`)
@@ -124,12 +126,14 @@ class Calibration:
 
     @property
     def note(self):
-        """For the photographer: whose colours this photo has, or ''."""
+        """For the photographer: whose colours this photo has where they are not known to be right, or ''."""
         if self.kind == 'borrowed':
             return f'這台相機還沒有專用色彩，暫用 {self.lender} 的。'
         if self.kind == 'maker':
             return f'這台相機還沒有專用色彩，暫用 {self.lender} 各機型的平均。'
-        return '這台相機還沒有專用色彩，暫用各廠牌的平均。' if self.kind == 'all' else ''
+        if self.kind == 'all':
+            return '這台相機還沒有專用色彩，暫用各廠牌的平均。'
+        return '這台相機的專用色彩還沒有用實拍檔驗證過。' if self.kind == 'unseen' else ''
 
 
 def _rows(numbers):
@@ -145,7 +149,7 @@ def colours(make, model):
         if entry.get('matrix') == 'libraw':
             return None, '', ''
         if 'matrix' in entry:
-            return _rows(entry['matrix']), '', 'own'
+            return _rows(entry['matrix']), '', 'own' if entry.get('level') == 'verified' else 'unseen'
         lender = data()['cameras'].get(maker_of(make), {}).get(key(entry.get('borrow', '')), {})
         if isinstance(lender.get('matrix'), list):
             return _rows(lender['matrix']), entry['borrow'], 'borrowed'
@@ -272,8 +276,10 @@ def calibrate(raw, path):
     entry, maker = entry_of(make, model), maker_of(make)
     if known(make, model):
         # A camera LibRaw knows keeps every pixel, also the one or two empty lines some of them have (X-H2S, X-S20: one
-        # row): only one the data file lists for its margin (X-M5: 12 columns) loses that.
-        return Calibration(make, model, size=_area(raw) if entry is not None and 'area' in entry else None)
+        # row): only one the data file lists for its margin (X-M5: 12 columns) loses that, and only one it has a newer
+        # matrix for gets other colours.
+        own = colours(make, model) if entry is not None and isinstance(entry.get('matrix'), list) else (None, '', '')
+        return Calibration(make, model, *own, size=_area(raw) if entry is not None and 'area' in entry else None)
     size = _area(raw)
     if not _trichromatic(raw):
         return Calibration(make, model, size=size)
@@ -423,13 +429,14 @@ def _coloured(image, matrix, rows=512):
 
 SIDE = 192, 128                     # both pictures at this size, long side first
 FINE, COARSE = 1.2, 8.              # the detail that is compared: what lies between these two blurs
-AGREE = .65                         # correlation of that detail from which the two show the same
-PLAIN = .004                        # detail (standard deviation, display values 0 to 1) below which a picture shows too little
+TILE, REACH = 32, 10                # it is compared tile by tile, each looked for this far around its place
+AGREE = .80                         # what half of the tiles reach where the two pictures show the same
+PLAIN = .004                        # detail (standard deviation, display values 0 to 1) below which a tile shows too little
 ZOOMS = 1., 1.25, 1.5, 2.           # a camera's digital zoom or crop mode shortens the JPEG, not the RAW
 
 
 def _detail(picture, size):
-    """(the detail of a picture's tones by rank, how much detail it has in its own tones)."""
+    """(the detail of a picture's tones by rank, the detail in its own tones)."""
     grey = cv2.resize(picture, size, interpolation=cv2.INTER_AREA).astype(np.float32)
     grey = grey.mean(-1) if grey.ndim == 3 else grey
 
@@ -438,7 +445,7 @@ def _detail(picture, size):
 
     rank = np.empty(grey.size, np.float32)
     rank[np.argsort(grey, axis=None, kind='stable')] = np.linspace(0, 1, grey.size, dtype=np.float32)
-    return between(rank.reshape(grey.shape)), float(between(grey).std())
+    return between(rank.reshape(grey.shape)), between(grey)
 
 
 def _middle(picture, aspect, zoom=1.):
@@ -446,17 +453,36 @@ def _middle(picture, aspect, zoom=1.):
     cols, rows = (height * aspect, height) if width / height > aspect else (width, width / aspect)
     cols, rows = max(8, round(cols / zoom)), max(8, round(rows / zoom))
     left, top = max(0, (width - cols) // 2), max(0, (height - rows) // 2)
-    return picture[top:top + rows, left:left + cols]
+    return np.ascontiguousarray(picture[top:top + rows, left:left + cols])
+
+
+def _tiles(ours, camera, contrast):
+    """The median, over the tiles of the camera's picture with something in them, of how well each is found in ours
+    near its place; None with fewer than four such tiles."""
+    ours = cv2.copyMakeBorder(ours, REACH, REACH, REACH, REACH, cv2.BORDER_REFLECT_101)
+    found = []
+    for y in range(0, camera.shape[0] - TILE + 1, TILE // 2):
+        for x in range(0, camera.shape[1] - TILE + 1, TILE // 2):
+            if contrast[y:y + TILE, x:x + TILE].std() < PLAIN:
+                continue
+            place = ours[y:y + TILE + 2 * REACH, x:x + TILE + 2 * REACH]
+            found.append(float(cv2.matchTemplate(place, camera[y:y + TILE, x:x + TILE], cv2.TM_CCOEFF_NORMED).max()))
+    return float(np.median(found)) if len(found) >= 4 else None
 
 
 def agreement(image, camera):
-    """How far the developed picture shows what the camera's own JPEG shows, -1 to 1, or None when it cannot be told
-    (no JPEG, or one of the two is nearly without detail: a frame with the cap on, a blank wall).
+    """How far the developed picture shows what the camera's own JPEG shows, 0 to 1, or None when it cannot be told
+    (no JPEG, or one that is nearly without detail: a frame with the cap on, a blank wall).
 
     Tones are compared by rank, so that no curve matters, and only their fine structure: a frame unpacked with a wrong
-    row length keeps its light and dark areas roughly where they were, but none of its contours. The two are laid on
-    each other in each of the ways a camera may have turned one of them, the larger frame cut to the JPEG's shape and,
-    for a digital zoom, to its middle; the best way counts."""
+    row length keeps its light and dark areas roughly where they were, but none of its contours. Tile by tile, and each
+    tile looked for around its place, because a camera corrects its lens in the JPEG: laid on each other whole, six of
+    152 rightly unpacked files (a 16-50 mm at 16, an LX100) agreed no better than 0.45 to 0.61, as wrongly unpacked ones
+    do. Tile by tile the 152 agree by 0.93 and more, and 120 frames broken in ten ways by 0.75 at most
+    (docs/studio/NEW-CAMERAS-3.0.1.md).
+
+    The frame is cut to the JPEG's shape and, for a digital zoom, to its middle, and turned as the camera may have
+    turned one of the two; the best way counts."""
     if camera is None or min(camera.shape[:2]) < 64 or min(image.shape[:2]) < 64:
         return None
     image = image.astype(np.float32) / (65535. if image.dtype == np.uint16 else 255.)
@@ -466,16 +492,14 @@ def agreement(image, camera):
     height, width = camera.shape[:2]
     size = SIDE if width >= height else SIDE[::-1]
     shown, contrast = _detail(camera, size)
-    if contrast < PLAIN:
-        return None
     best = None
     for zoom in ZOOMS:
-        ours, contrast = _detail(np.ascontiguousarray(_middle(image, width / height, zoom)), size)
-        if contrast < PLAIN:
-            continue
-        for way in (shown, shown[::-1, ::-1]):
-            found = float(np.corrcoef(ours.ravel(), way.ravel())[0, 1])
+        ours, _own = _detail(_middle(image, width / height, zoom), size)
+        for turned, plain in ((shown, contrast), (shown[::-1, ::-1], contrast[::-1, ::-1])):
+            found = _tiles(ours, np.ascontiguousarray(turned), plain)
+            if found is None:
+                return None
             best = found if best is None else max(best, found)
-        if best > AGREE:
+        if best > .9:
             break
     return best
