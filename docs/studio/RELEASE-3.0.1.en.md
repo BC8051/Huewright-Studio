@@ -4,7 +4,7 @@
 
 This version fixes RAW files only: the colors of new cameras, black borders, and files wrongly called damaged. Features and controls are those of 3.0.0; see the [3.0.0 release notes](RELEASE-3.0.0.en.md) for all that is new in 3.0.
 
-> **Before you upgrade**: photos from the cameras below will have different colors than in 3.0.0. Cameras that were right (the X-T5, 70D and a7R V, for example) do not change at all.
+> **Before you upgrade**: photos from the cameras below will have different colors than in 3.0.0. The colors of cameras that were right (the X-T5, 70D and a7R V, for example) do not change at all. Photos that had white dots in the sky also change a little in brightness, whichever camera took them.
 
 ## Fixed
 
@@ -14,6 +14,7 @@ This version fixes RAW files only: the colors of new cameras, black borders, and
 - **Sony Compressed and Compressed HQ, and Nikon High Efficiency (HE and HE★) did not open.** 3.0.0 called them incomplete or damaged. They open and can be edited now. Tried with files from the A7 V, Z8, Z9, Z f, Z6 III, Z5 II and Z50 II. Opening one takes about half a second longer than a lossless file.
 - **RAW files from the Panasonic S1, S1H, S1R, S5, G9, LX3, FZ28 and FX150 and the Leica D-LUX 4 did not open.** 3.0.0 called them incomplete or damaged. The files were fine, and they open now.
 - **Canon CR3 files taken with HDR PQ on did not open.** Their built-in preview is HEVC, not JPEG. They open now.
+- **Fine white dots in the sky.** With the default Legacy engine and the Standard look, some photos showed fine white dots in a large, even sky or on a plain wall. Huewright now checks each photo and corrects only those where the dots can be seen. Their brightness also comes closer to the camera's JPEG.
 
 ## Changed
 
