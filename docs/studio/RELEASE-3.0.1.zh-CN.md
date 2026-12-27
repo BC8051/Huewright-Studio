@@ -1,0 +1,41 @@
+# Huewright Studio 3.0.1 · Build 30001
+
+[繁體中文](RELEASE-3.0.1.md) · **简体中文** · [English](RELEASE-3.0.1.en.md)
+
+这一版只修 RAW：新相机的颜色、黑边，以及被误判为损坏的文件。功能与操作和 3.0.0 相同，3.0 的完整介绍见 [3.0.0 版本说明](RELEASE-3.0.0.zh-CN.md)。
+
+> **升级前请先看**：下列相机的照片，颜色会和 3.0.0 不同。原本就正确的机型（例如 X-T5、70D、a7R V）完全不变。
+
+## 修正
+
+- **新相机偏色**：X-E5、GFX100RF、X-T30 III、Nikon Z50 II、Z5 II、OM-3、Panasonic S1R II、S1 IIE、Sony A7 V、RX1R III，现在使用各自的专用色彩。以前会偏色，而且没有提示。
+- **Canon R6 Mark III、PowerShot V1 整张洋红**：黑位读错，已修正。
+- **照片右边和下面的黑边（或绿边）**：A7 V、A1 II、RX1R III 的无损文件，以及 X-T30 III、X-M5。
+- **Panasonic S1、S1H、S1R、S5、G9、LX3、FZ28、FX150 和 Leica D-LUX 4 的 RAW 打不开**：3.0.0 误判为“不完整、已损坏”，文件其实没有问题，现在可以正常打开。
+
+## 改动
+
+- **不认得的相机**：暂用同品牌各机型的平均色彩，并在“编辑 › 细节”说明。以前会直接显示偏色的画面。
+- **色彩更新**：R50 V、S1 II、A1 II、OM-5 II、OM-1 II、Panasonic FZ80／FZ82／FZ83／FZ85 也换成较新的专用色彩，差别很小，多数照片看不出来。
+- **还不能解开的 RAW**：显示相机的 JPEG 并说明原因，不再说文件损坏。
+
+## 旧的编辑
+
+- 裁掉黑边的机型，蒙版、笔刷、修复、打光和裁剪会自动换算到新的范围，仍在照片上原来的位置。
+- 自定义过色温的照片会换算成新的数字，画面的冷暖不变。
+- 用偏色的照片做过的“追色”，请重新分析一次。
+
+## 还不能解开的文件
+
+- Sony A7 V 的 Compressed 和 Compressed HQ。
+- Nikon 的高效率 HE 和 HE★（Z8、Z9、Z f、Z6 III、Z5 II、Z50 II）。
+- 可以先用 Adobe DNG Converter 转成 DNG（我们没有实测），或在相机改用无损压缩。
+
+## 没有用实拍文件验证的机型
+
+- X-T6、Canon C50、Nikon ZR、Sony A7R VI、RX10 V、OM System PEN、Panasonic L10／ZS300、Hasselblad X2D II。色彩用的是公开的专用数值，但手上没有这些相机的文件，“编辑 › 细节”会注明。
+
+## 安装与回退
+1. 关闭旧版，备份照片目录（catalog）与 XMP。
+2. 把 ZIP 解压到**新的文件夹**，打开 `Huewright.app` 或 `Huewright.exe`。旧的编辑会自动沿用。
+3. 退回 3.0.0 时，在 3.0.1 编辑过的 A7 V、A1 II、RX1R III、X-T30 III、X-M5 照片，蒙版位置会偏移；请用第 1 步的备份还原。

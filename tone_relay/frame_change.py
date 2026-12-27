@@ -79,8 +79,8 @@ def _change_of(name, _size, _modified):
         with open_raw(name) as raw:
             sizes = raw.sizes
             was = sizes.width, sizes.height
-            now = (entry or {}).get('area', {}).get(f'{was[0]}x{was[1]}')
-            if not now:                     # not listed, or more than one kind of file has this size: measured
+            now = cameras.listed_area(entry, *was)
+            if now is None:                     # not listed, or more than one kind of file has this size: measured
                 raw.unpack()
                 now = raw.calibrated(name).calibration.size
             return turned(was, tuple(now), sizes.flip) if now and tuple(now) != was else None

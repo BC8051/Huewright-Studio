@@ -39,14 +39,18 @@ SEEN = {'Canon': ('EOS R50 V', 'EOS R6 Mark III', 'PowerShot V1'), 'Fujifilm': (
         'Sony': ('DSC-RX1RM3', 'ILCE-1M2', 'ILCE-7M5')}
 # The sensor's level without light where LibRaw 0.22.2 reads another number (measured in the masked border).
 BLACK = {'Canon': {'EOS R6 Mark III': 512, 'EOS C50': 512, 'PowerShot V1': 512}}
-# The part with data of a frame that has empty lines at the right and the bottom, by the size LibRaw states: only to
-# place what was put on such a photo before 3.0.1 without unpacking it. The develop measures it on the file. An empty
-# list: that size comes with more than one margin (the A1 II's S files are 4332 or 4336 wide, the X-T30 III's 4175 or
-# 4176 high), so it is measured there too.
-AREA = {'Sony': {'ILCE-7M5': {'7168x5120': [7040, 4688], '5120x3584': [4640, 3088]},
-                 'ILCE-1M2': {'8704x6144': [8672, 5784], '6144x4096': [5664, 3768], '5632x4096': [5628, 3756],
-                              '4608x3072': []},
-                 'DSC-RX1RM3': {'9728x6656': [9600, 6376]}},
+# The picture in a frame that is stated larger, by the size LibRaw 0.22.2 gives it. Sony: the later LibRaw's numbers
+# (identify.cpp). They leave out, beside the empty lines, 4 to 36 columns that the camera fills with repeated values to
+# complete its blocks; 3.0.0 showed these as short level streaks at the right edge. An empty list: the size comes with more
+# than one margin (the A1 II's S files are 4332 or 4336 wide, the X-T30 III's and X-M5's 4175 or 4176 high), so the
+# empty lines are counted on the file, as they are for a size that is not listed.
+AREA = {'Sony': {'ILCE-7M5': {'7168x5120': [7028, 4688], '7040x4688': [7028, 4688],
+                              '5120x3584': [4628, 3088], '4640x3088': [4628, 3088]},
+                 'ILCE-1M2': {'8704x6144': [8660, 5784], '8672x5784': [8660, 5784], '6144x4096': [5636, 3768],
+                              '5664x3768': [5636, 3768], '5632x4096': [5628, 3756], '4608x3072': []},
+                 'DSC-RX1RM3': {'9728x6656': [9566, 6374]},
+                 'ILCE-7RM6': {'10240x7168': [10002, 6668], '10016x6672': [10002, 6668],
+                               '6656x4608': [6540, 4360], '6592x4372': [6540, 4360]}},
         'Fujifilm': {'X-T30 III': {'6264x4176': []}, 'X-M5': {'6264x4176': [], '5004x3348': [4998, 3348]}}}
 # What a maker's cameras of the last years have, by the bits of the white level: the last resort, used only where the
 # reported level is impossible, nothing masked says otherwise and the picture has nothing darker.
