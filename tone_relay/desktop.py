@@ -60,7 +60,7 @@ from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
 from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, interface as export_interface
-from .failures import describe
+from .failures import UnsupportedRaw, describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
@@ -135,6 +135,7 @@ MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－')
 RESET_PHOTO_TITLE = '還原原始設定'
 REDEVELOPING_NOTE = '照片正在重新顯影，完成後再按一次「分析並追色」。'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
+CAMERA_JPEG_ONLY = '相機 JPEG，不能當 RAW 編輯'        # over a RAW this version cannot unpack (3.0.1)
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋，衣物保護開啟時滑桿沒有作用。'
 CLOTHES_HELD_OFF = '這張照片關閉衣物保護'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
@@ -829,6 +830,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         # Photos whose last load failed. The read-ahead leaves them alone (it used to ask for the same file again
         # as soon as it had failed, without end); choosing the photo tries again.
         self.load_failed = set()
+        self.unsupported = {}           # path -> why this RAW is shown as the camera's JPEG only (3.0.1)
         self.matching = {}
         self.detecting = set()
         self.preview_running = False
@@ -1688,6 +1690,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         # ---------------------------------------------------------------- 細節
         detail = fold('detail', '細節', reset=lambda: self._reset_grade_group('detail'), expanded=False)
         detail.addWidget(SubHead('顯影'))
+        # 3.0.1: a camera without colours of its own says here whose it has (cameras.Calibration.note).
+        self.camera_note = label('', 'Notice', True)
+        self.camera_note.hide()
+        detail.addWidget(self.camera_note)
         # The settings of the RAW develop (raw_develop, raw_clean). As in Lightroom: sharpening at 40, luminance
         # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel;
         # false-colour suppression has no counterpart there (Lightroom shows no control for it).
@@ -4216,7 +4222,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 except OSError as error:
                     self._alert('無法儲存 XMP', describe(error))
             return
-        settings = packet_settings(packet)
+        settings = packet_settings(packet, shot.path)
         if settings is None:
             self._alert('較早的 XMP 版本', '這個版本裡沒有可以套用的設定。可以用「另存為 XMP 檔…」取回檔案本身。')
         elif self._change_photo('套用較早的 XMP 版本', **settings.changes()):
@@ -4408,9 +4414,19 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self.quick_looks.pop(next(iter(self.quick_looks)))
             if (self.current is not None and self.current.path == path and self.current.photo is None
                     and self.stage_stack.currentWidget() is self.quick_look):
-                self.quick_look.show_image(pixmap, tr('載入中…'))
+                if path in self.unsupported and self.current not in self.loading:
+                    self._show_unsupported(self.current)
+                else:
+                    self.quick_look.show_image(pixmap, tr('載入中…'))
 
         self._job(read, complete, busy=False, pool=self.quick_pool)
+
+    def _show_unsupported(self, shot):
+        """The camera's JPEG of a RAW this version cannot unpack, saying what it is and why."""
+        self.quick_look.show_image(self.quick_looks.get(shot.path), tr(CAMERA_JPEG_ONLY),
+                                   tr(self.unsupported[shot.path]))
+        self.stage_stack.setCurrentWidget(self.quick_look)
+        self._message(CAMERA_JPEG_ONLY)
 
     def _prefetch_neighbours(self):
         """beta.2: once the current photo is ready, decode the next (then previous) photo in the background
@@ -4453,7 +4469,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     _perf_develop('preview develop' + (' (ahead of the view)' if prefetch else ''), loaded.image,
                                   monotonic() - began)
                 return loaded
-            photo = decode(options)
+            try:
+                photo = decode(options)
+            except UnsupportedRaw as reason:
+                return reason
             original_options = _comparison_options(options)
             # A saved Kelvin edit must never become the comparison baseline.
             original = photo if original_options == options else decode(original_options)
@@ -4462,14 +4481,25 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         def loaded(result, error):
             self.loading.discard(shot)
             self.load_failed.discard(shot)
-            if error:
+            if isinstance(result, UnsupportedRaw):
+                # Not a fault of the file, and nothing to click away: the camera's JPEG stays on the stage, and
+                # under it why it cannot be edited.
                 self.load_failed.add(shot)
+                self.unsupported[shot.path] = str(result)
+                shot.entry.setToolTip(tr(str(result)))
+                if self.current is shot and not self.gallery_open:
+                    self.preview_activity.hide()
+                    self._show_unsupported(shot)
+            elif error:
+                self.load_failed.add(shot)
+                self.unsupported.pop(shot.path, None)
                 shot.entry.setToolTip(error)
                 if self.current is shot and not self.gallery_open:
                     self.stage_stack.setCurrentIndex(0)
                     self._show_preview_progress(PreviewProgress('照片載入失敗'), active=False)
                     self._alert('無法開啟這張照片', error)
             else:
+                self.unsupported.pop(shot.path, None)
                 photo, original, metadata, options, outside = result
                 if outside is not None and shot.settings_ready and not outside.says_the_same(EditSettings.from_edit(shot)):
                     self.sidecar_differs[shot] = outside
@@ -4515,8 +4545,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         w, h = shot.photo.size
         diag = shot.photo.diagnostics
         engine = f'   ·   {diag.method}' if diag else ''
+        if shot.photo.camera_note:
+            engine += '   ·   ' + tr('暫用色彩')
         set_text(self.file_status, f'{shot.path.name}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
-        set_tooltip(self.file_status, diag.fallback if diag else '')
+        set_tooltip(self.file_status, shot.photo.camera_note or (diag.fallback if diag else ''))
         self._refresh_mask()
         self._queue_preview(10)
         if self.pages.currentIndex() == 2:
@@ -4679,6 +4711,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.raw_denoise_row.setEnabled(applies)
         self.raw_denoise_row.refresh(shot.raw.ai_denoise if applies else 0.)
         self._sync_denoise_note()
+        note = shot.photo.camera_note if ready else ''
+        set_text(self.camera_note, note)
+        self.camera_note.setVisible(bool(note))
         self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
@@ -4687,7 +4722,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._sync_optics(ready)
         self._sync_film()
         if not ready:
-            set_text(self.file_status, '正在載入來源照片' if shot in self.loading else '尚未載入照片')
+            set_text(self.file_status, '正在載入來源照片' if shot in self.loading else
+                     CAMERA_JPEG_ONLY if shot is not None and shot.path in self.unsupported else '尚未載入照片')
         self._sync_match_note()
         if shot in self.detecting:
             set_text(self.face_status, '正在偵測人像與可用的關節位置…')

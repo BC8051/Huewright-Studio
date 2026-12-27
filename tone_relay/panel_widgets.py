@@ -188,17 +188,30 @@ class QuickLook(QWidget):
         super().__init__(parent)
         self.setObjectName('QuickLook')
         self.pixmap = QPixmap()
-        self.caption = ''
+        self.caption = self.note = ''
 
-    def show_image(self, pixmap, caption):
+    def show_image(self, pixmap, caption, note=''):
+        """`note`: a few sentences under the picture (3.0.1: why this photo is shown as the camera's JPEG only)."""
         self.pixmap = pixmap if pixmap is not None else QPixmap()
-        self.caption = caption
+        self.caption, self.note = caption, note
+        self.setAccessibleDescription(' '.join(filter(None, (caption, note))))
         self.update()
 
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor('#111213'))
         area = self.rect().adjusted(24, 24, -24, -24)
+        if self.note:
+            font = painter.font()
+            font.setPixelSize(13)
+            painter.setFont(font)
+            flags = Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom
+            width = min(area.width(), 760)
+            place = QRect(area.x() + (area.width() - width) // 2, area.y(), width, area.height())
+            taken = painter.boundingRect(place, flags, self.note)
+            painter.setPen(QColor('#d8d2c8'))
+            painter.drawText(place, flags, self.note)
+            area.setBottom(taken.top() - 14)
         if not self.pixmap.isNull() and area.width() > 10 and area.height() > 10:
             size = self.pixmap.size().scaled(area.size(), Qt.AspectRatioMode.KeepAspectRatio)
             x = area.x() + (area.width() - size.width()) // 2

@@ -140,9 +140,10 @@ def _native_grade(desc, grade):
     return replace(grade, **values, curves=replace(grade.curves, **curves))
 
 
-def read_packet(packet, notes=None, own=False):
+def read_packet(packet, notes=None, own=False, source=None):
     """`notes`, when given, collects what a newer version put into these settings (edit_state.FEATURES). `own`: only
-    settings that Huewright itself stored in the packet (None for a packet that has Adobe's values alone)."""
+    settings that Huewright itself stored in the packet (None for a packet that has Adobe's values alone).
+    `source`: the photo they are for (edit_state.decode_state)."""
     if not packet or len(packet) > MAX_XMP:
         return None
     raw = packet.encode('utf-8') if isinstance(packet, str) else bytes(packet)
@@ -153,7 +154,7 @@ def read_packet(packet, notes=None, own=False):
     saved = desc.get(ns(STATE_NS, 'State'))
     if own and not saved:
         return None
-    original = decode_state(b64decode(saved, validate=True), notes) if saved else EditSettings()
+    original = decode_state(b64decode(saved, validate=True), notes, source) if saved else EditSettings()
     updated = _native_grade(desc, original.grade)
     if saved or updated != Color():
         return replace(original, grade=updated)
@@ -171,10 +172,11 @@ def sidecar_path(source):
     return _sidecar_path(Path(source))
 
 
-def packet_settings(packet):
-    """The settings in an XMP packet, or None when it has none that can be read (for a kept earlier version)."""
+def packet_settings(packet, source=None):
+    """The settings in an XMP packet, or None when it has none that can be read (for a kept earlier version of the
+    file beside the photo `source`)."""
     try:
-        return read_packet(packet)
+        return read_packet(packet, source=source)
     except (AttributeError, KeyError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
         return None
 
@@ -191,7 +193,7 @@ def later_sidecar_settings(source, stored_at):
         sidecar = _sidecar_path(source)
         if sidecar.stat().st_mtime_ns <= stored_at + 2_000_000_000:        # (two seconds: the clocks of file systems)
             return None
-        return read_packet(sidecar.read_bytes(), own=True)
+        return read_packet(sidecar.read_bytes(), own=True, source=source)
     except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
         return None
 
@@ -213,7 +215,7 @@ def read_photo_settings(source, notes=None):
         else:
             with Image.open(source) as photo:
                 packet = photo.info.get('xmp') or photo.info.get('XML:com.adobe.xmp')
-        return read_packet(packet, notes)
+        return read_packet(packet, notes, source=source)
     except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
         return None
 

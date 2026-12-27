@@ -2012,7 +2012,16 @@
     "這些照片的檔案大小和時間與另一張完全相同（連拍的未壓縮 RAW 常會這樣），改名之後分不出來。把檔名改回原來的名稱，之前的編輯就會回來。": "These photos have exactly the size and time of another one (common for uncompressed RAW files of a burst) and cannot be told apart after a rename. Give the files their former names and the earlier edits come back.",
     "知道了": "OK",
     "{label}遮罩：{why}": "{label} mask: {why}",
-    "AI 移除：{why}": "AI Removal: {why}"
+    "AI 移除：{why}": "AI Removal: {why}",
+    "這台相機還沒有專用色彩，暫用 {lender} 各機型的平均。": "This camera has no colors of its own yet. Using the average of {lender} cameras.",
+    "這台相機還沒有專用色彩，暫用各廠牌的平均。": "This camera has no colors of its own yet. Using the average of all makers.",
+    "這台相機還沒有專用色彩，暫用 {lender} 的。": "This camera has no colors of its own yet. Using the {lender} colors.",
+    "暫用色彩": "Borrowed colors",
+    "相機 JPEG，不能當 RAW 編輯": "Camera JPEG, not editable as RAW",
+    "「{name}」是完整的，但這一版還不能解開它的壓縮格式（{packing}）。可以先用 Adobe DNG Converter 轉成 DNG 再開啟，或在相機改用無失真壓縮。": "“{name}” is complete, but this version cannot unpack its compression yet ({packing}). Convert it to DNG with Adobe DNG Converter first, or set the camera to lossless compression.",
+    "這一版還不認得這台相機（{model}），「{name}」解開後和相機的照片對不上，所以沒有顯示。可以先用 Adobe DNG Converter 轉成 DNG 再開啟。": "This version does not know this camera yet ({model}). What it unpacked from “{name}” does not match the camera’s own picture, so it is not shown. Convert the file to DNG with Adobe DNG Converter first.",
+    "「{name}」是完整的，但這一版還不認得這台相機（{model}），解不開它的 RAW。可以先用 Adobe DNG Converter 轉成 DNG 再開啟。": "“{name}” is complete, but this version does not know this camera yet ({model}) and cannot unpack its RAW. Convert it to DNG with Adobe DNG Converter first.",
+    "這一版還不認得這台相機（{model}），解不開「{name}」。可以先用 Adobe DNG Converter 轉成 DNG 再開啟；如果轉檔也失敗，檔案可能沒有複製完整。": "This version does not know this camera yet ({model}) and cannot unpack “{name}”. Convert it to DNG with Adobe DNG Converter first. If that fails too, the file may not have been copied completely."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4027,6 +4036,15 @@
     "這些照片的檔案大小和時間與另一張完全相同（連拍的未壓縮 RAW 常會這樣），改名之後分不出來。把檔名改回原來的名稱，之前的編輯就會回來。": "这些照片的文件大小和时间与另一张完全相同（连拍的未压缩 RAW 常会这样），改名之后分不出来。把文件名改回原来的名称，之前的编辑就会回来。",
     "知道了": "知道了",
     "{label}遮罩：{why}": "{label}遮罩：{why}",
-    "AI 移除：{why}": "AI 移除：{why}"
+    "AI 移除：{why}": "AI 移除：{why}",
+    "這台相機還沒有專用色彩，暫用 {lender} 各機型的平均。": "这台相机还没有专用色彩，暂用 {lender} 各机型的平均。",
+    "這台相機還沒有專用色彩，暫用各廠牌的平均。": "这台相机还没有专用色彩，暂用各品牌的平均。",
+    "這台相機還沒有專用色彩，暫用 {lender} 的。": "这台相机还没有专用色彩，暂用 {lender} 的。",
+    "暫用色彩": "暂用色彩",
+    "相機 JPEG，不能當 RAW 編輯": "相机 JPEG，不能当 RAW 编辑",
+    "「{name}」是完整的，但這一版還不能解開它的壓縮格式（{packing}）。可以先用 Adobe DNG Converter 轉成 DNG 再開啟，或在相機改用無失真壓縮。": "“{name}”是完整的，但这一版还不能解开它的压缩格式（{packing}）。可以先用 Adobe DNG Converter 转成 DNG 再打开，或在相机改用无损压缩。",
+    "這一版還不認得這台相機（{model}），「{name}」解開後和相機的照片對不上，所以沒有顯示。可以先用 Adobe DNG Converter 轉成 DNG 再開啟。": "这一版还不认得这台相机（{model}），“{name}”解开后和相机的照片对不上，所以没有显示。可以先用 Adobe DNG Converter 转成 DNG 再打开。",
+    "「{name}」是完整的，但這一版還不認得這台相機（{model}），解不開它的 RAW。可以先用 Adobe DNG Converter 轉成 DNG 再開啟。": "“{name}”是完整的，但这一版还不认得这台相机（{model}），解不开它的 RAW。可以先用 Adobe DNG Converter 转成 DNG 再打开。",
+    "這一版還不認得這台相機（{model}），解不開「{name}」。可以先用 Adobe DNG Converter 轉成 DNG 再開啟；如果轉檔也失敗，檔案可能沒有複製完整。": "这一版还不认得这台相机（{model}），解不开“{name}”。可以先用 Adobe DNG Converter 转成 DNG 再打开；如果转换也失败，文件可能没有复制完整。"
   }
 }

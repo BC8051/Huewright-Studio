@@ -24,7 +24,7 @@ from .lens_blur import LensBlur
 from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
-from .failures import UnreadablePhoto, unreadable
+from .failures import UnreadablePhoto, UnsupportedRaw, undecodable, unreadable
 from .color import (apply_cube, as_float, channel_max, channel_min, exposure_luminance, linear_to_srgb,
                     smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
@@ -36,6 +36,8 @@ from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_sh
 from . import lens_profile, raw_clean, raw_denoise
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
+from . import cameras, raw_container
+from .cameras import CameraRaw
 from .raw_engine import DETAIL_FIELDS, LEGACY, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
@@ -369,6 +371,8 @@ class Photo:
     # 2.8: the settings ask for the AI RAW noise reduction and this (preview) frame was developed without it,
     # because the model is not installed. The window says so and develops the photo again once the model is there.
     ai_missing: bool = False
+    # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`), '' for every other photo.
+    camera_note: str = ''
 
 # --- 2.8: a mask is put together from components (owner 2026-12-24: "as in Lightroom: I select the person, it is
 # not selected well, so I take the brush and remove what I do not want; every mask can be added to and subtracted
@@ -888,8 +892,8 @@ def open_file_releases_gil():
     return os.name == 'nt' or bool(getattr(getattr(rawpy, '_rawpy', None), 'TONERELAY_OPEN_FILE_NOGIL', False))
 
 
-class _HeldRaw(rawpy.RawPy):
-    """A RawPy opened from memory that keeps its bytes for as long as it lives.
+class _HeldRaw(CameraRaw):
+    """A RAW opened from memory that keeps its bytes for as long as it lives.
 
     RawPy drops its own reference to the buffer after unpack(), but LibRaw still reads the buffer later
     (extract_thumb after a develop, for example); holding it here keeps that memory valid."""
@@ -913,11 +917,19 @@ def _open_raw_buffer(name):
     return raw
 
 
+def _open_raw_path(name):
+    raw = CameraRaw()
+    raw.open_file(name)
+    raw.set_unpack_params(shot_select=0)        # (what rawpy.imread does)
+    return raw
+
+
 def open_raw(path):
+    """The file as a `cameras.CameraRaw`: a RawPy, with LibRaw's own values until `calibrated(path)` is called."""
     name = str(path)
     if (os.name == 'nt' and not name.isascii()) or not open_file_releases_gil():
         return _open_raw_buffer(name)
-    return rawpy.imread(name)
+    return _open_raw_path(name)
 
 
 RAF_MAGIC = b'FUJIFILMCCD-RAW '
@@ -952,11 +964,18 @@ def _raw_preview_image(path, *, jpeg_only=False):
         data = raf_preview_jpeg(path)
         if data is not None:
             return Image.open(BytesIO(data))
-    with open_raw(path) as raw:
-        thumb = raw.extract_thumb()
-        if thumb.format == rawpy.ThumbFormat.JPEG:
-            return Image.open(BytesIO(thumb.data))       # bytes: a copy
-        return None if jpeg_only else Image.fromarray(thumb.data)   # converted while LibRaw is still open
+    try:
+        with open_raw(path) as raw:
+            thumb = raw.extract_thumb()
+            if thumb.format == rawpy.ThumbFormat.JPEG:
+                return Image.open(BytesIO(thumb.data))       # bytes: a copy
+            return None if jpeg_only else Image.fromarray(thumb.data)   # converted while LibRaw is still open
+    except rawpy.LibRawError:
+        # A file LibRaw does not open at all (a camera or a packing newer than it): the JPEG is there all the same.
+        data = raw_container.embedded_jpeg(path)
+        if data is None:
+            raise
+        return Image.open(BytesIO(data))
 
 
 def _heif_thumbnail(path, side):
@@ -1128,6 +1147,8 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
         detail['look'] = 'standard'
     if diagnostic is not None:
         with open_raw(decode_path or path) as fallback:
+            fallback.unpack()
+            fallback.calibrated(path)
             image, size = _develop(fallback, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
                                    lens_source=path, progress=progress, **detail)
     else:
@@ -1183,6 +1204,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
         began = perf_counter()
         raw.unpack()
         note_time('unpack', perf_counter() - began)
+        raw.calibrated(path)
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
             camera_raw = not is_dng or pattern is not None
@@ -1199,6 +1221,8 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')
             make.overwrite('Huewright DNG', erase=False)
         with open_raw(copy) as raw:
+            raw.unpack()
+            raw.calibrated(path)
             if raw.raw_pattern is not None and not np.any(raw.raw_pattern):
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')
             wb, gains = _raw_wb_settings(raw, path, options, True)
@@ -1219,6 +1243,10 @@ def load_photo(path, preview_side=None, **options):
     try:
         return _load_photo(path, preview_side, **options)
     except _UNREADABLE as error:
+        if isinstance(error, rawpy.LibRawError) and not isinstance(error, rawpy.LibRawUnsufficientMemoryError):
+            reason = undecodable(path)
+            if reason:
+                raise UnsupportedRaw(reason) from error
         reason = unreadable(path, error)
         if reason == str(error):
             raise
@@ -1229,9 +1257,15 @@ def _check_whole(path):
     """Refuse a RAW file built like a TIFF whose own tables name image data beyond its end: a copy or download that
     was not finished. LibRaw goes on with what it finds: a truncated Sony ARW opened black, or as noise in which
     every site was a hot pixel, and the repair of those took all the memory (5 GB) until the system ended the
-    program."""
+    program.
+
+    TIFF itself only (3.0.1). A Panasonic RW2 is built like one under a number of its own, and writes -1 where a TIFF
+    has the place of its data: 3.0.0 refused every file of the S1, S1R, S5 and G9 as cut short."""
     try:
         size = path.stat().st_size
+        with path.open('rb') as file:
+            if file.read(4) not in (b'II*\0', b'MM\0*'):
+                return
         with tifffile.TiffFile(path) as file:
             starts = [offset for page in file.pages for part in (page, *(page.pages or ()))
                       for offset, length in zip(part.dataoffsets, part.databytecounts) if length]
@@ -1239,6 +1273,29 @@ def _check_whole(path):
         return
     if any(start >= size for start in starts):
         raise OSError('the file ends before its image data')
+
+
+def _check_unpacked(path, image, used):
+    """Refuse the picture of a camera nothing is known about when the camera's JPEG plainly shows something else:
+    noise or a slanted picture is no answer to a photographer. What cannot be told passes."""
+    try:
+        jpeg = _raw_preview_image(path, jpeg_only=True)
+        if jpeg is None:
+            return
+        with jpeg:
+            jpeg.draft('RGB', (800, 800))
+            shown = ImageOps.exif_transpose(jpeg).convert('RGB')
+            shown.thumbnail((800, 800), Image.Resampling.BOX)
+            shown = np.asarray(shown)
+    except (OSError, ValueError, TypeError, SyntaxError, rawpy.LibRawError):
+        return
+    small = resize_photo(image, 1600)
+    found = cameras.agreement(small, shown)
+    _LOG.info('%s %s is not in the camera data; its picture agrees with the camera\'s JPEG by %s', used.make, used.model,
+              'an unknown amount' if found is None else f'{found:.2f}')
+    reason = undecodable(path, mismatch=True) if found is not None and found < cameras.AGREE else ''
+    if reason:
+        raise UnsupportedRaw(reason)
 
 
 def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negative(), progress=None, native_cancel=None,
@@ -1251,11 +1308,16 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
     diagnostics = None
     wb = None
     ai_missing = False
+    used = cameras.Calibration()
     if is_raw:
         _check_whole(path)
         raw_denoise.take_skipped()
+        cameras.take_used()
         image, source_size, is_raw, diagnostics, wb = _read_raw(path, preview_side, raw_options, negative, progress, native_cancel)
         ai_missing = raw_denoise.take_skipped()
+        used = cameras.take_used()
+        if used.unsure and is_raw and negative.mode == 'off':
+            _check_unpacked(path, image, used)
         if preview_side is None and is_raw and raw_options.wb_kelvin and (wb is None or not wb.adjustable):
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
@@ -1280,7 +1342,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
             wide = owned_rgb16(image)
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
-                 wide.shape[:2] if wide is not None else None, ai_missing)
+                 wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '')
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None):
     if light is not None:

@@ -92,12 +92,12 @@ class Choice(unittest.TestCase):
 
     def test_open_raw_follows_the_choice(self):
         with patch.object(imaging, 'open_file_releases_gil', return_value=False), \
-                patch.object(imaging, '_open_raw_buffer') as buffer, patch.object(rawpy, 'imread') as by_path:
+                patch.object(imaging, '_open_raw_buffer') as buffer, patch.object(imaging, '_open_raw_path') as by_path:
             imaging.open_raw('/photos/a.RAF')
         buffer.assert_called_once_with('/photos/a.RAF')
         by_path.assert_not_called()
         with patch.object(imaging, 'open_file_releases_gil', return_value=True), \
-                patch.object(imaging, '_open_raw_buffer') as buffer, patch.object(rawpy, 'imread') as by_path:
+                patch.object(imaging, '_open_raw_buffer') as buffer, patch.object(imaging, '_open_raw_path') as by_path:
             imaging.open_raw('/photos/a.RAF')
         by_path.assert_called_once_with('/photos/a.RAF')
         buffer.assert_not_called()

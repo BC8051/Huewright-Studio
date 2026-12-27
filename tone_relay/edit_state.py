@@ -16,6 +16,7 @@ import zlib
 
 import numpy as np
 
+from . import frame_change
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -293,7 +294,8 @@ def newer_features(data):
     return {k: v for k, v in features.items() if isinstance(v, int) and v > FEATURES.get(k, 0)}
 
 
-def encode_state(state):
+def encode_state(state, frame=True):
+    """`frame`: with the mark that the fractions are those of the frame as it is since 3.0.1 (`frame_change`)."""
     settings = state.changes()
     settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
@@ -302,6 +304,8 @@ def encode_state(state):
     levels = feature_levels(state)
     if levels:
         settings['features'] = levels
+    if frame:
+        settings['frame'] = frame_change.VERSION
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
@@ -311,7 +315,7 @@ def look_digest(state):
     """A name for exactly these settings (the thumbnail of an edited photo is kept under it). It is taken from
     the settings as the catalog gives them back (limits applied, numbers as it reads them), so the next session
     finds the same name for what this one saved."""
-    return sha1(encode_state(decode_state(encode_state(state)))).hexdigest()
+    return sha1(encode_state(decode_state(encode_state(state)), frame=False)).hexdigest()
 
 
 def _decode_kelvin(value):
@@ -319,8 +323,10 @@ def _decode_kelvin(value):
     return k if 1667 <= k <= 25000 else 0
 
 
-def decode_state(encoded, notes=None):
-    """notes, when given, collects features this build does not understand (see FEATURES)."""
+def decode_state(encoded, notes=None, path=None):
+    """notes, when given, collects features this build does not understand (see FEATURES). `path`: the photo the
+    record is for; what a version before 3.0.1 placed on a frame that has since lost its empty margin is then taken
+    to where it belongs (`frame_change.carry_over`)."""
     unpacker = zlib.decompressobj()
     payload = unpacker.decompress(encoded, MAX_STATE)
     if not unpacker.eof or unpacker.unused_data or unpacker.unconsumed_tail:
@@ -364,7 +370,7 @@ def decode_state(encoded, notes=None):
     placed = bool(masks or strokes or studio_lights or light_shafts != decode_studio_lighting({})[1]
                   or negative.get('sample') is not None
                   or lens_blur != decode_lens(None) or rays != decode_rays(None) or retouch != Retouch())
-    return EditSettings(
+    state = EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
                                          'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail'), optics_limits),
@@ -405,6 +411,7 @@ def decode_state(encoded, notes=None):
         valid_crop(data.get('crop', CROP_FULL)),
         decode_geometry(data.get('geometry')),
     )
+    return state if path is None or data.get('frame') else frame_change.carry_over(state, path)
 
 
 def _load_match_p1(data):
@@ -752,7 +759,7 @@ class EditStore:
                     continue
                 try:
                     notes = {}
-                    loaded[path] = decode_state(payload, notes)
+                    loaded[path] = decode_state(payload, notes, path)
                     if notes:
                         self.newer[path] = notes
                 except Exception:       # noqa: BLE001 - one record nobody can read must not close the folder
@@ -774,7 +781,7 @@ class EditStore:
                         f'SELECT path, size, modified, state FROM edits WHERE path IN ({",".join("?" for _ in group)})', group):
                     try:
                         if not same_file((size, modified), file_signature(keys[name])):
-                            found[keys[name]] = decode_state(payload)
+                            found[keys[name]] = decode_state(payload, path=keys[name])
                     except Exception:       # noqa: BLE001 - as in _read_many
                         continue
             return found
@@ -848,7 +855,7 @@ class EditStore:
                     found[path] = candidates[0]
                 elif not any(Path(name).name == other.name for name in candidates for other in rivals):
                     unsure += 1
-        records = self._run(lambda db: {path: self._moved_record(db, name) for path, name in found.items()}, wait)
+        records = self._run(lambda db: {path: self._moved_record(db, name, path) for path, name in found.items()}, wait)
         records.update(self._run(lambda db: self._came_back(db, back or {}), wait))
         return {path: record for path, record in records.items() if record is not None}, unsure
 
@@ -878,7 +885,7 @@ class EditStore:
                 db.execute('DELETE FROM moved_photos WHERE path = ?', (own,))
                 db.execute('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', (name, own))
             else:
-                found[path] = self._moved_record(db, name, plain=True)
+                found[path] = self._moved_record(db, name, path, plain=True)
         return found
 
     @staticmethod
@@ -905,12 +912,12 @@ class EditStore:
         return rows
 
     @staticmethod
-    def _moved_record(db, name, plain=False):
-        """`plain`: a record without edits counts too (the photo was reset where it was last)."""
+    def _moved_record(db, name, path, plain=False):
+        """The record stored under `name`, for the photo now at `path`. `plain`: a record without edits counts too (the photo was reset where it was last)."""
         state, rating, tag, flag = None, 0, '', 0
         for payload, in db.execute('SELECT state FROM edits WHERE path = ?', (name,)):
             try:
-                state = decode_state(payload, {})
+                state = decode_state(payload, {}, path)
             except Exception:           # noqa: BLE001 - one record nobody can read
                 return None
         for rating, tag in db.execute('SELECT rating, tag FROM photo_marks WHERE path = ?', (name,)):

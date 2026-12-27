@@ -120,3 +120,40 @@ def unreadable(path, error):
 
 class UnreadablePhoto(ValueError):
     """A photo that could not be decoded; its text is `unreadable`'s."""
+
+
+class UnsupportedRaw(UnreadablePhoto):
+    """A RAW file that is whole, as far as it says, and that this version's decoder cannot unpack; its text is
+    `undecodable`'s. The camera's own JPEG inside it can still be shown (`imaging.quick_preview`)."""
+
+
+# (3.0.1) What the cameras call the packings of `raw_container.packing`.
+PACKINGS = {'sony-hq': 'Sony Compressed／Compressed HQ', 'nikon-he': 'Nikon HE／HE*'}
+
+
+def undecodable(path, *, mismatch=False):
+    """Why the decoder does not open a RAW file that is not damaged, or '' when nothing says that it is not.
+
+    Up to 3.0.0 such a file was called incomplete or damaged first, which sends a photographer to his memory card
+    and not to his camera's settings. `mismatch`: the decoder did unpack it, and into something else than the
+    camera's JPEG shows (`cameras.agreement`)."""
+    from . import cameras, raw_container
+    path = Path(path)
+    whole = raw_container.whole(path)
+    if whole is False:
+        return ''                           # its own directory names data beyond its end
+    packing = PACKINGS.get(raw_container.packing(path))
+    if packing:
+        return (f'「{path.name}」是完整的，但這一版還不能解開它的壓縮格式（{packing}）。'
+                '可以先用 Adobe DNG Converter 轉成 DNG 再開啟，或在相機改用無失真壓縮。')
+    make, model = raw_container.identity(path)
+    if mismatch:
+        return (f'這一版還不認得這台相機（{model}），「{path.name}」解開後和相機的照片對不上，所以沒有顯示。'
+                '可以先用 Adobe DNG Converter 轉成 DNG 再開啟。')
+    if cameras.known(make, model) or cameras.entry_of(make, model) is not None:
+        return ''                           # a camera whose files open: this one is more likely damaged
+    if whole:
+        return (f'「{path.name}」是完整的，但這一版還不認得這台相機（{model}），解不開它的 RAW。'
+                '可以先用 Adobe DNG Converter 轉成 DNG 再開啟。')
+    return (f'這一版還不認得這台相機（{model}），解不開「{path.name}」。'
+            '可以先用 Adobe DNG Converter 轉成 DNG 再開啟；如果轉檔也失敗，檔案可能沒有複製完整。')
