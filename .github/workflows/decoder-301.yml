@@ -1,0 +1,72 @@
+name: Huewright 3.0.1 RAW helper tests only (no packages, no draft)
+# Builds the helper that unpacks Sony Compressed HQ and Nikon HE / HE* (scripts/build_raw_unpack.py) on the four hosts
+# and runs it on real files of those cameras (tests/raw_unpack_smoke.py). It builds no package and creates no release.
+on:
+  push:
+    branches: [wip/3.0.1-decoder]
+    paths-ignore: ['docs/**', '**.md']
+
+concurrency:
+  group: huewright-301-decoder
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  helper:
+    if: github.repository == 'BC8051/Huewright-Studio'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15, macos-15-intel, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONPATH: .
+      PYTHONUTF8: '1'
+      TR_RAW_PACKED: ${{ github.workspace }}/fixtures-packed
+      TR_RAW_QA: ${{ github.workspace }}/fixtures
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+      - name: Build RawPy from source on macOS, as the packages do
+        if: runner.os == 'macOS'
+        run: python scripts/build_rawpy_mac.py wheelhouse
+      - if: runner.os == 'macOS'
+        run: python -m pip install --no-index --no-deps --find-links wheelhouse rawpy==0.28.0
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/audit_sources.py
+      - name: Build the helper from the pinned LibRaw commit
+        run: python scripts/build_raw_unpack.py --check
+      - name: The helper on real files, whole and damaged
+        run: python tests/raw_unpack_smoke.py fixtures-packed --damage 60 --report qa-results/raw-unpack.json
+      - name: Unit tests
+        run: python -m unittest -v tests.test_raw_unpack301
+      - name: RawPy's own LibRaw, X-Trans determinism (unchanged by the helper)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4; do
+            if python -c "import sys; sys.path.insert(0, 'scripts'); from pathlib import Path; import fetch_raw_qa as f; n, i, o, s, d = f.FIXTURES[0]; p = Path('fixtures'); p.mkdir(exist_ok=True); print(f.fetch(p, n, f'https://raw.pixls.us/getfile.php/{i}/nice/{o}', s, d))"; then break; fi
+            sleep "$((attempt * 20))"
+          done
+          python -m unittest -v tests.test_xtrans_parallel25
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: "!cancelled()"
+        with:
+          name: raw-helper-measurements-${{ matrix.runner }}
+          path: |
+            qa-results/
+            tone_relay/native/raw_unpack.json
+          retention-days: 14
+          if-no-files-found: ignore

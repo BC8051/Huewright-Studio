@@ -20,7 +20,7 @@ LibRaw does know is left alone entirely: every property and every pixel is LibRa
 `CameraRaw` is a RawPy whose properties answer with these values, and whose `postprocess` develops with them, so that
 everything that reads a RAW (the develop, its cleaning steps, the white balance, FP32) works from the same numbers.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 import json
 import logging
@@ -314,8 +314,10 @@ class CameraRaw(rawpy.RawPy):
     RawPy in every respect). `libraw(name)` is LibRaw's own answer."""
     calibration = Calibration()
 
-    def calibrated(self, path):
-        self.calibration = _used.last = calibrate(self, path)
+    def calibrated(self, path, unsure=False):
+        """`unsure`: compare the picture with the camera's JPEG (`agreement`) whichever camera it is."""
+        found = calibrate(self, path)
+        self.calibration = _used.last = replace(found, unsure=True) if unsure else found
         if self.calibration.replaces:
             _LOG.info('camera data for %s %s: %s', self.calibration.make, self.calibration.model, self.calibration)
         return self
