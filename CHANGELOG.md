@@ -32,6 +32,7 @@ Installation is in the [3.0.1 release notes](docs/studio/RELEASE-3.0.1.en.md).
 
 - Sony Compressed and Nikon HE were tried only with the cameras listed above. Such files from other cameras may not open. Native F cannot unpack these two; use FP32 or Legacy.
 - If a file cannot be unpacked, convert it to DNG with Adobe DNG Converter first (we have not tested this), or set the camera to lossless compression.
+- Textured surfaces such as wallpaper or concrete can still show small white patches; FP32 renders them more smoothly. Very noisy skies can also keep some dots.
 - Canon HDR PQ files have no JPEG preview to match. They can look dark with Legacy; raise Exposure or use FP32.
 
 ### Cameras we could not check with a real photo

@@ -6,6 +6,7 @@
 - `assets/cameras.json` is written by `scripts/make_camera_data.py`; raise `VERSION` there when a matrix changes (thumbnails and kept AI RAW results are named by it).
 - A stored edit carries `frame: 1`. One without it may be from 3.0.0 and goes through `frame_change.carry_over`; a new setting with coordinates needs a line there.
 - The helper: `python scripts/build_raw_unpack.py --check` (each host builds its own; not in the repository). `TONERELAY_RAW_UNPACK=0` turns it off.
+- White dots in an even sky (Legacy, look 'standard'): `raw_develop._calm_steps`. Its ranges are wide on purpose, so that preview and export are corrected alike; do not tune them to single files. Reproduce: `test_tone_steps301`; off with `TONERELAY_TONE_STEPS=0`.
 - "支援 X-T6" may not be written before a file of one has been seen (owner).
 - Packages: `release-30.yml` asserts 3.0.0 / 30000. A 3.0.1 release needs its own, and the owner's word. The README of `main` is that of 2.4.0 again (owner, 12:56); the text for 3.0 is in b65ef68.
 - Reproduce: `python scripts/fetch_new_cameras.py <folder>`, then from `tests/`: `TR_RAW_NEW=<folder> TR_RAW_PACKED=<folder> python -m unittest test_new_cameras301 test_frame_change301 test_camera_window301 test_raw_unpack301`.

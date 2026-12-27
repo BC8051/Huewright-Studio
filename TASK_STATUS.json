@@ -1973,13 +1973,14 @@
     "evidence": "project documents Huewright_2.8_深度測試總報告_2026-12-25 and _各代理原始報告_2026-12-25; workflow qa-28.yml (tests only)"
   },
   "new_cameras_301": {
-    "owner": "2026-12-27 11:19: the order (project document Huewright_待辦指令_3.0.1_新相機RAW修正_2026-12-27): a RAW from any camera has reasonable colours, and where that cannot be done it is said; 12:05 every camera a newer colour was found for gets it; 12:09 two agents; 12:56 3.0 off the home page (main 100ef0e reverts b65ef68).",
+    "owner": "2026-12-27 11:19: the order (project document Huewright_待辦指令_3.0.1_新相機RAW修正_2026-12-27): a RAW from any camera has reasonable colours, and where that cannot be done it is said; 12:05 every camera a newer colour was found for gets it; 12:09 two agents; 12:56 3.0 off the home page (main 100ef0e reverts b65ef68). 16:01: the white dots in a sky: a compromise, an algorithm aimed at the photos that have the problem; 16:02 two agents.",
     "branch": "fix/3.0.1-new-cameras, from tag v3.0.0 (5e4ebb8)",
     "version": "3.0.1 · Build 30001",
     "status": "source complete; no package run, no draft, nothing published: that waits for the owner",
     "merged": [
       "wip/3.0.1-window 6c4aabc",
-      "wip/3.0.1-decoder d08e5d2"
+      "wip/3.0.1-decoder d08e5d2",
+      "wip/3.0.1-sky a006b83"
     ],
     "part_1": "tone_relay/cameras.py + assets/cameras.json (colours, black level, picture area), raw_container.py (a file's own words without LibRaw), frame_change.py (edits of 3.0.0), failures.undecodable, the window",
     "part_2": "tone_relay/raw_unpack.py + native/raw_unpack.cpp: a helper program from LibRaw a8f6488f unpacks Sony Compressed HQ and Nikon HE / HE*; RawPy's LibRaw 0.22.2 is untouched",
@@ -1996,12 +1997,17 @@
       "hosted run 52067860621 at 7f40f5c: the whole suite, the helper and ten real files on ubuntu-24.04, windows-2022, macos-15 and macos-15-intel, all passed (the Intel job in its second attempt: a download of its build tools had broken off)"
     ],
     "open": [
-      "owner to decide after 3.0.1: white speckles in an even sky with Legacy and the 'standard' look (3.0.0 has them too; NEW-CAMERAS-3.0.1.md): the fix would change cameras that may not change",
       "X-T6: no file seen; its matrix is the published one, noted as unverified in the window",
       "no packaging workflow for 3.0.1: release-30.yml still asserts 3.0.0 / 30000",
       "the owner's M4 and a physical Windows PC",
-      "damaged Nikon HE files crash LibRaw's development decoder (three places, DECODER-3.0.1.md): not reported to LibRaw"
+      "damaged Nikon HE files crash LibRaw's development decoder (three places, DECODER-3.0.1.md): not reported to LibRaw",
+      "white patches of the same kind in texture stay (5 of 206 files: D7200, E-M10 III, D600, RX100M5A, LX100M2), and white specks in very noisy skies (R50)"
     ],
-    "evidence": "docs/studio/NEW-CAMERAS-3.0.1.md, docs/studio/DECODER-3.0.1.md"
+    "evidence": "docs/studio/NEW-CAMERAS-3.0.1.md, docs/studio/DECODER-3.0.1.md",
+    "white_dots": {
+      "where": "tone_relay/raw_develop.py _calm_steps; TONERELAY_TONE_STEPS=0 turns it off",
+      "checked": "by a second agent from the pictures, 206 CC0 files: 30 with dots or patches to be seen, 25 corrected; 173 previews the same bytes as before, 37 photos change in the preview or the export; X-T5, 70D, a7R V, Z50 full size the same bytes; X-T50's sample had visible dots and changes",
+      "evidence": "docs/studio/NEW-CAMERAS-3.0.1.md"
+    }
   }
 }

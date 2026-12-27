@@ -4,6 +4,7 @@
 - Colours, black level and picture area of these cameras are in a data file; a camera nobody knows gets the mean of its maker and a note; edits of 3.0.0 move with the frame.
 - Sony Compressed HQ and Nikon HE / HE* are unpacked by a helper program; the decoder of every other photo is unchanged.
 - Found on the way and fixed: RW2 files of the S1, S1R, S5, G9 and others were refused as cut short; Canon CR3 files with HDR PQ on did not open.
+- White dots in an even sky (Legacy, 'standard') are gone, in the photos that had them only (owner 16:01).
 - Not packaged and not published.
 
 ## 2.8.0: the Windows build closed in a file dialog — release/2.8.0 (2026-12-25, Claude)

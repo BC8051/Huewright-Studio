@@ -84,8 +84,9 @@ camera that was always right has 3 to 7.
 | A1 II lossless / M / S | 1.6 / 6.2 / 13.4 | 0.8 / 0.6 / 0.7 |
 | R50 V, S1 II, OM-5 II, OM-1 II, FZ83 (renewed matrix) | 5.7, 5.7, 7.5, 4.0, 4.1 | 6.0, 5.7, 7.7, 3.8, 4.5 |
 
-- **Unchanged cameras**: previews of 115 of 116 files of known cameras are byte-identical to 3.0.0 (the 116th is the X-M5). Full size, byte-identical:
-  X-T5, 70D, a7R V, X-T50, Z50 (Legacy), X-T5 and 70D (FP32).
+- **Unchanged cameras** (`89de681`, before the correction of the white dots below): previews of 115 of 116 files of known cameras are byte-identical to 3.0.0
+  (the 116th is the X-M5). Full size, byte-identical: X-T5, 70D, a7R V, X-T50, Z50 (Legacy), X-T5 and 70D (FP32). With that correction the photos in its table
+  change too, the X-T50's among them; X-T5, 70D, a7R V and Z50 are still 3.0.0's bytes.
 - **Our matrix step against LibRaw's own**, on cameras it knows: at most 1 of 65535 apart (70D, a7R V, Z50); X-T5 0.06 % of the values more than 2 apart (the
   interpolation chooses directions with the matrix).
 - **Preview against full size**, new cameras: mean ΔE 0.1 to 1.0, as for the X-T5 (0.5).
@@ -248,6 +249,14 @@ The 37 files of the 206 that change (33 previews, 36 exports), in L* over the ce
 - Apart from the photos corrected, preview and export still differ where their second fits do (GFX100S 3.1 L*, EOS M6 Mark II 2.9, S9 2.7): not touched here.
 - FP32 is left alone. It has no second fit and no shoulder. In the sky of `Z5II-DX-lossless.NEF` its frame has the noise of Legacy's (0.73 and 0.72 %) and it shows the grain of look
   'camera' (0.40 and 0.41 L*): what is seen there is the photo's own noise.
+
+### The independent check of the white dots
+
+By a second agent, from finished pictures of the same 206 files (preview and full size) at `dcd4961`, without its limits. By eye 30 files have dots or white patches
+that are plainly to be seen; 25 are corrected. The five others have them in texture, which the rule leaves alone: D7200 (wallpaper), E-M10 III (concrete), D600
+(canvas), RX100M5A (stone), LX100M2 (a dark beam). R50's very noisy sky keeps its specks. Ten photos change without having had dots: dE2000 0.03 to 0.29 on average.
+No band, edge or lost cloud was seen. Two are a little further from their JPEG in the worst cells (ZV-E10M2 3.4 to 4.2 L*, G80 3.8 to 4.5). Not tested: a real
+exposure series, other noise and sharpening settings.
 
 ## Rollback
 
