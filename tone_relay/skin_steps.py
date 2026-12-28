@@ -427,7 +427,7 @@ def _blobs(rgb, skin, allowed, width):
         return found
 
     found = []
-    for size in (.0045, .0068, .0102, .0153, .0230):
+    for size in (.0045, .0068, .0102, .0153):
         s = max(.8, size * width)
         response = (_over(excess, weight, s) - _over(excess, weight, 2.2 * s)) * weight
         grain = np.sqrt(_over(np.minimum(response * response, .04), weight, .07 * width))
@@ -585,3 +585,210 @@ def specks(image, analysis, amount):
             del analysis.found[old]                             # (the slider passes many values)
     return _found(analysis, name, image, lambda frame, analysis: _with_donors(
         frame, backdrop_specks(resize_photo(frame, 1250), analysis, amount)))
+
+
+# --- red eyes ---------------------------------------------------------------------------------------------------------
+
+IRIS = ((468, 469, 470, 471, 472), (473, 474, 475, 476, 477))       # Face Mesh: the centre and four points of the rim
+GLOW, BRIGHT = .65, .22  # a red pupil: stops of red over the skin beside the eye, and its red light against the skin's
+IRIS_SIDE = 12          # an eye is looked at with this many pixels to the radius of its iris
+
+
+def _irises(frame, face):
+    """((x, y), radius) of both irises in pixels: the contour model's, else what the detector's eyes suggest."""
+    h, w = frame.shape[:2]
+    points = _mesh(frame, face)
+    if points is not None:
+        rings = [points[list(ring)] for ring in IRIS]
+        return [(ring[0], float(np.linalg.norm(ring[1:] - ring[0], axis=1).mean())) for ring in rings]
+    eyes = face[4:8].reshape(2, 2) * (w, h)
+    return [(eye, .095 * float(np.linalg.norm(eyes[1] - eyes[0]))) for eye in eyes]
+
+
+def _glow(frame, centre, radius, along, trace=None):
+    """The disc (x, y, radius) of a pupil that flash light turned red, or None.
+
+    Such a pupil is a filled disc, smaller than the iris, that shines red far beyond the skin beside this very eye;
+    a coloured lens is as wide as the iris and has the dark pupil in its middle. Red is measured in stops over the
+    skin, so warm light, which reddens both, does not count."""
+    if radius < 2.4:                    # an eye this small is a few pixels: a red lens and a red eye look alike
+        return None
+    reach, side = 5., 2 * int(5 * IRIS_SIDE) + 1
+    step = radius / IRIS_SIDE                                       # frame pixels to one pixel of the view
+    turn = np.array(((along[0], -along[1]), (along[1], along[0])), np.float64)
+    offset = np.asarray(centre, np.float64) - turn @ np.array((side // 2, side // 2)) * step
+    source, matrix = frame, np.column_stack((turn * step, offset))
+    if step > 1.5:                                                  # (a large eye: reduced first, against aliasing)
+        x0, y0 = np.maximum(np.floor(centre - 1.5 * reach * radius).astype(int), 0)
+        x1, y1 = np.ceil(centre + 1.5 * reach * radius).astype(int) + 1
+        part = frame[y0:y1, x0:x1]
+        if min(part.shape[:2]) < 8:
+            return None
+        size = max(1, round(part.shape[1] / step)), max(1, round(part.shape[0] / step))
+        source = cv2.resize(part, size, interpolation=cv2.INTER_AREA)
+        scale = np.array((part.shape[1] / size[0], part.shape[0] / size[1]))
+        matrix = np.column_stack((turn * step / scale[:, None], (offset - (x0, y0) + .5) / scale - .5))
+    view = cv2.warpAffine(as_float(source), matrix, (side, side), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                          borderMode=cv2.BORDER_REPLICATE)
+    from .color import srgb_to_linear
+    linear = srgb_to_linear(view)
+    v, u = (np.mgrid[:side, :side] - side // 2) / IRIS_SIDE
+    away = np.hypot(u, v)
+    # The skin around the eye, from outside the lids; its median does not mind lashes, brow or a strand of hair.
+    skin = np.median(linear[(np.abs(u) < 3.2) & (np.abs(v) > 1.9) & (np.abs(v) < 4)], axis=0)
+    floor_ = .06 * float(skin.mean()) + 1e-4
+    red = np.log2((linear[..., 0] + floor_) / (np.maximum(linear[..., 1], linear[..., 2] * .8) + floor_))
+    usual = float(np.log2((skin[0] + floor_) / (max(skin[1], .8 * skin[2]) + floor_)))
+    glowing = (red > usual + GLOW) & (linear[..., 0] > BRIGHT * skin[0])
+    count, labels, stats, centres = cv2.connectedComponentsWithStats(np.uint8(glowing & (away < 1.9)), connectivity=4)
+    best = None
+    for k in range(1, count):
+        middle = (centres[k] - side // 2) / IRIS_SIDE
+        area = stats[k, cv2.CC_STAT_AREA] / IRIS_SIDE ** 2
+        if np.hypot(*middle) < 1 and (best is None or area > best[0]):
+            best = area, k, middle
+    if best is None:
+        return None
+    _, k, middle = best
+    spot = labels == k
+    wide, high = stats[k, cv2.CC_STAT_WIDTH] / IRIS_SIDE, stats[k, cv2.CC_STAT_HEIGHT] / IRIS_SIDE
+    size = max(wide, high) / 2
+    if not .15 <= size <= .92 or size * radius < .9:                # (.9 frame pixels: too little to tell)
+        return None
+    if trace is not None:
+        trace.update(size=size, wide=wide, high=high, usual=usual, middle=middle)
+    centre_x, centre_y = stats[k, 0] + (stats[k, 2] - 1) / 2, stats[k, 1] + (stats[k, 3] - 1) / 2
+    own = np.hypot(np.arange(side)[None] - centre_x, np.arange(side)[:, None] - centre_y) / (size * IRIS_SIDE)
+    core, rim = own < .45, (own > .6) & (own < .95) & spot
+    # (the catch-light of the flash is white and lies in the pupil: only what is dark makes a hole)
+    bright = float(np.median(linear[..., 0][spot]))
+    hollow = float(np.mean(linear[..., 0][core] < .5 * bright)) + max(0., .5 - float(np.mean(spot[core])))
+    inner = float(np.median(linear[..., 0][core]) / max(1e-4, np.median(linear[..., 0][rim]))) if rim.any() else 1.
+    beside = (own > 1.35) & (own < 1.9) & (np.abs(v - middle[1]) < .6 * size + .15)
+    fall = float(np.median(red[spot]) - np.median(red[beside])) if beside.any() else 0.
+    whole = float(np.count_nonzero(spot) / max(1, np.count_nonzero(glowing & (away < 1.3) | spot)))
+    aside = float(np.hypot(centre_x - side // 2, centre_y - side // 2)) / IRIS_SIDE
+    if trace is not None:
+        trace.update(whole=whole, aside=aside, hollow=hollow, inner=inner, fall=fall, over=float(np.median(red[spot]) - usual),
+                     bright=bright / float(skin[0]), share=float(spot.sum() / (np.pi * size * size * IRIS_SIDE ** 2)))
+    if not (hollow < .13 and inner > .8 and fall > .7 and whole > .85 and aside < .5):
+        return None
+    at = np.asarray(centre) + turn @ (np.array((centre_x, centre_y)) - side // 2) * step
+    return float(at[0]), float(at[1]), float(size * radius)
+
+
+def find_red_eyes(frame, analysis, trace=None):
+    from .portrait_landmarks import face_axes
+    h, w = frame.shape[:2]
+    result = []
+    for index, face in enumerate(analysis.faces):
+        along = face_axes(face, w, h)[1]
+        for eye, (centre, radius) in enumerate(_irises(frame, face)):
+            own = {} if trace is not None else None
+            disc = _glow(frame, centre, radius, along, own)
+            if trace is not None:
+                trace.append((index, eye, radius, disc is not None, own))
+            if disc is not None:
+                result.append((disc[0] / w, disc[1] / h, disc[2] / min(w, h)))
+    return tuple(result)
+
+
+def red_eye_gate(image, analysis, rgb):
+    """0..1 on the frame `rgb`: how far 去紅瞳 takes the red out. Only the pupils found red; their catch-light stays."""
+    h, w = rgb.shape[:2]
+    gate = np.zeros((h, w), np.float32)
+    for x, y, radius in _found(analysis, 'red eyes', image, find_red_eyes):
+        x, y, radius = x * w - .5, y * h - .5, max(1., radius * min(w, h))
+        reach = 1.25 * radius + 1.
+        x0, y0 = max(0, floor(x - reach)), max(0, floor(y - reach))
+        x1, y1 = min(w, ceil(x + reach) + 1), min(h, ceil(y + reach) + 1)
+        if x0 >= x1 or y0 >= y1:
+            continue
+        away = np.hypot(np.arange(x0, x1, dtype=np.float32)[None] - x, np.arange(y0, y1, dtype=np.float32)[:, None] - y)
+        part = rgb[y0:y1, x0:x1]
+        redness = part[..., 0] - np.maximum(part[..., 1], part[..., 2])
+        disc = 1 - smoothstep(radius, reach, away)
+        glow = max(.08, float(np.median(redness[away <= max(1., .6 * radius)])))    # (the lids are red as well, but less)
+        np.maximum(gate[y0:y1, x0:x1], disc * smoothstep(.2 * glow, .5 * glow, redness), out=gate[y0:y1, x0:x1])
+    return gate
+
+
+def pupil_shade(rgb, gate):
+    """What to add so that a pupil without its red is as dark as a pupil: green and blue of the glow alone are a
+    milky grey (they are what `retouch._auto_adjust` puts in place of the red)."""
+    level = np.minimum(rgb @ LUMA, (rgb[..., 1] + rgb[..., 2]) * .44)
+    return (-gate * np.maximum(0, .65 * level - .03))[..., None].repeat(3, axis=-1)
+
+
+# --- local dodge and burn -----------------------------------------------------------------------------------------------
+
+STOPS = .25             # the most it does
+SLOPE = .28, .60        # stops of change over the size of a patch: up to the first uneven light, past the second form
+DEPTH = .6, 2.4         # patch sizes from the edge of the skin: no effect up to the first, all of it from the second
+
+def _level(values, weight, sigma):
+    """What `values` would be here if they went on as they do around: a plane fitted to the pixels of `weight`
+    within `sigma`. (A mean is too bright at the edge of a face, where the shade ends and only the light side counts.)"""
+    h, w = weight.shape
+    step = max(1., sigma / 4)
+    size = max(4, ceil(w / step)), max(4, ceil(h / step))
+    part = cv2.resize(cv2.merge((weight, weight * values)), size, interpolation=cv2.INTER_AREA).astype(np.float64)
+    x, y = np.arange(size[0]) * (w / size[0] / sigma), np.arange(size[1])[:, None] * (h / size[1] / sigma)
+    blur = lambda m: cv2.GaussianBlur(m, (0, 0), sigmaX=sigma * size[0] / w, sigmaY=sigma * size[1] / h)    # noqa: E731
+    share, value = part[..., 0], part[..., 1]
+    n, nx, ny, nxx, nxy, nyy = (blur(share * m) for m in (1, x, y, x * x, x * y, y * y))
+    v, vx, vy = (blur(value * m) for m in (1, x, y))
+    nxx, nxy, nyy = nxx - 2 * x * nx + x * x * n, nxy - x * ny - y * nx + x * y * n, nyy - 2 * y * ny + y * y * n
+    nx, ny, vx, vy = nx - x * n, ny - y * n, vx - x * v, vy - y * v
+    n = n + 1e-6
+    nxx, nyy = nxx + .15 * n, nyy + .15 * n                         # (a mean where there is too little to fit)
+    top = v * (nxx * nyy - nxy ** 2) - vx * (nx * nyy - nxy * ny) + vy * (nx * nxy - nxx * ny)
+    down = n * (nxx * nyy - nxy ** 2) - nx * (nx * nyy - nxy * ny) + ny * (nx * nxy - nxx * ny)
+    return cv2.resize((top / np.maximum(down, 1e-9)).astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+
+
+def local_light(rgb, skin, safe, analysis, dodge, burn, scale):
+    """(exposure in stops, colour to add before it) of AI 局部加亮 / 局部壓暗 on the frame `rgb`.
+
+    3.0.1 measured the light of a place against a mean that ends at the edge of the skin. The skin there curves
+    away and is darker, so the outline of the face, the eye sockets and the wings of the nose got a bright rim.
+    Here the effect fades out towards that edge and where the form of the face, not uneven light, makes the
+    difference. Burning a shiny place by exposure alone leaves its missing colour behind, a grey patch: it takes on
+    the colour of the skin around it."""
+    from .color import linear_to_srgb, srgb_to_linear
+    flat = np.zeros_like(skin)
+    if not (dodge or burn) or not np.any(safe > .1):
+        return flat, None
+    width = max((float(face[2]) * skin.shape[1] for face in analysis.faces), default=120 * scale)
+    sigma = float(np.clip(width * .029, 2 * scale, 11 * scale))
+    linear = np.log2(np.maximum(srgb_to_linear(rgb), np.float32(.004)))
+    tone = np.log2(np.maximum(srgb_to_linear(rgb) @ LUMA, np.float32(.006)))
+    depth = cv2.distanceTransform(np.uint8(skin > .5), cv2.DIST_L2, 5) / sigma
+    weight = skin * smoothstep(0, 1.2, depth)
+    local = _over(tone, weight, sigma)
+    around = _level(local, weight, 3.1 * sigma)
+    delta = around - local
+    slope = np.hypot(cv2.Sobel(local, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(local, cv2.CV_32F, 0, 1, ksize=3)) * (sigma / 8)
+    gate = smoothstep(.03, .09, np.abs(delta)) * (1 - smoothstep(.35, .70, np.abs(delta)))
+    gate *= (1 - smoothstep(SLOPE[0], SLOPE[1], slope)) * smoothstep(DEPTH[0], DEPTH[1], depth) * smoothstep(.43, .91, skin) * safe
+    size = np.array(skin.shape[::-1], np.float32)
+    ys, xs = np.ogrid[:skin.shape[0], :skin.shape[1]]
+    for face in analysis.faces:                                     # the wings of the nose: their shade is form
+        eyes = face[4:8].reshape(2, 2) * size
+        apart = max(1., float(np.linalg.norm(eyes[1] - eyes[0])))
+        nose = face[8:10] * size
+        axis = (eyes[1] - eyes[0]) / apart
+        u, v = (xs - nose[0]) * axis[0] + (ys - nose[1]) * axis[1], (ys - nose[1]) * axis[0] - (xs - nose[0]) * axis[1]
+        gate *= smoothstep(.55, 1.3, np.square(u / (.46 * apart)) + np.square(v / (.34 * apart)))
+    stops = STOPS * np.tanh(delta / STOPS) * gate
+    stops = cv2.GaussianBlur(stops, (0, 0), .5 * sigma)
+    stops *= np.where(stops >= 0, dodge, burn)
+    if not burn:
+        return stops.astype(np.float32), None
+    share = np.clip(-stops / np.maximum(-delta, .03), 0, 1)                      # how far a bright place is taken back
+    colour = np.empty_like(rgb)
+    own = _over(tone, weight, sigma)
+    for channel in range(3):
+        value = _over(linear[..., channel], weight, sigma)
+        colour[..., channel] = np.clip(_level(value, weight, 3.1 * sigma) - value - (around - own), -.30, .30) * share
+    return stops.astype(np.float32), linear_to_srgb(np.exp2(linear + colour)) - linear_to_srgb(np.exp2(linear))

@@ -218,6 +218,115 @@ class WhatIsABlemish(unittest.TestCase):
         self.assertTrue(np.array_equal(render_retouch(image, Retouch(acne=1.), (), nobody), image))
 
 
+def draw_eyes(rgb, pupil, ring=None, at=((.38, .40), (.62, .40)), radius=.022):
+    """Open eyes with a brown iris; `pupil` a colour and its share of the iris, `ring` the colour of a lens."""
+    h, w = rgb.shape[:2]
+    v, u = np.mgrid[:h, :w].astype(np.float32)
+    for x, y in at:
+        size = radius * w
+        away = np.hypot(u - x * w, v - y * h) / size
+        opening = np.square((u - x * w) / (2.2 * size)) + np.square((v - y * h) / (1.05 * size)) < 1
+        for inside, colour in ((opening, (.86, .82, .80)), (opening & (away < 1), (.30, .19, .12)),
+                               (opening & (away < 1.1) & (ring is not None), ring or (0, 0, 0)),
+                               (opening & (away < (pupil[1] if ring is None else .4)), pupil[0])):
+            soft = cv2.GaussianBlur(inside.astype(np.float32), (0, 0), .03 * size + .4)[..., None]
+            rgb += (np.array(colour, np.float32) - rgb) * soft
+    return rgb
+
+
+DARK = ((.05, .04, .04), .4)
+GLOW = ((.86, .16, .14), .62)
+LENSES = {'red': (.75, .10, .10), 'pink': (.88, .45, .62), 'purple': (.55, .30, .80), 'orange': (.90, .50, .15)}
+LIGHTS = {'daylight': (1, 1, 1), 'warm': (1.05, .78, .50), 'red': (1.1, .55, .28)}
+
+
+class RedEyes(unittest.TestCase):
+    def eyes(self, pupil, ring=None, light='daylight', size=(1200, 1000)):
+        rgb = draw_eyes(grainy_skin(*size, .006), pupil, ring)
+        return photo(linear_to_srgb(srgb_to_linear(rgb) * np.array(LIGHTS[light], np.float32)))
+
+    def corrected(self, image, **cfg):
+        return render_retouch(image, Retouch(redeye=1., **cfg), (), analysis_of((600, 500), [face_row()]))
+
+    def test_eyes_that_are_not_red_do_not_change_in_any_light(self):
+        for light in LIGHTS:
+            image = self.eyes(DARK, light=light)
+            self.assertTrue(np.array_equal(self.corrected(image), image), light)
+
+    def test_a_coloured_lens_is_not_a_red_eye(self):
+        for name, colour in LENSES.items():
+            for light in LIGHTS:
+                image = self.eyes(DARK, colour, light)
+                self.assertTrue(np.array_equal(self.corrected(image), image), (name, light))
+        self.assertFalse(np.array_equal(self.corrected(self.eyes(DARK, LENSES['red']), method=1),
+                                        self.eyes(DARK, LENSES['red'])))                            # the complaint
+
+    def test_a_red_pupil_is_made_dark_and_nothing_else(self):
+        for light in LIGHTS:
+            image = self.eyes(GLOW, light=light)
+            result = self.corrected(image)
+            v, u = np.mgrid[:1200, :1000]
+            for x, y in ((380, 480), (620, 480)):
+                away = np.hypot(u - x, v - y) / 22
+                pupil = result[away < .5].astype(np.float32) / 65535
+                self.assertLess(float(pupil.max()), .25, light)
+                self.assertLess(float((pupil[:, 0] - pupil[:, 1]).max()), .05, light)
+                image[away < 1] = result[away < 1]
+            self.assertTrue(np.array_equal(result, image), light)
+
+    def test_the_export_corrects_what_the_preview_corrects(self):
+        full = self.eyes(GLOW, size=(2600, 2100))
+        preview = resize_photo(full, 1560)
+        found = analysis_of((800, 650), [face_row()])
+        a, b = (render_retouch(image, Retouch(redeye=1.), (), found) for image in (preview, full))
+        self.assertGreater(np.count_nonzero(levels(a, preview) > 20), 500)
+        # (the edge of the pupil lies between the points of the 1250 px map; 3.0.1 has the same there)
+        self.assertLess(np.percentile(levels(resize_photo(b, 1560), a)[levels(a, preview) > 0], 95), 12)
+
+
+class LocalLight(unittest.TestCase):
+    """A lit oval on a dark ground: its shade towards the outline is form, the patches on it are uneven light."""
+
+    @classmethod
+    def setUpClass(cls):
+        h, w = 1200, 1000
+        v, u = np.mgrid[:h, :w].astype(np.float32)
+        out = np.square((u - 500) / 300) + np.square((v - 600) / 400)
+        stops = -1.6 * np.clip(out, 0, 1) ** 3
+        cls.shadow, cls.shine = (np.exp(-(np.square(u - x) + np.square(v - y)) / (2 * 22 ** 2)) for x, y in ((420, 760), (590, 700)))
+        linear = srgb_to_linear(grainy_skin(h, w, .004)) * np.exp2(stops - .30 * cls.shadow)[..., None]
+        linear += (.16 * cls.shine)[..., None]                                                  # (a gloss is white)
+        skin = cv2.GaussianBlur((out < 1).astype(np.float32), (0, 0), 3)
+        cls.image = photo(linear_to_srgb(linear) * skin[..., None])
+        cls.analysis = analysis_of((h, w), [face_row()], skin)
+        depth = cv2.distanceTransform(np.uint8(skin > .5), cv2.DIST_L2, 5)
+        cls.band, cls.inside = (depth > 3) & (depth < 24), depth > 60
+
+    def stops(self, **cfg):
+        maps, _ = retouch._adjustment_maps(self.image, self.analysis, Retouch(**cfg))
+        return np.asarray(maps[7])
+
+    def test_no_bright_rim_at_the_outline(self):
+        old, new = (self.stops(local_dodge=1., method=method) for method in (1, 2))
+        self.assertGreater(old[self.band].mean(), .05)                                              # the complaint
+        self.assertLess(new[self.band].mean(), .2 * old[self.band].mean())
+        self.assertGreater(new[self.shadow > .9].mean(), .06)
+        self.assertLessEqual(np.abs(new).max(), .25)
+
+    def test_burning_keeps_the_colour_of_the_skin(self):
+        place = self.shine > .8
+        colour = lambda image: float(np.mean(1 - image[place].min(axis=-1) / image[place].max(axis=-1).astype(float)))  # noqa: E731
+        old, new = (render_retouch(self.image, Retouch(local_burn=1., method=method), (), self.analysis) for method in (1, 2))
+        self.assertLess(new[place].mean(), self.image[place].mean())
+        self.assertLessEqual(-self.stops(local_burn=1.).min(), .25)
+        self.assertGreater(colour(new), colour(self.image) * 1.05)
+        self.assertGreater(colour(new), colour(old) * 1.05)
+
+    def test_zero_is_the_original(self):
+        for cfg in (Retouch(local_dodge=0., local_burn=0., redeye=0., acne=0.), Retouch(method=2)):
+            self.assertIs(render_retouch(self.image, cfg, (), self.analysis), self.image)
+
+
 class FoundOnce(unittest.TestCase):
     def setUp(self):
         rgb = grainy_skin(1900, 1600, .01)

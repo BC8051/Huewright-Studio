@@ -605,10 +605,13 @@ def _adjustment_maps(small, analysis, cfg, photo=None):
         level = np.maximum(0, luma - _skin_blur(luma, skin, 13*scale) - .028)
         shine = np.minimum(.17, level) * safe_skin * smoothstep(.48, .86, luma) * cfg.shine
     white = eyes * (1 - pupils) * smoothstep(.28, .63, luma)
-    pupil_redness = np.minimum(red - green, red - blue)
-    pupil_gate = pupils * smoothstep(.14, .27, pupil_redness)
-    pupil_gate *= smoothstep(.38, .60, red)
-    pupil_gate *= 1 - smoothstep(.55, .81, np.maximum(green, blue))
+    if cfg.method >= 2:
+        pupil_gate = skin_steps.red_eye_gate(photo, analysis, rgb) if cfg.redeye else np.zeros_like(luma)
+    else:
+        pupil_redness = np.minimum(red - green, red - blue)
+        pupil_gate = pupils * smoothstep(.14, .27, pupil_redness)
+        pupil_gate *= smoothstep(.38, .60, red)
+        pupil_gate *= 1 - smoothstep(.55, .81, np.maximum(green, blue))
 
     # Compare two masked spatial frequencies to soften uneven skin tone
     # while keeping fine pores and excluding samples from outside the skin.
@@ -623,7 +626,16 @@ def _adjustment_maps(small, analysis, cfg, photo=None):
             smooth_delta += .057*np.tanh((broad-base)/.057)*(cfg.skin_even*.60-cfg.skin_relief*.41)
         smooth_delta *= safe_skin
     cold = safe_skin * cfg.cool_skin * smoothstep(.19,.38,luma) * (1 - smoothstep(.74,.94,luma))
-    local_exposure = _local_skin_exposure(rgb, skin, safe_skin, analysis.faces, cfg.local_dodge, cfg.local_burn, scale)
+    colour = None
+    if cfg.method >= 2:
+        local_exposure, colour = skin_steps.local_light(rgb, skin, safe_skin, analysis, cfg.local_dodge,
+                                                        cfg.local_burn, scale)
+        if np.any(pupil_gate):
+            shade = skin_steps.pupil_shade(rgb, pupil_gate * cfg.redeye)
+            colour = shade if colour is None else colour + shade
+    else:
+        local_exposure = _local_skin_exposure(rgb, skin, safe_skin, analysis.faces, cfg.local_dodge, cfg.local_burn,
+                                              scale)
     strength_maps = [smooth_delta, cold, red_amount, shine, eyes * cfg.eye_light * .085,
                      white * cfg.eye_white, pupil_gate * cfg.redeye, local_exposure]
     auto = []
@@ -642,9 +654,11 @@ def _adjustment_maps(small, analysis, cfg, photo=None):
         auto += (_speck_strokes(luma, fg, scale, cfg.backdrop) if cfg.method < 2 else
                  skin_steps.specks(photo, analysis, cfg.backdrop))
     effects = _feature_effects(rgb, luma, skin, eyes, analysis, cfg)
-    if cfg.backdrop_even or cfg.cloth_even:
+    if cfg.backdrop_even or cfg.cloth_even or colour is not None:
         layer = (even_backdrop(rgb, analysis.segments, analysis.person, cfg.backdrop_even)
                  + smooth_cloth(rgb, analysis.segments, analysis.person, analysis.faces, cfg.cloth_even))
+        if colour is not None:
+            layer += colour
         planes = np.moveaxis(layer, -1, 0)
         effects = [Image.fromarray((np.asarray(own) + plane if effects else plane).astype(np.float32))
                    for own, plane in zip(effects or planes, planes)]
