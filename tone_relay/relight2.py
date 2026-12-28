@@ -147,7 +147,8 @@ def wants_subject(optics):
 
 def prepare(relative, subject=None, image=None, fine=False, relief=None):
     """See the top of the module. `relief`: a matte for the relief alone. When it is always the small network's, a lamp
-    on the whole frame stays exactly as it is when another lamp asks for the fine model's subject."""
+    on the whole frame keeps its shape and shadows when another lamp asks for the fine model's subject (only its edge
+    along the outline then follows the fine matte)."""
     guide = None
     if image is not None:
         ratio = min(1., FINE_SIDE / max(image.shape[:2]))
