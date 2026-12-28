@@ -336,6 +336,24 @@ class OneScene(unittest.TestCase):
         self.assertIs(chosen.subject, matte)
         self.assertIs(light_scene.for_photo(frame, NEW)[0], scene)
 
+    def test_two_renders_at_once_make_one_scene(self):
+        from concurrent.futures import ThreadPoolExecutor
+        frame = load_photo(self.path, light_scene.SIDE).image
+        with ThreadPoolExecutor(4) as pool:
+            scenes = [job.result()[0] for job in [pool.submit(light_scene.for_photo, frame, NEW) for _ in range(8)]]
+        self.assertEqual({id(scene) for scene in scenes}, {id(scenes[0])})
+        self.assertEqual(self.models.runs, ['depth', 'small subject'])
+
+    def test_a_cancelled_render_leaves_no_scene_and_no_lock(self):
+        from concurrent.futures import CancelledError
+        frame = load_photo(self.path, light_scene.SIDE).image
+
+        def cancel(*_):
+            raise CancelledError('x')
+        with self.assertRaises(CancelledError):
+            light_scene.for_screen(frame, NEW, progress=cancel)
+        self.assertIsNotNone(light_scene.for_photo(frame, NEW)[0].depth)
+
     def test_scenes_do_not_keep_photos_alive_and_are_few(self):
         from weakref import ref
         frames = [np.random.default_rng(i).integers(0, 65535, (60, 90, 3), dtype=np.uint16) for i in range(7)]
@@ -410,6 +428,20 @@ class Drag(unittest.TestCase):
         self.assertIs(scenes[0], mattes['_light_scene'])
         self.assertIsNone(scenes[1].depth)
         self.assertEqual(first.shape, pixels.shape)
+
+    def test_a_part_of_the_full_frame_is_that_part_of_the_settled_frame(self):
+        """The drag frame of a zoomed-in view."""
+        Models(self)
+        rng = np.random.default_rng(4)
+        full = cv2.resize(rng.integers(0, 65535, (40, 60, 3), dtype=np.uint16), (2100, 1400), interpolation=cv2.INTER_CUBIC)
+        frame = cv2.resize(full, (light_scene.SIDE, 1040), interpolation=cv2.INTER_AREA)
+        detail = PreviewRenderer(scopes=False)
+        pixels, _, _, _, mattes = detail.render(full, PLAIN, NEW, Retouch(), (), None, origin=frame)
+        x0, y0, x1, y1 = region = 613, 287, 1405, 901
+        part = PreviewRenderer(live=True).render(frame, PLAIN, NEW, Retouch(), (), None, cached_ai=mattes, base=detail.base,
+                                                 region=region)[0]
+        apart = np.abs(part.astype(np.int64) - pixels[y0:y1, x0:x1])
+        self.assertLess(np.percentile(apart, 99), 655)          # (a live rig may be a little simpler than a settled one)
 
     def test_what_is_not_known_yet_is_drawn_flat_or_left_out(self):
         lamps = (LAMP, replace(LAMP, scope='near'), replace(LAMP, scope='subject'))

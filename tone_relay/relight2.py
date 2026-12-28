@@ -23,7 +23,6 @@ from PIL import Image
 from .color import smoothstep
 
 MODEL = 2
-AIMED = ('spot', 'softbox', 'ring')     # version 1 stores where these throw their light, version 2 where it comes from
 AMBIENT_STOPS = 4.          # `Optics.light_ambient` = 1 takes this many stops off the light the photo was taken in
 
 
@@ -98,7 +97,7 @@ def fields(scene, optics, frame_shape, *, live=False):
         if light.active:
             surface = _surface(depth) if light.needs_depth else (zero, (0., 0., np.ones_like(zero)))
             # (`azimuth` is where the light comes from; version 1 has these three kinds the other way round)
-            aimed = replace(light, azimuth=(light.azimuth + 180) % 360) if light.kind in AIMED else light
+            aimed = replace(light, azimuth=(light.azimuth + 180) % 360) if light.kind in ('spot', 'softbox', 'ring') else light
             field = _illumination(aimed, surface, screen) * (2.6 * light.strength)
             field = field * _scope_weight(light.scope, near, subject)
             gain += field[None] * _lamp_color(light.temperature, light.color)[:, None, None]

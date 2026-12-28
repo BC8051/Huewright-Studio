@@ -30,6 +30,7 @@ from .retouch import Retouch, render_retouch
 
 SIDE = 1560                 # the preview's size (desktop.PREVIEW)
 CONTENT = ('ai_remove', 'region', 'heal', 'clone', 'liquify')
+AIMED = ('spot', 'softbox', 'ring')     # the kinds whose direction version 1 stores the other way round
 KEEP = 4                    # photos whose scenes are kept (about 5 MB each)
 _SUBJECT = (LightMask('subject', (0., 0.), (1., 1.), exposure=0.),)
 _LOG = logging.getLogger(__name__)
@@ -243,4 +244,4 @@ def turned_about(lamp):
     """The lamp with its direction named from the other end. Version 2 stores for every kind where the light comes FROM.
     Version 1 does so for the directional light only; for spot, softbox and ring it stores where the light goes TO.
     So: a stored lamp of version 1 for version 2, and a lamp of version 2 as its handle on the photo is drawn."""
-    return replace(lamp, azimuth=float((lamp.azimuth + 180) % 360)) if lamp.kind in relight2.AIMED else lamp
+    return replace(lamp, azimuth=float((lamp.azimuth + 180) % 360)) if lamp.kind in AIMED else lamp
