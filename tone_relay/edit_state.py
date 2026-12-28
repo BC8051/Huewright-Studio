@@ -295,7 +295,12 @@ def newer_features(data):
     features = data.get('features', {}) if isinstance(data, dict) else {}
     if not isinstance(features, dict):
         return {}
-    return {k: v for k, v in features.items() if isinstance(v, int) and v > FEATURES.get(k, 0)}
+    newer = {k: v for k, v in features.items() if isinstance(v, int) and v > FEATURES.get(k, 0)}
+    if isinstance(data, dict) and _made(data) > frame_change.VERSION:
+        # Made on a frame of a later version, whose marks this one does not know: written again here it would pass
+        # for one of this version (`frame_change.keep_lens`).
+        newer['frame'] = _made(data)
+    return newer
 
 
 def digest_as_read(raw, negative):

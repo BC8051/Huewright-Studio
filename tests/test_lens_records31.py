@@ -200,6 +200,12 @@ class Reading(Files):
             carried.assert_called_once()
         self.assertEqual(lens(state), ('off', True))
 
+    def test_a_record_of_a_later_version_is_announced(self):
+        for frame, said in ((None, {}), (1, {}), (2, {}), (3, {'frame': 3})):
+            notes = {}
+            state = decode_state(aged(decode_state(record('exposure')), frame), notes, self.root / 'a.RAF')
+            self.assertEqual((notes, state.grade.exposure), (said, .5), frame)
+
     def test_no_file_is_opened_for_it(self):
         """Up to 9b02157 every edited RAW was opened, some twenty reads: a folder of 1500 of them on a drive with 2 ms per
         access took 89 s in place of 19, every time it was opened."""
@@ -667,7 +673,7 @@ class Panel(Window):
             self.assertLessEqual(combo.fontMetrics().horizontalAdvance(text), room, (code, text))
 
     def test_the_line_follows_the_photo_the_mode_and_the_language(self):
-        self.open(a__ARW=None, bare__ARW=None, half__NEF=None, p__JPG=None)
+        self.open(a__ARW=None, bare__ARW=None, half__NEF=None, p__JPG=None, d__dng=None)
         self.show('a')
         self.assertEqual(self.line(), 'FE 35mm F1.8：已校正暗角與變形。')
         self.w._select_language('en')
@@ -679,8 +685,9 @@ class Panel(Window):
         self.w._select_language('zh-Hant')
         self.show('bare')
         self.assertEqual(self.line(), '這張照片沒有可以讀取的鏡頭資料。')
-        self.show('p')
-        self.assertIsNone(self.line())
+        for name in ('p', 'd'):                         # (a JPEG, a DNG)
+            self.show(name)
+            self.assertIsNone(self.line(), name)
         self.show('half')
         self.assertIn('相機關閉了變形校正', self.line())
         self.choose('always')

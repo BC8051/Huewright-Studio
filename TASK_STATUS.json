@@ -2014,7 +2014,7 @@
     "agent": "Claude, with two agents (reading; records and window) and three test agents at the owner's wish",
     "branch": "feature/3.1-lens-embedded",
     "base": "fix/3.0.1-new-cameras @ 0936279",
-    "status": "merged on the branch; under test; not released, not in main",
+    "status": "implemented and tested; not released, not in main; waits for the owner",
     "owner": [
       "2026-12-28 11:34: step 1 of the lens plan goes into 3.1",
       "11:35: two agents write it, three agents then test everything"
@@ -2025,16 +2025,27 @@
       "a fourth mode, `always`, for what was switched off in the camera; a line that says what is corrected"
     ],
     "tests": [
-      "1200 px, against the cameras' JPEGs, nothing fitted: Sony 29 files 5.68 -> 0.16 px, Nikon 20 files 6.34 -> 0.13 px, Panasonic 24 files 9.88 -> 0.55 px (medians)",
-      "207 of 207 develops that must not change have the SHA-256 of v3.0.1 (96 files of other makers, 111 of these makers with the mode off)",
-      "merged tree: 170 tests of the six related modules pass, 1 skipped (needs TR_RAW_LENS)"
+      "1200 px, against the cameras' JPEGs, nothing fitted: Sony 29 files 5.68 -> 0.16 px, Nikon 20 files 6.34 -> 0.13 px, Panasonic 24 files 9.88 -> 0.55 px (medians); 28 files never used in development, by another method: 2.83 -> 0.19, 1.13 -> 0.11, 3.32 -> 0.13",
+      "Files that must not change: 115 of 115 RAW files of other makers and 121 of 121 of these makers with the mode off have the SHA-256 of v3.0.1; exports of RAF, CR3, DNG, JPEG, TIFF and HEIF with edits 36 of 36",
+      "Edits of 3.0.1 and 3.0.0 on 85 photos: every picture identical; 19,475 pastes, 500 random steps without a finding",
+      "Hosted run 52272163815 (313e9fe): all four hosts pass (Apple silicon on the second attempt, no host at first)"
     ],
     "known": [
       "Sony's vignetting table is not used: the cameras' JPEGs show no effect of it",
       "E PZ 18-105 mm near its long end on the 6300 and 6400: 1.6 to 1.7 px (before 31 and 32)",
-      "Canon and Olympus: no numbers are read"
+      "Canon and Olympus: no numbers are read",
+      "opening 0.3 to 1 s and an export 0.6 to 3.8 s slower for the three makers on two cores",
+      "a RAW-preserving DNG opens without the correction (as for RAF in 3.0.1)",
+      "RAF: the fringe step would do a little better before the colour cleaning; changing it moves RAF pixels (owner decides)"
     ],
-    "next": "three test agents; hosted tests on four hosts; then the owner",
-    "evidence": "docs/studio/LENS-CORRECTION-3.1.md"
+    "next": "the owner tries it; before a release: version number, README and quick start in three languages (they still name only Fujifilm RAF), release notes",
+    "evidence": "docs/studio/LENS-CORRECTION-3.1.md",
+    "fixed_in_test": [
+      "coloured edges came back reversed (3f9bea4)",
+      "a damaged Sony file raised (6443bb6)",
+      "old edits on a slow drive held the window (11852c0) and made a folder slow to open (da64934: no file is opened any more)",
+      "tool search 'lens' (b97f4cc)",
+      "records of a later version are announced"
+    ]
   }
 }

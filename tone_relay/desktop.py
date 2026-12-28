@@ -4792,7 +4792,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         note = shot.photo.camera_note if ready else ''
         set_text(self.camera_note, note)
         self.camera_note.setVisible(bool(note))
-        note = _lens_sentence(shot.photo.lens, shot.raw.lens_correction, shot.lens_kept) if applies else ''
+        note = (_lens_sentence(shot.photo.lens, shot.raw.lens_correction, shot.lens_kept)
+                if applies and shot.path.suffix.lower() != '.dng' else '')         # (a DNG is not asked, `imaging._own_raw`)
         set_text(self.lens_note, note)
         self.lens_note.setVisible(bool(note))
         self._fill_profiles()
