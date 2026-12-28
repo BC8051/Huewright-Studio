@@ -569,7 +569,9 @@ def _visibility(relief, light, live):
     growth = GROWTH[live]
     if radius < .012:                   # a crisp shadow: one ray, finer steps, all on the full grid
         growth = growth if live else .07
-        return 1. - relief.shaded * closed(full, ((0., 0.),), 1., 1e9)
+        crisp = closed(full, ((0., 0.),), 1., 1e9)
+        # The steps of the grid along a slanted outline must not show in its shadow (but nothing crosses an edge).
+        return 1. - relief.shaded * np.where(relief.steps, crisp, cv2.GaussianBlur(crisp, (0, 0), 1.3))
     # Close to the shaded point the lamp's width matters little and every pixel counts; farther away it is the reverse.
     near = closed(full, ((0., 0.),), 1., NEAR)
     far = _doubled(closed(relief.heights(light.scope, True), _spots(1., live), .5 * NEAR, 1e9), relief)
