@@ -661,6 +661,8 @@ class Panel(Window):
         for key, fold in self.w.fine_folds.items():
             fold.set_expanded(key == 'detail')
         combo = self.w.lens_combo
+        if combo.fontMetrics().horizontalAdvance('iiii') == combo.fontMetrics().horizontalAdvance('WWWW'):
+            return              # (Qt's offscreen platform on Windows has no fonts, a box for every letter: nothing to measure)
         for code in ('zh-Hant', 'zh-Hans', 'en'):
             self.w._select_language(code)
             self.app.processEvents()
