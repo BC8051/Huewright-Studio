@@ -6,6 +6,7 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import QDialog, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout
 
 from .i18n import tr, set_text
+from .studio_controls import entry_open
 from .widgets import label
 
 
@@ -55,17 +56,22 @@ TOOLS = (
 )
 
 
+# Only while the way to the lamps is open (studio_controls.ENTRY).
+LAMPS = Tool('lamps', '多光源', '光學', 'relight studio light lamp ai 打光 補光 补光 燈光 灯光 光源')
+
+
 def _normalize(value):
     return ' '.join(normalize('NFKC', value).casefold().strip().split())
 
 
 def matching_tools(query):
     query = _normalize(query)
+    tools = (*TOOLS, LAMPS) if entry_open() else TOOLS
     if not query:
-        return TOOLS
+        return tools
     words = query.split()
     matches = []
-    for tool in TOOLS:
+    for tool in tools:
         title = _normalize(tr(tool.name))
         values = _normalize(' '.join((title, tool.name, tr(tool.location), tool.location, tool.aliases)))
         if all(word in values for word in words):
