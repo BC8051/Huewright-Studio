@@ -2047,5 +2047,27 @@
       "tool search 'lens' (b97f4cc)",
       "records of a later version are announced"
     ]
+  },
+  "portrait_cosplay": {
+    "owner": "2026-12-28 11:48 (Taipei): the order (project document Huewright_待辦指令_cosplay人像_2026-12-28): repair what is wrong first, show before/after pictures, second part only after his yes; retouched photos keep every pixel; his photos never into the repository; no merge, package or release; two agents. 12:05: pictures may be looked for on the web without asking (this chat only).",
+    "branch": "feature/portrait-cosplay, from fix/3.0.1-new-cameras @ 0936279",
+    "status": "part 1 done, waits for the owner to look at the sheets; parts 2 and 3 not started",
+    "part_1": "Retouch.method (1 = 3.0.1, 2 = corrected steps), stray_hair.py, skin_steps.py, the panel's note and button, the natural portrait without the red-eye step (his decision 1, done as recommended, to be confirmed)",
+    "checked": [
+      "450 renders of stored 3.0.1 records on 25 photos: 0 differ from v3.0.1 (benchmarks/portrait_cosplay/former_pixels.py)",
+      "stray hair on 144 photos with true mattes, blemishes on 109 annotated acne photos, red eyes, dodge and burn, small faces: numbers in the document",
+      "tests: test_portrait_method33, test_stray_hair33, test_skin_steps33"
+    ],
+    "not_met": [
+      "0 changed background pixels: 7 of 144 photos still have a wrong mark (946 px at most)",
+      "18 of 69 unseen photos: fewer strands found than by 3.0.1, more on average"
+    ],
+    "open": [
+      "the owner's wig, bloodshot-eye and acne photos have not been seen",
+      "real flash red eyes: only painted ones",
+      "physical Mac, Windows, GPU"
+    ],
+    "hosted_tests": "qa-28.yml run 52279587664 @ a2e7d77: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel all passed; skipped are three checks of RAW samples the workflow does not fetch",
+    "evidence": "docs/studio/PORTRAIT-COSPLAY.md"
   }
 }

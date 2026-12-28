@@ -6,6 +6,15 @@
 - Reproduce, from `tests/`: `PYTHONPATH=.. TR_RAW_LENS=<folder of ARW, NEF, RW2> TR_RELEASED=<tree of v3.0.1> python -m unittest test_lens_makers31 test_lens_records31 test_lens_correction25 test_lateral_ca28`.
 - Off for a run: `TONERELAY_LENS_CORR=0`. Taking it back: revert the branch; 3.0.1 reads the records made here.
 
+# 3.3 portrait, part 1: what was wrong with the retouching (feature/portrait-cosplay, 2026-12-28)
+
+- Ledger `portrait_cosplay`; account in `docs/studio/PORTRAIT-COSPLAY.md`. From `fix/3.0.1-new-cameras` @ `0936279`, never from `main`. Part 2 (veins, match on a part, mask items) waits for the owner's yes.
+- `Retouch.method` says which steps a photo gets: 1 those of 3.0.1, 2 `stray_hair.py` and `skin_steps.py`. A record without the field is 1 and is written back without it. Build a `Retouch` with `replace`, or hand `method` on; ask `portrait.in_use`, not `!= Retouch()`.
+- Anything that changes method 2 after its release needs method 3. Method 1 must keep every pixel: `benchmarks/portrait_cosplay/former_pixels.py`, once with a tree of `v3.0.1`, once with this one.
+- What method 2 finds on a photo lies in `Analysis.found`, found on a frame of 1560 px: hand the same `Analysis` to preview, 100 % view and export.
+- `frame_change.VERSION` is not touched.
+- Reproduce: from `tests/`: `python -m unittest test_portrait_method33 test_stray_hair33 test_skin_steps33`.
+
 # 3.0.1: cameras newer than the decoder (fix/3.0.1-new-cameras, 2026-12-27)
 
 - Ledger `new_cameras_301`; accounts in `docs/studio/NEW-CAMERAS-3.0.1.md` and `docs/studio/DECODER-3.0.1.md`. From tag `v3.0.0`, never from `main`. Do not reuse or move that tag.

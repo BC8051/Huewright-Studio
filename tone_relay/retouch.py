@@ -1,5 +1,5 @@
 """Local portrait masks, texture-preserving adjustments and 16-bit brushes."""
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import cv2
@@ -18,10 +18,16 @@ from .portrait_segments import PortraitSegments, at_shape, segment_portrait
 from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
 from .removal import RepairError, Selection, apply_selection
+from .stray_hair import clear_stray_hair, plan_stray_hair
 from .surfaces import even_backdrop, smooth_cloth
+from . import skin_steps
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
+# How a photo is retouched, kept with its settings (`Retouch.method`). 1: as in 3.0.1 and before. 2: stray hair,
+# blemishes, red eyes, local dodge and burn and the skin of small faces as corrected afterwards. A photo that was
+# retouched with 1 keeps 1, and with it every pixel, until the user asks for 2 (`edit_state.decode_state`).
+METHOD = 2
 
 @dataclass(frozen=True)
 class Retouch:
@@ -58,10 +64,16 @@ class Retouch:
     local_burn: float = 0.
     backdrop_even: float = 0.   # surfaces.even_backdrop
     cloth_even: float = 0.      # surfaces.smooth_cloth
+    method: int = METHOD        # not a slider: which of the algorithms above
+
+    @property
+    def in_use(self):
+        """Whether anything is set. (`method` alone changes nothing.)"""
+        return replace(self, method=METHOD) != Retouch()
 
     @property
     def hair_geometry(self):
-        return self.flyaway, self.hair_search, self.hair_protect
+        return self.flyaway, self.hair_search, self.hair_protect, self.method
 
     @property
     def needs_pose(self):
@@ -85,6 +97,9 @@ class Analysis:
     pose_checked: bool = False
     lips: tuple[np.ndarray | None, ...] = ()
     eyes: tuple[tuple[np.ndarray | None, np.ndarray | None], ...] = ()
+    # What the steps of method 2 found on this photo, by name. It is found once, on a frame of one fixed size, and
+    # used by the preview, the 100 % view and the export alike (they are all handed the same Analysis).
+    found: dict = field(default_factory=dict)
 
 def _model_bytes(name):
     return np.frombuffer((ASSETS / name).read_bytes(), dtype=np.uint8)
@@ -156,7 +171,9 @@ def analyze(image):
     faces = detect_faces(image)
     person = person_probability(image)
     lips, eyes = face_outlines(image, faces)
-    return Analysis(faces, person, segment_portrait(image, faces), lips=lips, eyes=eyes)
+    analysis = Analysis(faces, person, segment_portrait(image, faces), lips=lips, eyes=eyes)
+    skin_steps.small_faces(image, analysis)             # (now, for the mask on screen and `faces_without_skin`)
+    return analysis
 
 
 def analyze_pose(image, analysis):
@@ -308,7 +325,7 @@ def _refine_feature_border(skin, protect, facial, occlusion, contour, opposite_c
     return True
 
 
-def skin_selection(shape, analysis):
+def skin_selection(shape, analysis, method=1):
     if analysis.segments is None:
         return np.zeros(shape, dtype=np.float32)
     parts = analysis.segments
@@ -367,7 +384,8 @@ def skin_selection(shape, analysis):
             else:
                 lip_axis = axis
             _feature_feather(protect, mouth, (max(across*.11, span*.56), tall*.049), lip_axis)
-    return np.ascontiguousarray(skin*(1-protect), dtype=np.float32)
+    skin = np.ascontiguousarray(skin*(1-protect), dtype=np.float32)
+    return skin if method < 2 else skin_steps.with_small_faces(skin, analysis)
 
 def _skin_blur(luminance, skin, sigma):
     present = cv2.GaussianBlur(skin, (0, 0), sigma)
@@ -439,6 +457,29 @@ def _spot_strokes(detection, dimensions, max_radius, limit, amount):
         candidates.append((int(area), Stroke('heal', (coordinate,), radius, amount)))
     candidates.sort(key=lambda pair: pair[0], reverse=True)
     return [stroke for _, stroke in candidates[:limit]]
+
+
+def _speck_strokes(luma, fg, scale, amount):
+    shape = luma.shape
+    if not .018 < np.mean(fg > .5) < .94:
+        return []
+    forbidden = cv2.dilate((fg > .15).astype(np.uint8), np.ones((17, 17), np.uint8))
+    base = cv2.GaussianBlur(luma, (0, 0), 5 * scale)
+    smoother = cv2.GaussianBlur(base, (0, 0), 20 * scale)
+    quiet = cv2.GaussianBlur(np.abs(base - smoother), (0, 0), 15 * scale)
+    difference = np.abs(luma - base)
+    speck = (difference > (.041 - amount * .012)) & (quiet < .025) & (forbidden == 0)
+    speck = cv2.dilate(speck.astype(np.uint8), np.ones((3, 3), np.uint8))
+    return _spot_strokes(speck, shape, max(8, max(shape) * .018), 45, amount)
+
+
+def backdrop_specks(small, analysis, amount):
+    """The specks of the backdrop on a frame of 1250 px, for `skin_steps.specks`."""
+    shape = small.shape[:2]
+    if analysis.person is None or not np.any(analysis.person > .65):
+        return []
+    fg = cv2.resize(analysis.person, (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR)
+    return _speck_strokes(np.sum(as_float(small) * LUMA, axis=-1), fg, max(0.55, max(shape) / 1200), amount)
 
 
 def _under_eye(rgb, light, skin, eyes, analysis, tone, relief):
@@ -539,17 +580,22 @@ def _feature_effects(rgb, light, skin, eyes, analysis, cfg):
             layer += (.068 * cfg.collar_light * shine * skin)[..., None]
     return [Image.fromarray(plane.copy()) for plane in np.moveaxis(layer, -1, 0)]
 
-def _adjustment_maps(small, analysis, cfg):
+def _adjustment_maps(small, analysis, cfg, photo=None):
+    """`photo`: the frame `small` was reduced from, for the steps that look for something on it (method 2)."""
     shape = small.shape[:2]
+    photo = small if photo is None else photo
     rgb = as_float(small)
     luma = np.sum(rgb * LUMA, axis=-1)
     features = feature_masks(shape, analysis)
     eyes, pupils = features.eyes, features.pupils
-    skin = skin_selection(shape, analysis)
+    if cfg.method >= 2:
+        skin_steps.small_faces(photo, analysis)
+    skin = skin_selection(shape, analysis, cfg.method)
     safe_skin = skin * smoothstep(.095, .24, luma) * (1 - smoothstep(.87, .98, luma))
     if analysis.person is not None and np.any(analysis.person > .65):
         fg = cv2.resize(analysis.person, (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR)
-        safe_skin *= smoothstep(.1, .6, fg)
+        # (the person model does not see a small face far behind either)
+        safe_skin *= smoothstep(.1, .6, fg if cfg.method < 2 else skin_steps.with_small_faces(fg, analysis))
     else:
         fg = np.ones(shape, dtype=np.float32)
 
@@ -566,10 +612,13 @@ def _adjustment_maps(small, analysis, cfg):
         level = np.maximum(0, luma - _skin_blur(luma, skin, 13*scale) - .028)
         shine = np.minimum(.17, level) * safe_skin * smoothstep(.48, .86, luma) * cfg.shine
     white = eyes * (1 - pupils) * smoothstep(.28, .63, luma)
-    pupil_redness = np.minimum(red - green, red - blue)
-    pupil_gate = pupils * smoothstep(.14, .27, pupil_redness)
-    pupil_gate *= smoothstep(.38, .60, red)
-    pupil_gate *= 1 - smoothstep(.55, .81, np.maximum(green, blue))
+    if cfg.method >= 2:
+        pupil_gate = skin_steps.red_eye_gate(photo, analysis, rgb) if cfg.redeye else np.zeros_like(luma)
+    else:
+        pupil_redness = np.minimum(red - green, red - blue)
+        pupil_gate = pupils * smoothstep(.14, .27, pupil_redness)
+        pupil_gate *= smoothstep(.38, .60, red)
+        pupil_gate *= 1 - smoothstep(.55, .81, np.maximum(green, blue))
 
     # Compare two masked spatial frequencies to soften uneven skin tone
     # while keeping fine pores and excluding samples from outside the skin.
@@ -584,11 +633,22 @@ def _adjustment_maps(small, analysis, cfg):
             smooth_delta += .057*np.tanh((broad-base)/.057)*(cfg.skin_even*.60-cfg.skin_relief*.41)
         smooth_delta *= safe_skin
     cold = safe_skin * cfg.cool_skin * smoothstep(.19,.38,luma) * (1 - smoothstep(.74,.94,luma))
-    local_exposure = _local_skin_exposure(rgb, skin, safe_skin, analysis.faces, cfg.local_dodge, cfg.local_burn, scale)
+    colour = None
+    if cfg.method >= 2:
+        local_exposure, colour = skin_steps.local_light(rgb, skin, safe_skin, analysis, cfg.local_dodge,
+                                                        cfg.local_burn, scale)
+        if np.any(pupil_gate):
+            shade = skin_steps.pupil_shade(rgb, pupil_gate * cfg.redeye)
+            colour = shade if colour is None else colour + shade
+    else:
+        local_exposure = _local_skin_exposure(rgb, skin, safe_skin, analysis.faces, cfg.local_dodge, cfg.local_burn,
+                                              scale)
     strength_maps = [smooth_delta, cold, red_amount, shine, eyes * cfg.eye_light * .085,
                      white * cfg.eye_white, pupil_gate * cfg.redeye, local_exposure]
     auto = []
-    if cfg.acne > 0 and len(analysis.faces):
+    if cfg.acne > 0 and cfg.method >= 2:
+        auto += skin_steps.blemishes(photo, analysis, cfg.acne)
+    elif cfg.acne > 0 and len(analysis.faces):
         high_luma = cv2.GaussianBlur(luma, (0, 0), 2.9 * scale) - luma
         high_red = redness - cv2.GaussianBlur(redness, (0, 0), 3.8 * scale)
         threshold = (.032 - .010 * cfg.acne)
@@ -597,19 +657,15 @@ def _adjustment_maps(small, analysis, cfg):
         acne &= ~_blemish_guard(shape, analysis, features, reach)
         acne = cv2.dilate(acne.astype(np.uint8), np.ones((3, 3), np.uint8))
         auto += _spot_strokes(acne, shape, reach, 35, cfg.acne)
-    if cfg.backdrop > 0 and .018 < np.mean(fg > .5) < .94:
-        forbidden = cv2.dilate((fg > .15).astype(np.uint8), np.ones((17, 17), np.uint8))
-        base = cv2.GaussianBlur(luma, (0, 0), 5 * scale)
-        smoother = cv2.GaussianBlur(base, (0, 0), 20 * scale)
-        quiet = cv2.GaussianBlur(np.abs(base - smoother), (0, 0), 15 * scale)
-        difference = np.abs(luma - base)
-        speck = (difference > (.041 - cfg.backdrop * .012)) & (quiet < .025) & (forbidden == 0)
-        speck = cv2.dilate(speck.astype(np.uint8), np.ones((3, 3), np.uint8))
-        auto += _spot_strokes(speck, shape, max(8, max(shape) * .018), 45, cfg.backdrop)
+    if cfg.backdrop > 0:
+        auto += (_speck_strokes(luma, fg, scale, cfg.backdrop) if cfg.method < 2 else
+                 skin_steps.specks(photo, analysis, cfg.backdrop))
     effects = _feature_effects(rgb, luma, skin, eyes, analysis, cfg)
-    if cfg.backdrop_even or cfg.cloth_even:
+    if cfg.backdrop_even or cfg.cloth_even or colour is not None:
         layer = (even_backdrop(rgb, analysis.segments, analysis.person, cfg.backdrop_even)
                  + smooth_cloth(rgb, analysis.segments, analysis.person, analysis.faces, cfg.cloth_even))
+        if colour is not None:
+            layer += colour
         planes = np.moveaxis(layer, -1, 0)
         effects = [Image.fromarray((np.asarray(own) + plane if effects else plane).astype(np.float32))
                    for own, plane in zip(effects or planes, planes)]
@@ -652,11 +708,13 @@ def _auto_adjust(image, maps):
         out[y:stop] = to_u16(rgb)
     return out
 
-def _apply_stroke(image, stroke, *, neural=True, progress=None):
+def _apply_stroke(image, stroke, *, neural=True, progress=None, method=1):
     if stroke.kind == 'region':
         return apply_selection(image, stroke, neural, progress)
     if not stroke.points or stroke.strength <= 0:
         return
+    if stroke.kind == 'heal' and method >= 2:
+        return skin_steps.Healer(image).heal(stroke)
     h, w = image.shape[:2]
     points = np.rint(np.array(stroke.points) * [w - 1, h - 1]).astype(np.int32)
     radius = max(2, round(stroke.radius * min(w, h)))
@@ -708,14 +766,25 @@ def _apply_stroke(image, stroke, *, neural=True, progress=None):
             return
     region[:] = to_u16(rgb + (adjusted - rgb) * alpha[..., None])
 
+def needs_method(cfg, strokes):
+    """Whether the picture depends on `Retouch.method`: any effect but the reshaping and Portrait V2, or a spot
+    healed by hand (it is filled like an automatic one)."""
+    return (replace(cfg, shape=Reshape(), v2=PortraitV2()).in_use
+            or any(stroke.kind == 'heal' for stroke in strokes))
+
+
 def has_retouch(cfg, strokes):
     active = replace(cfg, hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0., v2=PortraitV2())
-    return active != Retouch() or any(stroke.kind != 'hair_keep' for stroke in strokes)
+    return active.in_use or any(stroke.kind != 'hair_keep' for stroke in strokes)
 
 
 def plan_hair(image, analysis, cfg, strokes):
+    kept = tuple(s for s in strokes if s.kind == 'hair_keep')
+    if cfg.method >= 2:
+        return plan_stray_hair(image, analysis, cfg.flyaway, search=cfg.hair_search, protect=cfg.hair_protect,
+                               exclusions=kept)
     return detect_flyaways(image, analysis.segments, cfg.flyaway, analysis.person, search=cfg.hair_search,
-                           protect=cfg.hair_protect, exclusions=tuple(s for s in strokes if s.kind == 'hair_keep'))
+                           protect=cfg.hair_protect, exclusions=kept)
 
 
 def retouch_warp(shape, cfg, strokes, analysis):
@@ -734,7 +803,7 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     if not has_retouch(cfg, strokes):
         return image
     local = replace(cfg, shape=Reshape(), flyaway=0., hair_search=0., hair_protect=0., hair_grain=0.,
-                    hair_blend=0.) != Retouch()
+                    hair_blend=0.).in_use
     if local or cfg.flyaway or cfg.shape != Reshape():
         analysis = analysis if analysis is not None else analyze(image)
         if cfg.needs_pose and detect_pose:
@@ -746,7 +815,7 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     brush = [stroke for stroke in strokes if stroke.kind not in ('liquify', 'hair_keep')]
     if local:
         small = resize_photo(image, 1250)
-        maps, auto = _adjustment_maps(small, analysis, cfg)
+        maps, auto = _adjustment_maps(small, analysis, cfg, image)
         result = _auto_adjust(image, maps)
     else:
         auto = []
@@ -754,13 +823,26 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     def hair_progress(done, total):
         progress('重建背景', done, total)
 
-    repair_flyaways(result, hair_plan, cfg.flyaway, neural=not fast, feathering=cfg.hair_blend, grain=cfg.hair_grain,
-                    progress=hair_progress if progress is not None else None)
+    if cfg.method >= 2:
+        clear_stray_hair(result, hair_plan, cfg.flyaway, feathering=cfg.hair_blend, grain=cfg.hair_grain)
+    else:
+        repair_flyaways(result, hair_plan, cfg.flyaway, neural=not fast, feathering=cfg.hair_blend,
+                        grain=cfg.hair_grain, progress=hair_progress if progress is not None else None)
     if progress is not None and (auto or brush):
         progress('套用筆刷修飾…')
+    healer = None
+    if cfg.method >= 2:
+        healer = skin_steps.Healer(result)
+        healer.heal_all(auto)
+        auto = []
     for stroke in (*auto, *brush):
+        if healer is not None:
+            if stroke.kind == 'heal' and stroke.points and stroke.strength > 0:
+                healer.heal(stroke)
+                continue
+            healer.changed()
         try:
-            _apply_stroke(result, stroke, neural=not fast,
+            _apply_stroke(result, stroke, neural=not fast, method=cfg.method,
                           progress=(lambda done, total: progress('LaMa · 局部修補', done, total)) if progress else None)
         except RepairError as error:
             if skipped is None:
