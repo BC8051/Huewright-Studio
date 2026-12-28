@@ -84,7 +84,7 @@ effect there. On a RAF with placed things `vignetting` leaves out the distortion
 
 **The window** (編輯 › 細節 › 鏡頭校正): four entries. The line under them comes from `Photo.lens`, which is read with
 the photo on the worker that develops it: the lens and what is corrected, what the camera had switched off and which
-entry applies it all the same, that a RAW has no such data, or that an older edit was kept. Nothing for a JPEG, a TIFF
+entry applies it all the same, that a RAW has no such data that can be read, or that an older edit was kept. Nothing for a JPEG, a TIFF
 or a DNG, and nothing with the engines FP32 and Native F, which do not correct the lens. `imaging._develop` does not ask
 for the tables of a DNG. A change of the mode moves the picture and not what is placed on it, as before.
 

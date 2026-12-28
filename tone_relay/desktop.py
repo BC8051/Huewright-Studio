@@ -260,22 +260,31 @@ def _clean_amounts(raw):
     return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise')}
 
 
+# The line under 鏡頭校正, by what is corrected and what the camera had switched off (v: vignetting, d: distortion).
+LENS_DONE = {('vd', ''): '{lens}：已校正暗角與變形。', ('v', ''): '{lens}：已校正暗角。', ('d', ''): '{lens}：已校正變形。',
+             ('', 'vd'): '{lens}：相機關閉了暗角與變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('', 'v'): '{lens}：相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('', 'd'): '{lens}：相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('v', 'd'): '{lens}：已校正暗角。相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('d', 'v'): '{lens}：已校正變形。相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。'}
+LENS_LEFT = {'vd': '{lens}：檔案有暗角與變形的資料，沒有套用。', 'v': '{lens}：檔案有暗角的資料，沒有套用。',
+             'd': '{lens}：檔案有變形的資料，沒有套用。'}
+
+
 def _lens_sentence(info, mode, kept):
     """What stands under 鏡頭校正 for a camera's RAW: the lens, and what is corrected with this mode. `info`: what
     the file says (`lens_makers.info`); `kept`: the photo was edited before the lens of its file was corrected."""
-    has = () if info is None else tuple(name for name in ('vignetting', 'distortion') if getattr(info, name))
+    has = '' if info is None else 'v' * bool(info.vignetting) + 'd' * bool(info.distortion)
     if not has:
-        return '這張照片沒有內嵌鏡頭資料。'
+        return '這張照片沒有可以讀取的鏡頭資料。'
     if kept:
         return '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。'
-    names = {('vignetting', 'distortion'): '暗角與變形', ('vignetting',): '暗角', ('distortion',): '變形'}
-    off = tuple(name for name in has if name in info.off) if mode == 'embedded' else ()
-    done = tuple(name for name in has if name not in off and mode != 'off' and (mode != 'vignetting' or name == mode))
-    lens = info.lens or '未知鏡頭'
-    if off:
-        return ((f'{lens}：已校正{names[done]}。' if done else f'{lens}：')
-                + f'相機關閉了{names[off]}校正，要套用請選「內嵌資料（含相機關閉的）」。')
-    return f'{lens}：已校正{names[done]}。' if done else f'{lens}：檔案有{names[has]}的資料，沒有套用。'
+    wanted = {'embedded': 'vd', 'always': 'vd', 'vignetting': 'v'}.get(mode, '')
+    off = ''.join(part for part, name in (('v', 'vignetting'), ('d', 'distortion'))
+                  if mode == 'embedded' and part in has and name in info.off)
+    done = ''.join(part for part in has if part in wanted and part not in off)
+    text = LENS_DONE[done, off] if done or off else LENS_LEFT[has]
+    return text.format(lens=info.lens or '未知鏡頭')
 
 
 def _comparison_options(options):
@@ -1742,7 +1751,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                                      '支援 Fujifilm、Sony、Nikon Z 與 Panasonic；Canon 的檔案沒有可以讀取的資料。'
                                      '在相機裡關閉的校正不會套用，要套用請選「內嵌資料（含相機關閉的）」。'
                                      '校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。'
-                                     '檔案沒有內嵌資料時沒有作用。')
+                                     '檔案沒有可以讀取的資料時沒有作用。')
         lens_row = QHBoxLayout()
         lens_row.addWidget(label('鏡頭校正'))
         lens_row.addWidget(self.lens_combo, 1)

@@ -502,7 +502,7 @@ class Sentence(unittest.TestCase):
         self.assertEqual(self.said(alone, 'vignetting')[0], 'FE 35mm F1.8：檔案有變形的資料，沒有套用。')
 
     def test_nothing_there_and_kept(self):
-        none = ('這張照片沒有內嵌鏡頭資料。', '这张照片没有内嵌镜头数据。', 'This photo has no lens data in its file.')
+        none = ('這張照片沒有可以讀取的鏡頭資料。', '这张照片没有可以读取的镜头数据。', 'This photo has no lens data that can be read.')
         self.assertEqual((self.said(None), self.said(LensInfo('Sony', 'x')), self.said(None, 'off', True)), (none,) * 3)
         self.assertEqual(self.said(LensInfo('Sony', 'x', True), 'off', True), (
             '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。', '这张照片在 3.1 之前编辑过，维持原来的画面，没有校正镜头。',
@@ -655,7 +655,7 @@ class Panel(Window):
         self.assertEqual(self.line(), 'FE 35mm F1.8：文件有暗角与畸变的数据，没有应用。')
         self.w._select_language('zh-Hant')
         self.show('bare')
-        self.assertEqual(self.line(), '這張照片沒有內嵌鏡頭資料。')
+        self.assertEqual(self.line(), '這張照片沒有可以讀取的鏡頭資料。')
         self.show('p')
         self.assertIsNone(self.line())
         self.show('half')
