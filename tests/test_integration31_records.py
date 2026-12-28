@@ -77,6 +77,28 @@ class Window(keys.Window):
         for name, value in state.changes().items():
             setattr(self.w.photos[row], name, value)
 
+    def test_a_photo_with_healed_spots_alone_is_not_searched_for_faces(self):
+        """(3.0.1 did not; a photo of that version names method 1, which is no retouch by itself.)"""
+        self.give(1, OLD_SPOTS)
+        self.show(1)
+        self.w._show_photo(self.w.current)
+        self.settled()
+        self.assertEqual(self.detections, [])
+        self.give(1, replace(OLD_SPOTS, portrait=Retouch(smooth=.3, method=1)))
+        self.w._show_photo(self.w.current)
+        self.settled()
+        self.assertEqual(set(self.detections), {'photo1.jpg'})
+
+    def test_the_batch_offers_no_retouch_where_there_is_none(self):
+        self.give(0, OLD_SPOTS)
+        self.show(0)
+        asked = []
+        with patch.object(self.w, '_ask_export', side_effect=lambda *_, **values: asked.append(values['stylize_portraits'])):
+            self.w._export_batch()
+            self.give(0, replace(OLD_SPOTS, portrait=Retouch(smooth=.3, method=1)))
+            self.w._export_batch()
+        self.assertEqual(asked, [False, True])
+
     def test_a_batch_with_the_retouch_of_this_photo_and_the_spots_of_the_others(self):
         self.give(1, OLD_SPOTS)
         shape = Retouch(shape=Reshape(waist=.2))
