@@ -360,7 +360,7 @@ DNG, a JPEG, a Canon or Olympus file gives nothing.
 SHA-256 of the 1200-pixel develop against tag `v3.0.1`: 96 of 96 files of the makers that must
 not change (36 RAF, 22 CR3, 13 CR2, 10 ORF, 9 DNG, 3 PEF, 1 FFF, 1 SRW, 1 X3F; four .ORI files are refused by both),
 and 111 of 111 files of Sony, Nikon, Panasonic and Leica with the mode `off` (10 of them unpacked by the HE / HQ
-helper in both trees).
+helper in both trees). At full size six of six: X-T5, X-T4 (`vignetting`), R50 V, and Z 6, ILCE-6700, GH7 with `off`.
 
 ### Tests
 
@@ -368,6 +368,14 @@ helper in both trees).
 switches, modes, `info` and `read` in step; cut, damaged and looping files; files of others; the frame that comes back
 as the scene was; no border from outside; both sizes alike. With `TR_RAW_LENS=<folder>[:<folder>]` the last test
 develops every ARW, NEF and RW2 there and holds it to 1.3 px of the JPEG (2 px for the two files above).
+
+Run on 2026-12-28 (Linux, two cores): `test_lens_makers31` 21 of 21 with the samples (88 real files compared; 20 and one
+skipped without). Of the suites that touch the RAW develop, each by itself: `test_lens_correction25` 26, `test_lateral_ca28`
+27, `test_false_colour25` 23, `test_noise_sliders25` 7, `test_raw_clean25` 42, `test_raw_export_speed25` 11,
+`test_raw_look25` 34, `test_scene_look28` 55, `test_tone_steps301` 17, `test_raw_denoise25` 31, `test_copy_settings25` 23,
+`test_colour_dots28` 13, `test_raw_denoise_preview28` (class by class) pass. `test_raw_open25` (14) and `test_colour_qa28` (3)
+have one error each, for a picture that is not in these working trees (`assets/demo_source.jpg`,
+`assets/demo_reference.jpg`); the same two fail on `v3.0.1` here.
 
 ### Not verified, open
 
