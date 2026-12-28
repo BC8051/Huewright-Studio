@@ -22,6 +22,7 @@ import numpy as np
 from .crop import crop_pixels
 from .geometry import apply_pixels as apply_geometry
 from .imaging import load_photo, render_mask_requests
+from . import relight2
 from .relight import shaft_uses_depth, studio_needs_depth
 from .retouch import Retouch, has_retouch
 
@@ -73,7 +74,7 @@ def plan(settings):
         return None, 'portrait retouch'
     if any(stroke.kind in MODEL_STROKES for stroke in settings.strokes):
         return None, 'ai removal'
-    if any(mask.is_ai for mask in render_mask_requests(optics, include_overlays=True)):
+    if relight2.needs_subject(optics) or any(mask.is_ai for mask in render_mask_requests(optics, include_overlays=True)):
         return None, 'ai mask'
     if optics.relight or studio_needs_depth(optics) or shaft_uses_depth(optics.light_shafts):
         return None, 'depth'

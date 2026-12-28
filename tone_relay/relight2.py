@@ -6,7 +6,7 @@ This module holds version 2 and nothing of it runs for version 1.
 
 What the two sides of this module may count on:
 
-    scene = prepare(relative, subject, image)   # what is known of the photo, from ONE frame (see light_scene.py)
+    scene = prepare(relative, subject, image, fine)   # what is known of the photo, from ONE frame (see light_scene.py)
     rig   = fields(scene, optics, frame_shape)  # the lamps' light on a small grid that does not depend on the output size
     out   = rig.apply(linear, shape, y, stop, cols)      # rows y..stop of a frame of any size, display-linear RGB
 
@@ -28,9 +28,11 @@ AMBIENT_STOPS = 4.          # `Optics.light_ambient` = 1 takes this many stops o
 
 @dataclass(frozen=True, eq=False)
 class LightScene:
-    """What version 2 knows about a photo. `depth`: 0 (far) to 1 (near) on the depth model's grid, or None."""
+    """What version 2 knows about a photo. `depth`: 0 (far) to 1 (near) on the depth model's grid, or None. `fine`:
+    `subject` comes from the user's fine subject model; otherwise it is the small network's, coarse, or None."""
     depth: np.ndarray | None = None
     subject: np.ndarray | None = None
+    fine: bool = False
 
 
 def active(optics):
@@ -59,13 +61,13 @@ def wants_subject(optics):
     return needs_depth(optics)
 
 
-def prepare(relative, subject=None, image=None):
+def prepare(relative, subject=None, image=None, fine=False):
     if relative is None:
-        return LightScene(None, subject)
+        return LightScene(None, subject, fine)
     near, far = np.percentile(relative, [99.8, 4])
     depth = np.clip((relative - far) / max(float(near - far), 1e-5), 0., 1.).astype(np.float32)
     depth.setflags(write=False)
-    return LightScene(depth, subject)
+    return LightScene(depth, subject, fine)
 
 
 class Rig:
@@ -94,7 +96,9 @@ def fields(scene, optics, frame_shape, *, live=False):
     for light in optics.studio_lights:
         if light.active:
             surface = _surface(depth) if light.needs_depth else (zero, (0., 0., np.ones_like(zero)))
-            field = _illumination(light, surface, screen) * (2.6 * light.strength)
+            # (`azimuth` is where the light comes from; version 1 has these three kinds the other way round)
+            aimed = replace(light, azimuth=(light.azimuth + 180) % 360) if light.kind in ('spot', 'softbox', 'ring') else light
+            field = _illumination(aimed, surface, screen) * (2.6 * light.strength)
             field = field * _scope_weight(light.scope, near, subject)
             gain += field[None] * _lamp_color(light.temperature, light.color)[:, None, None]
     return Rig(gain, 2. ** (-AMBIENT_STOPS * optics.light_ambient))

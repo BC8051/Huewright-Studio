@@ -28,6 +28,7 @@ from .edit_state import EditSettings
 from .export_metadata import embed_export_metadata, read_metadata
 from .raw_engine import LEGACY
 from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo, resolve_render_depth
+from . import light_scene, relight2
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
 from .retouch import Retouch, render_retouch
@@ -453,10 +454,11 @@ def discard_unfinished():
 
 def export_photo(source, destination, stem, formats, cube, optics=Optics(), retouch=Retouch(),
                  strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
-                 state=None, render_workers=1, developed=None):
+                 state=None, render_workers=1, developed=None, light_frame=None):
     """`developed`: a callable that returns the photo already developed at full size with the state's RAW and
     negative options (the frame the window keeps for its zoomed view), or None to develop it here. The frame
-    is only read."""
+    is only read. `light_frame`: the photo at the preview's size with these options, when the caller has it; the
+    lamps of version 2 take their scene from it (light_scene.py). Without it, it is developed here: the same pixels."""
     source, destination = Path(source).resolve(), Path(destination).resolve()
     if not destination.is_dir():
         raise ValueError('請指定已存在的輸出資料夾。')
@@ -495,11 +497,17 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             raw_page(dng)
             outputs.append(dng)
         if formats.rendered:
+            effective = state.film.apply_optics(optics) if state is not None else optics
+            lit = relight2.active(effective)
+            scene = None
             if formats.editable_dng and settings.negative.mode == 'off':
                 image = base
             else:
                 if formats.editable_dng:
                     del base
+                if lit and light_frame is None and source.suffix.lower() in RAW_EXTS:
+                    # (before the full-size develop, whose working frames would lie in memory beside this one's)
+                    light_frame = light_scene.frame(source, None, settings.raw, settings.negative)
                 progress('正在解碼原尺寸影像…')
                 image = None
                 if developed is not None:
@@ -513,6 +521,8 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 if image is None:
                     image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
                                        progress=decode_progress).image
+            if lit:
+                light_frame = light_scene.frame(source, image, settings.raw, settings.negative, light_frame)
             progress('正在套用局部修飾和顏色…')
             v2_analysis = None
             if retouch.v2.active:
@@ -525,9 +535,13 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             if v2_analysis is not None:
                 progress('人像 V2 · 套用調整…')
                 image = pv2.apply(image, retouch.v2, v2_analysis)
-            effective = state.film.apply_optics(optics) if state is not None else optics
             try:
                 depth, _ = resolve_render_depth(image, effective, gpu=accelerator.enabled, progress=progress)
+                if lit:
+                    # (a repair reports its steps with their number; this function's `progress` takes a sentence)
+                    scene, _ = light_scene.for_photo(light_frame, effective, retouch, tuple(strokes), analysis,
+                                                     gpu=accelerator.enabled,
+                                                     progress=lambda stage, *_: progress(stage))
             except ValueError as error:
                 from .depth import ready
                 if ready():
@@ -550,7 +564,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 base = build_cube(None, state.tone / 100, state.chroma / 100, state.skin / 100, state.grade,
                                   size=len(cube), film=state.film)
                 guard = plan(image, state.match_guard, base)
-            image = render_color(image, cube, effective, workers=render_workers, depth=depth, guard=guard,
+            image = render_color(image, cube, effective, workers=render_workers, depth=depth, guard=guard, light_scene=scene,
                                  lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'),
                                  rays_progress=progress)
             if state is not None:

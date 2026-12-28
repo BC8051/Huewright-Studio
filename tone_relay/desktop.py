@@ -52,7 +52,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import cameras, copy_settings, shortcuts
-from . import look_thumbnail
+from . import light_scene, look_thumbnail
 from .shortcuts import LightroomCommands
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
@@ -101,6 +101,8 @@ from .portrait_v2_panel import PortraitV2Panel
 from .panel_widgets import EdgeToggle, Fold, QuickLook, Segmented, SubHead, hue_track, track
 from .portrait_v2 import studio as portrait_v2
 from .lens_analysis import pin_models
+from .light_gizmo import LightGizmo
+from .studio_controls import StudioControls, entry_open
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
 from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
@@ -1338,6 +1340,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         layout_rays.addStretch()
         self.pages.addWidget(rays_page)
         self.pages.addWidget(self._geometry_panel())        # page 8 (crop_tool.PAGE): crop, turns, Geometry
+        if hasattr(self, 'studio_controls'):
+            self.canvas.light_gizmo = LightGizmo(self)
         sidebar.addWidget(self.pages)
         self.workspace_splitter.addWidget(right)
         self.workspace_splitter.setStretchFactor(1, 1)
@@ -1377,6 +1381,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
     def _optical_effects_panel(self):
         view, controls = page('光學效果', '輝光與光學擴散。')
+        if entry_open():
+            controls.addWidget(self._lamp_panel())
         controls.addWidget(label('輝光', 'Section'))
         for key, text, minimum, maximum, default in (
                 ('bloom', '多尺度輝光', 0, 100, 0),
@@ -1404,6 +1410,34 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         controls.addWidget(button('重設光學效果', lambda: self._reset_grade_group('optical'), 'Quiet'))
         controls.addStretch()
         return view
+
+    def _lamp_panel(self):
+        """多光源, where it was until 2.3.2 (studio_controls.ENTRY). The old single light and the old light shafts have no
+        controls; photos that have them are drawn with them as before."""
+        fold = self.lamp_fold = Fold('多光源', 'lamps', self.settings)
+        self.lamp_model_hint = label('沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。', 'Meta', True)
+        self.lamp_model_button = button('開啟模型庫…', self._model_center)
+        self.studio_controls = StudioControls()
+        self.studio_controls.lamps_only()
+        self.studio_controls.changed.connect(self._change_lamps)
+        self.studio_controls.gesture_finished.connect(self._finish_drag_edit)
+        for widget in (self.lamp_model_hint, self.lamp_model_button, self.studio_controls):
+            fold.addWidget(widget)
+        return fold
+
+    def _change_lamps(self, title, knob, changes):
+        if self.current is not None and self._change_photo(title, knob=knob, optics=replace(self.current.optics, **changes)):
+            self.studio_controls.display(self.current.optics)
+            self._queue_preview()
+
+    def _sync_lamps(self, photo_ready, optics):
+        # (which model is installed is known once their files were read, on a worker: `_check_models`)
+        missing = self.models_checked and self.models.active('depth') is None
+        self.lamp_model_hint.setVisible(missing)
+        self.lamp_model_button.setVisible(missing)
+        self.studio_controls.set_depth_available(self.models_checked and not missing)
+        self.studio_controls.setEnabled(photo_ready)
+        self.studio_controls.display(optics)
 
     def _match_panel(self):
         view, controls = page('參考追色', '選一張參考照片，追目前照片或套用整批。')
@@ -3073,6 +3107,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._change_page(7)
         elif key == 'optical':
             self._change_page(4)
+        elif key == 'lamps' and self.canvas.light_gizmo is not None:
+            self._change_page(4)
+            self.lamp_fold.set_expanded(True)
+            self.pages.currentWidget().ensureWidgetVisible(self.lamp_fold.header, 0, 10)
         elif key in ('people', 'brush', 'box', 'heal', 'clone', 'background'):
             self._change_page(5)
             self.removal.choose(key)
@@ -6892,6 +6930,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.lens_panel.display(optics.lens)
         self.rays_panel.setEnabled(photo_ready)
         self.rays_panel.display(optics.rays)
+        if self.canvas.light_gizmo is not None:
+            self._sync_lamps(photo_ready, optics)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
@@ -6904,6 +6944,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
         def done(_result, _error):
             self.models_checked = True
+            if self.canvas.light_gizmo is not None:
+                self._sync_optics(self.current is not None and self.current.photo is not None)
             if then is not None:
                 then()
         if then is not None:
@@ -6926,6 +6968,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         exec_localized(ModelDialog(self, self.models, image))
         self._sync_optics(image is not None)
         if any(before[name] != self.models.model_path(name) for name in families):
+            light_scene.forget()
             self.preview_renderer = PreviewRenderer(defer_v2=True, keep_going=True)
             self.live_renderer = PreviewRenderer(live=True)
             self.scope_renderer = PreviewRenderer(live=True)    # 2.8: the scopes of a zoomed-in drag frame
@@ -7143,7 +7186,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         return tuple(bool(getattr(effective, name)) for name in (
             'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom', 'relight',
             'diffusion_amount')) + (effective.lens.active, effective.rays.active, len(effective.masks),
-                                    len(effective.studio_lights))
+                                    len(effective.studio_lights), effective.light_model)
 
     def _live_after_release(self, plan):
         """Whether one more interactive frame should follow a change that is not a drag (release, key, undo):

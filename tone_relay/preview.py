@@ -5,7 +5,7 @@ import logging
 from weakref import ref
 
 from .buffers import owned_rgb16
-from . import content_guard
+from . import content_guard, light_scene, relight2
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_key, denoise_rgb
@@ -135,9 +135,10 @@ class PreviewRenderer:
 
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
                frame_shape=None, progress=None, lens_view=False, lens_path=None, origin=None,
-               base=None, side=None, workers=1, pre=None, region=None):
+               base=None, side=None, workers=1, pre=None, region=None, light_frame=None):
         """`origin`: the editor's decoded frame when `source` is a derived copy (live Kelvin preview); settled
-        per-photo analyses (Portrait V2) are looked up by that frame, never by shape.
+        per-photo analyses (Portrait V2, the scene of the lamps) are looked up by that frame, never by shape.
+        `light_frame`: returns the photo at the preview's size (light_scene.frame) when neither of the two is that.
 
         Drag preview only: `base` is the settled render's BaseFrame when the drag leaves retouch, analysis and
         denoise untouched; the frame is then that image scaled to `side` px (None = its own size) and coloured
@@ -247,14 +248,16 @@ class PreviewRenderer:
             depth = mattes.get('_relight_depth')
             shafts = effective.light_shafts
             lights = effective.studio_lights
-            if depth is None:
-                lights = tuple(light for light in lights if not light.needs_depth)
-            if 'subject' not in mattes:
-                lights = tuple(light for light in lights if light.scope not in ('subject', 'background'))
+            if effective.light_model == 1:          # (version 2 has its own scene: `in_hand` below)
+                if depth is None:
+                    lights = tuple(light for light in lights if not light.needs_depth)
+                if 'subject' not in mattes:
+                    lights = tuple(light for light in lights if light.scope not in ('subject', 'background'))
             if not shafts.procedural and (depth is None or 'subject' not in mattes):
                 shafts = LightShafts()
             effective = replace(effective, relight=effective.relight if depth is not None else 0.,
                                 studio_lights=lights, light_shafts=shafts)
+            effective, scene = light_scene.in_hand(effective, mattes.get('_light_scene'))
             rays_inputs = mattes.get('_rays_aux')
             if effective.rays.active and rays_inputs is None:
                 # No settled analysis yet: never run the depth / subject models inside a drag.
@@ -281,6 +284,20 @@ class PreviewRenderer:
             if depth is not None:
                 mattes['_relight_depth'] = depth
                 mattes['_relight_backend'] = provider
+            # The lamps of version 2: one scene for this frame, the 100 % view and the export (light_scene.py).
+            frame = self.origin
+            if light_frame is not None and relight2.active(effective):
+                frame = light_frame()
+            own = (self.adjusted, self.ai_cache) if (
+                frame is self.working and max(frame.shape[:2]) <= light_scene.SIDE and not portrait.v2.active
+                and not self.repairs_skipped) else None
+            effective, scene, provider = light_scene.for_screen(
+                frame, effective, portrait, tuple(strokes), analysis, gpu=accelerator.enabled, progress=report,
+                skipped=skipped, made=own)
+            if scene is not None:
+                mattes['_light_scene'] = scene
+                if provider is not None:
+                    mattes.setdefault('_relight_backend', provider)
             rays_inputs = None
             if effective.rays.active:
                 from .creative_rays import analysis_inputs
@@ -335,7 +352,7 @@ class PreviewRenderer:
         pixels = render_color(adjusted, self.cube, effective, use_gpu=self.gpu and not self.live, workers=workers,
                               region=region if based else None, maps_source=maps_source,
                               ai_mattes=mattes, guard=guard_plan,
-                              depth=depth, frame_shape=frame_shape or source.shape[:2],
+                              depth=depth, light_scene=scene, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
                               rays_inputs=rays_inputs, rays_quality='live' if self.live else 'preview',

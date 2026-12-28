@@ -16,7 +16,7 @@ from tone_relay.relight import (
 
 
 def lighting(shafts, *lights):
-    return SimpleNamespace(light_shafts=shafts, studio_lights=lights)
+    return SimpleNamespace(light_shafts=shafts, studio_lights=lights, light_model=1, light_ambient=0.)
 
 
 class ShaftTests(unittest.TestCase):

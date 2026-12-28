@@ -1559,11 +1559,13 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
     lamps = None
     if relight2.active(optics):
-        # Version 2 of the lamps. `light_scene`: what the preview, the 100 % view and the export share; None or
-        # nothing given means "resolve here". The rest of this function sees an edit without lamps.
+        # Version 2 of the lamps. `light_scene`: what the preview, the 100 % view and the export share
+        # (light_scene.py); nothing given means "resolve here", from this frame at the preview's size. The rest of
+        # this function sees an edit without lamps.
         if light_scene is _AUTO_DEPTH or light_scene is None:
-            from .light_scene import resolve
-            light_scene = resolve(image, optics, gpu=use_gpu and accelerator.enabled)
+            from . import light_scene as scenes
+            light_scene = scenes.resolve(resize_photo(rays_source, scenes.SIDE), optics,
+                                         gpu=use_gpu and accelerator.enabled, strict=True)
         lamps = relight2.fields(light_scene, optics, frame_shape or (h, w), live=rays_live)
     optics = relight2.without_lamps(optics)
     light = Image.fromarray(light_field(depth, optics)) if optics.relight else None
