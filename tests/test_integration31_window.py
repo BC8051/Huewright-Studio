@@ -8,10 +8,13 @@ from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 import test_edit_qa28 as qa
-from tone_relay import desktop, look_thumbnail
+from tone_relay import desktop, look_thumbnail, raw_denoise_ui
 from tone_relay.edit_state import EditSettings, EditStore, file_signature
+from tone_relay.i18n import set_language
+from tone_relay.model_store import RAWNIND
 from tone_relay.preview import PreviewRenderer
 from tone_relay.retouch import METHOD, Retouch, Stroke
 
@@ -86,6 +89,27 @@ class FormerRetouch(qa.Driven):
         self.w._undo()
         self.assertTrue(self.noted())
         self.settled()
+
+
+class Consent(unittest.TestCase):
+    """The terms of a model Huewright does not ship. Up to 3.0.1 they never came up in English and Simplified Chinese:
+    the text has a number with a format ({size:.0f}), and its translation was filled in too early."""
+
+    def test_the_terms_are_shown_in_every_language(self):
+        QApplication.instance() or QApplication([])
+        self.addCleanup(set_language, 'zh-Hant')
+        for language, word in (('zh-Hant', '下載大小'), ('zh-Hans', '下载大小'), ('en', 'Download size')):
+            shown = []
+
+            def answer(box):
+                shown.append(box.text())
+                return QMessageBox.StandardButton.Yes
+            set_language(language)
+            with self.subTest(language), patch.object(QMessageBox, 'exec', answer):
+                self.assertTrue(raw_denoise_ui.ask_consent(None, RAWNIND))
+                self.assertRegex(shown[0], word + r'.*\d+ MB')
+                self.assertNotIn('{', shown[0])
+                self.assertIn(RAWNIND.license, shown[0])
 
 
 if __name__ == '__main__':
