@@ -604,7 +604,12 @@ def _against_the_jpeg(path, mode):
     ours = cv2.warpAffine(ours, np.float32([[step, 0, (left * share + step / 2) - .5], [0, step, (top * share + step / 2) - .5]]),
                           size, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
     found = _shifts(ours, camera)
-    return (float(np.median(np.hypot(*found.T))), len(found)) if len(found) >= 8 else None
+    if len(found) < 8:
+        return None
+    # A shift of the whole picture is that of this comparison (some cameras' JPEGs lie a few pixels beside the frame
+    # LibRaw states; the same shift is there without the correction), not one of the lens.
+    found = found - np.median(found, 0)
+    return float(np.median(np.hypot(*found.T))), len(found)
 
 
 # Where the camera draws a little smaller than the rule of `lens_makers._sony_scale` says (0.3 % at this lens's long end).

@@ -340,10 +340,22 @@ median of all windows, in pixels of the frame:
 | half size | D850 (no lens numbers, checked for the sensor), G100D, G9, G9 II, LX100, RX100 III, 6600, 7C II, 7R IV | 0.32 to 0.93 | 0.13 to 0.30 |
 | full size | G100D, G9 II, GH7, LX100, RX100 III, RX10 IV, 6600, 6700, 7C II, 7R IV, Z 8, Z 9, D7500, D850 | 0.46 to 1.10 | 0.13 to 0.30 |
 
-No file got worse, at full size in any of three bands of detail (1.5 to 8, 2.5 to 12, 4 to 16 px); in four bands of
-the radius the largest displacement the other way was 0.20 px at half size and 0.16 at full size. As on the X-T5, a
-photo can meet the conditions at one size only: the preview and the export then differ in this (never in the
-geometry).
+On these frames no file got worse, at full size in any of three bands of detail (1.5 to 8, 2.5 to 12, 4 to 16 px); in
+four bands of the radius the largest displacement the other way was 0.20 px at half size and 0.16 at full size. As on
+the X-T5, a photo can meet the conditions at one size only: the preview and the export then differ in this (never in
+the geometry).
+
+**Where in the develop.** For the three makers the step comes before the colour is cleaned (false colour, colour
+noise); for a RAF it stays in the lens step, after them, as since 2.8. The independent picture test found why: the
+cleaning gives the fine detail of red and blue the place green has, and the whole displacement, taken out after it, came
+back on the other side. In 9 of the 11 previews (of 121) that get this correction the coloured edges were stronger than
+in 3.0.1; now in none. Colour (a*) that goes with the slope of L* along the radius, 0.7 to 3 px, preview of an LX100:
+-0.70 without the step, +1.71 after the cleaning, -0.10 before it.
+
+RAF files have the same effect since 2.8, smaller: on two X-T5 photos the released order is better than no correction,
+and the other one would leave 6 to 13 % less colour at the edges; the released previews of an X-S20, X-E5 and X100V have a
+little more of it than without the step (1.81 -> 1.99, 0.39 -> 0.72, 1.58 -> 1.65; the other order: 1.52, 0.42, 1.52).
+Changing it moves the pixels of RAF files and needs a rule for edited photos: for a later version, the owner decides.
 
 The files' own tables (Sony 0x7035, Nikon tag 7) are not used. Read as 1 + v / 2^21, Sony's agree with what the
 half-size frames show (7R IV, red: 0.39 0.79 1.23 1.82 px stated, 0.45 0.81 1.15 1.64 measured), so they could serve
