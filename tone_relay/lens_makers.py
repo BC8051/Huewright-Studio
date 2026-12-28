@@ -29,6 +29,7 @@ from . import lens_profile
 
 _SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4}
 _ENTRIES, _BELOW, _BYTES = 1024, 12, 16384      # of a directory; directories below one; of a value that is read
+_BLOCK = 256                    # bytes of a Nikon block at most (84 and 116 in every file seen): its checksum goes byte by byte
 _MAKE, _MODEL, _WIDTH, _LENGTH, _SUB, _EXIF, _MAKER_NOTE = 271, 272, 256, 257, 330, 34665, 37500
 _EXIF_WIDTH, _EXIF_LENGTH, _LENS, _DNG, _PICTURE = 0xA002, 0xA003, 0xA434, 50706, 0xC620
 _JPEG_IN_RW2 = 0x002E
@@ -229,7 +230,7 @@ def _sony(first, exif):
     if len(size) != 2:
         stated = [exif.numbers(tag)[:1] if exif is not None else () for tag in (_EXIF_WIDTH, _EXIF_LENGTH)]
         whole = [sensor.numbers(tag)[:1] for tag in (_WIDTH, _LENGTH)]
-        if not whole[0] or not whole[1] or not whole[1][0]:
+        if not whole[0] or not whole[1] or not whole[0][0] or not whole[1][0]:
             return None
         size = whole[0][0], whole[1][0]
         if stated[0] and stated[1] and stated[1][0] and abs(stated[0][0] / stated[1][0] / (size[0] / size[1]) - 1) < .02:
@@ -266,7 +267,7 @@ def _nikon_block(info, tag, degree):
     """(the switch, the coefficients from the highest power down to the constant, the bytes) of one of the blocks, or
     None when it is not built as known: its version, its checksum, what its radius 1 is, its degree."""
     data = (info.raw(tag) or (0, 0, b''))[2]
-    if len(data) < 24 + 8 * degree or data[:4] != b'0100' or _checksum(data[:-2]) != struct.unpack('<H', data[-2:])[0]:
+    if not 24 + 8 * degree <= len(data) <= _BLOCK or data[:4] != b'0100' or _checksum(data[:-2]) != struct.unpack('<H', data[-2:])[0]:
         return None
     if data[5] != 1 or data[4] not in (1, 2, 3) or struct.unpack('<3I', data[8:20]) != (NIKON_RADIUS, 4096, degree):
         return None
@@ -387,7 +388,7 @@ def _look(path, name=False):
                         lens = _lens_name(_exif_of_jpeg(file, first.place(_JPEG_IN_RW2)[0]))
                 except (ValueError, struct.error):
                     pass
-    except (OSError, ValueError, struct.error, OverflowError, MemoryError):
+    except (OSError, ValueError, struct.error, ArithmeticError, MemoryError):
         return None, ''
     factor = None if found.factor is None else _usable(found.radii, found.factor)
     if factor is not None and not np.any(np.abs(factor / factor[0] - 1) > 1e-5):

@@ -14,15 +14,17 @@ import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
 import tracemalloc
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_lateral_ca28 import TO_CAMERA, frame as aberrated, in_camera     # noqa: E402
 from test_lens_correction25 import BARREL, KNOTS, LIGHT, raf, scene      # noqa: E402
-from tone_relay import lens_makers, lens_profile                          # noqa: E402
+from tone_relay import lens_makers, lens_profile, raw_clean, raw_denoise, raw_develop     # noqa: E402
 
 SAMPLES = [Path(folder) for folder in os.environ.get('TR_RAW_LENS', '').split(os.pathsep) if folder]
 FRAME, PICTURE = (1224, 824), (1200, 800)           # the frame a develop gives, and the camera's picture in it
@@ -355,6 +357,33 @@ class Damage(Files):
                     bad[dice.randrange(8, len(bad))] = dice.choice((0, 1, 255, 127, 128, dice.randrange(256)))
                 self.fine(self.file(bytes(bad)), (make.__name__, turn))
 
+    def test_a_width_of_nothing(self):
+        """Older Sony files state no crop, and the shape of the picture is worked out from its sizes: a 0 there was a
+        division by zero, which left `info` and `read`."""
+        for size in ((0, FRAME[1]), (FRAME[0], 0), (0, 0)):
+            whole = sony(size=None)
+            for tag, value in zip((256, 257), size):
+                whole = whole.replace(struct.pack('<HHIHH', tag, 3, 1, FRAME[tag - 256], 0), struct.pack('<HHIHH', tag, 3, 1, value, 0))
+            self.assertIsNotNone(lens_makers.info(self.file(sony(size=None))))
+            self.nothing(whole, size)
+
+    def test_a_long_nikon_block_is_not_summed_up(self):
+        """The checksum is worked out byte by byte: over a block as long as a value may be it took 25 ms, and there are two."""
+        counted = []
+
+        def count(data, checksum=lens_makers._checksum):
+            counted.append(len(data))
+            return checksum(data)
+
+        whole = nikon()
+        with patch.object(lens_makers, '_checksum', count):
+            self.assertIsNotNone(lens_makers.info(self.file(whole)))
+            self.assertEqual(counted, [82, 114])
+            at = whole.index(struct.pack('<HHI', 6, 7, 116))
+            long = whole[:at + 4] + struct.pack('<I', 16000) + whole[at + 8:] + bytes(20000)
+            self.assertFalse(lens_makers.info(self.file(long)).vignetting)
+        self.assertLess(max(counted), 300)
+
     def test_directories_that_point_at_themselves(self):
         for make in (sony, nikon, panasonic):
             data = bytearray(make())
@@ -447,6 +476,77 @@ class Geometry(Files):
                        for w, h in (FRAME, (FRAME[0] // 2, FRAME[1] // 2), FRAME[::-1])]
             np.testing.assert_allclose(factors[1], factors[0], atol=1e-7)
             np.testing.assert_allclose(factors[2], factors[0], atol=1e-7)
+
+
+class Fringes(unittest.TestCase):
+    """The colour fringes of these makers come out before the colour is cleaned. The cleaning gives the fine detail of red
+    and blue the place green has: taken out after it, the whole displacement put the fringes on the other side."""
+    WIDTH, HEIGHT = 2400, 1600
+
+    def tables(self, **fields):
+        # nothing but the fringes: a light of 100 percent everywhere
+        return replace(lens_profile.LensTables((.5, 1.), None, (100., 100.), True, float(np.hypot(self.WIDTH, self.HEIGHT)) / 2 * .996), **fields)
+
+    def develop(self, image, lens, half_size, **patches):
+        """The frame as the lens step hands it on, developed with the cleaning a new photo gets."""
+        frames, raw = [], MagicMock()
+        raw.postprocess.return_value = image.copy()
+        raw.sizes = SimpleNamespace(width=self.WIDTH, height=self.HEIGHT)
+        apply = lens_profile.apply
+
+        def lens_step(*args):
+            frames.append(apply(*args).copy())
+            return frames[-1].copy()
+
+        with patch.object(raw_develop, '_embedded_preview', return_value=None), \
+                patch.object(raw_develop, 'deterministic'), \
+                patch.object(raw_develop, 'demosaic_options', return_value={}), \
+                patch.object(raw_clean, 'repair_outliers', return_value=0), \
+                patch.object(raw_clean, 'lift_darks', return_value=None), \
+                patch.object(raw_clean, 'to_camera', return_value=TO_CAMERA), \
+                patch.object(lens_profile, 'apply', side_effect=lens_step):
+            raw_develop.develop_camera_raw(raw, half_size, lens=lens, false_colour=.5, colour_noise=.25)
+        return in_camera(frames[-1])[100:-100, 100:-100]
+
+    def test_less_of_them_is_left_than_without(self):
+        planted = 1.0e-3, 0.                                # 1.4 pixels at the corner
+        for half_size in (True, False):
+            with self.subTest(half_size=half_size):
+                wanted = self.develop(aberrated(), self.tables(fringes=False), half_size)
+                before = self.develop(aberrated(planted), self.tables(fringes=False), half_size)
+                after = self.develop(aberrated(planted), self.tables(), half_size)
+                self.assertIsNotNone(raw_develop.last_fringes())
+                off = [float(np.sqrt(np.mean(np.square((frame - frame[..., 1:2] * .75) - (wanted - wanted[..., 1:2] * .75))[..., 0])))
+                       for frame in (before, after)]        # red against green, which stays where it is
+                self.assertLess(off[1], .7 * off[0], off)
+
+    def order(self, lens):
+        done, raw = [], MagicMock()
+        raw.postprocess.return_value = np.full((60, 90, 3), 9000, np.uint16)
+        raw.sizes = SimpleNamespace(width=90, height=60)
+        with patch.object(raw_develop, '_embedded_preview', return_value=None), \
+                patch.object(raw_develop, 'deterministic'), \
+                patch.object(raw_develop, 'demosaic_options', return_value={}), \
+                patch.object(raw_clean, 'repair_outliers', return_value=0), \
+                patch.object(raw_clean, 'lift_darks', return_value=None), \
+                patch.object(raw_clean, 'to_camera', return_value=TO_CAMERA), \
+                patch.object(raw_denoise, 'clean', side_effect=lambda image, **_: done.append('network') or image), \
+                patch.object(raw_denoise, 'mix'), \
+                patch.object(raw_clean, 'suppress_false_colour', side_effect=lambda *a, **k: done.append('false colour')), \
+                patch.object(raw_clean, 'finish', side_effect=lambda *a, **k: done.append('noise')), \
+                patch.object(lens_profile, 'find_fringes', side_effect=lambda *a: done.append('measured') or 'fringes'), \
+                patch.object(lens_profile, 'apply', side_effect=lambda image, tables, workers, fringes=None: done.append(
+                    ' + '.join(('lens',) * bool(tables) + ('fringes',) * bool(fringes))) or image):
+            raw_develop.develop_camera_raw(raw, False, lens=lens, false_colour=.5, ai_denoise=.5)
+        return done
+
+    def test_the_place_in_the_develop(self):
+        half = float(np.hypot(90, 60)) / 2
+        self.assertEqual(self.order(self.tables(reference=half)),
+                         ['measured', 'network', 'fringes', 'false colour', 'noise', 'lens'])
+        # A RAF keeps the order it has had since 2.8, and with it every pixel.
+        self.assertEqual(self.order(self.tables(reference=0.)),
+                         ['measured', 'network', 'false colour', 'noise', 'lens + fringes'])
 
 
 # ---- real files ----------------------------------------------------------------------------------------------------------

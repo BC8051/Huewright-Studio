@@ -558,6 +558,14 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         raw_denoise.mix(image, cleaned, ai_denoise)
         del cleaned
         lap('AI denoise')
+    if fringes and full is not None:
+        # The cameras of `lens_makers` (3.1): red and blue go to their places before the colour is cleaned. The cleaning
+        # gives their fine detail the place green has, and the whole displacement, taken out after it, came back on the
+        # other side (colour along the radius, preview of an LX100: a* -0.7 without this step, +1.7 after, -0.1 here).
+        # A RAF keeps the order it has had since 2.8, and with it every pixel.
+        image = lens_profile.apply(image, None, raw_clean.workers(image.shape[0] * image.shape[1]), fringes)
+        fringes = None
+        lap('fringes')
     if clean and false_colour > 0:
         raw_clean.suppress_false_colour(image, false_colour, luma=PROPHOTO_LUMINANCE, half_size=half_size)
         lap('false colour')
