@@ -6,7 +6,7 @@ This module holds version 2 and nothing of it runs for version 1.
 
 What the two sides of this module may count on:
 
-    scene = prepare(relative, subject, image)   # what is known of the photo, from ONE frame (see light_scene.py)
+    scene = prepare(relative, subject, image, fine)      # what is known of the photo, from ONE frame (see light_scene.py)
     rig   = fields(scene, optics, frame_shape)  # the lamps' light on a grid that does not depend on the output size
     out   = rig.apply(linear, shape, y, stop, cols)      # rows y..stop of a frame of any size, display-linear RGB
 
@@ -49,8 +49,8 @@ class LightScene:
     of the small network."""
     depth: np.ndarray | None = None
     subject: np.ndarray | None = None
-    guide: np.ndarray | None = None
     fine: bool = False
+    guide: np.ndarray | None = None
     floor: float = .15          # the depth model's zero below the farthest point, as a share of the photo's range
     work: '_Work' = field(default_factory=lambda: _Work(), repr=False)
 
@@ -151,12 +151,12 @@ def prepare(relative, subject=None, image=None, fine=False):
         guide = (guide >> 8).astype(np.uint8) if guide.dtype == np.uint16 else guide.astype(np.uint8)
         guide.setflags(write=False)
     if relative is None:
-        return LightScene(None, subject, guide, fine)
+        return LightScene(None, subject, fine, guide)
     near, far = float(relative.max()), float(relative.min())        # (nothing is cut flat: often it is the nose)
     span = max(near - far, 1e-5)
     depth = np.clip((relative - far) / span, 0., 1.).astype(np.float32)
     depth.setflags(write=False)
-    return LightScene(depth, subject, guide, fine, float(np.clip(far / span, 0., 8.)))
+    return LightScene(depth, subject, fine, guide, float(np.clip(far / span, 0., 8.)))
 
 
 # The relief. Lengths are in units of the frame's longest side, heights are toward the camera.
