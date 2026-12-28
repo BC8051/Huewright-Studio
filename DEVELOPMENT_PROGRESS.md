@@ -1,3 +1,9 @@
+## 3.1 integration and adaptive colour — integration/3.1 (2026-12-29, Claude, with three test agents at the owner's wish)
+
+- The lens corrections, the first part of the portrait work and version 2 of the lamps are in one branch; eleven faults found and fixed, two of them changed photos edited before (`docs/studio/INTEGRATION-3.1.md`).
+- New RAW look 自適應色彩 with a strength: tone and colour chosen for the one photo; to be chosen, no default and no stored photo changes (`docs/studio/ADAPTIVE-COLOUR-3.1.md`).
+- Not in `main`, no package, no release.
+
 ## 3.1: the lens is corrected in Sony, Nikon Z and Panasonic files — feature/3.1-lens-embedded (2026-12-28, Claude, with agents at the owner's wish)
 
 - Ledger `lens_embedded_31`. The numbers the camera wrote for the lens, also for one of another maker, straighten the picture as the camera's JPEG has it.

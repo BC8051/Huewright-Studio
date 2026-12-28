@@ -28,5 +28,38 @@ Severity 1: an edit is lost or a file has another picture; 2: wrong on screen; 3
 | 7 | 3 | portrait | the note and the button 改用新版人像修飾 did not follow a slider pulled to 0 or up again | 4915c0a |
 | 8 | 3 | the merge | the lamps' scene was made with the new retouching steps on an older photo, and made twice | 25f3dcf |
 | 9 | 2 | 3.0.1 | the repair of a damaged catalog kept a record with damaged bytes although the daily copy had it whole | 65b6553 |
+| 10 | 2 | 3.0.1 | in English and Simplified Chinese the button that fetches the model of AI RAW noise reduction did nothing | 44a4751 |
+| 11 | 2 | portrait | a RAW exported in a batch without ever being opened was analysed on another frame than in the window: up to 0.5 % of the pixels off by more than 4 of 255 | ba5b8d7 |
+
+Also: the two small networks use half the memory (510 in place of 1157 MB, the same values; a115c4c). `test_lens_records31.Released` runs only with
+`TR_RELEASED` and had been failing since the merge (58bf1a3, the test was out of date).
 
 Tests: `test_integration31_records.py`, `test_integration31_pixels.py`, `test_integration31_window.py`, two in `test_catalog_backup30.py`.
+
+## What was tried
+
+On Linux with 2 cores and 8 GB, on the merged tree, 2026-12-28/29:
+
+- **Stored edits (A).** 1500 random records of 3.0.1 on 6 files, 9000 readings; 600 of 3.0.0; 150 random ones of 3.1 through catalog, `.xmp`, renamed and changed
+  files, daily copy; 1650 read and written again by 3.0.1; 3680 readings of malformed values; 200 random sequences of 40 to 50 steps. No crash, no lost setting; the
+  faults are in the table. 49 pictures of records with two or three features against 3.0.1: 0 different.
+- **Pixels (B).** 49 records, 219 renders against 3.0.1 or the feature's own branch, SHA-256: 0 different. Everything at once on a NEF, an RW2 and a
+  JPEG: 100 % view = export (JPEG: see below). 16 odd files. 45 random changes, each state drawn again in a new process: none stale. Missing and damaged models. 20 exports in
+  a row: no growth. An S1 II export costs 9.7 CPU seconds in 3.0.1, 10.0 here without the features, 18.5 with all.
+- **Window (C).** 120 combinations of work under way and an action, closing during each of 10; random operation with four seeds (three to the end of 300 steps, one stopped by
+  the memory limit after 200); 532 checks of controls and notes; a session of 76 steps undone and redone; 100 switches; three languages at 1030 x 670.
+
+## Known, not changed
+
+- In 3.0.1 already: with AI noise reduction and an AI subject mask together the preview makes the mask before the noise reduction, the export after it (275 pixels of a 640 px photo by more than 4 of
+  255, 7.5 at most). A change would move finished photos. A damaged face or portrait model shows OpenCV's own error text. Creative Rays: "-4.00 EV" is cut by a pixel or two.
+- One photo has one `Retouch.method`: a retouch pasted onto a photo whose healed spots stay takes its method along, so the spots may change (owner's decision).
+- 3.0.1 drops `lens_kept` when it writes a record of 3.1 again; the picture stays right, the line under 鏡頭校正 loses its reason.
+- 改用新版人像修飾 is offered by the settings, also where no face is found and nothing would change; it has no frame, 改用新版打光 has one.
+- A lamp added in the first 5 seconds after the start gets 使用 AI 深度 off (the panel is closed).
+- Four scenes of lamps are kept, about 65 MB each; going round five photos with new lamps makes each again.
+
+## Not tested
+
+A physical Mac or Windows machine, a GPU, packages; Portrait V2, Lens Blur and AI RAW noise reduction with their models in combination; "DNG with RAW" opened again; files of 60 MP and
+more in the window; the owner's own photos.

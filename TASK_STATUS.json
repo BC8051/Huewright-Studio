@@ -2088,5 +2088,37 @@
       "physical Mac, Windows and GPU not tested"
     ],
     "evidence": "docs/studio/RELIGHT-V2.md"
+  },
+  "integration_31": {
+    "agent": "Claude, with three test agents at the owner's wish",
+    "branch": "integration/3.1",
+    "base": "feature/3.1-lens-embedded @ da6513f + feature/portrait-cosplay @ a25a996 + feature/relight-v2 @ 3669887 + feature/adaptive-colour",
+    "owner": [
+      "2026-12-28 22:28 (Tokyo): integrate all progress and test it for problems and bugs, three agents",
+      "22:36: make sure there is no bug"
+    ],
+    "status": "merged, tested, eleven faults fixed; not in main, no package, no release; the version number is still that of 3.0.1",
+    "fixed": "table in docs/studio/INTEGRATION-3.1.md (two of severity 1: a paste changed healed spots of older photos; a paste cost a same-scene match its colours)",
+    "hosted_tests": "PENDING",
+    "decisions": [
+      "whether a retouch pasted onto an older photo with healed spots takes its method along (now: yes)",
+      "entry of the lamp panel (closed), looks of the before/after sheets of the portrait and lamp branches"
+    ],
+    "not_tested": "physical Mac, Windows, GPU, packages, the owner's photos",
+    "evidence": "docs/studio/INTEGRATION-3.1.md"
+  },
+  "adaptive_colour_31": {
+    "agent": "Claude",
+    "branch": "feature/adaptive-colour, merged into integration/3.1",
+    "owner": "2026-12-28 22:36 (Tokyo): a new function, adaptive colour, the kind Lightroom has",
+    "status": "built and tested on 80 public RAW files; to be chosen, new and stored photos keep their look; waits for the owner's trial",
+    "what": "RawOptions.look 'adaptive', RawOptions.adaptive 0 to 2 (自適應強度); tone_relay/adaptive_tone.py",
+    "known": [
+      "not compared with Lightroom's result (none at hand)",
+      "about 2 s more for the preview and for the export of a RAW on two cores",
+      "RAW with the Legacy develop only; no black-and-white version"
+    ],
+    "next": "the owner's RAW files with Lightroom's 自適應色彩 exports, to set the rules against",
+    "evidence": "docs/studio/ADAPTIVE-COLOUR-3.1.md, tests/test_adaptive_look31.py"
   }
 }

@@ -1,3 +1,11 @@
+# 3.1 integration: lens, portrait part 1, lamps version 2, adaptive colour (integration/3.1, 2026-12-29)
+
+- Ledgers `integration_31`, `adaptive_colour_31`; accounts in `docs/studio/INTEGRATION-3.1.md` and `docs/studio/ADAPTIVE-COLOUR-3.1.md`. **New work for 3.1 starts from this branch**, not from the three feature branches: the faults found between them are fixed only here.
+- A setting that names a method or version (`Retouch.method`, `light_model`, `lens_kept`) goes along wherever settings are copied: `copy_settings.chosen`, `portrait_for`, `BatchPhoto`, `light_scene._content`. That is where all severity 1 faults were.
+- `RawOptions.adaptive` (LOOK_FIELDS) is left out of a record at its default; a new develop option must do the same, or the thumbnails and matches of every photo are made again.
+- `export_photo` without an analysis looks for people on the window's frame when the retouch is of method 2; method 1 keeps the full-size frame and its pixels.
+- Pushes to `integration/3.1` run `qa-28.yml` (tests only). Records alone: `[skip ci]`.
+
 # 3.1: lens corrections from Sony, Nikon Z and Panasonic files (feature/3.1-lens-embedded, 2026-12-28)
 
 - Ledger `lens_embedded_31`; account in `docs/studio/LENS-CORRECTION-3.1.md`. From `fix/3.0.1-new-cameras` @ `0936279` (the program of `v3.0.1`).
