@@ -33,7 +33,7 @@ from .creative_rays import decode_rays
 from .portrait_v2.studio import decode as decode_v2
 from .raw_engine import LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
-from .relight import RELIGHT_LIMITS, decode_studio_lighting
+from .relight import RELIGHT_LIMITS, _bounded, decode_studio_lighting
 from .retouch import Retouch, Stroke
 from .removal import decode_selection
 from .same_scene import load_record
@@ -395,8 +395,8 @@ def decode_state(encoded, notes=None, path=None):
                denoise_detail=_number(optics.get('denoise_detail', 0. if optics.get('denoise') else Optics().denoise_detail), 0, 1),
                masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
                # (a later version than this build knows is drawn as the latest it knows; `newer_features` says so)
-               light_model=2 if studio_lights and _number(optics.get('light_model', 1), 1, 99) >= 2 else 1,
-               light_ambient=_number(optics.get('light_ambient', 0.), 0, 1) if studio_lights else 0.,
+               light_model=2 if studio_lights and _bounded(optics.get('light_model'), 1, (1, 99)) >= 2 else 1,
+               light_ambient=_bounded(optics.get('light_ambient'), 0., (0., 1.)) if studio_lights else 0.,
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',
                diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),

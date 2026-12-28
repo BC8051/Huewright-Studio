@@ -207,11 +207,9 @@ def for_screen(frame, optics, portrait=Retouch(), strokes=(), analysis=None, *, 
         return replace(optics, studio_lights=tuple(
             lamp for lamp in optics.studio_lights
             if not (depth and lamp.needs_depth or scope and lamp.scope in ('subject', 'background'))))
-    tried = []
-    for edit in (optics, without(True, False), without(False, True), without(True, True)):
-        if edit.studio_lights in tried:
-            continue
-        tried.append(edit.studio_lights)
+    # (with as many of the lamps as can be: which of the two maps could not be made shows in what works without it)
+    edits = {edit.studio_lights: edit for edit in (optics, without(True, False), without(False, True), without(True, True))}
+    for edit in sorted(edits.values(), key=lambda edit: -len(edit.studio_lights)):
         try:
             return edit, *for_photo(frame, edit, portrait, strokes, analysis, gpu=gpu, progress=progress, strict=False,
                                     made=made)
