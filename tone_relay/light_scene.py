@@ -26,7 +26,7 @@ from . import ai_masks, relight2
 from .depth import relative_depth
 from .imaging import LightMask, RAW_EXTS, load_photo, resize_photo
 from .model_store import BIREFNET, store
-from .retouch import Retouch, render_retouch
+from .retouch import Retouch, needs_method, render_retouch
 
 SIDE = 1560                 # the preview's size (desktop.PREVIEW)
 CONTENT = ('ai_remove', 'region', 'heal', 'clone', 'liquify')
@@ -56,7 +56,11 @@ def forget():
 
 
 def _content(portrait, strokes):
-    return portrait.shape, tuple(stroke for stroke in strokes if stroke.kind in CONTENT)
+    """(shape, strokes, method): what decides what is where. The spots healed by hand are filled with the steps the photo
+    was retouched with (`Retouch.method`); where there are none, the two methods give one picture and share a scene."""
+    strokes = tuple(stroke for stroke in strokes if stroke.kind in CONTENT)
+    alone = Retouch(shape=portrait.shape)
+    return portrait.shape, strokes, portrait.method if needs_method(alone, strokes) else alone.method
 
 
 def _find(frame, settings, analysis, strict):
@@ -87,9 +91,9 @@ def frame(path, image, raw, negative, held=None, *, progress=None):
 
 def picture(frame, portrait=Retouch(), strokes=(), analysis=None, *, skipped=None, progress=None):
     """The frame with what changes its content. `skipped`: as for `render_retouch`."""
-    shape, strokes = _content(portrait, strokes)
-    return render_retouch(resize_photo(frame, SIDE), Retouch(shape=shape), strokes, analysis, skipped=skipped,
-                          progress=progress)
+    shape, strokes, method = _content(portrait, strokes)
+    return render_retouch(resize_photo(frame, SIDE), Retouch(shape=shape, method=method), strokes, analysis,
+                          skipped=skipped, progress=progress)
 
 
 def _is_picture(portrait, strokes, analysis):
@@ -97,7 +101,8 @@ def _is_picture(portrait, strokes, analysis):
     if portrait.shape.body_active and (analysis is None or not analysis.pose_checked):
         return False                        # (that frame does not wait for the pose; the window makes it again)
     plain = replace(portrait, v2=Retouch().v2, hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0.)
-    return plain == Retouch(shape=portrait.shape) and all(s.kind in (*CONTENT, 'hair_keep') for s in strokes)
+    return (plain == Retouch(shape=portrait.shape, method=portrait.method)
+            and all(s.kind in (*CONTENT, 'hair_keep') for s in strokes))
 
 
 def _borrow(maps, cache):
