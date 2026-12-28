@@ -19,7 +19,7 @@ What these numbers mean was checked on the owner's X-T5 files against Lightroom'
 which uses the same tables (its metadata names the profile 'Camera Settings', embedded): see the document above.
 """
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import os
 import struct
 
@@ -75,12 +75,19 @@ def fringes_enabled():
 class LensTables:
     """`knots`: radii, as fractions of half the diagonal of the camera's picture; `distortion`: percent at each
     knot, or None when the picture's geometry is to stay; `vignetting`: percent of light at each knot, or None;
-    `fringes`: whether the frame's lateral chromatic aberration may be measured and taken out as well (the mode
-    'embedded': the other modes move no pixel)."""
+    `fringes`: whether the frame's lateral chromatic aberration may be measured and taken out as well (the modes
+    'embedded' and 'always': 'vignetting' moves no pixel).
+
+    Two more for the cameras of `lens_makers` (3.1); 0 is how a RAF has them. `reference`: the radius 1 in pixels, of
+    the full-size frame until `placed` has made it the frame's at hand; 0: the corner of Fujifilm's picture
+    (`CAMERA_FRAME`). `drawn`: how much smaller the camera draws the corrected picture (`scale`), as a factor; 0: as
+    much as leaves no empty edge."""
     knots: tuple
     distortion: tuple | None
     vignetting: tuple | None
     fringes: bool = False
+    reference: float = 0.
+    drawn: float = 0.
 
     def __bool__(self):
         return self.distortion is not None or self.vignetting is not None
@@ -141,6 +148,23 @@ def _table(values):
     return knots, numbers
 
 
+def _understood(found):
+    """(distortion, vignetting) of a RAF's tables, each as (knots, numbers), or None where the table is missing, is not
+    one a lens can have, or asks for nothing."""
+    distortion, light = _table(found.get(DISTORTION)), _table(found.get(VIGNETTING))
+    if distortion is not None and np.any(np.abs(distortion[1]) > LIMIT_DISTORTION):
+        distortion = None
+    if light is not None and (np.any(light[1] <= 0) or np.any(light[1] > 105)):
+        light = None
+    if distortion is not None and light is not None and not np.allclose(distortion[0], light[0], atol=1e-4):
+        light = None
+    if distortion is not None and np.allclose(distortion[1], 0., atol=1e-3):
+        distortion = None
+    if light is not None and np.allclose(light[1], 100., atol=1e-3):
+        light = None
+    return distortion, light
+
+
 def read(path, mode='embedded'):
     """The lens tables of the RAW file at `path` for the correction `mode` (one of MODES), or None when the mode
     is 'off', the file carries none, or what it carries is not understood. Never raises for a damaged file."""
@@ -155,22 +179,14 @@ def read(path, mode='embedded'):
     if found is None:
         from . import lens_makers
         return lens_makers.read(path, mode)
-    distortion, light = _table(found.get(DISTORTION)), _table(found.get(VIGNETTING))
-    if distortion is not None and np.any(np.abs(distortion[1]) > LIMIT_DISTORTION):
-        distortion = None
-    if light is not None and (np.any(light[1] <= 0) or np.any(light[1] > 105)):
-        light = None
-    if distortion is not None and light is not None and not np.allclose(distortion[0], light[0], atol=1e-4):
-        light = None
+    distortion, light = _understood(found)
     if mode == 'vignetting':
         distortion = None
     if distortion is None and light is None:
         return None
-    knots = (distortion or light)[0]
-    flat = lambda numbers, at_rest: bool(np.allclose(numbers, at_rest, atol=1e-3))
-    tables = LensTables(tuple(float(v) for v in knots),
-                        None if distortion is None or flat(distortion[1], 0.) else tuple(float(v) for v in distortion[1]),
-                        None if light is None or flat(light[1], 100.) else tuple(float(v) for v in light[1]),
+    tables = LensTables(tuple(float(v) for v in (distortion or light)[0]),
+                        None if distortion is None else tuple(float(v) for v in distortion[1]),
+                        None if light is None else tuple(float(v) for v in light[1]),
                         mode in ('embedded', 'always') and fringes_enabled())
     return tables or None
 
@@ -181,9 +197,21 @@ def _by_square(tables, numbers, at_centre, squares):
     return np.interp(squares, np.r_[0., np.square(tables.knots)], np.r_[at_centre, numbers])
 
 
-def _reference(width, height):
-    """Half the diagonal of the camera's picture inside a frame of this size, in pixels: the tables' radius 1."""
-    return float(np.hypot(width, height)) / 2 * CAMERA_FRAME
+def placed(tables, full, width, height):
+    """The tables for a frame of this size that was developed from a sensor area of `full` (width, height) pixels, upright
+    or turned: their `reference` in the frame's pixels. None when the picture the file speaks of cannot be the one in this
+    frame (the radius 1 may lie outside a frame that has only a part of it, a square one for example). Tables without a reference (RAF) fit every frame and come back as they are."""
+    if not tables or not tables.reference:
+        return tables
+    diagonal = float(np.hypot(*full)) / 2
+    if not diagonal > 0 or not .9 < tables.reference / diagonal < 1.35:
+        return None
+    return replace(tables, reference=tables.reference / diagonal * float(np.hypot(width, height)) / 2)
+
+
+def _reference(tables, width, height):
+    """The tables' radius 1 in pixels of a frame of this size: half the diagonal of the camera's picture inside it."""
+    return tables.reference or float(np.hypot(width, height)) / 2 * CAMERA_FRAME
 
 
 def _drawn(tables, true):
@@ -197,10 +225,11 @@ def _drawn(tables, true):
 
 def scale(tables, width, height):
     """How much the picture is drawn smaller about its centre so that the corrected frame has no empty edge: for
-    a barrel lens the centre of the short sides stays where it is, as in the camera and in Lightroom."""
+    a barrel lens the centre of the short sides stays where it is, as in the camera and in Lightroom. Where it is known
+    how much smaller the camera draws it (`LensTables.drawn`), as much as that, unless an edge would be empty."""
     if tables.distortion is None:
         return 1.
-    radius = _reference(width, height)
+    radius = _reference(tables, width, height)
     xs, ys = np.linspace(0, width / 2, 33), np.linspace(0, height / 2, 33)
     edge = np.r_[np.hypot(width / 2, ys), np.hypot(xs, height / 2)] / radius     # a quarter of the border
     low, high = .5, 2.
@@ -210,13 +239,13 @@ def scale(tables, width, height):
             low = value
         else:
             high = value
-    return high
+    return max(high, tables.drawn)
 
 
 def source_factor(tables, width, height, squares):
     """For points of the corrected frame at these squared distances from the centre (pixels): the factor on
     their offset from the centre that gives where the lens drew them."""
-    radius, smaller = _reference(width, height), scale(tables, width, height)
+    radius, smaller = _reference(tables, width, height), scale(tables, width, height)
     out = np.sqrt(np.maximum(np.asarray(squares, np.float64), 1e-12)) / radius
     return _drawn(tables, out / smaller) / out
 
@@ -227,7 +256,7 @@ def _lookups(tables, width, height):
     makes up for the light it lost there (in 1/GAIN_ONE)."""
     most = (width / 2) ** 2 + (height / 2) ** 2
     squares = np.linspace(0., most, STEPS)
-    radius = _reference(width, height)
+    radius = _reference(tables, width, height)
     factor = source_factor(tables, width, height, squares) if tables.distortion is not None else None
     gain = None
     if tables.vignetting is not None:
