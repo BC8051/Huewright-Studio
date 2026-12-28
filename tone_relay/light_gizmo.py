@@ -7,6 +7,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPen, QPolygonF
 
 from .i18n import tr
+from .light_scene import turned_about
 from .relight import shaft_entrance_shear, StudioLight
 
 _SHAFT, _SINGLE = -2, -1
@@ -117,6 +118,11 @@ class LightGizmo:
             self.canvas.unsetCursor()
         self.canvas.update()
 
+    def _as_drawn(self, light):
+        """A lamp of the photo as its handles show it, and back again. The arrow and the cone of a spot, a softbox or a
+        ring point where the light falls; version 2 stores where it comes from (light_scene.turned_about)."""
+        return turned_about(light) if self.editor.current.optics.light_model != 1 else light
+
     def _lights(self):
         c, w, p = self.canvas, self.editor, self.panel
         if (c.before.isNull() or c.mode == 'before' or c.pick_color or c.draw_light or c.brush
@@ -128,10 +134,10 @@ class LightGizmo:
             if optics.light_shafts.active or (self.drag and self.drag.target == _SHAFT):
                 return {_SHAFT: optics.light_shafts}, _SHAFT
             return {}, None
-        lights = {i: light for i, light in enumerate(optics.studio_lights)
+        lights = {i: self._as_drawn(light) for i, light in enumerate(optics.studio_lights)
                   if light.enabled and (p.depth_available or not light.needs_depth)}
         selected = p.selected
-        if optics.relight and p.depth_available:
+        if optics.relight and p.depth_available and 'relight' in w.optical_knobs:
             lights[_SINGLE] = StudioLight(x=optics.relight_x, y=optics.relight_y,
                                           distance=optics.relight_distance, size=optics.relight_radius)
             if self.legacy or not optics.studio_lights:
@@ -401,7 +407,9 @@ class LightGizmo:
             options = replace(drag.optics, light_shafts=replace(drag.light, **values))
         else:
             lights = list(drag.optics.studio_lights)
-            lights[drag.target] = replace(drag.light, **values)
+            if 'azimuth' in values:
+                values['azimuth'] = self._as_drawn(replace(drag.light, azimuth=values['azimuth'])).azimuth
+            lights[drag.target] = replace(lights[drag.target], **values)
             options = replace(drag.optics, studio_lights=tuple(lights))
         self._apply(drag, options)
         self.canvas.update()

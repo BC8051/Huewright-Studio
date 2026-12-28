@@ -1,14 +1,28 @@
-"""Controls for non-destructive lights and procedural light shafts."""
+"""Controls for non-destructive lights and procedural light shafts.
+
+A photo without lamps gets lamps of version 2 (relight2.py: `Optics.light_model`). One that has lamps of version 1 stays
+with version 1, also when lamps are added to it, until the user presses 改用新版打光: an edited photo keeps its look."""
 from dataclasses import replace
+import os
 
 from PySide6.QtCore import QSignalBlocker, Signal
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QHBoxLayout, QPushButton, QTabWidget,
                                QSizePolicy, QVBoxLayout, QWidget)
 
-from .i18n import localize, set_text, tr
+from .i18n import localize, set_text, set_tooltip, tr
+from .light_scene import turned_about
 from .relight import LightShafts, MAX_STUDIO_LIGHTS, SHAFT_PRESETS, StudioLight
 from .widgets import Knob, label
+
+# The way to the lamps: the panel, the handles on the photo and the entry of the tool search. 2.3.2 took it out of the
+# window (docs/studio/RELEASE-2.3.2.md) and the owner has not decided to put it back. While it is closed the
+# window is as in 3.0.1; a photo that has lamps is drawn and exported with them either way.
+ENTRY = False
+
+
+def entry_open():
+    return ENTRY or os.environ.get('HUEWRIGHT_RELIGHT_PANEL') == '1'
 
 
 _LIGHT_TYPES = (('點光源', 'point'), ('方向光', 'directional'), ('聚光燈', 'spot'),
@@ -83,6 +97,7 @@ class StudioControls(QTabWidget):
         super().__init__(parent)
         self.lights = ()
         self.shafts = LightShafts()
+        self.model = 1              # the version of the lamps of the photo shown
         self.selected = 0
         self.depth_available = True
         self.tabBar().setObjectName('FineTabs')
@@ -105,6 +120,17 @@ class StudioControls(QTabWidget):
         self.tint = QPushButton()
         self.light_hint = label('', 'Meta', True)
         light_layout.addWidget(self.light_hint)
+        self.upgrade_lights = QPushButton('改用新版打光')
+        self.upgrade_lights.setToolTip('保留每盞燈的位置、方向與滑桿設定，照片的樣子會改變。可使用復原回到原有打光。')
+        light_layout.addWidget(self.upgrade_lights)
+        # The light the photo was taken in: one setting of the photo, not of a lamp.
+        self.ambient = Knob('壓暗環境光', 0, 100, 0, suffix='%')
+        self.ambient.layout().itemAt(0).widget().setMinimumWidth(94)
+        set_tooltip(self.ambient, '調低照片原本的光，讓新的燈決定主體的明暗。0% 保留原本的光。整張照片共用，不屬於單一盞燈。')
+        self.ambient.changed.connect(lambda: self.changed.emit(
+            self.ambient.name, self.ambient, {'light_ambient': self.ambient.value / 100}))
+        self.ambient.slider.sliderReleased.connect(self.gesture_finished.emit)
+        light_layout.addWidget(self.ambient)
         light_layout.addWidget(self.light_selection)
         row = QHBoxLayout()
         row.addWidget(self.add_light)
@@ -183,6 +209,7 @@ class StudioControls(QTabWidget):
         self.currentChanged.connect(self._tab_changed)
         self._tab_changed(0)
 
+        self.upgrade_lights.clicked.connect(self._upgrade_lights)
         self.duplicate_light.clicked.connect(self._duplicate_light)
         self.light_enabled.clicked.connect(lambda on: self._change_light('啟用光源', None, 'enabled', on))
         self.shaft_enabled.clicked.connect(self._toggle_shafts)
@@ -209,6 +236,12 @@ class StudioControls(QTabWidget):
         self.tint.clicked.connect(self._choose_color)
         self._sync_light()
         self._sync_shafts()
+
+    def lamps_only(self):
+        """Without the old light shafts, which have no way in (Creative Rays took their place in 2.4)."""
+        self.setCurrentIndex(0)
+        self.setTabVisible(1, False)
+        self.tabBar().hide()
 
     def sizeHint(self):
         # QTabWidget reserves the tallest hidden tab's preferred height. Use
@@ -259,6 +292,8 @@ class StudioControls(QTabWidget):
 
     def display(self, optics):
         self.lights = optics.studio_lights
+        self.model = optics.light_model
+        self.ambient.set_value(optics.light_ambient * 100)
         self.shafts = optics.light_shafts
         self.selected = min(self.selected, max(0, len(self.lights) - 1))
         labels = [f'光源 {i + 1}' for i in range(len(self.lights))]
@@ -316,9 +351,17 @@ class StudioControls(QTabWidget):
         self.remove_light.setVisible(exists)
         self.duplicate_light.setVisible(exists)
         self.duplicate_light.setEnabled(exists and len(self.lights) < MAX_STUDIO_LIGHTS)
-        hint = ('拖曳數字移動光源，拖曳外圈調整範圍。' if exists else
-                '先新增光源，再拖曳照片上的控制點。最多可放置四盞燈。')
+        released = exists and self.model == 1
+        hint = ('先新增光源，再拖曳照片上的控制點。最多可放置四盞燈。' if not exists else
+                '此照片沿用舊版打光：燈只會加亮，沒有影子。' if released else '拖曳數字移動光源，拖曳外圈調整範圍。')
         set_text(self.light_hint, hint)
+        self.upgrade_lights.setVisible(released)
+        self.ambient.setVisible(exists and not released)
+        self.ambient.setEnabled(any(light.active for light in self.lights))     # (without a lamp that is on: no effect)
+        set_tooltip(self.light_knobs['softness'][0], '讓燈光的邊緣變柔。舊版打光沒有影子。' if released else
+                    '影子邊緣的軟硬。0% 邊緣清楚，數值越高越柔、散得越開。')
+        set_tooltip(self.light_knobs['azimuth'][0], '舊版打光：方向光是光的來處，其他燈是光照去的方向。' if released else
+                    '光從哪一邊來：0° 右、90° 下、180° 左、270° 上。')
         self.add_light.setEnabled(len(self.lights) < MAX_STUDIO_LIGHTS)
         for control in (self.remove_light, self.light_kind, self.light_scope, self.tint):
             control.setEnabled(exists)
@@ -347,8 +390,11 @@ class StudioControls(QTabWidget):
         if len(self.lights) < MAX_STUDIO_LIGHTS:
             self.selected = len(self.lights)
             x, y = ((.38, .3), (.7, .3), (.3, .7), (.7, .7))[self.selected]
-            lamp = StudioLight(x=x, y=y, use_depth=False)
-            self.changed.emit('新增光源', None, {'studio_lights': (*self.lights, lamp)})
+            first = {} if self.lights else {'light_model': 2, 'light_ambient': 0.}
+            # (the relief and the shadows of version 2 come from the depth: on, where its model is installed)
+            deep = self.depth_available and (first or self.model != 1)
+            lamp = StudioLight(x=x, y=y, use_depth=bool(deep))
+            self.changed.emit('新增光源', None, {'studio_lights': (*self.lights, lamp), **first})
 
     def _duplicate_light(self):
         if self.lights and len(self.lights) < MAX_STUDIO_LIGHTS:
@@ -362,7 +408,13 @@ class StudioControls(QTabWidget):
     def _remove_light(self):
         if self.lights:
             remaining = self.lights[:self.selected] + self.lights[self.selected + 1:]
-            self.changed.emit('移除光源', None, {'studio_lights': remaining})
+            # (without lamps the photo is as if it had never had any: not edited, and the next lamp is version 2)
+            last = {} if remaining else {'light_model': 1, 'light_ambient': 0.}
+            self.changed.emit('移除光源', None, {'studio_lights': remaining, **last})
+
+    def _upgrade_lights(self):
+        self.changed.emit('改用新版打光', None, {'light_model': 2, 'light_ambient': 0.,
+                                           'studio_lights': tuple(turned_about(light) for light in self.lights)})
 
     def _change_light(self, title, knob, key, value):
         if self.lights:
