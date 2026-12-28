@@ -32,7 +32,7 @@ import numpy as np  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QStyle, QStyleOptionComboBox  # noqa: E402
 
-from tone_relay import adobe, copy_settings, desktop, edit_state, frame_change, imaging, same_scene  # noqa: E402
+from tone_relay import adobe, copy_settings, desktop, edit_state, frame_change, imaging, lens_makers, same_scene  # noqa: E402
 from tone_relay.edit_state import EditSettings, EditStore, decode_state, encode_state, file_signature, look_digest  # noqa: E402
 from tone_relay.film_negative import Negative  # noqa: E402
 from tone_relay.i18n import set_language, tr  # noqa: E402
@@ -47,7 +47,7 @@ FIXTURE = json.loads((Path(__file__).parent / 'fixtures' / 'records-before-31.js
 RELEASED = Path(os.environ.get('TR_RELEASED', '/nonexistent'))
 EDITED = sorted(set(FIXTURE['3.0.1']) - {'plain', 'off'})
 CORRECTED = 'a.ARW', 'a.NEF', 'a.RW2'                  # files whose lens is corrected since 3.1
-AS_BEFORE = 'a.RAF', 'a.CR3', 'a.CR2', 'a.JPG', 'a.dng', 'a.tif', 'bare.ARW', 'a.ORF'
+AS_BEFORE = 'a.RAF', 'a.CR3', 'a.CR2', 'a.JPG', 'a.dng', 'a.tif', 'a.ORF', 'a.PEF'
 PLAIN = EditSettings()
 MASKS = Optics(masks=(LightMask('radial', (.4, .4), (.7, .7), .5),))
 
@@ -113,7 +113,7 @@ class Files(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name).resolve()
-        asked = patch.object(frame_change.lens_makers, 'info', side_effect=fake_info)
+        asked = patch.object(lens_makers, 'info', side_effect=fake_info)
         self.info = asked.start()
         self.addCleanup(asked.stop)
         for name in (*CORRECTED, *AS_BEFORE):
@@ -158,8 +158,7 @@ class Reading(Files):
                 state = decode_state(record(name), path=self.root / file)
                 self.assertEqual(lens(state), lens(before), (name, file))
                 self.assertTrue(state.says_the_same(before))
-        asked = {Path(call.args[0]).name for call in self.info.call_args_list}
-        self.assertEqual(asked, {'bare.ARW', 'a.ORF'})              # (the others are known by their endings)
+        self.info.assert_not_called()
 
     def test_one_that_was_switched_off_stays_so_and_is_no_kept_one(self):
         state = decode_state(record('off'), path=self.root / 'a.ARW')
@@ -201,20 +200,14 @@ class Reading(Files):
             carried.assert_called_once()
         self.assertEqual(lens(state), ('off', True))
 
-    def test_a_file_that_cannot_be_read_just_now_keeps_the_picture_and_is_asked_again(self):
-        path = self.file('late.ARW')
-        with patch.object(frame_change.lens_makers, 'info', return_value=None) as info, \
-                patch('builtins.open', side_effect=OSError('gone')):
-            self.assertTrue(frame_change.lens_corrected(path))
-            self.assertTrue(frame_change.lens_corrected(path))
-        self.assertEqual(info.call_count, 2)
-        self.assertEqual(lens(decode_state(record('exposure'), path=self.root / 'not-there.ARW')), ('off', True))
-
-    def test_a_file_is_looked_at_once(self):
-        for name in ('exposure', 'crop', 'white'):
-            decode_state(record(name), path=self.root / 'a.NEF')
-        look_digest(PLAIN, self.root / 'a.NEF')
-        self.assertEqual(self.info.call_count, 1)
+    def test_no_file_is_opened_for_it(self):
+        """Up to 9b02157 every edited RAW was opened, some twenty reads: a folder of 1500 of them on a drive with 2 ms per
+        access took 89 s in place of 19, every time it was opened."""
+        with patch('builtins.open', side_effect=AssertionError('opened')), patch('io.open', side_effect=AssertionError('opened')):
+            for name in ('exposure', 'crop', 'white'):
+                for file in ('a.NEF', 'bare.ARW', 'not-there.ARW'):
+                    self.assertEqual(lens(decode_state(record(name), path=self.root / file)), ('off', True), (name, file))
+        self.info.assert_not_called()
 
 
 class Catalog(Files):
@@ -351,13 +344,13 @@ class KeptWithTheEdit(Files):
 
     def test_other_files_keep_the_evidence_as_it_is(self):
         before = replace(PLAIN, **paired())
-        for file in ('a.RAF', 'a.CR3', 'bare.ARW'):
+        for file in ('a.RAF', 'a.CR3', 'a.ORF'):
             state = decode_state(aged(before), path=self.root / file)
             self.assertEqual(state.match_p1, decode_state(aged(before)).match_p1)
             self.assertIsNone(refused(state))
 
     def test_the_thumbnail_of_an_edited_photo_is_found_again(self):
-        for file in (*CORRECTED, 'a.RAF', 'bare.ARW'):
+        for file in (*CORRECTED, 'a.RAF', 'bare.ARW', 'a.ORF'):
             path = self.root / file
             with patch.object(edit_state.cameras, 'renewed', return_value=''), \
                     patch.object(edit_state, 'sha1', of_its_text):
@@ -517,7 +510,7 @@ class Sentence(unittest.TestCase):
         self.assertEqual(self.said(LensInfo('Sony', 'x', True), 'off', True), (
             '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。', '这张照片在 3.1 之前编辑过，维持原来的画面，没有校正镜头。',
             'This photo was edited before 3.1 and keeps its picture: the lens is not corrected.'))
-        self.assertEqual(self.said(LensInfo('Sony', '', True))[2], 'Unknown lens: distortion corrected.')
+        self.assertEqual(self.said(LensInfo('Sony', '', True))[2], 'Lens: distortion corrected.')
 
     def test_every_sentence_is_translated(self):
         seen = set()
@@ -559,7 +552,7 @@ class Window(unittest.TestCase):
         self.photos = self.root / 'photos'
         self.photos.mkdir()
         for change in (patch.dict(os.environ, TONERELAY_PREFETCH='0', XDG_DATA_HOME=folder.name, XDG_CONFIG_HOME=folder.name),
-                       patch.object(frame_change.lens_makers, 'info', side_effect=fake_info)):
+                       patch.object(lens_makers, 'info', side_effect=fake_info)):
             change.start()
             self.addCleanup(change.stop)
         self.addCleanup(set_language, 'zh-Hant')
@@ -639,7 +632,7 @@ class Panel(Window):
         combo, expected = self.w.lens_combo, {
             'zh-Hant': ('內嵌資料（暗角與變形）', '內嵌資料（含相機關閉的）', '只修暗角', '不校正'),
             'zh-Hans': ('内嵌数据（暗角与畸变）', '内嵌数据（含相机关闭的）', '只修暗角', '不校正'),
-            'en': ('From file (vignette + distortion)', 'From file (even if off)', 'Vignetting only', 'Off')}
+            'en': ('From file', 'From file (even if off)', 'Vignetting only', 'Off')}
         self.assertIsInstance(combo, QComboBox)
         self.assertEqual([combo.itemData(index) for index in range(combo.count())], ['embedded', 'always', 'vignetting', 'off'])
         for code, names in expected.items():
@@ -699,9 +692,8 @@ class Panel(Window):
         self.assertEqual(self.alerts, [])
 
     def test_older_edits_of_a_few_photos_on_a_slow_drive_do_not_hold_the_window(self):
-        """A few photos are read while the window waits. Every one with older edits has its file opened now, for what it
-        says of the lens (some fifteen reads): 60 photos dropped from a network drive held the window for seven seconds
-        in place of two."""
+        """A few photos are read while the window waits: not longer than `desktop.READ_WAIT`, whatever the reading of older
+        records takes (one of 3.0.0 has its file opened, `frame_change.carry_over`)."""
         self.open(a__ARW=None)
         folder = self.root / 'drive'
         folder.mkdir()
@@ -712,10 +704,12 @@ class Panel(Window):
         with closing(sqlite3.connect(self.w.catalog.location)) as db, db:
             db.execute('UPDATE edits SET state = ? WHERE path LIKE ?', (record('exposure'), f'{folder}%'))
 
-        def slow_info(path):
+        keep = frame_change.keep_lens
+
+        def slowly(state, path):
             sleep(.25)
-            return fake_info(path)
-        with patch.object(frame_change.lens_makers, 'info', side_effect=slow_info), \
+            return keep(state, path)
+        with patch.object(frame_change, 'keep_lens', side_effect=slowly), \
                 patch.object(self.w, '_load_source'), patch.object(self.w, '_show_quick_look'):
             began = monotonic()
             self.w.add_files([str(path) for path in paths])

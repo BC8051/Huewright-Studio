@@ -25,7 +25,7 @@ import zlib
 import cv2
 import numpy as np
 
-from . import cameras, geometry, lens_makers, raw_container
+from . import cameras, geometry, raw_container
 from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
@@ -33,9 +33,9 @@ _LOG = logging.getLogger(__name__)
 # that corrects the lens of every maker whose files say how. A record without it is from 3.0.0 or earlier.
 VERSION = 2
 NOT_RAW = frozenset('.jpg .jpeg .png .tif .tiff .webp .heic .heif .hif .dng'.split())     # (they are as they were)
-# Files whose lens correction is what it was in 3.0.1: a RAF had it, the others carry nothing that is read. They are
-# not opened for `lens_corrected`.
-SAME_LENS = NOT_RAW | frozenset('.raf .cr2 .cr3 .crw'.split())
+# Files whose lens correction is what it was in 3.0.1: a RAF had it, the others are of makers whose lens data are not
+# read (`lens_makers`). Every other ending may be a file that is corrected since 3.1.
+SAME_LENS = NOT_RAW | frozenset('.raf .cr2 .cr3 .crw .orf .ori .pef .srw .x3f .3fr .fff .iiq .erf .mrw .dcr .kdc .mos .mef .gpr'.split())
 
 
 @dataclass(frozen=True)
@@ -375,25 +375,10 @@ def carry_over(state, path):
 # ---- the lens corrections of 3.1 -------------------------------------------------------------------------------
 
 def lens_corrected(path):
-    """Whether this file carries lens data that no version before 3.1 used: its picture is another one with the
-    correction than without. A file that cannot be read just now counts as one, and is asked again."""
-    path = Path(path)
-    if path.suffix.lower() in SAME_LENS:
-        return False
-    try:
-        state = path.stat()
-        return _lens_corrected(str(path), state.st_size, state.st_mtime_ns)
-    except OSError:
-        return True
-
-
-@lru_cache(maxsize=4096)
-def _lens_corrected(name, _size, _modified):
-    found = lens_makers.info(name)
-    if found is None:
-        with open(name, 'rb') as file:      # `info` says None also for a file it could not read: that is no answer
-            file.read(1)                    # to keep (an OSError goes to `lens_corrected`)
-    return found is not None and (found.distortion or found.vignetting)
+    """Whether files with this ending can have lens data that no version before 3.1 used. The file is not opened: for a
+    folder of edited photos on a network drive that took minutes, every time it was opened. One that turns out to have
+    no such data is the same picture with the correction and without."""
+    return Path(path).suffix.lower() not in SAME_LENS
 
 
 def with_lens(state, mode, kept=False):
@@ -412,9 +397,7 @@ def with_lens(state, mode, kept=False):
 def keep_lens(state, path):
     """Settings from a record of 3.0.1 or earlier for the photo at `path`: an edited photo (`copy_settings.modified`,
     what the badge on its thumbnail says) keeps the picture it had, which is the one without a lens correction."""
-    if state.raw.lens_correction not in ('embedded', 'vignetting') or Path(path).suffix.lower() in SAME_LENS:
+    if state.raw.lens_correction not in ('embedded', 'vignetting') or not lens_corrected(path):
         return state
     from .copy_settings import modified         # (that module is built on edit_state)
-    if not modified(state) or not lens_corrected(path):
-        return state                            # (most photos of a folder end before their file is looked at)
-    return with_lens(state, 'off', kept=True)
+    return with_lens(state, 'off', kept=True) if modified(state) else state

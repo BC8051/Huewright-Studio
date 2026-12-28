@@ -38,15 +38,18 @@ version that uses the numbers of all makers (`frame_change.VERSION`).
 
 | the photo | its record | read as |
 | --- | --- | --- |
-| RAF, JPEG, TIFF, HEIF, DNG, CR2, CR3, CRW | any | what it says; the file is not opened |
-| another RAW for which `lens_makers.info` has numbers | not edited | what it says: the correction of 3.1 |
+| RAF, JPEG, TIFF, HEIF, DNG, CR2, CR3, ORF, PEF and the other endings in `frame_change.SAME_LENS` | any | what it says |
+| any other RAW (ARW, NEF, RW2, RWL ...) | not edited | what it says: the correction of 3.1 where the file has lens data |
 | the same | edited, `embedded` or `vignetting` | `off`, with the note `lens_kept` |
-| another RAW without numbers | any | what it says (no mode has an effect) |
-| a RAW that cannot be read at this moment | edited | `off`; the file is asked again the next time |
+
+The ending decides, no file is opened. Until 9b02157 every edited RAW was opened for it, some twenty reads: the test of the
+stored edits measured 89 s in place of 19 for a folder of 2000 photos (1500 edited) with 2 ms per access, every time it
+was opened. An older edited photo whose file turns out to have no lens data is `off` as well: the same pixels, and the
+window says that there is nothing to read.
 
 - **Edited** is what the badge on a thumbnail says: `copy_settings.modified` finds a setting that differs from a new
   photo's. A crop alone, a white balance alone, a match, a negative count; a rating, a flag or a label do not (they are
-  in tables of their own). The settings are looked at first: the file of an unedited photo is not opened.
+  in tables of their own).
 - A record without any `frame` goes through `carry_over` first (the margin of 3.0.0), one with 1 does not.
 - Written again, the record has `frame` 2, `off` and `lens_kept`. `lens_kept` says that nobody chose this `off`.
 - The same holds for every way a record is read: the catalog, the records of renamed and of changed files, the `.xmp`

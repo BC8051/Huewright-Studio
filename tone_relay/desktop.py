@@ -284,7 +284,7 @@ def _lens_sentence(info, mode, kept):
                   if mode == 'embedded' and part in has and name in info.off)
     done = ''.join(part for part in has if part in wanted and part not in off)
     text = LENS_DONE[done, off] if done or off else LENS_LEFT[has]
-    return text.format(lens=info.lens or '未知鏡頭')
+    return text.format(lens=info.lens or '鏡頭')
 
 
 def _comparison_options(options):
@@ -3276,8 +3276,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
         work = read
         if len(paths) <= READ_HERE:
-            # (3.1: on a thread of its own. The files of photos with edits of 3.0.1 are opened for what they say of the
-            # lens: 60 of them from a network drive held the window for seven seconds.)
+            # (3.1: on a thread of its own. What is read for a record can take long on a network drive, as the file of a
+            # photo with edits of 3.0.0 does.)
             waiting = ThreadPoolExecutor(1)
             asked = waiting.submit(read, wait=.15)
             waiting.shutdown(wait=False)

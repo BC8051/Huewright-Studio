@@ -263,8 +263,12 @@ class Records(unittest.TestCase):
         asked = patch.object(frame_change, 'change_of', side_effect=lambda path: self.change if 'margin' in Path(path).name else None)
         self.change_of = asked.start()
         self.addCleanup(asked.stop)
-        for name in ('margin.ARW', 'other.ARW'):        # (3.1: a file that cannot be read keeps its picture, `keep_lens`)
+        for name in ('margin.ARW', 'other.ARW'):
             (self.root / name).write_bytes(b'photo')
+        # 3.1 also takes the lens correction off such records (tests/test_lens_records31.py): here only the frame counts.
+        as_is = patch.object(frame_change, 'keep_lens', side_effect=lambda state, path: state)
+        as_is.start()
+        self.addCleanup(as_is.stop)
 
     def test_a_second_save_and_read_moves_nothing(self):
         path = self.root / 'margin.ARW'
