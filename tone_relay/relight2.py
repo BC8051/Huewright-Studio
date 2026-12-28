@@ -158,11 +158,12 @@ FAR, BEFORE = .45, .15      # the most that the lamps' distance grows behind, an
 CLEAR, REACH = .10, .75     # a lamp hangs CLEAR + REACH * distance in front of the subject
 
 # The shadows.
-BIAS = .004
+BIAS = .003                 # a ray starts this far before the surface, and one grid pixel's worth of its slope
 INNER = .3                  # share of the half shadow that lies outside the edge of the full one
 THICK = .24                 # a thing is taken to be this deep: light passes behind it (the photo does not show backs)
 GAP = (1.5, 2.4)            # what lies this far behind the things around it (log scale) is not shaded by them
 BORDER = 3                  # grid pixels at the frame's border that cast no shadow: the depth model is unsure there
+WIDE = .38                  # a rise by this much: the background behind the subject, not the neck behind the chin
 HALO = 11                   # width of the seam behind an edge where the depth model's distance is not to be trusted
 BLURS = (0., 1.2, 2.4, 4.8, 9.6, 19.2)
 NEAR = 9.                   # grid pixels from the shaded point that are searched on the full grid
@@ -188,9 +189,9 @@ def _snap(z):
     return z
 
 
-def _from_same_side(planes, z, where, reach, apart):
-    """`planes` with the pixels `where` taken from their neighbours outside it on the same side of an edge: those whose
-    height differs by no more than `apart` (a plane)."""
+def _from_same_side(planes, z, where, doubtful, reach, apart):
+    """`planes` with the pixels `where` averaged with their neighbours on the same side of an edge, that is those whose
+    height differs by no more than `apart` (a plane). Those that are `doubtful` themselves count for next to nothing."""
     y, x = np.nonzero(where)
     if not len(y):
         return planes
@@ -200,7 +201,7 @@ def _from_same_side(planes, z, where, reach, apart):
     for dy in range(-3, 4):
         for dx in range(-3, 4):
             v, u = np.clip(y + dy, 0, h - 1), np.clip(x + dx, 0, w - 1)
-            weight = np.where(where[v, u], 1e-3, 1.) * np.exp(-.5 / reach ** 2 * (dx * dx + dy * dy))
+            weight = np.where(doubtful[v, u], 1e-3, 1.) * np.exp(-.5 / reach ** 2 * (dx * dx + dy * dy))
             weight = (weight * (np.abs(z[v, u] - here) <= apart)).astype(np.float32)
             total += weight
             for add, plane in zip(sums, planes):
@@ -215,12 +216,12 @@ def _halo(z):
     """A function that takes a plane and carries it, from where the background is known, over the seam behind an edge:
     there the depth model lets the distance rise toward the thing in front. None without such an edge."""
     rise = _reach(z, 1)[0]
-    edge = (rise > 1.5 * STEP) & (rise > .5 * _reach(z, 3)[0])
+    edge = (rise > WIDE) & (rise > .5 * _reach(z, 3)[0])
     if not edge.any():
         return None
     near = cv2.dilate(edge.astype(np.uint8), _box(HALO)) > 0
     rise, _, low = _reach(z, HALO)
-    ring = near & (z - low < np.where(rise > 1., .6, .35) * rise)
+    ring = near & (rise > WIDE) & (z - low < np.where(rise > 1., .6, .35) * rise)
     _, high, low = _reach(z, 2 * HALO + 2)
     known = (~near & (z <= .5 * (high + low))).astype(np.float32)
     share = cv2.GaussianBlur(known, (0, 0), .7 * HALO)
@@ -277,9 +278,13 @@ def _press(z, smooth, middle, room):
     return (z - smooth + pressed).astype(np.float32)
 
 
+def _half(z):
+    return tuple(max(1, n // 2) for n in z.shape[::-1])
+
+
 def _halved(z):
     """`z` on every second pixel, taken from one side of an edge, never from between the two."""
-    size = tuple(max(1, n // 2) for n in z.shape[::-1])
+    size = _half(z)
     mean = cv2.resize(z, size, interpolation=cv2.INTER_AREA)
     high, low = (cv2.resize(p, size, interpolation=cv2.INTER_AREA) for p in _reach(z, 1)[1:])
     return np.where(high - low > .5 * STEP, np.where(high - mean <= mean - low, high, low), mean).astype(np.float32)
@@ -303,17 +308,20 @@ class _Relief:
         # The depth model answers with one over the distance: a step in its logarithm, times the focal length, is a
         # step in depth as wide as the same step in the picture. So a face keeps its relief before any background,
         # where a depth stretched to 0..1 (version 1) leaves it a few percent.
-        z = (depth + scene.floor) ** 2 + ROUGH * ROUGH
-        z = .5 * np.log(z / ((1. + scene.floor) ** 2 + ROUGH * ROUGH)).astype(np.float32)
+        whole = (1. + scene.floor) ** 2 + ROUGH * ROUGH
+        z = (.5 * np.log(((depth + scene.floor) ** 2 + ROUGH * ROUGH) / whole)).astype(np.float32)
+
+        def distance(z):                # the logarithm itself, without the softening of what is far
+            return .5 * np.log(np.maximum(np.exp(2. * z) * whole - ROUGH * ROUGH, 1e-4))
         plain, z = z, _snap(z)
-        z, = _from_same_side((z,), z, z != plain, .6, np.full_like(z, STEP))
+        z, = _from_same_side((z,), z, z != plain, z != plain, .6, np.full_like(z, STEP))
         z = cv2.bilateralFilter(z, 7, STEP * .25, 2.)
         # (the last pixels before an edge, also a small one like the chin's, take the slope of those behind them)
         rise = _reach(z, 1)[0]
         rim = cv2.dilate(((rise > .8 * STEP) & (rise > .55 * _reach(z, 3)[0])).astype(np.uint8), _box(1))
-        gx, gy = (_slope(z, axis, cv2.dilate(rim, _box(2)) > 0) * self.side for axis in (1, 0))
-        rim = rim > 0
-        gx, gy = _from_same_side((gx, gy), z, rim, 1.5, .4 * _reach(z, 2)[0])
+        close = cv2.dilate(rim, _box(2)) > 0
+        gx, gy = _from_same_side([_slope(z, axis, close) * self.side for axis in (1, 0)], z, close, rim > 0, 1.5,
+                                 .4 * _reach(z, 2)[0])
         carry = _halo(z)
         if carry is not None:
             z, gx, gy = carry(z), carry(gx), carry(gy)
@@ -327,7 +335,7 @@ class _Relief:
         chosen = (lambda p: p) if subject is None else (lambda p: p[subject])
         middle = float(np.percentile(chosen(z), middle))
         smooth = _smoothed(z)
-        gap = np.maximum(middle - smooth, 0.)
+        gap = np.maximum(distance(middle) - distance(smooth), 0.)
         gx, gy = _calm(gx, gy, smoothstep(CALM[0], CALM[1], gap))
         # The model does not know the focal length nor where infinity lies, so the relief is off by a factor: found
         # from how steep the subject is on the whole, one factor for the photo (a wrong matte cannot bend anything).
@@ -335,16 +343,17 @@ class _Relief:
         if subject is not None:
             lean = float(np.median(np.hypot(gx, gy)[subject]))
             self.scale = float(np.clip(LEAN / max(lean, 1e-3), .45, 1.))
-        z, smooth, middle = z * self.scale, smooth * self.scale, middle * self.scale
         gone = self.scale / (1. + (gap / HAZE) ** 4)
         gx, gy = gx * gone, gy * gone
         limit = 1. / np.sqrt(1. + (gx * gx + gy * gy) / (SLOPE_LIMIT * SLOPE_LIMIT))
         gx, gy = -gx * limit, -gy * limit
         inv = 1. / np.sqrt(1. + gx * gx + gy * gy)
+        self.play = (BIAS + np.minimum(np.hypot(gx, gy), SLOPE_LIMIT) / self.side).astype(np.float32)
         self.normal = tuple(p.astype(np.float32) for p in (gx * inv, gy * inv, inv))
-        self.height, self.block = (_press(z, smooth, middle, room) for room in (FAR, .25))
-        for p in (self.height, self.block):
-            p -= float(np.percentile(chosen(p), front))
+        rise = _reach(z, 1)[0]
+        edge = (rise > .5 * STEP) & (rise > .5 * _reach(z, 3)[0])
+        self.steps = cv2.dilate(edge.astype(np.uint8), _box(2)) > 0
+        self.sure = np.where(edge, .02, 1.).astype(np.float32)
         # Behind a wide gap the true shadow falls far aside and is pale; how far, the photo does not tell.
         tiny = cv2.resize(z, tuple(max(1, n // 8) for n in z.shape[::-1]), interpolation=cv2.INTER_AREA)
         around = max(1, round(.12 * max(tiny.shape)))
@@ -352,16 +361,16 @@ class _Relief:
         ahead = cv2.resize(cv2.GaussianBlur(ahead, (0, 0), .5 * around + .3), (w, h), interpolation=cv2.INTER_LINEAR)
         if subject is not None:
             ahead = np.maximum(ahead, middle)
-        self.shaded = (1. - smoothstep(GAP[0], GAP[1], (ahead - z) / self.scale)).astype(np.float32)
-        rise = _reach(z / self.scale, 1)[0]
-        edge = (rise > .5 * STEP) & (rise > .5 * _reach(z / self.scale, 3)[0])
-        self.steps = cv2.dilate(edge.astype(np.uint8), _box(2)) > 0
-        self.sure = np.where(edge, .02, 1.).astype(np.float32)
+        self.shaded = (1. - smoothstep(GAP[0], GAP[1], distance(ahead) - distance(z))).astype(np.float32)
+        z, smooth, middle = z * self.scale, smooth * self.scale, middle * self.scale
+        self.height, self.block = (_press(z, smooth, middle, room) for room in (FAR, .25))
+        for p in (self.height, self.block):
+            p -= float(np.percentile(chosen(p), front))
         self.scene = scene
         self._heights = {}
 
     def heights(self, scope, half):
-        """(height of the shaded points, blockers blurred by BLURS), on the full or on half the grid. A lamp on the
+        """(height from which rays start, blockers blurred by BLURS), on the full or on half the grid. A lamp on the
         background or on the far part of the scene is not shaded by what stands before that part."""
         key = scope if scope in ('background', 'far') else 'all', half
         found = self._heights.get(key)
@@ -375,9 +384,9 @@ class _Relief:
                 z[self.zone > .5] = lowest
             z[:BORDER] = z[-BORDER:] = lowest
             z[:, :BORDER] = z[:, -BORDER:] = lowest
-            ground = self.block
+            ground = self.block + self.play
             if half:
-                z, ground = _halved(z), _halved(ground)
+                z, ground = _halved(z), _halved(self.block) + cv2.resize(self.play, _half(z), interpolation=cv2.INTER_AREA)
             found = ground, tuple(z if s == 0. else cv2.GaussianBlur(z, (0, 0), s) for s in BLURS), lowest
             self._heights[key] = found
         return found
@@ -413,7 +422,7 @@ def _shading(light, height, normal, above):
     ax, ay, az = _toward(light)
     radius = _lamp_radius(light)
     if light.kind == 'directional':
-        return _lambert(nx * ax + ny * ay + nz * az, max(.03, .6 * radius)).astype(np.float32)
+        return (.8 * _lambert(nx * ax + ny * ay + nz * az, max(.03, .6 * radius))).astype(np.float32)
     x = ((w * light.x - .5) - np.arange(w, dtype=np.float32)[None, :]) / side
     y = ((h * light.y - .5) - np.arange(h, dtype=np.float32)[:, None]) / side
     z = np.maximum(above - height, .045)
@@ -482,7 +491,7 @@ def _march(ground, levels, aim, lamp, radius, start, stop, growth):
         # over: height of the blocker over the ray to the middle of the lamp
         np.multiply(ground, -share, out=over)
         over += sample
-        over -= rise * t + BIAS
+        over -= rise * t
         width = cone + .004 + .3 * BLURS[level] / side
         np.multiply(over, 1. / ((1. + INNER) * width), out=part)
         part += INNER / (1. + INNER)
