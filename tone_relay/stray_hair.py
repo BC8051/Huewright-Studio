@@ -36,22 +36,28 @@ FAINT = 2.2             # Lab units a strand must stand out from both its sides 
 PLAIN = 5.              # ... and at amount 0
 TEXTURE = 2.4           # x the strength of the scene's own lines near the hair body ...
 TEXTURE_FAR = 1.8       # ... and as many times more at REACH: the further from the hair, the surer it has to be
-TWO_SIDED = .35         # share of the contrast that must be there in the photo itself, not only against the background estimate
-CRISP = 2.3             # Lab units per px on both flanks, .02 of the long side off the hair body; twice that further out
+TWO_SIDED = .35         # share of the contrast that must be there in the photo itself, not only in the estimate
+CRISP = 2.3             # Lab units per px on both flanks at .02 of the long side off the hair, twice that further out
 WIDTHS = (.8, 1.3, 2.1, 3.)    # strand half widths, px
 STRAIGHT = 42, .95      # half length in px and share of it on one straight line: upright or level, a scene line
 LONG = 75, .95          # ... in any direction ...
 ALIKE = 20, .92         # ... and in a direction the scene's own straight lines have
 LOCK = 7                # px: anything an opening of this radius leaves is a lock of hair, not a stray one
 DEPTH = .16, .26, .20   # hair cover up to which strands are taken: at amount 0, added at 1, width of the fade
-DOUBTFUL = 4
-BEND = .045             # of the long side: how long such a piece of a strand may be
-OUTER = .12, .3        # of the long side: how wide the scene further out is looked at
+DOUBTFUL = 4            # flag in StrayHair.width: straight like that, but perhaps a piece of a strand ...
+BEND = .045             # ... which may be as long as this, of the long side
+OUTER = .12, .3         # of the long side: how wide the scene further out is looked at
+FOREIGN = 14.           # Lab units off the way from the background to the hair: another thing
+FRAMING = .008          # of the long side: over this distance from the figure the step sets in
+INSIDE = .015           # of the long side: this deep inside the person is not background
+SKIN = .02              # of the long side: how far around skin nothing is taken
+FACE = .07              # of the face's size: how far around it nothing is taken
+SPECK = .012            # of the long side: marks smaller than this are no strand
 SEEN = .08              # opacity from which a pixel is changed (and shown as marked)
 AROUND = .012           # of the long side: how far from a strand its haze and tuft are taken along
-RESTLESS = 2.5, 5.      # Lab units the background is off its own estimate: from here on only lines are taken
+RESTLESS = 2.5, 5.      # Lab units the background is off its own estimate: from here on only the strands themselves
+DRAWN = .8, 1.6         # ... and the same for the strength of the scene's lines further out
 HANGING = .045          # of the long side: how far past the end of a strand its faint tip may reach
-DRAWN = .8, 1.6         # ... and the same for lines in the scene further out
 BESIDE = .02            # of the long side: how near clean background has to be
 KEEP = .5               # of the reach: how far from the hair body strands stay with hair protection 100
 
@@ -60,7 +66,7 @@ _making = Lock()
 
 @dataclass(frozen=True, eq=False)
 class StrayHair:
-    """What was found on one photo, whatever the settings. Lists and bits instead of pictures: below 1 MB."""
+    """What was found on one photo, whatever the settings. Lists and bits instead of pictures: about 1 MB."""
     side: int                       # long side of the frame it was found on
     size: tuple[int, int]           # height, width of that frame
     box: tuple[int, int, int, int]  # x0, y0, x1, y1 of the part looked at, in that frame
@@ -68,11 +74,12 @@ class StrayHair:
     columns: np.ndarray
     contrast: np.ndarray            # 1/8 Lab units
     margin: np.ndarray              # contrast over what the scene's own lines ask for, 1/32
-    width: np.ndarray               # index into WIDTHS, + DOUBTFUL where the line runs as straight as others of the scene
+    width: np.ndarray               # index into WIDTHS, + DOUBTFUL where it runs as straight as lines of the scene
     body: np.ndarray                # packed bits: the hair body
     core: np.ndarray                # packed bits: its thick parts, never painted over
     barred: np.ndarray              # packed bits: the rest of the figure and lines of the scene
     donors: np.ndarray              # packed bits: background to rebuild from
+    traces: np.ndarray              # packed bits: all lines and patches of hair colour, sure to be hair or not
     wisp: bytes                     # packed uint8 picture: how surely a pixel is thin hair before the background
     cover: np.ndarray               # uint8, a quarter of the size: how much hair there is around
 
@@ -262,7 +269,7 @@ def _hair_core(hair):
     return keep[labels] if keep.any() else None
 
 
-def _find(frame, segments):
+def _find(frame, segments, person=None):
     """`StrayHair` of a frame of the fixed size, or None when it has no hair."""
     height, width = frame.shape[:2]
     side = max(height, width)
@@ -278,6 +285,12 @@ def _find(frame, segments):
     background, skin, protected = (cv2.resize(layer, (width, height), interpolation=cv2.INTER_LINEAR)[part]
                                    for layer in (segments.background, segments.skin, segments.protected))
     figure = np.maximum(skin, protected)
+    if person is not None:
+        # The other person model sees less of an outline, but it knows a neck the hair parser took for background.
+        inside = cv2.resize(person, (width, height), interpolation=cv2.INTER_LINEAR)[part] > .9
+        figure = np.maximum(figure, (_distance(~inside) > INSIDE * side) & (hair < .3))
+    face = (None if segments.face_skin is None else
+            cv2.resize(segments.face_skin, (width, height), interpolation=cv2.INTER_LINEAR)[part] > .5)
     lab = cv2.cvtColor(as_float(frame[part]), cv2.COLOR_RGB2LAB)
 
     # The hair body. The parser works on 256 px and is several px off here, so its outline is only a start: from a
@@ -314,7 +327,21 @@ def _find(frame, segments):
     contrast = _along(contrast, nx, ny)
 
     distance = _distance(body)
-    barred = _grow(figure > np.maximum(background, hair), .004 * side)      # skin, clothes, props: never touched
+    # Never touched: skin, clothes and props as parsed, and whatever has a colour that lies neither at the background
+    # nor on the way from there to the hair - skin, a horn, a ribbon the parser took for hair or background.
+    beside = np.linalg.norm(lab - behind - towards[..., None] * axis, axis=2)
+    foreign = np.uint8(cv2.GaussianBlur(beside, (0, 0), 1.) > FOREIGN)
+    foreign = cv2.morphologyEx(foreign, cv2.MORPH_OPEN, _disc(3)) > 0
+    barred = _grow(figure > np.maximum(background, hair), .004 * side) | _grow(foreign & ~body, 3)
+    # Strands right beside skin frame the face or are lashes and brows in profile, and there is hardly background to
+    # put in their place.
+    margins = [(skin > .5, SKIN * side)]
+    if face is not None:
+        margins.append((face, FACE * np.sqrt(np.count_nonzero(face))))
+    for shown, margin in margins:
+        if shown.any():
+            barred |= _distance(shown) < margin
+    donors &= ~barred
     open_ = ~body & ~barred & (length > 9) & (distance < 2.5 * REACH * side)
 
     # The scene's own lines: whatever does not lead to the hair body, some way off it.
@@ -322,15 +349,17 @@ def _find(frame, segments):
     mine = _touching(lines & (distance < 1.4 * REACH * side), distance < 3.5, 3)
     scene = (background > .6) & (distance > .02 * side) & ~barred & ~_grow(mine, 5)
     ring = scene & (distance > .05 * side)
+    around = .018 * side, .04 * side, .12 * side
     near, wide = (np.sqrt(np.sqrt(np.maximum(_spread(contrast ** 4, where.astype(np.float32), sigmas, need=.12), 0)))
-                  for where, sigmas in ((scene, (.018 * side, .04 * side, .12 * side)), (ring, tuple(v * side for v in OUTER))))
+                  for where, sigmas in ((scene, around), (ring, tuple(v * side for v in OUTER))))
     # Ends of strands that lie apart also land in `scene`: they raise the threshold less where it is calm further
     # out. And lines of the scene that meet the hair do not: where it is full of lines further out, that counts.
     level = np.maximum(np.where(near > wide, np.sqrt(near * np.maximum(wide, .2)), near), wide)
     far = np.clip(distance / (REACH * side), 0, 2)
     asked = np.maximum(level * TEXTURE * (1 + (TEXTURE_FAR - 1) * np.minimum(far, 1)), .1)
 
-    rows, columns = np.nonzero(open_ & (contrast > .5 * np.maximum(FAINT, asked)) & (towards > .11 * np.maximum(length, 4)))
+    traces = open_ & (contrast > .5 * np.maximum(FAINT, asked)) & (towards > .11 * np.maximum(length, 4))
+    rows, columns = np.nonzero(traces)
     if not len(rows):
         return None
     off = distance[rows, columns]
@@ -346,14 +375,19 @@ def _find(frame, segments):
     if not len(rows):
         return None
     strength, over = contrast[rows, columns], contrast[rows, columns] / asked[rows, columns]
-    over[towards[rows, columns] < .18 * length[rows, columns]] *= .5      # hardly the colour of hair: never the start of a strand
+    over[towards[rows, columns] < .18 * length[rows, columns]] *= .5      # hardly like hair: no strand starts there
     # Everything thin and hair-coloured, line or not: haze, tufts, the tips of strands. Beside a strand that is taken
     # it goes too, else its remains hang in the air. It has to leave the background by more than the background
     # leaves its own estimate there, so on a restless ground only the strands themselves are left.
-    noise = 1.25 * np.maximum(_spread(np.abs(towards), scene.astype(np.float32), (.018 * side, .04 * side, .12 * side), need=.12), 0)
+    noise = 1.25 * np.maximum(_spread(np.abs(towards), scene.astype(np.float32), around, need=.12), 0)
     wisp = smoothstep(1. + noise, 3. + 2.5 * noise, cv2.GaussianBlur(towards, (0, 0), .7))
     wisp *= (1 - smoothstep(*RESTLESS, noise)) * (1 - smoothstep(*DRAWN, wide))
-    donors &= ~_grow(towards > 2.5 + 2 * noise, 2)
+    # What the background is rebuilt from: hair is fine structure or solid. A dark, soft part of the scene behind dark
+    # hair is neither and has to stay in, or the fill is made of the bright parts alone and shows as pale smears.
+    fine = towards - cv2.morphologyEx(towards, cv2.MORPH_OPEN, _disc(7))
+    hairy = _grow((fine > 2.5 + 2 * noise) | (contrast > .55 * FAINT), 2)
+    donors = (~hairy & ~_grow(towards > .6 * np.maximum(length, 20), 3) & ~_grow(body, 4) & ~other & ~barred
+              & (background > .35))
     share = np.clip(towards / np.maximum(length, 4), 0, 1)
     wide = cv2.GaussianBlur(cv2.morphologyEx(share, cv2.MORPH_OPEN, _disc(LOCK)), (0, 0), 3.)
     wisp *= (1 - smoothstep(.25, .7, wide)) * (length > 9) * ~(barred | short)
@@ -364,9 +398,10 @@ def _find(frame, segments):
     core = cv2.morphologyEx(body.astype(np.uint8), cv2.MORPH_OPEN, _disc(max(5, .5 * size)))
     quarter = max(1, body.shape[1] // 4), max(1, body.shape[0] // 4)
     return StrayHair(side, (height, width), box, rows.astype(np.uint16), columns.astype(np.uint16),
-                     np.minimum(strength * 8, 255).astype(np.uint8),
-                     np.minimum(over * 32, 255).astype(np.uint8), index[rows, columns] | (doubtful * DOUBTFUL).astype(np.uint8),
+                     np.minimum(strength * 8, 255).astype(np.uint8), np.minimum(over * 32, 255).astype(np.uint8),
+                     index[rows, columns] | (doubtful * DOUBTFUL).astype(np.uint8),
                      np.packbits(body), np.packbits(core), np.packbits(barred | long_), np.packbits(donors),
+                     np.packbits(traces | ((share > .35) & (length > 14) & ~body)),
                      zlib.compress(np.rint(wisp * 255).astype(np.uint8).tobytes(), 1),
                      np.rint(cv2.resize(cover, quarter, interpolation=cv2.INTER_AREA) * 255).astype(np.uint8))
 
@@ -448,7 +483,8 @@ def _scene_lines(lines, directions, nx, ny, rows, columns, off, drawn):
         ux[more], uy[more], rail = vx[more], vy[more], rail | more
     for i in np.flatnonzero(rail):
         dx, dy = ux[i] * (STRAIGHT[0] + 3), uy[i] * (STRAIGHT[0] + 3)
-        cv2.line(marks[0 if certain[i] else 1], (round(columns[i] - dx), round(rows[i] - dy)), (round(columns[i] + dx), round(rows[i] + dy)), 1, 7)
+        ends = [(round(columns[i] + way * dx), round(rows[i] + way * dy)) for way in (-1, 1)]
+        cv2.line(marks[0 if certain[i] else 1], *ends, 1, 7)
     return marks.astype(bool)
 
 
@@ -462,7 +498,7 @@ def find_stray_hair(image, analysis):
         with _making:
             held = analysis.found.get(NAME)
             if held is None or held[0] < side:
-                held = side, _find(resize_photo(image, SIDE), analysis.segments)
+                held = side, _find(resize_photo(image, SIDE), analysis.segments, analysis.person)
                 analysis.found[NAME] = held
     return held[1]
 
@@ -482,7 +518,8 @@ def plan_stray_hair(image, analysis, amount, *, search=0., protect=0., exclusion
     doubtful[found.rows, found.columns] = found.width >= DOUBTFUL
     floor, reach = FAINT + (PLAIN - FAINT) * (1 - min(1., amount)), REACH * (1 + search) * found.side
     distance = _distance(body)
-    weak = (contrast > .5 * floor) & (margin > .5) & (distance < 1.6 * reach)      # one that starts within reach is followed
+    # A strand that starts within reach is followed to its end.
+    weak = (contrast > .5 * floor) & (margin > .5) & (distance < 1.6 * reach)
     sure = weak & ~doubtful
     strands = _touching(sure, sure & (contrast > floor) & (margin > 1) & (distance < reach), 1)
     strands = _touching(strands, distance < 3.5, 1)
@@ -499,7 +536,8 @@ def plan_stray_hair(image, analysis, amount, *, search=0., protect=0., exclusion
     # ... and what else is thin and hair-coloured around it, up to where the hair closes. Only where there is clean
     # background close by to put in its place: not in front of the face, the neck or clothes.
     donors = found.raster('donors')
-    free = ~found.raster('core') & ~found.raster('barred') & (_distance(donors) < BESIDE * found.side)
+    barred = found.raster('barred')
+    free = ~found.raster('core') & ~barred & (_distance(donors) < BESIDE * found.side)
     wisp = np.frombuffer(zlib.decompress(found.wisp), np.uint8).reshape(body.shape) / np.float32(255)
     cover = cv2.resize(found.cover, body.shape[::-1], interpolation=cv2.INTER_LINEAR) / np.float32(255)
     limit = DEPTH[0] + DEPTH[1] * min(1., amount)
@@ -507,7 +545,11 @@ def plan_stray_hair(image, analysis, amount, *, search=0., protect=0., exclusion
     near = 1 - smoothstep(.5, 1, _distance(strands) / (AROUND * found.side))
     opacity = np.maximum(cv2.GaussianBlur(lines.astype(np.float32), (0, 0), .8) * lines,
                          cv2.dilate(np.maximum(wisp, body), _disc(1)) * near) * outside * free
+    # Softly, and not right beside skin and clothes: strands that frame the face belong to the hair style.
+    opacity *= smoothstep(0, FRAMING * found.side, _distance(barred))
+    opacity *= 1 - smoothstep(.6 * BESIDE, BESIDE, _distance(donors) / found.side)
     opacity = _nothing_left_hanging(opacity, wisp * free, strands, body, distance, found.side)
+    opacity = _all_or_nothing(opacity, found.raster('traces'), free, body, found.side)
     if protect > 0:
         # Hair that belongs to the outline stays: only what leads further away is taken, and only out there.
         margin = KEEP * min(1., protect) * REACH * found.side
@@ -524,6 +566,45 @@ def plan_stray_hair(image, analysis, amount, *, search=0., protect=0., exclusion
     if not opacity.any():
         return None
     return StrayPlan(found.size, found.box, opacity, donors & ~_grow(opacity > 0, 1))
+
+
+def _all_or_nothing(opacity, traces, free, body, side):
+    """Nothing may hang in mid-air that hangs on the hair body now. A little of it - the bit between two crossings, a
+    tip - is taken as well. Where it is much, or something that must stay (the thick end of a lock), the strand that
+    held it is given up: half a tangle looks worse than the tangle. Specks go too."""
+    root = _grow(body, 3)
+    for _ in range(4):
+        taken = opacity > .3
+        count, pieces = cv2.connectedComponents(np.uint8(taken & ~body), connectivity=8)
+        if count < 2:
+            break
+        lost = _touching(traces | body, root, 1) & ~taken & ~body
+        lost &= ~_touching((traces | body) & ~taken, root & ~taken, 1)
+        parts, lots, stats, _ = cv2.connectedComponentsWithStats(lost.astype(np.uint8), connectivity=8)
+        if parts < 2:
+            break
+        # Which piece cut off which lot: they meet within 2 px.
+        around = cv2.dilate(pieces.astype(np.float32), _disc(2)).astype(np.intp)
+        meet, area = lost & (around > 0), stats[:, cv2.CC_STAT_AREA]
+        spoilt = np.zeros(count, bool)
+        cut = np.unique(np.stack((around[meet], lots[meet])), axis=1)
+        stays = np.bincount(lots[lost & ~free], minlength=parts) > .3 * area
+        long_ = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]) > HANGING * side
+        much = (stays | long_)[cut[1]] & (area[cut[1]] > 12)
+        spoilt[cut[0][much]] = True
+        if spoilt.any():
+            opacity = np.where(_distance(spoilt[pieces]) < 4, 0, opacity)
+            continue
+        small = np.zeros(parts, bool)
+        small[cut[1]] = True
+        small[0] = False
+        more = small[lots] & free
+        if not more.any():
+            break
+        opacity = np.maximum(opacity, cv2.GaussianBlur(_grow(more, 1.5).astype(np.float32), (0, 0), .8) * free)
+    count, pieces, stats, _ = cv2.connectedComponentsWithStats((opacity >= SEEN).astype(np.uint8), connectivity=8)
+    speck = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]) < SPECK * side
+    return np.where(speck[pieces], 0, opacity)
 
 
 def _bends_of(strands, pieces, distance, side):
@@ -550,18 +631,21 @@ def _nothing_left_hanging(opacity, wisp, lines, body, distance, side):
         size = np.bincount(labels.ravel(), minlength=count)
         held = np.bincount(labels[_grow(body, 2)], minlength=count) > 0
         beside = np.bincount(labels[_grow(opacity > .5, 3)], minlength=count) > 0
-        broad = np.bincount(labels[cv2.morphologyEx(left.astype(np.uint8), cv2.MORPH_OPEN, _disc(3)) > 0], minlength=count)
+        thick = cv2.morphologyEx(left.astype(np.uint8), cv2.MORPH_OPEN, _disc(3)) > 0
+        broad = np.bincount(labels[thick], minlength=count)
         gone = np.bincount(labels[_distance(lines) > HANGING * side], minlength=count) > 0
         loose = beside & ~held & ~gone & (broad < .25 * size)
         loose[0] = False
         if not loose.any():
             break
-        opacity = np.maximum(opacity, cv2.dilate(np.where(loose[labels], wisp, 0).astype(np.float32), _disc(1)) * (wisp > 0))
+        more = np.where(loose[labels], wisp, 0).astype(np.float32)
+        opacity = np.maximum(opacity, cv2.dilate(more, _disc(1)) * (wisp > 0))
     return opacity
 
 
 # Where the grain of a repaired pixel is copied from: the nearest of these places that is clean background.
-_OFFSETS = [(round(r * np.cos(a)), round(r * np.sin(a))) for r in (8, 13, 20, 30, 44) for a in np.arange(8) * np.pi / 4]
+_OFFSETS = [(round(r * np.cos(a)), round(r * np.sin(a)))
+            for r in (8, 13, 20, 30, 44) for a in np.arange(8) * np.pi / 4]
 
 
 def clear_stray_hair(image, plan, amount, *, feathering=0., grain=0.):
