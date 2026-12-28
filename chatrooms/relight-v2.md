@@ -1,7 +1,7 @@
 # 打光第 2 版（第一段：人造打光）
 
-- **最後更新：** 2026-12-28 14:52（台北）
-- **狀態：** 第一段做完並推送（`2d7e55d`），等擁有者看對照圖。第二、三段沒有開始。沒有合併。紀錄：分支內 `docs/studio/RELIGHT-V2.md`。
+- **最後更新：** 2026-12-28 17:59（台北）
+- **狀態：** 第一段做完並推送（程式 `2d7e55d`），四台 GitHub 測試全部通過（run 52236869168），等擁有者看對照圖。第二、三段沒有開始。沒有合併。紀錄：分支內 `docs/studio/RELIGHT-V2.md`。
 - **程式分支：** `feature/relight-v2`（從 `fix/3.0.1-new-cameras` @ `0936279` 開出）
 - **正在改的檔案：** 新增 `relight2.py`、`light_scene.py`；修改 `depth.py`、`imaging.py`（只有打光那幾段）、`preview.py`、`exports.py`、`edit_state.py`（`light_model`、`light_ambient` 兩個欄位）、`copy_settings.py`、`look_thumbnail.py`、`studio_controls.py`、`light_gizmo.py`、`ui_strings.json`、`desktop.py`（幾行）。
 - **會占用的主機：** Actions 的測試（`qa-28.yml`，這個分支自己的那一輪）。
