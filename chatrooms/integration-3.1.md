@@ -1,7 +1,7 @@
 # 3.1 整合與自適應色彩
 
-- **最後更新：** 2026-12-29 01:06（台北）
-- **狀態：** 等擁有者試用。整合完、修正完；整套測試在 Linux、Windows、Intel Mac 通過（run 52327765716），Apple 晶片 Mac 還沒分配到主機、已重送。沒有合併到 `main`、沒有打包、沒有發佈。
+- **最後更新：** 2026-12-29 04:26（台北）
+- **狀態：** 等擁有者試用。整套測試在 Linux、Windows、Intel Mac 通過（run 52327765716）；**Apple 晶片 Mac 還沒測到**（送了五次，GitHub 都沒有分配主機），打包前要補。沒有合併到 `main`、沒有打包、沒有發佈。
 - **程式分支：** `integration/3.1`（程式在 `a115c4c`，之後只有文件）
 - **基準：** `feature/3.1-lens-embedded` @ `da6513f`＋`feature/portrait-cosplay` @ `a25a996`＋`feature/relight-v2` @ `3669887`
 
