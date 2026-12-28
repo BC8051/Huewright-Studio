@@ -355,6 +355,33 @@ class Damage(Files):
                     bad[dice.randrange(8, len(bad))] = dice.choice((0, 1, 255, 127, 128, dice.randrange(256)))
                 self.fine(self.file(bytes(bad)), (make.__name__, turn))
 
+    def test_a_width_of_nothing(self):
+        """Older Sony files state no crop, and the shape of the picture is worked out from its sizes: a 0 there was a
+        division by zero, which left `info` and `read`."""
+        for size in ((0, FRAME[1]), (FRAME[0], 0), (0, 0)):
+            whole = sony(size=None)
+            for tag, value in zip((256, 257), size):
+                whole = whole.replace(struct.pack('<HHIHH', tag, 3, 1, FRAME[tag - 256], 0), struct.pack('<HHIHH', tag, 3, 1, value, 0))
+            self.assertIsNotNone(lens_makers.info(self.file(sony(size=None))))
+            self.nothing(whole, size)
+
+    def test_a_long_nikon_block_is_not_summed_up(self):
+        """The checksum is worked out byte by byte: over a block as long as a value may be it took 25 ms, and there are two."""
+        counted = []
+
+        def count(data, checksum=lens_makers._checksum):
+            counted.append(len(data))
+            return checksum(data)
+
+        whole = nikon()
+        with patch.object(lens_makers, '_checksum', count):
+            self.assertIsNotNone(lens_makers.info(self.file(whole)))
+            self.assertEqual(counted, [82, 114])
+            at = whole.index(struct.pack('<HHI', 6, 7, 116))
+            long = whole[:at + 4] + struct.pack('<I', 16000) + whole[at + 8:] + bytes(20000)
+            self.assertFalse(lens_makers.info(self.file(long)).vignetting)
+        self.assertLess(max(counted), 300)
+
     def test_directories_that_point_at_themselves(self):
         for make in (sony, nikon, panasonic):
             data = bytearray(make())
