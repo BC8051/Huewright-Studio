@@ -524,6 +524,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         lap('hot pixels')                                # with the unpack, when the caller has not unpacked
         floor = raw_clean.lift_darks(raw, wb_gains, SRGB_TO_PROPHOTO)
         lap('darks')
+    # (Before the develop: LibRaw changes its sizes with a half-size one.)
+    full = (raw.sizes.width, raw.sizes.height) if lens and lens.reference else None
     with deterministic(raw, half_size=half_size):   # RAW Lab K1: X-Trans OpenMP race
         image = raw.postprocess(no_auto_bright=True, **wb,
                                 highlight_mode=rawpy.HighlightMode.Blend,
@@ -533,6 +535,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
     image = owned_rgb16(image, force=True)
     lap('LibRaw')
+    if full is not None:
+        lens = lens_profile.placed(lens, full, image.shape[1], image.shape[0])
     fringes = None
     if lens and lens.fringes:
         # Lateral chromatic aberration is measured on the frame itself (the file's own table does not describe
