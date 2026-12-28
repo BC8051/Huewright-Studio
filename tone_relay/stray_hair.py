@@ -44,6 +44,9 @@ LONG = 75, .95          # ... in any direction ...
 ALIKE = 20, .92         # ... and in a direction the scene's own straight lines have
 LOCK = 7                # px: anything an opening of this radius leaves is a lock of hair, not a stray one
 DEPTH = .16, .26, .20   # hair cover up to which strands are taken: at amount 0, added at 1, width of the fade
+DOUBTFUL = 4
+BEND = .045             # of the long side: how long such a piece of a strand may be
+OUTER = .12, .3        # of the long side: how wide the scene further out is looked at
 SEEN = .08              # opacity from which a pixel is changed (and shown as marked)
 AROUND = .012           # of the long side: how far from a strand its haze and tuft are taken along
 RESTLESS = 2.5, 5.      # Lab units the background is off its own estimate: from here on only lines are taken
@@ -65,7 +68,7 @@ class StrayHair:
     columns: np.ndarray
     contrast: np.ndarray            # 1/8 Lab units
     margin: np.ndarray              # contrast over what the scene's own lines ask for, 1/32
-    width: np.ndarray               # index into WIDTHS
+    width: np.ndarray               # index into WIDTHS, + DOUBTFUL where the line runs as straight as others of the scene
     body: np.ndarray                # packed bits: the hair body
     core: np.ndarray                # packed bits: its thick parts, never painted over
     barred: np.ndarray              # packed bits: the rest of the figure and lines of the scene
@@ -320,9 +323,10 @@ def _find(frame, segments):
     scene = (background > .6) & (distance > .02 * side) & ~barred & ~_grow(mine, 5)
     ring = scene & (distance > .05 * side)
     near, wide = (np.sqrt(np.sqrt(np.maximum(_spread(contrast ** 4, where.astype(np.float32), sigmas, need=.12), 0)))
-                  for where, sigmas in ((scene, (.018 * side, .04 * side, .12 * side)), (ring, (.05 * side, .15 * side))))
-    # Ends of strands that lie apart also land in `scene`. They only raise the threshold where it is calm further out.
-    level = np.where(near > wide, np.sqrt(near * np.maximum(wide, .2)), near)
+                  for where, sigmas in ((scene, (.018 * side, .04 * side, .12 * side)), (ring, tuple(v * side for v in OUTER))))
+    # Ends of strands that lie apart also land in `scene`: they raise the threshold less where it is calm further
+    # out. And lines of the scene that meet the hair do not: where it is full of lines further out, that counts.
+    level = np.maximum(np.where(near > wide, np.sqrt(near * np.maximum(wide, .2)), near), wide)
     far = np.clip(distance / (REACH * side), 0, 2)
     asked = np.maximum(level * TEXTURE * (1 + (TEXTURE_FAR - 1) * np.minimum(far, 1)), .1)
 
@@ -334,10 +338,11 @@ def _find(frame, segments):
     good &= _crisp(towards, nx, ny, index, rows, columns) >= (CRISP * np.minimum(off / (.02 * side), 2)
                                                                 * np.clip(wide[rows, columns], .35, 1))
     drawn = np.abs(contrast) > .5 * np.maximum(FAINT, 2 * level)
-    rails = _scene_lines(drawn, _scene_directions(drawn, scene, nx, ny), nx, ny, rows, columns, off,
-                         wide[rows, columns] > .8)
-    good &= ~rails[rows, columns]
+    long_, short = _scene_lines(drawn, _scene_directions(drawn, scene, nx, ny), nx, ny, rows, columns, off,
+                                wide[rows, columns] > .8)
+    good &= ~long_[rows, columns]
     rows, columns = rows[good], columns[good]
+    doubtful = short[rows, columns]
     if not len(rows):
         return None
     strength, over = contrast[rows, columns], contrast[rows, columns] / asked[rows, columns]
@@ -351,7 +356,7 @@ def _find(frame, segments):
     donors &= ~_grow(towards > 2.5 + 2 * noise, 2)
     share = np.clip(towards / np.maximum(length, 4), 0, 1)
     wide = cv2.GaussianBlur(cv2.morphologyEx(share, cv2.MORPH_OPEN, _disc(LOCK)), (0, 0), 3.)
-    wisp *= (1 - smoothstep(.25, .7, wide)) * (length > 9) * ~barred
+    wisp *= (1 - smoothstep(.25, .7, wide)) * (length > 9) * ~(barred | short)
     size = float(np.clip(.04 * np.sqrt(np.count_nonzero(body)), 4, 24))
     cover = _spread(np.maximum(share * ~barred, body), np.ones(body.shape, np.float32), (size,))
     # The blunt ends an opening gives to thin locks are not outline: only what is wider than the look-around is kept
@@ -360,8 +365,8 @@ def _find(frame, segments):
     quarter = max(1, body.shape[1] // 4), max(1, body.shape[0] // 4)
     return StrayHair(side, (height, width), box, rows.astype(np.uint16), columns.astype(np.uint16),
                      np.minimum(strength * 8, 255).astype(np.uint8),
-                     np.minimum(over * 32, 255).astype(np.uint8), index[rows, columns],
-                     np.packbits(body), np.packbits(core), np.packbits(barred | rails), np.packbits(donors),
+                     np.minimum(over * 32, 255).astype(np.uint8), index[rows, columns] | (doubtful * DOUBTFUL).astype(np.uint8),
+                     np.packbits(body), np.packbits(core), np.packbits(barred | long_), np.packbits(donors),
                      zlib.compress(np.rint(wisp * 255).astype(np.uint8).tobytes(), 1),
                      np.rint(cv2.resize(cover, quarter, interpolation=cv2.INTER_AREA) * 255).astype(np.uint8))
 
@@ -421,13 +426,14 @@ def _direction(ux, uy):
 def _scene_lines(lines, directions, nx, ny, rows, columns, off, drawn):
     """Straight lines of the scene that run behind or into the hair, drawn a little wider and longer. A short one
     counts when it runs like other lines of the scene, or is upright or level where the scene has lines (`drawn`):
-    a strand blown out on a plain ground can be as straight."""
-    marks = np.zeros(lines.shape, np.uint8)
+    a strand blown out on a plain ground can be as straight. Returns the long and the short ones."""
+    marks = np.zeros((2,) + lines.shape, np.uint8)
     away = off > 10
     rows, columns, drawn = rows[away], columns[away], drawn[away]
     if not len(rows):
         return marks.astype(bool)
     straight, ux, uy = _straightness(lines, nx, ny, rows, columns, STRAIGHT[0], np.arange(-3, 4) * .03)
+    certain = np.zeros(len(rows), bool)
     rail = drawn & (straight >= STRAIGHT[1]) & (np.minimum(np.abs(ux), np.abs(uy)) < .07)
     for half, share, turns, wanted in ((LONG[0], LONG[1], np.arange(-2, 3) * .025, None),
                                        (ALIKE[0], ALIKE[1], np.arange(-2, 3) * .04, directions)):
@@ -437,10 +443,12 @@ def _scene_lines(lines, directions, nx, ny, rows, columns, off, drawn):
         more = ~rail & (straight >= share)
         if wanted is not None:
             more &= drawn & wanted[_direction(vx, vy)]
+        else:
+            certain = straight >= share
         ux[more], uy[more], rail = vx[more], vy[more], rail | more
     for i in np.flatnonzero(rail):
         dx, dy = ux[i] * (STRAIGHT[0] + 3), uy[i] * (STRAIGHT[0] + 3)
-        cv2.line(marks, (round(columns[i] - dx), round(rows[i] - dy)), (round(columns[i] + dx), round(rows[i] + dy)), 1, 7)
+        cv2.line(marks[0 if certain[i] else 1], (round(columns[i] - dx), round(rows[i] - dy)), (round(columns[i] + dx), round(rows[i] + dy)), 1, 7)
     return marks.astype(bool)
 
 
@@ -470,15 +478,20 @@ def plan_stray_hair(image, analysis, amount, *, search=0., protect=0., exclusion
     contrast, margin = np.zeros(body.shape, np.float32), np.zeros(body.shape, np.float32)
     contrast[found.rows, found.columns] = found.contrast / np.float32(8)
     margin[found.rows, found.columns] = found.margin / np.float32(32)
+    doubtful = np.zeros(body.shape, bool)
+    doubtful[found.rows, found.columns] = found.width >= DOUBTFUL
     floor, reach = FAINT + (PLAIN - FAINT) * (1 - min(1., amount)), REACH * (1 + search) * found.side
     distance = _distance(body)
     weak = (contrast > .5 * floor) & (margin > .5) & (distance < 1.6 * reach)      # one that starts within reach is followed
-    strands = _touching(weak, weak & (contrast > floor) & (margin > 1) & (distance < reach), 1)
+    sure = weak & ~doubtful
+    strands = _touching(sure, sure & (contrast > floor) & (margin > 1) & (distance < reach), 1)
     strands = _touching(strands, distance < 3.5, 1)
     if not strands.any():
         return None
+    strands |= _bends_of(strands, weak & doubtful, distance, found.side)
     index = np.zeros(body.shape, np.uint8)
     index[found.rows, found.columns] = found.width
+    index &= DOUBTFUL - 1
     # The strand with its soft edge and the outline cameras draw beside it ...
     lines = np.zeros(body.shape, bool)
     for number, width in enumerate(WIDTHS):
@@ -511,6 +524,18 @@ def plan_stray_hair(image, analysis, amount, *, search=0., protect=0., exclusion
     if not opacity.any():
         return None
     return StrayPlan(found.size, found.box, opacity, donors & ~_grow(opacity > 0, 1))
+
+
+def _bends_of(strands, pieces, distance, side):
+    """Short pieces of the strands that happen to run like a line of the scene: they leave a strand, not the hair."""
+    joined = cv2.dilate(pieces.astype(np.uint8), _disc(1))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(joined, connectivity=8)
+    met = np.bincount(labels[_grow(strands, 3)], minlength=count) > 0
+    rooted = np.bincount(labels[distance < 3.5], minlength=count) > 0
+    short = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]) < BEND * side
+    part = met & ~rooted & short
+    part[0] = False
+    return part[labels] & pieces
 
 
 def _nothing_left_hanging(opacity, wisp, lines, body, distance, side):
