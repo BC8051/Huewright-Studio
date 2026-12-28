@@ -658,9 +658,9 @@ def clear_stray_hair(image, plan, amount, *, feathering=0., grain=0.):
     left, top, right, bottom = plan.bounds(shape)
     height, width = plan.opacity.shape
     small = as_float(cv2.resize(image[top:bottom, left:right], (width, height), interpolation=cv2.INTER_AREA))
-    ground = _spread(small, plan.donors.astype(np.float32), (2.5, 6., 16., 48.), need=.1)
+    ground, known = _ground(small, plan.donors.astype(np.float32))
     source = _grain_source(plan)
-    softened = plan.opacity * smoothstep(0, .6, amount)
+    softened = plan.opacity * smoothstep(0, .6, amount) * known
     if feathering > 0:
         softened = np.minimum(softened, cv2.GaussianBlur(softened, (0, 0), .5 + 3 * feathering))
     sx, sy = shape[1] / plan.size[1], shape[0] / plan.size[0]
@@ -674,6 +674,20 @@ def clear_stray_hair(image, plan, amount, *, feathering=0., grain=0.):
         fill += np.where(clean[:, None], texture, 0) * (1 + grain)
         before = as_float(image[rows, columns])
         image[rows, columns] = to_u16(before + (fill - before) * _at(softened, x, y)[:, None])
+
+
+def _ground(small, donors):
+    """The background put in the place of the strands, and where there is one (0 or 1). A dense tangle can have none
+    close by, for its own surroundings are no donors: there it comes from further away, and where that finds
+    nothing either the photo stays as it is (a mean of nothing is black)."""
+    def mean(sigmas):
+        both = _spread(np.dstack((small, np.ones(donors.shape, np.float32))), donors, sigmas, need=.1)
+        return both[..., :3], both[..., 3:] > .99
+    ground, near = mean((2.5, 6., 16., 48.))
+    if near.all():
+        return ground, np.ones(donors.shape, np.float32)
+    wide, far = mean((150.,))
+    return np.where(near, ground, wide), (near | far)[..., 0].astype(np.float32)
 
 
 def _grain_source(plan):

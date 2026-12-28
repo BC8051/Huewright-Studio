@@ -287,5 +287,29 @@ class Method1(unittest.TestCase):
         np.testing.assert_array_equal(settled, drag)
 
 
+class NoBackgroundNearby(unittest.TestCase):
+    """A dense tangle on a plain ground came out with black specks: no donor lay near them, and the mean of nothing
+    is 0."""
+
+    def fill(self, donors):
+        from tone_relay.stray_hair import StrayPlan, clear_stray_hair
+        image = np.full((400, 400, 3), 36000, np.uint16)
+        opacity = np.zeros((400, 400), np.float32)
+        opacity[190:210, 190:210] = 1
+        out = image.copy()
+        out[190:210, 190:210] = 20000
+        before = out.copy()
+        clear_stray_hair(out, StrayPlan((400, 400), (0, 0, 400, 400), opacity, donors), 1.)
+        return before, out
+
+    def test_it_comes_from_further_away_or_the_photo_stays(self):
+        donors = np.zeros((400, 400), bool)
+        before, out = self.fill(donors)
+        self.assertTrue(np.array_equal(before, out))
+        donors[:, :40] = donors[:, -40:] = True
+        _, out = self.fill(donors)
+        self.assertLess(np.abs(out[190:210, 190:210].astype(int) - 36000).max(), 200)
+
+
 if __name__ == '__main__':
     unittest.main()
