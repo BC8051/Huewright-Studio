@@ -275,7 +275,11 @@ class LightGizmo:
             painter.drawEllipse(point, 12, 12)
             painter.setPen(_SHADOW if active else _WHITE)
             caption = '✦' if i == _SHAFT else 'S' if i == _SINGLE else str(i + 1)
-            painter.drawText(QRectF(point.x() - 11, point.y() - 11, 22, 22), Qt.AlignmentFlag.AlignCenter, caption)
+            place = painter.worldTransform().map(point)
+            painter.save()
+            painter.resetTransform()                # (a turned or mirrored photo: the number stays upright)
+            painter.drawText(QRectF(place.x() - 11, place.y() - 11, 22, 22), Qt.AlignmentFlag.AlignCenter, caption)
+            painter.restore()
         if points:
             hit = self._hit(self.canvas.pointer) if self.canvas.pointer is not None else None
             key = self.drag.key if self.drag else hit[1] if hit and hit[0] == selected else None
