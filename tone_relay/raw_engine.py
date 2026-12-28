@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .lens_profile import FORMER as FORMER_LENS, MODES as LENS_CORRECTIONS     # 'embedded', 'vignetting', 'off'
+from .lens_profile import FORMER as FORMER_LENS, MODES as LENS_CORRECTIONS     # 'embedded', 'always', 'vignetting', 'off'
 
 
 RAW_METHODS = ('auto', 'edge', 'linear', 'ahd', 'lmmse')
@@ -52,7 +52,8 @@ class RawOptions:
     look: str = 'standard'  # raw_develop.LOOKS: 'standard'; 'scene' (2.8) when chosen; 'camera' for the rendering up to 2.5.0-dev.1
     false_colour: float = .5  # how much of the colour the interpolation invents on fine texture is taken out, 0 = none
     # The lens corrections the RAW file itself carries (lens_profile.MODES): 'embedded' = its vignetting and its
-    # distortion, 'vignetting' = the vignetting only (no pixel moves), 'off' = none, as up to 2.5.0-dev.1.
+    # distortion as far as the camera itself had them switched on, 'always' = in any case (3.1), 'vignetting' = the
+    # vignetting only (no pixel moves), 'off' = none, as up to 2.5.0-dev.1.
     lens_correction: str = 'embedded'
     ai_denoise: float = 0.  # how much of the frame the RawNIND network cleaned replaces the develop's own (raw_denoise)
     # Lightroom's manual Distortion (Geometry panel), -100 to 100: positive takes out barrel distortion. Not a

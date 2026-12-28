@@ -26,7 +26,9 @@ import struct
 import cv2
 import numpy as np
 
-MODES = 'embedded', 'vignetting', 'off'     # everything the file gives; its vignetting only (no pixel moves); nothing
+# everything the file gives, save what was switched off in the camera (3.1); that as well; the vignetting only (no
+# pixel moves); nothing
+MODES = 'embedded', 'always', 'vignetting', 'off'
 FORMER = 'off'                               # what every develop up to 2.5.0-dev.1 did
 DISTORTION, ABERRATION, VIGNETTING = 0xF00B, 0xF00F, 0xF010
 # The camera's own picture is a little smaller than the frame LibRaw gives (X-T5: 7728 x 5152 of 7752 x 5178);
@@ -85,10 +87,12 @@ class LensTables:
 
 
 def _fuji_tables(path):
-    """{tag: values} of the rational tables in a RAF's FujiIFD; empty for anything else."""
+    """{tag: values} of the rational tables in a RAF's FujiIFD; None for a file that is no RAF."""
     with open(path, 'rb') as file:
         head = file.read(108)
-        if len(head) < 108 or head[:15] != b'FUJIFILMCCD-RAW':
+        if head[:15] != b'FUJIFILMCCD-RAW':
+            return None
+        if len(head) < 108:
             return {}
         start, length = struct.unpack('>2I', head[100:108])
         file.seek(start)
@@ -148,6 +152,9 @@ def read(path, mode='embedded'):
         found = _fuji_tables(path)
     except (OSError, struct.error, ValueError):
         return None
+    if found is None:
+        from . import lens_makers
+        return lens_makers.read(path, mode)
     distortion, light = _table(found.get(DISTORTION)), _table(found.get(VIGNETTING))
     if distortion is not None and np.any(np.abs(distortion[1]) > LIMIT_DISTORTION):
         distortion = None
@@ -164,7 +171,7 @@ def read(path, mode='embedded'):
     tables = LensTables(tuple(float(v) for v in knots),
                         None if distortion is None or flat(distortion[1], 0.) else tuple(float(v) for v in distortion[1]),
                         None if light is None or flat(light[1], 100.) else tuple(float(v) for v in light[1]),
-                        mode == 'embedded' and fringes_enabled())
+                        mode in ('embedded', 'always') and fringes_enabled())
     return tables or None
 
 
