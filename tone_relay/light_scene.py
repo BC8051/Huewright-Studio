@@ -31,7 +31,7 @@ from .retouch import Retouch, render_retouch
 SIDE = 1560                 # the preview's size (desktop.PREVIEW)
 CONTENT = ('ai_remove', 'region', 'heal', 'clone', 'liquify')
 AIMED = ('spot', 'softbox', 'ring')     # the kinds whose direction version 1 stores the other way round
-KEEP = 4                    # photos whose scenes are kept (about 5 MB each)
+KEEP = 4                    # photos whose scenes are kept (35 to 45 MB each with the light of four lamps)
 _SUBJECT = (LightMask('subject', (0., 0.), (1., 1.), exposure=0.),)
 _LOG = logging.getLogger(__name__)
 _known = []                 # newest first
@@ -148,17 +148,19 @@ def resolve(image, optics, maps=None, *, gpu=True, progress=None, strict=False):
     if not relight2.active(optics):
         return None
     maps = {} if maps is None else maps
-    relative = subject = None
+    relative = subject = relief = None
     fine = False
     if relight2.needs_depth(optics):
         if progress and '_depth_result' not in maps:
             progress('估計場景深度 · Depth Anything V2 Small')
         relative = relative_depth(image, gpu=gpu, cache=maps)
+    if relight2.wants_subject(optics):
+        relief = _relief_subject(image, maps)
     if relight2.needs_subject(optics):
+        # (the relief stays that of the small network: a lamp put on the subject must not change the other lamps)
         subject, fine = _chosen_subject(image, maps, gpu, progress, strict)
-    elif relight2.wants_subject(optics):
-        subject = _relief_subject(image, maps)
-    return relight2.prepare(relative, subject, image, fine)
+        return relight2.prepare(relative, subject, image, fine, relief=relief)
+    return relight2.prepare(relative, relief, image, fine)
 
 
 def for_photo(frame, optics, portrait=Retouch(), strokes=(), analysis=None, *, gpu=True, progress=None, strict=True,
@@ -236,7 +238,7 @@ def in_hand(optics, scene):
     for lamp in optics.studio_lights:
         if lamp.active and (lamp.scope in ('subject', 'background') and scene.subject is None
                             or lamp.scope in ('near', 'far') and scene.depth is None):
-            lamp = replace(lamp, use_depth=False, scope='all', strength=1e-6)
+            lamp = replace(lamp, use_depth=False, scope='all', strength=0.)
         elif lamp.use_depth and scene.depth is None:
             lamp = replace(lamp, use_depth=False)
         lamps.append(lamp)

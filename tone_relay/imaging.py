@@ -609,6 +609,7 @@ class Optics:
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
                     or self.lens.active or self.diffusion_amount or studio_active(self) or self.rays.active
+                    or relight2.active(self)
                     or any(mask.active for mask in self.masks))
 
 _SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)

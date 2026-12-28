@@ -354,6 +354,30 @@ class OneScene(unittest.TestCase):
         self.assertIs(chosen.subject, matte)
         self.assertIs(light_scene.for_photo(frame, NEW)[0], scene)
 
+    def test_the_relief_stays_when_another_lamp_is_put_on_the_subject(self):
+        Models(self)
+        frame = np.random.default_rng(3).integers(3000, 60000, (90, 120, 3), dtype=np.uint16)
+        chosen = np.zeros((90, 120), np.float32)
+        chosen[20:70, 30:90] = 1.
+        with patch.object(light_scene, '_chosen_subject', lambda *a: (chosen, True)):
+            whole = light_scene.for_photo(frame, NEW)[0]
+            both = light_scene.for_photo(frame, replace(NEW, studio_lights=(LAMP, replace(SECOND, scope='subject'))))[0]
+        self.assertIs(both.subject, chosen)
+        self.assertTrue(both.fine)
+        np.testing.assert_array_equal(both.relief, whole.subject)
+        np.testing.assert_array_equal(both.work.surface(both).height, whole.work.surface(whole).height)
+
+    def test_a_lamp_at_strength_0_still_holds_the_ambient_light(self):
+        frame = np.full((40, 60, 3), 30000, np.uint16)
+        lamp = StudioLight(use_depth=False)
+        faint, dark = (render_color(frame, build_cube(), Optics(studio_lights=(replace(lamp, strength=s),), light_model=2,
+                                                               light_ambient=.5), use_gpu=False) for s in (.001, 0.))
+        self.assertLess(int(np.abs(faint.astype(int) - dark).max()), 400)
+        self.assertLess(int(dark.max()), 20000)
+        for optics in (Optics(studio_lights=(replace(lamp, strength=0.),), light_model=2),
+                       Optics(studio_lights=(replace(lamp, enabled=False),), light_model=2, light_ambient=.5)):
+            self.assertIs(render_color(frame, build_cube(), optics, use_gpu=False), frame)
+
     def test_two_renders_at_once_make_one_scene(self):
         from concurrent.futures import ThreadPoolExecutor
         frame = load_photo(self.path, light_scene.SIDE).image
@@ -465,7 +489,7 @@ class Drag(unittest.TestCase):
         lamps = (LAMP, replace(LAMP, scope='near'), replace(LAMP, scope='subject'))
         edit, scene = light_scene.in_hand(replace(NEW, studio_lights=lamps), None)
         flat = replace(LAMP, use_depth=False)
-        self.assertEqual(edit.studio_lights, (flat, replace(flat, strength=1e-6), replace(flat, strength=1e-6)))
+        self.assertEqual(edit.studio_lights, (flat, replace(flat, strength=0.), replace(flat, strength=0.)))
         self.assertEqual(edit.light_ambient, NEW.light_ambient)
         self.assertEqual((scene.depth, scene.subject), (None, None))
         self.assertEqual(light_scene.in_hand(OLD, None), (OLD, None))
@@ -654,15 +678,18 @@ class Panel(qa.Driven):
     def test_turned_mirrored_and_cropped_the_handle_lies_on_the_light(self):
         self.grey(relief=0)
         lamp = StudioLight(x=.34, y=.4, size=0., distance=0., strength=.3, use_depth=False)
+
+        def behind(shown):                      # the light before the highlight curve, which takes more from bright areas
+            return shown / np.sqrt(1. - np.minimum(shown, .9999) ** 2)
         for geometry, crop in ((Geometry(), (.1, .2, .7, .9)), (Geometry(turns=1), (0., 0., 1., 1.)),
                                (Geometry(turns=3, flip=True), (.2, .1, .9, .8)), (Geometry(angle=7.), (.1, .1, .9, .9)),
                                (Geometry(flip=True), (0., 0., 1., 1.))):
             with self.subTest(geometry=geometry, crop=crop):
                 self.w._change_photo('turn', optics=Optics(), geometry=geometry, crop=crop)
                 self.set(Optics())
-                dark = srgb_to_linear(self.w.preview_pixels / 65535)
+                dark = behind(srgb_to_linear(self.w.preview_pixels / 65535))
                 self.set(replace(NEW, studio_lights=(lamp,), light_ambient=0.))
-                gain = srgb_to_linear(self.w.preview_pixels / 65535) / dark
+                gain = behind(srgb_to_linear(self.w.preview_pixels / 65535)) / dark
                 shown = look_thumbnail.shown((gain * 9000).clip(0, 65000).astype(np.uint16), geometry, crop)[..., 1]
                 shown = np.where(shown == 65535, 0, shown)      # (what a straightened picture leaves empty)
                 lowest = shown[shown > 0].min()
