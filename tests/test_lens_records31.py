@@ -675,6 +675,8 @@ class Panel(Window):
             modes.setdefault(Path(path).stem, []).append(mode)
         with patch.object(imaging.lens_profile, 'read', side_effect=read):
             self.open(old__ARW=record('exposure'), new__ARW=record('plain'))
+            self.show('new')
+            self.assertEqual((set(modes['new']), self.w.current.edited), ({'embedded'}, False))
             self.show('old')
             self.assertEqual((set(modes['old']), self.w.lens_combo.currentData()), ({'off'}, 'off'))
             self.assertEqual(self.line(), '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。')
@@ -696,8 +698,6 @@ class Panel(Window):
             self.assertEqual(lens(self.w.current), ('embedded', False))
             self.choose('off')                                      # chosen now
             self.assertEqual((lens(self.w.current), '沒有套用' in self.line()), (('off', False), True))
-            self.show('new')
-            self.assertEqual((set(modes['new']), self.w.current.edited), ({'embedded'}, False))
 
     def test_another_edit_leaves_it_kept_and_a_reset_gives_the_correction(self):
         self.open(old__ARW=record('mask'))
