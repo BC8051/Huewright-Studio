@@ -100,15 +100,16 @@ class Sliders(unittest.TestCase):
 
     def test_without_a_photo_they_are_there_and_disabled(self):
         knobs = self.w.noise_knobs
-        self.assertEqual(list(knobs), ['sharpen', 'ai_denoise', 'luma_noise', 'colour_noise', 'false_colour',
+        self.assertEqual(list(knobs), ['adaptive', 'sharpen', 'ai_denoise', 'luma_noise', 'colour_noise', 'false_colour',
                                        'hot_pixels'])
-        self.assertEqual([knob.default for knob in knobs.values()], [40, 0, 0, 25, 50, 25])
+        self.assertEqual([knob.default for knob in knobs.values()], [100, 40, 0, 0, 25, 50, 25])
         self.assertEqual(knobs['sharpen'].slider.maximum(), 150)
         self.assertFalse(any(knob.isEnabled() for knob in knobs.values()))
         looks = self.w.look_combo
         self.assertEqual([looks.itemData(index) for index in range(looks.count())],
-                         ['standard', 'scene', 'scene_soft', 'scene_wide', 'camera'])
+                         ['standard', 'adaptive', 'scene', 'scene_soft', 'scene_wide', 'camera'])
         self.assertFalse(looks.isEnabled())
+        self.assertTrue(knobs['adaptive'].isHidden())
         lens = self.w.lens_combo
         self.assertEqual([lens.itemData(index) for index in range(lens.count())], ['embedded', 'always', 'vignetting', 'off'])
         self.assertFalse(lens.isEnabled())
@@ -134,7 +135,7 @@ class Sliders(unittest.TestCase):
         self.assertEqual(w.look_combo.currentData(), 'standard')
         self.assertTrue(w.lens_combo.isEnabled())
         self.assertEqual(w.lens_combo.currentData(), 'embedded')
-        self.assertEqual([knob.value for knob in knobs.values()], [40, 0, 0, 25, 50, 25])
+        self.assertEqual([knob.value for knob in knobs.values()], [100, 40, 0, 0, 25, 50, 25])
         first, selected = shot.photo, []
         with patch.object(w, '_show_photo', side_effect=lambda *a, **k: selected.append(a)):
             before = len(self.loads)
@@ -215,7 +216,7 @@ class Sliders(unittest.TestCase):
         w._reset_grade_group('detail')
         self.assertEqual(shot.raw, LEGACY)
         self.settled()
-        self.assertEqual([knob.value for knob in knobs.values()], [40, 0, 0, 25, 50, 25])
+        self.assertEqual([knob.value for knob in knobs.values()], [100, 40, 0, 0, 25, 50, 25])
         self.assertEqual(w.look_combo.currentData(), 'standard')
 
     @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')

@@ -13,8 +13,8 @@ import rawpy
 from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
-from . import lens_profile, raw_clean, raw_denoise
-from .raw_engine import LOOKS, SCENE_LOOKS      # 'standard', the scene looks, 'camera'
+from . import adaptive_tone, lens_profile, raw_clean, raw_denoise
+from .raw_engine import LOOKS, SCENE_LOOKS      # 'standard', 'adaptive', the scene looks, 'camera'
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
 PROPHOTO_TO_SRGB = np.array([
@@ -493,7 +493,7 @@ def _scene_keep(look, balance, display):
 
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
                        luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT, look='camera', sharpen=0., false_colour=0.,
-                       lens=None, ai_denoise=0., ai_key=None, progress=None, exposure=None):
+                       lens=None, ai_denoise=0., ai_key=None, progress=None, exposure=None, adaptive=1.):
     """`colour_noise`, `luma_noise`: 0 to 1, how much colour and luminance noise the develop removes
     (`raw_clean.finish`); `hot_pixels`: 0 to 1, how readily single hot photosites are repaired first
     (`raw_clean.repair_outliers`); `look`: one of LOOKS; `sharpen`: 0 to 1.5, capture sharpening (0.4 is the
@@ -501,7 +501,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     texture is taken out (`raw_clean.suppress_false_colour`; 0.5 is the Detail panel's default); `lens`: the
     lens tables of the file (`lens_profile.read`) whose vignetting and distortion are taken out, or None;
     `exposure`: the stops the file says its data lie below the camera's rendering (`raw_exposure.lift`), which
-    the 'scene' look lifts the frame by, or None when it does not say;
+    the 'scene' look lifts the frame by, or None when it does not say; `adaptive`: 0 to 2, the strength of the
+    look of that name (`adaptive_tone`);
     `ai_denoise`: 0 to 1, how much of the interpolated frame is replaced by the RawNIND network's
     (`raw_denoise`), `ai_key`: names that frame in its cache, `progress`: told about the network's tiles. The
     stages' seconds are kept for `stage_times()`."""
@@ -592,6 +593,9 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
     # The standard look's toe: only under a curve the camera's preview gave (not the plain gain curve of 257
     # points, nor the scene curve, which has its shadows from Lightroom).
     tables = _look_tables(x, y, deep=curve is None and len(x) != 257) if standard else None
+    lift = _adaptive_plan(image, tables, raw, wb_gains, adaptive) if look == 'adaptive' and adaptive > 0 else None
+    if lift is not None:
+        lap('adaptive')
     starts = range(0, len(image), STANDARD_ROWS if standard else 96)
     # The stripes do not depend on each other and NumPy leaves the interpreter lock inside each step, so a
     # full-size frame is toned on several threads: the same stripes, the same arithmetic, the same pixels.
@@ -601,7 +605,7 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         if keep is not None:
             _scene_stripe(image[start:start + STANDARD_ROWS], tables, keep)
         elif standard:
-            _standard_stripe(image[start:start + STANDARD_ROWS], tables)
+            _standard_stripe(image[start:start + STANDARD_ROWS], tables, lift, start)
         else:
             _tone_stripe(image[start:start + 96], x, y)
 
@@ -657,19 +661,49 @@ def _look_tables(x, y, deep=True):
 STANDARD_ROWS = 32      # rows a stripe of the 'standard' tone step: its planes stay in the processor's cache
 
 
-def _standard_stripe(stripe, tables):
+def _adaptive_plan(image, tables, raw, wb_gains, amount):
+    """What the look 'adaptive' does to this frame (`adaptive_tone.Rows`), from a small image of the whole of it."""
+    height, width = image.shape[:2]
+    scale = min(1., adaptive_tone.SIDE / max(height, width))
+    small = cv2.resize(image, (max(1, round(width * scale)), max(1, round(height * scale))), interpolation=cv2.INTER_AREA)
+    picture = np.ascontiguousarray(small).copy()
+    _standard_stripe(picture, tables)
+    balance = _balance_stops(raw, wb_gains)
+    try:
+        iso = float(raw.other.iso_speed)
+        iso = iso if np.isfinite(iso) and iso > 0 else None
+    except (AttributeError, TypeError, ValueError):
+        iso = None
+    plan = adaptive_tone.plan(_to_srgb_linear(small).clip(0, 1), (picture >> 8).astype(np.uint8), tables,
+                              -1. if balance is None else -balance, iso, amount)
+    return None if plan is None else adaptive_tone.Rows(plan, (height, width))
+
+
+def _standard_stripe(stripe, tables, lift=None, start=0):
     """`stripe` (16-bit linear ProPhoto rows) toned in place. With the tables' light L, scale s and shift t at the
     pixel's scene luminance: colour = linear * s + t (the pixel around its new luminance, its colour scaled),
     pulled toward grey only where it leaves the display gamut, then L + colour, display-encoded.
 
-    Plane by plane and by table, about twice as fast as the same sums on the interleaved pixels."""
+    Plane by plane and by table, about twice as fast as the same sums on the interleaved pixels.
+
+    `lift`: the look 'adaptive' (`adaptive_tone.Rows`) for a stripe that begins at row `start`: the light is changed
+    before the curve and the colour after it."""
     light_of, scale_of, shift_of = tables
     linear = cv2.transform(stripe.astype(np.float32), _TO_LINEAR)
     index = cv2.transform(linear, _TO_INDEX)
     np.clip(index, 0, 65535, out=index)
     index += .5
     index = index.astype(np.uint16)
+    if lift is not None:
+        colour = adaptive_tone.apply(linear, index, lift, start)
+        index = cv2.transform(linear, _TO_INDEX)
+        np.clip(index, 0, 65535, out=index)
+        index += .5
+        index = index.astype(np.uint16)
     light, scale, shift = np.take(light_of, index), np.take(scale_of, index), np.take(shift_of, index)
+    if lift is not None:
+        scale *= colour             # (around its own luminance: the light stays)
+        shift *= colour
     planes = [linear[..., channel] * scale for channel in range(3)]
     for plane in planes:
         plane += shift

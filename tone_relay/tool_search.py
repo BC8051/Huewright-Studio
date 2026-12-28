@@ -34,7 +34,7 @@ TOOLS = (
     Tool('mask', 'AI 遮罩', '遮罩', 'edit 細部調色 细部调色 mask subject sky gradient linear radial brush local 人物 天空 主體 主体 漸層 渐变 筆刷 笔刷 '
          '局部 線性 线性 放射 蒙版'),
     Tool('denoise', 'AI 降噪', '編輯', 'edit 細部調色 细部调色 noise denoise raw rawnind sharpen detail 雜訊 噪点 降噪 銳利化 锐化 細節 细节 '
-         '鏡頭校正 镜头校正 顯影風格 显影风格 lens correction corrections distortion 畸變 畸变'),
+         '鏡頭校正 镜头校正 顯影風格 显影风格 自適應色彩 自适应色彩 adaptive look lens correction corrections distortion 畸變 畸变'),
     Tool('skin', '磨皮', '人像', 'portrait 人像修飾 人像修饰 skin smoothing 皮膚 皮肤'),
     Tool('hair', 'AI 去雜毛', '人像', 'portrait 人像修飾 人像修饰 hair flyaway stray 去杂毛 髮絲 发丝 假髮 假发'),
     Tool('body', '身形', '人像', 'portrait 人像修飾 人像修饰 body reshape 腿長 腿长 胸圍 胸围'),
