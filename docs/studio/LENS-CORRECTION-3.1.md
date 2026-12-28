@@ -357,7 +357,7 @@ DNG, a JPEG, a Canon or Olympus file gives nothing.
 
 ### Unchanged
 
-SHA-256 of the 1200-pixel develop against tag `v3.0.1` (`/home/claude/wt-rel`): 96 of 96 files of the makers that must
+SHA-256 of the 1200-pixel develop against tag `v3.0.1`: 96 of 96 files of the makers that must
 not change (36 RAF, 22 CR3, 13 CR2, 10 ORF, 9 DNG, 3 PEF, 1 FFF, 1 SRW, 1 X3F; four .ORI files are refused by both),
 and 111 of 111 files of Sony, Nikon, Panasonic and Leica with the mode `off` (10 of them unpacked by the HE / HQ
 helper in both trees).

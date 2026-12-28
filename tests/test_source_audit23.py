@@ -20,6 +20,14 @@ class SourceScreening(unittest.TestCase):
         self.assertTrue(PRIVATE_LINK.search(b'[a](https://chat.example/library?file_id=x&account_' + b'id=00000000-0000-4000-8000-000000000000)'))
         self.assertFalse(PRIVATE_LINK.search(b'https://github.com/BC8051/Huewright-Studio/releases/download/v1.8.1/a.zip'))
 
+    def test_no_document_names_somebodys_directory(self):
+        """3.1: a document named a folder of the machine it was written on; the audit is the first step of the hosted
+        tests, and not one test ran on any host."""
+        from scripts.audit_sources import ROOT
+        found = [path.relative_to(ROOT).as_posix() for path in sorted((*ROOT.glob('*.md'), *ROOT.glob('docs/**/*.md')))
+                 if list(scan_bytes(path.read_bytes()))]
+        self.assertEqual(found, [])
+
 
 class Graphs(unittest.TestCase):
     """2.8: the scene model's graph is in the program without weights; the release audit stopped at it."""
