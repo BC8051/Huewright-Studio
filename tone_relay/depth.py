@@ -31,6 +31,17 @@ def clear_sessions():
 
 
 def depth_map(image, *, gpu=True, cache=None, model=None):
+    result = _estimate(image, gpu, cache, model)
+    return result[0], result[2]
+
+
+def relative_depth(image, *, gpu=True, cache=None):
+    """The model's own answer for `image` (near = large, no unit), before `depth_map` clips it to 0..1; read only.
+    One inference serves both when they are given the same `cache`."""
+    return _estimate(image, gpu, cache, None)[1]
+
+
+def _estimate(image, gpu, cache, model):
     manager = store()
     if model is not None:
         folder = manager.location(model) if manager is not None and model.family == 'depth' else None
@@ -76,7 +87,8 @@ def depth_map(image, *, gpu=True, cache=None, model=None):
     near, far = np.percentile(relative, [96, 4])
     depth = np.clip((relative - far) / max(float(near - far), 1.e-5), 0, 1).astype(np.float32, copy=False)
     depth.setflags(write=False)
-    result = depth, LABELS[provider]
+    relative.setflags(write=False)
+    result = depth, relative, LABELS[provider]
     if cache is not None:
         cache.update(_depth_key=key, _depth_result=result)
     return result

@@ -56,7 +56,7 @@ OPTICS = {
                 'bloom_radius', 'diffusion_mode', 'diffusion_amount', 'diffusion_radius', 'diffusion_scope'),
     'detail': ('denoise', 'denoise_detail'),
     'lighting': ('relight', 'relight_x', 'relight_y', 'relight_radius', 'relight_distance', 'relight_warmth',
-                 'relight_shadows', 'studio_lights', 'light_shafts'),
+                 'relight_shadows', 'studio_lights', 'light_shafts', 'light_model', 'light_ambient'),
     'masks': ('masks',),
     'lens_blur': ('lens',),
     'rays': ('rays',),

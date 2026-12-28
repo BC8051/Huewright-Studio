@@ -273,7 +273,8 @@ def _load_grade(data):
 # later builds read it and tell the user when an edit came from a newer Huewright.
 # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
-FEATURES = {'lens': 2, 'masks': 2}
+# lighting 2: the lamps of version 2 (relight2.py)
+FEATURES = {'lens': 2, 'masks': 2, 'lighting': 2}
 
 
 def feature_levels(state):
@@ -283,6 +284,8 @@ def feature_levels(state):
     levels = {'lens': 2} if newer else {}
     if any(mask.parts or mask.kind == 'brush' or set(mask.ai_kinds) & set(SCENE_KINDS[1:]) for mask in state.optics.masks):
         levels['masks'] = 2
+    if state.optics.light_model != 1:
+        levels['lighting'] = 2
     return levels
 
 
@@ -294,10 +297,19 @@ def newer_features(data):
     return {k: v for k, v in features.items() if isinstance(v, int) and v > FEATURES.get(k, 0)}
 
 
+def _pack_optics(optics):
+    data = asdict(optics)
+    # (left out at their defaults: records, and the names of kept thumbnails taken from them, stay as they were)
+    for name in ('light_model', 'light_ambient'):
+        if data[name] == getattr(Optics(), name):
+            del data[name]
+    return data
+
+
 def encode_state(state, frame=True):
     """`frame`: with the mark that the fractions are those of the frame as it is since 3.0.1 (`frame_change`)."""
     settings = state.changes()
-    settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
+    settings.update(grade=asdict(state.grade), optics=_pack_optics(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
                     film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
                     match_guard=encode_guard(state.match_guard), geometry=encode_geometry(state.geometry))
@@ -375,12 +387,16 @@ def decode_state(encoded, notes=None, path=None):
     state = EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
-                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail'), optics_limits),
+                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail',
+                                         'light_model', 'light_ambient'), optics_limits),
                lens=lens_blur, rays=rays,
                # A record from before the detail setting: its denoised photo stays as it was (0); a photo that
                # never used the denoise has the default, so that it does not count as edited.
                denoise_detail=_number(optics.get('denoise_detail', 0. if optics.get('denoise') else Optics().denoise_detail), 0, 1),
                masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
+               # (a later version than this build knows is drawn as the latest it knows; `newer_features` says so)
+               light_model=2 if studio_lights and _number(optics.get('light_model', 1), 1, 99) >= 2 else 1,
+               light_ambient=_number(optics.get('light_ambient', 0.), 0, 1) if studio_lights else 0.,
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',
                diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),
