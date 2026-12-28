@@ -119,6 +119,8 @@ jobs:
           cp fixtures/X-T5.RAF "$folder/"
           cd tests
           PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth
+          # 3.1: the lens corrections of the same files against the cameras' own JPEGs
+          TR_RAW_LENS="$folder" PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_lens_makers31
       - if: "!cancelled()"
         run: python tests/color22_smoke.py
       - name: Smooth drag measurements on this runner (Studio 2.5; informational, never fails the job)

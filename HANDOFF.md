@@ -1,3 +1,11 @@
+# 3.1: lens corrections from Sony, Nikon Z and Panasonic files (feature/3.1-lens-embedded, 2026-12-28)
+
+- Ledger `lens_embedded_31`; account in `docs/studio/LENS-CORRECTION-3.1.md`. From `fix/3.0.1-new-cameras` @ `0936279` (the program of `v3.0.1`).
+- `lens_makers.py` reads the numbers, `lens_profile.py` applies them. What `lens_makers.info` announces is what `read` can give; keep the two in step.
+- A record without `frame` 2 is from 3.0.1 or earlier: `frame_change.keep_lens`. **Whoever makes the program read numbers it does not read now (Sony's vignetting, Olympus, Canon) needs `frame` 3 and a rule for those files**, or edited photos move.
+- Reproduce, from `tests/`: `PYTHONPATH=.. TR_RAW_LENS=<folder of ARW, NEF, RW2> TR_RELEASED=<tree of v3.0.1> python -m unittest test_lens_makers31 test_lens_records31 test_lens_correction25 test_lateral_ca28`.
+- Off for a run: `TONERELAY_LENS_CORR=0`. Taking it back: revert the branch; 3.0.1 reads the records made here.
+
 # 3.0.1: cameras newer than the decoder (fix/3.0.1-new-cameras, 2026-12-27)
 
 - Ledger `new_cameras_301`; accounts in `docs/studio/NEW-CAMERAS-3.0.1.md` and `docs/studio/DECODER-3.0.1.md`. From tag `v3.0.0`, never from `main`. Do not reuse or move that tag.

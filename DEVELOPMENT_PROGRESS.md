@@ -1,3 +1,9 @@
+## 3.1: the lens is corrected in Sony, Nikon Z and Panasonic files — feature/3.1-lens-embedded (2026-12-28, Claude, with agents at the owner's wish)
+
+- Ledger `lens_embedded_31`. The numbers the camera wrote for the lens, also for one of another maker, straighten the picture as the camera's JPEG has it.
+- A photo that was edited with 3.0.1 or earlier keeps its picture; the window says so. Fujifilm, Canon and all other files are developed as before, byte for byte.
+- Not released, not in `main`; the version number is still that of 3.0.1.
+
 ## 3.0.1: cameras newer than the decoder — fix/3.0.1-new-cameras (2026-12-27, Claude, with two agents at the owner's wish)
 
 - Ledger `new_cameras_301`. 3.0.0 showed the X-E5, GFX100RF, Z50 II, Z5 II, OM-3 and others in wrong colours without a word, the R6 Mark III and V1 in magenta, the A7 V and A1 II with a black margin, and called Sony Compressed HQ and Nikon HE files damaged.

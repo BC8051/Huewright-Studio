@@ -2009,5 +2009,32 @@
       "checked": "by a second agent from the pictures, 206 CC0 files: 30 with dots or patches to be seen, 25 corrected; 173 previews the same bytes as before, 37 photos change in the preview or the export; X-T5, 70D, a7R V, Z50 full size the same bytes; X-T50's sample had visible dots and changes",
       "evidence": "docs/studio/NEW-CAMERAS-3.0.1.md"
     }
+  },
+  "lens_embedded_31": {
+    "agent": "Claude, with two agents (reading; records and window) and three test agents at the owner's wish",
+    "branch": "feature/3.1-lens-embedded",
+    "base": "fix/3.0.1-new-cameras @ 0936279",
+    "status": "merged on the branch; under test; not released, not in main",
+    "owner": [
+      "2026-12-28 11:34: step 1 of the lens plan goes into 3.1",
+      "11:35: two agents write it, three agents then test everything"
+    ],
+    "scope": [
+      "lens distortion of Sony, Nikon Z and Panasonic files from the numbers the RAW carries, also for lenses of other makers; Nikon's vignetting by half of its stated value; the measured colour fringes for the three makers",
+      "a photo edited with 3.0.1 or earlier keeps its picture (`frame` 2, `lens_kept`); an unedited one gets the correction",
+      "a fourth mode, `always`, for what was switched off in the camera; a line that says what is corrected"
+    ],
+    "tests": [
+      "1200 px, against the cameras' JPEGs, nothing fitted: Sony 29 files 5.68 -> 0.16 px, Nikon 20 files 6.34 -> 0.13 px, Panasonic 24 files 9.88 -> 0.55 px (medians)",
+      "207 of 207 develops that must not change have the SHA-256 of v3.0.1 (96 files of other makers, 111 of these makers with the mode off)",
+      "merged tree: 170 tests of the six related modules pass, 1 skipped (needs TR_RAW_LENS)"
+    ],
+    "known": [
+      "Sony's vignetting table is not used: the cameras' JPEGs show no effect of it",
+      "E PZ 18-105 mm near its long end on the 6300 and 6400: 1.6 to 1.7 px (before 31 and 32)",
+      "Canon and Olympus: no numbers are read"
+    ],
+    "next": "three test agents; hosted tests on four hosts; then the owner",
+    "evidence": "docs/studio/LENS-CORRECTION-3.1.md"
   }
 }
