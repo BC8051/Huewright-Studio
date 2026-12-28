@@ -4,21 +4,31 @@ A photo names the retouching steps it was made with (`Retouch.method`), the vers
 whether its lens stays uncorrected for the sake of older edits (`EditSettings.lens_kept`). No way of copying may change a part
 of a photo that was not copied.
 """
-from dataclasses import replace
+from dataclasses import fields, replace
+import os
 import unittest
 from unittest.mock import patch
 
-import test_shortcuts25 as keys
+import numpy as np
 
-from tone_relay import copy_settings, look_thumbnail
+import test_lens_records31 as lens
+import test_shortcuts25 as keys
+from test_relight2_wiring31 import Models
+
+from tone_relay import copy_settings, desktop, look_thumbnail
 from tone_relay.color import Color
-from tone_relay.edit_state import EditSettings
+from tone_relay.edit_state import EditSettings, EditStore, encode_state
+from tone_relay.imaging import Optics
+from tone_relay.relight import StudioLight
 from tone_relay.reshape import Reshape
-from tone_relay.retouch import METHOD, Retouch, Stroke
+from tone_relay.retouch import METHOD, Analysis, Retouch, Stroke
 
 HEAL = Stroke('heal', ((.5, .5),), .02, 1.)
 OLD_SPOTS = EditSettings(portrait=Retouch(method=1), strokes=(HEAL,))      # a photo of 3.0.1 with its dust healed, as it is read
 NEW_SPOTS = EditSettings(strokes=(HEAL,))
+LAMPS = (StudioLight(kind='spot', x=.2, y=.3, tilt=40., azimuth=200., strength=.8), StudioLight(x=.8, y=.4, use_depth=False))
+OLD = EditSettings(grade=Color(exposure=.3), portrait=Retouch(smooth=.5, method=1), strokes=(HEAL,), optics=Optics(studio_lights=LAMPS))
+TODAY = replace(OLD, portrait=Retouch(smooth=.5), optics=Optics(studio_lights=LAMPS, light_model=2, light_ambient=.3))
 
 
 def paste(source, target, groups=copy_settings.DEFAULT):
@@ -51,7 +61,6 @@ class Method(unittest.TestCase):
 
 class Thumbnails(unittest.TestCase):
     def test_the_spots_are_drawn_with_the_method_of_the_photo(self):
-        import numpy as np
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from tone_relay import preview
@@ -120,3 +129,111 @@ class Window(keys.Window):
         self.assertEqual([(state.raw.lens_correction, state.lens_kept) for state in states], [('off', True), ('off', False)])
 
 
+
+
+class AllThree(lens.Window):
+    """A Sony photo of 3.0.1 with a retouch, a healed spot and lamps: its lens, its retouch and its lamps each stay as they were
+    until the user asks for the new one, one by one, and each can be undone by itself."""
+
+    def setUp(self):
+        change = patch.dict(os.environ, HUEWRIGHT_RELIGHT_PANEL='1')
+        change.start()
+        self.addCleanup(change.stop)
+        Models(self)                # (before the window: it is closed before they are taken away)
+        super().setUp()
+
+    def open(self, **records):
+        change = patch.object(desktop.MainWindow, '_request_detection', lambda *_, **__: None)      # (no face model runs here)
+        change.start()
+        self.addCleanup(change.stop)
+        super().open(**records)
+
+    def now(self):
+        shot = self.w.current
+        return shot.raw.lens_correction, shot.lens_kept, shot.portrait.method, shot.optics.light_model
+
+    def do(self, work):
+        work()
+        self.settled()
+        return self.now()
+
+    def test_each_upgrade_by_itself_and_back(self):
+        self.open(old__ARW=lens.aged(OLD), new__ARW=None)
+        self.show('old')
+        w, first = self.w, ('off', True, 1, 1)
+        self.assertEqual(self.now(), first)
+        self.assertFalse(w.method_renew.isHidden() or w.studio_controls.upgrade_lights.isHidden() or w.lens_note.isHidden())
+        # (undone, it is written as this version writes it)
+        seen = [(first, lens.settings_in(encode_state(EditSettings.from_edit(w.current))), w.preview_pixels.copy())]
+        for step, expected in ((w.method_renew.click, ('off', True, METHOD, 1)),
+                               (w.studio_controls.upgrade_lights.click, ('off', True, METHOD, 2)),
+                               (lambda: self.choose('embedded'), ('embedded', False, METHOD, 2)),
+                               (lambda: self.choose('off'), ('off', False, METHOD, 2))):
+            self.assertEqual(self.do(step), expected)
+            seen.append((expected, self.stored('old'), w.preview_pixels.copy()))
+        self.assertTrue(w.method_renew.isHidden() and w.studio_controls.upgrade_lights.isHidden())
+        self.assertEqual(seen[2][1]['features'], {'portrait': METHOD, 'lighting': 2})
+        self.assertIs(seen[0][1]['lens_kept'], True)
+        self.assertNotIn('features', seen[0][1])
+        for step, order in ((w._undo, seen[-2::-1]), (w._redo, seen[1:])):
+            for expected, stored, picture in order:
+                self.assertEqual((self.do(step), self.stored('old')), (expected, stored))
+                self.assertTrue((w.preview_pixels == picture).all(), expected)
+
+    def test_the_other_way_round_and_after_a_restart(self):
+        self.open(old__ARW=lens.aged(OLD))
+        self.show('old')
+        self.assertEqual(self.do(self.w.studio_controls.upgrade_lights.click), ('off', True, 1, 2))
+        self.assertEqual(self.do(lambda: self.choose('always')), ('always', False, 1, 2))
+        self.assertEqual(self.do(self.w.method_renew.click), ('always', False, METHOD, 2))
+        self.assertEqual(self.do(self.w._undo), ('always', False, 1, 2))
+        state = EditSettings.from_edit(self.w.current)
+        self.stored('old')
+        path = self.w.current.path
+        self.assertTrue(EditStore(self.root / 'catalog.sqlite3').read_many([path])[path].says_the_same(state))
+
+    def test_pasted_onto_a_new_photo_and_reset(self):
+        self.open(old__ARW=lens.aged(OLD), new__ARW=None, other__JPG=None)
+        self.show('old')
+        self.w._copy_photo_settings()
+        for name, corrected in (('new', 'embedded'), ('other', 'embedded')):
+            self.show(name)
+            self.assertEqual(self.do(self.w._paste_photo_settings), (corrected, False, 1, 1))
+            self.assertTrue(self.w.current.edited)
+            self.do(self.w._reset_selected_photos)
+            self.assertFalse(self.w.current.edited)
+            stored = self.stored(name)
+            self.assertEqual((stored, 'features' in stored), (lens.settings_in(encode_state(EditSettings())), False))
+        self.show('old')
+        self.do(self.w._reset_selected_photos)
+        self.assertEqual(self.stored('old'), lens.settings_in(encode_state(EditSettings())))
+        self.do(self.w._undo)
+        self.assertEqual(self.now(), ('off', True, 1, 1))
+
+    def test_a_batch_of_photos_never_opened_is_that_of_the_open_ones(self):
+        records = dict(old__ARW=lens.aged(OLD), plain__ARW=lens.aged(EditSettings()), spots__NEF=lens.aged(OLD_SPOTS),
+                       lamps__JPG=lens.aged(replace(OLD, portrait=Retouch(), strokes=())), today__ARW=encode_state(TODAY))
+        self.open(**records)
+        closed = {shot.path.stem: self.w._snapshot(shot) for shot in self.w.photos}
+        for name in closed:
+            self.show(name)
+        opened = {shot.path.stem: self.w._snapshot(shot) for shot in self.w.photos}
+        same = [item.name for item in fields(closed['old']) if item.name not in ('preview', 'analysis')]
+        for name, photo in closed.items():
+            self.assertIsNone(photo.preview)
+            self.assertIsNotNone(opened[name].preview)
+            for field in same:
+                self.assertEqual(getattr(photo, field), getattr(opened[name], field), (name, field))
+        from tone_relay.exports import Formats
+        from tone_relay.batch import process_batch
+        import tifffile
+        made = []
+        for number, photos in enumerate((closed, opened)):
+            folder = self.root / f'out{number}'
+            folder.mkdir()
+            analysed = [replace(photo, analysis=Analysis(np.zeros((0, 15), np.float32), None, pose_checked=True)) for photo in photos.values()]
+            results = process_batch(analysed, destination=folder, formats=Formats(raw_dng=False, tiff=True))
+            self.assertEqual([result.problems for result in results], [[]] * len(photos))
+            made.append([tifffile.imread(result.outputs[0]) for result in results])
+        for name, first, second in zip(closed, *made):
+            self.assertTrue(first.shape == second.shape and (first == second).all(), name)
