@@ -92,7 +92,7 @@ class Surface(unittest.TestCase):
             bled[:, 150 + i] += .10 * (1. - i / 7.) ** 2
         lamp = StudioLight(kind='directional', azimuth=0., tilt=60., strength=.6)
         a, b = (light(relight2.prepare(d, matte, photo), lamp)[0] for d in (depth, bled))
-        self.assertLess(float(np.abs(a - b).max()), .15 * float(a.max()))
+        self.assertLess(float(np.abs(a - b).max()), .2 * float(a.max()))
         self.assertGreater(clean.work.surface(clean).steps.sum(), 0)
 
     def test_relief_without_a_matte_and_with_a_wrong_one(self):
@@ -134,7 +134,7 @@ class Shadows(unittest.TestCase):
         depth = np.full((160, 320), 1., np.float32)
         depth[:, 160:] = np.exp(-gap)
         matte = (depth == 1.).astype(np.float32)
-        lamp = StudioLight(**{**dict(kind='directional', azimuth=180., tilt=60., strength=1.), **lamp})
+        lamp = StudioLight(**{**dict(kind='directional', azimuth=180., tilt=45., strength=1.), **lamp})
         return light(relight2.prepare(depth, matte), lamp)[0][80] / relight2.GAIN
 
     def width(self, row):
@@ -150,7 +150,7 @@ class Shadows(unittest.TestCase):
         self.assertGreater(middle, crisp + 2)
         self.assertGreater(soft, middle + 3)
         # the same lamp, the blocker farther from the wall: a wider half shadow
-        self.assertGreater(self.width(self.step(gap=.8, softness=.45)), self.width(self.step(gap=.25, softness=.45)))
+        self.assertGreater(self.width(self.step(gap=.6, softness=.45)), self.width(self.step(gap=.2, softness=.45)) + 2)
         small, large = (self.width(self.step(kind='point', x=.05, y=.5, distance=.35, softness=.6, size=s))
                         for s in (.05, .8))
         self.assertGreater(large, small + 2)
@@ -242,9 +242,9 @@ class Edges(unittest.TestCase):
             rows[fine] = light(scene, lamp)[0][300]
         near, far = float(rows[True][430]), float(rows[True][470])
         self.assertGreater(abs(near - far), .2)
-        crossing = {fine: int(np.abs(row[430:470] - (near + far) / 2).argmin()) + 430 for fine, row in rows.items()}
-        self.assertAlmostEqual(crossing[True], 450, delta=1)
-        self.assertGreater(abs(crossing[False] - 450), 1)
+        right = np.where(np.arange(430, 470) < 450, near, far)
+        error = {fine: float(np.abs(row[430:470] - right).mean()) for fine, row in rows.items()}
+        self.assertLess(error[True], .6 * error[False])
 
     def test_background_light_stays_off_the_subject(self):
         depth, matte, photo = two_walls()

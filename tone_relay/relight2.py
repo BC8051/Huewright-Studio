@@ -40,6 +40,7 @@ FINE_SIDE = 1536            # longest side of the grid the light of all lamps is
 # a real surface is turned away: the default lamp brightens a face as much on the whole (+0.6 stops, six portraits).
 GAIN = 4.
 GAIN_LIMIT = 10.
+EVEN = .8                   # share of it for light from one direction, which does not fall off
 
 
 @dataclass(frozen=True, eq=False)
@@ -76,7 +77,7 @@ class _Work:
         relief = self.surface(scene)
         with self.lock:
             if self.edge is None:
-                self.edge = _Edges(scene, relief, max(scene.guide.shape[:2], relief.shape, key=max))
+                self.edge = _Edges(scene, relief, scene.guide.shape[:2])
             return self.edge
 
     @staticmethod
@@ -175,8 +176,10 @@ CLEAR, REACH = .10, .75     # a lamp hangs CLEAR + REACH * distance in front of 
 # The shadows.
 BIAS = .003                 # a ray starts this far before the surface, and one grid pixel's worth of its slope
 INNER = .3                  # share of the half shadow that lies outside the edge of the full one
+TALL = 1.3                  # things are this much taller for the shadows than for the shading. Measured on scenes with a
+                            # known answer: a third less light in the true shadows, and a smaller error on the whole
 BETWEEN = .25               # what stands between two samples of a ray counts as if a little before
-THICK = .24                 # a thing is taken to be this deep: light passes behind it (the photo does not show backs)
+THICK = .32                 # a thing is taken to be this deep: light passes behind it (the photo does not show backs)
 GAP = (1.5, 2.4)            # what lies this far behind the things around it (log scale) is not shaded by them
 BORDER = 3                  # grid pixels at the frame's border that cast no shadow: the depth model is unsure there
 WIDE = .38                  # a rise by this much: the background behind the subject, not the neck behind the chin
@@ -263,16 +266,11 @@ def _slope(z, axis, edges):
 
 def _smoothed(z):
     """`z` strongly smoothed, except across edges (a guided filter that has the picture itself as its guide)."""
-    small = tuple(max(1, n // 4) for n in z.shape[::-1])
-    tiny = cv2.resize(z, small, interpolation=cv2.INTER_AREA)
-    radius = max(1, round(.04 * max(small)))
-    size = (2 * radius + 1,) * 2
-    mean = cv2.blur(tiny, size)
-    share = np.maximum(cv2.blur(tiny * tiny, size) - mean * mean, 0.)
+    size = (2 * max(1, round(.04 * max(z.shape))) + 1,) * 2
+    mean = cv2.blur(z, size)
+    share = np.maximum(cv2.blur(z * z, size) - mean * mean, 0.)
     share = share / (share + .03 ** 2)
-    gain, base = (cv2.resize(cv2.blur(p, size), z.shape[::-1], interpolation=cv2.INTER_LINEAR)
-                  for p in (share, mean * (1. - share)))
-    return gain * z + base
+    return cv2.blur(share, size) * z + cv2.blur(mean * (1. - share), size)
 
 
 def _calm(gx, gy, where):
@@ -391,6 +389,7 @@ class _Relief:
         self.shaded = (1. - smoothstep(GAP[0], GAP[1], distance(ahead) - distance(z))).astype(np.float32)
         z, smooth, middle = z * self.scale, smooth * self.scale, middle * self.scale
         self.height, self.block = (_press(z, smooth, middle, room) for room in (FAR, .25))
+        self.block *= TALL
         for p in (self.height, self.block):
             p -= float(np.percentile(chosen(p), front))
         self.scene = scene
@@ -451,7 +450,7 @@ def _shading(light, height, normal, above):
     ax, ay, az = _toward(light)
     radius = _lamp_radius(light)
     if light.kind == 'directional':
-        return (.8 * _lambert(nx * ax + ny * ay + nz * az, max(.03, .6 * radius))).astype(np.float32)
+        return (EVEN * _lambert(nx * ax + ny * ay + nz * az, max(.03, .6 * radius))).astype(np.float32)
     x = ((w * light.x - .5) - np.arange(w, dtype=np.float32)[None, :]) / side
     y = ((h * light.y - .5) - np.arange(h, dtype=np.float32)[:, None]) / side
     z = np.maximum(above - height, .045)
@@ -650,7 +649,7 @@ class _Edges:
         if matte is not None:                               # the edge of the subject itself: the matte knows it better
             near, far = own[:, 4] / share
             apart = near - far
-            known = smoothstep(.5, .8, np.abs(apart))
+            known = smoothstep(.2, .5, np.abs(apart))
             mine = np.clip((matte - far) / np.where(np.abs(apart) < .1, .1, apart), 0., 1.)
             self.near += (known * (mine - self.near)).astype(np.float32)
 

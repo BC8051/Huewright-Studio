@@ -74,7 +74,8 @@ def light_of_version2(relative, matte, lamps):
     fields = []
     for lamp in lamps:
         rig = relight2.fields(scene, Optics(studio_lights=(StudioLight(**lamp),), light_model=2), relative.shape)
-        fields.append(np.asarray(rig.gain[0]) / (relight2.GAIN * lamp['strength']))
+        full = relight2.GAIN * lamp['strength'] * (relight2.EVEN if lamp['kind'] == 'directional' else 1.)
+        fields.append(np.asarray(rig.gain[0]) / full)
     return np.stack(normal), np.stack(fields)
 
 
