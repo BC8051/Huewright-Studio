@@ -100,6 +100,36 @@ class Copies(unittest.TestCase):
         self.assertEqual(len(values), 60)                               # every photo has its edits
         self.assertEqual(sorted(values.values()), [.1] * 35 + [.9] * 25)  # the later ones where they could be read
 
+    def test_a_record_that_came_with_damaged_bytes_is_taken_from_the_copy(self):
+        """3.1 integration test: SQLite reads a record whose page was damaged in the middle without an error, so the repair
+        kept the damaged bytes although the daily copy had the edit."""
+        store = EditStore(self.file)
+        store.save_many([self.record(index, index / 100) for index in range(60)])
+        store.backup('2026-12-01')
+        store.save_many([self.record(3, .9, 2)])
+        with closing(sqlite3.connect(self.file)) as db, db:
+            whole = db.execute('SELECT state FROM edits WHERE path LIKE ?', ('%007.jpg',)).fetchone()[0]
+            bad = whole[:20] + bytes(len(whole) - 20)
+            db.execute('UPDATE edits SET state = ? WHERE path LIKE ?', (bad, '%007.jpg'))
+            db.execute('UPDATE edits SET state = ? WHERE path LIKE ?', (bad, '%003.jpg'))
+        store._repair()
+        values = self.values(EditStore(self.file))
+        self.assertEqual(values['007.jpg'], .07)
+        self.assertEqual(values['003.jpg'], .03)                        # (its later state is damaged: the copy's)
+        self.assertEqual(len(values), 60)
+        with closing(sqlite3.connect(self.file)) as db:                 # nothing is thrown away
+            self.assertEqual([row[0] for row in db.execute('SELECT state FROM unread_edits')], [bad, bad])
+
+    def test_a_damaged_record_without_a_copy_stays_where_it_was(self):
+        store = EditStore(self.file)
+        store.save_many([self.record(index, index / 100) for index in range(5)])
+        with closing(sqlite3.connect(self.file)) as db, db:
+            db.execute('UPDATE edits SET state = ? WHERE path LIKE ?', (b'nothing', '%002.jpg'))
+        store._repair()
+        self.assertEqual(sorted(self.values(EditStore(self.file))), ['000.jpg', '001.jpg', '003.jpg', '004.jpg'])
+        with closing(sqlite3.connect(self.file)) as db:
+            self.assertEqual(db.execute('SELECT state FROM edits WHERE path LIKE ?', ('%002.jpg',)).fetchone()[0], b'nothing')
+
     def test_a_copy_that_is_damaged_itself_is_passed_over(self):
         store = EditStore(self.file)
         store.save_many([self.record(0, .5)])

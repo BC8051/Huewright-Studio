@@ -414,6 +414,15 @@ def _settings_of(encoded):
     return raw['settings']
 
 
+def _garbled(encoded):
+    """Whether the bytes of a stored record are damaged: not one that this version cannot read because it is newer."""
+    try:
+        json.loads(zlib.decompress(encoded))
+    except (zlib.error, ValueError, TypeError):
+        return True
+    return False
+
+
 def _made(data):
     """What `frame` says in a record (`frame_change.VERSION`); 0 for one from 3.0.0 or earlier."""
     made = data.get('frame')
@@ -703,11 +712,15 @@ class EditStore:
         moment = time_ns()
         aside = self.location.with_name(f'{self.location.stem}.damaged-{moment}{self.location.suffix}')
         fresh = self.location.with_name(f'{self.location.stem}.new-{moment}{self.location.suffix}')
+        garbled = {}
         try:
             with closing(sqlite3.connect(fresh)) as db, db:
                 self._prepare(db)
                 for name, _ in _TABLES:
                     for row in self._salvage(self.location, name):
+                        if name == 'edits' and _garbled(row[4]):
+                            garbled[row[0]] = row           # (a page can be damaged in the middle of a record: no error)
+                            continue
                         try:
                             db.execute(f'INSERT OR IGNORE INTO {name} VALUES ({",".join("?" * len(row))})', row)
                         except sqlite3.OperationalError:
@@ -715,7 +728,7 @@ class EditStore:
                         except sqlite3.Error:
                             continue
                 kept, = db.execute('SELECT count(*) FROM edits').fetchone()
-                refilled = self._refill(db, kept)
+                refilled = self._refill(db, kept, garbled)
             for attempt in range(30):
                 try:
                     os.replace(self.location, aside)
@@ -734,16 +747,30 @@ class EditStore:
         self.refilled = refilled
         self.recovered = aside, kept
 
-    def _refill(self, db, kept):
+    def _refill(self, db, kept, garbled=None):
         """Into the catalog being made again: every record of the newest daily copy that can be read which the
         damaged file no longer gave. What was salvaged stays as it is (it is the later state).
 
         A table the damaged file still gave whole gets nothing: what the copy has more there was taken out since.
-        (A photo the user had taken back out of the deleted ones was among them again, gone from its folder.)"""
+        (A photo the user had taken back out of the deleted ones was among them again, gone from its folder.)
+
+        `garbled`: {path: row} of the edits that came with damaged bytes. They get the copy's record too; their own row is
+        kept among those that could not be read, or where it was when no copy has the photo."""
         lost = [name for name, _ in _TABLES if not self._whole(self.location, name)]
-        for copy in self.backups() if lost else ():
+        try:
+            return self._from_copies(db, kept, lost, garbled or {})
+        finally:
+            for path, row in (garbled or {}).items():
+                known = db.execute('SELECT 1 FROM edits WHERE path = ?', (path,)).fetchone()
+                db.execute(f'INSERT OR IGNORE INTO {"unread_edits" if known else "edits"} VALUES (?, ?, ?, ?, ?)', row)
+
+    def _from_copies(self, db, kept, lost, garbled):
+        for copy in self.backups() if lost or garbled else ():
             if all(next(self._salvage(copy, name), None) is None for name, _ in _TABLES):
                 continue
+            for row in self._salvage(copy, 'edits') if garbled else ():
+                if row[0] in garbled and not _garbled(row[4]):
+                    db.execute('INSERT OR IGNORE INTO edits VALUES (?, ?, ?, ?, ?)', row)
             for name in lost:
                 for row in self._salvage(copy, name):
                     try:
