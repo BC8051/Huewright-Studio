@@ -5752,8 +5752,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         shot = self.current
         if self.syncing or shot is None or shot.photo is None or self.look_combo.currentData() == shot.raw.look:
             return
-        if self._change_photo('顯影風格', raw=replace(shot.raw, look=self.look_combo.currentData())):
-            self.adaptive_knob.setVisible(self.current.raw.look == 'adaptive')
+        look = self.look_combo.currentData()
+        # (the strength belongs to the look: with another one it would only keep the photo marked as edited)
+        if self._change_photo('顯影風格', raw=replace(shot.raw, look=look, adaptive=LEGACY.adaptive)):
+            self.adaptive_knob.set_value(round(self.current.raw.adaptive * 100))
+            self.adaptive_knob.setVisible(look == 'adaptive')
             self._queue_preview()
 
     def _raw_lens_changed(self, _index=None):

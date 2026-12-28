@@ -3,6 +3,7 @@
 from dataclasses import replace
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -10,10 +11,11 @@ from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np
+from PIL import Image
 
 import test_relight2_wiring31 as wiring
-from tone_relay import desktop, light_scene, look_thumbnail
-from tone_relay.color import Color
+from tone_relay import desktop, exports, light_scene, look_thumbnail, retouch
+from tone_relay.color import Color, build_cube
 from tone_relay.edit_state import EditSettings
 from tone_relay.film import Film
 from tone_relay.imaging import Optics, load_photo
@@ -86,6 +88,39 @@ class SpotsOfAnOlderPhoto(unittest.TestCase):
                                optics=Optics(), strokes=SPOTS, portrait=Retouch(method=1, smooth=.5),
                                photo=SimpleNamespace(image=self))
         self.assertEqual(desktop.MainWindow._render_snapshot(window, shot)[3], Retouch(method=1))
+
+
+class NeverOpened(unittest.TestCase):
+    """A photo in a batch that was never opened gets the marks it has in the window (`exports.export_photo`)."""
+
+    def analysed(self, portrait, analysis=None):
+        """The long sides of the frames an export looked for people on, and the pixels it wrote."""
+        sides = []
+        real = retouch.analyze
+
+        def analyze(image):
+            sides.append(max(image.shape[:2]))
+            return real(image)
+        with TemporaryDirectory() as folder, patch.object(exports, 'analyze_people', analyze), patch.object(retouch, 'analyze', analyze):
+            source = Path(folder) / 'large.png'
+            Image.open(PERSON).convert('RGB').resize((2400, 1600)).save(source)
+            if analysis:
+                analysis = real(load_photo(source, 1560).image)
+            made = exports.export_photo(source, folder, 'out', exports.Formats(png=True), build_cube(), Optics(), portrait, (),
+                                        analysis)
+            return sides, np.asarray(Image.open(made[0]))
+
+    def test_the_corrected_steps_see_the_frame_of_the_window(self):
+        portrait = Retouch(smooth=.6, acne=.8)
+        sides, never = self.analysed(portrait)
+        self.assertEqual(sides, [1560])
+        sides, opened = self.analysed(portrait, True)
+        self.assertEqual(sides, [])
+        np.testing.assert_array_equal(never, opened)
+
+    def test_the_former_steps_and_reshaping_are_what_they_were(self):
+        for portrait in (Retouch(smooth=.6, method=1), Retouch(shape=replace(Retouch().shape, face_width=.3))):
+            self.assertEqual(self.analysed(portrait)[0], [2400])
 
 
 if __name__ == '__main__':

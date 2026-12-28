@@ -108,6 +108,16 @@ class Look(unittest.TestCase):
             shown = lightness(develop(frame, self.preview, look='adaptive', adaptive=2.))
         self.assertGreater(shown[60:140, 80:240].min(), 94)
 
+    def test_what_the_sensor_clipped_gets_no_colour_the_standard_look_does_not_show(self):
+        """Tester B, Z6 III: glints on leaves that 'standard' shows white came out yellow."""
+        rgb = self.rgb.copy()
+        rgb[40:160, 60:260] = (1., .97, .55)                            # red and green at the limit
+        with found(), mock.patch.object(raw_develop, '_balance_stops', return_value=0.):
+            plain, shown = (develop(frame_of(rgb), self.preview, look=look, adaptive=2.)[60:140, 80:240].astype(np.float64)
+                            for look in ('standard', 'adaptive'))
+        spread = [np.median(np.ptp(picture, axis=2)) for picture in (plain, shown)]
+        self.assertLess(spread[1], spread[0] * 1.35 + 200)
+
     def test_night_stays_night(self):
         rng = np.random.default_rng(6)
         light = .004 * rng.lognormal(0, .2, (600, 900))
@@ -136,7 +146,7 @@ class Look(unittest.TestCase):
         self.assertLess(np.quantile(apart, .99), 1.2)
 
     def test_every_stripe_knows_its_place(self):
-        plan = adaptive_tone.Plan(*(np.random.default_rng(n).normal(size=(40, 60)).astype(np.float32) for n in range(3)), None, None)
+        plan = adaptive_tone.Plan(*(np.random.default_rng(n).normal(size=(40, 60)).astype(np.float32) for n in range(3)), None, None, None)
         rows = adaptive_tone.Rows(plan, (511, 700))
         whole = rows.at(0, 511)
         for plane, parts in zip(whole, zip(*(rows.at(start, min(start + 32, 511)) for start in range(0, 511, 32)))):
@@ -248,7 +258,16 @@ class Window(unittest.TestCase):
             self.settled()
             self.assertEqual((w.current.raw.adaptive, knob.value), (1., 100))
             np.testing.assert_array_equal(w.current.photo.image, shown)
-            w._undo()
+            # Another look takes the strength with it: the photo is not left marked as edited.
+            self.let_go_at(knob, 160)
+            self.settled()
+            looks.setCurrentIndex(looks.findData('standard'))
+            looks.activated.emit(looks.currentIndex())
+            self.settled()
+            self.assertEqual(w.current.raw, LEGACY)
+            self.assertTrue(knob.isHidden())
+            for _ in range(3):
+                w._undo()
             self.settled()
             self.assertEqual(w.current.raw.look, 'standard')
             self.assertTrue(knob.isHidden())

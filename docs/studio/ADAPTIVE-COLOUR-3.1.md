@@ -22,7 +22,7 @@ One image of the whole frame, 416 px, after lens correction and cleaning and bef
 | --- | --- |
 | the whole picture | its middle left alone between L* 47 and 62, else half of the way there, 8 L* at most; less where there is nothing at the other end (night, snow) |
 | dark areas | up to 40 % of the way to L* 42; less in a light picture, much less at night; black stays |
-| bright areas | up to 50 % of the way down to L* 68; what the sensor clipped stays at L* 96 or above |
+| bright areas | up to 50 % of the way down to L* 68; what the sensor clipped stays at L* 96 or above and gets no colour that 標準 does not show there |
 | contrast | a flat picture gets more; what the two steps above took is given back in part (86 to 98 %) |
 | subject | lifted by up to 10 L* when it is darker than what is around it, by that difference only |
 | sky | up to 5 L* down, a blue one a little more colourful |
@@ -40,6 +40,13 @@ and above; drop at most 1.5.
 80 public RAW files (raw.pixls.us, CC0; 11 makers' formats), strength 100 against 標準:
 mean change of lightness +1.6 L* (per photo −7.3 to +10.7); 1 % and 99 % of the pixels −4.9 and +7.3 on average, −15.9 and +19.6 at most;
 area above L* 97 1.1 % → 0.5 %; spread of lightness 19.5 → 17.6; mean chroma 3.9 → 4.8.
+
+Highlights that 標準 shows white: where the sensor still has them they get their colour back (sunlit leaves of the Z6 III, half a stop
+under its limit; the sky of the S1 II). Where it clipped they stay white: of 172,444 such pixels of the S1 II 195 have channels more than
+12 of 255 apart (90,270 before tester B's note on it).
+
+The preview (half size) against the full-size develop, five files (tester B): 99 % of what the look changes agrees within 0.25 to 0.82 L*, 1.19 at
+most. Strength 0 is 標準 byte for byte, 5 of 5. With the lens correction, lamps and new retouching the 100 % view and the export are equal.
 
 Looked at: all twelve strongest and 34 others side by side, four at 1:1 with 100 and 200 %. At 200 % there is a faint light edge around
 dark trees before a pale sky; none was seen at 100 %.

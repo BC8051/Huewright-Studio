@@ -679,6 +679,15 @@ def _adaptive_plan(image, tables, raw, wb_gains, amount):
     return None if plan is None else adaptive_tone.Rows(plan, (height, width))
 
 
+def _colour_shown(linear, index, tables):
+    """How far apart the look 'standard' shows the channels of some pixels (display-linear), after its gamut step."""
+    light, scale, shift = (np.take(table, index) for table in tables)
+    channels = linear * scale[:, None] + shift[:, None]
+    low, high = channels.min(1), channels.max(1)
+    keep = np.minimum(light / np.maximum(-low, 1.e-8), (1 - light) / np.maximum(high, 1.e-8))
+    return (high - low) * np.minimum(keep, 1.)
+
+
 def _standard_stripe(stripe, tables, lift=None, start=0):
     """`stripe` (16-bit linear ProPhoto rows) toned in place. With the tables' light L, scale s and shift t at the
     pixel's scene luminance: colour = linear * s + t (the pixel around its new luminance, its colour scaled),
@@ -695,6 +704,12 @@ def _standard_stripe(stripe, tables, lift=None, start=0):
     index += .5
     index = index.astype(np.uint16)
     if lift is not None:
+        # Where the sensor clipped, a pixel gets no more colour than 'standard' shows (`adaptive_tone.Plan.clipped`).
+        clipped = np.take(lift.plan.clipped, index)
+        blown = clipped > 0
+        clipped = clipped[blown] if blown.any() else None
+        if clipped is not None:
+            most = _colour_shown(linear[blown], index[blown], tables)
         colour = adaptive_tone.apply(linear, index, lift, start)
         index = cv2.transform(linear, _TO_INDEX)
         np.clip(index, 0, 65535, out=index)
@@ -720,6 +735,10 @@ def _standard_stripe(stripe, tables, lift=None, start=0):
     np.divide(scale, high, out=high)
     np.minimum(low, high, out=low)
     np.minimum(low, 1., out=low)
+    if lift is not None and clipped is not None:
+        channels = np.stack([plane[blown] for plane in planes])
+        shown = (channels.max(0) - channels.min(0)) * low[blown]
+        low[blown] *= 1 + clipped * (np.minimum(most / np.maximum(shown, 1.e-6), 1.) - 1)
     encoded = []
     for plane in planes:
         plane *= low

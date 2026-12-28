@@ -31,7 +31,7 @@ from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, rende
 from . import light_scene, relight2
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
-from .retouch import Retouch, render_retouch
+from .retouch import Retouch, analyze as analyze_people, analyze_pose, needs_method, render_retouch
 
 ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
 RAW_COMPRESSION = (1, 7, 8, 32946, 52546)
@@ -500,12 +500,16 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             effective = state.film.apply_optics(optics) if state is not None else optics
             lit = relight2.active(effective)
             scene = None
+            # 3.1: a photo that was never opened is analysed on the frame the window would show, so that the file has the
+            # marks the photo gets once it is opened. (The first retouching method did it on the full-size frame and
+            # keeps every pixel; reshaping alone names no method, `needs_method`.)
+            unseen = analysis is None and retouch.method >= 2 and needs_method(retouch, ())
             if formats.editable_dng and settings.negative.mode == 'off':
                 image = base
             else:
                 if formats.editable_dng:
                     del base
-                if lit and light_frame is None and source.suffix.lower() in RAW_EXTS:
+                if (lit or unseen) and light_frame is None and source.suffix.lower() in RAW_EXTS:
                     # (before the full-size develop, whose working frames would lie in memory beside this one's)
                     light_frame = light_scene.frame(source, None, settings.raw, settings.negative)
                 progress('正在解碼原尺寸影像…')
@@ -521,8 +525,13 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 if image is None:
                     image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
                                        progress=decode_progress).image
-            if lit:
+            if lit or unseen:
                 light_frame = light_scene.frame(source, image, settings.raw, settings.negative, light_frame)
+            if unseen:
+                progress('正在分析人物（每張照片一次，約數秒）…')
+                analysis = analyze_people(light_frame)
+                if retouch.needs_pose:
+                    analysis = analyze_pose(light_frame, analysis)
             progress('正在套用局部修飾和顏色…')
             v2_analysis = None
             if retouch.v2.active:

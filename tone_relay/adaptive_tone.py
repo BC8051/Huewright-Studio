@@ -70,6 +70,9 @@ class Plan:
     vibrance: np.ndarray
     least: np.ndarray
     most: np.ndarray
+    # By scene light: 0 where every channel was measured, 1 where one reached the sensor's limit. There the colour is what
+    # LibRaw blends in and not the scene's: it gets no more of it than the look 'standard' shows.
+    clipped: np.ndarray
 
 
 def _lightness(luminance):
@@ -217,7 +220,8 @@ def plan(small, picture, tables, saturated, iso, amount):
     if sky is not None and not np.any(blue > .05):
         vibrance = vibrance * (1 - .5 * sky)                    # (a grey sky does not turn blue)
     blurred = cv2.blur(np.asarray(vibrance, np.float32), (radius | 1, radius | 1), borderType=cv2.BORDER_REPLICATE)
-    return Plan(slope, level, blurred * amount, lower.astype(np.float32), ceiling.astype(np.float32))
+    return Plan(slope, level, blurred * amount, lower.astype(np.float32), ceiling.astype(np.float32),
+                _soft(grid, saturated - .45, saturated).astype(np.float32))
 
 
 def _chroma(picture):
