@@ -125,6 +125,8 @@ def modified(settings, plain=None):
                        if not all(_same(getattr(mine, field), getattr(theirs, field)) for field in names))
     changed.update(group for group, names in WHOLE.items()
                    if not all(_same(getattr(settings, field), getattr(plain, field)) for field in names))
+    if not (settings.portrait.in_use or plain.portrait.in_use):
+        changed.discard('portrait')         # (a photo of 3.0.1 whose retouch was set back to 0 still names its method)
     return frozenset(changed)
 
 

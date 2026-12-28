@@ -34,7 +34,7 @@ from .portrait_v2.studio import decode as decode_v2
 from .raw_engine import LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
-from .retouch import Retouch, Stroke
+from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
 from .removal import decode_selection
 from .same_scene import load_record
 from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
@@ -273,7 +273,8 @@ def _load_grade(data):
 # later builds read it and tell the user when an edit came from a newer Huewright.
 # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
-FEATURES = {'lens': 2, 'masks': 2}
+# portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
+FEATURES = {'lens': 2, 'masks': 2, 'portrait': RETOUCH_METHOD}
 
 
 def feature_levels(state):
@@ -283,6 +284,8 @@ def feature_levels(state):
     levels = {'lens': 2} if newer else {}
     if any(mask.parts or mask.kind == 'brush' or set(mask.ai_kinds) & set(SCENE_KINDS[1:]) for mask in state.optics.masks):
         levels['masks'] = 2
+    if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
+        levels['portrait'] = state.portrait.method
     return levels
 
 
@@ -294,10 +297,28 @@ def newer_features(data):
     return {k: v for k, v in features.items() if isinstance(v, int) and v > FEATURES.get(k, 0)}
 
 
+def _pack_portrait(portrait, strokes):
+    """A record names the retouching method only where the picture depends on it and it is not the first one: a
+    photo of an earlier version, and one without retouching, are encoded exactly as before."""
+    packed = asdict(portrait)
+    if portrait.method <= 1 or not needs_method(portrait, strokes):
+        del packed['method']
+    return packed
+
+
+def _load_method(portrait, retouch, strokes):
+    """The method of a stored retouch. A record that names none was made with the first one."""
+    method = portrait.get('method')
+    if isinstance(method, int) and not isinstance(method, bool) and method >= 1:
+        return replace(retouch, method=min(method, RETOUCH_METHOD))
+    return replace(retouch, method=1) if needs_method(retouch, strokes) else retouch
+
+
 def encode_state(state, frame=True):
     """`frame`: with the mark that the fractions are those of the frame as it is since 3.0.1 (`frame_change`)."""
     settings = state.changes()
-    settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
+    settings.update(grade=asdict(state.grade), optics=asdict(state.optics),
+                    portrait=_pack_portrait(state.portrait, state.strokes),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
                     film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
                     match_guard=encode_guard(state.match_guard), geometry=encode_geometry(state.geometry))
@@ -362,16 +383,17 @@ def decode_state(encoded, notes=None, path=None):
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     lens_blur, rays = decode_lens(optics.get('lens')), decode_rays(optics.get('rays'))
-    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2')), v2=decode_v2(portrait.get('v2')),
+    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method')), v2=decode_v2(portrait.get('v2')),
                       shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
                                     protect_clothes=bool(shape.get('protect_clothes', True))))
+    retouch = _load_method(portrait, retouch, strokes)
     # A record made before the develop corrected the lens (2.5.0-dev.1 and earlier) says nothing about it. What it
     # placed on the photo (masks, strokes, lights, the sampled film base) and what it set for features that read
     # the photo's geometry was placed on the uncorrected picture, and correcting the distortion would move the
     # picture under it: such a record gets the vignetting only. A record with none of that gets the default.
     placed = bool(masks or strokes or studio_lights or light_shafts != decode_studio_lighting({})[1]
                   or negative.get('sample') is not None
-                  or lens_blur != decode_lens(None) or rays != decode_rays(None) or retouch != Retouch())
+                  or lens_blur != decode_lens(None) or rays != decode_rays(None) or retouch.in_use)
     state = EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',

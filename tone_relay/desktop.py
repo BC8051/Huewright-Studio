@@ -89,7 +89,9 @@ from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
                       pose_guides, protected_clothing)
-from .retouch import Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, skin_selection
+from .retouch import METHOD as RETOUCH_METHOD
+from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, needs_method,
+                      skin_selection)
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
@@ -139,6 +141,8 @@ CAMERA_JPEG_ONLY = '相機 JPEG，不能當 RAW 編輯'        # over a RAW this
 CANNOT_OPEN = '無法開啟這張照片'                       # (and for one without a JPEG inside)
 CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋，衣物保護開啟時滑桿沒有作用。'
 CLOTHES_HELD_OFF = '這張照片關閉衣物保護'
+METHOD_NOTE = '這張照片沿用先前版本的人像修飾，畫面與當時相同。'
+METHOD_RENEW = '改用新版人像修飾'
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
 NO_FACE_NOTE = '這張照片找不到看得清楚的臉，五官比例無法調整。'
 BACK_VIEW_TIP = '人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。'
@@ -2527,6 +2531,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         controls.addWidget(self.detect_button)
         self.face_status = label('尚未分析目前照片。', 'Meta', True)
         controls.addWidget(self.face_status)
+        self.method_note = label(METHOD_NOTE, 'Meta', True)
+        self.method_renew = button(METHOD_RENEW, self._renew_retouch, 'Quiet')
+        for item in (self.method_note, self.method_renew):
+            item.hide()
+            controls.addWidget(item)
         self.mask_toggle = QCheckBox('顯示遮罩')
         self.mask_toggle.toggled.connect(self._mask_toggled)
         self.retouch_mask_picker = combo([('皮膚', 'skin'), ('待去雜毛', 'flyaway'), ('人物', 'body'),
@@ -4776,6 +4785,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 set_text(self.face_status, f'已建立人物遮罩 · {count} 張臉' if count else NO_FACE_NOTE)
         else:
             set_text(self.face_status, '尚未分析目前照片。')
+        former = shot is not None and shot.portrait.method < RETOUCH_METHOD and needs_method(shot.portrait, shot.strokes)
+        self.method_note.setVisible(former)
+        self.method_renew.setVisible(former)
         self.syncing = False
         self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
@@ -6500,7 +6512,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                                               lower_leg_segments(shot.analysis.pose))
                     color, opacity = (241, 174, 101), 130
                 else:
-                    mask = skin_selection(small_shape, shot.analysis)
+                    mask = skin_selection(small_shape, shot.analysis, shot.portrait.method)
                     color, opacity = [74, 219, 196], 108
                 mask = cv2.resize(mask.astype(np.float32), (w, h))
             pixels = np.zeros((h, w, 4), np.uint8)
@@ -6528,7 +6540,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             effects = {key: control.value / 100 for key, control in self.retouch_knobs.items()}
             shape = Reshape(**{key: control.value / 100 for key, control in self.shape_knobs.items()},
                             protect_clothes=self.clothes_protection.isChecked())
-            portrait = Retouch(**effects, shape=shape, v2=self.current.portrait.v2)
+            portrait = Retouch(**effects, shape=shape, v2=self.current.portrait.v2,
+                               method=self.current.portrait.method)
             if not self._change_photo(knob.name, knob=knob, portrait=portrait):
                 return
             if shape.protect_clothes and any(self.shape_knobs.get(name) is knob for name in self.clothes_held_now):
@@ -6552,12 +6565,21 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
     def _portrait_preset(self):
         if self.current:
-            portrait = replace(self.current.portrait, smooth=.32, redness=.45, acne=.63, redeye=.8,
-                               shine=.21, eye_light=.25, eye_white=.22)
+            portrait = replace(self.current.portrait, smooth=.32, redness=.45, acne=.63,
+                               shine=.21, eye_light=.25, eye_white=.22)     # (no red-eye step: few photos have any)
             if self._change_photo('自然人像', portrait=portrait):
                 self._sync()
                 self._request_detection()
                 self._queue_preview()
+
+    def _renew_retouch(self):
+        """The corrected retouching steps for a photo that was retouched before they existed. Only on request: the
+        picture changes."""
+        if self.current and self._change_photo(METHOD_RENEW, portrait=replace(self.current.portrait,
+                                                                              method=RETOUCH_METHOD)):
+            self._sync()
+            self._refresh_mask()
+            self._queue_preview()
 
     def _reset_retouch(self):
         if self._change_photo('重設修飾', portrait=Retouch(), strokes=()):

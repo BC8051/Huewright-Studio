@@ -1,5 +1,5 @@
 """Local portrait masks, texture-preserving adjustments and 16-bit brushes."""
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import cv2
@@ -22,6 +22,10 @@ from .surfaces import even_backdrop, smooth_cloth
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
+# How a photo is retouched, kept with its settings (`Retouch.method`). 1: as in 3.0.1 and before. 2: stray hair,
+# blemishes, red eyes, local dodge and burn and the skin of small faces as corrected afterwards. A photo that was
+# retouched with 1 keeps 1, and with it every pixel, until the user asks for 2 (`edit_state.decode_state`).
+METHOD = 2
 
 @dataclass(frozen=True)
 class Retouch:
@@ -58,10 +62,16 @@ class Retouch:
     local_burn: float = 0.
     backdrop_even: float = 0.   # surfaces.even_backdrop
     cloth_even: float = 0.      # surfaces.smooth_cloth
+    method: int = METHOD        # not a slider: which of the algorithms above
+
+    @property
+    def in_use(self):
+        """Whether anything is set. (`method` alone changes nothing.)"""
+        return replace(self, method=METHOD) != Retouch()
 
     @property
     def hair_geometry(self):
-        return self.flyaway, self.hair_search, self.hair_protect
+        return self.flyaway, self.hair_search, self.hair_protect, self.method
 
     @property
     def needs_pose(self):
@@ -85,6 +95,9 @@ class Analysis:
     pose_checked: bool = False
     lips: tuple[np.ndarray | None, ...] = ()
     eyes: tuple[tuple[np.ndarray | None, np.ndarray | None], ...] = ()
+    # What the steps of method 2 found on this photo, by name. It is found once, on a frame of one fixed size, and
+    # used by the preview, the 100 % view and the export alike (they are all handed the same Analysis).
+    found: dict = field(default_factory=dict)
 
 def _model_bytes(name):
     return np.frombuffer((ASSETS / name).read_bytes(), dtype=np.uint8)
@@ -308,7 +321,7 @@ def _refine_feature_border(skin, protect, facial, occlusion, contour, opposite_c
     return True
 
 
-def skin_selection(shape, analysis):
+def skin_selection(shape, analysis, method=1):
     if analysis.segments is None:
         return np.zeros(shape, dtype=np.float32)
     parts = analysis.segments
@@ -545,7 +558,7 @@ def _adjustment_maps(small, analysis, cfg):
     luma = np.sum(rgb * LUMA, axis=-1)
     features = feature_masks(shape, analysis)
     eyes, pupils = features.eyes, features.pupils
-    skin = skin_selection(shape, analysis)
+    skin = skin_selection(shape, analysis, cfg.method)
     safe_skin = skin * smoothstep(.095, .24, luma) * (1 - smoothstep(.87, .98, luma))
     if analysis.person is not None and np.any(analysis.person > .65):
         fg = cv2.resize(analysis.person, (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR)
@@ -652,7 +665,7 @@ def _auto_adjust(image, maps):
         out[y:stop] = to_u16(rgb)
     return out
 
-def _apply_stroke(image, stroke, *, neural=True, progress=None):
+def _apply_stroke(image, stroke, *, neural=True, progress=None, method=1):
     if stroke.kind == 'region':
         return apply_selection(image, stroke, neural, progress)
     if not stroke.points or stroke.strength <= 0:
@@ -708,9 +721,16 @@ def _apply_stroke(image, stroke, *, neural=True, progress=None):
             return
     region[:] = to_u16(rgb + (adjusted - rgb) * alpha[..., None])
 
+def needs_method(cfg, strokes):
+    """Whether the picture depends on `Retouch.method`: any effect but the reshaping and Portrait V2, or a spot
+    healed by hand (it is filled like an automatic one)."""
+    return (replace(cfg, shape=Reshape(), v2=PortraitV2()).in_use
+            or any(stroke.kind == 'heal' for stroke in strokes))
+
+
 def has_retouch(cfg, strokes):
     active = replace(cfg, hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0., v2=PortraitV2())
-    return active != Retouch() or any(stroke.kind != 'hair_keep' for stroke in strokes)
+    return active.in_use or any(stroke.kind != 'hair_keep' for stroke in strokes)
 
 
 def plan_hair(image, analysis, cfg, strokes):
@@ -734,7 +754,7 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     if not has_retouch(cfg, strokes):
         return image
     local = replace(cfg, shape=Reshape(), flyaway=0., hair_search=0., hair_protect=0., hair_grain=0.,
-                    hair_blend=0.) != Retouch()
+                    hair_blend=0.).in_use
     if local or cfg.flyaway or cfg.shape != Reshape():
         analysis = analysis if analysis is not None else analyze(image)
         if cfg.needs_pose and detect_pose:
@@ -760,7 +780,7 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
         progress('套用筆刷修飾…')
     for stroke in (*auto, *brush):
         try:
-            _apply_stroke(result, stroke, neural=not fast,
+            _apply_stroke(result, stroke, neural=not fast, method=cfg.method,
                           progress=(lambda done, total: progress('LaMa · 局部修補', done, total)) if progress else None)
         except RepairError as error:
             if skipped is None:
