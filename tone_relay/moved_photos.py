@@ -171,6 +171,6 @@ class MovedPhotos:
         self._marks_changed([change.shot for change in changes if 'catalog_mark' in change.after])
         self._sync()
         if self.current is not None and self.current.path in found:
-            if self.current.portrait != self.current.portrait.__class__():
+            if self.current.portrait.in_use:
                 self._request_detection()
             self._queue_preview(1)

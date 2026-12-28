@@ -18,7 +18,7 @@ from test_relight2_wiring31 import Models
 
 from tone_relay import copy_settings, desktop, look_thumbnail
 from tone_relay.color import Color
-from tone_relay.edit_state import EditSettings, EditStore, encode_state
+from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, MovedRecord, encode_state
 from tone_relay.imaging import Optics
 from tone_relay.relight import StudioLight
 from tone_relay.reshape import Reshape
@@ -125,6 +125,14 @@ class Window(keys.Window):
         self.w._show_photo(self.w.current)
         self.settled()
         self.assertEqual(set(self.detections), {'photo1.jpg'})
+
+    def test_nor_when_its_edits_are_brought_over_to_a_new_name(self):
+        self.show(1)
+        for state, searched in ((OLD_SPOTS, []), (replace(OLD_SPOTS, portrait=Retouch(smooth=.3, method=1)), ['photo1.jpg'])):
+            self.detections.clear()
+            self.w._apply_moved({self.w.current.path: MovedRecord(str(self.folder / 'old name.jpg'), state, CatalogMark())})
+            self.settled()
+            self.assertEqual(sorted(set(self.detections)), searched)
 
     def test_the_spots_on_screen_are_those_of_the_file(self):
         """Healed spots need no analysis and are drawn without waiting for one, with the photo's method."""
