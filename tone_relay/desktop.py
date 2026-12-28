@@ -4842,7 +4842,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         applies = bool(ready and shot.photo.is_raw and shot.raw.engine == 'legacy')
         for knob in (*self.noise_knobs.values(), self.look_combo, self.lens_combo):
             knob.setEnabled(applies)
-        self.adaptive_knob.setVisible(bool(ready and shot.raw.look == 'adaptive'))
+        self.adaptive_knob.setVisible(applies and shot.raw.look == 'adaptive')
         self.noise_note.setVisible(not applies)
         self.raw_denoise_row.setEnabled(applies)
         self.raw_denoise_row.refresh(shot.raw.ai_denoise if applies else 0.)
@@ -5755,7 +5755,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if self.syncing or shot is None or shot.photo is None or self.look_combo.currentData() == shot.raw.look:
             return
         if self._change_photo('顯影風格', raw=replace(shot.raw, look=self.look_combo.currentData())):
-            self.adaptive_knob.setVisible(shot.raw.look == 'adaptive')
+            self.adaptive_knob.setVisible(self.current.raw.look == 'adaptive')
             self._queue_preview()
 
     def _raw_lens_changed(self, _index=None):

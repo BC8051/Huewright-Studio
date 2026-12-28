@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cv2
 import numpy as np
 
+from test_noise_sliders25 import Sliders
 from test_raw_look25 import camera_preview, develop, grey_frame
 from tone_relay import adaptive_tone, edit_state, raw_develop, same_scene
 from tone_relay.color import rgb_to_lab
@@ -214,6 +215,43 @@ class Photo(unittest.TestCase):
         negative = Negative('color')
         np.testing.assert_array_equal(load_photo(path, 500, raw_options=replace(LEGACY, look='adaptive'), negative=negative).image,
                                       load_photo(path, 500, negative=negative).image)
+
+
+@unittest.skipUnless(QA and (QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
+class Window(unittest.TestCase):
+    """編輯 › 細節 › 顯影風格 › 自適應色彩 and its 自適應強度."""
+    # (the window of the slider tests, without their tests)
+    setUpClass = classmethod(Sliders.setUpClass.__func__)
+    setUp, close_window, wait, settled, open_raw, let_go_at = (
+        Sliders.setUp, Sliders.close_window, Sliders.wait, Sliders.settled, Sliders.open_raw, Sliders.let_go_at)
+
+    def test_the_strength_is_there_with_the_look_and_every_step_can_be_undone(self):
+        w = self.w
+        with found():
+            self.open_raw()
+            knob, looks = w.adaptive_knob, w.look_combo
+            self.assertTrue(knob.isHidden())
+            standard = w.current.photo.image
+            looks.setCurrentIndex(looks.findData('adaptive'))
+            looks.activated.emit(looks.currentIndex())
+            self.settled()
+            self.assertEqual((w.current.raw.look, w.current.raw.adaptive), ('adaptive', 1.))
+            self.assertFalse(knob.isHidden())
+            self.assertEqual(knob.value, 100)
+            shown = w.current.photo.image
+            self.assertFalse(np.array_equal(shown, standard))
+            self.let_go_at(knob, 0)
+            self.settled()
+            self.assertEqual(w.current.raw.adaptive, 0.)
+            np.testing.assert_array_equal(w.current.photo.image, standard)
+            w._undo()
+            self.settled()
+            self.assertEqual((w.current.raw.adaptive, knob.value), (1., 100))
+            np.testing.assert_array_equal(w.current.photo.image, shown)
+            w._undo()
+            self.settled()
+            self.assertEqual(w.current.raw.look, 'standard')
+            self.assertTrue(knob.isHidden())
 
 
 if __name__ == '__main__':
