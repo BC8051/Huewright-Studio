@@ -25,6 +25,7 @@ class DevelopDialog(QDialog):
         super().__init__(parent)
         self.path = shot.path
         self.wb_kelvin = shot.raw.wb_kelvin
+        self.adaptive = shot.raw.adaptive
         self.clean_amounts = [getattr(shot.raw, name) for name in DETAIL_FIELDS]     # set in the Detail panel, kept here
         # The left side has the photo's own lens correction: the same frame on both, and the film base is sampled on
         # the left and read from the frame on the right.
@@ -129,7 +130,7 @@ class DevelopDialog(QDialog):
         native = self.engine.currentData() == 'native_f'
         raw = RawOptions(self.engine.currentData(), self.method.currentData(), self.recovery.slider.value() / 100,
                          self.shadow.slider.value() / 100, 0. if native else self.noise.slider.value() / 100,
-                         self.wb_kelvin, *self.clean_amounts)
+                         self.wb_kelvin, *self.clean_amounts, adaptive=self.adaptive)
         mode = self.negative_mode.currentData()
         negative = (Negative() if mode == 'off' else Negative(mode, self.sample, self.exposure.slider.value() / 100,
                                                               self.contrast.slider.value() / 100))

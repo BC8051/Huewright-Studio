@@ -279,7 +279,8 @@ def _load_grade(data):
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
-FEATURES = {'lens': 2, 'masks': 2, 'portrait': RETOUCH_METHOD, 'lighting': 2}
+# look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
+FEATURES = {'lens': 2, 'masks': 2, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2}
 
 
 def feature_levels(state):
@@ -293,6 +294,8 @@ def feature_levels(state):
         levels['portrait'] = state.portrait.method
     if state.optics.light_model != 1:
         levels['lighting'] = 2
+    if state.raw.look == 'adaptive':
+        levels['look'] = 2
     return levels
 
 
@@ -334,6 +337,13 @@ def _load_method(portrait, retouch, strokes):
     return replace(retouch, method=1) if needs_method(retouch, strokes) else retouch
 
 
+def _pack_raw(raw):
+    packed = asdict(raw)
+    if raw.adaptive == RawOptions().adaptive:       # (left out at its default, for the same reason as in `_pack_optics`)
+        del packed['adaptive']
+    return packed
+
+
 def _pack_optics(optics):
     data = asdict(optics)
     # (left out at their defaults: records, and the names of kept thumbnails taken from them, stay as they were)
@@ -351,7 +361,7 @@ def encode_state(state, frame=True):
     settings.update(grade=asdict(state.grade), optics=_pack_optics(state.optics),
                     portrait=_pack_portrait(state.portrait, state.strokes),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
-                    film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
+                    film=_pack_film(state.film), raw=_pack_raw(state.raw), negative=asdict(state.negative),
                     match_guard=encode_guard(state.match_guard), geometry=encode_geometry(state.geometry))
     if state.match_p1 is not None and state.match_p1.get('decode') == decode_digest(state.raw, state.negative):
         # A same-scene match that holds now is stored so that it holds when it is read.
@@ -493,7 +503,8 @@ def decode_state(encoded, notes=None, path=None):
                    develop.get('lens_correction') if develop.get('lens_correction') in LENS_CORRECTIONS
                    else 'vignetting' if placed else 'embedded',
                    _number(develop.get('ai_denoise', 0.), 0, 1),
-                   _number(develop.get('distortion', 0.), -100, 100)),
+                   _number(develop.get('distortion', 0.), -100, 100),
+                   _number(develop.get('adaptive', 1.), 0, 2)),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),

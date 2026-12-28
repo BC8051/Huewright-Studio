@@ -38,7 +38,7 @@ from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
 from .cameras import CameraRaw
-from .raw_engine import DETAIL_FIELDS, LEGACY, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
+from .raw_engine import DETAIL_FIELDS, LEGACY, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
 # UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
@@ -1118,7 +1118,7 @@ def _own_raw(path):
 
 def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
              hot_pixels=.25, sharpen=.4, look='standard', false_colour=.5, lens_correction='embedded',
-             ai_denoise=0., lens_source=None, progress=None):
+             ai_denoise=0., adaptive=1., lens_source=None, progress=None):
     """`lens_source`: the RAW file whose own lens tables the develop uses (`lens_correction`), or None for none; it
     also names the photo in the cache of the AI noise reduction. A DNG has none: its corrections are other ones."""
     sizes = raw.sizes
@@ -1141,6 +1141,7 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
                                    false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
+                                   adaptive=adaptive,
                                    lens=lens_profile.read(lens_source, lens_correction) if _own_raw(lens_source) else None,
                                    # what the file says its data lie below the camera's rendering (the scene looks)
                                    exposure=raw_exposure.lift(lens_source) if lens_source and look in SCENE_LOOKS else None)
@@ -1194,9 +1195,9 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
         diagnostic = None
     if progress:
         progress('Legacy RAW 顯影', 0, 0)
-    detail = {name: getattr(options, name) for name in DETAIL_FIELDS}
-    if negative.mode != 'off' and detail['look'] in SCENE_LOOKS:
-        # The scene looks render a scene's exposure. A film negative is none, and its conversion was set up on
+    detail = {name: getattr(options, name) for name in (*DETAIL_FIELDS, *LOOK_FIELDS)}
+    if negative.mode != 'off' and detail['look'] in (*SCENE_LOOKS, 'adaptive'):
+        # These looks render a scene. A film negative is none, and its conversion was set up on
         # the frame the 'standard' look gives: it keeps that.
         detail['look'] = 'standard'
     if diagnostic is not None:

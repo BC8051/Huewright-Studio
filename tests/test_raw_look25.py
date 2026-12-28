@@ -421,9 +421,10 @@ class Options(unittest.TestCase):
     def test_the_detail_settings_are_the_last_fields_in_order(self):
         """The develop dialog hands them on by position."""
         from tone_relay.raw_engine import DETAIL_FIELDS        # those and the lens correction, added later
-        from tone_relay.raw_engine import FRAME_FIELDS              # (the settings of the loaded frame come after)
-        self.assertEqual(tuple(field.name for field in fields(RawOptions))[-len(DETAIL_FIELDS) - len(FRAME_FIELDS):],
-                         (*DETAIL_FIELDS, *FRAME_FIELDS))
+        from tone_relay.raw_engine import FRAME_FIELDS, LOOK_FIELDS     # (those of the loaded frame and of one look come after)
+        after = (*FRAME_FIELDS, *LOOK_FIELDS)
+        self.assertEqual(tuple(field.name for field in fields(RawOptions))[-len(DETAIL_FIELDS) - len(after):],
+                         (*DETAIL_FIELDS, *after))
         self.assertEqual(DETAIL_FIELDS[:len(CLEAN_FIELDS)], CLEAN_FIELDS)
         self.assertEqual(CLEAN_FIELDS[3:5], ('sharpen', 'look'))
 

@@ -28,7 +28,9 @@ _XTRANS = np.array([list(row) for row in (
 # photo; not the default because it takes more of some photos' highlights to the display's limit) and 'camera'
 # (up to 2.5.0-dev.1). A stored photo keeps the look it names; one that names none is 'standard'
 # (`edit_state.decode_state`).
-LOOKS = 'standard', 'scene', 'scene_soft', 'scene_wide', 'camera'
+# 'adaptive' (3.1, to be chosen: owner 2026-12-28): 'standard' with tone and colour chosen for the one photo
+# (adaptive_tone), by the strength `RawOptions.adaptive`.
+LOOKS = 'standard', 'adaptive', 'scene', 'scene_soft', 'scene_wide', 'camera'
 # The scene looks: 'scene' and two variants of it for the owner to try (2026-12-24), each an id of its own so that
 # a photo remembers which it has. 'scene_soft': the same curve with protected highlights (no channel runs into
 # the display's limit, white held at 253 of 255 as 'standard' holds it); 'scene_wide': that, with the softer
@@ -60,6 +62,9 @@ class RawOptions:
     # RAW setting only: `imaging.load_photo` bends the frame of any photo by it (geometry.distort), so everything
     # that follows - masks, strokes, the preview, an export - works on the frame as it is seen.
     distortion: float = 0.
+    # Strength of the look 'adaptive', 0 to 2: 1 is what the analysis asks for, 0 the look 'standard'. No effect with
+    # another look. Not written into a record while it has its default (`edit_state.encode_state`).
+    adaptive: float = 1.
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -74,6 +79,8 @@ class RawOptions:
             raise ValueError('未辨識的鏡頭校正方式')
         if not (np.isfinite(self.distortion) and -100 <= self.distortion <= 100):
             raise ValueError('變形校正需介於 -100 與 100')
+        if not (np.isfinite(self.adaptive) and 0 <= self.adaptive <= 2):
+            raise ValueError('自適應強度需介於 0 與 200')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
             raise ValueError('RAW 色溫需介於 1667 與 25000 K，或為 As Shot (0)')
 
@@ -87,6 +94,8 @@ CLEAN_FIELDS = 'colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'f
 DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction', 'ai_denoise'
 # Settings that are not the develop's own (they are applied to the loaded frame of any photo).
 FRAME_FIELDS = ('distortion',)
+# Settings of one look only.
+LOOK_FIELDS = ('adaptive',)
 # What the records made before a setting existed were made with, where that is not the setting's default.
 FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 

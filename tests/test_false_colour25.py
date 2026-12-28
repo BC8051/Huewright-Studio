@@ -289,7 +289,8 @@ class Options(unittest.TestCase):
         self.assertEqual(CLEAN_FIELDS, ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'))
         # In the options the lens correction and the AI noise reduction follow them (the develop dialog hands them on by position).
         names = tuple(field.name for field in fields(RawOptions))
-        self.assertEqual(names[-len(CLEAN_FIELDS) - 3:], (*CLEAN_FIELDS, 'lens_correction', 'ai_denoise', 'distortion'))
+        self.assertEqual(names[-len(CLEAN_FIELDS) - 4:],
+                         (*CLEAN_FIELDS, 'lens_correction', 'ai_denoise', 'distortion', 'adaptive'))
 
     def test_values_outside_the_range_are_refused(self):
         for bad in (-.1, 1.1, float('nan')):

@@ -35,7 +35,7 @@ import numpy as np
 from tone_relay import copy_settings, edit_state, raw_clean, raw_develop, raw_exposure, same_scene
 from tone_relay.color import linear_to_srgb, srgb_to_linear
 from tone_relay.film_negative import Negative
-from tone_relay.raw_engine import DETAIL_FIELDS, FORMER_LOOK, FRAME_FIELDS, LEGACY, LOOKS, SCENE_LOOKS, RawOptions
+from tone_relay.raw_engine import DETAIL_FIELDS, FORMER_LOOK, FRAME_FIELDS, LEGACY, LOOK_FIELDS, LOOKS, SCENE_LOOKS, RawOptions
 
 QA = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
 WEIGHTS = raw_develop.LUMINANCE.astype(np.float64)[0]
@@ -594,7 +594,7 @@ class Options(unittest.TestCase):
         return edit_state.decode_state(zlib.compress(json.dumps(data).encode())).raw
 
     def test_scene_is_a_look_to_choose_and_standard_stays_the_look_of_a_new_photo(self):
-        self.assertEqual(LOOKS, ('standard', 'scene', 'scene_soft', 'scene_wide', 'camera'))
+        self.assertEqual(LOOKS, ('standard', 'adaptive', 'scene', 'scene_soft', 'scene_wide', 'camera'))
         self.assertEqual(SCENE_LOOKS, ('scene', 'scene_soft', 'scene_wide'))
         self.assertEqual(RawOptions().look, 'standard')
         self.assertEqual(edit_state.EditSettings().raw.look, 'standard')
@@ -624,7 +624,7 @@ class Options(unittest.TestCase):
     def test_the_digests_of_stored_colour_matches_hold_for_the_looks_of_2_5(self):
         """A different digest switches a stored same-scene match off ('decode-changed')."""
         plain = asdict(LEGACY)
-        for name in (*DETAIL_FIELDS, *FRAME_FIELDS):
+        for name in (*DETAIL_FIELDS, *FRAME_FIELDS, *LOOK_FIELDS):
             del plain[name]
 
         def digest(**more):
@@ -651,12 +651,13 @@ class Options(unittest.TestCase):
         block = source[start:source.index('look_row = QHBoxLayout()', start)]
         names = {'scene': '場景曝光（亮度比照 Lightroom）', 'scene_soft': '場景曝光＋保護亮部（色版不頂到上限）',
                  'scene_wide': '場景曝光＋壓低亮部（只有飽和處是白）'}
-        entries = ["('標準', 'standard')", *("('%s', '%s')" % (names[look], look) for look in SCENE_LOOKS),
+        entries = ["('標準', 'standard')", "('自適應色彩（依這張照片決定）', 'adaptive')", *("('%s', '%s')" % (names[look], look) for look in SCENE_LOOKS),
                    "('3.0 之前（跟隨相機 JPEG 的亮度）', 'camera')"]
         places = [block.index(entry) for entry in entries]
         self.assertEqual(places, sorted(places))
         self.assertEqual(block.count("', '"), len(LOOKS))                # an entry for every look, no other
         tip = ('標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
+               '自適應色彩：分析這張照片的明暗、主體與天空，各處自動調整亮度和顏色，當作修圖的起點；其他滑桿不會動。'
                '三種「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（中間調與 Lightroom 預設一致）。'
                '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
                '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'

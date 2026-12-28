@@ -84,7 +84,7 @@ from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
 from . import raw_denoise
 from .raw_denoise_ui import RawDenoiseRow
-from .raw_engine import CLEAN_FIELDS, LEGACY, RawOptions
+from .raw_engine import CLEAN_FIELDS, LEGACY, LOOK_FIELDS, RawOptions
 from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
@@ -264,7 +264,7 @@ def _same_frame(before, after):
 
 def _clean_amounts(raw):
     """The settings of the develop's cleaning steps (noise amounts, hot-site strength) in some RAW options."""
-    return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise')}
+    return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise', *LOOK_FIELDS)}
 
 
 # The line under 鏡頭校正, by what is corrected and what the camera had switched off (v: vignetting, d: distortion).
@@ -1766,12 +1766,14 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         # The settings of the RAW develop (raw_develop, raw_clean). As in Lightroom: sharpening at 40, luminance
         # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel;
         # false-colour suppression has no counterpart there (Lightroom shows no control for it).
-        self.look_combo = combo([('標準', 'standard'), ('場景曝光（亮度比照 Lightroom）', 'scene'),
+        self.look_combo = combo([('標準', 'standard'), ('自適應色彩（依這張照片決定）', 'adaptive'),
+                                 ('場景曝光（亮度比照 Lightroom）', 'scene'),
                                  ('場景曝光＋保護亮部（色版不頂到上限）', 'scene_soft'),
                                  ('場景曝光＋壓低亮部（只有飽和處是白）', 'scene_wide'),
                                  ('3.0 之前（跟隨相機 JPEG 的亮度）', 'camera')])
         self.look_combo.activated.connect(self._raw_look_changed)
         set_tooltip(self.look_combo, '標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
+                                     '自適應色彩：分析這張照片的明暗、主體與天空，各處自動調整亮度和顏色，當作修圖的起點；其他滑桿不會動。'
                                      '三種「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（中間調與 Lightroom 預設一致）。'
                                      '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
                                      '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'
@@ -1781,6 +1783,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         look_row.addWidget(label('顯影風格'))
         look_row.addWidget(self.look_combo, 1)
         detail.addLayout(look_row)
+        # The strength of the look 自適應色彩 (adaptive_tone), shown while the photo has it.
+        self.adaptive_knob = Knob('自適應強度', 0, 200, 100, suffix='%')
+        set_tooltip(self.adaptive_knob, '自適應色彩的強度。100 是分析的建議，0 等於「標準」，超過 100 會加強。')
+        self.adaptive_knob.changed.connect(lambda: self._raw_noise_changed(self.adaptive_knob))
+        self.adaptive_knob.slider.sliderReleased.connect(lambda: self._raw_noise_changed(self.adaptive_knob, released=True))
+        self.adaptive_knob.hide()
+        detail.addWidget(self.adaptive_knob)
         # The lens corrections the RAW file carries (lens_profile, lens_makers): on for a new photo; a record that
         # placed something on the uncorrected picture keeps its geometry (edit_state.decode_state), and a photo that
         # was edited before the lens of its file was corrected keeps its picture (frame_change.keep_lens).
@@ -1799,7 +1808,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.lens_note = label('', 'Meta', True)        # 3.1: the lens, and what is corrected (_lens_sentence)
         self.lens_note.hide()
         detail.addWidget(self.lens_note)
-        self.noise_knobs = {}
+        self.noise_knobs = {'adaptive': self.adaptive_knob}
         for field, name, top, default, tip in (
                 ('sharpen', '銳利化', 150, 40, '顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。'),
                 ('ai_denoise', 'AI RAW 降噪', 100, 0, '用 AI 模型去除 RAW 的雜訊，保留細紋理。建議 70 到 100；0 為關閉。'
@@ -4833,6 +4842,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         applies = bool(ready and shot.photo.is_raw and shot.raw.engine == 'legacy')
         for knob in (*self.noise_knobs.values(), self.look_combo, self.lens_combo):
             knob.setEnabled(applies)
+        self.adaptive_knob.setVisible(bool(ready and shot.raw.look == 'adaptive'))
         self.noise_note.setVisible(not applies)
         self.raw_denoise_row.setEnabled(applies)
         self.raw_denoise_row.refresh(shot.raw.ai_denoise if applies else 0.)
@@ -5745,6 +5755,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if self.syncing or shot is None or shot.photo is None or self.look_combo.currentData() == shot.raw.look:
             return
         if self._change_photo('顯影風格', raw=replace(shot.raw, look=self.look_combo.currentData())):
+            self.adaptive_knob.setVisible(shot.raw.look == 'adaptive')
             self._queue_preview()
 
     def _raw_lens_changed(self, _index=None):
