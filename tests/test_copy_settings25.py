@@ -76,7 +76,7 @@ class Groups(unittest.TestCase):
     def test_detail_takes_the_develop_but_not_its_colour_temperature(self):
         source, target = edited(), EditSettings(raw=replace(LEGACY, wb_kelvin=3000), optics=replace(Optics(), glow=.9))
         got = chosen(source, target, {'detail'})
-        self.assertEqual(sorted(got), ['optics', 'raw'])
+        self.assertEqual(sorted(got), ['lens_kept', 'optics', 'raw'])
         self.assertEqual(got['raw'], replace(source.raw, wb_kelvin=3000))
         self.assertEqual((got['optics'].denoise, got['optics'].glow, got['optics'].masks), (.5, .9, ()))
 

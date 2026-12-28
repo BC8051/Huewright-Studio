@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout
 
 from .color import Color
 from .edit_state import EditSettings
+from .frame_change import placed
 from .imaging import Optics
 from .raw_engine import RawOptions
 from .widgets import label
@@ -68,6 +69,7 @@ RAW = {
 }
 # Whole settings of the photo.
 WHOLE = {
+    'detail': ('lens_kept',),
     'film': ('film',),
     'match': ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode', 'match_p1', 'match_guard'),
     'portrait': ('portrait',),
@@ -89,11 +91,31 @@ def stored(value):
 
 def chosen(source, target, groups):
     """The settings `target` (an EditSettings) gets when `groups` of `source` are pasted onto it: {name: value}
-    for the settings of EditSettings that change hands. With every group it is `source.changes()`."""
+    for the settings of EditSettings that change hands. With every group it is `source.changes()`, save the lens
+    correction where the target keeps its own (`_keeps_lens`)."""
     groups = frozenset(groups)
     unknown = groups - set(IDS)
     if unknown:
         raise ValueError(f'unknown groups: {sorted(unknown)}')
+    result = _taken(source, target, groups)
+    if 'detail' in groups and _keeps_lens(source, target, groups):
+        result['raw'] = replace(result['raw'], lens_correction=target.raw.lens_correction)
+        result['lens_kept'] = target.lens_kept
+    return result
+
+
+def _keeps_lens(source, target, groups):
+    """3.1: whether the target's own lens correction stays although the develop settings are pasted. A photo edited
+    before 3.1 has none for the sake of those edits (`EditSettings.lens_kept`). Nobody chose that: it does not
+    switch another photo's correction off. And when things were placed on that photo's picture and stay there
+    (masks, strokes, a crop), the correction every photo starts with does not move the picture under them; one that
+    was chosen for the source does."""
+    if source.lens_kept or not target.lens_kept or source.raw.lens_correction != RawOptions().lens_correction:
+        return source.lens_kept
+    return placed(replace(target, **_taken(EditSettings(), target, groups)))
+
+
+def _taken(source, target, groups):
     result = {}
     for name, _, table in PARTS:
         taken = {field: getattr(getattr(source, name), field)
@@ -126,6 +148,14 @@ def modified(settings, plain=None):
     changed.update(group for group, names in WHOLE.items()
                    if not all(_same(getattr(settings, field), getattr(plain, field)) for field in names))
     return frozenset(changed)
+
+
+def own_changes(settings):
+    """`modified`, for the choice of what to copy: without a lens correction that is only off because the photo was
+    edited before 3.1 (`EditSettings.lens_kept`)."""
+    if settings.lens_kept:
+        settings = replace(settings, raw=replace(settings.raw, lens_correction=RawOptions().lens_correction), lens_kept=False)
+    return modified(settings)
 
 
 class CopySettingsDialog(QDialog):

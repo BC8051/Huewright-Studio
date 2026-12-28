@@ -1,5 +1,6 @@
 """Non-destructive RAW and negative development controls."""
 from concurrent.futures import CancelledError
+from dataclasses import replace
 from threading import Event
 
 import cv2
@@ -25,6 +26,9 @@ class DevelopDialog(QDialog):
         self.path = shot.path
         self.wb_kelvin = shot.raw.wb_kelvin
         self.clean_amounts = [getattr(shot.raw, name) for name in DETAIL_FIELDS]     # set in the Detail panel, kept here
+        # The left side has the photo's own lens correction: the same frame on both, and the film base is sampled on
+        # the left and read from the frame on the right.
+        self.plain = replace(LEGACY, lens_correction=shot.raw.lens_correction)
         self.sample = shot.negative.sample
         self.cancel = Event()
         self.base = self.result = None
@@ -204,9 +208,9 @@ class DevelopDialog(QDialog):
                 if self.cancel.is_set():
                     raise CancelledError('已取消試算')
                 report((name, done, total))
-            original = base or load_photo(self.path, 1560)
+            original = base or load_photo(self.path, 1560, raw_options=self.plain)
             stage('準備比較', 0, 0)
-            developed = (original if raw == LEGACY and negative.mode == 'off' else
+            developed = (original if raw == self.plain and negative.mode == 'off' else
                          load_photo(self.path, 1560, raw_options=raw, negative=negative, progress=stage,
                                     native_cancel=token))
             stage('完成比較', 1, 1)

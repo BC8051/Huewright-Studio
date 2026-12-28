@@ -36,7 +36,7 @@ from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, decode_studio_lighting
 from .retouch import Retouch, Stroke
 from .removal import decode_selection
-from .same_scene import load_record
+from .same_scene import decode_digest, load_record
 from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
 from .scene_match import SceneStyle
 
@@ -69,6 +69,10 @@ class EditSettings:
     # 2.5: turns, mirror, straighten and the Geometry sliders (geometry.py): one transform of the finished
     # picture, applied before the crop. Like the crop, nothing else in the settings is measured from it.
     geometry: Geometry = Geometry()
+    # 3.1: the lens correction is off because the photo was edited before there was one for its file
+    # (frame_change.keep_lens), not because anybody chose that: the window says so, and pasting these settings onto
+    # another photo does not switch that photo's correction off (copy_settings.chosen).
+    lens_kept: bool = False
 
     @classmethod
     def from_edit(cls, photo):
@@ -82,7 +86,7 @@ class EditSettings:
         carries tables; and a record that was read has 0 where a new one has 0.0, so each goes through a reading
         first)."""
         def stored(state):
-            return encode_state(decode_state(encode_state(state)))
+            return encode_state(decode_state(encode_state(state)), frame=False)
         return other is not None and stored(self) == stored(other)
 
 
@@ -294,18 +298,33 @@ def newer_features(data):
     return {k: v for k, v in features.items() if isinstance(v, int) and v > FEATURES.get(k, 0)}
 
 
+def digest_as_read(raw, negative):
+    """`same_scene.decode_digest` of develop settings as they are after they were stored and read. Numbers at the end
+    of their range come back as integers, and the digest is taken from their text: a match made after a change of
+    the develop settings was refused as soon as the program was started again (until 3.0.1)."""
+    state = decode_state(encode_state(EditSettings(raw=raw, negative=negative)))
+    return decode_digest(state.raw, state.negative)
+
+
 def encode_state(state, frame=True):
-    """`frame`: with the mark that the fractions are those of the frame as it is since 3.0.1 (`frame_change`)."""
+    """`frame`: with the marks of a stored record: by what version it was made (`frame_change`), and that the lens
+    correction is off for the sake of the edits. Without them it says how the photo looks, no more."""
     settings = state.changes()
+    del settings['lens_kept']
     settings.update(grade=asdict(state.grade), optics=asdict(state.optics), portrait=asdict(state.portrait),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
                     film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
                     match_guard=encode_guard(state.match_guard), geometry=encode_geometry(state.geometry))
+    if state.match_p1 is not None and state.match_p1.get('decode') == decode_digest(state.raw, state.negative):
+        # A same-scene match that holds now is stored so that it holds when it is read.
+        settings['match_p1'] = {**state.match_p1, 'decode': digest_as_read(state.raw, state.negative)}
     levels = feature_levels(state)
     if levels:
         settings['features'] = levels
     if frame:
         settings['frame'] = frame_change.VERSION
+        if state.lens_kept and state.raw.lens_correction == 'off':
+            settings['lens_kept'] = True
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
@@ -315,8 +334,18 @@ def look_digest(state, path=None):
     """A name for exactly these settings (the thumbnail of an edited photo is kept under it). It is taken from
     the settings as the catalog gives them back (limits applied, numbers as it reads them), so the next session
     finds the same name for what this one saved. `path`: the photo, whose camera may be developed in other colours
-    than before 3.0.1 (`cameras.renewed`); the name of every other photo's stays what it was."""
-    name = encode_state(decode_state(encode_state(state)), frame=False)
+    than before 3.0.1 (`cameras.renewed`); the name of every other photo's stays what it was.
+
+    3.1 corrects the lens of files it was not corrected for (`frame_change.lens_corrected`): the pictures kept of
+    those show none, whatever the settings said. They stay the pictures of the photo without a correction."""
+    state = decode_state(encode_state(state))
+    lens = ''
+    if path is not None and frame_change.lens_corrected(path):
+        if state.raw.lens_correction == 'off':
+            state = frame_change.with_lens(state, 'embedded')
+        else:
+            lens = 'lens 3.1'
+    name = encode_state(state, frame=False) + lens.encode('ascii')
     return sha1(name + cameras.renewed(path).encode('utf-8') if path is not None else name).hexdigest()
 
 
@@ -325,10 +354,8 @@ def _decode_kelvin(value):
     return k if 1667 <= k <= 25000 else 0
 
 
-def decode_state(encoded, notes=None, path=None):
-    """notes, when given, collects features this build does not understand (see FEATURES). `path`: the photo the
-    record is for; what a version before 3.0.1 placed on a frame that has since lost its empty margin is then taken
-    to where it belongs (`frame_change.carry_over`)."""
+def _settings_of(encoded):
+    """The settings in a stored record, as they were written."""
     unpacker = zlib.decompressobj()
     payload = unpacker.decompress(encoded, MAX_STATE)
     if not unpacker.eof or unpacker.unused_data or unpacker.unconsumed_tail:
@@ -336,7 +363,26 @@ def decode_state(encoded, notes=None, path=None):
     raw = json.loads(payload)
     if raw.get('version') != 1:
         raise ValueError('這個 Huewright 設定版本不受支援。')
-    data = raw['settings']
+    return raw['settings']
+
+
+def _made(data):
+    """What `frame` says in a record (`frame_change.VERSION`); 0 for one from 3.0.0 or earlier."""
+    made = data.get('frame')
+    return made if type(made) is int else int(bool(made))
+
+
+def before_lens(encoded):
+    """Whether a record is from 3.0.1 or earlier (`frame_change.keep_lens`)."""
+    return _made(_settings_of(encoded)) < 2
+
+
+def decode_state(encoded, notes=None, path=None):
+    """notes, when given, collects features this build does not understand (see FEATURES). `path`: the photo the
+    record is for; what a version before 3.0.1 placed on a frame that has since lost its empty margin is then taken
+    to where it belongs (`frame_change.carry_over`), and an edited photo of 3.0.1 or earlier keeps its picture where
+    the lens is corrected since 3.1 (`frame_change.keep_lens`)."""
+    data = _settings_of(encoded)
     if notes is not None:
         notes.update(newer_features(data))
     optics = data.get('optics', {})
@@ -413,7 +459,13 @@ def decode_state(encoded, notes=None, path=None):
         valid_crop(data.get('crop', CROP_FULL)),
         decode_geometry(data.get('geometry')),
     )
-    return state if path is None or data.get('frame') else frame_change.carry_over(state, path)
+    made = _made(data)
+    if made >= 2:
+        kept = data.get('lens_kept') is True and state.raw.lens_correction == 'off'
+        return replace(state, lens_kept=True) if kept else state
+    if path is None:
+        return state
+    return frame_change.keep_lens(state if made else frame_change.carry_over(state, path), path)
 
 
 def _load_match_p1(data):
@@ -883,7 +935,7 @@ class EditStore:
                 continue
             mine = rows.get(own)
             if (mine is not None and same_file(mine[0], now)
-                    and (mine[1] >= last[1] or self._stored(db, own) == self._stored(db, name))):
+                    and (mine[1] >= last[1] or self._say_the_same(self._stored(db, own), self._stored(db, name), path))):
                 db.execute('DELETE FROM moved_photos WHERE path = ?', (own,))
                 db.execute('INSERT OR REPLACE INTO moved_photos VALUES (?, ?)', (name, own))
             else:
@@ -896,6 +948,19 @@ class EditStore:
         return (db.execute('SELECT state FROM edits WHERE path = ?', (name,)).fetchone(),
                 db.execute('SELECT rating, tag FROM photo_marks WHERE path = ?', (name,)).fetchone(),
                 db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)).fetchone())
+
+    @staticmethod
+    def _say_the_same(first, second, path):
+        """Whether two records (`_stored`) say the same of the photo at `path`: also when one was written by an earlier
+        version, whose bytes are others."""
+        if first == second:
+            return True
+        if first[1:] != second[1:] or first[0] is None or second[0] is None:
+            return False
+        try:
+            return decode_state(first[0][0], path=path).says_the_same(decode_state(second[0][0], path=path))
+        except Exception:           # noqa: BLE001 - one nobody can read
+            return False
 
     @staticmethod
     def _rows_like(db, sizes, brought=False):

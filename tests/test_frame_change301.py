@@ -263,6 +263,8 @@ class Records(unittest.TestCase):
         asked = patch.object(frame_change, 'change_of', side_effect=lambda path: self.change if 'margin' in Path(path).name else None)
         self.change_of = asked.start()
         self.addCleanup(asked.stop)
+        for name in ('margin.ARW', 'other.ARW'):        # (3.1: a file that cannot be read keeps its picture, `keep_lens`)
+            (self.root / name).write_bytes(b'photo')
 
     def test_a_second_save_and_read_moves_nothing(self):
         path = self.root / 'margin.ARW'
@@ -270,7 +272,7 @@ class Records(unittest.TestCase):
         first = decode_state(old, path=path)
         self.assertFalse(first.says_the_same(FULL_EDIT))
         stored = encode_state(first)
-        self.assertEqual(json.loads(zlib.decompress(stored))['settings']['frame'], 1)
+        self.assertEqual(json.loads(zlib.decompress(stored))['settings']['frame'], frame_change.VERSION)
         second = decode_state(stored, path=path)
         self.assertEqual(encode_state(second), stored)
         self.assertEqual(encode_state(decode_state(old, path=path)), stored)        # (and the old one again, the same)
