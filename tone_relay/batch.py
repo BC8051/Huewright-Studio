@@ -143,6 +143,7 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
                 rendered,
                 cube, photo.optics, photo.portrait, photo.strokes, photo.analysis,
                 adobe_path, progress, state=state, render_workers=render_workers, developed=developed,
+                light_frame=photo.preview,
             ))
         except Exception as error:
             result.problems.append(f'顯影匯出 · {_why(error, folder)}')
