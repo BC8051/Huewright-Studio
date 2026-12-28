@@ -18,6 +18,7 @@ from .portrait_segments import PortraitSegments, at_shape, segment_portrait
 from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
 from .removal import RepairError, Selection, apply_selection
+from .stray_hair import clear_stray_hair, plan_stray_hair
 from .surfaces import even_backdrop, smooth_cloth
 
 ASSETS = Path(__file__).with_name('assets')
@@ -734,8 +735,12 @@ def has_retouch(cfg, strokes):
 
 
 def plan_hair(image, analysis, cfg, strokes):
+    kept = tuple(s for s in strokes if s.kind == 'hair_keep')
+    if cfg.method >= 2:
+        return plan_stray_hair(image, analysis, cfg.flyaway, search=cfg.hair_search, protect=cfg.hair_protect,
+                               exclusions=kept)
     return detect_flyaways(image, analysis.segments, cfg.flyaway, analysis.person, search=cfg.hair_search,
-                           protect=cfg.hair_protect, exclusions=tuple(s for s in strokes if s.kind == 'hair_keep'))
+                           protect=cfg.hair_protect, exclusions=kept)
 
 
 def retouch_warp(shape, cfg, strokes, analysis):
@@ -774,8 +779,11 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     def hair_progress(done, total):
         progress('重建背景', done, total)
 
-    repair_flyaways(result, hair_plan, cfg.flyaway, neural=not fast, feathering=cfg.hair_blend, grain=cfg.hair_grain,
-                    progress=hair_progress if progress is not None else None)
+    if cfg.method >= 2:
+        clear_stray_hair(result, hair_plan, cfg.flyaway, feathering=cfg.hair_blend, grain=cfg.hair_grain)
+    else:
+        repair_flyaways(result, hair_plan, cfg.flyaway, neural=not fast, feathering=cfg.hair_blend,
+                        grain=cfg.hair_grain, progress=hair_progress if progress is not None else None)
     if progress is not None and (auto or brush):
         progress('套用筆刷修飾…')
     for stroke in (*auto, *brush):
