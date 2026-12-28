@@ -2099,13 +2099,14 @@
     ],
     "status": "merged, tested, eleven faults fixed; not in main, no package, no release; the version number is still that of 3.0.1",
     "fixed": "table in docs/studio/INTEGRATION-3.1.md (two of severity 1: a paste changed healed spots of older photos; a paste cost a same-scene match its colours)",
-    "hosted_tests": "qa-28.yml run 52327765716 @ a115c4c: ubuntu-24.04, windows-2022 and macos-15-intel passed; macos-15 (Apple silicon) got no host at the first attempt, sent again (see docs/studio/INTEGRATION-3.1.md)",
+    "hosted_tests": "qa-28.yml run 52327765716 @ a115c4c: ubuntu-24.04, windows-2022 and macos-15-intel passed. macos-15 (Apple silicon) has NOT run: five attempts between 2026-12-28 15:38 and 20:25 UTC, no host took the job. The three feature branches had each passed there; the merged tree, the fixes and the adaptive look have not.",
     "decisions": [
       "whether a retouch pasted onto an older photo with healed spots takes its method along (now: yes)",
       "entry of the lamp panel (closed), looks of the before/after sheets of the portrait and lamp branches"
     ],
     "not_tested": "physical Mac, Windows, GPU, packages, the owner's photos",
-    "evidence": "docs/studio/INTEGRATION-3.1.md"
+    "evidence": "docs/studio/INTEGRATION-3.1.md",
+    "next": "Apple silicon before any package: 'Re-run failed jobs' of run 52327765716, or the suite on the owner's M4"
   },
   "adaptive_colour_31": {
     "agent": "Claude",

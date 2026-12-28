@@ -50,8 +50,9 @@ On Linux with 2 cores and 8 GB, on the merged tree, 2026-12-28/29:
   the memory limit after 200); 532 checks of controls and notes; a session of 76 steps undone and redone; 100 switches; three languages at 1030 x 670.
 
 - **Final code (`a115c4c`).** The comparison of B repeated: 53 records, 252 renders against 3.0.1 and the feature branches, 0 different.
-  Hosted run 52327765716 (`qa-28.yml`, the whole suite): ubuntu-24.04, windows-2022 and macos-15-intel passed. macos-15 (Apple silicon): no host took the job within
-  15 minutes at the first attempt; it was sent again.
+  Hosted run 52327765716 (`qa-28.yml`, the whole suite): ubuntu-24.04, windows-2022 and macos-15-intel passed. **macos-15 (Apple silicon) has not run**: five
+  attempts between 2026-12-28 15:38 and 20:25 UTC, each ended by GitHub after 15 minutes without a host. Each feature branch had passed there on its own; the merged tree, the fixes and the
+  adaptive look have not. Before any package: "Re-run failed jobs" of that run.
 
 ## Known, not changed
 
