@@ -200,7 +200,8 @@ def _by_square(tables, numbers, at_centre, squares):
 def placed(tables, full, width, height):
     """The tables for a frame of this size that was developed from a sensor area of `full` (width, height) pixels, upright
     or turned: their `reference` in the frame's pixels. None when the picture the file speaks of cannot be the one in this
-    frame (the radius 1 may lie outside a frame that has only a part of it, a square one for example). Tables without a reference (RAF) fit every frame and come back as they are."""
+    frame (the radius 1 may lie outside a frame that has only a part of the picture, a square one for example). Tables
+    without a reference (RAF) fit every frame and come back as they are."""
     if not tables or not tables.reference:
         return tables
     diagonal = float(np.hypot(*full)) / 2

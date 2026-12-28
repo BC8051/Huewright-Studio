@@ -38,8 +38,8 @@ SONY_FIXED_LENS = 'DSC-', 'ZV-1'                                # how the models
 NIKON_INFO, NIKON_CROP = 0xC7D5, 0x0045
 NIKON_DISTORTION, NIKON_VIGNETTING = 5, 6                       # in the TIFF inside NIKON_INFO
 NIKON_RADIUS = 0x1599A                                          # 21.6 mm x 4096, in every file seen, DX or FX
-# How much of the light that Nikon's polynomial says is lost comes back. The camera's JPEGs (vignette control
-# 'Normal', 12 files) have 0.33 to 0.77 of it, in stops, half of them 0.46 to 0.50; the file does not say how much.
+# How much of the light that Nikon's polynomial says is lost comes back, in stops. The cameras' JPEGs (vignette control
+# 'Normal') have 0.36 to 0.79 of it, 12 files, median 0.49; the file does not say how much.
 NIKON_SHARE = .5
 PANASONIC_DISTORTION = 0x0119
 # The makers whose frames get their colour fringes measured and taken out (`lens_profile.find_fringes`). The files'
