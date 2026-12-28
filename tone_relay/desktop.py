@@ -4880,9 +4880,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                          f'已建立人物遮罩 · {count} 張臉，其中 {bare} 張太小或被遮住，膚質滑桿不會作用')
         else:
             set_text(self.face_status, '尚未分析目前照片。')
-        former = shot is not None and shot.portrait.method < RETOUCH_METHOD and needs_method(shot.portrait, shot.strokes)
-        self.method_note.setVisible(former)
-        self.method_renew.setVisible(former)
+        self._sync_method_note()
         self.syncing = False
         self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
@@ -6668,6 +6666,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self._request_detection()
                 self._queue_preview()
 
+    def _sync_method_note(self):
+        """The note and the button for a photo whose picture still depends on the first retouching steps."""
+        shot = self.current
+        former = shot is not None and shot.portrait.method < RETOUCH_METHOD and needs_method(shot.portrait, shot.strokes)
+        self.method_note.setVisible(former)
+        self.method_renew.setVisible(former)
+
     def _renew_retouch(self):
         """The corrected retouching steps for a photo that was retouched before they existed. Only on request: the
         picture changes."""
@@ -6883,6 +6888,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     first_change.before.setdefault(name, value)
                 first_change.after.update(change.after)
             self._sync_history()
+        if change.after.keys() & {'portrait', 'strokes'}:
+            self._sync_method_note()            # (a slider pulled to 0 or up from it, a spot healed)
         return True
 
     def _let_go(self):

@@ -122,10 +122,10 @@ def render(path, settings, *, side=SIDE, source_side=SOURCE_SIDE, cancelled=lamb
     step()
     from .preview import PreviewRenderer
     colour = match, drawn.tone / 100, drawn.chroma / 100, drawn.skin / 100, drawn.grade, drawn.match_guard
-    # The portrait settings are plain here (`plan`), so no analysis is asked for (spots healed by hand are filled with
-    # the photo's own steps, `Retouch.method`); the renderer is the settled
-    # preview's, so the thumbnail is the picture the preview would give at this size. The colour step stays on
-    # the CPU: at this size it costs nothing, and the graphics device is left to the photo on screen.
+    # The portrait settings are plain here (`plan`), so no analysis is asked for; what is left of them is how a healed
+    # spot is filled (`method`). The renderer is the settled preview's, so the thumbnail is the picture the preview
+    # would give at this size. The colour step stays on the CPU: at this size it costs nothing, and the graphics
+    # device is left to the photo on screen.
     pixels = PreviewRenderer(scopes=False, gpu=False).render(
         photo.image, colour, drawn.optics, Retouch(method=drawn.portrait.method), tuple(drawn.strokes), None, drawn.film,
         frame_shape=photo.size[::-1], progress=step)[0]
