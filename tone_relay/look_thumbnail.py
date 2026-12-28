@@ -126,7 +126,7 @@ def render(path, settings, *, side=SIDE, source_side=SOURCE_SIDE, cancelled=lamb
     # preview's, so the thumbnail is the picture the preview would give at this size. The colour step stays on
     # the CPU: at this size it costs nothing, and the graphics device is left to the photo on screen.
     pixels = PreviewRenderer(scopes=False, gpu=False).render(
-        photo.image, colour, drawn.optics, Retouch(), tuple(drawn.strokes), None, drawn.film,
+        photo.image, colour, drawn.optics, Retouch(method=drawn.portrait.method), tuple(drawn.strokes), None, drawn.film,
         frame_shape=photo.size[::-1], progress=step)[0]
     step()
     return view(pixels, drawn.geometry, drawn.crop, side)

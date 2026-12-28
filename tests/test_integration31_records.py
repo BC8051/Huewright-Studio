@@ -6,10 +6,11 @@ of a photo that was not copied.
 """
 from dataclasses import replace
 import unittest
+from unittest.mock import patch
 
 import test_shortcuts25 as keys
 
-from tone_relay import copy_settings
+from tone_relay import copy_settings, look_thumbnail
 from tone_relay.color import Color
 from tone_relay.edit_state import EditSettings
 from tone_relay.reshape import Reshape
@@ -46,6 +47,24 @@ class Method(unittest.TestCase):
             self.assertEqual((made.portrait, made.strokes), (source.portrait, source.strokes))
         idle = EditSettings(portrait=Retouch(method=1))                             # (its sliders were set back to 0)
         self.assertEqual(paste(idle, OLD_SPOTS, copy_settings.IDS).portrait, Retouch())
+
+
+class Thumbnails(unittest.TestCase):
+    def test_the_spots_are_drawn_with_the_method_of_the_photo(self):
+        import numpy as np
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from tone_relay import preview
+        drawn = []
+
+        def render(self, source, color, optics, portrait, *_, **__):
+            drawn.append(portrait)
+            return (np.zeros((40, 60, 3), np.uint16),)
+        with TemporaryDirectory() as folder, patch.object(preview.PreviewRenderer, 'render', render):
+            path = keys.photo(Path(folder) / 'a.jpg')
+            for state in (OLD_SPOTS, NEW_SPOTS):
+                look_thumbnail.render(path, state)
+        self.assertEqual([portrait.method for portrait in drawn], [1, METHOD])
 
 
 class Window(keys.Window):
