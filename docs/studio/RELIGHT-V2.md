@@ -78,6 +78,12 @@ replay their lamps. The panel and the handles of version 2 are complete, but `st
 - On a turned photo the numbers of position and direction refer to the photo as it was taken; the handles are right.
 - Not tested: a GPU, physical Mac and Windows machines, Portrait V2 with its models together with lamps, AI RAW denoise with lamps.
 
+## Hosted tests
+
+Run 52236869168 (`qa-28.yml`, tests only) at `2d7e55d`: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel passed. The whole unit run
+is PASS on all four, which `verify.py` says only when no test was skipped. The later step with files of new cameras skips three tests by
+design (it fetches 10 of 48 files); they have nothing to do with the lamps.
+
 ## Reproduce
 
     python -m unittest discover -s tests -p "test_relight2_*31.py"            # 73 tests, no model

@@ -2019,7 +2019,8 @@
     "tests": [
       "old edits against 3.0.1: 223 records, 838 pictures, 0 different (two independent scripts, Linux)",
       "tests/test_relight2_engine31.py (33), tests/test_relight2_wiring31.py (40), no model needed",
-      "benchmarks/results/relight2_31.json"
+      "benchmarks/results/relight2_31.json",
+      "hosted run 52236869168 at 2d7e55d: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel passed, no unit test skipped"
     ],
     "open": [
       "owner: open the entry or not; direction = where the light comes from for every kind; 丁達爾 stays for old photos",
