@@ -513,11 +513,11 @@ class Panel(qa.Driven):
         self.w._queue_preview()
         self.settled()
 
-    def grey(self):
+    def grey(self, relief=50):
         """A plain grey photo with a brighter ball in the middle, which the stand-in for the depth takes for near."""
         y, x = np.mgrid[:600, :800].astype(np.float32)
         ball = np.sqrt(np.clip(1 - ((x - 400) ** 2 + (y - 300) ** 2) / 200 ** 2, 0, 1))
-        Image.fromarray(np.repeat((90 + 50 * ball)[..., None], 3, 2).astype(np.uint8)).save(self.folder / 'ball.png')
+        Image.fromarray(np.repeat((90 + relief * ball)[..., None], 3, 2).astype(np.uint8)).save(self.folder / 'ball.png')
         self.w.add_files([str(self.folder / 'ball.png')])
         self.wait(lambda: len(self.w.photos) == 4, 'the photo in the list')
         self.show(3)
@@ -634,8 +634,8 @@ class Panel(qa.Driven):
                         self.assertGreater(lit @ towards / np.linalg.norm(towards), 5.)
 
     def test_turned_mirrored_and_cropped_the_handle_lies_on_the_light(self):
-        self.grey()
-        lamp = StudioLight(x=.34, y=.4, size=0., distance=0., strength=1., use_depth=False)
+        self.grey(relief=0)
+        lamp = StudioLight(x=.34, y=.4, size=0., distance=0., strength=.3, use_depth=False)
         for geometry, crop in ((Geometry(), (.1, .2, .7, .9)), (Geometry(turns=1), (0., 0., 1., 1.)),
                                (Geometry(turns=3, flip=True), (.2, .1, .9, .8)), (Geometry(angle=7.), (.1, .1, .9, .9)),
                                (Geometry(flip=True), (0., 0., 1., 1.))):
@@ -645,9 +645,11 @@ class Panel(qa.Driven):
                 dark = srgb_to_linear(self.w.preview_pixels / 65535)
                 self.set(replace(NEW, studio_lights=(lamp,), light_ambient=0.))
                 gain = srgb_to_linear(self.w.preview_pixels / 65535) / dark
-                shown = look_thumbnail.shown((gain * 9000).clip(0, 65535).astype(np.uint16), geometry, crop)[..., 1]
-                shown = cv2.GaussianBlur(np.where(shown == 65535, 0, shown).astype(np.float32), (0, 0), 5)
-                row, column = np.unravel_index(shown.argmax(), shown.shape)
+                shown = look_thumbnail.shown((gain * 9000).clip(0, 65000).astype(np.uint16), geometry, crop)[..., 1]
+                shown = np.where(shown == 65535, 0, shown)      # (what a straightened picture leaves empty)
+                lowest = shown[shown > 0].min()
+                rows, columns = np.nonzero(shown > lowest + .95 * (shown.max() - lowest))
+                row, column = rows.mean(), columns.mean()
                 box = self.canvas.crop_rect()
                 place = self.canvas.mapFrom(self.w, self.at('origin'))
                 self.assertLess(abs(box.x() + (column + .5) / shown.shape[1] * box.width() - place.x()), 12)
