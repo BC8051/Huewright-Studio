@@ -19,6 +19,7 @@ from .portrait_pose import BodyPose, primary_pose
 from .reshape import Reshape, portrait_warp
 from .removal import RepairError, Selection, apply_selection
 from .surfaces import even_backdrop, smooth_cloth
+from . import skin_steps
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
@@ -454,6 +455,29 @@ def _spot_strokes(detection, dimensions, max_radius, limit, amount):
     return [stroke for _, stroke in candidates[:limit]]
 
 
+def _speck_strokes(luma, fg, scale, amount):
+    shape = luma.shape
+    if not .018 < np.mean(fg > .5) < .94:
+        return []
+    forbidden = cv2.dilate((fg > .15).astype(np.uint8), np.ones((17, 17), np.uint8))
+    base = cv2.GaussianBlur(luma, (0, 0), 5 * scale)
+    smoother = cv2.GaussianBlur(base, (0, 0), 20 * scale)
+    quiet = cv2.GaussianBlur(np.abs(base - smoother), (0, 0), 15 * scale)
+    difference = np.abs(luma - base)
+    speck = (difference > (.041 - amount * .012)) & (quiet < .025) & (forbidden == 0)
+    speck = cv2.dilate(speck.astype(np.uint8), np.ones((3, 3), np.uint8))
+    return _spot_strokes(speck, shape, max(8, max(shape) * .018), 45, amount)
+
+
+def backdrop_specks(small, analysis, amount):
+    """The specks of the backdrop on a frame of 1250 px, for `skin_steps.specks`."""
+    shape = small.shape[:2]
+    if analysis.person is None or not np.any(analysis.person > .65):
+        return []
+    fg = cv2.resize(analysis.person, (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR)
+    return _speck_strokes(np.sum(as_float(small) * LUMA, axis=-1), fg, max(0.55, max(shape) / 1200), amount)
+
+
 def _under_eye(rgb, light, skin, eyes, analysis, tone, relief):
     """Match lower-lid shadows to nearby cheek skin without replacing facial detail."""
     height, width = light.shape
@@ -552,8 +576,10 @@ def _feature_effects(rgb, light, skin, eyes, analysis, cfg):
             layer += (.068 * cfg.collar_light * shine * skin)[..., None]
     return [Image.fromarray(plane.copy()) for plane in np.moveaxis(layer, -1, 0)]
 
-def _adjustment_maps(small, analysis, cfg):
+def _adjustment_maps(small, analysis, cfg, photo=None):
+    """`photo`: the frame `small` was reduced from, for the steps that look for something on it (method 2)."""
     shape = small.shape[:2]
+    photo = small if photo is None else photo
     rgb = as_float(small)
     luma = np.sum(rgb * LUMA, axis=-1)
     features = feature_masks(shape, analysis)
@@ -601,7 +627,9 @@ def _adjustment_maps(small, analysis, cfg):
     strength_maps = [smooth_delta, cold, red_amount, shine, eyes * cfg.eye_light * .085,
                      white * cfg.eye_white, pupil_gate * cfg.redeye, local_exposure]
     auto = []
-    if cfg.acne > 0 and len(analysis.faces):
+    if cfg.acne > 0 and cfg.method >= 2:
+        auto += skin_steps.blemishes(photo, analysis, cfg.acne)
+    elif cfg.acne > 0 and len(analysis.faces):
         high_luma = cv2.GaussianBlur(luma, (0, 0), 2.9 * scale) - luma
         high_red = redness - cv2.GaussianBlur(redness, (0, 0), 3.8 * scale)
         threshold = (.032 - .010 * cfg.acne)
@@ -610,15 +638,9 @@ def _adjustment_maps(small, analysis, cfg):
         acne &= ~_blemish_guard(shape, analysis, features, reach)
         acne = cv2.dilate(acne.astype(np.uint8), np.ones((3, 3), np.uint8))
         auto += _spot_strokes(acne, shape, reach, 35, cfg.acne)
-    if cfg.backdrop > 0 and .018 < np.mean(fg > .5) < .94:
-        forbidden = cv2.dilate((fg > .15).astype(np.uint8), np.ones((17, 17), np.uint8))
-        base = cv2.GaussianBlur(luma, (0, 0), 5 * scale)
-        smoother = cv2.GaussianBlur(base, (0, 0), 20 * scale)
-        quiet = cv2.GaussianBlur(np.abs(base - smoother), (0, 0), 15 * scale)
-        difference = np.abs(luma - base)
-        speck = (difference > (.041 - cfg.backdrop * .012)) & (quiet < .025) & (forbidden == 0)
-        speck = cv2.dilate(speck.astype(np.uint8), np.ones((3, 3), np.uint8))
-        auto += _spot_strokes(speck, shape, max(8, max(shape) * .018), 45, cfg.backdrop)
+    if cfg.backdrop > 0:
+        auto += (_speck_strokes(luma, fg, scale, cfg.backdrop) if cfg.method < 2 else
+                 skin_steps.specks(photo, analysis, cfg.backdrop))
     effects = _feature_effects(rgb, luma, skin, eyes, analysis, cfg)
     if cfg.backdrop_even or cfg.cloth_even:
         layer = (even_backdrop(rgb, analysis.segments, analysis.person, cfg.backdrop_even)
@@ -670,6 +692,8 @@ def _apply_stroke(image, stroke, *, neural=True, progress=None, method=1):
         return apply_selection(image, stroke, neural, progress)
     if not stroke.points or stroke.strength <= 0:
         return
+    if stroke.kind == 'heal' and method >= 2:
+        return skin_steps.Healer(image).heal(stroke)
     h, w = image.shape[:2]
     points = np.rint(np.array(stroke.points) * [w - 1, h - 1]).astype(np.int32)
     radius = max(2, round(stroke.radius * min(w, h)))
@@ -766,7 +790,7 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     brush = [stroke for stroke in strokes if stroke.kind not in ('liquify', 'hair_keep')]
     if local:
         small = resize_photo(image, 1250)
-        maps, auto = _adjustment_maps(small, analysis, cfg)
+        maps, auto = _adjustment_maps(small, analysis, cfg, image)
         result = _auto_adjust(image, maps)
     else:
         auto = []
@@ -778,7 +802,17 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
                     progress=hair_progress if progress is not None else None)
     if progress is not None and (auto or brush):
         progress('套用筆刷修飾…')
+    healer = None
+    if cfg.method >= 2:
+        healer = skin_steps.Healer(result)
+        healer.heal_all(auto)
+        auto = []
     for stroke in (*auto, *brush):
+        if healer is not None:
+            if stroke.kind == 'heal' and stroke.points and stroke.strength > 0:
+                healer.heal(stroke)
+                continue
+            healer.changed()
         try:
             _apply_stroke(result, stroke, neural=not fast, method=cfg.method,
                           progress=(lambda done, total: progress('LaMa · 局部修補', done, total)) if progress else None)
