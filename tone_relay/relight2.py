@@ -40,6 +40,7 @@ FINE_SIDE = 1536            # longest side of the grid the light of all lamps is
 # a real surface is turned away: the default lamp brightens a face as much on the whole (+0.6 stops, six portraits).
 GAIN = 4.
 GAIN_LIMIT = 10.
+VIVID = .5                  # how much of a colour's strength the shoulder leaves below white (0: as film does)
 EVEN = .8                   # share of it for light from one direction, which does not fall off
 
 
@@ -728,10 +729,12 @@ def _curve(x, gain, keep):
 def _shoulder(x, gain, keep):
     """`_curve` for the same gain in all channels, without its change of hue. Alone it would turn skin yellow (red
     reaches the shoulder first): the brightest channel is taken from it, and the others lie below that one as they do
-    in the photo, only closer."""
+    in the photo, only closer. Seen on six portraits, skin became pale that way: half of what is lost comes back, less
+    and less toward white."""
     out = _curve(x, gain, keep)
     high, top = channel_max(x), channel_max(out)
     closer = (top - channel_min(out)) / np.maximum(high - channel_min(x), 1e-6)
+    closer += (VIVID * (1. - np.minimum(top, 1.) ** 2)) * (top / np.maximum(high, 1e-6) - closer)
     np.subtract(x, high[..., None], out=out)
     out *= closer[..., None]
     out += top[..., None]
