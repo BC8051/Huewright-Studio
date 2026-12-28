@@ -5,7 +5,6 @@ warm eye corners taken for red eyes, a bright rim round the face from the local 
 """
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-import inspect
 import unittest
 from unittest import mock
 
@@ -38,6 +37,11 @@ def analysis_of(shape, faces, skin=None):
     return Analysis(np.array(faces, np.float32).reshape(-1, 15), None,
                     PortraitSegments(skin, none, 1 - skin, none, face_skin=skin, body_skin=none, clothes=none),
                     lips=(None,) * len(faces), eyes=((None, None),) * len(faces))
+
+
+def turned_point(p, turns):
+    """Where a point (in fractions) of a photo is after `np.rot90(photo, turns)`."""
+    return ((p[0], p[1]), (p[1], 1 - p[0]), (1 - p[0], 1 - p[1]), (1 - p[1], p[0]))[turns]
 
 
 def grainy_skin(h, w, amount=.02, seed=3):
@@ -174,11 +178,12 @@ class WhatIsABlemish(unittest.TestCase):
             stain(rgb, x, y, 2, (.8, 1.3, 1.8))
         beard = lambda spots: sum(y > .70 * 1200 for _, y in spots)                             # noqa: E731
         self.assertEqual(beard(self.spots(rgb)), 0)
-        _, old = retouch._adjustment_maps(photo(rgb), analysis_of((1200, 1000), [face_row()]), Retouch(acne=1., method=1))
+        found = analysis_of((1200, 1000), [face_row()])
+        _, old = retouch._adjustment_maps(photo(rgb), found, Retouch(acne=1., method=1))
         self.assertGreater(len(old), 10)
 
     def test_the_limit_follows_the_grain_of_the_skin(self):
-        """The same marks: spots on clear skin; on mottled skin they are what the rest of it is, and nothing is taken."""
+        """The same marks: spots on clear skin; on mottled skin they are like the rest of it, and nothing is taken."""
         for amount in (.004, .13):
             rgb = grainy_skin(1200, 1000, .004)
             draw = np.random.default_rng(8)
@@ -204,7 +209,7 @@ class WhatIsABlemish(unittest.TestCase):
         for x, y in CHEEKS:
             stain(rgb, x, y, 8, PIMPLE)
         for turns in range(4):
-            turn = lambda p: ((p[0], p[1]), (p[1], 1 - p[0]), (1 - p[0], 1 - p[1]), (1 - p[1], p[0]))[turns]  # noqa: E731,B023
+            turn = lambda p: turned_point(p, turns)                                         # noqa: E731,B023
             corners = [turn(p) for p in ((.2, .15), (.8, .85))]
             low, high = np.min(corners, axis=0), np.max(corners, axis=0)
             face = face_row((*low, *(high - low)), [turn(p) for p in ((.38, .40), (.62, .40))], turn((.5, .55)),
@@ -297,7 +302,8 @@ class LocalLight(unittest.TestCase):
         v, u = np.mgrid[:h, :w].astype(np.float32)
         out = np.square((u - 500) / 300) + np.square((v - 600) / 400)
         stops = -1.6 * np.clip(out, 0, 1) ** 3
-        cls.shadow, cls.shine = (np.exp(-(np.square(u - x) + np.square(v - y)) / (2 * 22 ** 2)) for x, y in ((420, 760), (590, 700)))
+        cls.shadow, cls.shine = (np.exp(-(np.square(u - x) + np.square(v - y)) / (2 * 22 ** 2))
+                                 for x, y in ((420, 760), (590, 700)))
         linear = srgb_to_linear(grainy_skin(h, w, .004)) * np.exp2(stops - .30 * cls.shadow)[..., None]
         linear += (.16 * cls.shine)[..., None]                                                  # (a gloss is white)
         skin = cv2.GaussianBlur((out < 1).astype(np.float32), (0, 0), 3)
@@ -319,8 +325,13 @@ class LocalLight(unittest.TestCase):
 
     def test_burning_keeps_the_colour_of_the_skin(self):
         place = self.shine > .8
-        colour = lambda image: float(np.mean(1 - image[place].min(axis=-1) / image[place].max(axis=-1).astype(float)))  # noqa: E731
-        old, new = (render_retouch(self.image, Retouch(local_burn=1., method=method), (), self.analysis) for method in (1, 2))
+        old, new = (render_retouch(self.image, Retouch(local_burn=1., method=method), (), self.analysis)
+                    for method in (1, 2))
+
+        def colour(image):
+            pixels = image[place].astype(float)
+            return float(np.mean(1 - pixels.min(axis=-1) / pixels.max(axis=-1)))
+
         self.assertLess(new[place].mean(), self.image[place].mean())
         self.assertLessEqual(-self.stops(local_burn=1.).min(), .25)
         self.assertGreater(colour(new), colour(self.image) * 1.05)
@@ -343,22 +354,25 @@ class SmallFaces(unittest.TestCase):
         truth, model, faces = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32), []
         for index, tone in enumerate(self.TONES):
             x, y, tall = 110 + 210 * index, 350, 1.3 * wide
-            cv2.ellipse(rgb, (x, y - round(.12 * tall)), (round(.68 * wide), round(.72 * tall)), 0, 0, 360, (.10, .07, .05), -1, cv2.LINE_AA)
+            oval = lambda image, u, v, a, b, colour: cv2.ellipse(                           # noqa: E731,B023
+                image, (round(x + u * wide), round(y + v * tall)), (round(a * wide), round(b * tall)), 0, 0, 360,
+                colour, -1, cv2.LINE_AA)
+            oval(rgb, 0, -.12, .68, .72, (.10, .07, .05))                                   # (hair)
             for image, colour in ((rgb, tone), (truth, 1.), *(((model, 1.),) if index < seen else ())):
-                cv2.ellipse(image, (x, y), (round(.46 * wide), round(.5 * tall)), 0, 0, 360, colour, -1, cv2.LINE_AA)
+                oval(image, 0, 0, .46, .5, colour)
             for eye in (-.2, .2):
-                cv2.ellipse(rgb, (round(x + eye * wide), round(y - .1 * tall)), (round(.09 * wide), round(.04 * tall)), 0, 0, 360, (.1, .08, .08), -1, cv2.LINE_AA)
+                oval(rgb, eye, -.1, .09, .04, (.1, .08, .08))
+            place = lambda u, v: ((x + u * wide) / w, (y + v * tall) / h)                   # noqa: E731,B023
             faces.append(face_row(((x - .5 * wide) / w, (y - .5 * tall) / h, wide / w, tall / h),
-                                  (((x - .2 * wide) / w, (y - .1 * tall) / h), ((x + .2 * wide) / w, (y - .1 * tall) / h)),
-                                  (x / w, (y + .08 * tall) / h),
-                                  (((x - .15 * wide) / w, (y + .26 * tall) / h), ((x + .15 * wide) / w, (y + .26 * tall) / h))))
+                                  (place(-.2, -.1), place(.2, -.1)), place(0, .08), (place(-.15, .26), place(.15, .26))))
         rgb += np.random.default_rng(2).normal(0, .006, rgb.shape).astype(np.float32)
-        lit = linear_to_srgb(np.clip(srgb_to_linear(np.clip(rgb, 0, 1)) * np.array(self.LIGHT[light], np.float32), 0, 1))
-        return photo(lit), truth, analysis_of((h, w), faces, model), faces
+        lit = srgb_to_linear(np.clip(rgb, 0, 1)) * np.array(self.LIGHT[light], np.float32)
+        return photo(linear_to_srgb(lit)), truth, analysis_of((h, w), faces, model), faces
 
     def box(self, face, shape):
         h, w = shape
-        return np.s_[round(face[1] * h):round((face[1] + face[3]) * h), round(face[0] * w):round((face[0] + face[2]) * w)]
+        x0, y0, x1, y1 = np.round((face[:2], face[:2] + face[2:4]) * np.array((w, h))).astype(int).ravel()
+        return np.s_[y0:y1, x0:x1]
 
     def test_the_fifth_face_and_later_ones_get_skin_and_a_mask_does_not(self):
         for light in self.LIGHT:
@@ -404,7 +418,7 @@ class SmallFaces(unittest.TestCase):
         image, truth, analysis, faces = self.group()
         for turns in (1, 2, 3):
             turned = np.ascontiguousarray(np.rot90(image, turns))
-            turn = lambda p: ((p[1], 1 - p[0]), (1 - p[0], 1 - p[1]), (1 - p[1], p[0]))[turns - 1]      # noqa: E731,B023
+            turn = lambda p: turned_point(p, turns)                                         # noqa: E731,B023
             rows = []
             for face in faces:
                 corners = np.array([turn(face[:2]), turn(face[:2] + face[2:4])])
@@ -432,7 +446,7 @@ class FoundOnce(unittest.TestCase):
         with mock.patch.object(skin_steps, 'find_spots', wraps=skin_steps.find_spots) as find:
             for image in (self.preview, self.full):
                 for amount in (.4, .9):
-                    render_retouch(image, Retouch(acne=amount), (), replace(self.analysis))     # (as `analyze_pose` does)
+                    render_retouch(image, Retouch(acne=amount), (), replace(self.analysis))     # (as analyze_pose)
         self.assertEqual(find.call_count, 1)
 
     def test_a_small_drag_frame_is_looked_at_again_on_the_preview(self):
@@ -466,8 +480,9 @@ class TheFormerStepsStay(unittest.TestCase):
         found = analysis_of((700, 600), [face_row()])
         names = {field.name for field in retouch.Retouch.__dataclass_fields__.values()} - {'shape', 'v2', 'method'}
         cfg = Retouch(**{name: .5 for name in names if name != 'flyaway'}, method=1)
-        forbidden = {name: mock.Mock(side_effect=AssertionError(name)) for name, value in vars(skin_steps).items()
-                     if (inspect.isfunction(value) or inspect.isclass(value)) and value.__module__ == skin_steps.__name__}
+        own = {name for name, value in vars(skin_steps).items()
+               if callable(value) and getattr(value, '__module__', '') == skin_steps.__name__}
+        forbidden = {name: mock.Mock(side_effect=AssertionError(name)) for name in own}
         self.assertIn('blemishes', forbidden)
         with mock.patch.multiple(skin_steps, **forbidden):
             render_retouch(image, cfg, (Stroke('heal', ((.3, .3),), .02, 1.),), found, detect_pose=False)

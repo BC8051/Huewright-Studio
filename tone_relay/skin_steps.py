@@ -3,27 +3,24 @@
 The steps of 3.0.1 stay in `retouch.py`; a photo with method 1 never comes here. What is found on a photo (spots,
 red eyes, the skin of small faces) is found once on a frame of `WORK` px and kept in `Analysis.found`, so that the
 preview, the 100 % view and the export retouch the same places."""
+from dataclasses import replace
 from math import ceil, floor
 from threading import RLock
 
 import cv2
 import numpy as np
 
-from .color import as_float, smoothstep, to_u16
+from .background import classical_fill
+from .color import as_float, linear_to_srgb, smoothstep, srgb_to_linear, to_u16
 from .imaging import LUMA, resize_photo
+from .portrait_landmarks import EYE_OPENINGS, OUTER_LIP, _landmarker, _predict_mesh, _window, face_axes
+from .portrait_segments import at_shape
 
 WORK = 1560             # long side of the frame on which things are found and holes are filled: the editor's preview
 _FINDING = RLock()      # a preview and an export may ask at once: the second waits for what the first finds
 
 
 # --- between the working frame and the full size -----------------------------------------------------------------
-
-def _taps(start, stop, scale):
-    """Bilinear interpolation of full-size pixels start..stop from working pixels: (lower index, upper weight)."""
-    at = (np.arange(start, stop, dtype=np.float64) + .5) / scale - .5
-    low = np.floor(at).astype(int)
-    return low, at - low
-
 
 def _reducing(first, last, start, stop, scale):
     """The area reduction of `resize_photo` along an axis: full-size pixels start..stop to working ones first..last."""
@@ -44,9 +41,9 @@ def _raising(start, stop, full, count):
     size = last - first
 
     def interpolation(a, b):
-        low, upper = _taps(a, b, scale)
-        rows = np.zeros((b - a, size))
-        at = np.arange(b - a)
+        at = (np.arange(a, b, dtype=np.float64) + .5) / scale - .5
+        low = np.floor(at).astype(int)
+        rows, upper, at = np.zeros((b - a, size)), at - low, np.arange(b - a)
         np.add.at(rows, (at, np.clip(low - first, 0, size - 1)), 1 - upper)
         np.add.at(rows, (at, np.clip(low + 1 - first, 0, size - 1)), upper)
         return rows
@@ -167,7 +164,8 @@ def _donor(low, box, outside, blocked=None):
     other = as_float(low[ring_y[None] + dy, ring_x[None] + dx])
     offset = np.median(ring[None] - other, axis=1, keepdims=True)
     mismatch = np.sqrt(np.mean((ring[None] - other - offset) ** 2, axis=(1, 2)))
-    structure = np.sqrt(np.mean((as_float(low[to_y, to_x]) - np.median(other, axis=1, keepdims=True)) ** 2, axis=(1, 2)))
+    inside = as_float(low[to_y, to_x]) - np.median(other, axis=1, keepdims=True)
+    structure = np.sqrt(np.mean(inside ** 2, axis=(1, 2)))
     structure -= np.sqrt(np.mean((ring - ring.mean(axis=0)) ** 2))
     cost = (mismatch + .35 * np.abs(offset).max(axis=(1, 2)) + .8 * np.maximum(structure, 0)
             + .0004 * distance / max(radius, 1.))
@@ -221,27 +219,28 @@ class Healer:
                 last[y0:y1, x0:x1][hole[1] < 1] = index
         for index, (stroke, hole) in enumerate(zip(strokes, holes)):
             if hole is not None:
-                self.heal(stroke, last > index)
+                self.heal(stroke, last > index, found=True)
 
-    def heal(self, stroke, blocked=None):
+    def heal(self, stroke, blocked=None, found=False):
+        """`found`: a spot of `_with_donors`, whose `source` is where its skin comes from."""
         low, image = self.frame(), self.image
         h, w = low.shape[:2]
-        found = _hole(stroke, w, h)
-        if found is None:
+        hole = _hole(stroke, w, h)
+        if hole is None:
             return
-        box, outside, radius = found
+        box, outside, radius = hole
         x0, y0, x1, y1 = box
         hole = outside < 0
         known = ~hole if blocked is None else ~(hole | blocked[y0:y1, x0:x1])
         near = known & (outside < max(4., min(9., .8 * radius)))
         known = near if np.count_nonzero(near) >= 8 else known if np.count_nonzero(known) >= 8 else ~hole
-        if stroke.source is not None:                           # (found with the spot, on the frame of the photo)
-            donor = tuple(round((to - at) * (size - 1)) for to, at, size in zip(stroke.source, stroke.points[0], (w, h)))
+        if found and stroke.source is not None:
+            donor = tuple(round((to - at) * (size - 1))
+                          for to, at, size in zip(stroke.source, stroke.points[0], (w, h)))
         else:
             donor = _donor(low, box, outside, blocked)
         rgb = as_float(low[y0:y1, x0:x1])
         if donor is None:
-            from .background import classical_fill
             fill = cv2.GaussianBlur(classical_fill(rgb, np.uint8(hole)), (0, 0), 1.2)      # (it ends in hard edges)
         else:
             rows, cols = (np.clip(np.arange(a, b) + shift, 0, size - 1)
@@ -326,19 +325,15 @@ class Healer:
 # --- blemishes ------------------------------------------------------------------------------------------------------
 
 FACE_SIDE = 480         # a face is searched at this width at most: a spot of 1 % of it is still 5 px wide
-LEAST = .11            # how much redder than its surroundings a spot is at least, in stops of red over green
+LEAST = .11             # how much redder than its surroundings a spot is at least, in stops of red over green
 SPOTS = 160             # in one photo at most, the clearest first
-# Face Mesh points of what is no skin: both eyebrows, the lips, the wings and the base of the nose.
+# Face Mesh points of what is no skin, beside the eyes and the lips: the eyebrows, the wings and base of the nose.
 BROWS = ((70, 63, 105, 66, 107, 55, 65, 52, 53, 46), (300, 293, 334, 296, 336, 285, 295, 282, 283, 276))
-LIPS = (61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146)
-EYES = ((33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7),
-        (263, 466, 388, 387, 386, 385, 384, 398, 362, 382, 381, 380, 374, 373, 390, 249))
 NOSTRILS = ((98, 97, 2, 94, 141, 242, 240, 64), (327, 326, 2, 94, 370, 462, 460, 294))
 
 
 def _mesh(frame, face):
     """The 478 contour points of a face in pixels of `frame`, or None where the model does not see one."""
-    from .portrait_landmarks import _landmarker, _predict_mesh, _window
     h, w = frame.shape[:2]
     if min(face[2] * w, face[3] * h) < 22:
         return None
@@ -378,7 +373,6 @@ def _over(values, weight, sigma):
 def _logs(rgb):
     """(redness, tone) in stops: log2 of red over green, and of red alone. Shade and exposure cancel out in the
     first; in the second a pimple (which takes away green and blue) hardly shows, while hair and moles do."""
-    from .color import srgb_to_linear
     linear = srgb_to_linear(rgb) + np.float32(.004)
     red = np.log2(linear[..., 0])
     return red - np.log2(linear[..., 1]), red
@@ -414,7 +408,9 @@ def _blobs(rgb, skin, allowed, width):
         side, step, found = 2 * max(1, round(1.5 * s)) + 1, max(1, round(.8 * s)), []
         peak = (response > limit) & (room > 1) & (response >= cv2.dilate(response, np.ones((side, side), np.uint8)))
         for y, x in zip(*np.nonzero(peak)):
-            a = response[np.clip((y - step, y, y + step), 0, height - 1)][:, np.clip((x - step, x, x + step), 0, across - 1)]
+            rows = np.clip((y - step, y, y + step), 0, height - 1)
+            cols = np.clip((x - step, x, x + step), 0, across - 1)
+            a = response[rows][:, cols]
             xx, yy = a[1, 0] + a[1, 2] - 2 * a[1, 1], a[0, 1] + a[2, 1] - 2 * a[1, 1]
             xy = (a[2, 2] + a[0, 0] - a[0, 2] - a[2, 0]) / 4
             if (xx + yy) ** 2 >= 8 * (xx * yy - xy * xy):
@@ -472,7 +468,6 @@ def _polygon(mask, points, shift=(0., 0.)):
 
 def _face_zone(shape, face, points, origin, scale, size):
     """(where spots of this face may lie, what of it is no skin) on the crop of `size` = (h, w) at `origin`."""
-    from .portrait_landmarks import face_axes
     height, width = shape
     _, along, down, fw, fh = face_axes(face, width, height)
     local = lambda p: (np.asarray(p, np.float32) - origin) * scale                              # noqa: E731
@@ -481,7 +476,7 @@ def _face_zone(shape, face, points, origin, scale, size):
     if points is not None:
         top = points[[10, 338, 297, 332, 284, 109, 67, 103, 54]] - down * (.09 * fh)
         _polygon(zone, cv2.convexHull(np.concatenate((local(points), local(top))).astype(np.float32))[:, 0])
-        for ring in (*BROWS, *EYES, *NOSTRILS, LIPS):
+        for ring in (*BROWS, *EYE_OPENINGS, *NOSTRILS, OUTER_LIP):
             _polygon(guard, cv2.convexHull(local(points[list(ring)]).astype(np.float32))[:, 0])
         side = 2 * max(1, round(.022 * fw * scale)) + 1
         guard = cv2.dilate(guard, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side)))
@@ -503,8 +498,6 @@ def _face_zone(shape, face, points, origin, scale, size):
 
 def find_spots(frame, analysis):
     """Rows of (x, y, radius) in fractions (of width, height, short side) and the score; the clearest first."""
-    from .portrait_landmarks import face_axes
-    from .portrait_segments import at_shape
     from .retouch import skin_selection
     if analysis.segments is None or not len(analysis.faces):
         return []
@@ -527,7 +520,7 @@ def find_spots(frame, analysis):
             continue
         size = max(1, round((x1 - x0) * scale)), max(1, round((y1 - y0) * scale))
         reduce = lambda part: cv2.resize(part, size, interpolation=cv2.INTER_AREA)               # noqa: E731
-        rgb, own, strands = as_float(reduce(frame[y0:y1, x0:x1])), reduce(skin[y0:y1, x0:x1]), reduce(hair[y0:y1, x0:x1])
+        rgb, own, strands = (reduce(image[y0:y1, x0:x1]) for image in (frame, skin, hair))
         points = _mesh(frame, face)
         if points is None and face[14] < .82 and fw < .4 * min(shape):
             continue                    # no contour, an unsure detector, no close-up: the back of a head, a shoulder
@@ -535,7 +528,7 @@ def find_spots(frame, analysis):
         side = 2 * max(1, round(.03 * fw * scale)) + 1
         guard |= cv2.dilate(np.uint8(strands > .30), np.ones((side, side), np.uint8))
         allowed = (zone > 0) & (guard == 0) & (own > .6)
-        for a, b, r, score in _blobs(rgb, own, allowed, fw * scale):
+        for a, b, r, score in _blobs(as_float(rgb), own, allowed, fw * scale):
             result.append((((a + .5) / scale + x0 - .5) / (width - 1), ((b + .5) / scale + y0 - .5) / (height - 1),
                            r / scale / min(shape), score))
     result.sort(key=lambda spot: spot[3], reverse=True)
@@ -544,7 +537,6 @@ def find_spots(frame, analysis):
 
 def _with_donors(frame, strokes):
     """The strokes with the place each takes its skin from (`Stroke.source`), chosen on the untouched frame."""
-    from dataclasses import replace
     h, w = frame.shape[:2]
     blocked = np.zeros((h, w), bool)
     holes = [_hole(stroke, w, h) for stroke in strokes]
@@ -571,7 +563,6 @@ def _spots(frame, analysis):
 
 def blemishes(image, analysis, amount):
     """The heal strokes for 修痘 at `amount`: a stronger setting also takes the less clear spots."""
-    from dataclasses import replace
     least = 1 + .35 * (1 - amount)
     return [replace(stroke, strength=amount) for stroke, score in _found(analysis, 'spots', image, _spots)
             if score >= least]
@@ -614,24 +605,22 @@ def _glow(frame, centre, radius, along, trace=None):
     skin, so warm light, which reddens both, does not count."""
     if radius < 2.4:                    # an eye this small is a few pixels: a red lens and a red eye look alike
         return None
-    reach, side = 5., 2 * int(5 * IRIS_SIDE) + 1
+    side = 10 * IRIS_SIDE + 1                                       # five radii to each side
     step = radius / IRIS_SIDE                                       # frame pixels to one pixel of the view
     turn = np.array(((along[0], -along[1]), (along[1], along[0])), np.float64)
     offset = np.asarray(centre, np.float64) - turn @ np.array((side // 2, side // 2)) * step
-    source, matrix = frame, np.column_stack((turn * step, offset))
+    x0, y0 = np.maximum(np.floor(centre - 7.5 * radius).astype(int), 0)
+    x1, y1 = np.maximum(np.ceil(centre + 7.5 * radius).astype(int) + 1, 0)
+    part = frame[y0:y1, x0:x1]
+    if min(part.shape[:2]) < 8:
+        return None
     if step > 1.5:                                                  # (a large eye: reduced first, against aliasing)
-        x0, y0 = np.maximum(np.floor(centre - 1.5 * reach * radius).astype(int), 0)
-        x1, y1 = np.ceil(centre + 1.5 * reach * radius).astype(int) + 1
-        part = frame[y0:y1, x0:x1]
-        if min(part.shape[:2]) < 8:
-            return None
-        size = max(1, round(part.shape[1] / step)), max(1, round(part.shape[0] / step))
-        source = cv2.resize(part, size, interpolation=cv2.INTER_AREA)
-        scale = np.array((part.shape[1] / size[0], part.shape[0] / size[1]))
-        matrix = np.column_stack((turn * step / scale[:, None], (offset - (x0, y0) + .5) / scale - .5))
-    view = cv2.warpAffine(as_float(source), matrix, (side, side), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+        part = cv2.resize(part, (max(1, round(part.shape[1] / step)), max(1, round(part.shape[0] / step))),
+                          interpolation=cv2.INTER_AREA)
+    scale = np.array((min(x1, frame.shape[1]) - x0, min(y1, frame.shape[0]) - y0)) / part.shape[1::-1]
+    matrix = np.column_stack((turn * step / scale[:, None], (offset - (x0, y0) + .5) / scale - .5))
+    view = cv2.warpAffine(as_float(part), matrix, (side, side), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
                           borderMode=cv2.BORDER_REPLICATE)
-    from .color import srgb_to_linear
     linear = srgb_to_linear(view)
     v, u = (np.mgrid[:side, :side] - side // 2) / IRIS_SIDE
     away = np.hypot(u, v)
@@ -657,7 +646,7 @@ def _glow(frame, centre, radius, along, trace=None):
     if not .15 <= size <= .92 or size * radius < .9:                # (.9 frame pixels: too little to tell)
         return None
     if trace is not None:
-        trace.update(size=size, wide=wide, high=high, usual=usual, middle=middle)
+        trace.update(size=size, usual=usual)
     centre_x, centre_y = stats[k, 0] + (stats[k, 2] - 1) / 2, stats[k, 1] + (stats[k, 3] - 1) / 2
     own = np.hypot(np.arange(side)[None] - centre_x, np.arange(side)[:, None] - centre_y) / (size * IRIS_SIDE)
     core, rim = own < .45, (own > .6) & (own < .95) & spot
@@ -670,8 +659,7 @@ def _glow(frame, centre, radius, along, trace=None):
     whole = float(np.count_nonzero(spot) / max(1, np.count_nonzero(glowing & (away < 1.3) | spot)))
     aside = float(np.hypot(centre_x - side // 2, centre_y - side // 2)) / IRIS_SIDE
     if trace is not None:
-        trace.update(whole=whole, aside=aside, hollow=hollow, inner=inner, fall=fall, over=float(np.median(red[spot]) - usual),
-                     bright=bright / float(skin[0]), share=float(spot.sum() / (np.pi * size * size * IRIS_SIDE ** 2)))
+        trace.update(whole=whole, aside=aside, hollow=hollow, inner=inner, fall=fall)
     if not (hollow < .13 and inner > .8 and fall > .7 and whole > .85 and aside < .5):
         return None
     at = np.asarray(centre) + turn @ (np.array((centre_x, centre_y)) - side // 2) * step
@@ -679,7 +667,6 @@ def _glow(frame, centre, radius, along, trace=None):
 
 
 def find_red_eyes(frame, analysis, trace=None):
-    from .portrait_landmarks import face_axes
     h, w = frame.shape[:2]
     result = []
     for index, face in enumerate(analysis.faces):
@@ -695,7 +682,7 @@ def find_red_eyes(frame, analysis, trace=None):
 
 
 def red_eye_gate(image, analysis, rgb):
-    """0..1 on the frame `rgb`: how far 去紅瞳 takes the red out. Only the pupils found red; their catch-light stays."""
+    """0..1 on the frame `rgb`: how far 去紅瞳 takes the red out: of the pupils found red, without their catch-light."""
     h, w = rgb.shape[:2]
     gate = np.zeros((h, w), np.float32)
     for x, y, radius in _found(analysis, 'red eyes', image, find_red_eyes):
@@ -709,7 +696,8 @@ def red_eye_gate(image, analysis, rgb):
         part = rgb[y0:y1, x0:x1]
         redness = part[..., 0] - np.maximum(part[..., 1], part[..., 2])
         disc = 1 - smoothstep(radius, reach, away)
-        glow = max(.08, float(np.median(redness[away <= max(1., .6 * radius)])))    # (the lids are red as well, but less)
+        # (against the red of the pupil: the lids are red as well, but less)
+        glow = max(.08, float(np.median(redness[away <= max(1., .6 * radius)])))
         np.maximum(gate[y0:y1, x0:x1], disc * smoothstep(.2 * glow, .5 * glow, redness), out=gate[y0:y1, x0:x1])
     return gate
 
@@ -721,15 +709,16 @@ def pupil_shade(rgb, gate):
     return (-gate * np.maximum(0, .65 * level - .03))[..., None].repeat(3, axis=-1)
 
 
-# --- local dodge and burn -----------------------------------------------------------------------------------------------
+# --- local dodge and burn --------------------------------------------------------------------------------------------
 
 STOPS = .25             # the most it does
 SLOPE = .28, .60        # stops of change over the size of a patch: up to the first uneven light, past the second form
 DEPTH = .6, 2.4         # patch sizes from the edge of the skin: no effect up to the first, all of it from the second
 
+
 def _level(values, weight, sigma):
     """What `values` would be here if they went on as they do around: a plane fitted to the pixels of `weight`
-    within `sigma`. (A mean is too bright at the edge of a face, where the shade ends and only the light side counts.)"""
+    within `sigma`. (A mean is too bright at the edge of a face, where only the light side has pixels.)"""
     h, w = weight.shape
     step = max(1., sigma / 4)
     size = max(4, ceil(w / step)), max(4, ceil(h / step))
@@ -756,22 +745,20 @@ def local_light(rgb, skin, safe, analysis, dodge, burn, scale):
     Here the effect fades out towards that edge and where the form of the face, not uneven light, makes the
     difference. Burning a shiny place by exposure alone leaves its missing colour behind, a grey patch: it takes on
     the colour of the skin around it."""
-    from .color import linear_to_srgb, srgb_to_linear
-    flat = np.zeros_like(skin)
     if not (dodge or burn) or not np.any(safe > .1):
-        return flat, None
+        return np.zeros_like(skin), None
     width = max((float(face[2]) * skin.shape[1] for face in analysis.faces), default=120 * scale)
     sigma = float(np.clip(width * .029, 2 * scale, 11 * scale))
-    linear = np.log2(np.maximum(srgb_to_linear(rgb), np.float32(.004)))
-    tone = np.log2(np.maximum(srgb_to_linear(rgb) @ LUMA, np.float32(.006)))
+    linear = srgb_to_linear(rgb)
+    tone = np.log2(np.maximum(linear @ LUMA, np.float32(.006)))
     depth = cv2.distanceTransform(np.uint8(skin > .5), cv2.DIST_L2, 5) / sigma
     weight = skin * smoothstep(0, 1.2, depth)
     local = _over(tone, weight, sigma)
     around = _level(local, weight, 3.1 * sigma)
     delta = around - local
-    slope = np.hypot(cv2.Sobel(local, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(local, cv2.CV_32F, 0, 1, ksize=3)) * (sigma / 8)
+    slope = sigma / 8 * np.hypot(cv2.Sobel(local, cv2.CV_32F, 1, 0), cv2.Sobel(local, cv2.CV_32F, 0, 1))
     gate = smoothstep(.03, .09, np.abs(delta)) * (1 - smoothstep(.35, .70, np.abs(delta)))
-    gate *= (1 - smoothstep(SLOPE[0], SLOPE[1], slope)) * smoothstep(DEPTH[0], DEPTH[1], depth) * smoothstep(.43, .91, skin) * safe
+    gate *= (1 - smoothstep(*SLOPE, slope)) * smoothstep(*DEPTH, depth) * smoothstep(.43, .91, skin) * safe
     size = np.array(skin.shape[::-1], np.float32)
     ys, xs = np.ogrid[:skin.shape[0], :skin.shape[1]]
     for face in analysis.faces:                                     # the wings of the nose: their shade is form
@@ -787,11 +774,11 @@ def local_light(rgb, skin, safe, analysis, dodge, burn, scale):
     if not burn:
         return stops.astype(np.float32), None
     share = np.clip(-stops / np.maximum(-delta, .03), 0, 1)                      # how far a bright place is taken back
+    linear = np.log2(np.maximum(linear, np.float32(.004)))
     colour = np.empty_like(rgb)
-    own = _over(tone, weight, sigma)
     for channel in range(3):
         value = _over(linear[..., channel], weight, sigma)
-        colour[..., channel] = np.clip(_level(value, weight, 3.1 * sigma) - value - (around - own), -.30, .30) * share
+        colour[..., channel] = np.clip(_level(value, weight, 3.1 * sigma) - value - delta, -.30, .30) * share
     return stops.astype(np.float32), linear_to_srgb(np.exp2(linear + colour)) - linear_to_srgb(np.exp2(linear))
 
 
@@ -805,7 +792,6 @@ FACE_OVAL = (10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365
 
 def _covered(skin, face):
     """How much of the middle of a face (nose and cheeks) is skin on a mask."""
-    from .portrait_landmarks import face_axes
     h, w = skin.shape
     fw = face_axes(face, w, h)[3]
     eyes, mouth = (face[a:a + 4].reshape(2, 2).mean(axis=0) * (w, h) for a in (4, 10))
@@ -825,8 +811,6 @@ def _face_patch(frame, face, others=(), trace=None):
     """The skin of one face from its landmarks and its own colour: ((x0, y0, x1, y1) in fractions, mask), or None
     where the middle of the face is not skin: a mask, a camera, hair, the back of a head. `others`: the tints of the
     faces of this photo that have skin (coloured light is the same for all of them)."""
-    from .color import srgb_to_linear
-    from .portrait_landmarks import face_axes
     height, width = frame.shape[:2]
     size = np.array((width, height), np.float32)
     _, along, down, fw, fh = face_axes(face, width, height)
@@ -841,7 +825,7 @@ def _face_patch(frame, face, others=(), trace=None):
     unit = fw * scale
     local = lambda p: ((np.asarray(p, np.float32) - (x0, y0)) * scale).astype(np.float32)          # noqa: E731
     points = _mesh(frame, face)
-    if points is not None:                                          # (on a face of a few pixels it may miss by half a face)
+    if points is not None:                              # (on a face of a few pixels it may miss by half a face)
         middle = points[[33, 133, 263, 362]].mean(axis=0) - face[4:8].reshape(2, 2).mean(axis=0) * size
         across = float(np.ptp(points[list(FACE_OVAL)] @ along))
         if np.linalg.norm(middle) > .2 * fw or not .65 * fw < across < 1.6 * fw:
@@ -856,7 +840,7 @@ def _face_patch(frame, face, others=(), trace=None):
         ring = points[list(FACE_OVAL)]
         up = points[[10, 338, 297, 332, 109, 67, 103]] - down * (.10 * fh)
         _polygon(zone, cv2.convexHull(np.concatenate((local(ring), local(up))))[:, 0])
-        for outline in (*EYES, LIPS):
+        for outline in (*EYE_OPENINGS, OUTER_LIP):
             _polygon(keep_out, cv2.convexHull(local(points[list(outline)]))[:, 0])
         middle = points[[1, 4, 5, 50, 280, 205, 425, 36, 266]]                              # nose and cheeks
         _polygon(sample, cv2.convexHull(local(middle))[:, 0])
@@ -916,8 +900,7 @@ def find_small_faces(frame, analysis):
             reach = max(2, int(.15 * min(face[2] * width, face[3] * height)))
             part = frame[max(0, y - reach):y + reach + 1, max(0, x - reach):x + reach + 1]
             if part.size:
-                from .color import srgb_to_linear
-                others.append(np.median(_tint(srgb_to_linear(as_float(part))).reshape(-1, 2), axis=0))
+                            others.append(np.median(_tint(srgb_to_linear(as_float(part))).reshape(-1, 2), axis=0))
     without, patches = 0, []
     for face in bare:
         found = _face_patch(frame, face, others) if min(face[2] * width, face[3] * height) >= SMALL else None
