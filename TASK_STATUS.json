@@ -2029,7 +2029,7 @@
       "real flash red eyes: only painted ones",
       "physical Mac, Windows, GPU"
     ],
-    "hosted_tests": "qa-28.yml run 52279587664 @ a2e7d77: under way when this was written",
+    "hosted_tests": "qa-28.yml run 52279587664 @ a2e7d77: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel all passed; skipped are three checks of RAW samples the workflow does not fetch",
     "evidence": "docs/studio/PORTRAIT-COSPLAY.md"
   }
 }
