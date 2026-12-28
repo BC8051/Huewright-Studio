@@ -28,8 +28,8 @@ def _messages(language):
     messages = _catalog()[language]
     static, formatted = {}, []
     for source, target in messages.items():
+        static[source] = target             # (also a text with {fields} that is asked for before they are filled in)
         if '{' not in source:
-            static[source] = target
             continue
         pattern = []
         for literal, field, _, _ in Formatter().parse(source):
