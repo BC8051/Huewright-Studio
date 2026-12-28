@@ -285,14 +285,16 @@ class Healer:
                 wide = wide[0], wide[1], min(image.shape[1], wide[2]), min(image.shape[0], wide[3])
                 raised = _raise(change, (x0 - 8, y0 - 8), size, wide, image.shape)
                 alpha = np.clip(raised[..., 3:], 0, 1)
-                own = self._texture(wide)
+                own, base = self._texture(wide)
                 if donor is None:
                     around = own[alpha[..., 0] == 0]
                     spread = min(.03, 1.4826 * float(np.median(np.abs(around)))) if len(around) else 0.
                     other = np.random.default_rng(9137).normal(0, spread, (*own.shape[:2], 1)).astype(np.float32)
                 else:
                     dx, dy = round(donor[0] * sx), round(donor[1] * sy)
-                    other = self._texture((wide[0] + dx, wide[1] + dy, wide[2] + dx, wide[3] + dy))
+                    other, there = self._texture((wide[0] + dx, wide[1] + dy, wide[2] + dx, wide[3] + dy))
+                    # (the glints of the donor need room below white on this skin too)
+                    other *= np.where(other > 0, np.clip((1 - base - raised[..., :3]) / np.maximum(1 - there, .02), 0, 1), 1)
                 texture = np.sqrt(alpha * (2 - alpha)) * other - alpha * own
                 # Its mean over each working pixel is taken out: the preview does not show what it cannot know of.
                 mean = _both(_reducing(cells[1], cells[3], wide[1], wide[3], sy).astype(np.float32), texture,
@@ -310,16 +312,17 @@ class Healer:
             target[inside] = result
 
     def _texture(self, part):
-        """What the full size has beyond the working frame, at `part`; 0 outside the photo."""
-        image = self.image
+        """(what the full size has beyond the working frame at `part`, the working frame there); 0 outside the photo."""
+        image, low = self.image, self.low
         height, width = image.shape[:2]
         x0, y0, x1, y1 = part
         a, b, c, d = max(0, x0), max(0, y0), min(width, x1), min(height, y1)
-        result = np.zeros((y1 - y0, x1 - x0, 3), np.float32)
+        fine, base = np.zeros((y1 - y0, x1 - x0, 3), np.float32), np.zeros((y1 - y0, x1 - x0, 3), np.float32)
         if a < c and b < d:
-            fine = as_float(image[b:d, a:c]) - _raise(self.low, (0, 0), self.low.shape[:2], (a, b, c, d), image.shape)
-            result[b - y0:d - y0, a - x0:c - x0] = fine
-        return result
+            inner = np.s_[b - y0:d - y0, a - x0:c - x0]
+            base[inner] = _raise(low, (0, 0), low.shape[:2], (a, b, c, d), image.shape)
+            fine[inner] = as_float(image[b:d, a:c]) - base[inner]
+        return fine, base
 
 
 # --- blemishes ------------------------------------------------------------------------------------------------------
@@ -455,7 +458,12 @@ def _blobs(rgb, skin, allowed, width):
             spread = np.linalg.eigvalsh(np.cov(np.stack((xs, ys)).astype(float)) + np.eye(2) / 12)
             if spread[1] > 9 * spread[0]:
                 continue                                                        # a line: a scratch, a strand
-        radius = min(2.8 * s, max(1.3 * s, 1.25 * float(np.sqrt(len(ys) / np.pi)))) + .004 * width
+        radius = min(2.8 * s, max(1.3 * s, 1.25 * float(np.sqrt(len(ys) / np.pi))))
+        if len(ys) >= 6 and xs.min() > 0 and ys.min() > 0 and xs.max() < part.shape[1] - 1 and ys.max() < part.shape[0] - 1:
+            # It stands alone: its own middle and all of it, for a rim that is left looks like a ring.
+            x, y = round(float(xs.mean()) + x0), round(float(ys.mean()) + y0)
+            radius = max(radius, 1.1 * float(np.percentile(np.hypot(xs + x0 - x, ys + y0 - y), 95)))
+        radius += .004 * width
         if room[y, x] < .75 * radius:
             continue
         spots.append((x, y, min(radius, float(room[y, x])), score))
