@@ -1,7 +1,9 @@
 """The three features of 3.1 together: the lamps of version 2 (light_scene.py) on a photo retouched with the steps of 3.0.1
 (`Retouch.method` 1) or with the corrected ones."""
+from dataclasses import replace
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -10,7 +12,10 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import numpy as np
 
 import test_relight2_wiring31 as wiring
-from tone_relay import light_scene
+from tone_relay import desktop, light_scene, look_thumbnail
+from tone_relay.color import Color
+from tone_relay.edit_state import EditSettings
+from tone_relay.film import Film
 from tone_relay.imaging import Optics, load_photo
 from tone_relay.preview import PreviewRenderer
 from tone_relay.retouch import Retouch, Stroke, render_retouch
@@ -58,6 +63,29 @@ class LampsOnRetouchedPhotos(unittest.TestCase):
         self.assertIsNot(scene(Retouch(method=1), SPOTS), scene(Retouch(method=2), SPOTS))
         self.assertIs(scene(Retouch(method=1), ()), scene(Retouch(method=2), ()))
         self.assertIs(scene(Retouch(method=1, smooth=.4), ()), scene(Retouch(method=2), ()))
+
+
+class SpotsOfAnOlderPhoto(unittest.TestCase):
+    """Where the plain retouch stands in for the photo's own, the spots healed by hand keep the steps of 3.0.1."""
+
+    def test_the_kept_thumbnail(self):
+        for method in (1, 2):
+            state = EditSettings(portrait=Retouch(method=method), strokes=SPOTS)
+            image = load_photo(PERSON, look_thumbnail.SOURCE_SIDE).image
+            whole = PreviewRenderer(scopes=False, gpu=False).render(
+                image, wiring.PLAIN, state.optics, state.portrait, SPOTS, None, frame_shape=load_photo(PERSON).size[::-1])[0]
+            seen = []
+            with patch.object(look_thumbnail, 'view', lambda pixels, *_: seen.append(pixels)):
+                look_thumbnail.render(PERSON, replace(state, tone=65, chroma=85, skin=40))
+            np.testing.assert_array_equal(seen[0], whole)
+
+    def test_the_preview_before_the_faces_are_known(self):
+        window = SimpleNamespace(_effective_match=lambda shot: None, _hover_film=lambda shot: None,
+                                 _trial_film=lambda shot: None)
+        shot = SimpleNamespace(tone=65, chroma=85, skin=40, grade=Color(), match_guard=None, film=Film(), analysis=None,
+                               optics=Optics(), strokes=SPOTS, portrait=Retouch(method=1, smooth=.5),
+                               photo=SimpleNamespace(image=self))
+        self.assertEqual(desktop.MainWindow._render_snapshot(window, shot)[3], Retouch(method=1))
 
 
 if __name__ == '__main__':
