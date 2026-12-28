@@ -1,6 +1,6 @@
 """Huewright's native Qt desktop application."""
 from collections import deque
-from concurrent.futures import CancelledError
+from concurrent.futures import CancelledError, ThreadPoolExecutor, TimeoutError as FutureTimeout
 from dataclasses import dataclass, field, replace
 from threading import Event, Lock
 import atexit
@@ -450,7 +450,8 @@ def usable_folder(stored, fallback):
     return str(fallback)
 
 
-READ_HERE = 64              # up to this many photos the catalog is read on the interface thread (.5 to 5 ms each)
+READ_HERE = 64              # up to this many photos the window waits for what the catalog has of them (.5 to 5 ms each)
+READ_WAIT = .3              # and for so many seconds at most: on a network drive the rest of it goes on in the background
 
 
 def _unread(paths, known, signatures):
@@ -3273,9 +3274,21 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             signatures = _signatures(paths)
             return (*_stored_settings(self.catalog, _unread(paths, known, signatures), wait), signatures)
 
+        work = read
         if len(paths) <= READ_HERE:
+            # (3.1: on a thread of its own. The files of photos with edits of 3.0.1 are opened for what they say of the
+            # lens: 60 of them from a network drive held the window for seven seconds.)
+            waiting = ThreadPoolExecutor(1)
+            asked = waiting.submit(read, wait=.15)
+            waiting.shutdown(wait=False)
             try:
-                result = read(wait=.15)
+                result = asked.result(READ_WAIT)
+            except FutureTimeout:
+                def work(_):
+                    try:
+                        return asked.result()
+                    except ValueError:
+                        return read()
             except ValueError:
                 pass                        # (the catalog is locked: wait for it, but not here)
             else:
@@ -3288,7 +3301,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             else:
                 self._add_photos(paths, *result)
 
-        self._job(read, completed, busy=False)
+        self._job(work, completed, busy=False)
 
     def _add_photos(self, paths, stored, marks, signatures=None):
         self._register_photos(paths, stored, marks, signatures)

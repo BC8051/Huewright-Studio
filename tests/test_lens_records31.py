@@ -668,6 +668,33 @@ class Panel(Window):
         self.settled()
         self.assertEqual(self.alerts, [])
 
+    def test_older_edits_of_a_few_photos_on_a_slow_drive_do_not_hold_the_window(self):
+        """A few photos are read while the window waits. Every one with older edits has its file opened now, for what it
+        says of the lens (some fifteen reads): 60 photos dropped from a network drive held the window for seven seconds
+        in place of two."""
+        self.open(a__ARW=None)
+        folder = self.root / 'drive'
+        folder.mkdir()
+        paths = [folder / f'{number}.ARW' for number in range(8)]
+        for path in paths:
+            path.write_bytes(b'photo ' + path.name.encode())
+            self.w.catalog.save_many([(path, file_signature(path), time_ns(), PLAIN)])
+        with closing(sqlite3.connect(self.w.catalog.location)) as db, db:
+            db.execute('UPDATE edits SET state = ? WHERE path LIKE ?', (record('exposure'), f'{folder}%'))
+
+        def slow_info(path):
+            sleep(.25)
+            return fake_info(path)
+        with patch.object(frame_change.lens_makers, 'info', side_effect=slow_info), \
+                patch.object(self.w, '_load_source'), patch.object(self.w, '_show_quick_look'):
+            began = monotonic()
+            self.w.add_files([str(path) for path in paths])
+            held = monotonic() - began
+            self.wait(lambda: len(self.w.photos) == len(paths), 'the photos')
+        self.assertLess(held, 1.)
+        self.assertEqual({lens(shot) for shot in self.w.photos}, {('off', True)})
+        self.assertEqual({shot.grade.exposure for shot in self.w.photos}, {.5})
+
     def test_an_older_edit_and_the_change_by_hand(self):
         modes = {}
 
