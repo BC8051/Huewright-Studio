@@ -538,8 +538,10 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             try:
                 depth, _ = resolve_render_depth(image, effective, gpu=accelerator.enabled, progress=progress)
                 if lit:
+                    # (a repair reports its steps with their number; this function's `progress` takes a sentence)
                     scene, _ = light_scene.for_photo(light_frame, effective, retouch, tuple(strokes), analysis,
-                                                     gpu=accelerator.enabled, progress=progress)
+                                                     gpu=accelerator.enabled,
+                                                     progress=lambda stage, *_: progress(stage))
             except ValueError as error:
                 from .depth import ready
                 if ready():

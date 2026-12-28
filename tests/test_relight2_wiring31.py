@@ -267,6 +267,24 @@ class OneScene(unittest.TestCase):
                     np.testing.assert_array_equal(warm, detail)
                     np.testing.assert_array_equal(cold, detail)
 
+    def test_a_photo_with_a_removal_by_the_network_is_exported(self):
+        """The network's repair reports its progress step by step, also when it is made for the scene."""
+        from tone_relay import background
+
+        def fill(image, mask, required_model=None, check=None):
+            if check is not None:
+                check()
+            return np.where((mask != 0)[..., None], np.float32(.5), image)
+        said = []
+        strokes = (Stroke('ai_remove', ((.3, .3), (.4, .35)), .04, 1.),)
+        frame = load_photo(self.path, light_scene.SIDE).image
+        with patch.object(background, 'inpaint_region', fill):
+            expected, _ = light_scene.for_photo(frame, NEW, strokes=strokes)
+            export_photo(self.path, self.folder, 'x', Formats(tiff=True), build_cube(), NEW, Retouch(), strokes,
+                         progress=lambda text: said.append(text))
+        self.same(self.scenes[-1], expected)
+        self.assertIn('LaMa · 局部修補', said)
+
     def test_a_raw_is_developed_again_at_the_previews_size(self):
         from synthetic_raw301 import mosaic, scene, write_raw
         from tone_relay.film_negative import Negative
