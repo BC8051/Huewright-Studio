@@ -29,7 +29,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
-from PySide6.QtWidgets import QApplication, QComboBox  # noqa: E402
+from PySide6.QtWidgets import QApplication, QComboBox, QStyle, QStyleOptionComboBox  # noqa: E402
 
 from tone_relay import adobe, copy_settings, desktop, edit_state, frame_change, imaging, same_scene  # noqa: E402
 from tone_relay.edit_state import EditSettings, EditStore, decode_state, encode_state, file_signature, look_digest  # noqa: E402
@@ -461,7 +461,7 @@ class Developing(Files):
 
 class Sentence(unittest.TestCase):
     """The line under 鏡頭校正."""
-    ALL = '內嵌資料（含相機關閉的）', '内嵌数据（含相机关闭的）', 'From file (also if off in camera)'
+    ALL = '內嵌資料（含相機關閉的）', '内嵌数据（含相机关闭的）', 'From file (even if off)'
 
     def setUp(self):
         self.addCleanup(set_language, 'zh-Hant')
@@ -629,7 +629,7 @@ class Panel(Window):
         combo, expected = self.w.lens_combo, {
             'zh-Hant': ('內嵌資料（暗角與變形）', '內嵌資料（含相機關閉的）', '只修暗角', '不校正'),
             'zh-Hans': ('内嵌数据（暗角与畸变）', '内嵌数据（含相机关闭的）', '只修暗角', '不校正'),
-            'en': ('From file (vignette + distortion)', 'From file (also if off in camera)', 'Vignetting only', 'Off')}
+            'en': ('From file (vignette + distortion)', 'From file (even if off)', 'Vignetting only', 'Off')}
         self.assertIsInstance(combo, QComboBox)
         self.assertEqual([combo.itemData(index) for index in range(combo.count())], ['embedded', 'always', 'vignetting', 'off'])
         for code, names in expected.items():
@@ -642,6 +642,24 @@ class Panel(Window):
             self.assertNotIn('RAF', tip)
         for word in ('lens correction', '鏡頭校正', '镜头校正', 'distortion'):
             self.assertIn('denoise', [tool.key for tool in matching_tools(word)])
+
+    def test_the_new_entry_is_not_cut_off_in_the_narrowest_panel(self):
+        self.open(a__ARW=None)
+        self.w.resize(self.w.minimumSize())
+        self.show('a')
+        self.w.editor_panel.setFixedWidth(self.w.editor_panel.minimumWidth())
+        for key, fold in self.w.fine_folds.items():
+            fold.set_expanded(key == 'detail')
+        combo = self.w.lens_combo
+        for code in ('zh-Hant', 'zh-Hans', 'en'):
+            self.w._select_language(code)
+            self.app.processEvents()
+            option = QStyleOptionComboBox()
+            combo.initStyleOption(option)
+            room = combo.style().subControlRect(QStyle.ComplexControl.CC_ComboBox, option,
+                                                QStyle.SubControl.SC_ComboBoxEditField, combo).width()
+            text = combo.itemText(combo.findData('always'))
+            self.assertLessEqual(combo.fontMetrics().horizontalAdvance(text), room, (code, text))
 
     def test_the_line_follows_the_photo_the_mode_and_the_language(self):
         self.open(a__ARW=None, bare__ARW=None, half__NEF=None, p__JPG=None)
