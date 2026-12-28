@@ -54,6 +54,7 @@ class LightScene:
     fine: bool = False
     guide: np.ndarray | None = None
     floor: float = .15          # the depth model's zero below the farthest point, as a share of the photo's range
+    relief: np.ndarray | None = None        # the matte that sets the relief when it is not `subject` (see `prepare`)
     work: '_Work' = field(default_factory=lambda: _Work(), repr=False)
 
 
@@ -144,7 +145,9 @@ def wants_subject(optics):
     return needs_depth(optics)
 
 
-def prepare(relative, subject=None, image=None, fine=False):
+def prepare(relative, subject=None, image=None, fine=False, relief=None):
+    """See the top of the module. `relief`: a matte for the relief alone. When it is always the small network's, a lamp
+    on the whole frame stays exactly as it is when another lamp asks for the fine model's subject."""
     guide = None
     if image is not None:
         ratio = min(1., FINE_SIDE / max(image.shape[:2]))
@@ -153,17 +156,17 @@ def prepare(relative, subject=None, image=None, fine=False):
         guide = (guide >> 8).astype(np.uint8) if guide.dtype == np.uint16 else guide.astype(np.uint8)
         guide.setflags(write=False)
     if relative is None:
-        return LightScene(None, subject, fine, guide)
+        return LightScene(None, subject, fine, guide, relief=relief)
     near, far = float(relative.max()), float(relative.min())        # (nothing is cut flat: often it is the nose)
     span = max(near - far, 1e-5)
     depth = np.clip((relative - far) / span, 0., 1.).astype(np.float32)
     depth.setflags(write=False)
-    return LightScene(depth, subject, fine, guide, float(np.clip(far / span, 0., 8.)))
+    return LightScene(depth, subject, fine, guide, float(np.clip(far / span, 0., 8.)), relief)
 
 
 # The relief. Lengths are in units of the frame's longest side, heights are toward the camera.
 ROUGH = .06                 # share of the depth range below which distance is not resolved
-RELIEF = .7                 # relief of a photo without a subject
+RELIEF = .55                # relief of a photo without a subject (.45 to .6 for people, .6 to 1 for views)
 LEAN = .65                  # slope (tangent) that the middle of a subject's surface is given: about 33 degrees
 SLOPE_LIMIT = 5.
 STEP = .11                  # a rise by this much between neighbours is an edge between two things, not a slope
@@ -352,8 +355,9 @@ class _Relief:
         if carry is not None:
             z, gx, gy = carry(z), carry(gx), carry(gy)
         subject, front, middle = None, 95., 80.
-        if scene.subject is not None:
-            matte = (cv2.resize(scene.subject, (w, h), interpolation=cv2.INTER_AREA) > .7).astype(np.uint8)
+        matte = scene.subject if scene.relief is None else scene.relief
+        if matte is not None:
+            matte = (cv2.resize(matte, (w, h), interpolation=cv2.INTER_AREA) > .7).astype(np.uint8)
             matte[0] = matte[-1] = matte[:, 0] = matte[:, -1] = 0
             matte = cv2.erode(matte, _box(3)) > 0
             if matte.sum() > .01 * h * w:

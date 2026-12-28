@@ -108,6 +108,17 @@ class Surface(unittest.TestCase):
             self.assertLess(float(np.percentile(seam, 99.5)), .25)      # nothing bends along the wrong matte's border
 
 
+    def test_the_relief_may_have_its_own_matte(self):
+        scene = self.scenes['head']
+        other = np.zeros((SIZE, SIZE), np.float32)
+        other[SIZE // 2:, 20:-20] = 1.
+        lamp = StudioLight(x=.05, y=.2, distance=.1)
+        plain, split, wrong = (light(relight2.prepare(answer(scene), *mattes), lamp) for mattes in
+                               ((scene.subject,), (other, None, False, scene.subject), (other,)))
+        np.testing.assert_array_equal(split, plain)
+        self.assertGreater(float(np.abs(wrong - plain).max()), 1e-3)
+
+
 class Shadows(unittest.TestCase):
     def test_no_light_where_the_truth_has_none(self):
         lamps = (dict(x=.02, y=.25, distance=.15), dict(x=.92, y=-.05, distance=.2))
