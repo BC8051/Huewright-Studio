@@ -40,6 +40,9 @@ FINE_SIDE = 1536            # longest side of the grid the light of all lamps is
 # a real surface is turned away: the default lamp brightens a face as much on the whole (+0.6 stops, six portraits).
 GAIN = 4.
 GAIN_LIMIT = 10.
+# What is white in the photo was brighter than white. Turned down by the ambient light it loses less than the middle
+# tones do: at 35 % a clipped white shirt in the lamps' shadow keeps sRGB 198 instead of a dead 165. (0: x * keep.)
+SPARE = .65
 VIVID = .5                  # how much of a colour's strength the shoulder leaves below white (0: as film does)
 EVEN = .8                   # share of it for light from one direction, which does not fall off
 
@@ -354,6 +357,7 @@ class _Relief:
         close = cv2.dilate(rim, _box(2)) > 0
         gx, gy = _from_same_side([_slope(z, axis, close) * self.side for axis in (1, 0)], z, close, rim > 0, 1.5,
                                  .4 * _reach(z, 2)[0])
+        gx, gy = _to_the_rim(gx), _to_the_rim(gy)
         carry = _halo(z)
         if carry is not None:
             z, gx, gy = carry(z), carry(gx), carry(gy)
@@ -425,6 +429,15 @@ class _Relief:
             found = ground, tuple(z if s == 0. else cv2.GaussianBlur(z, (0, 0), s) for s in BLURS), lowest
             self._heights[key] = found
         return found
+
+
+def _to_the_rim(slope, width=3):
+    """The outermost pixels take the slope of those next to them. A difference needs a neighbour on both sides and the
+    smoothing before it repeats the last pixel, so the slope went to 0 there, and a tilted wall or floor had a darker
+    or a brighter line along the frame (seven pixels of the preview)."""
+    if min(slope.shape) <= 4 * width:
+        return slope
+    return np.pad(slope[width:-width, width:-width], width, mode='edge')
 
 
 def _toward(light):
@@ -703,7 +716,8 @@ class Rig:
     def apply(self, linear, shape, y, stop, cols=None):
         """The photo x under its own light (times keep) and the lamps' (times gain), through a film-like shoulder:
         with s = x / sqrt(1 - x^2) as the light behind a display value x, the result is that of s * (keep + gain).
-        Written out it needs no division by zero at white. Where no lamp shines it is x * keep.
+        Written out it needs no division by zero at white. Where no lamp shines it is x * keep, but for what is near
+        white: there the photo had more light than it shows, see SPARE.
 
         More light never makes a channel darker. White light keeps the hue (see `_shoulder`), coloured light then moves
         each channel by itself: a bright forehead goes toward the lamp's colour and to white.
@@ -727,7 +741,7 @@ class Rig:
 
 def _curve(x, gain, keep):
     out = x * x
-    out *= gain * gain - keep * keep
+    out *= gain * gain - keep * keep - SPARE * (1. - keep * keep)
     out += 1.
     np.sqrt(out, out=out)
     np.divide(gain, out, out=out)

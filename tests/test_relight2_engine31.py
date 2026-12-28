@@ -81,6 +81,17 @@ class Surface(unittest.TestCase):
         lean = np.degrees(np.arccos(np.clip(normal[2][ring], -1, 1)))
         self.assertLess(float(np.percentile(lean, 98)), 6.)
 
+    def test_a_tilted_wall_has_no_line_along_the_frame(self):
+        # The slope of the outermost pixels was that of a flat wall: a dark or a bright line on every side of the photo.
+        rows, columns = np.mgrid[0:140, 0:200].astype(np.float32)
+        for plane in (columns, columns[:, ::-1], rows, rows[::-1]):
+            relative = 4. + 3. * plane / plane.max()
+            for azimuth in (0., 90., 180., 270.):
+                plane = light(relight2.prepare(relative), StudioLight(kind='directional', azimuth=azimuth, tilt=60.))[0]
+                for side, within in ((plane[:, :4], plane[:, 6:10]), (plane[:, -4:], plane[:, -10:-6]),
+                                     (plane[:4], plane[6:10]), (plane[-4:], plane[-10:-6])):
+                    self.assertLess(abs(float(side.mean()) - float(within.mean())), .06 * float(within.mean()) + .005)
+
     def test_the_seam_that_the_depth_model_leaves_behind_an_edge_is_not_lit(self):
         # Real answers rise toward the subject over a few pixels before the edge (measured on portraits: 10 % of the
         # step within 5 grid pixels), and have one or two pixels halfway.
@@ -315,9 +326,13 @@ class Tones(unittest.TestCase):
         lamp = StudioLight(kind='directional', azimuth=0., tilt=0., scope='subject')
         for ambient in (.25, 1.):
             rig = relight2.fields(scene, edit(lamp, ambient=ambient), (60, 90))
-            for value in (.02, .5, 1.):
+            # The middle tones go down by the stops asked for. White, which was brighter than the photo shows, by less:
+            # a white shirt in the lamps' shadow would be a dead grey otherwise.
+            for value, least, most in ((.02, 1., 1.001), (.2, 1., 1.02), (.5, 1.02, 1.1), (1., 1.35, 1.7)):
                 out = rig.apply(grey((60, 90), value), (60, 90), 0, 60)
-                self.assertTrue(np.allclose(out[:, 50:], value * 2. ** (-relight2.AMBIENT_STOPS * ambient), rtol=1e-5))
+                loss = out[:, 50:] / (value * 2. ** (-relight2.AMBIENT_STOPS * ambient))
+                self.assertGreater(float(loss.min()), least - 1e-4)
+                self.assertLess(float(loss.max()), most)
                 self.assertGreater(float(out[:, :40].min()), 1.2 * float(out[:, 50:].max()))
 
     def test_no_pixel_stays_white_while_its_neighbours_go_down(self):
@@ -330,7 +345,7 @@ class Tones(unittest.TestCase):
         self.assertEqual(float(apply_studio_light(row, planes, LightShafts())[0, 4, 0]), 1.)      # the cause
         for gain in (0., .05, .6, 3.):
             out = self.rig(np.full((1, 8), gain), .55).apply(row, (1, 8), 0, 1)[0, :, 0]
-            self.assertLess(float(np.abs(np.diff(out[2:7])).max()), .002)
+            self.assertLess(float(np.abs(np.diff(out[2:7])).max()), .004)       # (the values lie up to .001 apart)
             self.assertTrue((np.diff(out[:6]) > 0.).all())
 
     def test_more_light_is_always_brighter_and_never_over_white(self):
