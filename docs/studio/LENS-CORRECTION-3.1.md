@@ -99,5 +99,5 @@ Measured with the first commit of the reading half (`51be249`) in a scratch copy
 the released 3.0.1: a record of 3.0.1 with an exposure of +0.5 or with the mode `vignetting` gives the same pixels on
 A7 V, A7R V, Z 50, S1 II, X-T5, R6 III, OM-3, D850 and Q2 (DNG) files; an unedited record gives other ones on the Z 50 and
 the S1 II only (both Sony files say that their camera had the distortion switched off). `lens_makers.info` takes .2 to .6 ms
-a file (91 files, in the system's cache); reading 99 old edited records with their files took 1.9 ms each the first
+a file (87 ARW, NEF and RW2 files, in the system's cache); reading 99 old edited records with their files took 1.9 ms each the first
 time and .5 ms the second.
