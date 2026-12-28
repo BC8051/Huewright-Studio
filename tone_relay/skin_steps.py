@@ -296,14 +296,23 @@ class Healer:
                     # (the glints of the donor need room below white on this skin too)
                     other *= np.where(other > 0, np.clip((1 - base - raised[..., :3]) / np.maximum(1 - there, .02), 0, 1), 1)
                 texture = np.sqrt(alpha * (2 - alpha)) * other - alpha * own
+                rows = _reducing(cells[1], cells[3], wide[1], wide[3], sy).astype(np.float32)
+                cols = _reducing(cells[0], cells[2], wide[0], wide[2], sx).astype(np.float32)
+
+                def shown(plane):
+                    """What `plane` adds up to on the working frame, back at the full size."""
+                    mean = cv2.copyMakeBorder(_both(rows, plane, cols), 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+                    return _raise(mean, (cells[0] - 8, cells[1] - 8), size, wide, image.shape)
                 # Its mean over each working pixel is taken out: the preview does not show what it cannot know of.
-                mean = _both(_reducing(cells[1], cells[3], wide[1], wide[3], sy).astype(np.float32), texture,
-                             _reducing(cells[0], cells[2], wide[0], wide[2], sx).astype(np.float32))
-                mean = cv2.copyMakeBorder(mean, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=(0, 0, 0))
-                texture -= _raise(mean, (cells[0] - 8, cells[1] - 8), size, wide, image.shape)
+                whole = own + base + raised[..., :3] + texture - shown(texture)
+                for _ in range(4):                      # what white and black cut off goes to the pixels beside
+                    cut = whole - np.clip(whole, 0, 1)
+                    if np.abs(cut).max() < .002:
+                        break
+                    whole += shown(cut) - cut
                 inner = np.s_[part[1] - wide[1]:part[3] - wide[1], part[0] - wide[0]:part[2] - wide[0]]
                 target = image[part[1]:part[3], part[0]:part[2]]
-                result = to_u16(as_float(target) + raised[..., :3][inner] + texture[inner])
+                result = to_u16(whole[inner])
                 rows = np.minimum(((np.arange(part[1], part[3]) + .5) / sy).astype(int) - y0, touched.shape[0] - 1)
                 cols = np.minimum(((np.arange(part[0], part[2]) + .5) / sx).astype(int) - x0, touched.shape[1] - 1)
                 inside = touched[rows[:, None], cols[None, :]] > 0
