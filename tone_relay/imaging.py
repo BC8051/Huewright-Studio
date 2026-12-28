@@ -33,7 +33,7 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import lens_profile, raw_clean, raw_denoise
+from . import lens_makers, lens_profile, raw_clean, raw_denoise
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
@@ -373,6 +373,8 @@ class Photo:
     ai_missing: bool = False
     # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`), '' for every other photo.
     camera_note: str = ''
+    # 3.1: what a camera's RAW says about the corrections of its lens (`lens_makers.info`), None where it says nothing.
+    lens: lens_makers.LensInfo | None = None
 
 # --- 2.8: a mask is put together from components (owner 2026-12-24: "as in Lightroom: I select the person, it is
 # not selected well, so I take the brush and remove what I do not want; every mask can be added to and subtracted
@@ -1100,11 +1102,16 @@ def thumbnail_photo(path, side=112):
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return load_photo(path, side).image
 
+def _own_raw(path):
+    """Whether this is the RAW file of a camera whose lens tables may be asked for (no DNG)."""
+    return bool(path) and Path(path).suffix.lower() != '.dng'
+
+
 def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
              hot_pixels=.25, sharpen=.4, look='standard', false_colour=.5, lens_correction='embedded',
              ai_denoise=0., lens_source=None, progress=None):
     """`lens_source`: the RAW file whose own lens tables the develop uses (`lens_correction`), or None for none; it
-    also names the photo in the cache of the AI noise reduction."""
+    also names the photo in the cache of the AI noise reduction. A DNG has none: its corrections are other ones."""
     sizes = raw.sizes
     w, h = sizes.width, sizes.height
     if sizes.flip in (5, 6):
@@ -1125,7 +1132,7 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
                                    false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
-                                   lens=lens_profile.read(lens_source, lens_correction) if lens_source else None,
+                                   lens=lens_profile.read(lens_source, lens_correction) if _own_raw(lens_source) else None,
                                    # what the file says its data lie below the camera's rendering (the scene looks)
                                    exposure=raw_exposure.lift(lens_source) if lens_source and look in SCENE_LOOKS else None)
     else:
@@ -1373,7 +1380,8 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
             wide = owned_rgb16(image)
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
-                 wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '')
+                 wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
+                 lens_makers.info(path) if is_raw and _own_raw(path) else None)
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None):
     if light is not None:

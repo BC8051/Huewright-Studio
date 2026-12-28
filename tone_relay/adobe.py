@@ -14,7 +14,8 @@ import tifffile
 
 from .color import Color, build_cube
 from .curves import IDENTITY
-from .edit_state import EditSettings, decode_state, encode_state
+from . import frame_change
+from .edit_state import EditSettings, before_lens, decode_state, encode_state
 from .imaging import RAW_EXTS
 from .lr_profile import CRS, RDF, _crs, make_look, ns, photo_xmp
 
@@ -154,11 +155,17 @@ def read_packet(packet, notes=None, own=False, source=None):
     saved = desc.get(ns(STATE_NS, 'State'))
     if own and not saved:
         return None
-    original = decode_state(b64decode(saved, validate=True), notes, source) if saved else EditSettings()
+    record = b64decode(saved, validate=True) if saved else None
+    original = decode_state(record, notes, source) if saved else EditSettings()
     updated = _native_grade(desc, original.grade)
-    if saved or updated != Color():
-        return replace(original, grade=updated)
-    return None
+    if not saved and updated == Color():
+        return None
+    state = replace(original, grade=updated)
+    if saved and source is not None and updated != original.grade and before_lens(record):
+        # (Our record of an unedited photo, and another program's changes beside it: together they are edits of 3.0.1.
+        # Settings of Adobe's programs alone are none of ours, and their pictures have the lens corrected.)
+        state = frame_change.keep_lens(state, source)
+    return state
 
 
 def _sidecar_path(source):

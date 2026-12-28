@@ -227,6 +227,7 @@ class Edit:
     match_guard: ContentGuard | None = None
     crop: tuple = (0., 0., 1., 1.)      # crop.py: the window of the photo that is shown and exported
     geometry: Geometry = Geometry()     # geometry.py: turns, mirror, straighten, perspective (before the crop)
+    lens_kept: bool = False             # 3.1: edited before its lens could be corrected (EditSettings.lens_kept)
     # Settings that produced the cached Photo (not necessarily the current
     # target while a Kelvin edit is being rendered).
     decoded_options: tuple[RawOptions, Negative] | None = None
@@ -257,6 +258,33 @@ def _same_frame(before, after):
 def _clean_amounts(raw):
     """The settings of the develop's cleaning steps (noise amounts, hot-site strength) in some RAW options."""
     return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise')}
+
+
+# The line under 鏡頭校正, by what is corrected and what the camera had switched off (v: vignetting, d: distortion).
+LENS_DONE = {('vd', ''): '{lens}：已校正暗角與變形。', ('v', ''): '{lens}：已校正暗角。', ('d', ''): '{lens}：已校正變形。',
+             ('', 'vd'): '{lens}：相機關閉了暗角與變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('', 'v'): '{lens}：相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('', 'd'): '{lens}：相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('v', 'd'): '{lens}：已校正暗角。相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
+             ('d', 'v'): '{lens}：已校正變形。相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。'}
+LENS_LEFT = {'vd': '{lens}：檔案有暗角與變形的資料，沒有套用。', 'v': '{lens}：檔案有暗角的資料，沒有套用。',
+             'd': '{lens}：檔案有變形的資料，沒有套用。'}
+
+
+def _lens_sentence(info, mode, kept):
+    """What stands under 鏡頭校正 for a camera's RAW: the lens, and what is corrected with this mode. `info`: what
+    the file says (`lens_makers.info`); `kept`: the photo was edited before the lens of its file was corrected."""
+    has = '' if info is None else 'v' * bool(info.vignetting) + 'd' * bool(info.distortion)
+    if not has:
+        return '這張照片沒有可以讀取的鏡頭資料。'
+    if kept:
+        return '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。'
+    wanted = {'embedded': 'vd', 'always': 'vd', 'vignetting': 'v'}.get(mode, '')
+    off = ''.join(part for part, name in (('v', 'vignetting'), ('d', 'distortion'))
+                  if mode == 'embedded' and part in has and name in info.off)
+    done = ''.join(part for part in has if part in wanted and part not in off)
+    text = LENS_DONE[done, off] if done or off else LENS_LEFT[has]
+    return text.format(lens=info.lens or '未知鏡頭')
 
 
 def _comparison_options(options):
@@ -1713,15 +1741,24 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         look_row.addWidget(label('顯影風格'))
         look_row.addWidget(self.look_combo, 1)
         detail.addLayout(look_row)
-        # The lens corrections the RAW file carries (lens_profile): on for a new photo; a record that placed
-        # something on the uncorrected picture keeps its geometry (edit_state.decode_state).
-        self.lens_combo = combo([('內嵌資料（暗角與變形）', 'embedded'), ('只修暗角', 'vignetting'), ('不校正', 'off')])
+        # The lens corrections the RAW file carries (lens_profile, lens_makers): on for a new photo; a record that
+        # placed something on the uncorrected picture keeps its geometry (edit_state.decode_state), and a photo that
+        # was edited before the lens of its file was corrected keeps its picture (frame_change.keep_lens).
+        self.lens_combo = combo([('內嵌資料（暗角與變形）', 'embedded'), ('內嵌資料（含相機關閉的）', 'always'),
+                                 ('只修暗角', 'vignetting'), ('不校正', 'off')])
         self.lens_combo.activated.connect(self._raw_lens_changed)
-        set_tooltip(self.lens_combo, '使用 RAW 檔內嵌的鏡頭資料（Fujifilm RAF）：補回周邊減光，並把鏡頭的變形拉直。校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。檔案沒有內嵌資料時沒有作用。')
+        set_tooltip(self.lens_combo, '使用 RAW 檔內嵌的鏡頭資料：補回周邊減光，並把鏡頭的變形拉直。'
+                                     '支援 Fujifilm、Sony、Nikon Z 與 Panasonic；Canon 的檔案沒有可以讀取的資料。'
+                                     '在相機裡關閉的校正不會套用，要套用請選「內嵌資料（含相機關閉的）」。'
+                                     '校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。'
+                                     '檔案沒有可以讀取的資料時沒有作用。')
         lens_row = QHBoxLayout()
         lens_row.addWidget(label('鏡頭校正'))
         lens_row.addWidget(self.lens_combo, 1)
         detail.addLayout(lens_row)
+        self.lens_note = label('', 'Meta', True)        # 3.1: the lens, and what is corrected (_lens_sentence)
+        self.lens_note.hide()
+        detail.addWidget(self.lens_note)
         self.noise_knobs = {}
         for field, name, top, default, tip in (
                 ('sharpen', '銳利化', 150, 40, '顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。'),
@@ -3697,7 +3734,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             return
         self._commit_crop()
         dialog = CopySettingsDialog(self, copy_settings.stored(self.settings.value('copy/groups', '', type=str)),
-                                    copy_settings.modified(EditSettings.from_edit(self.current)))
+                                    copy_settings.own_changes(EditSettings.from_edit(self.current)))
         if exec_localized(dialog) != QDialog.DialogCode.Accepted:
             return
         groups = dialog.groups()
@@ -3728,8 +3765,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._read_external_settings(shot)
             self._invalidate_match(shot)
             groups = self.clipboard_groups
-            copied = (self.settings_clipboard.changes() if groups is None else
-                      copy_settings.chosen(self.settings_clipboard, EditSettings.from_edit(shot), groups))
+            copied = copy_settings.chosen(self.settings_clipboard, EditSettings.from_edit(shot),
+                                          copy_settings.IDS if groups is None else groups)
             if 'match_p1' in copied:                     # the colour match is among what was copied
                 record = copied.pop('match_p1', None)
                 if shot.path == getattr(self, 'lens_copy_source', None):
@@ -4742,6 +4779,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         note = shot.photo.camera_note if ready else ''
         set_text(self.camera_note, note)
         self.camera_note.setVisible(bool(note))
+        note = _lens_sentence(shot.photo.lens, shot.raw.lens_correction, shot.lens_kept) if applies else ''
+        set_text(self.lens_note, note)
+        self.lens_note.setVisible(bool(note))
         self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
@@ -5647,7 +5687,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         mode = self.lens_combo.currentData()
         if self.syncing or shot is None or shot.photo is None or mode == shot.raw.lens_correction:
             return
-        if self._change_photo('鏡頭校正', raw=replace(shot.raw, lens_correction=mode)):
+        if self._change_photo('鏡頭校正', raw=replace(shot.raw, lens_correction=mode), lens_kept=False):
+            self._sync()
             self._queue_preview()
 
     def _grade_changed(self, knob):

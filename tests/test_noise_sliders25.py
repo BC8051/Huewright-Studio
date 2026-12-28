@@ -110,7 +110,7 @@ class Sliders(unittest.TestCase):
                          ['standard', 'scene', 'scene_soft', 'scene_wide', 'camera'])
         self.assertFalse(looks.isEnabled())
         lens = self.w.lens_combo
-        self.assertEqual([lens.itemData(index) for index in range(lens.count())], ['embedded', 'vignetting', 'off'])
+        self.assertEqual([lens.itemData(index) for index in range(lens.count())], ['embedded', 'always', 'vignetting', 'off'])
         self.assertFalse(lens.isEnabled())
 
     def test_a_photo_that_is_not_a_camera_raw_has_them_disabled(self):

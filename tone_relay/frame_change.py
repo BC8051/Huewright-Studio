@@ -1,13 +1,18 @@
-"""Edits made on a frame that was larger than it is now (3.0.1).
+"""Edits made on a frame that was another one than it is now (3.0.1, 3.1).
 
 Up to 3.0.0 the lossless files of a few cameras (Sony A7 V, A1 II, RX1R III; Fujifilm X-T30 III, X-M5) were developed
 with an empty margin at the right and the bottom. The margin is gone (`cameras.CameraRaw`), and with it every fraction
 of the frame that an edit had stored means another place. `carry_over` takes the masks, strokes, repairs, lights and
 crop of such a record to the new frame, so that they lie on the same things in the picture as before.
 
-A record says whether it needs that: from 3.0.1 on every one carries `frame` = 1 (`edit_state.encode_state`). One
+A record says whether it needs that: from 3.0.1 on every one carries `frame` (`edit_state.encode_state`). One
 without it, for a photo whose frame did change, is converted when it is read (`edit_state.decode_state` with the
 photo's path) and stored in the new fractions with the next edit.
+
+3.1 takes the lens's distortion and vignetting out of Sony, Nikon Z and Panasonic files (`lens_makers`), which moves
+the picture by up to a twentieth of the frame. Every record up to 3.0.1 asks for that correction, which had no
+effect on these files. `keep_lens` holds an edited photo to the picture it had: its correction is switched off. A
+photo without edits gets the correction. See docs/studio/LENS-CORRECTION-3.1.md.
 """
 from base64 import b64encode
 from dataclasses import dataclass, replace
@@ -20,12 +25,17 @@ import zlib
 import cv2
 import numpy as np
 
-from . import cameras, geometry, raw_container
+from . import cameras, geometry, lens_makers, raw_container
 from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
-VERSION = 1                 # what `frame` says in a stored record
+# What `frame` says in a stored record. 1: made by 3.0.1, on the frame without the empty margin; 2 (3.1): by a version
+# that corrects the lens of every maker whose files say how. A record without it is from 3.0.0 or earlier.
+VERSION = 2
 NOT_RAW = frozenset('.jpg .jpeg .png .tif .tiff .webp .heic .heif .hif .dng'.split())     # (they are as they were)
+# Files whose lens correction is what it was in 3.0.1: a RAF had it, the others carry nothing that is read. They are
+# not opened for `lens_corrected`.
+SAME_LENS = NOT_RAW | frozenset('.raf .cr2 .cr3 .crw'.split())
 
 
 @dataclass(frozen=True)
@@ -360,3 +370,51 @@ def carry_over(state, path):
         return state
     _LOG.info('edits of %s taken from a frame of %d x %d to %d x %d', Path(path).name, *change.was, *change.now)
     return result
+
+
+# ---- the lens corrections of 3.1 -------------------------------------------------------------------------------
+
+def lens_corrected(path):
+    """Whether this file carries lens data that no version before 3.1 used: its picture is another one with the
+    correction than without. A file that cannot be read just now counts as one, and is asked again."""
+    path = Path(path)
+    if path.suffix.lower() in SAME_LENS:
+        return False
+    try:
+        state = path.stat()
+        return _lens_corrected(str(path), state.st_size, state.st_mtime_ns)
+    except OSError:
+        return True
+
+
+@lru_cache(maxsize=4096)
+def _lens_corrected(name, _size, _modified):
+    found = lens_makers.info(name)
+    if found is None:
+        with open(name, 'rb') as file:      # `info` says None also for a file it could not read: that is no answer
+            file.read(1)                    # to keep (an OSError goes to `lens_corrected`)
+    return found is not None and (found.distortion or found.vignetting)
+
+
+def with_lens(state, mode, kept=False):
+    """The settings with another lens correction that gives this photo the same picture. A same-scene match is stored
+    with the digest of the develop settings it was made with (`same_scene.decode_digest`), and is refused when they
+    are others: the digest goes along, so that a match that held still holds, and one that was refused still is."""
+    from .edit_state import digest_as_read
+    raw = replace(state.raw, lens_correction=mode)
+    record = state.match_p1
+    if record is not None:
+        was, now = (digest_as_read(options, state.negative) for options in (state.raw, raw))
+        record = {**record, 'decode': {was: now, now: was}.get(record['decode'], record['decode'])}
+    return replace(state, raw=raw, match_p1=record, lens_kept=kept)
+
+
+def keep_lens(state, path):
+    """Settings from a record of 3.0.1 or earlier for the photo at `path`: an edited photo (`copy_settings.modified`,
+    what the badge on its thumbnail says) keeps the picture it had, which is the one without a lens correction."""
+    if state.raw.lens_correction not in ('embedded', 'vignetting') or Path(path).suffix.lower() in SAME_LENS:
+        return state
+    from .copy_settings import modified         # (that module is built on edit_state)
+    if not modified(state) or not lens_corrected(path):
+        return state                            # (most photos of a folder end before their file is looked at)
+    return with_lens(state, 'off', kept=True)
