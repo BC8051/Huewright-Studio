@@ -109,6 +109,9 @@ def _u2net(image, kind, path=None):
             options.intra_op_num_threads = 4
             options.inter_op_num_threads = 1
             options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+            # (as for the fine model below: 510 in place of 1157 MB with both networks loaded, the same values, no slower)
+            options.enable_cpu_mem_arena = False
+            options.enable_mem_pattern = False
             session = ort.InferenceSession(str(path), sess_options=options,
                                            providers=['CPUExecutionProvider'])
             _sessions[path] = (session, session.get_inputs()[0].name, session.get_outputs()[0].name)
