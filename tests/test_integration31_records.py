@@ -59,6 +59,33 @@ class Method(unittest.TestCase):
         self.assertEqual(paste(idle, OLD_SPOTS, copy_settings.IDS).portrait, Retouch())
 
 
+class KeptLens(lens.Window):
+    def test_a_match_of_the_photos_own_holds_after_a_paste(self):
+        """A same-scene match is refused when the develop settings are others than those it was made with: the correction every
+        photo starts with, taken over from a photo of today, would cost an older photo its match."""
+        self.open(old__ARW=lens.aged(replace(EditSettings(grade=Color(exposure=.5)), **lens.paired())),
+                  new__ARW=encode_state(replace(EditSettings(grade=Color(exposure=.2)), **lens.paired())), plain__ARW=None)
+        with patch.object(self.w, '_file_digest_soon', return_value=None):
+            for source, groups, exposure in (('new', None, .2), ('new', copy_settings.DEFAULT, .2), ('plain', {'tone', 'detail'}, 0.)):
+                self.show(source)
+                self.w._copy_photo_settings(groups)
+                self.show('old')
+                shot = self.w.current
+                own = shot.match_p1
+                self.w._paste_photo_settings()
+                self.assertEqual((shot.grade.exposure, shot.raw.lens_correction, shot.lens_kept), (exposure, 'off', True))
+                self.assertIs(shot.match_p1, own)
+                self.assertIsNone(self.w._same_scene_problem(shot))
+                self.w._undo()
+                self.settled()
+
+    def test_a_match_that_is_replaced_does_not_hold_the_lens(self):
+        old = replace(EditSettings(), **lens.paired(), lens_kept=True, raw=replace(EditSettings().raw, lens_correction='off'))
+        for groups in (copy_settings.IDS, copy_settings.DEFAULT):
+            made = paste(EditSettings(grade=Color(exposure=.2)), old, groups)
+            self.assertEqual((made.match_p1, made.raw.lens_correction, made.lens_kept), (None, 'embedded', False))
+
+
 class Thumbnails(unittest.TestCase):
     def test_the_spots_are_drawn_with_the_method_of_the_photo(self):
         from pathlib import Path

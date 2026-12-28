@@ -121,11 +121,19 @@ def _keeps_lens(source, target, groups):
     """3.1: whether the target's own lens correction stays although the develop settings are pasted. A photo edited
     before 3.1 has none for the sake of those edits (`EditSettings.lens_kept`). Nobody chose that: it does not
     switch another photo's correction off. And when things were placed on that photo's picture and stay there
-    (masks, strokes, a crop), the correction every photo starts with does not move the picture under them; one that
-    was chosen for the source does."""
+    (masks, strokes, a crop), or it keeps a same-scene match of its own, the correction every photo starts
+    with does not move the picture under them; one that was chosen for the source does."""
     if source.lens_kept or not target.lens_kept or source.raw.lens_correction != RawOptions().lens_correction:
         return source.lens_kept
-    return placed(replace(target, **_taken(EditSettings(), target, groups)))
+    return _keeps_match(source, target, groups) or placed(replace(target, **_taken(EditSettings(), target, groups)))
+
+
+def _keeps_match(source, target, groups):
+    """Whether the target has a same-scene match and keeps it: it holds only with the develop settings it was made with, the
+    lens correction among them. (Another photo's evidence is not pasted: `desktop._paste_photo_settings`.)"""
+    def status(settings):
+        return settings.match_p1.get('status') if settings.match_p1 is not None else None
+    return status(target) == 'same-scene-paired' and ('match' not in groups or status(source) not in (None, 'cross-scene'))
 
 
 def _taken(source, target, groups):
