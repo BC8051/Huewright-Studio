@@ -75,7 +75,7 @@ class Surface(unittest.TestCase):
                 self.assertLess(new, .9 * old)
 
     def test_no_ring_on_the_wall_around_the_subject(self):
-        scene = self.scenes['head']
+        scene = truth.scene(truth.HEAD, -.3, SIZE)
         ring = (scene.part < 0) & (cv2.dilate(scene.subject, np.ones((13, 13))) > 0)
         normal = relight2._Relief(relight2.prepare(answer(scene), scene.subject)).normal
         lean = np.degrees(np.arccos(np.clip(normal[2][ring], -1, 1)))

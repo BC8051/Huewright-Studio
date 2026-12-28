@@ -144,6 +144,7 @@ STEP = .11                  # a rise by this much between neighbours is an edge 
 HAZE = 1.2                  # surfaces this far behind the subject (in the depth model's log scale) are taken as flat
 CALM = .35, .8              # from here on behind the subject the surface is smoothed ...
 WAVE = .60                  # ... where its folds are less steep than about this (tangent)
+STEEP = 2.                  # ... and nowhere steeper than this: far away small errors of the model are steep slopes
 FAR, BEFORE = .45, .15      # the most that the lamps' distance grows behind, and shrinks before, the subject
 CLEAR, REACH = .10, .75     # a lamp hangs CLEAR + REACH * distance in front of the subject
 
@@ -153,7 +154,7 @@ INNER = .3                  # share of the half shadow that lies outside the edg
 THICK = .24                 # a thing is taken to be this deep: light passes behind it (the photo does not show backs)
 GAP = (1.2, 2.)             # what lies this far behind the things around it (log scale) is not shaded by them
 BORDER = 3                  # grid pixels at the frame's border that cast no shadow: the depth model is unsure there
-HALO = 8                    # width of the seam behind an edge where the depth model's distance is not to be trusted
+HALO = 11                   # width of the seam behind an edge where the depth model's distance is not to be trusted
 BLURS = (0., 1.2, 2.4, 4.8, 9.6, 19.2)
 NEAR = 9.                   # grid pixels from the shaded point that are searched on the full grid
 
@@ -180,7 +181,7 @@ def _snap(z):
 
 def _from_same_side(planes, z, where, reach, apart):
     """`planes` with the pixels `where` taken from their neighbours outside it on the same side of an edge: those whose
-    height differs by less than `apart` (a plane)."""
+    height differs by no more than `apart` (a plane)."""
     y, x = np.nonzero(where)
     if not len(y):
         return planes
@@ -190,42 +191,47 @@ def _from_same_side(planes, z, where, reach, apart):
     for dy in range(-3, 4):
         for dx in range(-3, 4):
             v, u = np.clip(y + dy, 0, h - 1), np.clip(x + dx, 0, w - 1)
-            weight = np.exp(-.5 / reach ** 2 * (dx * dx + dy * dy)) * ~where[v, u] * (np.abs(z[v, u] - here) < apart)
+            weight = np.where(where[v, u], 1e-3, 1.) * np.exp(-.5 / reach ** 2 * (dx * dx + dy * dy))
+            weight = (weight * (np.abs(z[v, u] - here) <= apart)).astype(np.float32)
             total += weight
             for add, plane in zip(sums, planes):
                 add += weight * plane[v, u]
     planes = [plane.copy() for plane in planes]
     for add, plane in zip(sums, planes):
-        plane[y, x] = np.where(total > 1e-6, add / np.maximum(total, 1e-6), plane[y, x])
+        plane[y, x] = add / total                               # (the pixel itself is always among them)
     return planes
 
 
 def _halo(z):
-    """Where the depth of the background rises toward a thing before it (the depth model lets it bleed over a few
-    pixels), and where it is known: a function that carries planes on from there. None without such an edge."""
+    """A function that takes a plane and carries it, from where the background is known, over the seam behind an edge:
+    there the depth model lets the distance rise toward the thing in front. None without such an edge."""
+    rise = _reach(z, 1)[0]
+    edge = (rise > 1.5 * STEP) & (rise > .5 * _reach(z, 3)[0])
+    if not edge.any():
+        return None
+    near = cv2.dilate(edge.astype(np.uint8), _box(HALO)) > 0
     rise, _, low = _reach(z, HALO)
-    ring = (rise > 2. * STEP) & (z - low < .35 * rise)
-    if not ring.any():
-        return None, None
+    ring = near & (z - low < np.where(rise > 1., .6, .35) * rise)
     _, high, low = _reach(z, 2 * HALO + 2)
-    known = ((rise <= 2. * STEP) & (z <= .5 * (high + low))).astype(np.float32)
+    known = (~near & (z <= .5 * (high + low))).astype(np.float32)
     share = cv2.GaussianBlur(known, (0, 0), .7 * HALO)
     ring &= share > .01
 
     def carry(plane):
         spread = cv2.GaussianBlur(plane * known, (0, 0), .7 * HALO) / np.maximum(share, 1e-6)
         return np.where(ring, spread, plane).astype(np.float32)
-    return ring, carry
+    return carry
 
 
-def _slope(z, axis):
-    """Slope per pixel from the one-sided difference that is the smaller of the two: next to a step it stays on its own
-    surface, so no bright or dark ring appears on the wall around the subject."""
+def _slope(z, axis, edges):
+    """Slope per pixel: the mean of the differences to both neighbours, and close to `edges` the smaller of the two.
+    There it stays on its own surface, so no bright or dark ring appears on the wall around the subject."""
     n = z.shape[axis]
     z = np.pad(z, [(1, 1) if i == axis else (0, 0) for i in range(2)], mode='edge')
     diff = np.diff(z, axis=axis)
     ahead, behind = np.take(diff, np.arange(1, n + 1), axis=axis), np.take(diff, np.arange(n), axis=axis)
-    return np.where(ahead * behind > 0., np.where(np.abs(ahead) < np.abs(behind), ahead, behind), 0.).astype(np.float32)
+    small = np.where(ahead * behind > 0., np.where(np.abs(ahead) < np.abs(behind), ahead, behind), 0.)
+    return np.where(edges, small, .5 * (ahead + behind)).astype(np.float32)
 
 
 def _smoothed(z):
@@ -249,7 +255,9 @@ def _calm(gx, gy, where):
     fold = [g - b for g, b in zip((gx, gy), base)]
     size = fold[0] * fold[0] + fold[1] * fold[1]
     less = where * (WAVE * WAVE / (size + WAVE * WAVE))
-    return tuple((g - f * less).astype(np.float32) for g, f in zip((gx, gy), fold))
+    gx, gy = (g - f * less for g, f in zip((gx, gy), fold))
+    limit = 1. / np.sqrt(1. + where * (gx * gx + gy * gy) * (1. / STEEP ** 2))
+    return (gx * limit).astype(np.float32), (gy * limit).astype(np.float32)
 
 
 def _press(z, smooth, middle, room):
@@ -291,12 +299,13 @@ class _Relief:
         plain, z = z, _snap(z)
         z, = _from_same_side((z,), z, z != plain, .6, np.full_like(z, STEP))
         z = cv2.bilateralFilter(z, 7, STEP * .25, 2.)
-        gx, gy = _slope(z, 1) * self.side, _slope(z, 0) * self.side
         # (the last pixels before an edge, also a small one like the chin's, take the slope of those behind them)
         rise = _reach(z, 1)[0]
-        rim = cv2.dilate(((rise > .3 * STEP) & (rise > .55 * _reach(z, 3)[0])).astype(np.uint8), _box(1)) > 0
+        rim = cv2.dilate(((rise > .8 * STEP) & (rise > .55 * _reach(z, 3)[0])).astype(np.uint8), _box(1))
+        gx, gy = (_slope(z, axis, cv2.dilate(rim, _box(2)) > 0) * self.side for axis in (1, 0))
+        rim = rim > 0
         gx, gy = _from_same_side((gx, gy), z, rim, 1.5, .4 * _reach(z, 2)[0])
-        _, carry = _halo(z)
+        carry = _halo(z)
         if carry is not None:
             z, gx, gy = carry(z), carry(gx), carry(gy)
         subject, front, middle = None, 95., 80.
