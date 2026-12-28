@@ -27,6 +27,10 @@ def face_row(box=(.2, .15, .6, .7), eyes=((.38, .40), (.62, .40)), nose=(.5, .55
     return row
 
 
+def iou(a, b):
+    return float((a & b).sum()) / max(1, int((a | b).sum()))
+
+
 def analysis_of(shape, faces, skin=None):
     h, w = shape
     skin = np.ones((h, w), np.float32) if skin is None else skin.astype(np.float32)
@@ -325,6 +329,94 @@ class LocalLight(unittest.TestCase):
     def test_zero_is_the_original(self):
         for cfg in (Retouch(local_dodge=0., local_burn=0., redeye=0., acne=0.), Retouch(method=2)):
             self.assertIs(render_retouch(self.image, cfg, (), self.analysis), self.image)
+
+
+class SmallFaces(unittest.TestCase):
+    """A row of heads; the segmentation model saw the first four only, as with the fifth face of a group."""
+    TONES = ((.80, .62, .52), (.62, .44, .34), (.36, .24, .18), (.90, .76, .68), (.80, .62, .52), (.40, .27, .20),
+             (.70, .69, .70))                                                   # the last one wears a grey mask
+    LIGHT = {'daylight': (1, 1, 1), 'warm': (1.05, .78, .50), 'cool': (.78, .95, 1.15), 'dim': (.16, .15, .13)}
+
+    def group(self, light='daylight', wide=60, seen=4):
+        h, w = 700, 1560
+        rgb = np.full((h, w, 3), (.35, .42, .38), np.float32)
+        truth, model, faces = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32), []
+        for index, tone in enumerate(self.TONES):
+            x, y, tall = 110 + 210 * index, 350, 1.3 * wide
+            cv2.ellipse(rgb, (x, y - round(.12 * tall)), (round(.68 * wide), round(.72 * tall)), 0, 0, 360, (.10, .07, .05), -1, cv2.LINE_AA)
+            for image, colour in ((rgb, tone), (truth, 1.), *(((model, 1.),) if index < seen else ())):
+                cv2.ellipse(image, (x, y), (round(.46 * wide), round(.5 * tall)), 0, 0, 360, colour, -1, cv2.LINE_AA)
+            for eye in (-.2, .2):
+                cv2.ellipse(rgb, (round(x + eye * wide), round(y - .1 * tall)), (round(.09 * wide), round(.04 * tall)), 0, 0, 360, (.1, .08, .08), -1, cv2.LINE_AA)
+            faces.append(face_row(((x - .5 * wide) / w, (y - .5 * tall) / h, wide / w, tall / h),
+                                  (((x - .2 * wide) / w, (y - .1 * tall) / h), ((x + .2 * wide) / w, (y - .1 * tall) / h)),
+                                  (x / w, (y + .08 * tall) / h),
+                                  (((x - .15 * wide) / w, (y + .26 * tall) / h), ((x + .15 * wide) / w, (y + .26 * tall) / h))))
+        rgb += np.random.default_rng(2).normal(0, .006, rgb.shape).astype(np.float32)
+        lit = linear_to_srgb(np.clip(srgb_to_linear(np.clip(rgb, 0, 1)) * np.array(self.LIGHT[light], np.float32), 0, 1))
+        return photo(lit), truth, analysis_of((h, w), faces, model), faces
+
+    def box(self, face, shape):
+        h, w = shape
+        return np.s_[round(face[1] * h):round((face[1] + face[3]) * h), round(face[0] * w):round((face[0] + face[2]) * w)]
+
+    def test_the_fifth_face_and_later_ones_get_skin_and_a_mask_does_not(self):
+        for light in self.LIGHT:
+            for wide in (40, 60, 90):
+                image, truth, analysis, faces = self.group(light, wide)
+                before = retouch.skin_selection(truth.shape, analysis, 1)
+                skin_steps.small_faces(image, analysis)
+                skin = retouch.skin_selection(truth.shape, analysis, 2)
+                for index, face in enumerate(faces):
+                    own, wanted, old = (m[self.box(face, truth.shape)] for m in (skin, truth, before))
+                    if index < 4:
+                        self.assertTrue(np.array_equal(own, old), (light, wide, index))             # unchanged
+                    elif index < 6:
+                        self.assertLess(old.max(), .1)
+                        self.assertGreater(iou(own > .5, wanted > .5), .65, (light, wide, index))
+                    else:
+                        self.assertLess(own.max(), .1, (light, wide))
+                hair = np.s_[:round(faces[4][1] * 700) - 3, 850:]
+                self.assertLess(skin[hair].max(), .3, (light, wide))
+                self.assertEqual(skin_steps.faces_without_skin(analysis), 1)
+                self.assertTrue(np.array_equal(before, retouch.skin_selection(truth.shape, analysis, 1)))
+
+    def test_the_steps_reach_them_and_only_with_method_2(self):
+        image, _, analysis, faces = self.group()
+        analysis.person = cv2.resize(analysis.segments.skin, (256, 256))                    # (it misses them too)
+        for method in (1, 2):
+            changed = levels(render_retouch(image, Retouch(cool_skin=1., method=method), (), analysis), image)
+            self.assertGreater(changed[self.box(faces[1], image.shape[:2])].mean(), 2)
+            self.assertEqual(changed[self.box(faces[4], image.shape[:2])].mean() > 2, method == 2)
+
+    def test_too_small_or_nobody(self):
+        image, truth, analysis, _ = self.group(wide=24)
+        self.assertEqual(skin_steps.faces_without_skin(analysis), 0)                                # (not looked at)
+        skin_steps.small_faces(image, analysis)
+        self.assertEqual(skin_steps.faces_without_skin(analysis), 3)
+        self.assertTrue(np.array_equal(retouch.skin_selection(truth.shape, analysis, 2),
+                                       retouch.skin_selection(truth.shape, analysis, 1)))
+        nobody = analysis_of((700, 1560), [])
+        skin_steps.small_faces(image, nobody)
+        self.assertEqual(skin_steps.faces_without_skin(nobody), 0)
+
+    def test_a_turned_photo(self):
+        image, truth, analysis, faces = self.group()
+        for turns in (1, 2, 3):
+            turned = np.ascontiguousarray(np.rot90(image, turns))
+            turn = lambda p: ((p[1], 1 - p[0]), (1 - p[0], 1 - p[1]), (1 - p[1], p[0]))[turns - 1]      # noqa: E731,B023
+            rows = []
+            for face in faces:
+                corners = np.array([turn(face[:2]), turn(face[:2] + face[2:4])])
+                low, high = corners.min(axis=0), corners.max(axis=0)
+                rows.append(face_row((*low, *(high - low)), [turn(face[a:a + 2]) for a in (4, 6)], turn(face[8:10]),
+                                     [turn(face[a:a + 2]) for a in (10, 12)]))
+            there = analysis_of(turned.shape[:2], rows, np.rot90(analysis.segments.skin, turns))
+            skin_steps.small_faces(turned, there)
+            back = np.rot90(retouch.skin_selection(turned.shape[:2], there, 2), -turns)
+            for index in (4, 5):
+                place = self.box(faces[index], truth.shape)
+                self.assertGreater(iou(back[place] > .5, truth[place] > .5), .65, (turns, index))
 
 
 class FoundOnce(unittest.TestCase):

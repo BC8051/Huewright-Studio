@@ -510,7 +510,8 @@ def find_spots(frame, analysis):
         return []
     shape = height, width = frame.shape[:2]
     small = max(1, round(width / 2)), max(1, round(height / 2))
-    skin = cv2.resize(skin_selection(small[::-1], analysis, 1), (width, height), interpolation=cv2.INTER_LINEAR)
+    small_faces(frame, analysis)
+    skin = cv2.resize(skin_selection(small[::-1], analysis, 2), (width, height), interpolation=cv2.INTER_LINEAR)
     hair = at_shape(analysis.segments.hair, shape)
     faces = sorted(analysis.faces, key=lambda face: face[2] * face[3], reverse=True)[:12]
     result = []
@@ -792,3 +793,171 @@ def local_light(rgb, skin, safe, analysis, dodge, burn, scale):
         value = _over(linear[..., channel], weight, sigma)
         colour[..., channel] = np.clip(_level(value, weight, 3.1 * sigma) - value - (around - own), -.30, .30) * share
     return stops.astype(np.float32), linear_to_srgb(np.exp2(linear + colour)) - linear_to_srgb(np.exp2(linear))
+
+
+# --- the skin of small faces ------------------------------------------------------------------------------------------
+
+SMALL = 32              # px on the working frame: the least width of a face that gets skin from here
+PATCH = 96              # a face is looked at with this many pixels to its width at most
+FACE_OVAL = (10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176,
+             149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109)
+
+
+def _covered(skin, face):
+    """How much of the middle of a face (nose and cheeks) is skin on a mask."""
+    from .portrait_landmarks import face_axes
+    h, w = skin.shape
+    fw = face_axes(face, w, h)[3]
+    eyes, mouth = (face[a:a + 4].reshape(2, 2).mean(axis=0) * (w, h) for a in (4, 10))
+    x, y = (eyes + mouth) / 2
+    reach = max(1., .22 * fw)
+    part = skin[max(0, floor(y - reach)):max(0, ceil(y + reach)), max(0, floor(x - reach)):max(0, ceil(x + reach))]
+    return float(np.mean(part > .5)) if part.size else 0.
+
+
+def _tint(linear):
+    """Skin colour without its brightness: stops of red over green and of green over blue."""
+    logs = np.log2(linear + np.float32(.002))
+    return np.stack((logs[..., 0] - logs[..., 1], logs[..., 1] - logs[..., 2]), axis=-1)
+
+
+def _face_patch(frame, face, others=(), trace=None):
+    """The skin of one face from its landmarks and its own colour: ((x0, y0, x1, y1) in fractions, mask), or None
+    where the middle of the face is not skin: a mask, a camera, hair, the back of a head. `others`: the tints of the
+    faces of this photo that have skin (coloured light is the same for all of them)."""
+    from .color import srgb_to_linear
+    from .portrait_landmarks import face_axes
+    height, width = frame.shape[:2]
+    size = np.array((width, height), np.float32)
+    _, along, down, fw, fh = face_axes(face, width, height)
+    x, y, w, h = face[:4] * np.tile(size, 2)
+    x0, y0 = max(0, floor(x - .3 * w)), max(0, floor(y - .3 * h))
+    x1, y1 = min(width, ceil(x + 1.3 * w)), min(height, ceil(y + 1.3 * h))
+    if min(x1 - x0, y1 - y0) < 16:
+        return None
+    scale = min(1., PATCH / fw)
+    shape = max(8, round((y1 - y0) * scale)), max(8, round((x1 - x0) * scale))
+    rgb = as_float(cv2.resize(frame[y0:y1, x0:x1], shape[::-1], interpolation=cv2.INTER_AREA))
+    unit = fw * scale
+    local = lambda p: ((np.asarray(p, np.float32) - (x0, y0)) * scale).astype(np.float32)          # noqa: E731
+    points = _mesh(frame, face)
+    if points is not None:                                          # (on a face of a few pixels it may miss by half a face)
+        middle = points[[33, 133, 263, 362]].mean(axis=0) - face[4:8].reshape(2, 2).mean(axis=0) * size
+        across = float(np.ptp(points[list(FACE_OVAL)] @ along))
+        if np.linalg.norm(middle) > .2 * fw or not .65 * fw < across < 1.6 * fw:
+            points = None
+    zone, keep_out, sample = (np.zeros(shape, np.uint8) for _ in range(3))
+    eyes, mouth = (face[a:a + 4].reshape(2, 2) * size for a in (4, 10))
+    angle = float(np.degrees(np.arctan2(along[1], along[0])))
+    oval = lambda mask, at, a, b: cv2.ellipse(mask, (local(at) * 16).round().astype(int).tolist(),      # noqa: E731
+                                              (max(16, round(a * unit * 16)), max(16, round(b * unit * 16))),
+                                              angle, 0, 360, 1, -1, shift=4)
+    if points is not None:
+        ring = points[list(FACE_OVAL)]
+        up = points[[10, 338, 297, 332, 109, 67, 103]] - down * (.10 * fh)
+        _polygon(zone, cv2.convexHull(np.concatenate((local(ring), local(up))))[:, 0])
+        for outline in (*EYES, LIPS):
+            _polygon(keep_out, cv2.convexHull(local(points[list(outline)]))[:, 0])
+        middle = points[[1, 4, 5, 50, 280, 205, 425, 36, 266]]                              # nose and cheeks
+        _polygon(sample, cv2.convexHull(local(middle))[:, 0])
+    else:
+        centre = eyes.mean(axis=0) * .5 + mouth.mean(axis=0) * .5
+        oval(zone, centre - down * (.06 * fh), .47, .47 * fh / fw)
+        for eye in eyes:
+            oval(keep_out, eye, .13, .055)
+        oval(keep_out, mouth.mean(axis=0), .19, .07)
+        oval(sample, centre, .24, .13)
+    sample[keep_out > 0] = 0
+    if np.count_nonzero(sample) < 12:
+        return None
+    linear = cv2.GaussianBlur(srgb_to_linear(rgb), (0, 0), max(.6, .012 * unit))
+    values = np.concatenate((_tint(linear), np.log2(linear @ LUMA + np.float32(.002))[..., None]), axis=-1)
+    own = values[sample > 0]
+    skin = np.median(own, axis=0)
+    spread = 1.4826 * np.median(np.abs(own - skin), axis=0)
+    usual = np.median(others, axis=0) if len(others) else np.array((1.2, .75))
+    apart = skin[:2] - usual
+    if points is not None:                                  # (a face for sure: only grey, as a mask is, is refused)
+        plausible = np.all(apart > -.95) and np.all(apart < 2.)
+    else:                                                   # (a blurred face, or none: then it must look like one)
+        plausible = face[14] >= .835 and np.all(np.abs(apart) < ((.7, .8) if len(others) else (.95, 1.05)))
+    if trace is not None:
+        trace.update(mesh=points is not None, skin=skin, spread=spread, plausible=bool(plausible))
+    if not plausible or np.any(spread > ((.55, .50, 1.8) if points is not None else (.30, .30, .85))):
+        return None
+    apart = (values - skin) / np.maximum((.20, .26, .55), np.minimum(2.2 * spread, (.40, .50, 1.1)))
+    apart[..., 2] = np.where(apart[..., 2] > 0, .75 * apart[..., 2], apart[..., 2])     # (a gloss is still skin)
+    like = 1 - smoothstep(1.6, 3.2, np.sqrt(np.sum(np.square(apart), axis=-1)))
+    k = 2 * max(1, round(.03 * unit)) + 1
+    disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    like = cv2.morphologyEx(cv2.morphologyEx(like, cv2.MORPH_CLOSE, disc), cv2.MORPH_OPEN, disc)
+    soft = max(.8, .02 * unit)
+    mask = like * cv2.GaussianBlur(zone.astype(np.float32), (0, 0), soft)
+    mask *= 1 - cv2.GaussianBlur(cv2.dilate(keep_out, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), .7)
+    mask = cv2.GaussianBlur(mask, (0, 0), .5 * soft)
+    return (x0 / width, y0 / height, x1 / width, y1 / height), mask.astype(np.float32)
+
+
+def find_small_faces(frame, analysis):
+    """Skin for faces that have none on the masks of 3.0.1: ((box, mask), ...) and how many are still without."""
+    from .retouch import skin_selection
+    if analysis.segments is None or not len(analysis.faces):
+        return (), 0
+    height, width = frame.shape[:2]
+    shape = max(1, round(height / 2)), max(1, round(width / 2))
+    skin = skin_selection(shape, analysis, 1)
+    bare = [face for face in analysis.faces if _covered(skin, face) < .5]
+    if not bare:
+        return (), 0
+    others = []
+    for face in analysis.faces:
+        if _covered(skin, face) >= .5:
+            x, y = (np.concatenate((face[4:8], face[10:14])).reshape(4, 2).mean(axis=0) * (width, height)).astype(int)
+            reach = max(2, int(.15 * min(face[2] * width, face[3] * height)))
+            part = frame[max(0, y - reach):y + reach + 1, max(0, x - reach):x + reach + 1]
+            if part.size:
+                from .color import srgb_to_linear
+                others.append(np.median(_tint(srgb_to_linear(as_float(part))).reshape(-1, 2), axis=0))
+    without, patches = 0, []
+    for face in bare:
+        found = _face_patch(frame, face, others) if min(face[2] * width, face[3] * height) >= SMALL else None
+        if found is None:
+            without += 1
+            continue
+        (x0, y0, x1, y1), mask = found
+        for other in analysis.faces:                                # (a face with skin keeps the mask it has)
+            if other is not face and _covered(skin, other) >= .5:
+                a, b = (np.clip((v - x0) / (x1 - x0), 0, 1) * mask.shape[1] for v in (other[0], other[0] + other[2]))
+                c, d = (np.clip((v - y0) / (y1 - y0), 0, 1) * mask.shape[0] for v in (other[1], other[1] + other[3]))
+                mask[round(float(c)):round(float(d)), round(float(a)):round(float(b))] = 0
+        patches.append(found)
+    return tuple(patches), without
+
+
+def small_faces(image, analysis):
+    return _found(analysis, 'small faces', image, find_small_faces)
+
+
+def with_small_faces(skin, analysis):
+    """`skin` with what `small_faces` found on this photo, where a face had no skin."""
+    held = analysis.found.get('small faces')
+    if held is None or not held[1][0]:
+        return skin
+    h, w = skin.shape
+    skin = skin.copy()
+    for (x0, y0, x1, y1), mask in held[1][0]:
+        a, b, c, d = max(0, floor(x0 * w)), max(0, floor(y0 * h)), min(w, ceil(x1 * w)), min(h, ceil(y1 * h))
+        if a >= c or b >= d:
+            continue
+        sx, sy = mask.shape[1] / ((x1 - x0) * w), mask.shape[0] / ((y1 - y0) * h)
+        matrix = np.array(((sx, 0, (a + .5 - x0 * w) * sx - .5), (0, sy, (b + .5 - y0 * h) * sy - .5)))
+        part = cv2.warpAffine(mask, matrix, (c - a, d - b), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+        np.maximum(skin[b:d, a:c], part, out=skin[b:d, a:c])
+    return skin
+
+
+def faces_without_skin(analysis):
+    """How many faces of the photo have no skin mask (too small, covered, or no face at all), so that no skin step
+    does anything there. 0 before the photo was looked at."""
+    held = analysis.found.get('small faces')
+    return held[1][1] if held is not None else 0

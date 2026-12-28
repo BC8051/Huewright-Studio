@@ -170,7 +170,9 @@ def analyze(image):
     faces = detect_faces(image)
     person = person_probability(image)
     lips, eyes = face_outlines(image, faces)
-    return Analysis(faces, person, segment_portrait(image, faces), lips=lips, eyes=eyes)
+    analysis = Analysis(faces, person, segment_portrait(image, faces), lips=lips, eyes=eyes)
+    skin_steps.small_faces(image, analysis)             # (now, for the mask on screen and `faces_without_skin`)
+    return analysis
 
 
 def analyze_pose(image, analysis):
@@ -381,7 +383,8 @@ def skin_selection(shape, analysis, method=1):
             else:
                 lip_axis = axis
             _feature_feather(protect, mouth, (max(across*.11, span*.56), tall*.049), lip_axis)
-    return np.ascontiguousarray(skin*(1-protect), dtype=np.float32)
+    skin = np.ascontiguousarray(skin*(1-protect), dtype=np.float32)
+    return skin if method < 2 else skin_steps.with_small_faces(skin, analysis)
 
 def _skin_blur(luminance, skin, sigma):
     present = cv2.GaussianBlur(skin, (0, 0), sigma)
@@ -584,11 +587,14 @@ def _adjustment_maps(small, analysis, cfg, photo=None):
     luma = np.sum(rgb * LUMA, axis=-1)
     features = feature_masks(shape, analysis)
     eyes, pupils = features.eyes, features.pupils
+    if cfg.method >= 2:
+        skin_steps.small_faces(photo, analysis)
     skin = skin_selection(shape, analysis, cfg.method)
     safe_skin = skin * smoothstep(.095, .24, luma) * (1 - smoothstep(.87, .98, luma))
     if analysis.person is not None and np.any(analysis.person > .65):
         fg = cv2.resize(analysis.person, (shape[1], shape[0]), interpolation=cv2.INTER_LINEAR)
-        safe_skin *= smoothstep(.1, .6, fg)
+        # (the person model does not see a small face far behind either)
+        safe_skin *= smoothstep(.1, .6, fg if cfg.method < 2 else skin_steps.with_small_faces(fg, analysis))
     else:
         fg = np.ones(shape, dtype=np.float32)
 
