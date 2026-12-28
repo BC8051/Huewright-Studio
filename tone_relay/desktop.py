@@ -89,6 +89,7 @@ from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
                       pose_guides, protected_clothing)
+from . import skin_steps
 from .retouch import METHOD as RETOUCH_METHOD
 from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, needs_method,
                       skin_selection)
@@ -4782,7 +4783,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 # 2.8.0: every 五官比例 slider was grey on a photo without a detected face, and nothing said why.
                 set_text(self.face_status, NO_FACE_NOTE)
             else:
-                set_text(self.face_status, f'已建立人物遮罩 · {count} 張臉' if count else NO_FACE_NOTE)
+                bare = skin_steps.faces_without_skin(analysis) if shot.portrait.method >= RETOUCH_METHOD else 0
+                set_text(self.face_status, NO_FACE_NOTE if not count else f'已建立人物遮罩 · {count} 張臉' if not bare else
+                         f'已建立人物遮罩 · {count} 張臉，其中 {bare} 張太小或被遮住，膚質滑桿不會作用')
         else:
             set_text(self.face_status, '尚未分析目前照片。')
         former = shot is not None and shot.portrait.method < RETOUCH_METHOD and needs_method(shot.portrait, shot.strokes)

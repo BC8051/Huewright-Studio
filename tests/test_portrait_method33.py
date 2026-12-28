@@ -118,6 +118,19 @@ class Panel(keys.Window):
             self.set(**values)
             self.assertTrue(self.w.method_note.isHidden(), values)
 
+    def test_faces_without_skin_are_counted_in_the_status(self):
+        import numpy as np
+        from tone_relay.i18n import tr
+        from tone_relay.retouch import Analysis
+        analysis = Analysis(np.zeros((3, 15), np.float32), None)
+        self.w.current.analysis = analysis
+        self.w._change_page(2)
+        for bare, expected in ((0, '已建立人物遮罩 · 3 張臉'),
+                               (2, '已建立人物遮罩 · 3 張臉，其中 2 張太小或被遮住，膚質滑桿不會作用')):
+            analysis.found['small faces'] = 1560, (None, bare)
+            self.w._sync()
+            self.assertEqual(self.w.face_status.text(), tr(expected))
+
     def test_the_natural_portrait_leaves_red_eyes_alone(self):
         self.w._portrait_preset()
         self.assertEqual((self.w.current.portrait.redeye, self.w.current.portrait.acne), (0., .63))
