@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image
 
 from .color import channel_max, channel_min, smoothstep
-from .relight import _lamp_color, shaft_grid
+from .relight import MAX_STUDIO_LIGHTS, _lamp_color, shaft_grid
 
 MODEL = 2
 AMBIENT_STOPS = 4.          # `Optics.light_ambient` = 1 takes this many stops off the light the photo was taken in
@@ -54,6 +54,7 @@ class _Work:
         self.lock = Lock()
         self.relief = self.edge = None
         self.lamps = OrderedDict()
+        self.still = None           # (lamps, their light on the fine grid): those that rest while another is dragged
 
     def surface(self, scene):
         with self.lock:
@@ -68,13 +69,21 @@ class _Work:
                 self.edge = _Edges(scene, relief, scene.guide.shape[:2])
             return self.edge
 
+    @staticmethod
+    def _key(light, grid, live):
+        blockers = light.scope if light.scope in ('background', 'far') else ''
+        return (light.kind, light.x, light.y, light.distance, light.size, light.azimuth, light.tilt, light.cone,
+                light.softness, light.use_depth, blockers, grid, live)
+
+    def knows(self, light, grid):
+        with self.lock:
+            return self._key(light, grid, False) in self.lamps or self._key(light, grid, True) in self.lamps
+
     def light(self, scene, relief, light, grid, live):
         """One lamp's light on the depth grid, without its strength, colour and scope."""
-        blockers = light.scope if light.scope in ('background', 'far') else ''
-        key = (light.kind, light.x, light.y, light.distance, light.size, light.azimuth, light.tilt, light.cone,
-               light.softness, light.use_depth, blockers, grid, live)
+        key = self._key(light, grid, live)
         with self.lock:
-            for known in (key[:-1] + (False,), key):
+            for known in (self._key(light, grid, False), key):
                 if known in self.lamps:
                     self.lamps.move_to_end(known)
                     return self.lamps[known]
@@ -152,7 +161,7 @@ CLEAR, REACH = .10, .75     # a lamp hangs CLEAR + REACH * distance in front of 
 BIAS = .004
 INNER = .3                  # share of the half shadow that lies outside the edge of the full one
 THICK = .24                 # a thing is taken to be this deep: light passes behind it (the photo does not show backs)
-GAP = (1.2, 2.)             # what lies this far behind the things around it (log scale) is not shaded by them
+GAP = (1.5, 2.4)            # what lies this far behind the things around it (log scale) is not shaded by them
 BORDER = 3                  # grid pixels at the frame's border that cast no shadow: the depth model is unsure there
 HALO = 11                   # width of the seam behind an edge where the depth model's distance is not to be trusted
 BLURS = (0., 1.2, 2.4, 4.8, 9.6, 19.2)
@@ -679,7 +688,7 @@ def _shoulder(x, gain, keep):
 
 def fields(scene, optics, frame_shape, *, live=False):
     """The light of the lamps of `optics` on `scene`. `live`: fewer rays, for a frame while a control is dragged."""
-    lights = tuple(light for light in optics.studio_lights if light.active)
+    lights = tuple(light for light in optics.studio_lights if light.active)[:MAX_STUDIO_LIGHTS]
     keep = 2. ** (-AMBIENT_STOPS * optics.light_ambient)
     relief = scene.work.surface(scene) if scene.depth is not None else None
     if relief is None and any(light.needs_depth for light in lights):
@@ -694,23 +703,39 @@ def fields(scene, optics, frame_shape, *, live=False):
     if scoped and edges is None:
         fine = tuple(max(1, round(n * min(1., FINE_SIDE / max(scene.subject.shape)))) for n in scene.subject.shape)
     lay = edges.lay if edges is not None else (lambda p: p if fine == grid else cv2.resize(p, fine[::-1]))
-    colours = [_lamp_color(light.temperature, light.color) for light in lights]
-    neutral = all(colour[0] == colour[1] == colour[2] for colour in colours)
+    colours = {light: _lamp_color(light.temperature, light.color) for light in lights}
+    neutral = all(colour[0] == colour[1] == colour[2] for colour in colours.values())
+    matte = inner = None
+    if scoped:
+        matte = np.clip(cv2.resize(scene.subject, fine[::-1], interpolation=cv2.INTER_LINEAR), 0., 1.)
+        inner = cv2.resize(scene.subject, grid[::-1], interpolation=cv2.INTER_AREA)
+
+    def together(lamps, gain):
+        for light in lamps:
+            plane = scene.work.light(scene, relief, light, grid, live)
+            if light.scope in ('near', 'far'):
+                plane = plane * (relief.zone if light.scope == 'near' else 1. - relief.zone)
+            elif light.scope != 'all':
+                # The light is carried on over the outline and cut there by the matte at its own resolution.
+                plane = _filled(plane, inner > .9 if light.scope == 'subject' else inner < .1)
+            plane = lay(plane)
+            if light.scope in ('subject', 'background'):
+                plane = plane * (matte if light.scope == 'subject' else 1. - matte)
+            for channel, part in zip(gain, colours[light]):
+                channel += plane * (GAIN * light.strength * float(part))
+        return gain
+
     gain = np.zeros((1 if neutral else 3, *fine), np.float32)
-    matte = None
-    for light, colour in zip(lights, colours):
-        plane = scene.work.light(scene, relief, light, grid, live)
-        if light.scope in ('near', 'far'):
-            plane = plane * (relief.zone if light.scope == 'near' else 1. - relief.zone)
-        elif light.scope != 'all':
-            if matte is None:
-                matte = np.clip(cv2.resize(scene.subject, fine[::-1], interpolation=cv2.INTER_LINEAR), 0., 1.)
-                inner = cv2.resize(scene.subject, grid[::-1], interpolation=cv2.INTER_AREA)
-            plane = _filled(plane, inner > .9 if light.scope == 'subject' else inner < .1)
-        plane = lay(plane)
-        if light.scope in ('subject', 'background'):
-            plane = plane * (matte if light.scope == 'subject' else 1. - matte)
-        for channel, part in zip(gain, colour):
-            channel += plane * (GAIN * light.strength * float(part))
+    moving = [light for light in lights if not scene.work.knows(light, grid)] if live and len(lights) > 2 else ()
+    if len(moving) == 1:
+        rest = tuple(light for light in lights if light not in moving)
+        still = scene.work.still
+        if still is None or still[0] != (rest, gain.shape):
+            still = scene.work.still = (rest, gain.shape), together(rest, gain.copy())
+        np.add(gain, still[1], out=gain)
+        lights = moving
+    elif not live:
+        scene.work.still = None
+    together(lights, gain)
     np.clip(gain, 0., GAIN_LIMIT, out=gain)
     return Rig(gain, keep)
