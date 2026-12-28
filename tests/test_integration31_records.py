@@ -105,3 +105,18 @@ class Window(keys.Window):
         shot = self.w.photos[1]
         self.assertEqual(self.w._snapshot(shot, shape).portrait, replace(shape, method=1))
         self.assertEqual(self.w._snapshot(self.w.photos[2], shape).portrait, shape)
+
+    def test_a_batch_says_that_the_lens_was_kept(self):
+        """(It is written into the DNG with the RAW data; settings copied from that file would switch off the correction
+        of other photos.)"""
+        from tone_relay import batch
+        for shot, kept in zip(self.w.photos, (True, False)):
+            shot.raw, shot.lens_kept = replace(shot.raw, lens_correction='off'), kept
+        states = []
+        with patch.object(batch, 'export_groups', side_effect=lambda *args, **_: states.append(args[8])):
+            from tone_relay.exports import Formats
+            batch.process_batch([self.w._snapshot(shot) for shot in self.w.photos[:2]], destination=self.folder,
+                                formats=Formats(tiff=True))
+        self.assertEqual([(state.raw.lens_correction, state.lens_kept) for state in states], [('off', True), ('off', False)])
+
+

@@ -7640,7 +7640,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                           shot.tone/100, shot.chroma/100, shot.skin/100, shot.match_mode, shot.fitted_mode, shot.film,
                           shot.raw, shot.negative,
                           None if refused else shot.match_p1, shot.match_guard,
-                          shot.crop, shot.geometry)
+                          shot.crop, shot.geometry, shot.lens_kept)
 
     def _batch_reference(self, shot):
         if self.reference is None or self.reference_loading:
