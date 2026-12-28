@@ -148,6 +148,9 @@ class LensPanelTests(unittest.TestCase):
     def test_controls_and_history(self):
         w, p = self.w, self.p
         self.assertIn('lens', [item.key for item in matching_tools('bokeh')])
+        # 3.1: the words of the lens correction are among those of the Detail panel, which stands before Lens Blur in
+        # the list: 'lens' and Enter opened that one in the Chinese interfaces.
+        self.assertEqual([item.key for item in matching_tools('lens')], ['lens', 'denoise'])
         self.assertTrue(p.isVisible())
         self.assertTrue(w.current.optics.lens.enabled)
         self.assertGreater(p.band.hist.max(), 0.)

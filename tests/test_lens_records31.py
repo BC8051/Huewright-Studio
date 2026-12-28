@@ -11,6 +11,7 @@ what this one writes.
 from base64 import b64decode, b64encode
 from contextlib import closing
 from dataclasses import fields, replace
+from hashlib import sha1
 import json
 import os
 from pathlib import Path
@@ -53,6 +54,13 @@ MASKS = Optics(masks=(LightMask('radial', (.4, .4), (.7, .7), .5),))
 
 def record(name, version='3.0.1'):
     return b64decode(FIXTURE[version][name]['record'])
+
+
+def of_its_text(name):
+    """In place of the SHA-1 in `look_digest`: of the text before it was compressed, and what follows it. The compressed
+    bytes, and with them the names of kept thumbnails, are others with another zlib (the fixture was made with zlib-ng)."""
+    unpacker = zlib.decompressobj()
+    return sha1(unpacker.decompress(name) + unpacker.unused_data)
 
 
 def settings_in(encoded):
@@ -351,7 +359,8 @@ class KeptWithTheEdit(Files):
     def test_the_thumbnail_of_an_edited_photo_is_found_again(self):
         for file in (*CORRECTED, 'a.RAF', 'bare.ARW'):
             path = self.root / file
-            with patch.object(edit_state.cameras, 'renewed', return_value=''):
+            with patch.object(edit_state.cameras, 'renewed', return_value=''), \
+                    patch.object(edit_state, 'sha1', of_its_text):
                 for name in set(EDITED) - {'vignetting'}:
                     state = decode_state(record(name), path=path)
                     self.assertEqual(look_digest(state, path), FIXTURE['3.0.1'][name]['look'], (file, name))
@@ -360,7 +369,8 @@ class KeptWithTheEdit(Files):
 
     def test_the_picture_kept_without_the_correction_is_not_shown_for_one_with_it(self):
         path, before = self.root / 'a.ARW', decode_state(record('exposure'))
-        with patch.object(edit_state.cameras, 'renewed', return_value=''):
+        with patch.object(edit_state.cameras, 'renewed', return_value=''), \
+                patch.object(edit_state, 'sha1', of_its_text):
             names = {mode: look_digest(replace(before, raw=replace(LEGACY, lens_correction=mode)), path)
                      for mode in ('embedded', 'always', 'vignetting', 'off')}
         self.assertEqual(names['off'], FIXTURE['3.0.1']['exposure']['look'])

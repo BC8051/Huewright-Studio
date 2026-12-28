@@ -69,7 +69,8 @@ def matching_tools(query):
         title = _normalize(tr(tool.name))
         values = _normalize(' '.join((title, tool.name, tr(tool.location), tool.location, tool.aliases)))
         if all(word in values for word in words):
-            score = 0 if title.startswith(query) else 1 if query in title else 2
+            # (The keys are English words: 'lens' is Lens Blur before a tool that has the word among its aliases.)
+            score = 0 if title.startswith(query) else 1 if query in title or query == tool.key else 2
             matches.append((score, tool))
     return tuple(tool for _, tool in sorted(matches, key=lambda item: item[0]))
 
