@@ -3443,7 +3443,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._marks_changed([change.shot for change in changes if 'catalog_mark' in change.after])
         self._sync()
         if self.current is not None and self.current.path in stored:
-            if self.current.portrait != Retouch():
+            if self.current.portrait.in_use:
                 self._request_detection()
             if self.current.photo is not None:
                 self._queue_preview(1)
@@ -3849,7 +3849,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if changes:
             self._record_edit('貼上全部設定' if self.clipboard_groups is None else '貼上設定', changes)
             self._sync()
-            if self.current and self.current.portrait != Retouch():
+            if self.current and self.current.portrait.in_use:
                 self._request_detection()
             self._queue_preview(1)
             self._message(f'已貼上 {len(changes)} 張照片的設定')
@@ -4332,7 +4332,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._alert('較早的 XMP 版本', '這個版本裡沒有可以套用的設定。可以用「另存為 XMP 檔…」取回檔案本身。')
         elif self._change_photo('套用較早的 XMP 版本', **settings.changes()):
             self._sync()
-            if shot.portrait != Retouch():
+            if shot.portrait.in_use:
                 self._request_detection()
             self._queue_preview(1)
             self._message('已套用較早的 XMP 版本，可復原。')
@@ -4664,7 +4664,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self._queue_preview(10)
         if self.pages.currentIndex() == 2:
             self._portrait_page_changed(self.portrait_tabs.checkedId())
-        if shot.portrait != Retouch():
+        if shot.portrait.in_use:
             self._request_detection()
         self._maybe_demo()
         if self.tool_waiting is not None:
@@ -4706,7 +4706,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self._record_edit('讀取 XMP 的設定', (change,))
                 self._sync()
                 if self.current is shot:
-                    if shot.portrait != Retouch():
+                    if shot.portrait.in_use:
                         self._request_detection()
                     if shot.photo is not None:
                         self._queue_preview(1)
@@ -4880,9 +4880,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                          f'已建立人物遮罩 · {count} 張臉，其中 {bare} 張太小或被遮住，膚質滑桿不會作用')
         else:
             set_text(self.face_status, '尚未分析目前照片。')
-        former = shot is not None and shot.portrait.method < RETOUCH_METHOD and needs_method(shot.portrait, shot.strokes)
-        self.method_note.setVisible(former)
-        self.method_renew.setVisible(former)
+        self._sync_method_note()
         self.syncing = False
         self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
@@ -6643,7 +6641,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             if shape.protect_clothes and any(self.shape_knobs.get(name) is knob for name in self.clothes_held_now):
                 self._message(CLOTHES_HELD_NOTE.format(names=tr(dict(BODY_CONTROLS)[next(
                     name for name in self.clothes_held_now if self.shape_knobs.get(name) is knob)])))
-            if replace(portrait, v2=Retouch().v2) != Retouch():
+            if replace(portrait, v2=Retouch().v2).in_use:
                 self._request_detection()
             if self.mask_toggle.isChecked() and self.drag_edit is None:
                 self._refresh_mask()
@@ -6667,6 +6665,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self._sync()
                 self._request_detection()
                 self._queue_preview()
+
+    def _sync_method_note(self):
+        """The note and the button for a photo whose picture still depends on the first retouching steps."""
+        shot = self.current
+        former = shot is not None and shot.portrait.method < RETOUCH_METHOD and needs_method(shot.portrait, shot.strokes)
+        self.method_note.setVisible(former)
+        self.method_renew.setVisible(former)
 
     def _renew_retouch(self):
         """The corrected retouching steps for a photo that was retouched before they existed. Only on request: the
@@ -6883,6 +6888,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     first_change.before.setdefault(name, value)
                 first_change.after.update(change.after)
             self._sync_history()
+        if change.after.keys() & {'portrait', 'strokes'}:
+            self._sync_method_note()            # (a slider pulled to 0 or up from it, a spot healed)
         return True
 
     def _let_go(self):
@@ -7124,7 +7131,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self.list.setCurrentItem(shown.entry)
         self._sync()
         if self.current is not None and edited:
-            if self.current.portrait != Retouch():
+            if self.current.portrait.in_use:
                 self._request_detection()
             self._queue_preview(1)
         self._moved_stepped(entry, forward)
@@ -7178,7 +7185,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
     def _render_snapshot(self, shot):
         color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade, shot.match_guard)
-        portrait = shot.portrait if shot.analysis is not None else Retouch(v2=shot.portrait.v2)
+        # (without an analysis nothing but the healed spots is left of the retouching: they are filled by `method`)
+        portrait = shot.portrait if shot.analysis is not None else Retouch(v2=shot.portrait.v2, method=shot.portrait.method)
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
         return shot.photo.image, color, shot.optics, portrait, tuple(shot.strokes), shot.analysis, film
 
@@ -7709,7 +7717,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             shot, folder, self.settings.value('adobe_converter'), batch=tuple(targets),
             reference_ready=reference is not None,
             paired=shot.match_mode == 'aligned' and not isinstance(self.reference, CubeLook),
-            stylize_portraits=shot.portrait != Retouch(),
+            stylize_portraits=shot.portrait.in_use,
         )
         if dialog is None:
             return
@@ -7790,7 +7798,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self._record_edit('批次套用調整' if destination is not None else title, changes)
             if self.current is not None:
                 self._sync()
-                if self.current.portrait != Retouch() and self.current.analysis is None:
+                if self.current.portrait.in_use and self.current.analysis is None:
                     self._request_detection()
                 self._queue_preview()
 
