@@ -49,6 +49,10 @@ On Linux with 2 cores and 8 GB, on the merged tree, 2026-12-28/29:
 - **Window (C).** 120 combinations of work under way and an action, closing during each of 10; random operation with four seeds (three to the end of 300 steps, one stopped by
   the memory limit after 200); 532 checks of controls and notes; a session of 76 steps undone and redone; 100 switches; three languages at 1030 x 670.
 
+- **Final code (`a115c4c`).** The comparison of B repeated: 53 records, 252 renders against 3.0.1 and the feature branches, 0 different.
+  Hosted run 52327765716 (`qa-28.yml`, the whole suite): ubuntu-24.04, windows-2022 and macos-15-intel passed. macos-15 (Apple silicon): no host took the job within
+  15 minutes at the first attempt; it was sent again.
+
 ## Known, not changed
 
 - In 3.0.1 already: with AI noise reduction and an AI subject mask together the preview makes the mask before the noise reduction, the export after it (275 pixels of a 640 px photo by more than 4 of

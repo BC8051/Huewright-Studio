@@ -2099,7 +2099,7 @@
     ],
     "status": "merged, tested, eleven faults fixed; not in main, no package, no release; the version number is still that of 3.0.1",
     "fixed": "table in docs/studio/INTEGRATION-3.1.md (two of severity 1: a paste changed healed spots of older photos; a paste cost a same-scene match its colours)",
-    "hosted_tests": "PENDING",
+    "hosted_tests": "qa-28.yml run 52327765716 @ a115c4c: ubuntu-24.04, windows-2022 and macos-15-intel passed; macos-15 (Apple silicon) got no host at the first attempt, sent again (see docs/studio/INTEGRATION-3.1.md)",
     "decisions": [
       "whether a retouch pasted onto an older photo with healed spots takes its method along (now: yes)",
       "entry of the lamp panel (closed), looks of the before/after sheets of the portrait and lamp branches"
