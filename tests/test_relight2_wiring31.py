@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
 import json
 import os
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -17,18 +18,26 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import cv2
 import numpy as np
 from PIL import Image
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QWheelEvent
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QComboBox, QWidget
 import tifffile
 
+import test_edit_qa28 as qa
 from tone_relay import adobe, ai_masks, copy_settings, depth, light_scene, look_thumbnail, relight2
 from tone_relay.batch import BatchPhoto, process_batch
-from tone_relay.color import Color, build_cube
+from tone_relay.color import Color, build_cube, srgb_to_linear
 from tone_relay.edit_state import EditSettings, decode_state, encode_state, look_digest
 from tone_relay.exports import Formats, export_photo
-from tone_relay.imaging import Optics, load_photo, render_color, resize_photo
-from tone_relay.light_scene import turned_about
+from tone_relay.geometry import Geometry
+from tone_relay.i18n import set_language
+from tone_relay.imaging import Optics, load_photo, render_color
+from tone_relay.model_store import DEPTH_Q4
 from tone_relay.preview import PreviewRenderer
 from tone_relay.relight import StudioLight
 from tone_relay.retouch import Retouch, Stroke
+from tone_relay.tool_search import matching_tools
 
 LAMP = StudioLight(kind='spot', x=.2, y=.3, tilt=40., azimuth=200., strength=.8)
 SECOND = StudioLight(kind='softbox', x=.8, y=.4, tilt=30., azimuth=10., temperature=3200)
@@ -258,6 +267,23 @@ class OneScene(unittest.TestCase):
                     np.testing.assert_array_equal(warm, detail)
                     np.testing.assert_array_equal(cold, detail)
 
+    def test_a_raw_is_developed_again_at_the_previews_size(self):
+        from synthetic_raw301 import mosaic, scene, write_raw
+        from tone_relay.film_negative import Negative
+        from tone_relay.raw_engine import LEGACY
+        path = write_raw(self.folder / 'photo.ARW', model='ILCE-7M5', sensor=mosaic(scene(3600, 2400)))
+        warmer = replace(LEGACY, wb_kelvin=4200)
+        for options in (LEGACY, warmer):
+            shown = load_photo(path, light_scene.SIDE, raw_options=options, keep_wide=True)
+            self.assertEqual(max(shown.image.shape), light_scene.SIDE)
+            again = light_scene.frame(path, None, options, Negative())
+            np.testing.assert_array_equal(again, shown.image)
+            expected, _ = light_scene.for_photo(shown.image, NEW)
+            state = EditSettings(optics=NEW, raw=options)
+            out, = export_photo(path, self.folder, 'raw', Formats(tiff=True), build_cube(), NEW, state=state)
+            out.unlink()
+            self.same(self.scenes[-1], expected)
+
     def test_the_scene_follows_the_content_and_not_the_skin(self):
         frame = load_photo(self.path, light_scene.SIDE).image
         first, _ = light_scene.for_photo(frame, NEW)
@@ -392,6 +418,266 @@ class Drag(unittest.TestCase):
         self.assertEqual(edit.studio_lights, (flat, flat))
         self.assertEqual((scene.depth, scene.subject), (None, None))
         self.assertEqual(light_scene.in_hand(OLD, None), (OLD, None))
+
+
+class Entry(qa.Driven):
+    """The way to the lamps is the owner's decision (2.3.2 closed it): closed, the window is that of 3.0.1."""
+
+    def setUp(self):
+        self.models = Models(self)
+        super().setUp()
+
+    def test_it_is_closed_by_default(self):
+        from tone_relay.studio_controls import ENTRY, entry_open
+        self.assertFalse(ENTRY)
+        with patch.dict(os.environ):
+            os.environ.pop('HUEWRIGHT_RELIGHT_PANEL', None)
+            self.assertFalse(entry_open())
+            for word in ('relight', 'AI 打光', '多光源', 'lamp'):
+                self.assertEqual(matching_tools(word), (), word)
+        with patch.dict(os.environ, HUEWRIGHT_RELIGHT_PANEL='1'):
+            self.assertEqual([tool.key for tool in matching_tools('relight')], ['lamps'])
+        self.assertFalse(hasattr(self.w, 'studio_controls'))
+        self.assertIsNone(self.canvas.light_gizmo)
+        self.w._open_tool('lamps')                          # (a key no table has: nothing happens)
+        self.assertNotEqual(self.w.pages.currentIndex(), 4)
+
+    def test_a_photo_with_lamps_is_drawn_with_them_either_way(self):
+        plain = self.w.preview_pixels.copy()
+        for optics in (OLD, NEW):
+            self.assertTrue(self.w._change_photo('x', optics=optics))
+            self.w._queue_preview()
+            self.settled()
+            self.assertFalse(np.array_equal(self.w.preview_pixels, plain))
+
+
+class Panel(qa.Driven):
+    """多光源 and its handles in the real window, with the way opened for these tests."""
+
+    def setUp(self):
+        from tone_relay import studio_controls
+        patcher = patch.object(studio_controls, 'ENTRY', True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.models = Models(self)
+        super().setUp()
+        # (no model file is in this window's folder; the stand-ins answer in its place)
+        active = self.w.models.active
+        self.w.models.active = lambda family: DEPTH_Q4 if family == 'depth' else active(family)
+        self.w.models_checked = True
+        self.w._open_tool('lamps')
+        self.w._sync()
+        self.pump()
+        self.panel, self.gizmo = self.w.studio_controls, self.canvas.light_gizmo
+
+    @property
+    def optics(self):
+        return self.w.current.optics
+
+    def set(self, optics):
+        self.w._change_photo('set', optics=optics)
+        self.w._sync()
+        self.w._queue_preview()
+        self.settled()
+
+    def grey(self):
+        """A plain grey photo with a brighter ball in the middle, which the stand-in for the depth takes for near."""
+        y, x = np.mgrid[:600, :800].astype(np.float32)
+        ball = np.sqrt(np.clip(1 - ((x - 400) ** 2 + (y - 300) ** 2) / 200 ** 2, 0, 1))
+        Image.fromarray(np.repeat((90 + 50 * ball)[..., None], 3, 2).astype(np.uint8)).save(self.folder / 'ball.png')
+        self.w.add_files([str(self.folder / 'ball.png')])
+        self.wait(lambda: len(self.w.photos) == 4, 'the photo in the list')
+        self.show(3)
+
+    def at(self, key):
+        """Where a handle is drawn, in the window."""
+        place, warp = self.gizmo.handles()[key], self.canvas._warp()
+        return self.canvas.mapTo(self.w, (place if warp is None else warp.map(place)).toPoint())
+
+    def drag(self, key, dx, dy):
+        self.press(self.at(key))
+        self.assertIsNotNone(self.gizmo.drag, key)
+        start = self.pointer
+        for part in (.3, .7, 1.):
+            self.move(start + QPoint(round(dx * part), round(dy * part)))
+        self.release()
+        self.settled()
+
+    def test_the_first_lamp_is_version_2_and_the_last_one_leaves_nothing(self):
+        plain = self.optics
+        steps = len(self.w.undo_history)
+        self.click(self.place(self.panel.add_light))
+        self.settled()
+        lamp, = self.optics.studio_lights
+        self.assertEqual((self.optics.light_model, lamp.use_depth), (2, True))
+        self.assertEqual(self.models.runs[-2:], ['depth', 'small subject'])
+        self.assertTrue(self.panel.ambient.isVisible() and self.panel.ambient.isEnabled())
+        self.assertFalse(self.panel.upgrade_lights.isVisible())
+        self.press(self.handle(self.panel.ambient.slider))
+        self.move(self.pointer + QPoint(30, 0))
+        self.move(self.pointer + QPoint(20, 0))
+        self.release()
+        self.settled()
+        dimmed = self.optics.light_ambient
+        self.assertGreater(dimmed, .1)
+        self.assertEqual(len(self.w.undo_history), steps + 2)       # the lamp, and one step for the whole drag
+        self.assertTrue(self.w.current.edited)
+        self.w._undo()
+        self.assertEqual((self.optics.light_ambient, self.panel.ambient.value), (0., 0))
+        self.w._redo()
+        self.assertEqual((self.optics.light_ambient, self.panel.ambient.value), (dimmed, round(dimmed * 100)))
+        self.click(self.place(self.panel.light_enabled))            # no lamp is on: the ambient light has no effect
+        self.assertFalse(self.panel.ambient.isEnabled())
+        self.click(self.place(self.panel.remove_light))
+        self.settled()
+        self.assertEqual(self.optics, plain)
+        self.assertFalse(self.w.current.edited)
+
+    def test_the_ambient_slider_resets_and_ignores_the_wheel(self):
+        self.set(NEW)
+        slider = self.panel.ambient.slider
+        at = self.place(slider)
+        wheel = QWheelEvent(QPointF(slider.rect().center()), QPointF(slider.mapToGlobal(slider.rect().center())), QPoint(),
+                            QPoint(0, 120), Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                            Qt.ScrollPhase.NoScrollPhase, False)
+        self.app.sendEvent(slider, wheel)
+        self.assertEqual(self.optics.light_ambient, .4)
+        QTest.mouseDClick(self.w.windowHandle(), qa.LEFT, qa.PLAIN, at)
+        self.pump()
+        self.assertEqual(self.optics.light_ambient, 0.)
+        self.settled()
+        self.panel.ambient.box.setValue(25)
+        self.assertEqual(self.optics.light_ambient, .25)
+
+    def test_a_photo_of_version_1_stays_with_it_until_the_button(self):
+        self.set(OLD)
+        self.assertTrue(self.panel.upgrade_lights.isVisible())
+        self.assertFalse(self.panel.ambient.isVisible())
+        for control in (self.panel.add_light, self.panel.duplicate_light, self.panel.remove_light):
+            self.click(self.place(control))
+            self.assertEqual((self.optics.light_model, self.optics.light_ambient), (1, 0.))
+        self.panel.light_knobs['strength'][0].slider.setValue(30)
+        self.assertEqual(self.optics.light_model, 1)
+        self.settled()
+        kinds = tuple(replace(LAMP, kind=kind, azimuth=azimuth) for kind, azimuth in
+                      (('point', 10.), ('directional', 20.), ('softbox', 200.), ('ring', 0.)))
+        self.set(replace(OLD, studio_lights=kinds, glow=.2))
+        before, handles, steps = self.optics, self.gizmo.handles(), len(self.w.undo_history)
+        self.click(self.place(self.panel.upgrade_lights))
+        self.settled()
+        self.assertEqual([lamp.azimuth for lamp in self.optics.studio_lights], [10., 20., 20., 180.])
+        self.assertEqual(self.optics, replace(before, light_model=2, studio_lights=self.optics.studio_lights))
+        self.assertEqual(self.gizmo.handles(), handles)
+        self.assertEqual((len(self.w.undo_history), self.w.undo_history[-1].title), (steps + 1, '改用新版打光'))
+        self.w._undo()
+        self.assertEqual(self.optics, before)
+        self.assertEqual(self.gizmo.handles(), handles)
+
+    def test_the_handle_points_where_the_light_goes_for_every_kind(self):
+        """The arrow of a spot, a softbox and a ring points to the side that is lit; that of a directional light to
+        where it comes from, the lit side of the ball. The number is where the light comes from, for every kind."""
+        self.grey()
+        flat = self.w.preview_pixels.astype(np.float32)
+        middle = StudioLight(x=.5, y=.5, tilt=50., size=.2, distance=.1, strength=.8, softness=.2)
+        y, x = np.mgrid[:600, :800].astype(np.float32)
+        inside = (x - 400) ** 2 + (y - 300) ** 2 < 185 ** 2
+        for model in (1, 2):
+            for kind in ('spot', 'softbox', 'ring', 'directional'):
+                for towards in ((90, 0), (-50, 70), (0, -90)):
+                    self.set(Optics(studio_lights=(replace(middle, kind=kind),), light_model=model))
+                    start = self.gizmo.handles()['azimuth'] - self.gizmo.handles()['origin']
+                    self.drag('azimuth', towards[0] - start.x(), towards[1] - start.y())
+                    arrow = self.gizmo.handles()['azimuth'] - self.gizmo.handles()['origin']
+                    bearing = np.degrees(np.arctan2(arrow.y(), arrow.x())) % 360
+                    came_from = bearing if kind == 'directional' else (bearing + 180) % 360
+                    stored = self.optics.studio_lights[0].azimuth
+                    with self.subTest(model=model, kind=kind, towards=towards):
+                        self.assertLess(abs((bearing - np.degrees(np.arctan2(towards[1], towards[0])) + 180) % 360 - 180), 3)
+                        wanted = came_from if model == 2 else bearing
+                        self.assertLess(abs((stored - wanted + 180) % 360 - 180), 2)
+                        light = ((self.w.preview_pixels + 1.) / (flat + 1.)).mean(2) - 1
+                        light = np.where(inside, light - light[inside].min(), 0.)
+                        lit = np.array([(light * (x - 400)).sum(), (light * (y - 300)).sum()]) / light.sum()
+                        self.assertGreater(lit @ towards / np.linalg.norm(towards), 5.)
+
+    def test_turned_mirrored_and_cropped_the_handle_lies_on_the_light(self):
+        self.grey()
+        lamp = StudioLight(x=.34, y=.4, size=0., distance=0., strength=1., use_depth=False)
+        for geometry, crop in ((Geometry(), (.1, .2, .7, .9)), (Geometry(turns=1), (0., 0., 1., 1.)),
+                               (Geometry(turns=3, flip=True), (.2, .1, .9, .8)), (Geometry(angle=7.), (.1, .1, .9, .9)),
+                               (Geometry(flip=True), (0., 0., 1., 1.))):
+            with self.subTest(geometry=geometry, crop=crop):
+                self.w._change_photo('turn', optics=Optics(), geometry=geometry, crop=crop)
+                self.set(Optics())
+                dark = srgb_to_linear(self.w.preview_pixels / 65535)
+                self.set(replace(NEW, studio_lights=(lamp,), light_ambient=0.))
+                gain = srgb_to_linear(self.w.preview_pixels / 65535) / dark
+                shown = look_thumbnail.shown((gain * 9000).clip(0, 65535).astype(np.uint16), geometry, crop)[..., 1]
+                shown = cv2.GaussianBlur(np.where(shown == 65535, 0, shown).astype(np.float32), (0, 0), 5)
+                row, column = np.unravel_index(shown.argmax(), shown.shape)
+                box = self.canvas.crop_rect()
+                place = self.canvas.mapFrom(self.w, self.at('origin'))
+                self.assertLess(abs(box.x() + (column + .5) / shown.shape[1] * box.width() - place.x()), 12)
+                self.assertLess(abs(box.y() + (row + .5) / shown.shape[0] * box.height() - place.y()), 12)
+                # and it is taken hold of where it is drawn: the lamp follows the pointer on the picture
+                target = self.at('origin') + QPoint(30, -20)
+                self.drag('origin', 30, -20)
+                self.assertLess((self.at('origin') - target).manhattanLength(), 8)
+
+    def test_a_handle_held_while_the_photo_changes(self):
+        self.show(1)
+        self.set(replace(NEW, light_ambient=.1))
+        second = self.optics
+        self.show(0)
+        self.set(NEW)
+        self.press(self.at('origin'))
+        self.move(self.pointer + QPoint(40, 10))
+        moved = self.optics
+        self.assertNotEqual(moved, NEW)
+        self.type(Qt.Key.Key_Right)
+        self.assertIs(self.w.current, self.w.photos[1])
+        self.move(self.pointer + QPoint(40, 40))
+        self.release()
+        self.settled()
+        self.assertEqual((self.w.photos[0].optics, self.w.photos[1].optics), (moved, second))
+        self.assertIsNone(self.gizmo.drag)
+
+    def test_a_drag_keeps_the_scene_and_asks_no_model(self):
+        self.set(NEW)
+        scene = self.w.display_ai_mattes['_light_scene']
+        self.models.runs.clear()
+        self.press(self.at('origin'))
+        before = self.w.live_revision
+        for _ in range(4):
+            self.move(self.pointer + QPoint(9, 5))
+            self.wait(lambda: self.w.live_revision == self.w.preview_revision, 'a drag frame')
+        self.assertGreater(self.w.live_revision, before)
+        self.release()
+        self.settled()
+        self.assertEqual(self.models.runs, [])
+        self.assertIs(self.w.display_ai_mattes['_light_scene'], scene)
+
+    def test_kept_by_the_catalog_and_pasted_onto_another_photo(self):
+        self.set(NEW)
+        w = self.w
+        w._save_catalog()
+        self.wait(lambda: not w.pending_saves and not w.jobs, 'saved')
+        path = w.current.path
+        self.assertEqual(w.catalog.read_many([path])[path].optics, NEW)
+
+    def test_no_chinese_is_left_in_the_panel(self):
+        self.addCleanup(set_language, 'zh-Hant')
+        for optics in (Optics(), OLD, NEW):
+            self.set(optics)
+            for language, foreign in (('en', '[\u3400-\u9fff]'), ('zh-Hans', '[壓環燈單從這點擴線盞軟邊]')):
+                self.w._select_language(language)
+                self.pump()
+                for item in self.w.lamp_fold.findChildren(QWidget):
+                    texts = [item.toolTip(), item.accessibleName(), item.text() if hasattr(item, 'text') else '']
+                    if isinstance(item, QComboBox):
+                        texts += [item.itemText(i) for i in range(item.count())]
+                    self.assertEqual([text for text in texts if re.search(foreign, text)], [], (language, optics.light_model))
+            self.w._select_language('zh-Hant')
 
 
 if __name__ == '__main__':

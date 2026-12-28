@@ -422,7 +422,8 @@ class LightGizmo:
         if self.drag is None:
             return False
         if event.button() == Qt.MouseButton.LeftButton:
-            self.move(event.position())
+            # Where the last move left it. A handle that is let go because a key changes the photo (`Canvas.let_go`)
+            # gets a release outside the canvas: taken for a position it threw the lamp into the corner.
             self.finish()
         return True
 
