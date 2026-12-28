@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QHBoxLayout,
                                QPushButton, QScrollArea, QTabBar, QVBoxLayout, QWidget)
 
-from . import file_dialogs
+from . import file_dialogs, light_scene
 from .i18n import set_text, set_tooltip, tr
 from .imaging import load_photo, resize_photo
 from .removal import (LIMIT, Selection, close_along_edge, compose_mask, dust_candidates, paint_selection_brush,
@@ -901,6 +901,7 @@ class RemovalPanel(QScrollArea):
             set_text(self.message, '檔案已存在，請使用新檔名。')
             return
         source, raw, negative = shot.path, shot.raw, shot.negative
+        held = shot.photo.image if shot.decoded_options == (raw, negative) else None
         snapshot = self.editor._render_snapshot(shot)[1:]
         self.editor._commit_crop()
         mask, geometry, crop = self.mask, shot.geometry, shot.crop
@@ -910,7 +911,8 @@ class RemovalPanel(QScrollArea):
         def work(report):
             from .preview import PreviewRenderer
             image = load_photo(source, raw_options=raw, negative=negative).image
-            pixels, warp, *_ = PreviewRenderer(scopes=False).render(image, *snapshot)
+            pixels, warp, *_ = PreviewRenderer(scopes=False).render(
+                image, *snapshot, light_frame=lambda: light_scene.frame(source, image, raw, negative, held))
             back = load_photo(background).image if background else None
             write_cutout(path, pixels, mask, warp, back, geometry, crop)
 

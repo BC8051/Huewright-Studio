@@ -10,6 +10,11 @@
 - Photos retouched before keep every pixel until 改用新版人像修飾 is pressed: 450 renders, 0 differ from v3.0.1.
 - Not met: 7 of 144 photos still have a wrong stray-hair mark. The owner's own wig photos have not been seen.
 
+## Relighting version 2, stage one — feature/relight-v2 (2026-12-28, Claude, with two agents at the owner's wish)
+
+- Ledger `relight_v2`. The lamps of 多光源 cast shadows, may darken the photo's own light and follow the surface; photos edited before keep every pixel (223 records, 838 pictures against 3.0.1, 0 different).
+- The panel is built but its entry stays closed, as 2.3.2 left it, until the owner says otherwise. Stage two waits for his look at the pictures.
+
 ## 3.0.1: cameras newer than the decoder — fix/3.0.1-new-cameras (2026-12-27, Claude, with two agents at the owner's wish)
 
 - Ledger `new_cameras_301`. 3.0.0 showed the X-E5, GFX100RF, Z50 II, Z5 II, OM-3 and others in wrong colours without a word, the R6 Mark III and V1 in magenta, the A7 V and A1 II with a black margin, and called Sony Compressed HQ and Nikon HE files damaged.

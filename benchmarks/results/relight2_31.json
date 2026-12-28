@@ -1,0 +1,258 @@
+{
+ "sphere, wall touching | exact depth": {
+  "version 1": {
+   "normal, subject": 16.51260002265271,
+   "normal, head": 16.51260002265271,
+   "normal, wall at the outline": 1.48379297716681,
+   "photo error, subject (rms)": 0.0405,
+   "light error, subject (rms)": 0.0659,
+   "light in the true shadow, subject": NaN,
+   "light in the true shadow, wall": 0.2002,
+   "likeness on the subject (r)": 0.9471
+  },
+  "prototype": {
+   "normal, subject": 8.47337790865663,
+   "normal, head": 8.47337790865663,
+   "normal, wall at the outline": 0.1117237269179807,
+   "photo error, subject (rms)": 0.0204,
+   "light error, subject (rms)": 0.0307,
+   "light in the true shadow, subject": NaN,
+   "light in the true shadow, wall": 0.0007,
+   "likeness on the subject (r)": 0.9892
+  },
+  "version 2": {
+   "normal, subject": 8.17869208174146,
+   "normal, head": 8.17869208174146,
+   "normal, wall at the outline": 0.8504046722522319,
+   "photo error, subject (rms)": 0.0154,
+   "light error, subject (rms)": 0.0251,
+   "light in the true shadow, subject": NaN,
+   "light in the true shadow, wall": 0.0738,
+   "likeness on the subject (r)": 0.9937
+  }
+ },
+ "sphere, wall touching | depth model": {
+  "version 1": {
+   "normal, subject": 16.36756681314228,
+   "normal, head": 16.36756681314228,
+   "normal, wall at the outline": 4.9143298465380525,
+   "photo error, subject (rms)": 0.0413,
+   "light error, subject (rms)": 0.0667,
+   "light in the true shadow, subject": NaN,
+   "light in the true shadow, wall": 0.2193,
+   "likeness on the subject (r)": 0.9474
+  },
+  "prototype": {
+   "normal, subject": 3.4399284450568617,
+   "normal, head": 3.4399284450568617,
+   "normal, wall at the outline": 3.8461222951295393,
+   "photo error, subject (rms)": 0.0081,
+   "light error, subject (rms)": 0.0136,
+   "light in the true shadow, subject": NaN,
+   "light in the true shadow, wall": -0.0002,
+   "likeness on the subject (r)": 0.9982
+  },
+  "version 2": {
+   "normal, subject": 4.1151240286685615,
+   "normal, head": 4.1151240286685615,
+   "normal, wall at the outline": 6.2301183837183185,
+   "photo error, subject (rms)": 0.008,
+   "light error, subject (rms)": 0.0125,
+   "light in the true shadow, subject": NaN,
+   "light in the true shadow, wall": 0.0004,
+   "likeness on the subject (r)": 0.998
+  }
+ },
+ "head, wall close | exact depth": {
+  "version 1": {
+   "normal, subject": 12.744600222403399,
+   "normal, head": 24.354246628457652,
+   "normal, wall at the outline": 0.14094858980357292,
+   "photo error, subject (rms)": 0.0422,
+   "light error, subject (rms)": 0.0767,
+   "light in the true shadow, subject": 0.2062,
+   "light in the true shadow, wall": 0.2106,
+   "likeness on the subject (r)": 0.8887
+  },
+  "prototype": {
+   "normal, subject": 4.9036312660495645,
+   "normal, head": 8.45494603665368,
+   "normal, wall at the outline": 0.033771946007618306,
+   "photo error, subject (rms)": 0.0165,
+   "light error, subject (rms)": 0.0298,
+   "light in the true shadow, subject": 0.022,
+   "light in the true shadow, wall": 0.0092,
+   "likeness on the subject (r)": 0.9818
+  },
+  "version 2": {
+   "normal, subject": 3.121614629700509,
+   "normal, head": 5.403386339398004,
+   "normal, wall at the outline": 0.21617453752494645,
+   "photo error, subject (rms)": 0.0135,
+   "light error, subject (rms)": 0.0252,
+   "light in the true shadow, subject": 0.0338,
+   "light in the true shadow, wall": 0.02,
+   "likeness on the subject (r)": 0.9868
+  }
+ },
+ "head, wall close | depth model": {
+  "version 1": {
+   "normal, subject": 14.971364003137053,
+   "normal, head": 18.545900221134097,
+   "normal, wall at the outline": 5.5667817524141725,
+   "photo error, subject (rms)": 0.0305,
+   "light error, subject (rms)": 0.0662,
+   "light in the true shadow, subject": 0.141,
+   "light in the true shadow, wall": 0.2198,
+   "likeness on the subject (r)": 0.9226
+  },
+  "prototype": {
+   "normal, subject": 15.506081142248616,
+   "normal, head": 8.162903613708767,
+   "normal, wall at the outline": 4.621227512736306,
+   "photo error, subject (rms)": 0.021,
+   "light error, subject (rms)": 0.0472,
+   "light in the true shadow, subject": 0.0201,
+   "light in the true shadow, wall": 0.0002,
+   "likeness on the subject (r)": 0.9594
+  },
+  "version 2": {
+   "normal, subject": 13.649253819660016,
+   "normal, head": 7.232540499563294,
+   "normal, wall at the outline": 8.780413083349494,
+   "photo error, subject (rms)": 0.021,
+   "light error, subject (rms)": 0.049,
+   "light in the true shadow, subject": 0.0432,
+   "light in the true shadow, wall": 0.0031,
+   "likeness on the subject (r)": 0.9586
+  }
+ },
+ "head and arm, wall close | exact depth": {
+  "version 1": {
+   "normal, subject": 12.720806642454773,
+   "normal, head": 16.301260016584052,
+   "normal, wall at the outline": 0.23907201562702746,
+   "photo error, subject (rms)": 0.0334,
+   "light error, subject (rms)": 0.07,
+   "light in the true shadow, subject": 0.159,
+   "light in the true shadow, wall": 0.2102,
+   "likeness on the subject (r)": 0.9175
+  },
+  "prototype": {
+   "normal, subject": 5.408565926971924,
+   "normal, head": 7.3231284973737285,
+   "normal, wall at the outline": 0.03337817734913206,
+   "photo error, subject (rms)": 0.0166,
+   "light error, subject (rms)": 0.0348,
+   "light in the true shadow, subject": 0.0145,
+   "light in the true shadow, wall": 0.0126,
+   "likeness on the subject (r)": 0.9741
+  },
+  "version 2": {
+   "normal, subject": 5.104039965857441,
+   "normal, head": 5.224811449118825,
+   "normal, wall at the outline": 0.18362024814329067,
+   "photo error, subject (rms)": 0.0148,
+   "light error, subject (rms)": 0.0334,
+   "light in the true shadow, subject": 0.0233,
+   "light in the true shadow, wall": 0.0334,
+   "likeness on the subject (r)": 0.9773
+  }
+ },
+ "head and arm, wall close | depth model": {
+  "version 1": {
+   "normal, subject": 21.245279280671593,
+   "normal, head": 18.999968158484137,
+   "normal, wall at the outline": 5.842137840206291,
+   "photo error, subject (rms)": 0.0376,
+   "light error, subject (rms)": 0.0881,
+   "light in the true shadow, subject": 0.1833,
+   "light in the true shadow, wall": 0.2213,
+   "likeness on the subject (r)": 0.8875
+  },
+  "prototype": {
+   "normal, subject": 18.327661721165445,
+   "normal, head": 14.041089983584788,
+   "normal, wall at the outline": 4.483465878043125,
+   "photo error, subject (rms)": 0.0292,
+   "light error, subject (rms)": 0.0636,
+   "light in the true shadow, subject": 0.0607,
+   "light in the true shadow, wall": 0.0578,
+   "likeness on the subject (r)": 0.9306
+  },
+  "version 2": {
+   "normal, subject": 19.847186416635314,
+   "normal, head": 7.323539717402839,
+   "normal, wall at the outline": 8.12789662547255,
+   "photo error, subject (rms)": 0.0273,
+   "light error, subject (rms)": 0.0626,
+   "light in the true shadow, subject": 0.045,
+   "light in the true shadow, wall": 0.016,
+   "likeness on the subject (r)": 0.9314
+  }
+ },
+ "head, wall far | exact depth": {
+  "version 1": {
+   "normal, subject": 19.357115236107315,
+   "normal, head": 27.343889564964645,
+   "normal, wall at the outline": 0.0,
+   "photo error, subject (rms)": 0.0458,
+   "light error, subject (rms)": 0.0852,
+   "light in the true shadow, subject": 0.2,
+   "light in the true shadow, wall": NaN,
+   "likeness on the subject (r)": 0.8685
+  },
+  "prototype": {
+   "normal, subject": 5.952627801373969,
+   "normal, head": 8.539152619084932,
+   "normal, wall at the outline": 0.0,
+   "photo error, subject (rms)": 0.0192,
+   "light error, subject (rms)": 0.0377,
+   "light in the true shadow, subject": 0.0114,
+   "light in the true shadow, wall": NaN,
+   "likeness on the subject (r)": 0.9707
+  },
+  "version 2": {
+   "normal, subject": 3.428963202500752,
+   "normal, head": 5.408875450080569,
+   "normal, wall at the outline": 0.0,
+   "photo error, subject (rms)": 0.0135,
+   "light error, subject (rms)": 0.0257,
+   "light in the true shadow, subject": 0.037,
+   "light in the true shadow, wall": NaN,
+   "likeness on the subject (r)": 0.9864
+  }
+ },
+ "head, wall far | depth model": {
+  "version 1": {
+   "normal, subject": 16.220151420618553,
+   "normal, head": 20.969133641938555,
+   "normal, wall at the outline": 4.404990549795869,
+   "photo error, subject (rms)": 0.032,
+   "light error, subject (rms)": 0.0674,
+   "light in the true shadow, subject": 0.1414,
+   "light in the true shadow, wall": NaN,
+   "likeness on the subject (r)": 0.9228
+  },
+  "prototype": {
+   "normal, subject": 16.520605876111677,
+   "normal, head": 8.86208562920151,
+   "normal, wall at the outline": 3.396093518816932,
+   "photo error, subject (rms)": 0.0208,
+   "light error, subject (rms)": 0.0483,
+   "light in the true shadow, subject": 0.0367,
+   "light in the true shadow, wall": NaN,
+   "likeness on the subject (r)": 0.9543
+  },
+  "version 2": {
+   "normal, subject": 15.186354562485128,
+   "normal, head": 10.244697062882826,
+   "normal, wall at the outline": 2.1692625146123397,
+   "photo error, subject (rms)": 0.0223,
+   "light error, subject (rms)": 0.0503,
+   "light in the true shadow, subject": 0.0554,
+   "light in the true shadow, wall": NaN,
+   "likeness on the subject (r)": 0.9546
+  }
+ }
+}

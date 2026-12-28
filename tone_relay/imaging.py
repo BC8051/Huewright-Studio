@@ -33,7 +33,7 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import lens_makers, lens_profile, raw_clean, raw_denoise
+from . import lens_makers, lens_profile, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
@@ -600,12 +600,18 @@ class Optics:
     # 2.5: how much of what the AI denoise (`denoise`) removed is given back as luminance detail and fine grain
     # (denoise.keep_detail), 0 to 1. A record made before it existed reads as 0 where it used the denoise.
     denoise_detail: float = .5
+    # Version of the lamps (`studio_lights`): 1 is the one of 3.0.1 and before (relight.py), 2 has cast shadows and
+    # may darken (relight2.py). A record without it is version 1. Neither field is written while it has its default
+    # (`edit_state.encode_state`), so the name of every other photo's record stays what it was.
+    light_model: int = 1
+    light_ambient: float = 0.       # version 2: how far the light the photo was taken in is turned down, 0 to 1
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
                     or self.lens.active or self.diffusion_amount or studio_active(self) or self.rays.active
+                    or relight2.active(self)
                     or any(mask.active for mask in self.masks))
 
 _SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
@@ -613,6 +619,7 @@ _SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
 
 def render_mask_requests(optics, *, include_overlays=False, include_optional=True):
     """Include the subject matte needed for light placement or shaft occlusion."""
+    optics = relight2.without_lamps(optics)         # (the matte of version 2 comes with its scene: light_scene.py)
     masks = optics.masks if include_overlays else tuple(mask for mask in optics.masks if mask.active)
     extra = tuple(kind for mask in masks for kind in mask.ai_kinds if kind != mask.kind)
     shafts = optics.light_shafts
@@ -630,6 +637,7 @@ def render_mask_requests(optics, *, include_overlays=False, include_optional=Tru
 
 def resolve_render_mattes(image, optics, cache=None, *, include_overlays=False, require_active=False,
                           gpu=True, progress=None):
+    optics = relight2.without_lamps(optics)
     requests = render_mask_requests(optics, include_overlays=include_overlays, include_optional=False)
     mattes = resolve_ai_mattes(image, requests, cache, gpu=gpu, progress=progress, require_active=require_active)
     if studio_needs_subject(optics) and 'subject' not in mattes:
@@ -659,6 +667,7 @@ def without_depth_light(optics):
 
 
 def resolve_render_depth(image, optics, cache=None, *, gpu=True, progress=None):
+    optics = relight2.without_lamps(optics)         # (those of version 2 have their own: light_scene.py)
     required = bool(optics.relight or studio_needs_depth(optics))
     if not required and not shaft_uses_depth(optics.light_shafts):
         return None, None
@@ -1383,19 +1392,21 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
                  wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
                  lens_makers.info(path) if is_raw and _own_raw(path) else None)
 
-def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None):
+def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None, lamps=None):
     if light is not None:
         linear = apply_light(linear, scale_map(light, shape, y, stop, cols), optics)
     if studio is not None:
         planes = tuple(scale_map(plane, shape, y, stop, cols) for plane in studio)
         shafts = LightShafts() if rays is not None else optics.light_shafts
         linear = apply_studio_light(linear, planes, shafts)
+    if lamps is not None:
+        linear = lamps.apply(linear, shape, y, stop, cols)      # version 2 (relight2.py)
     if rays is not None:
         linear = apply_procedural_shafts(linear, scale_map(rays, shape, y, stop, cols), optics.light_shafts)
     return linear
 
 
-def _spatial_maps(image, cube, optics, light, studio, rays, small=None):
+def _spatial_maps(image, cube, optics, light, studio, rays, small=None, lamps=None):
     glow = halation = clarity = haze = grain = bloom = diffusion = None
     if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom or optics.diffusion_amount:
         if small is None:
@@ -1405,12 +1416,13 @@ def _spatial_maps(image, cube, optics, light, studio, rays, small=None):
         side = max(small.shape[:2])
         if optics.glow or optics.halation or optics.bloom or optics.diffusion_amount:
             h, w = lightness.shape
-            linear = _apply_lighting(srgb_to_linear(rgb), optics, light, studio, rays, (h, w), 0, h)
+            linear = _apply_lighting(srgb_to_linear(rgb), optics, light, studio, rays, (h, w), 0, h, lamps=lamps)
         if optics.glow or optics.halation:
             # (a stored threshold of 1 - no slider gives it - made 0 / 0: black patches where the picture is white)
             presence = smoothstep(min(optics.threshold, .99), min(1., optics.threshold + .21),
                                   linear_to_srgb(linear @ LUMA)
-                                  if light is not None or studio is not None or rays is not None else lightness)
+                                  if light is not None or studio is not None or rays is not None or lamps is not None
+                                  else lightness)
             energy = (linear @ LUMA) * presence
             sigma = max(.65, side * (.0016 + .016 * optics.radius))
             glow = Image.fromarray(cv2.GaussianBlur(energy, (0, 0), sigma * 2.))
@@ -1480,7 +1492,7 @@ def _local_grade(result, masks, shape, y, stop, cols=None):
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
                  lens_view=False, lens_progress=None, guard=None, rays_inputs=None, rays_quality='final',
-                 rays_live=False, rays_progress=None, region=None, maps_source=None):
+                 rays_live=False, rays_progress=None, region=None, maps_source=None, light_scene=_AUTO_DEPTH):
     # `region` (x0, y0, x1, y1): return only that part of the result (2.5 drag preview of a zoomed-in view).
     # The maps of the spatial effects still come from the whole frame and the rows are processed in the full
     # frame's bands, so the part equals the same pixels of the full render to within one 16-bit code (BLAS and
@@ -1554,6 +1566,17 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
     if depth is _AUTO_DEPTH:
         depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
+    lamps = None
+    if relight2.active(optics):
+        # Version 2 of the lamps. `light_scene`: what the preview, the 100 % view and the export share
+        # (light_scene.py); nothing given means "resolve here", from this frame at the preview's size. The rest of
+        # this function sees an edit without lamps.
+        if light_scene is _AUTO_DEPTH or light_scene is None:
+            from . import light_scene as scenes
+            light_scene = scenes.resolve(resize_photo(rays_source, scenes.SIDE), optics,
+                                         gpu=use_gpu and accelerator.enabled, strict=True)
+        lamps = relight2.fields(light_scene, optics, frame_shape or (h, w), live=rays_live)
+    optics = relight2.without_lamps(optics)
     light = Image.fromarray(light_field(depth, optics)) if optics.relight else None
     shafts = optics.light_shafts
     subject = ai_mattes.get('subject')
@@ -1569,7 +1592,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             depth=depth if shaft_uses_depth(shafts) else None,
             subject=subject if shaft_uses_subject(shafts) else None))
     glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays,
-                                                                       small=maps_source)
+                                                                       small=maps_source, lamps=lamps)
     diffusion_mask = None
     if diffusion is not None and optics.diffusion_scope:
         selected = ai_mattes.get(optics.diffusion_scope)
@@ -1620,7 +1643,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
         if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
-                or light is not None or studio is not None or rays is not None or diffusion is not None):
+                or light is not None or studio is not None or rays is not None or lamps is not None
+                or diffusion is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop, cols)
@@ -1628,7 +1652,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 result = np.maximum((result - alpha[..., None] * .74) / (1 - alpha[..., None]), 0.)
             if masks:
                 result = _local_grade(result, masks, (h, w), y, stop, cols)
-            result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop, cols)
+            result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop, cols, lamps)
             if glow is not None:
                 white = scale_map(glow, (h, w), y, stop, cols)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop, cols)[..., None] * optics.halation

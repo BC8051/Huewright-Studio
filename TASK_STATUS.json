@@ -2069,5 +2069,24 @@
     ],
     "hosted_tests": "qa-28.yml run 52279587664 @ a2e7d77: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel all passed; skipped are three checks of RAW samples the workflow does not fetch",
     "evidence": "docs/studio/PORTRAIT-COSPLAY.md"
+  },
+  "relight_v2": {
+    "owner": "2026-12-28 11:47: the order (project document Huewright_待辦指令_打光第2版_2026-12-28): stage one, then stop and show before/after pictures; photos edited before must not change; no merge, package or release; two agents",
+    "branch": "feature/relight-v2, from fix/3.0.1-new-cameras @ 0936279",
+    "status": "stage one built and measured, waiting for the owner to look at the pictures; stages two and three not started",
+    "what": "light_model 2: ambient light, surface from the raw depth, cast shadows, edges at the matte's own size, one scene for preview / 100 % / export, highlights toward the lamp's colour",
+    "entry": "closed (studio_controls.ENTRY = False): 2.3.2 removed the lamp panel on purpose; HUEWRIGHT_RELIGHT_PANEL=1 opens it for a trial",
+    "tests": [
+      "old edits against 3.0.1: 223 records, 838 pictures, 0 different (two independent scripts, Linux)",
+      "tests/test_relight2_engine31.py (33), tests/test_relight2_wiring31.py (40), no model needed",
+      "benchmarks/results/relight2_31.json",
+      "hosted run 52236869168 at 2d7e55d: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel passed, no unit test skipped"
+    ],
+    "open": [
+      "owner: open the entry or not; direction = where the light comes from for every kind; 丁達爾 stays for old photos",
+      "reflections left out",
+      "physical Mac, Windows and GPU not tested"
+    ],
+    "evidence": "docs/studio/RELIGHT-V2.md"
   }
 }

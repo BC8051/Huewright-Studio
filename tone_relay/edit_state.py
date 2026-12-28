@@ -33,7 +33,7 @@ from .creative_rays import decode_rays
 from .portrait_v2.studio import decode as decode_v2
 from .raw_engine import LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
-from .relight import RELIGHT_LIMITS, decode_studio_lighting
+from .relight import RELIGHT_LIMITS, _bounded, decode_studio_lighting
 from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
 from .removal import decode_selection
 from .same_scene import decode_digest, load_record
@@ -278,7 +278,8 @@ def _load_grade(data):
 # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
-FEATURES = {'lens': 2, 'masks': 2, 'portrait': RETOUCH_METHOD}
+# lighting 2: the lamps of version 2 (relight2.py)
+FEATURES = {'lens': 2, 'masks': 2, 'portrait': RETOUCH_METHOD, 'lighting': 2}
 
 
 def feature_levels(state):
@@ -290,6 +291,8 @@ def feature_levels(state):
         levels['masks'] = 2
     if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
         levels['portrait'] = state.portrait.method
+    if state.optics.light_model != 1:
+        levels['lighting'] = 2
     return levels
 
 
@@ -331,12 +334,21 @@ def _load_method(portrait, retouch, strokes):
     return replace(retouch, method=1) if needs_method(retouch, strokes) else retouch
 
 
+def _pack_optics(optics):
+    data = asdict(optics)
+    # (left out at their defaults: records, and the names of kept thumbnails taken from them, stay as they were)
+    for name in ('light_model', 'light_ambient'):
+        if data[name] == getattr(Optics(), name):
+            del data[name]
+    return data
+
+
 def encode_state(state, frame=True):
     """`frame`: with the marks of a stored record: by what version it was made (`frame_change`), and that the lens
     correction is off for the sake of the edits. Without them it says how the photo looks, no more."""
     settings = state.changes()
     del settings['lens_kept']
-    settings.update(grade=asdict(state.grade), optics=asdict(state.optics),
+    settings.update(grade=asdict(state.grade), optics=_pack_optics(state.optics),
                     portrait=_pack_portrait(state.portrait, state.strokes),
                     strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
                     film=_pack_film(state.film), raw=asdict(state.raw), negative=asdict(state.negative),
@@ -448,12 +460,16 @@ def decode_state(encoded, notes=None, path=None):
     state = EditSettings(
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
-                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail'), optics_limits),
+                                         'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail',
+                                         'light_model', 'light_ambient'), optics_limits),
                lens=lens_blur, rays=rays,
                # A record from before the detail setting: its denoised photo stays as it was (0); a photo that
                # never used the denoise has the default, so that it does not count as edited.
                denoise_detail=_number(optics.get('denoise_detail', 0. if optics.get('denoise') else Optics().denoise_detail), 0, 1),
                masks=masks, studio_lights=studio_lights, light_shafts=light_shafts,
+               # (a later version than this build knows is drawn as the latest it knows; `newer_features` says so)
+               light_model=2 if studio_lights and _bounded(optics.get('light_model'), 1, (1, 99)) >= 2 else 1,
+               light_ambient=_bounded(optics.get('light_ambient'), 0., (0., 1.)) if studio_lights else 0.,
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',
                diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),

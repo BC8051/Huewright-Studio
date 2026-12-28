@@ -2044,7 +2044,17 @@
     "「{name}」是完整的，但這一版還不認得這台相機（{model}），解不開它的 RAW。可以先用 Adobe DNG Converter 轉成 DNG 再開啟。": "“{name}” is complete, but this version does not know this camera yet ({model}) and cannot unpack its RAW. Convert it to DNG with Adobe DNG Converter first.",
     "這一版還不認得這台相機（{model}），解不開「{name}」。可以先用 Adobe DNG Converter 轉成 DNG 再開啟；如果轉檔也失敗，檔案可能沒有複製完整。": "This version does not know this camera yet ({model}) and cannot unpack “{name}”. Convert it to DNG with Adobe DNG Converter first. If that fails too, the file may not have been copied completely.",
     "這台相機的專用色彩還沒有用實拍檔驗證過。": "This camera’s own colors have not been checked with a real photo yet.",
-    "這台相機的色彩、黑位或畫面範圍要另外校正": "the colors, black level or picture area of this camera need a correction"
+    "這台相機的色彩、黑位或畫面範圍要另外校正": "the colors, black level or picture area of this camera need a correction",
+    "改用新版打光": "Switch to new lighting",
+    "保留每盞燈的位置、方向與滑桿設定，照片的樣子會改變。可使用復原回到原有打光。": "Keeps the position, direction and sliders of every light; the photo will look different. Undo brings back the earlier lighting.",
+    "壓暗環境光": "Dim Ambient Light",
+    "調低照片原本的光，讓新的燈決定主體的明暗。0% 保留原本的光。整張照片共用，不屬於單一盞燈。": "Turns down the light the photo was taken in, so that your lights shape the subject. 0% keeps the original light. One setting for the whole photo, not for a single light.",
+    "此照片沿用舊版打光：燈只會加亮，沒有影子。": "This photo uses the earlier lighting: lights only brighten and cast no shadows.",
+    "讓燈光的邊緣變柔。舊版打光沒有影子。": "Softens the edge of the light. The earlier lighting has no shadows.",
+    "影子邊緣的軟硬。0% 邊緣清楚，數值越高越柔、散得越開。": "How soft the edge of the shadows is. 0% is crisp; higher values are softer and spread wider.",
+    "舊版打光：方向光是光的來處，其他燈是光照去的方向。": "Earlier lighting: for a directional light this is where the light comes from, for the others where it points.",
+    "光從哪一邊來：0° 右、90° 下、180° 左、270° 上。": "Where the light comes from: 0° right, 90° below, 180° left, 270° above.",
+    "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "No depth model installed: lights do not follow surfaces and cast no shadows."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4091,6 +4101,16 @@
     "「{name}」是完整的，但這一版還不認得這台相機（{model}），解不開它的 RAW。可以先用 Adobe DNG Converter 轉成 DNG 再開啟。": "“{name}”是完整的，但这一版还不认得这台相机（{model}），解不开它的 RAW。可以先用 Adobe DNG Converter 转成 DNG 再打开。",
     "這一版還不認得這台相機（{model}），解不開「{name}」。可以先用 Adobe DNG Converter 轉成 DNG 再開啟；如果轉檔也失敗，檔案可能沒有複製完整。": "这一版还不认得这台相机（{model}），解不开“{name}”。可以先用 Adobe DNG Converter 转成 DNG 再打开；如果转换也失败，文件可能没有复制完整。",
     "這台相機的專用色彩還沒有用實拍檔驗證過。": "这台相机的专用色彩还没有用实拍文件验证过。",
-    "這台相機的色彩、黑位或畫面範圍要另外校正": "这台相机的色彩、黑位或画面范围要另外校正"
+    "這台相機的色彩、黑位或畫面範圍要另外校正": "这台相机的色彩、黑位或画面范围要另外校正",
+    "改用新版打光": "改用新版打光",
+    "保留每盞燈的位置、方向與滑桿設定，照片的樣子會改變。可使用復原回到原有打光。": "保留每盏灯的位置、方向与滑块设置，照片的样子会改变。可使用撤销回到原有打光。",
+    "壓暗環境光": "压暗环境光",
+    "調低照片原本的光，讓新的燈決定主體的明暗。0% 保留原本的光。整張照片共用，不屬於單一盞燈。": "调低照片原本的光，让新的灯决定主体的明暗。0% 保留原本的光。整张照片共用，不属于单一盏灯。",
+    "此照片沿用舊版打光：燈只會加亮，沒有影子。": "此照片沿用旧版打光：灯只会加亮，没有影子。",
+    "讓燈光的邊緣變柔。舊版打光沒有影子。": "让灯光的边缘变柔。旧版打光没有影子。",
+    "影子邊緣的軟硬。0% 邊緣清楚，數值越高越柔、散得越開。": "影子边缘的软硬。0% 边缘清楚，数值越高越柔、散得越开。",
+    "舊版打光：方向光是光的來處，其他燈是光照去的方向。": "旧版打光：方向光是光的来处，其他灯是光照去的方向。",
+    "光從哪一邊來：0° 右、90° 下、180° 左、270° 上。": "光从哪一边来：0° 右、90° 下、180° 左、270° 上。",
+    "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "没有安装深度模型：灯光不会随表面起伏，也没有影子。"
   }
 }
