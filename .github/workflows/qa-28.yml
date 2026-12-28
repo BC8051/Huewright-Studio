@@ -3,7 +3,7 @@ name: Huewright 2.8 tests only (no packages, no draft)
 # on Linux only. The job is the `test` job of release-28.yml. It builds no package and creates no release.
 on:
   push:
-    branches: [wip/integrate-2.8, fix/3.0.1-new-cameras]
+    branches: [wip/integrate-2.8, fix/3.0.1-new-cameras, feature/relight-v2]
     paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
