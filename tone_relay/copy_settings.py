@@ -18,6 +18,7 @@ from .edit_state import EditSettings
 from .frame_change import placed
 from .imaging import Optics
 from .raw_engine import RawOptions
+from .retouch import METHOD as RETOUCH_METHOD, needs_method
 from .widgets import label
 
 # (id, title, on unless the user chose otherwise). Off at first: what is placed on one photo's picture and
@@ -92,7 +93,7 @@ def stored(value):
 def chosen(source, target, groups):
     """The settings `target` (an EditSettings) gets when `groups` of `source` are pasted onto it: {name: value}
     for the settings of EditSettings that change hands. With every group it is `source.changes()`, save the lens
-    correction where the target keeps its own (`_keeps_lens`)."""
+    correction where the target keeps its own (`_keeps_lens`). The method of a retouch: `portrait_for`."""
     groups = frozenset(groups)
     unknown = groups - set(IDS)
     if unknown:
@@ -101,7 +102,19 @@ def chosen(source, target, groups):
     if 'detail' in groups and _keeps_lens(source, target, groups):
         result['raw'] = replace(result['raw'], lens_correction=target.raw.lens_correction)
         result['lens_kept'] = target.lens_kept
+    if 'portrait' in groups:
+        result['portrait'] = portrait_for(source.portrait, source if 'strokes' in groups else target)
     return result
+
+
+def portrait_for(portrait, target):
+    """3.1: another photo's portrait settings, with the strokes of `target`. Healed spots are drawn with the method in the
+    portrait settings beside them (`Retouch.method`): settings that need none themselves (nothing is retouched, or only
+    reshaped) leave it as it is there, or the spots of a photo of 3.0.1 would change without being asked for. A retouch
+    takes its own along."""
+    if needs_method(portrait, ()):
+        return portrait
+    return replace(portrait, method=target.portrait.method if needs_method(portrait, target.strokes) else RETOUCH_METHOD)
 
 
 def _keeps_lens(source, target, groups):

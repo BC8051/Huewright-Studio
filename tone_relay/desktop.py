@@ -7631,6 +7631,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
     def _snapshot(self, shot, portrait=None, *, checked=True):
         """`checked` False: the batch's worker looks whether the match still fits (_with_checked_match)."""
         refused = checked and self._same_scene_problem(shot)
+        if portrait is not None:
+            portrait = copy_settings.portrait_for(portrait, shot)
         return BatchPhoto(shot.path, shot.photo.image if (shot.photo is not None
                           and shot.decoded_options == (shot.raw, shot.negative)) else None,
                           shot.grade, shot.optics, shot.portrait if portrait is None else portrait,
@@ -7782,7 +7784,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                                   match_p1=result.match_p1,
                                   match_guard=reference.anchor.match_guard)
                 if portrait is not None and result.outputs:
-                    values['portrait'] = portrait
+                    values['portrait'] = copy_settings.portrait_for(portrait, shot)
                 change = PhotoChange.apply(shot, **values)
                 if change is not None:
                     changes.append(change)
