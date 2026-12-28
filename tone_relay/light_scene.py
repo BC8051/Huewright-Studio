@@ -225,17 +225,20 @@ def for_screen(frame, optics, portrait=Retouch(), strokes=(), analysis=None, *, 
 
 def in_hand(optics, scene):
     """(edit, scene) for a drag frame: what is known already, never a model. A lamp whose depth is not there yet is
-    drawn flat - it would jump more if it were missing until the button is let go - and one that needs the
-    subject is left out, as in version 1: without its outline it would light everything."""
+    drawn flat: when the button is let go the picture then changes by a quarter to a half of what it would if the
+    lamp were missing until then (measured on three photos). One that lies on the subject, the background, the near or
+    the far part gives no light yet - without its outline it would light everything - but keeps the ambient light
+    turned down."""
     if not relight2.active(optics):
         return optics, None
     scene = scene or relight2.LightScene()
     lamps = []
     for lamp in optics.studio_lights:
-        if lamp.scope in ('subject', 'background') and scene.subject is None:
-            continue
-        if lamp.needs_depth and scene.depth is None:
-            lamp = replace(lamp, use_depth=False, scope='all' if lamp.scope in ('near', 'far') else lamp.scope)
+        if lamp.active and (lamp.scope in ('subject', 'background') and scene.subject is None
+                            or lamp.scope in ('near', 'far') and scene.depth is None):
+            lamp = replace(lamp, use_depth=False, scope='all', strength=1e-6)
+        elif lamp.use_depth and scene.depth is None:
+            lamp = replace(lamp, use_depth=False)
         lamps.append(lamp)
     return replace(optics, studio_lights=tuple(lamps)), scene
 

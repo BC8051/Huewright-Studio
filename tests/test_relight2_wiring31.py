@@ -447,7 +447,8 @@ class Drag(unittest.TestCase):
         lamps = (LAMP, replace(LAMP, scope='near'), replace(LAMP, scope='subject'))
         edit, scene = light_scene.in_hand(replace(NEW, studio_lights=lamps), None)
         flat = replace(LAMP, use_depth=False)
-        self.assertEqual(edit.studio_lights, (flat, flat))
+        self.assertEqual(edit.studio_lights, (flat, replace(flat, strength=1e-6), replace(flat, strength=1e-6)))
+        self.assertEqual(edit.light_ambient, NEW.light_ambient)
         self.assertEqual((scene.depth, scene.subject), (None, None))
         self.assertEqual(light_scene.in_hand(OLD, None), (OLD, None))
 
