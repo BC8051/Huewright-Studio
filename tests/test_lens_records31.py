@@ -39,7 +39,7 @@ from tone_relay.i18n import set_language, tr  # noqa: E402
 from tone_relay.imaging import LightMask, Optics  # noqa: E402
 from tone_relay.lens_makers import LensInfo  # noqa: E402
 from tone_relay.raw_engine import LEGACY  # noqa: E402
-from tone_relay.retouch import Stroke  # noqa: E402
+from tone_relay.retouch import Retouch, Stroke  # noqa: E402
 from tone_relay.tool_search import matching_tools  # noqa: E402
 from synthetic_raw301 import jpeg_of, mosaic, scene, write_raw  # noqa: E402
 
@@ -853,7 +853,8 @@ if (RELEASED / 'tone_relay' / 'edit_state.py').is_file():       # (else not ther
         def test_3_0_1_reads_what_this_version_writes(self):
             path = str(self.root / 'a.ARW')
             states = {mode: replace(PLAIN, grade=replace(PLAIN.grade, exposure=.5), optics=MASKS, crop=(.1, .1, .9, .9),
-                                    strokes=(Stroke('heal', ((.3, .3),), .02, 1.),), raw=replace(LEGACY, lens_correction=mode))
+                                    strokes=(Stroke('heal', ((.3, .3),), .02, 1.),), raw=replace(LEGACY, lens_correction=mode),
+                                    portrait=Retouch(method=1))         # (3.0.1 does not know the later steps)
                       for mode in ('embedded', 'always', 'vignetting', 'off')}
             states['kept'] = decode_state(record('mask'), path=Path(path))
             states['match'] = decode_state(aged(replace(PLAIN, **paired())), path=Path(path))
