@@ -309,7 +309,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(LEGACY.ai_denoise, 0.)
         from tone_relay import raw_engine
         self.assertEqual(raw_engine.DETAIL_FIELDS[-1], 'ai_denoise')               # the last setting of the develop itself
-        self.assertEqual([field.name for field in fields(RawOptions)][-2:], ['ai_denoise', 'distortion'])
+        self.assertEqual([field.name for field in fields(RawOptions)][-3:], ['ai_denoise', 'distortion', 'adaptive'])
         state = replace(EditSettings(), raw=replace(LEGACY, ai_denoise=.85))
         self.assertEqual(decode_state(encode_state(state)).raw.ai_denoise, .85)
         from dataclasses import asdict
