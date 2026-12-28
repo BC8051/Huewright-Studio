@@ -7178,7 +7178,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
     def _render_snapshot(self, shot):
         color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade, shot.match_guard)
-        portrait = shot.portrait if shot.analysis is not None else Retouch(v2=shot.portrait.v2)
+        # (Healed spots need no analysis: they are drawn without it, with the photo's own method.)
+        portrait = shot.portrait if shot.analysis is not None else Retouch(v2=shot.portrait.v2, method=shot.portrait.method)
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
         return shot.photo.image, color, shot.optics, portrait, tuple(shot.strokes), shot.analysis, film
 

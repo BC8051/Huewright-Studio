@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+from PIL import Image
 
 import test_lens_records31 as lens
 import test_shortcuts25 as keys
@@ -124,6 +125,27 @@ class Window(keys.Window):
         self.w._show_photo(self.w.current)
         self.settled()
         self.assertEqual(set(self.detections), {'photo1.jpg'})
+
+    def test_the_spots_on_screen_are_those_of_the_file(self):
+        """Healed spots need no analysis and are drawn without waiting for one, with the photo's method."""
+        from tone_relay.color import build_cube
+        from tone_relay.exports import Formats, export_photo
+        import tifffile
+        Image.fromarray(np.random.default_rng(1).integers(40, 210, (600, 800, 3), dtype=np.uint8)).save(self.folder / 'noise.png')
+        self.w.add_files([str(self.folder / 'noise.png')])
+        self.wait(lambda: len(self.w.photos) == 4, 'the photo in the list')
+        self.show(3)
+        seen = []
+        for number, state in enumerate((OLD_SPOTS, NEW_SPOTS)):
+            self.give(3, state)
+            self.w._queue_preview()
+            self.settled()
+            self.assertIsNone(self.w.current.analysis)
+            seen.append(self.w.preview_pixels.copy())
+            made = export_photo(self.folder / 'noise.png', self.folder, f'out{number}', Formats(raw_dng=False, tiff=True),
+                                build_cube(None, .65, .85, .4, Color()), state.optics, state.portrait, state.strokes, state=state)
+            self.assertTrue((tifffile.imread(made[0]) == seen[-1]).all(), number)
+        self.assertFalse((seen[0] == seen[1]).all())
 
     def test_the_batch_offers_no_retouch_where_there_is_none(self):
         self.give(0, OLD_SPOTS)
