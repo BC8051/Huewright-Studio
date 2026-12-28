@@ -1,5 +1,5 @@
-"""Scenes with a known answer for the lamps of 多光源 (relight.py, relight2.py): solids whose surface, direction and shadows
-can be worked out exactly, seen from straight ahead.
+"""Scenes with a known answer for the lamps of 多光源 (relight.py, relight2.py): solids whose surface, direction and
+shadows can be worked out exactly, seen from straight ahead.
 
 Units: one side of the (square) frame; x to the right, y down, z toward the camera. A scene is a union of ellipsoids in
 front of a wall. Nothing here comes from the code under test.

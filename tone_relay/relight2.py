@@ -7,15 +7,22 @@ This module holds version 2 and nothing of it runs for version 1.
 What the two sides of this module may count on:
 
     scene = prepare(relative, subject, image)   # what is known of the photo, from ONE frame (see light_scene.py)
-    rig   = fields(scene, optics, frame_shape)  # the lamps' light on a small grid that does not depend on the output size
+    rig   = fields(scene, optics, frame_shape)  # the lamps' light on a grid that does not depend on the output size
     out   = rig.apply(linear, shape, y, stop, cols)      # rows y..stop of a frame of any size, display-linear RGB
 
 `relative` is the depth model's own answer (near = large), before any clipping; `subject` the subject matte at its own
-resolution, or None; `image` the frame both were taken from (16-bit RGB), a guide for edges. The same scene and settings give the same rig, whatever the size of the frame it is applied to.
+resolution, or None; `image` the frame both were taken from (16-bit RGB), a guide for edges; `fine`: the matte is that
+of the user's fine subject model. The same scene and settings give the same rig, whatever the size of the frame it is
+applied to.
+
+How a lamp becomes light: `_Relief` makes a surface out of the depth (once per scene); `_shading` is the light that
+falls on it, `_visibility` what other parts of the surface leave of it (both on the depth grid, kept per lamp in
+`_Work`); `_Edges` lays the result on the photo's own edges; `Rig.apply` puts it on the photo.
+benchmarks/relight2.py measures all of it against scenes whose answer is known.
 """
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
-from math import cos, hypot, pi, radians, sin, sqrt, tan
+from math import cos, hypot, pi, radians, sin
 from threading import Lock
 
 import cv2
@@ -29,14 +36,17 @@ MODEL = 2
 AMBIENT_STOPS = 4.          # `Optics.light_ambient` = 1 takes this many stops off the light the photo was taken in
 
 FINE_SIDE = 1536            # longest side of the grid the light of all lamps is returned on
-GAIN = 4.                   # light of a lamp of strength 1 on a surface that faces it from close by (as version 1)
+# Light of a lamp of strength 1 on a surface that faces it from close by. More than the 2.6 of version 1, since much of
+# a real surface is turned away: the default lamp brightens a face as much on the whole (+0.6 stops, six portraits).
+GAIN = 4.
 GAIN_LIMIT = 10.
 
 
 @dataclass(frozen=True, eq=False)
 class LightScene:
     """What version 2 knows about a photo. `depth`: 0 (far) to 1 (near) on the depth model's grid, or None.
-    `guide`: the photo, 8 bit, at most FINE_SIDE long. `fine`: the matte is the user's fine subject model's."""
+    `guide`: the photo, 8 bit, at most FINE_SIDE long. `fine`: the matte is the user's fine subject model's, not that
+    of the small network."""
     depth: np.ndarray | None = None
     subject: np.ndarray | None = None
     guide: np.ndarray | None = None
@@ -66,18 +76,23 @@ class _Work:
         relief = self.surface(scene)
         with self.lock:
             if self.edge is None:
-                self.edge = _Edges(scene, relief, scene.guide.shape[:2])
+                self.edge = _Edges(scene, relief, max(scene.guide.shape[:2], relief.shape, key=max))
             return self.edge
 
     @staticmethod
     def _key(light, grid, live):
         blockers = light.scope if light.scope in ('background', 'far') else ''
-        return (light.kind, light.x, light.y, light.distance, light.size, light.azimuth, light.tilt, light.cone,
-                light.softness, light.use_depth, blockers, grid, live)
+        place = () if light.kind == 'directional' else (light.x, light.y, light.distance, light.size)
+        aim = () if light.kind == 'point' else (light.azimuth, light.tilt)
+        cone = light.cone if light.kind == 'spot' else None
+        return light.kind, place, aim, cone, light.softness, light.use_depth, blockers, grid, live
 
     def knows(self, light, grid):
         with self.lock:
-            return self._key(light, grid, False) in self.lamps or self._key(light, grid, True) in self.lamps
+            found = [key for key in (self._key(light, grid, live) for live in (True, False)) if key in self.lamps]
+            for key in found:
+                self.lamps.move_to_end(key)
+            return bool(found)
 
     def light(self, scene, relief, light, grid, live):
         """One lamp's light on the depth grid, without its strength, colour and scope."""
@@ -160,12 +175,14 @@ CLEAR, REACH = .10, .75     # a lamp hangs CLEAR + REACH * distance in front of 
 # The shadows.
 BIAS = .003                 # a ray starts this far before the surface, and one grid pixel's worth of its slope
 INNER = .3                  # share of the half shadow that lies outside the edge of the full one
+BETWEEN = .25               # what stands between two samples of a ray counts as if a little before
 THICK = .24                 # a thing is taken to be this deep: light passes behind it (the photo does not show backs)
 GAP = (1.5, 2.4)            # what lies this far behind the things around it (log scale) is not shaded by them
 BORDER = 3                  # grid pixels at the frame's border that cast no shadow: the depth model is unsure there
 WIDE = .38                  # a rise by this much: the background behind the subject, not the neck behind the chin
 HALO = 11                   # width of the seam behind an edge where the depth model's distance is not to be trusted
 BLURS = (0., 1.2, 2.4, 4.8, 9.6, 19.2)
+GROWTH = (.11, .15)         # steps along a ray, as a share of the way behind them: settled, live
 NEAR = 9.                   # grid pixels from the shaded point that are searched on the full grid
 
 
@@ -282,6 +299,13 @@ def _half(z):
     return tuple(max(1, n // 2) for n in z.shape[::-1])
 
 
+def _way(aim, shape):
+    """The longest way to the lamp from any pixel of a grid, in pixels (`aim`: see `_march`)."""
+    h, w = shape
+    corners = np.array([[0, w - 1, 0, w - 1], [0, 0, h - 1, h - 1], [1, 1, 1, 1]], np.float64)
+    return float(np.hypot(*(aim @ corners)).max())
+
+
 def _halved(z):
     """`z` on every second pixel, taken from one side of an edge, never from between the two."""
     size = _half(z)
@@ -295,7 +319,10 @@ class _Relief:
 
     normal   unit vector (x, y, z)
     height   0 = the front of the subject; large gaps pressed together, so that lamps still reach the background
-    block    the same with the gaps (nearly) as they are: for the shadows
+    block    the same for the shadows: a wall behind the subject is taken to be close to it (see `shaded`)
+    play     how far from the surface a ray toward a lamp starts
+    shaded   0 where the background is so far that nothing before it can be told to shade it
+    steps    pixels next to an edge between two things; `sure`: 1, or little on the edge itself
     zone     1 = near, 0 = far: what version 1 selects as 近景 and 遠景
     """
 
@@ -386,14 +413,15 @@ class _Relief:
             z[:, :BORDER] = z[:, -BORDER:] = lowest
             ground = self.block + self.play
             if half:
-                z, ground = _halved(z), _halved(self.block) + cv2.resize(self.play, _half(z), interpolation=cv2.INTER_AREA)
+                play = cv2.resize(self.play, _half(z), interpolation=cv2.INTER_AREA)
+                z, ground = _halved(z), _halved(self.block) + play
             found = ground, tuple(z if s == 0. else cv2.GaussianBlur(z, (0, 0), s) for s in BLURS), lowest
             self._heights[key] = found
         return found
 
 
 def _toward(light):
-    """Unit vector from the scene toward the lamp for `azimuth` (where the light comes FROM, for every kind) and tilt."""
+    """Unit vector from the scene to the lamp. `azimuth` says where the light comes FROM, for every kind."""
     a, t = radians(light.azimuth), radians(light.tilt)
     return cos(a) * sin(t), sin(a) * sin(t), cos(t)
 
@@ -415,7 +443,8 @@ def _lambert(cosine, width):
 
 
 def _shading(light, height, normal, above):
-    """Light of one lamp that hangs `above` height 0, before anything stands in its way; 1 = a surface that faces it from close by."""
+    """Light of one lamp that hangs `above` height 0, before anything stands in its way; 1 = a surface that faces it
+    from close by."""
     nx, ny, nz = normal
     h, w = height.shape
     side = max(h, w)
@@ -456,23 +485,24 @@ def _shading(light, height, normal, above):
 
 
 def _spots(radius, live):
-    """Points of a round lamp, the same after a mirror image or a quarter turn."""
-    a, b = radius * .78, radius * .55
-    cross = (a, 0.), (-a, 0.), (0., a), (0., -a)
-    inner = (b, b), (-b, b), (b, -b), (-b, -b)
-    return inner if live else tuple((u * .5, v * .5) for u, v in cross) + inner
+    """Points of a round lamp, the same after a mirror image or a quarter turn, and with the same spread in both."""
+    a, b, c = (radius * share for share in (.39, .55, .436))
+    if live:
+        return (c, c), (-c, c), (c, -c), (-c, -c)
+    return (a, 0.), (-a, 0.), (0., a), (0., -a), (b, b), (-b, b), (b, -b), (-b, -b)
 
 
 def _march(ground, levels, aim, lamp, radius, start, stop, growth):
     """How much of its way to the lamp is closed for each pixel, 0..1.
 
     `aim`: 2 x 3 matrix from (x, y, 1) to the way to the lamp in grid pixels; `lamp`: its height, or for light from one
-    direction (None, rise over that way). Looks at the way from `start` to `stop` pixels, in steps that grow with the distance.
+    direction (None, rise over that way). Looks at the way from `start` to `stop` pixels, in steps that grow with the
+    distance and at heights that are blurred as wide as the steps and the lamp: a wide lamp has a soft shadow without
+    steps in it.
     """
     h, w = ground.shape
     side = max(h, w)
-    corners = np.array([[0, w - 1, 0, w - 1], [0, 0, h - 1, h - 1], [1, 1, 1, 1]], np.float64)
-    longest = float(np.hypot(*(aim @ corners)).max())
+    longest = _way(aim, ground.shape)
     closed = np.zeros_like(ground)
     over, part, sample = (np.empty_like(ground) for _ in range(3))
     identity = np.float64([[1, 0, 0], [0, 1, 0]])
@@ -491,7 +521,7 @@ def _march(ground, levels, aim, lamp, radius, start, stop, growth):
         # over: height of the blocker over the ray to the middle of the lamp
         np.multiply(ground, -share, out=over)
         over += sample
-        over -= rise * t
+        over -= rise * (t - BETWEEN * (t - before))
         width = cone + .004 + .3 * BLURS[level] / side
         np.multiply(over, 1. / ((1. + INNER) * width), out=part)
         part += INNER / (1. + INNER)
@@ -507,7 +537,6 @@ def _march(ground, levels, aim, lamp, radius, start, stop, growth):
 def _visibility(relief, light, live):
     """Share of the lamp each point of the relief sees past the rest of it, 0..1."""
     radius = _lamp_radius(light)
-    growth = .19 if live else .11
     full = relief.heights(light.scope, False)
     deep = float(-full[2])
     ax, ay, az = _toward(light)
@@ -515,31 +544,33 @@ def _visibility(relief, light, live):
     if light.kind == 'directional' and flat < .02:
         return np.ones(relief.shape, np.float32)
 
-    def way(shape, u, v):
-        h, w = shape
+    def way(h, w, u, v):
+        """(aim, lamp, radius) for `_march`, for the point (u, v) of a round lamp, and the share of the way in which
+        something can still stand between."""
         side = max(h, w)
         if light.kind == 'directional':
             length = min(1.4, (deep + .1) * flat / az)
             wide = radius * length / flat
-            return (np.float64([[0, 0, (ax / flat * length + u * wide) * side],
-                                [0, 0, (ay / flat * length + v * wide) * side]]), (None, az / flat * length), wide, 1.)
+            aim = [[0, 0, (ax / flat * length + u * wide) * side], [0, 0, (ay / flat * length + v * wide) * side]]
+            return np.float64(aim), (None, az / flat * length), wide, 1.
         above = CLEAR + REACH * light.distance
-        return (np.float64([[-1, 0, w * light.x - .5 + u * radius * side], [0, -1, h * light.y - .5 + v * radius * side]]),
-                above, radius, min(.97, (deep + .1) / (deep + above)))
+        aim = [[-1, 0, w * light.x - .5 + u * radius * side], [0, -1, h * light.y - .5 + v * radius * side]]
+        return np.float64(aim), above, radius, min(.97, (deep + .1) / (deep + above))
 
     def closed(heights, spots, start, stop):
         ground, levels, _ = heights
         total = 0.
         for u, v in spots:
-            aim, lamp, wide, reach = way(ground.shape, u, v)
-            h, w = ground.shape
-            corners = np.array([[0, w - 1, 0, w - 1], [0, 0, h - 1, h - 1], [1, 1, 1, 1]], np.float64)
-            longest = float(np.hypot(*(aim @ corners)).max()) * reach
-            total = total + _march(ground, levels, aim, lamp, wide, start, min(stop, longest, hypot(h, w)), growth)
+            aim, lamp, wide, reach = way(*ground.shape, u, v)
+            end = min(stop, _way(aim, ground.shape) * reach, hypot(*ground.shape))
+            total = total + _march(ground, levels, aim, lamp, wide, start, end, growth)
         return total / len(spots)
 
-    if radius < .012:
+    growth = GROWTH[live]
+    if radius < .012:                   # a crisp shadow: one ray, finer steps, all on the full grid
+        growth = growth if live else .07
         return 1. - relief.shaded * closed(full, ((0., 0.),), 1., 1e9)
+    # Close to the shaded point the lamp's width matters little and every pixel counts; farther away it is the reverse.
     near = closed(full, ((0., 0.),), 1., NEAR)
     far = _doubled(closed(relief.heights(light.scope, True), _spots(1., live), .5 * NEAR, 1e9), relief)
     return 1. - relief.shaded * np.maximum(near, far)
@@ -555,7 +586,8 @@ def _doubled(plane, relief):
     guide = relief.heights('all', True)[0]
     box = (5, 5)
     mean, level = cv2.blur(guide, box), cv2.blur(plane, box)
-    gain = (cv2.blur(guide * plane, box) - mean * level) / (np.maximum(cv2.blur(guide * guide, box) - mean * mean, 0.) + 2e-4)
+    spread = np.maximum(cv2.blur(guide * guide, box) - mean * mean, 0.)
+    gain = (cv2.blur(guide * plane, box) - mean * level) / (spread + 2e-4)
     base = level - gain * mean
     apart = cv2.resize(gain, size) * relief.block + cv2.resize(base, size)
     return np.where(relief.steps, np.clip(apart, 0., 1.), out).astype(np.float32)
@@ -588,7 +620,11 @@ class _Edges:
         photo = cv2.cvtColor(cv2.resize(scene.guide, (w, h), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2Lab)
         cells = cv2.resize(photo, coarse[::-1], interpolation=cv2.INTER_AREA).astype(np.float32)
         here = photo.reshape(-1, 3)[self.where].astype(np.float32)
-        own = np.zeros((2, 4, len(cx)), np.float32)         # near, far: weight, x, y, weight by colour
+        matte = cell = None
+        if scene.fine and scene.subject is not None:
+            matte = np.clip(cv2.resize(scene.subject, (w, h), interpolation=cv2.INTER_LINEAR), 0., 1.)
+            cell, matte = cv2.resize(matte, coarse[::-1], interpolation=cv2.INTER_AREA), matte.ravel()[self.where]
+        own = np.zeros((2, 5, len(cx)), np.float32)         # near, far: weight, x, y, weight by colour, matte
         for dy in range(-2, 3):
             for dx in range(-2, 3):
                 x, y = inside(x0 + dx, coarse[1]), inside(y0 + dy, coarse[0])
@@ -603,12 +639,20 @@ class _Edges:
                     part[1] += mine * ox
                     part[2] += mine * oy
                     part[3] += colour * member
+                    if cell is not None:
+                        part[4] += mine * cell[y, x]
         share = np.maximum(own[:, 0], 1e-6)
         self.maps = [((cx + part[1] / n).astype(np.float32), (cy + part[2] / n).astype(np.float32))
                      for part, n in zip(own, share)]
         # (where the photo's colours do not decide, the share of each side by area does)
         near, far = own[0, 3] + .02 * own[0, 0], own[1, 3] + .02 * own[1, 0]
         self.near = (near / np.maximum(near + far, 1e-9)).astype(np.float32)
+        if matte is not None:                               # the edge of the subject itself: the matte knows it better
+            near, far = own[:, 4] / share
+            apart = near - far
+            known = smoothstep(.5, .8, np.abs(apart))
+            mine = np.clip((matte - far) / np.where(np.abs(apart) < .1, .1, apart), 0., 1.)
+            self.near += (known * (mine - self.near)).astype(np.float32)
 
     def lay(self, plane):
         h, w = self.shape

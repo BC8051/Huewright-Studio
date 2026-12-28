@@ -110,7 +110,8 @@ def measure(truth, relative, normal, fields, answers):
     wall = cv2.erode((truth.part < 0).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     ring = wall & (cv2.dilate((truth.part >= 0).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0)
     photo = T.photograph(truth)
-    result = {'normal, subject': T.angle(normal, truth.normal, body), 'normal, head': T.angle(normal, truth.normal, head & body),
+    result = {'normal, subject': T.angle(normal, truth.normal, body),
+              'normal, head': T.angle(normal, truth.normal, head & body),
               'normal, wall at the outline': T.angle(normal, truth.normal, ring)}
     rows = []
     for field, (lit, plain) in zip(fields, answers):
@@ -159,7 +160,8 @@ def main():
     if options.prototype:
         with tempfile.TemporaryDirectory() as folder:
             source, target = Path(folder, 'in.npz'), Path(folder, 'out.npz')
-            np.savez(source, **{'depth ' + k: v for k, v in given.items()}, **{'matte ' + k: v for k, v in mattes.items()})
+            np.savez(source, **{'depth ' + k: v for k, v in given.items()},
+                     **{'matte ' + k: v for k, v in mattes.items()})
             environment = dict(os.environ, HUEWRIGHT_RELIGHT_PROTO='normals,range,shadows',
                                PYTHONPATH=os.pathsep.join((str(options.prototype), str(Path(__file__).parent))))
             subprocess.run([sys.executable, __file__, '--worker', source, target], env=environment, check=True)
@@ -171,7 +173,7 @@ def main():
         print('\n' + case)
         for engine, found in engines.items():
             row = results.setdefault(case, {})[engine] = measure(truth, given[case], *found[case], answers)
-            print(f'  {engine:10}', '  '.join(f'{k}: {v:.3f}' if abs(v) < 2 else f'{k}: {v:.1f}' for k, v in row.items()))
+            print(f'  {engine:10}', '  '.join(f'{k}: {v:.{3 if abs(v) < 2 else 1}f}' for k, v in row.items()))
     if options.output:
         options.output.write_text(json.dumps(results, indent=1))
 
