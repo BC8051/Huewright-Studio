@@ -72,6 +72,8 @@ the photo as well.
 ## Tested
 
 - `tests/test_sidecar31.py` (28) and `tests/test_beside31.py` (28, with two "computers" and one folder; `Raw` needs `TR_RAW_NEW`).
+- Whole suite, run 52431152638 on `629c5bc`: 1954 tests on Linux, 1955 on Windows, 1952 on the Intel Mac, all passed. (GitHub shows the run as failed: tests
+  that had no samples said "skipped". They are absent now.) Apple silicon has not run.
 - 84 stored records of the integration tests (RAW looks, lens, portrait, healing, lamps, masks) through the three forms of the file: the record read
   back is the same, byte for byte, 0 of 252 differ. The program of 3.0.1 reads the 84 files beside a RAW as the same settings, and in the 84
   files of Lightroom's only Lightroom's.
