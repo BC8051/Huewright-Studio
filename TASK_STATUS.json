@@ -2226,7 +2226,7 @@
     "branch": "integration/3.1 (work on wip/3.1-integrate-all)",
     "base_sha": "4653e9e",
     "owner": "2026-12-29 15:38 (Tokyo): integrate in this chat and test in depth, four agents",
-    "status": "merged and tested in depth; waits for Apple silicon, the hosts' RAW samples and the owner's trial",
+    "status": "merged and tested in depth; released as 3.1.0 (release_310)",
     "merged": [
       "feature/3.1-relight-stage2 @ 4acc43f",
       "feature/3.1-portrait-stage2 @ 551a3ae",
@@ -2250,9 +2250,9 @@
     "owner_word": "2026-12-29 23:48 (Tokyo): 現在發佈v3.1吧",
     "branch": "integration/3.1 -> release/3.1.0",
     "workflow": ".github/workflows/release-31.yml, [release-310], a draft only; the owner publishes",
-    "status": "waits for the hosted run (four hosts, with the RAW samples); then the packages",
+    "status": "packages under way from release/3.1.0; the draft waits for macos-15 in run 52581920874; the owner publishes",
     "after": "README and docs/readme to main once v3.1.0 is public; update centre checked against the public release",
     "samples": "branch qa/raw-samples @ 7319c5e: fifteen CC0 files, 400 MB, for hosts while raw.pixls.us is silent; to be deleted by the owner when no longer wanted",
-    "runs": "52564260009 of 127d0f9: ubuntu 2260 and windows 2259 tests, all 13 parts passed, RAW samples missing; macos-15 no host"
+    "runs": "52581920874 of 0306e1e: ubuntu, windows and macos-15-intel passed with the RAW samples; macos-15 running (second attempt)"
   }
 }

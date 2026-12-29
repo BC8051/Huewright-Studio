@@ -24,8 +24,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     env:
-      TESTED_RUN: '52094838235'
-      TESTED_COMMIT: 804946e81236a306b7d4b81ab327faf4e861adc2
+      TESTED_RUN: '52581920874'
+      TESTED_COMMIT: 0306e1e540922214e7fd42bbdddee415fe2ff410
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

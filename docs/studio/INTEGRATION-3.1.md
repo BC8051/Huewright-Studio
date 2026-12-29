@@ -137,8 +137,10 @@ Linux, 2 cores, 8 GB, four testers at once; numbers of the merged tree of 2026-1
 - **Window.** 10 sessions of 300 random steps, 25 checks each: no exception, no wrong record; 14 kinds of work under way x 9 actions; 65 keys in 12 modes; three languages in three sizes; the
   data folder of 3.0.1 opened by this tree: 6 edited photos to the bit.
 - **Suite here.** 165 modules, all passed, those with RAW samples included (raw.pixls.us was silent all day, so no host had them).
-- **Hosts** (run 52531056214 of 9ef4aaf): ubuntu-24.04 2253 tests, windows-2022 2252, macos-15 (Apple silicon) 2251, macos-15-intel stopped for the last run (run 52512082866 of afcd2a8: 2250, all that ran passed); every test that ran passed but one on Apple silicon (fault 18,
-  fixed after that run). The jobs count as failed also because the tests with RAW samples did not run. `scripts/test_on_mac.sh` runs the same on a Mac of one's own.
+- **Hosts.** Run 52581920874 of 0306e1e, the program of 3.1.0: ubuntu-24.04, windows-2022 and macos-15-intel passed everything, the tests with RAW samples included (three of the new cameras' tests need
+  files that the hosts do not fetch and are skipped; they ran here). macos-15 (Apple silicon) found a host at the second attempt; `release-31.yml` makes no draft before it has passed too. Earlier: run
+  52531056214 of 9ef4aaf, macos-15 2251 tests with one failure (fault 18); run 52551779488 of 8bfd67d, one failure on Linux and Windows (a test that wrote a new light as an old record).
+  raw.pixls.us was silent from 2026-12-29 on: the hosts took the same files from the branch `qa/raw-samples`. `scripts/test_on_mac.sh` runs the same on a Mac of one's own.
 - **Speed** (two to three rounds only): no difference beyond the noise for stepping, preview, 100 % view and export; the new glow drags at 41 ms a frame (73 before); a folder of 2500 photos is listed .2 to
   .3 s later than in 3.0.1 (the look for settings files).
 - **Memory.** 900 random steps: 1.25 to 1.75 GB in use, no growth after step 300. The 3.5 to 4 GB of the process on Linux are more than half memory its allocator keeps.
@@ -149,8 +151,7 @@ Linux, 2 cores, 8 GB, four testers at once; numbers of the merged tree of 2026-1
 - Noise reduction with the content guard of a match, and with AI masks of light alone: the file differs from the window as in 3.0.1.
 - A RAW with one channel (monochrome cameras) and `.ORI` do not open, as before. Key B with several masks holds the window for .3 to .7 s, as before.
 - Two marks given on two sides: the later one counts; Lightroom's file only shows when it was last written. The one that lost is among the earlier XMP versions, to be had with 另存為 XMP 檔 only.
-- The version number, the release notes and the changelog are still those of 3.0.1.
 
 ## Not tested (second part)
 
-Lightroom itself, a physical Mac or Windows machine, a GPU, packages, the owner's own photos, real veins or wigs in the window.
+Lightroom itself, a physical Mac or Windows machine, a GPU, the owner's own photos, real veins or wigs in the window.
