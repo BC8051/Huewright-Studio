@@ -16,13 +16,15 @@ from .relight import LightShafts, MAX_STUDIO_LIGHTS, SHAFT_PRESETS, StudioLight
 from .widgets import Knob, label
 
 # The way to the lamps: the panel, the handles on the photo and the entry of the tool search. 2.3.2 took it out of the
-# window (docs/studio/RELEASE-2.3.2.md) and the owner has not decided to put it back. While it is closed the
-# window is as in 3.0.1; a photo that has lamps is drawn and exported with them either way.
-ENTRY = False
+# window (docs/studio/RELEASE-2.3.2.md); the owner had it put back on 2026-12-29. HUEWRIGHT_RELIGHT_PANEL=0 closes it
+# again without a new build: the window is then as in 3.0.1. A photo that has lamps is drawn and exported with
+# them either way.
+ENTRY = True
 
 
 def entry_open():
-    return ENTRY or os.environ.get('HUEWRIGHT_RELIGHT_PANEL') == '1'
+    asked = os.environ.get('HUEWRIGHT_RELIGHT_PANEL', '').strip()
+    return ENTRY if asked not in ('0', '1') else asked == '1'
 
 
 _LIGHT_TYPES = (('點光源', 'point'), ('方向光', 'directional'), ('聚光燈', 'spot'),

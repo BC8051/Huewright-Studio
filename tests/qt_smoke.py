@@ -50,7 +50,7 @@ def main():
         shot = win.current
         from tone_relay.tool_search import TOOLS
         assert not any(tool.key in ('light', 'shafts') for tool in TOOLS)
-        assert win.canvas.light_gizmo is None and not hasattr(win, 'studio_controls')
+        assert win.canvas.light_gizmo is not None and not win.studio_controls.isTabVisible(1)   # 3.1: the lamps are back
         assert not any(key.startswith('relight') for key in win.optical_knobs)
         win._open_tool('optical')
         assert win.pages.currentIndex() == 4 and 'diffusion_amount' in win.optical_knobs

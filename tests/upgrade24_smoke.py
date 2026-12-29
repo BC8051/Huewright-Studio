@@ -78,10 +78,11 @@ def run(mode, root):
         if mode == 'upgrade':
             from tone_relay.tool_search import TOOLS
             assert not {'light', 'shafts'} & {tool.key for tool in TOOLS}
-            # 2.4: the only light authoring is Creative Rays; an upgraded edit has it off.
+            # 2.4: Creative Rays; 3.1: the lamps again (not the old light shafts). An upgraded edit has neither.
             assert 'rays' in {tool.key for tool in TOOLS} and not window.current.optics.rays.active
             assert not any(key.startswith('relight') for key in window.optical_knobs)
-            assert not hasattr(window, 'studio_controls') and window.canvas.light_gizmo is None
+            assert window.canvas.light_gizmo is not None and not window.studio_controls.isTabVisible(1)
+            assert not window.current.optics.studio_lights and window.current.optics.light_model == 1
         result, = export_photo(source, root, mode, Formats(tiff=True), build_cube(), state.optics,
                                state.portrait, state.strokes, state=state)
         np.testing.assert_array_equal(tifffile.imread(result), window.preview_pixels)

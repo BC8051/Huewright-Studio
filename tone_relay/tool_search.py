@@ -56,7 +56,7 @@ TOOLS = (
 )
 
 
-# Only while the way to the lamps is open (studio_controls.ENTRY).
+# Only while the way to the lamps is open (studio_controls.entry_open).
 LAMPS = Tool('lamps', '多光源', '光學', 'relight studio light lamp ai 打光 補光 补光 燈光 灯光 光源')
 
 

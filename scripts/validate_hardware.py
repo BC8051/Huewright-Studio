@@ -246,10 +246,10 @@ def verify_editor(app, window, path, work):
     before = window.preview_pixels.copy()
     window.nav.button(4).click()
     from tone_relay.tool_search import TOOLS
-    require(window.canvas.light_gizmo is None and not hasattr(window, 'studio_controls')
+    require(window.canvas.light_gizmo is not None and not window.studio_controls.isTabVisible(1)
             and not any(key.startswith('relight') for key in window.optical_knobs)
             and not any(tool.key in ('light', 'shafts') for tool in TOOLS),
-            'The 2.3.2 editor must not expose lighting tools')
+            'The editor must offer the lamps (3.1), and neither the single light nor the old light shafts')
     knob = window.optical_knobs['diffusion_amount']
     require(knob.isEnabled(), 'Diffusion control was disabled')
     knob.slider.setValue(72)

@@ -30,7 +30,7 @@
 - Version 2 is `relight2.py`; the depth and the matte come from `light_scene.for_photo` / `for_screen` only, or the preview and the file differ again. The relief always uses the small subject network, a scoped lamp the chosen one.
 - `relight2.without_lamps(optics)` is what the code of version 1 may see. A new place that reads `studio_lights` must ask for the version.
 - `azimuth` is where the light comes from for every kind in version 2; `light_scene.turned_about` converts (upgrade, handles).
-- The panel's entry is closed on purpose: `studio_controls.ENTRY`. The assertions that say so are listed in the account.
+- The panel's entry is open since 2026-12-29 (owner): `studio_controls.ENTRY`; `HUEWRIGHT_RELIGHT_PANEL=0` closes it.
 - Rollback: revert the branch commits.
 
 # 3.0.1: cameras newer than the decoder (fix/3.0.1-new-cameras, 2026-12-27)

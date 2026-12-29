@@ -85,6 +85,7 @@ def run(mode, root):
             from tone_relay.tool_search import TOOLS
             assert not {'light', 'shafts'} & {tool.key for tool in TOOLS}
             assert not any(key.startswith('relight') for key in window.optical_knobs)
+            # (`upgrade` runs the published 2.3.2, which has no lamps; their panel came back in 3.1)
             assert not hasattr(window, 'studio_controls') and window.canvas.light_gizmo is None
         result, = export_photo(source, root, mode, Formats(tiff=True), build_cube(), state.optics,
                                state.portrait, state.strokes, state=state)

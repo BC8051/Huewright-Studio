@@ -268,8 +268,8 @@ def main():
         window.nav.button(4).click()
         from tone_relay.tool_search import TOOLS
         assert not any(tool.key in ('light', 'shafts') for tool in TOOLS)
-        assert window.canvas.light_gizmo is None
-        assert not hasattr(window, 'studio_controls')
+        assert window.canvas.light_gizmo is not None        # 3.1: the lamps are back, the old light shafts are not
+        assert not window.studio_controls.isTabVisible(1)
         assert not any(key.startswith('relight') for key in window.optical_knobs)
         window.optical_knobs['diffusion_amount'].slider.setValue(28)
         wait_for(app, lambda: window.last_preview == window.preview_revision)

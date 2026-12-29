@@ -59,13 +59,17 @@ so for that very dot it is inferred. Version 2 has no such step.
 Found while looking at the pictures, and fixed: the outermost three grid pixels had the slope of a flat wall (a line along the frame on
 every photo; version 1 has it too), and clipped white turned dead grey under 壓暗環境光.
 
-## The entry is closed
+## The entry is open since 2026-12-29
 
-2.3.2 took 單光源, 多光源, AI 打光 and 丁達爾 out of the window on purpose (e235b1b), and nothing has put them back: in 3.0.1 old photos only
-replay their lamps. The panel and the handles of version 2 are complete, but `studio_controls.ENTRY` is False, and the window is as in 3.0.1.
-`HUEWRIGHT_RELIGHT_PANEL=1` opens it (光學效果 > 多光源). Opening it for users is the owner's decision; then these assertions change:
-`tests/qt_smoke.py:53`, `tests/packaged_smoke.py:271`, `scripts/validate_hardware.py:249`, `tests/upgrade232_smoke.py:88`,
-`upgrade233_smoke.py:82`, `upgrade24_smoke.py:84`, `tests/test_light_gizmo23.py:15`, `Entry.test_it_is_closed_by_default`.
+2.3.2 took 單光源, 多光源, AI 打光 and 丁達爾 out of the window on purpose (e235b1b); in 3.0.1 old photos only replay their lamps. The owner had
+多光源 put back on 2026-12-29 ("打開吧"): `studio_controls.ENTRY` is True, the panel is 光學效果 > 多光源, the tool search has its entry, the photo its
+handles. 單光源 and the old 丁達爾 have no way in. `HUEWRIGHT_RELIGHT_PANEL=0` closes it again without a new build (the window of 3.0.1; photos with
+lamps are still drawn with them).
+
+Assertions that said "closed" and now say "open": `tests/qt_smoke.py`, `tests/packaged_smoke.py`, `scripts/validate_hardware.py`,
+`tests/upgrade24_smoke.py`, `tests/test_light_gizmo23.py`, `Entry` in `tests/test_relight2_wiring31.py`. Two were left as they are:
+`upgrade232_smoke.py` and `upgrade233_smoke.py` start the published 2.3.2 and 2.3.3, which have no lamps. `upgrade24_smoke.py` is kept at the
+version of the tree: from here on it fails with the published 3.0.1 (use the script of the tag for that package).
 
 ## Known limits
 
