@@ -70,7 +70,8 @@ def _estimate(image, gpu, cache, model):
                 continue
             try:
                 if session_key not in _SESSIONS:
-                    _SESSIONS[session_key] = inference_session(ort, path, provider, allow_cpu_nodes=session_key[2])
+                    # (one run a photo: 220 MB that would only be kept, for 2.5 s that take no longer without them)
+                    _SESSIONS[session_key] = inference_session(ort, path, provider, allow_cpu_nodes=session_key[2], arena=False)
                 relative = _SESSIONS[session_key].run(['predicted_depth'], {'pixel_values': rgb})[0][0]
                 if relative.shape != (height, width) or not np.isfinite(relative).all():
                     raise ValueError('深度模型回傳格式無效')

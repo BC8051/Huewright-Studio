@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Event, Thread, current_thread, main_thread
 from time import time_ns
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -17,7 +18,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import test_beside31 as files  # noqa: E402
 import test_eye_view31 as views  # noqa: E402
 import numpy as np  # noqa: E402
-from tone_relay import beside, desktop, eye_view, eyes, light_scene, sidecar  # noqa: E402
+from tone_relay import beside, compute, depth, desktop, eye_view, eyes, light_scene, sidecar  # noqa: E402
 from tone_relay.color import Color  # noqa: E402
 from tone_relay.edit_state import CatalogMark, EditSettings  # noqa: E402
 from tone_relay.imaging import Optics  # noqa: E402
@@ -147,11 +148,14 @@ class FolderThatWasChangedElsewhere(files.Window):
             state = EditSettings(grade=files.replace(Color(), exposure=.5 if number % 4 == 0 else 1.5))
             file.write_bytes(sidecar.packet_for(path, state, CatalogMark(rating=3), adobe=False))
             os.utime(file, ns=(time_ns() + 10**10,) * 2)
-        self.compared = []
-        same = EditSettings.says_the_same
-        self.enterContext(patch.object(EditSettings, 'says_the_same', lambda one, other: (
-            self.compared.append(current_thread() is main_thread()), self.gate.wait(30), same(one, other))[2]))
-        self.gate = Event()
+        self.compared, self.gate, same = [], Event(), EditSettings.says_the_same
+
+        def held(one, other):
+            by_window = current_thread() is main_thread()
+            self.compared.append(by_window)
+            by_window or self.gate.wait(30)
+            return same(one, other)
+        self.enterContext(patch.object(EditSettings, 'says_the_same', held))
 
     def change(self, w, shots, value):
         w._record_edit('曝光', [desktop.PhotoChange.apply(shot, grade=files.replace(shot.grade, exposure=value)) for shot in shots])
@@ -255,6 +259,31 @@ class MemoryOfTheLamps(unittest.TestCase):
         self.assertTrue(item.scenes and 'parts' in item.maps)
         del frame
         self.assertEqual((item.frame(), item.scenes, item.maps, item.analysis), (None, {}, {}, None))
+
+
+class MemoryOfTheDepthModel(unittest.TestCase):
+    def test_its_session_does_not_keep_what_a_run_needed(self):
+        """220 MB stayed for as long as the program ran after the first photo with a lamp, rays or a lens blur."""
+        made = []
+
+        class Session:
+            def __init__(self, path, sess_options, providers):
+                made.append(sess_options)
+
+            def disable_fallback(self):
+                pass
+
+            def get_providers(self):
+                return [compute.CPU]
+
+            def run(self, _names, inputs):
+                return [np.linspace(0, 1, inputs['pixel_values'][0, 0].size, dtype=np.float32).reshape(1, *inputs['pixel_values'].shape[2:])]
+
+        with TemporaryDirectory() as folder, patch('onnxruntime.InferenceSession', Session), patch.dict(depth._SESSIONS, clear=True), \
+                patch.object(depth, 'store', lambda: SimpleNamespace(model_path=lambda _: Path(folder) / 'model.onnx')):
+            (Path(folder) / 'model.onnx').write_bytes(b'x')
+            depth.relative_depth(np.zeros((60, 90, 3), np.uint16), gpu=False)
+        self.assertEqual([(options.enable_cpu_mem_arena, options.enable_mem_pattern) for options in made], [(False, False)])
 
 
 if __name__ == '__main__':
