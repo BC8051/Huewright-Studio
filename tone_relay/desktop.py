@@ -52,7 +52,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import cameras, copy_settings, shortcuts
-from . import light_scene, look_thumbnail
+from . import light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
@@ -1852,6 +1852,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         # ---------------------------------------------------------------- 遮罩
         local = fold('mask', '遮罩', reset=lambda: self._reset_grade_group('mask'), expanded=False)
         self._light_mask_controls(local.layout_)
+        self._light_wheel_controls(local)
         controls.addSpacing(8)
         controls.addWidget(button('重設細部調色', self._reset_grade, 'Quiet'))
         controls.addStretch()
@@ -2107,11 +2108,33 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.light_feather = Knob('羽化', 0, 100, 70, suffix='%')
         self.light_knobs = {'exposure': self.light_exposure}
         for key, name in (('contrast', '對比'), ('highlights', '高光'), ('shadows', '陰影'),
-                          ('saturation', '飽和度'), ('temperature', '色溫'), ('tint', '色調')):
+                          ('saturation', '飽和度'), ('temperature', '色溫'), ('tint', '色調'),
+                          ('texture', '紋理'), ('clarity', '清晰度')):
             self.light_knobs[key] = Knob(name, -100, 100, suffix='%')
         for control in (*self.light_knobs.values(), self.light_feather):
             self._bind_edit_knob(control, self._light_adjusted)
             layout.addWidget(control)
+
+    def _light_wheel_controls(self, group):
+        """色彩分級 of the selected mask (mask_grade.py), as the panel of the whole photo has it."""
+        self.light_grading = Fold('色彩分級', 'mask_grading', self.settings, expanded=False, nested=True,
+                                  reset=self._reset_light_wheels)
+        self.light_grading.toggled.connect(lambda _: self._let_go())
+        group.addWidget(self.light_grading)
+        self.light_wheel_range = Segmented(('陰影', '中間調', '亮部', '整體'), '遮罩色彩分級')
+        self.light_wheel_range.changed.connect(self._sync_light_wheel)
+        self.light_wheel = ColorWheel()
+        self.light_wheel.setAccessibleName('遮罩色彩分級色輪')
+        self.light_wheel.changed.connect(self._light_wheel_dragged)
+        self.light_wheel.finished.connect(self._finish_drag_edit)
+        self.light_wheel_knobs = {}
+        for control in (self.light_wheel_range, self.light_wheel):
+            self.light_grading.addWidget(control)
+        for key, name, minimum, maximum, suffix in (
+                ('hue', '色相', 0, 359, '°'), ('saturation', '飽和度', 0, 100, '%'), ('luminance', '明亮度', -100, 100, '%')):
+            knob = self.light_wheel_knobs[key] = Knob(name, minimum, maximum, suffix=suffix)
+            self._bind_edit_knob(knob, self._light_wheel_adjusted)
+            self.light_grading.addWidget(knob)
 
     def _film_panel(self):
         view, controls = page('設定檔與預設集', '')
@@ -6158,6 +6181,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         for key, knob in self.light_knobs.items():
             knob.set_value(getattr(mask, key) * 100 if mask else knob.default)
         self.light_feather.set_value(shape.feather * 100 if shape is not None else self.light_feather.default)
+        self.light_grading.setEnabled(mask is not None)
+        self._sync_light_wheel()
         with QSignalBlocker(self.invert_light):
             self.invert_light.setChecked(bool(shape is not None and shape.inverted))
         self._refresh_grade_overlay()
@@ -6467,6 +6492,41 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 # (the shown mask follows the slider; it kept its old edge until the slider was let go)
                 self.canvas.grade_overlay = self._light_tint(self._active_light_mask(), self.LIGHT_OVERLAY_SIDE)
                 self.canvas.update()
+
+    def _sync_light_wheel(self):
+        mask = self._active_light_mask()
+        wheel = mask.wheels[self.light_wheel_range.index()] if mask is not None else GradeWheel()
+        self.light_wheel.set_color(wheel.hue, wheel.saturation)
+        for key, control in self.light_wheel_knobs.items():
+            control.set_value(getattr(wheel, key) * (1 if key == 'hue' else 100))
+
+    def _light_wheel_dragged(self, hue, saturation):
+        self.light_wheel_knobs['hue'].set_value(hue)
+        self.light_wheel_knobs['saturation'].set_value(saturation * 100)
+        self._light_wheel_adjusted(gesture=self.light_wheel if self.light_wheel.dragging else None)
+
+    def _light_wheel_adjusted(self, knob=None, *, gesture=None):
+        mask = self._active_light_mask()
+        if mask is None or self.syncing:
+            return
+        values = {key: control.value / (1 if key == 'hue' else 100) for key, control in self.light_wheel_knobs.items()}
+        wheels = list(mask.wheels)
+        wheel = wheels[self.light_wheel_range.index()] = GradeWheel(**values)
+        self._change_light_wheels(wheels, knob=knob, gesture=gesture)
+        self.light_wheel.set_color(wheel.hue, wheel.saturation)
+
+    def _reset_light_wheels(self):
+        self._let_go()
+        if self._active_light_mask() is not None and self._change_light_wheels(mask_grade.WHEELS):
+            self._sync_light_wheel()
+
+    def _change_light_wheels(self, wheels, **how):
+        masks, row = list(self.current.optics.masks), self.light_picker.currentRow()
+        masks[row] = replace(masks[row], wheels=tuple(wheels))
+        changed = self._change_photo('遮罩色彩分級', optics=replace(self.current.optics, masks=tuple(masks)), **how)
+        if changed:
+            self._queue_preview()
+        return changed
 
     def _remove_light_mask(self):
         if self._active_light_mask() is not None:
@@ -6926,7 +6986,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 if slider.isSliderDown():
                     release_button(slider)
             self.curve_editor.let_go()
-            for widget in (self.color_wheel, self.rays_panel.wheel):
+            for widget in (self.color_wheel, self.light_wheel, self.rays_panel.wheel):
                 if widget.dragging:
                     release_button(widget)
             if self.lens_panel.band.drag:
@@ -7288,7 +7348,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         return tuple(bool(getattr(effective, name)) for name in (
             'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom', 'relight',
             'diffusion_amount')) + (effective.lens.active, effective.rays.active, len(effective.masks),
-                                    len(effective.studio_lights), effective.light_model)
+                                    len(effective.studio_lights), effective.light_model,
+                                    *(any(map(uses, effective.masks)) for uses in (
+                                        lambda m: m.texture, lambda m: m.clarity, mask_grade.graded)))
 
     def _live_after_release(self, plan):
         """Whether one more interactive frame should follow a change that is not a drag (release, key, undo):
