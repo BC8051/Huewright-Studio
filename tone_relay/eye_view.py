@@ -30,7 +30,7 @@ from . import eyes, photo_grid
 from .edit_state import file_signature
 from .geometry import Geometry, apply_pixels
 from .i18n import exec_localized, set_text, set_tooltip, tr
-from .imaging import RAW_EXTS
+from .imaging import RAW_EXTS, quick_preview
 from .panel_widgets import Segmented
 from .widgets import label
 
@@ -38,7 +38,7 @@ from .widgets import label
 SIZES = (('small', '小', QSize(190, 143)), ('medium', '中', QSize(260, 195)), ('large', '大', QSize(400, 300)))
 ZOOMS = (.5, 1., 2.)
 MB = 2 ** 20
-CELL_MEMORY, VIEW_MEMORY, WHOLE_MEMORY = 128 * MB, 128 * MB, 160 * MB
+CELL_MEMORY, VIEW_MEMORY, WHOLE_MEMORY = 96 * MB, 96 * MB, 128 * MB
 REST = 350                  # ms on a photo before it is opened (developed small) and its whole JPEG is read
 AHEAD, BEHIND = 3, 1        # photos cut in advance in the single view, in the direction of travel and against it
 MARGIN = .25                # how much more than the view is cut when it is moved beyond what is there
@@ -150,6 +150,17 @@ def cut(path, size, turn, rect, scale=1., keep=False):
     pixels = np.ascontiguousarray(apply_pixels(pixels, turn))
     image = QImage(pixels.data, pixels.shape[1], pixels.shape[0], pixels.strides[0], QImage.Format.Format_RGB888)
     return Piece(rect, scale, image, pixels) if keep else Piece(rect, scale, image.convertToFormat(QImage.Format.Format_RGB32))
+
+
+def whole_small(path, size, turn):
+    """The whole of a photo's camera JPEG, small (`OVERVIEW`), or None. On a worker thread."""
+    pixels = quick_preview(path, OVERVIEW)          # (decoded small from the start; `cut` would take it in full first)
+    height, width = pixels.shape[:2] if pixels is not None else (1, 0)
+    if abs(width * size[turn.turns % 2 ^ 1] - height * size[turn.turns % 2]) > .02 * height * size[turn.turns % 2]:
+        return cut(path, size, turn, (0, 0, *size), min(1., OVERVIEW / max(size)))      # (another picture, or none)
+    pixels = np.ascontiguousarray(apply_pixels(pixels, turn))
+    image = QImage(pixels.data, pixels.shape[1], pixels.shape[0], pixels.strides[0], QImage.Format.Format_RGB888)
+    return Piece((0, 0, *size), pixels.shape[1] / size[0], image.convertToFormat(QImage.Format.Format_RGB32))
 
 
 class Held:
@@ -1128,32 +1139,23 @@ class Eyes(QObject):
             found.append(self.whole[2])
         return sorted(found, key=lambda piece: (piece.scale, piece.rect[2] * piece.rect[3]))
 
-    @staticmethod
-    def _small(size):
-        """What to cut for the small whole picture of a JPEG of `size`: (rectangle, scale)."""
-        return (0, 0, *size), min(1., OVERVIEW / max(size))
-
     def _landing(self):
         """What to cut for a photo that comes to the view: a function of what is found in it, since that is not known
         yet. It runs on the worker and takes along what it needs."""
         zoom, (width, height) = self.view.zoom, self.view.device()
-        scale, small = min(1., zoom), self._small
+        scale = min(1., zoom)
 
         def cuts(found, turn):
             size = seen_size(found.size, turn)
             x, y = seen(found.point, turn)
-            return [(around((x * size[0], y * size[1]), width / zoom + 2, height / zoom + 2, size, round(1 / scale)), scale),
-                    small(size)]
+            return [(around((x * size[0], y * size[1]), width / zoom + 2, height / zoom + 2, size, round(1 / scale)), scale)]
         return cuts
 
     def _lacking(self, shot, turn, cuts):
-        """Those of `cuts` that are not there and were not asked for either."""
-        held, wanted = self.pieces_of(shot, turn), []
-        for rect, scale in cuts:
-            ask = shot.path, turn, rect, scale
-            if ask not in self.asked and not any(piece.scale >= scale and piece.covers(rect) for piece in held):
-                wanted.append((rect, scale))
-        return wanted
+        """Those of `cuts` that are not there and were not asked for either. A scale of 0: the small whole picture."""
+        held = self.pieces_of(shot, turn)
+        return [(rect, scale) for rect, scale in cuts if (shot.path, turn, rect, scale) not in self.asked
+                and not any(piece.scale >= scale and piece.covers(rect) for piece in held)]
 
     def _next_view(self):
         """The next work for the single view, (kind, photo, cuts), or None: the photo that is shown, the ones that come
@@ -1168,10 +1170,11 @@ class Eyes(QObject):
                 if ('view', near.path) not in busy:
                     return 'view', near, self._landing()
             elif record.state == 'found' and ('piece', near.path) not in busy:
+                small = (0, 0, *seen_size(record.found.size, turn)), 0
                 if near is not shot:
-                    cuts = self._landing()(record.found, turn)
+                    cuts = [*self._landing()(record.found, turn), small]
                 elif (visible := view.visible()) is not None:
-                    cuts = [(visible, min(1., view.zoom)), self._small(view.size_seen)]
+                    cuts = [(visible, min(1., view.zoom)), small]
                 else:
                     cuts = ()
                 if cuts := self._lacking(near, turn, cuts):
@@ -1299,21 +1302,25 @@ class Eyes(QObject):
             except OSError:
                 return Record('missing'), []
             found = self._kept('get', path, signature) if not again else self._kept('forget', path)
+            if found is not None and min(found.size) <= 0:
+                # (said by hand before the photo was ever searched: the place alone is kept)
+                by_hand, found = by_hand or found.point, None
             if found is None:
                 found = eyes.find(path, cancelled=stopped)
                 if stopped():
                     return None
-                if found is not None:
+                if found is not None and by_hand is None:
                     self._kept('put', path, signature, found)
-        if found is None or not found.size or min(found.size) <= 0:
+            if found is not None and by_hand is not None and tuple(found.point) != tuple(by_hand):
+                found = self._kept('choose', path, signature, by_hand, found) or replace(found, source='user', point=by_hand)
+        if found is None or min(found.size) <= 0:
             return Record('bare'), []
-        if by_hand is not None and found.source != 'user':
-            found = replace(found, source='user', point=by_hand)
         pieces = []
         for rect, scale in (cuts(found, turn) if callable(cuts) else cuts or ()):
             if stopped():
                 return None
-            piece = cut(path, seen_size(found.size, turn), turn, rect, scale, keep=whole)
+            size = seen_size(found.size, turn)
+            piece = cut(path, size, turn, rect, scale, keep=whole) if scale else whole_small(path, size, turn)
             if piece is None:
                 return Record('bare' if os.path.exists(path) else 'missing'), []
             pieces.append(piece)

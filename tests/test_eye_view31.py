@@ -37,8 +37,11 @@ NONE, ALT = Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.AltModifier
 
 def frame(size, number=0):
     """A picture that says at every pixel where it is: red and green are the position in steps of 8, blue the photo."""
-    y, x = np.mgrid[0:size[1], 0:size[0]]
-    return np.stack([x // 8, y // 8, np.full_like(x, 40 + number % 200)], -1).astype(np.uint8)
+    out = np.empty((size[1], size[0], 3), np.uint8)
+    out[..., 0] = (np.arange(size[0]) // 8 % 256)[None]
+    out[..., 1] = (np.arange(size[1]) // 8 % 256)[:, None]
+    out[..., 2] = 40 + number % 200
+    return out
 
 
 def one_face(x, y, radius=.02, wide=.1):
@@ -121,7 +124,7 @@ class Engine:
             def choose(self, path, signature, point, found=None):
                 engine.note('choose', path.name, point)
                 engine.kept[path] = (replace(found, source='user', point=point) if found is not None
-                                     else Found('user', point, .25, size=SIZE))
+                                     else Found('user', point, .25))
                 return engine.kept[path]
 
             def forget(self, path):
@@ -231,13 +234,35 @@ class Words(unittest.TestCase):
 
 
 class Window(unittest.TestCase):
+    """One window for all tests of a class (a closed one gives its memory back only at the end of the process), and a
+    folder of photos of its own for each test."""
     count = 8
-    photo_size = SIZE
 
     @classmethod
     def setUpClass(cls):
+        import tone_relay.desktop as desktop
         cls.app = QApplication.instance() or QApplication([])
         cls.app.setQuitOnLastWindowClosed(False)
+        cls.home = TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.addClassCleanup(cls.home.cleanup)
+        os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = cls.home.name
+        cls.settings = QSettings(str(Path(cls.home.name) / 'p.ini'), QSettings.Format.IniFormat)
+        cls.w = w = desktop.MainWindow(settings=cls.settings, data_dir=cls.home.name)
+        w.background_looks = False                  # (thumbnails are not this module's subject)
+        w.resize(1380, 865)
+        w.show()
+        cls.usual = w.eyes.limit, w.eyes.pool.maxThreadCount(), w.eyes.cells.limit
+
+    @classmethod
+    def tearDownClass(cls):
+        w = cls.w
+        w._save_catalog()
+        end = monotonic() + 60
+        while (w.jobs or w.pending_saves) and monotonic() < end:
+            cls.app.processEvents()
+            sleep(.002)
+        w.close()
+        w.deleteLater()
 
     def spin(self, seconds=.1):
         end = monotonic() + seconds
@@ -255,32 +280,53 @@ class Window(unittest.TestCase):
         self.fail(message)
 
     def setUp(self):
-        import tone_relay.desktop as desktop
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name).resolve()
-        os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
         self.engine = engine = Engine()
         for name, stand_in in (('find', engine.find), ('find_in', engine.find_in), ('crop', engine.crop), ('EyeStore', engine.store)):
-            patched = patch.object(eyes, name, stand_in)
-            patched.start()
-            self.addCleanup(patched.stop)
+            self.instead(eyes, name, stand_in)
+        self.instead(self.w, '_alert', lambda title, error: self.fail(f'{title}: {error}'))
+        self.addCleanup(self.as_new)
         self.photos = self.root / 'photos'
         self.photos.mkdir()
         self.make(self.count)
-        self.settings = QSettings(str(self.root / 'p.ini'), QSettings.Format.IniFormat)
-        self.w = w = desktop.MainWindow(settings=self.settings, data_dir=folder.name)
-        w.background_looks = False                  # (thumbnails are not this module's subject)
-        w._alert = lambda title, error: self.fail(f'{title}: {error}')
-        w.resize(1380, 865)
-        w.show()
-        self.addCleanup(self.close_window)
+        self.w.activateWindow()
+        self.w.gallery.setFocus()
         self.open()
+        engine.calls.clear()
+
+    def instead(self, target, name, value):
+        patched = patch.object(target, name, value)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def as_new(self):
+        """The window as it was before the test: both modes off, nothing known of any photo."""
+        w, own = self.w, self.w.eyes
+        self.engine.gate.set()
+        if w.closed:
+            return
+        w._finish_drag_edit()
+        w._set_gallery(True)
+        own.set_only(False)
+        self.wait(lambda: not w.jobs and not w.loading, 'jobs')
+        for known in (own.records, own.chosen, own.stamps, own.again, own.raw_sizes, own.shown_cell, own.cells, own.pieces,
+                      w.unsupported, w.load_failed, w.undo_history, w.redo_history):
+            known.clear()
+        own._store = None
+        own.limit, threads, own.cells.limit = self.usual
+        own.pool.setMaxThreadCount(threads)
+        own.rest.setInterval(eye_view.REST)
+        own.size_choice.set_index(1)
+        own.view.zoom_to(1.)
+        w.rating_filter.setCurrentIndex(0)
+        w.resize(1380, 865)
 
     def make(self, count, start=0):
         for number in range(start, start + count):
             name = f'p{number:04d}.jpg'
-            Image.fromarray(frame(self.photo_size, number)).save(self.photos / name, quality=95, subsampling=0)
+            Image.fromarray(frame(SIZE, number)).save(self.photos / name, quality=95, subsampling=0)
             self.engine.table[name] = at(.2 + .07 * (number % 9), .3 + .05 * (number % 7))
 
     def open(self, folder=None):
@@ -289,18 +335,6 @@ class Window(unittest.TestCase):
         names = sorted(folder.glob('*.jpg'))
         self.wait(lambda: w.folder == folder and len(w.photos) == len(names), 'folder')
         self.wait(lambda: not w.jobs and all(not shot.entry.icon().isNull() for shot in w.photos), 'thumbnails')
-
-    def close_window(self):
-        w = self.w
-        self.engine.gate.set()
-        if w.closed:
-            return
-        w._finish_drag_edit()
-        w._save_catalog()
-        self.wait(lambda: not w.pending_saves and not w.jobs, 'jobs')
-        w.close()
-        self.wait(lambda: not w.isVisible(), 'close')
-        w.deleteLater()
 
     def key(self, keys):
         QTest.keySequence(self.w, QKeySequence(keys))
@@ -385,7 +419,7 @@ class Off(Window):
         self.idle()
         self.assertEqual((self.engine.calls, self.engine.stores), ([], 0))
         self.assertFalse(w.eyes.timer.isActive())
-        self.assertFalse((self.root / 'eyes').exists())
+        self.assertFalse((Path(self.home.name) / 'eyes').exists())
         self.assertIs(w.gallery.itemDelegate(), w.gallery_cells)
         self.assertEqual((w.gallery.gridSize().width(), w.gallery.gridSize().height()), (176, 160))
 
@@ -676,7 +710,7 @@ class Grid(Window):
         self.idle()
         self.assertLessEqual(w.eyes.cells.bytes, w.eyes.cells.limit)
         self.assertEqual(len(w.eyes.records), 80)                                  # the places are known for all of them
-        self.assertLess(self.engine.names('crop').__len__(), 40)
+        self.assertLess(len(self.engine.names('crop')), 40)
         for row in (70, 35, 0):
             w.gallery.scrollTo(w.gallery.model().index(row, 0))
             self.idle()
@@ -694,7 +728,7 @@ class Grid(Window):
         Image.fromarray(frame((900, 600), 0)).save(path, quality=90)
         self.engine.kept.pop(path)
         self.engine.table[path.name] = at(.8, .2)
-        w._ask_changed = lambda _text: False
+        self.instead(w, '_ask_changed', lambda _text: False)
         w.browse_folder(self.photos)
         self.idle()
         self.assertEqual(self.engine.names('find').count(path.name), 2)
@@ -795,7 +829,7 @@ class Single(Window):
         self.make(50)
         self.open()
         opened, load = [], w._load_source
-        w._load_source = lambda shot: (opened.append(shot.path.name), load(shot))
+        self.instead(w, '_load_source', lambda shot: (opened.append(shot.path.name), load(shot)))
         full = []
         with patch('tone_relay.desktop.FullFrame.get', lambda *_: full.append(1)):
             self.look(0)
@@ -930,7 +964,7 @@ class Single(Window):
 
     def test_a_file_that_is_gone(self):
         w = self.w
-        w._alert = lambda _title, _error: None                                     # (opening it fails as ever)
+        self.instead(w, '_alert', lambda _title, _error: None)                     # (opening it fails as ever)
         self.look(0)
         self.idle()
         (self.photos / 'p0005.jpg').unlink()
@@ -991,7 +1025,7 @@ class Single(Window):
         self.assertIsNone(w.eyes.whole)
         view.move_to(1000, 900)
         coarse = self.middle()                                                     # (the small picture, enlarged)
-        self.shows(coarse, (1000 / 6000, 900 / 4000), 0, big, by=4)
+        self.shows(coarse, (1000 / 6000, 900 / 4000), 0, by=4)                     # (made from the file itself)
         self.idle()
         self.shows(self.middle(), (1000 / 6000, 900 / 4000), 0, big)
         crops = [call for call in self.engine.calls if call[0] == 'crop']
@@ -1485,18 +1519,6 @@ class Rest(Window):
                     right = item.mapTo(self.w, QPoint(item.width(), 0)).x()
                     self.assertLessEqual(right, stage.mapTo(self.w, QPoint(stage.width(), 0)).x() + 1, (language, item.text()))
 
-    def test_closing_while_eyes_are_looked_for(self):
-        w = self.w
-        self.engine.gate.clear()
-        self.key('Y')
-        self.spin(.05)
-        self.assertTrue(w.eyes.running)
-        began = monotonic()
-        w.close()
-        self.wait(lambda: w.closed, 'closed', 10)
-        self.assertLess(monotonic() - began, 3)
-        self.assertEqual(w.eyes.records, {})
-
     def test_two_thousand_photos(self):
         w = self.w
         small = (self.photos / 'p0000.jpg').read_bytes()
@@ -1543,6 +1565,20 @@ class Rest(Window):
             self.key('Y')
             self.idle()
         self.shows(self.cell_pixel(0), self.point(0), 0)
+
+
+class Closing(Window):
+    def test_closing_while_eyes_are_looked_for(self):
+        w = self.w
+        self.engine.gate.clear()
+        self.key('Y')
+        self.spin(.05)
+        self.assertTrue(w.eyes.running)
+        began = monotonic()
+        w.close()
+        self.wait(lambda: w.closed, 'closed', 10)
+        self.assertLess(monotonic() - began, 3)
+        self.assertEqual(w.eyes.records, {})
 
 
 if __name__ == '__main__':
