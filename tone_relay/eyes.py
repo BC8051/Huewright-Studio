@@ -263,7 +263,9 @@ def _open_whole(photo):
         if image.mode in ('1', 'L', 'LA', 'P', 'RGB', 'RGBA', 'RGBX', 'CMYK') and not (
                 image.format == 'TIFF' and image.tag_v2.get(284) == 2) and not (
                 image.format == 'PNG' and _sixteen_bits(path)):
-            return np.asarray(imaging._small_srgb(ImageOps.exif_transpose(image)))
+            ImageOps.exif_transpose(image, in_place=True)       # (no copy of a large picture where none is needed)
+            image = imaging._to_srgb(image, image.info.get('icc_profile'))
+            return np.asarray(image if image.mode == 'RGB' else image.convert('RGB'))
     return (imaging.load_photo(path).image >> 8).astype(np.uint8)
 
 
@@ -432,6 +434,7 @@ SMALL, TURNED = 1280, 480       # the long side of the look for small faces, and
 BYSTANDER = .08         # of the picture's long side: a smaller face is not the main one with the focus point elsewhere
 TURNS = 0, 90, -90, 180, 45, -45, 135, -135          # degrees: the detector knows heads that are 40 or so from upright
 CLOSER, OTHERS = 3, 5   # faces that are worked out in full, and others that get one look
+TRIED = 8               # places that are worked out at most, for a photo with many things like faces
 
 
 def _detector():
@@ -588,9 +591,9 @@ def _contours(image, row, again=0):
 
 
 def _halves(image, known):
-    """How well each half of a face is known by itself, 0 to 1, in the order of EYE_OPENINGS: the detector is given each half of the face alone, the other one black. It knows half a
-    face as well as a whole one, but not one with the eye under hair, a hand or a patch, nor the far side of a head that is
-    turned away."""
+    """How well each half of a face is known by itself, 0 to 1, in the order of EYE_OPENINGS: the detector is given each
+    half alone, the other one black. It knows half a face about as well as a whole one, but not one with the eye under
+    hair, a hand or a patch, nor the far side of a head that is turned away."""
     h, w = image.shape[:2]
     longer = max(known.row[2] * w, known.row[3] * h)
     middle = (known.row[0] + known.row[2] / 2) * w, (known.row[1] + known.row[3] / 2) * h
@@ -599,7 +602,7 @@ def _halves(image, known):
     scores = np.zeros(2)
     if not np.hypot(*along) > 0:
         return scores
-    for size in READINGS[:2]:
+    for size in READINGS:
         side = round(2.3 * size)
         piece, step, corner = _square(image, middle, 1.15 * longer, side)
         x = (np.arange(side) + .5) / step
@@ -607,7 +610,7 @@ def _halves(image, known):
         for half in (0, 1):
             found = _boxes(np.where((beyond == (half == 0))[..., None], np.uint8(0), piece))
             away = np.hypot(found[:, 0] + found[:, 2] / 2 - .5, found[:, 1] + found[:, 3] / 2 - .5)
-            scores[half] += max(found[away < .35, 14], default=0.) / 2
+            scores[half] += max(found[away < .35, 14], default=0.) / len(READINGS)
     return scores
 
 
@@ -708,19 +711,22 @@ def _worked_out(image, row, check):
 def _known_faces(seen, detail, focus, check):
     """The faces of a picture as `_Known`, the main one first. `seen`: the picture in about 1600 pixels; `detail`: the same
     in as many as there are."""
-    found, looked = [], []
-    size = seen.shape[1], seen.shape[0], seen.shape[1], seen.shape[0]
+    found, looked, tried = [], [], 0
     at_640 = _shrunk(seen, 640)
 
+    def source(row):                                    # the smaller picture where the face is large enough in it
+        return seen if max(row[2] * seen.shape[1], row[3] * seen.shape[0]) >= READINGS[-1] else detail
+
     def work(rows):
+        nonlocal tried
         for row in _ranked([row for row in rows if not any(_same(row, other) for other in looked)], focus):
             check()
             looked.append(row)
-            image = seen if (row[:4] * size)[2:].max() >= READINGS[-1] else detail
-            if sum(known.sure < SURE for known in found) + sum(1 for _ in found) < CLOSER:
-                known = _worked_out(image, row, check)
+            if len(found) < CLOSER and tried < TRIED:
+                tried += 1
+                known = _worked_out(source(row), row, check)
             elif len(found) < CLOSER + OTHERS and row[14] >= CERTAIN:
-                known = _contours(image, row)
+                known = _contours(source(row), row)
                 known = known if known is not None and known.sure >= SURE else None
             else:
                 break
@@ -745,7 +751,7 @@ def _known_faces(seen, detail, focus, check):
     found.sort(key=lambda known: order[id(known.row)])
     if len(found[0].points) and found[0].halves is None:
         check()
-        found[0].halves = _halves(seen if (found[0].row[:4] * size)[2:].max() >= READINGS[0] else detail, found[0])
+        found[0].halves = _halves(source(found[0].row), found[0])
     return found
 
 
@@ -756,7 +762,7 @@ def _eyes(known, size):
     if not len(known.points):
         return ()
     eyes, plain = [], None
-    if known.halves is not None and abs(known.halves[0] - known.halves[1]) > .3:
+    if known.halves is not None and abs(known.halves[0] - known.halves[1]) > .2:
         plain = int(np.argmax(known.halves))
     for index, ring in enumerate(EYE_OPENINGS):
         outline = known.points[list(ring), :2] * (w, h)

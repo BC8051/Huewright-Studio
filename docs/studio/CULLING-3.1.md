@@ -27,3 +27,156 @@ judges the focus) is set aside by him (2026-12-28 11:37): **nothing in this part
 | grid, single view, keys, texts | `desktop.py`, `photo_grid.py`, `shortcuts.py`, new `eye_view.py`, `ui_strings.json`, `tests/test_eye_view31.py` | window |
 
 The interface is the text of `tone_relay/eyes.py` at the first commit of this branch.
+
+## Finding the eyes
+
+`eyes.py` (the search, the pieces, the store) and `eyes_camera.py` (what the camera wrote). No new model: the face detector
+and the contour model are the two that the retouching uses already (`face.onnx`, `face_mesh_v2.onnx`). Machine of all times
+below: 2 cores of a virtual server; a real computer is faster.
+
+### What the camera wrote
+
+The JPEG and the focus point are read from the file's own directories: 0.2 to 0.6 ms for both. LibRaw is not asked for the
+JPEG (it reads the whole file for it: 0.1 to 1.9 s). For 185 of 187 sample files the bytes, the size and the orientation are
+the same as LibRaw's; the other two are a Sigma X3F, which is not read, and the R8's CR3 with HDR PQ, whose previews are
+no JPEG. A file without a JPEG of at least 640 pixels has no picture here (`find` and `crop` give None).
+
+How the focus points were checked: the point was drawn on the camera's own JPEG and looked at. "Off the middle": only these
+prove anything. raw.pixls.us (CC0), read in small pieces.
+
+| maker | read | files with a point | looked at, off the middle | what they show |
+| --- | --- | --- | --- | --- |
+| Fujifilm | 0x1023, pixels of the JPEG in the RAF | 121 of 126 | 16 models | the point is on what is in focus, also for photos taken upright (X-H2 turned right, X-A3 and X100VI turned left) |
+| Sony | 0x2027 with its own size | 116 of 177 | 15 models | the same; the one upright file has its point in the middle, so turning is taken from the other makers' rule |
+| Canon | 0x0026 / 0x003C; of several points in focus the one in their middle | 142 of 170 | 15 models | the same, one of them upright (EOS R10) |
+| Nikon Z | 0x00B7 versions 03xx, 04xx, where the camera names a place | 43 of 85 | Z 6, Z 7, Z 7II, Z fc, Z 9, Z 30 | the same, the Z 30 upright |
+| Panasonic | 0x004D, fractions | 359 of 404 | 14 models | the same; the upright files have their point in the middle |
+| Olympus, OM | 0x0305, fractions | 36 of 81 | 11 models | the same; no upright file |
+
+Left out: **the faces and eyes the cameras write.** Fujifilm's are in 0x4100 to 0x4203, but not one of the 126 RAF files that
+could be read has any, the photos with a free licence that were reachable had lost their maker's notes, and Wikimedia Commons
+did not answer. So `source` is never 'camera' yet. `benchmarks/eyes31/camera_faces.py <folder>` prints for the owner's own
+files how far the camera's eyes lie from those the program finds; with a few such lines they can be switched on. Also left
+out: the grid of points that a Nikon names when it names no place (42 of the 85 Z files, among them the Z 8 sample), Nikon
+and Sony SLRs, Sony's enciphered fields, the focus point in HEIF files.
+
+A focus point is where the camera's frame was. With manual focus it says nothing about the focus.
+
+### The search
+
+1. The JPEG in full up to 36 MP, by halves above; searched at about 1600 pixels.
+2. The detector at 320 and 640 pixels; at 1280 when there is no face, or none where the focus point is; at seven other angles
+   when there is still none.
+3. Every place it names is looked at again, by itself and large enough, at three sizes. A face is what gets .84 or more as
+   the middle score (.76 when the contour model does not deny it). A head that lies is taken for an upright one too, with
+   the eyes in the wrong place: so the seven other angles are tried unless the contour model is very sure.
+4. The contour model gives the eyelids; it looks twice, the second time through a window laid by its first answer. Where it is
+   not sure of the face, its eye has to agree with the detector's. No agreement: the middle of the face, no eye.
+5. Which eye: the detector is shown each half of the face alone, the other black. It knows half a face about as well as a
+   whole one, but not a half with hair, a hand or a patch over the eye, nor the far side of a turned head. When both do
+   equally well: the one that is seen wider.
+6. The main face: the one the focus point is on; else the one with the point on the body below it; else the largest, near the
+   edge counted less. A face smaller than 8 % of the picture with the focus point elsewhere is a bystander (somebody behind a
+   figure in a helmet): the answer is then the focus point, `source` 'focus', and the faces are listed all the same.
+
+### How often it is right
+
+Looked at one by one, on contact sheets (`benchmarks/eyes31/measure.py`). *Right*: the point is on an eye that shows, open or
+closed, or on the dark glass in front of it. *Wrong*: on something else, or on a bystander. *Face only*: the middle of a face
+whose eye was not told. *Missed*: an eye shows, nothing was found. *Nothing to find*: backs, silhouettes, full masks, eyes
+under a hand or a helmet, no people; the answer was 'none'.
+
+The limits were set with the first set; the second was not looked at before they stood, except that the angles, the halves
+at three sizes and the rule for lying heads came after its first look (it had shown one tilted head with the point on the
+cheek). The third was looked at once.
+
+| photos | | right | wrong | face only | missed | a printed face | nothing to find |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| first set (limits) | 149 | 96 | 4 | 0 | 8 | 1 | 40 |
+| second set | 247 | 161 | 6 | 2 | 21 | 1 | 56 |
+| conventions, cosplay | 40 | 26 | 5 | 0 | 2 | 1 | 6 |
+| **together** | **436** | **283** | **15** | **2** | **31** | **3** | **102** |
+
+By what the photo was picked for (all three sets; words of its description, so a kind also holds photos without that):
+
+| kind | photos | right | wrong | face only | missed |
+| --- | --- | --- | --- | --- | --- |
+| face, portrait | 26 | 22 | 1 | 0 | 0 |
+| glasses, sunglasses | 22 | 18 | 1 | 0 | 0 |
+| eyes closed | 19 | 16 | 0 | 0 | 2 |
+| from the side, looking away | 26 | 15 | 1 | 1 | 4 |
+| lying, upside down | 32 | 22 | 2 | 0 | 3 |
+| hair, hand, cloth over the face or an eye | 38 | 23 | 0 | 0 | 5 |
+| paint, masks | 26 | 17 | 0 | 0 | 5 |
+| wigs, coloured hair, costumes, crowns | 64 | 52 | 2 | 0 | 0 |
+| helmets, veils | 18 | 7 | 0 | 0 | 3 |
+| several people | 29 | 19 | 0 | 1 | 1 |
+| whole figures | 54 | 39 | 0 | 0 | 2 |
+| from behind, nobody named | 42 | 7 | 3 | 0 | 4 |
+| cosplay at conventions | 40 | 26 | 5 | 0 | 2 |
+
+- 500 photos without people: a face in 1, and that is a dog's eye.
+- Three of the five wrong ones at conventions have the main figure in a helmet and a bystander behind; with a camera's focus
+  point (these files had lost it) rule 6 is for them. It was only tried on made files.
+- One photo has a real eye patch: the other eye. Red contact lenses, painted faces and eyes behind the slit of a helmet: right.
+- Missed are mostly parts of a face that fill the picture (one eye and a cheek), and full profiles that lie or look up.
+- Small faces, 45 portraits set into other photos of 4416 x 2944, upright; the share is the face's height of the picture's:
+
+| share | right | wrong | missed |
+| --- | --- | --- | --- |
+| 8 % | 44 | 0 | 1 |
+| 5 % | 44 | 0 | 1 |
+| 4 % | 43 | 0 | 2 |
+| 3 % | 42 | 0 | 3 |
+| 2 % | 32 | 0 | 13 |
+
+The photos: Unsplash (its licence; addresses from the Unsplash Lite set and from the lists `korexyz/unsplash-people-v2`, `-v5`,
+`-v6` on Hugging Face) and, for the conventions, 40 of Flickr by different people with the word "cosplay" (CC BY 2.0, from
+`common-canvas/commoncatalog-cc-by` on Hugging Face). None is in the repository, and nobody was identified.
+
+### In the developed photo
+
+`find_in` with the JPEG's `Found` takes the same face and the same eye again, 30 to 60 ms. 102 photos, other tones, 1560 pixels,
+measured in widths of the eye: median 0.02, nine of ten below 0.09, 3 to 4 of 102 above 0.25 (0.4 to 1.0; faces from the side and
+half hidden ones); the same with 5 % of distortion either way. Without certainty it answers with the hint's place. A place
+the user chose moves with the face.
+
+### Speed
+
+Milliseconds; "cold": the file is not in the system's memory (a fast disk). `then`: `crop` right after `find`. Piece 600 x 400.
+
+| file | JPEG | find cold | find warm | then | crop cold | crop warm | crop, kept | find, two at once, per photo |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| X-T5 | 4416 x 2944 | 263 | 264 | 0.3 | 35 | 30 | 0.2 | 268 |
+| A7 V | 7008 x 4672 | 338 | 324 | 0.5 | 86 | 77 | 0.5 | 266 |
+| R6 III | 6960 x 4640 | 334 | 317 | 0.3 | 74 | 69 | 0.3 | 293 |
+| S1 II | 1920 x 1280 | 201 | 190 | 0.5 | 15 | 12 | 0.4 | 183 |
+| Z 8 | 8256 x 5504 | 287 | 289 | 119 | 122 | 121 | 0.5 | 230 |
+| A7R V | 9504 x 6336 | 406 | 459 | 306 | 313 | 302 | 0.5 | 304 |
+| JPEG, 24 MP, with a person | 4213 x 5697 | 443 | 443 | 0.2 | 73 | 63 | 0.2 | 399 |
+
+A camera that writes restart marks into its JPEG (Fujifilm, Olympus, Pentax) lets a piece be decoded alone; for the others the
+decoder has to go through all lines above it, so a place far down in 60 MP takes 0.3 s: the aim of 0.25 s is missed there.
+Two at once share the two cores. Cancelling is asked for between the steps, about 10 to 60 ms apart; the decoding of the
+JPEG (up to 0.4 s for 60 MP) is one step.
+
+### Limits
+
+- The pieces of decoded pictures: 192 MB together, 100 MB one, the last used stay. Above 40 MP one picture at a time is
+  decoded in full. Three threads through 169 RAW files: 1.2 GB for the whole process at the most, 0.6 GB after.
+- 121 MP: JPEG 0.3 s and 0.1 GB to find, 0.6 s and 0.7 GB for a piece at the lower edge; PNG 6 s and 1.2 GB. More than 250 MP: None.
+- PNG, TIFF, WebP and HEIF are decoded whole for `find` and again for a `crop` that is not near the last place; a HEIF of
+  24 MP takes 1.8 s. 16 bits: through the loader of the photo.
+- Not a JPEG in the usual colours: through its profile, as the thumbnails do; a JPEG in Adobe RGB without a profile is shown as
+  the thumbnails show it (pale).
+- A statue, a doll, a poster, an animal can be found; that is accepted.
+- `EyeStore`: one SQLite file `eyes.sqlite3` in the folder it is given, 100 000 photos, the oldest go first, places of the user
+  stay. It is not synced to the disk at each write: after a power cut it may be damaged, is then renamed to `eyes.damaged`
+  and begun anew, and the places the user chose are lost with it. A higher `eyes.VERSION` drops what was found, not those.
+
+### Tests
+
+`test_eyes31` (42): files built in the test for six makers in all eight orientations, 360 damaged ones, pieces against the whole
+decode for eight kinds of JPEG, scales, colours, the bounds of what is kept, threads, the store (damaged, locked, two
+programs), and on the photo that comes with the program: turned, small, lying, one eye covered, focus points, calling off,
+`find_in`. Without the models and that photo the class of the search is left out, not skipped.

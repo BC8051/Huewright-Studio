@@ -107,7 +107,7 @@ def sony(size, focus, orientation, picture):
 
 
 def nikon(size, focus, orientation, picture, version=b'0402', known=1):
-    data = bytearray(80)
+    data = bytearray(80 if version[:2] == b'04' else 60)
     data[:4], data[7] = version, known
     struct.pack_into('<4H', data, 0x3e if version[:2] == b'04' else 0x2a, *size, *focus)
     inside = Tiff()
