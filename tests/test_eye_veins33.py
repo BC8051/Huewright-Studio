@@ -49,7 +49,7 @@ def bent(start, end, bow=8.):
 VESSELS = ((bent((290, 330), (352, 312)), 3.2), (bent((300, 350), (345, 352), 5.), 2.4), (bent((560, 340), (610, 325), 5.), 3.))
 
 
-def eye(vessels=1., lashes=False, noise=0., lens=None):
+def eye(vessels=1., lashes=False, noise=0., lens=None, flush=0.):
     """(photo, cover of the vessels) of a drawn eye."""
     y, x = np.mgrid[:SIZE[0], :SIZE[1]].astype(np.float32)
     away = np.hypot(x - CENTRE[0], y - CENTRE[1])
@@ -62,6 +62,9 @@ def eye(vessels=1., lashes=False, noise=0., lens=None):
     for points, width in VESSELS:
         cover = np.maximum(cover, vessel(points, width))
     white = white * np.exp2(-.5 * vessels * cover * (.22, 1., .85))
+    if flush:               # the red around a strong vessel
+        spot = np.exp(-.5 * ((x - 322) ** 2 + (y - 322) ** 2) / 11 ** 2)[..., None]
+        white = white * np.exp2(-flush * spot * (.10, 1., .9))
     size = RADIUS * (1.35 if lens is not None else 1.)
     turn = np.arctan2(y - CENTRE[1], x - CENTRE[0])
     colour = np.array((.10, .055, .03) if lens is None else lens) * (1 + .5 * np.sin(turn * 24))[..., None]
@@ -128,6 +131,15 @@ class Vessels(unittest.TestCase):
         dark = (levels(clean, self.clean) > 60) & (self.cover < .05)
         self.assertGreater(np.count_nonzero(dark), 300)
         self.assertLess(np.quantile(levels(done, photo)[dark], .99), 4)
+
+    def test_a_strong_vessel_with_red_around_it_goes_as_well(self):
+        # Its red was no longer "white": it made a hole in the white, and the clearest vessel was the one that stayed.
+        photo, clean = (eye(v, flush=.9)[0] for v in (1.6, 0.))
+        done = render_retouch(photo, Retouch(eye_veins=1.), (), analysis())
+        x = np.arange(SIZE[1])[None]
+        on = (self.cover > .5) & (x < 360) & (np.arange(SIZE[0])[:, None] < 340)             # (the one through the spot)
+        lost = (clean.astype(float) - photo)[..., 1][on]
+        self.assertLess(((clean.astype(float) - done)[..., 1][on] * lost).sum() / (lost * lost).sum(), .45)
 
     def test_grain_stays_on_the_white(self):
         photo, clean = (eye(v, noise=.008)[0] for v in (1., 0.))
