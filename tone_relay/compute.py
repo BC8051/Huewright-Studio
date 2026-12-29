@@ -63,7 +63,8 @@ def inference_providers(ort, gpu):
     return (*tuple(provider for provider in (CUDA, native) if provider in available), CPU)
 
 
-def inference_session(ort, path, provider, *, threads=3, static_input=False, allow_cpu_nodes=False, apart=False):
+def inference_session(ort, path, provider, *, threads=3, static_input=False, allow_cpu_nodes=False, apart=False,
+                      arena=True):
     """allow_cpu_nodes=False keeps the 2.3 rule (every node on the GPU provider or the session is refused).
     With ONNX Runtime 1.23/1.24 that rule refuses Depth Anything V2 on both Core ML ("explicitly added the CPU
     EP … but also disabled fallback") and DirectML ("graph nodes … assigned to the default CPU EP"), so those
@@ -71,8 +72,14 @@ def inference_session(ort, path, provider, *, threads=3, static_input=False, all
     the CPU; it is used only behind the Lens Blur experimental GPU switch until physical results decide.
 
     apart=True: a GPU session is made in a helper process (one float32 input, first output), because creating it
-    keeps Python's lock, and with it the window, for as long as the provider compiles the model."""
+    keeps Python's lock, and with it the window, for as long as the provider compiles the model.
+
+    arena=False: on the CPU, the memory of a run goes back to the system after it. Otherwise the session keeps the most it
+    ever needed for as long as it lives (the numbers it gives are the same)."""
     options = ort.SessionOptions()
+    if provider == CPU and not arena:
+        options.enable_cpu_mem_arena = False
+        options.enable_mem_pattern = False
     options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     options.intra_op_num_threads = threads
     configuration = {}
