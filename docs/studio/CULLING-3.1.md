@@ -39,8 +39,8 @@ The interface is the text of `tone_relay/eyes.py` at the first commit of this br
 | left | Y, the button | Y, Esc, Space, D, G, 回到照片, or a tool of the panel |
 
 - **Keys**: Y, N (next face), Shift+Y (the developed photo at 100 % at the same place, also from the grid and the normal single
-  view). None of the three has a meaning in Lightroom for the desktop (Adobe's list, read 2026-12-27 and 2026-12-29; Y is
-  before/after in Lightroom *Classic*). All other keys do what they do elsewhere.
+  view). None of the three has a meaning in Lightroom for the desktop (Adobe's list, copy of 2026-12-27). In Lightroom
+  *Classic*, whose keys this program does not follow, Y and Shift+Y compare before and after and N is the survey view. All other keys do what they do elsewhere.
 - **Cells**: three sizes (190 x 143, 260 x 195, 400 x 300), kept as `grid/eye_size`; the normal grid keeps its own cells and
   painter (`photo_grid.PhotoCells`), `EyeCells` is put in its place only while the mode is on.
 - **Words**: 對焦點, 沒有找到眼睛, 沒有相機 JPEG, 找不到檔案, 無法讀取, 尋找眼睛…. The caption of the single view is 相機 JPEG 100% with

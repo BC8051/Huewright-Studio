@@ -41,7 +41,7 @@ COMMANDS = (
     ('next', '檢視', '下一張照片', ('Right',), lambda w: w._step_photo(1)),
     ('original', '檢視', '顯示原圖', ('\\',), lambda w: w._toggle_original()),
     ('zoom_toggle', '檢視', '切換縮放（符合視窗／100%）', ('Space',), lambda w: w._toggle_zoom()),
-    # 3.1, not Lightroom's: three keys that have no meaning there (Adobe's list, read again 2026-12-29).
+    # 3.1, not Lightroom's: three keys that have no meaning there (Adobe's list, as of 2026-12-27).
     ('eyes', '檢視', '只看眼睛（格狀）／到眼睛（單張）', ('Y',), lambda w: w.eyes.toggle()),
     ('next_face', '檢視', '下一張臉', ('N',), lambda w: w.eyes.next_face()),
     ('eye_developed', '檢視', '到眼睛，顯影後 100%', ('Shift+Y',), lambda w: w.eyes.show_developed()),

@@ -2093,9 +2093,9 @@
     "已記住眼睛的位置，可用「重新尋找」取消": "Position of the eye kept. Find Again drops it.",
     "已取消指定的位置": "The position you set was dropped",
     "眼睛在裁切範圍外，這裡是裁切後的中央": "The eye is outside the crop. This is the middle of the crop.",
-    "在格狀檢視按 Y，每一格只顯示照片裡的眼睛。在單張檢視按 Y 直接到眼睛，用左右鍵換照片，再按一次回到照片。": "Press Y in the grid and each cell shows only the eye. In a single photo Y goes straight to the eye, the arrow keys change the photo, and Y goes back.",
     "顯示比例": "Zoom level",
-    "臉": "Face"
+    "臉": "Face",
+    "按 Y：格狀檢視每格只顯示眼睛，單張檢視直接到眼睛，可用左右鍵換照片。": "Press Y: only the eyes in the grid, straight to the eye in a photo."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4191,8 +4191,8 @@
     "已記住眼睛的位置，可用「重新尋找」取消": "已记住眼睛的位置，可用“重新寻找”取消",
     "已取消指定的位置": "已取消指定的位置",
     "眼睛在裁切範圍外，這裡是裁切後的中央": "眼睛在裁切范围外，这里是裁切后的中央",
-    "在格狀檢視按 Y，每一格只顯示照片裡的眼睛。在單張檢視按 Y 直接到眼睛，用左右鍵換照片，再按一次回到照片。": "在网格视图按 Y，每一格只显示照片里的眼睛。在单张视图按 Y 直接到眼睛，用左右键换照片，再按一次回到照片。",
     "顯示比例": "显示比例",
-    "臉": "脸"
+    "臉": "脸",
+    "按 Y：格狀檢視每格只顯示眼睛，單張檢視直接到眼睛，可用左右鍵換照片。": "按 Y：网格视图每格只显示眼睛，单张视图直接到眼睛，可用左右键换照片。"
   }
 }
