@@ -24,7 +24,7 @@ from .geometry import Geometry, decode as decode_geometry, encode as encode_geom
 from .curves import Curves, Levels
 from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
-from .imaging import (BRUSH_STROKES, MASK_GRADES, MASK_OPERATIONS, MASK_PART_MODES, MASK_SHAPES, LightMask, MaskPart,
+from .imaging import (BRUSH_STROKES, MASK_GRADES, MASK_OPERATIONS, MASK_PART_MODES, MASK_SHAPES, RAW_EXTS, LightMask, MaskPart,
                       Optics)
 from .lut_input import CubeLook
 from .optical_diffusion import DIFFUSION_MODES
@@ -672,6 +672,13 @@ def _gone(name, path, stored):
         return False
 
 
+def _left_file(name):
+    """Whether there is a settings file beside the place of a photo that is gone (3.1, sidecar.py): the photo was there last.
+    A photo that was renamed together with its file and then again without it has records under two names."""
+    stem, ending = os.path.splitext(name)
+    return any(map(os.path.isfile, (f'{name}.xmp', *((f'{stem}.xmp', f'{stem}.XMP') if ending.lower() in RAW_EXTS else ()))))
+
+
 def _folded(name):
     return normalize('NFC', name).casefold()
 
@@ -1053,12 +1060,16 @@ class EditStore:
             if named:
                 found[path] = max(named, key=lambda name: rows[name][1])
             elif candidates:
+                left = [name for name in candidates if _left_file(name)]
+                if len(left) == 1:          # (its settings file is still where the photo was last)
+                    candidates = left
                 rivals = [other for other, signature in photos.items() if other != path and same_file(signature, now)]
                 if len(candidates) == 1 and not rivals:
                     found[path] = candidates[0]
                 elif not any(Path(name).name == other.name for name in candidates for other in rivals):
                     unsure += 1
-        records = self._run(lambda db: {path: self._moved_record(db, name, path) for path, name in found.items()}, wait)
+        records = self._run(lambda db: {path: self._moved_record(db, name, path, rows[name][1])
+                                        for path, name in found.items()}, wait)
         records.update(self._run(lambda db: self._came_back(db, back or {}), wait))
         return {path: record for path, record in records.items() if record is not None}, unsure
 
@@ -1128,7 +1139,7 @@ class EditStore:
         return rows
 
     @staticmethod
-    def _moved_record(db, name, path, plain=False):
+    def _moved_record(db, name, path, revision=0, plain=False):
         """The record stored under `name`, for the photo now at `path`. `plain`: a record without edits counts too (the photo was reset where it was last)."""
         state, rating, tag, flag = None, 0, '', 0
         for payload, in db.execute('SELECT state FROM edits WHERE path = ?', (name,)):
@@ -1144,8 +1155,8 @@ class EditStore:
         from .copy_settings import modified         # (that module is built on this one)
         empty = state is None or not modified(state)
         if plain:
-            return None if state is None and mark == CatalogMark() else MovedRecord(name, state, mark)
-        return None if empty and mark == CatalogMark() else MovedRecord(name, state, mark)
+            return None if state is None and mark == CatalogMark() else MovedRecord(name, state, mark, revision)
+        return None if empty and mark == CatalogMark() else MovedRecord(name, state, mark, revision)
 
     def note_moved(self, pairs, wait=5.):
         """{earlier path: new path}: these records are not offered for a photo again. The record of the new path
