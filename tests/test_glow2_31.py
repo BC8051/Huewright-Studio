@@ -186,7 +186,7 @@ class Halation(unittest.TestCase):
         image = room((1, 1, 1), 60, shape=(780, 1170))
         added = (light(draw(image, self.RING)) - light(image))[390, 585 + 60:]
         shares = [added[away, 1] / added[away, 0] for away in (2, 6, 12, 20)]
-        self.assertGreater(shares[0], .15)
+        self.assertGreater(shares[0], .11)
         self.assertLess(shares[-1], .07)
         self.assertEqual(shares, sorted(shares, reverse=True))
         self.assertTrue((np.diff(added[2:40, 0]) <= 1e-4).all())

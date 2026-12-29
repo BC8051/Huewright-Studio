@@ -27,7 +27,7 @@ the range (`_add`): in version 1 a yellow lamp turned by up to 5 degrees under s
 Halation: light passes the emulsion, is reflected by the base of the film and exposes it a second time from behind, the
 red-sensitive layer (the lowest) most. Hence orange close to the edge of a clipped source, red farther out; strong for
 warm and white light, weak for blue (`_rings`). It is light added to the dark around a source: none over the source
-itself and other bright areas, and none where the surroundings are bright.
+itself and other bright areas, and next to none where the surroundings are bright.
 
 One size for every picture
 --------------------------
@@ -99,12 +99,12 @@ def _blur(field, sigma):
     return cv2.resize(small, (w, h), interpolation=cv2.INTER_CUBIC)
 
 
-def _levels(rgb, linear, lightness, white):
-    """How bright each pixel is as a source: (in code values, in linear light). `white`: the code value the edit gives
-    to white. A film look prints it at .9: a lamp at its end is there and not at 1."""
+def _levels(coded, linear, lightness, white):
+    """How bright each pixel is as a source: (in code values, in linear light). `coded`: the code value of its brightest
+    channel; `lightness`: of its luminance. `white`: the code value the edit gives to white. A film look prints it at .9: a
+    lamp at its end is there and not at 1."""
     luma = linear @ LUMA
     peak, floor = channel_max(linear), channel_min(linear)
-    coded = channel_max(rgb)
     side = max(luma.shape)
     # Skin and other pale colours are below .6; a lamp's colour, also that of a tube which is nearly white inside, above.
     strong = smoothstep(.60, .90, 1. - floor / np.maximum(peak, 1e-4))
@@ -121,17 +121,17 @@ def _levels(rgb, linear, lightness, white):
 _RIM = np.ones((3, 3), np.uint8)
 
 
-def _rings(rgb, linear, level, optics, white):
+def _rings(coded, linear, level, optics, white):
     """The light of halation as (red, green): what is reflected close by and farther out, both after the film's own
     shoulder, and only where the surroundings are dark."""
     side = max(level.shape)
     start = optics.threshold + .55 * (1. - optics.threshold)
     # A lamp is at its end in the picture; a warm one only in red, and its luminance alone would hardly count.
     source = np.maximum(smoothstep(min(start, .97), min(1., start + .14), level / white),
-                        smoothstep(.93, 1., channel_max(rgb) / white))
+                        smoothstep(.93, 1., coded / white))
     exposure = linear * source[..., None]
     red = exposure @ np.array([.80, .18, .02], np.float32)
-    green = exposure @ np.array([.02, .93, .05], np.float32)
+    green = exposure @ np.array([.02, .76, .02], np.float32)
     near, far = side * (.0010 + .0055 * optics.radius), side * (.0020 + .0170 * optics.radius)
     close = 1. - np.exp(-3.5 * _blur(np.dstack((red, green)), near))
     wide = 1. - np.exp(-4.5 * _blur(red, far))
@@ -139,8 +139,8 @@ def _rings(rgb, linear, level, optics, white):
     # picture: everything, since a street in the sun has dark windows and trunks too, and no rings on them.
     luma, rest = linear @ LUMA, 1. - source
     around = _blur(luma * rest, .05 * side) / np.maximum(_blur(rest, .05 * side), .02)
-    dark = (1. - smoothstep(.06, .34, around)) * (1. - smoothstep(.12, .32, _blur(luma, .16 * side)))
-    return (.42 * close[..., 0] + .46 * wide) * dark, (.20 * close[..., 1] + .02 * wide) * dark
+    dark = (1. - smoothstep(.08, .42, around)) * (1. - .8 * smoothstep(.12, .32, _blur(luma, .16 * side)))
+    return (.42 * close[..., 0] + .46 * wide) * dark, (.13 * close[..., 1] + .02 * wide) * dark
 
 
 def _add(base, light):
@@ -195,16 +195,12 @@ def fields(image, cube, optics, relight=None):
         field = np.ascontiguousarray(field, np.float32)
         return tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
     rgb = apply_cube(_reduced(image), cube)
-    linear = srgb_to_linear(rgb)
+    linear, coded, lightness = srgb_to_linear(rgb), channel_max(rgb), rgb @ LUMA
     if relight is not None:
-        linear = np.asarray(relight(linear), np.float32)
-        rgb = linear_to_srgb(linear)
-        lightness = linear_to_srgb(linear @ LUMA)
-    else:
-        lightness = rgb @ LUMA
-    linear = np.clip(linear, 0., 1.)
+        linear = np.clip(relight(linear), 0., 1.)
+        coded, lightness = linear_to_srgb(channel_max(linear)), linear_to_srgb(linear @ LUMA)
     white = float(np.clip(cube[-1, -1, -1].max(), .6, 1.))
-    level, light_level = _levels(rgb, linear, lightness, white)
+    level, light_level = _levels(coded, linear, lightness, white)
     side = max(level.shape)
     result = Fields(optics)
     spread = None
@@ -218,7 +214,7 @@ def fields(image, cube, optics, relight=None):
     if spread is not None:
         result.light = planes(np.clip(spread, 0., 1.))
     if optics.halation:
-        result.ring = planes(np.dstack(_rings(rgb, linear, level, optics, white)))
+        result.ring = planes(np.maximum(np.dstack(_rings(coded, linear, level, optics, white)), 0.))
     if optics.diffusion_amount and optics.diffusion_mode == 'black_mist':
         sigma = max(.55, side * (.003 + .030 * optics.diffusion_radius))
         emission = linear * smoothstep(.48, .87, light_level)[..., None]
