@@ -113,7 +113,7 @@ Severity: 1 loses data, changes finished photos or crashes; 2 a wrong result; 3 
 | 14 | 2 | settings files | a folder of 2500 photos held the window for .3 s, one changed on another computer for seconds | 849c9e4, 4b3b23e |
 | 15 | 3 | culling, lamps, depth | memory that was kept for good: the eyes' pictures (up to 290 MB), scenes of lamps, 220 MB of the depth model | 29a3160, 48a91dc, 91136f0 |
 | 16 | 3 | several | the note 改用新版光暈 late after a film look on several photos; the longest key command cut off; an eye store thrown away for a file name that is no UTF-8; two tools with two names each | fa207a2, 13687e8, dc2b34c |
-| 17 | 2 | 3.0.1 (2.4) | 創意光束, 頂部光柱 with its presets: small white dots where the beam begins, in the preview and in the file, others in each (up to 200 of 255) | with `beam_rule` |
+| 17 | 2 | 3.0.1 (2.4) | 創意光束, 頂部光柱 with its presets: small white dots where the beam begins, in the preview and in the file, others in each (up to 200 of 255) | 6ad1900 |
 
 13: the window finds what an AI mask selects before the noise reduction, the file after it (known since the first part, "Known, not changed"). Finished photos keep that. A
 mask with 紋理, 清晰度 or 色彩分級 did not exist before 3.1: with one of those the file now finds it where the window does (`render_color`, `mask_grade.added`).
