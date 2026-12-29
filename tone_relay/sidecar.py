@@ -34,7 +34,7 @@ from xml.etree import ElementTree as ET
 
 from .adobe import (EDITS, MAX_XMP, STATE_NS, UNREADABLE, _description, _gathered, _packet, adobe_look, editable_packet,
                     embedded_settings, is_camera_raw, move_new, read_description)
-from .edit_state import CatalogMark, EditSettings, encode_state, file_signature, same_file
+from .edit_state import CatalogMark, EditSettings, _folded, encode_state, file_signature, same_file
 from .lr_profile import CRS, RDF, XMP, _crs, ns
 
 XAP, DM = 'http://ns.adobe.com/xap/1.0/', 'http://ns.adobe.com/xmp/1.0/DynamicMedia/'
@@ -158,9 +158,22 @@ def _full(photo):
     return photo.with_name(photo.name + '.xmp')
 
 
+class Names(frozenset):
+    """The names of the .xmp files of a folder. On Windows and macOS `a.jpg.xmp` is the file of `A.JPG` as well, and an
+    accent written in another way (a folder that came through a cloud drive) is the same name: such a one is asked for."""
+
+    def __new__(cls, names):
+        made = super().__new__(cls, names)
+        made.folded = {_folded(name) for name in made}
+        return made
+
+    def have(self, path):
+        return path.name in self or _folded(path.name) in self.folded and os.path.isfile(path)
+
+
 def _there(photo, names):
     """The files that can be this photo's. `names`: of the .xmp files in its folder; None: they are asked for."""
-    exists = os.path.isfile if names is None else lambda path: path.name in names
+    exists = os.path.isfile if names is None else names.have
     found = [_full(photo)] if exists(_full(photo)) else []
     if is_camera_raw(photo):
         for ending in ('.xmp', '.XMP'):
@@ -370,7 +383,7 @@ def write(record, ledger, history=None):
     opened = find(photo)
     contents = opened.contents if opened is not None else None
     if opened is None:
-        if record.plain and embedded_settings(photo) is None:
+        if record.plain and embedded_settings(photo) is None or not os.path.lexists(photo):     # (or it is gone itself)
             return Written(photo)
         file, old = new_place(photo), None
     else:
@@ -503,7 +516,7 @@ class Found:
 def names_in(folder):
     """The names of the .xmp files in a folder. Raises OSError."""
     with os.scandir(folder) as entries:
-        return {entry.name for entry in entries if entry.name[-4:].lower() == '.xmp'}
+        return Names(entry.name for entry in entries if entry.name[-4:].lower() == '.xmp')
 
 
 def _look_at(photo, stored, row, names):

@@ -66,7 +66,7 @@ from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
-from .sidecar import Row
+from .sidecar import Names, Row
 from .xmp_history import VersionsDialog, XmpHistory
 from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
@@ -3606,7 +3606,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             paths = tuple(dict.fromkeys(paths))
             signatures = _signatures(paths)
             stored = _stored_settings(catalog, _unread(paths, known, signatures))
-            names = {directory: {path.name for path in entries if path.suffix.lower() == '.xmp'}}
+            names = {directory: Names(path.name for path in entries if path.suffix.lower() == '.xmp')}
             return paths, *stored, signatures, self._look_beside(signatures, SCAN, names)
 
         def completed(result, error):

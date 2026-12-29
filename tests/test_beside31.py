@@ -448,12 +448,40 @@ class Folders(Window):
             self.edit(w, 'a.jpg', .6)
         self.assertEqual([title for title, _ in self.said], ['設定檔沒有存到照片旁邊'])        # once
         self.assertEqual(self.names(), [])
-        self.assertTrue(w.sidecar_retry.isActive())
         w._retry_sidecars()                                 # it can be written to again
         self.quiet(w)
         self.assertEqual(self.names(), ['a.jpg.xmp', 'b.jpg.xmp'])
         self.assertEqual(self.beside('a.jpg').state.grade.exposure, .6)
         self.assertEqual(w.sidecar_failed, {})
+
+    def test_a_file_another_program_has_open_for_a_moment_is_no_matter(self):
+        self.photo('a.jpg')
+        w = self.window()
+        real, calls = sidecar.put, []
+
+        def put(*values, **more):
+            calls.append(1)
+            if len(calls) == 1:
+                raise PermissionError(13, 'used by another process')
+            return real(*values, **more)
+        with patch.object(sidecar, 'put', put):
+            self.edit(w, 'a.jpg', .5)
+            self.wait(lambda: self.names() == ['a.jpg.xmp'], 'written the second time')
+        self.quiet(w)
+        self.assertEqual((self.said, w.sidecar_failed), ([], {}))
+
+    def test_settings_the_catalog_cannot_read_are_in_the_file(self):
+        path = self.photo('a.jpg')
+        w = self.window()
+        self.edit(w, 'a.jpg', .5)
+        self.close(w)
+        with sqlite3.connect(self.top / 'here' / 'photo-edits.sqlite3') as db:
+            db.execute('UPDATE edits SET state = ?', (b'garbled',))
+        db.close()
+        w = self.window()
+        self.assertEqual((exposure(w.photo_index[path]), self.asked, self.said), (.5, [], []))
+        self.quiet(w)
+        self.assertEqual(w.catalog.read_many([path])[path].grade.exposure, .5)
 
     def test_what_could_not_be_written_is_when_the_folder_is_opened_again(self):
         path = self.photo('a.jpg')

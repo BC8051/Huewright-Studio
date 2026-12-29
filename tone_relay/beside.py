@@ -28,7 +28,9 @@ TITLE = '編輯時自動把設定存到照片旁邊（XMP）'
 ASSETS = Path(__file__).with_name('assets').resolve()
 AT_ONCE = 40                # photos written in one job: the window hears of them in between
 SCAN, LATER = 1.5, 2.5      # seconds the opening of a folder waits for the files beside its photos; and each job after it
-AGAIN, TRIES = 30_000, 3    # a file that could not be written is tried again after so many ms, so many times
+# A file that could not be written is tried again after so many ms. The first time without a word: another program (a
+# backup, a cloud drive, Lightroom) has it open for a moment.
+AGAIN = 1_500, 30_000, 30_000
 
 _LOG = logging.getLogger(__name__)
 
@@ -52,7 +54,6 @@ class SettingsBeside:
         self.sidecar_first = True                   # nothing was written yet: the first file is named
         self.sidecar_retry = QTimer(self)
         self.sidecar_retry.setSingleShot(True)
-        self.sidecar_retry.setInterval(AGAIN)
         self.sidecar_retry.timeout.connect(self._retry_sidecars)
 
     def _beside_on(self):
@@ -73,7 +74,9 @@ class SettingsBeside:
     def _stored_at(self, path):
         if self.catalog is None:
             return 0, 0
-        return self.catalog.saved_at.get(path, 0), self.catalog.marked_at.get(path, 0)
+        # (Settings in the catalog that cannot be read are none: those in the file count.)
+        return (0 if str(path) in self.catalog.unread else self.catalog.saved_at.get(path, 0),
+                self.catalog.marked_at.get(path, 0))
 
     # ---- edits that were just made ----
     def _write_beside(self, edits, marks, in_catalog=True, failed=()):
@@ -181,7 +184,12 @@ class SettingsBeside:
 
     def _tell_failed(self, failures):
         for path, error in failures:
-            _LOG.warning('No settings file for a photo: %s', type(error).__name__)
+            tries = self.sidecar_failed[path][1]
+            _LOG.warning('No settings file for a photo (%d): %s', tries, type(error).__name__)
+            if tries <= len(AGAIN) and not self.sidecar_retry.isActive():
+                self.sidecar_retry.start(AGAIN[tries - 1])
+            if tries == 1:
+                continue
             of_folder = isinstance(error, OSError)
             about = path.parent if of_folder else path
             if about in self.sidecar_told:
@@ -192,8 +200,6 @@ class SettingsBeside:
                 continue
             text = tr(f'「{path.parent.name}」裡的設定檔（XMP）無法寫入。') + '\n' + tr(describe(error))
             QTimer.singleShot(0, self, lambda text=text: self._say_failed(text))
-        if any(tries < TRIES for _, tries in self.sidecar_failed.values()):
-            self.sidecar_retry.start()
 
     def _say_failed(self, text):
         if self.closing or self.closed:
@@ -208,7 +214,7 @@ class SettingsBeside:
         if self.closing or self.closed:
             return
         for path, (record, tries) in self.sidecar_failed.items():
-            if tries < TRIES and path not in self.sidecar_waiting and path not in self.sidecar_busy:
+            if tries <= len(AGAIN) and path not in self.sidecar_waiting and path not in self.sidecar_busy:
                 self.sidecar_waiting[path] = record
                 self.sidecar_total += 1
         self._run_sidecars()
@@ -300,6 +306,8 @@ class SettingsBeside:
                     stored.append(shot)
                     if contents.newer:
                         self._tell_newer(shot)
+                    if self.catalog is not None and str(path) in self.catalog.unread:
+                        self.stored_told.add(str(path))         # (not "opened without its edits": here they are)
                 if take_mark:
                     marked.append(shot)
                 change = _change(shot, values)

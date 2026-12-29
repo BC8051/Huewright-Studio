@@ -41,7 +41,8 @@ Owner, 2026-12-29 10:20 (Tokyo): 「像 Lightroom 一樣，我去編輯一張照
 4. **Edits of before 3.1 stay as they are** and get their files when their folder is opened, as Lightroom does when its option is turned on.
    Not those a newer version made.
 5. A folder that cannot be written to (a locked card, a shared drive): the edits stay in the catalog, a window says so once, and the files are
-   written later: after 30 s, at the next edit, or when the folder is opened again.
+   written later: after a moment, after 30 s, at the next edit, or when the folder is opened again. A file another program has open for a moment
+   is written the second time without a word.
 6. 永久刪除 moves the file to the trash with its photo. Nothing is written beside the program's own demo photo.
 7. A save is one step (a file of its own in the folder, then renamed) on a thread of its own, after the catalog's. A window that is closed waits
    for it as for the catalog, a minute at most; the rest is written when the folder is opened next.
@@ -65,7 +66,7 @@ the photo as well.
 
 ## Tested
 
-- `tests/test_sidecar31.py` (26) and `tests/test_beside31.py` (24, with two "computers" and one folder; `Raw` needs `TR_RAW_NEW`).
+- `tests/test_sidecar31.py` (28) and `tests/test_beside31.py` (26, with two "computers" and one folder; `Raw` needs `TR_RAW_NEW`).
 - 84 stored records of the integration tests (RAW looks, lens, portrait, healing, lamps, masks) through the three forms of the file: the record read
   back is the same, byte for byte, 0 of 252 differ. The program of 3.0.1 reads the 84 files beside a RAW as the same settings, and in the 84
   files of Lightroom's only Lightroom's.

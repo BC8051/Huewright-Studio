@@ -365,6 +365,21 @@ class Looking(Folder):
         found, left = look(self.ledger, dict.fromkeys(photos, (1, 0)), until=monotonic() - 1)
         self.assertEqual((found, len(left)), ([], 300))
 
+    def test_no_file_for_a_photo_that_is_gone(self):
+        self.raw.unlink()
+        self.assertIsNone(self.save(self.raw, edited()).file)
+        self.assertEqual(self.files(), [])
+
+    def test_names_that_differ_in_the_way_they_are_written(self):
+        """macOS and Windows find the file under both; a folder's list has one of them."""
+        names = sidecar.Names(['CAFE\u0301.JPG.xmp', 'b.xmp'])
+        with patch.object(sidecar.os.path, 'isfile', return_value=True):
+            self.assertTrue(names.have(self.folder / 'caf\u00e9.jpg.xmp'))
+            self.assertFalse(names.have(self.folder / 'cafe.jpg.xmp'))
+        with patch.object(sidecar.os.path, 'isfile', return_value=False):
+            self.assertFalse(names.have(self.folder / 'caf\u00e9.jpg.xmp'))      # (Linux: another photo's)
+            self.assertTrue(names.have(self.folder / 'b.xmp'))
+
     def test_a_ledger_that_is_damaged_is_made_again(self):
         self.save(self.raw, edited(), stored=(5, 0))
         self.ledger.location.write_bytes(b'no database at all' * 100)
