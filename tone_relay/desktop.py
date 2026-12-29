@@ -3502,7 +3502,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.imported_paths.update(dict.fromkeys(paths))
         self.settings.setValue('input_folder', str(paths[0].parent))
         self._show_imported(first_new)
-        self._look_for_moved([path for path in paths if path not in set(left)] if left else paths)
+        rest = frozenset(left)
+        self._look_for_moved([path for path in paths if path not in rest] if rest else paths)
         self._look_later(left)
 
     def _tell_stored(self):
@@ -3760,7 +3761,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self._message(f'資料夾共 {len(self.photos)} 張照片')
             if self.catalog is not None:
                 self._tell_stored()
-                self._look_for_moved([path for path in paths if path not in set(left)] if left else paths)
+                rest = frozenset(left)      # (made once: for each photo anew it held the window for seconds)
+                self._look_for_moved([path for path in paths if path not in rest] if rest else paths)
             self._look_later(left)
 
         self._job(scan, completed, busy=False)

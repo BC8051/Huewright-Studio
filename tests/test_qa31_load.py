@@ -12,7 +12,7 @@ import unittest
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from tone_relay import eyes  # noqa: E402
+from tone_relay import beside, eyes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -88,6 +88,35 @@ class SampleServer(unittest.TestCase):
         self.assertIn('if [ "$code" != 75 ]; then exit "$code"; fi', workflow)
         self.assertIn('exit 1', workflow[last:])
         self.assertNotIn('- name:', workflow[last:])        # nothing after it: `failure()` steps would call it a failed test
+
+
+class LargeFolder(unittest.TestCase):
+    def test_the_rest_of_a_large_folder_is_not_gone_through_for_every_photo(self):
+        """What there was no time for was made into a set anew for each photo, on the interface thread: 0.3 s for 2500
+        photos, 1.6 s for 6000, and once more after every part of the folder that was looked at."""
+        asked = [0]
+
+        class Name(str):
+            def __hash__(self):
+                asked[0] += 1
+                return super().__hash__()
+
+        class Window(beside.SettingsBeside):
+            closing = closed = False
+            sidecar_pool = None
+            _job = staticmethod(lambda work, complete, **_: complete(work(None), None))
+            _sidecars_found = staticmethod(lambda found: None)
+
+            def _look_beside(self, paths, seconds, names=None):
+                return (), paths[50:]
+
+            def _look_for_moved(self, paths):
+                moved.append(len(paths))
+
+        moved, count = [], 500
+        Window()._look_later(tuple(Name(number) for number in range(count)))
+        self.assertEqual(moved, [50] * (count // 50))
+        self.assertLess(asked[0], 20 * count)
 
 
 class EyesThatWereChosen(unittest.TestCase):

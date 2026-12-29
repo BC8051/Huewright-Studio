@@ -250,7 +250,8 @@ class SettingsBeside:
                 return
             found, left = result
             self._sidecars_found(found)
-            self._look_for_moved(tuple(path for path in paths if path not in set(left)))
+            rest = frozenset(left)
+            self._look_for_moved(tuple(path for path in paths if path not in rest))
             self._look_later(left)
         self._job(lambda _: self._look_beside(paths, LATER), complete, busy=False, pool=self.sidecar_pool)
 
