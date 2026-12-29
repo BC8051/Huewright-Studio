@@ -73,6 +73,7 @@ jobs:
           done
           exit 1
       - name: Stage pinned assets, QA photos and Portrait V2 research weights (so no test skips)
+        id: staged
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,15 +81,29 @@ jobs:
           set -euo pipefail
           # (Six tries over five minutes: on 2026-12-26 the server of the RAW samples answered 503 to three tries
           # within 15 seconds, and the Windows job ended before a single test. What is there already is kept.)
+          ready=
           for attempt in 1 2 3 4 5 6; do
             if gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir source-zip --clobber \
                 --pattern ToneRelay_2.3.3_Source.zip &&
                python scripts/stage_test_assets.py --source-zip source-zip/ToneRelay_2.3.3_Source.zip \
-                --portrait-models models/portrait_v2 &&
-               python scripts/fetch_raw_qa.py fixtures; then exit 0; fi
+                --portrait-models models/portrait_v2; then ready=yes; break; fi
             sleep "$((attempt * 20))"
           done
-          exit 1
+          if [ -z "$ready" ]; then
+            echo "::error title=The suite has not run::The models the tests need could not be staged (six tries; the reason stands in this step). No test of the program has run on this host."
+            exit 1
+          fi
+          for attempt in 1 2 3 4; do
+            code=0
+            python scripts/fetch_raw_qa.py fixtures || code=$?
+            if [ "$code" = 0 ]; then exit 0; fi
+            if [ "$code" != 75 ]; then exit "$code"; fi
+            sleep "$((attempt * 20))"
+          done
+          # 2026-12-29: that server answered nobody for hours, and no platform ran a single test. The tests that need
+          # its files are skipped then, and the job fails at its end ("The RAW samples were there").
+          echo "RAW_SAMPLES=missing" >> "$GITHUB_ENV"
+          echo "::warning title=RAW samples::raw.pixls.us did not give them; the tests that need them are skipped and this job will fail"
       - run: python harness/tools/selftest.py
       # 2700 s: the Intel Mac runner needed 1000 to 1130 s of the first 1200 on 2026-12-22 and ran out once 28
       # tests were added (runs 51090057750, 51095269928); it then needed 1571 s of 1800 on 2026-12-23 and ran out
@@ -104,27 +119,46 @@ jobs:
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures
-      - if: "!cancelled()"
+      - if: "!cancelled() && steps.staged.outcome == 'success'"
         run: python tests/qt_smoke.py
+      # The samples of new cameras come from raw.pixls.us, which is out of reach for hours at times (2026-12-28 and 29: this
+      # step failed on several hosts, and the run read as if the program had a fault). Three things are told apart now:
+      # the server did not answer (exit code 75 of the script): the tests of these files are not run, and the last step of
+      # the job says so and fails, because what was not run has not passed; a file that is another one than the list says:
+      # this step fails; a test that fails: the next step fails, and is named among the annotations.
+      - name: Fetch ten RAW files of cameras newer than the decoder from raw.pixls.us
+        id: newer
+        if: "!cancelled() && steps.staged.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          tries="1 2 3 4 5 6"
+          if [ "${RAW_SAMPLES:-}" = missing ]; then tries="1 2"; fi       # (it was silent for ten minutes an hour ago)
+          for attempt in $tries; do
+            code=0
+            python scripts/fetch_new_cameras.py "$RUNNER_TEMP/new-cameras" A7V-lossless X-T30III.RAF X-E5-lossy R6III-CRAW \
+                V1-CRAW OM-3 Z50II S1II.RW2 R8-HDR-PQ || code=$?
+            if [ "$code" = 0 ]; then echo "files=there" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ "$code" != 75 ]; then exit "$code"; fi
+            sleep "$((attempt * 20))"
+          done
+          echo "files=no-answer" >> "$GITHUB_OUTPUT"
+          echo "::warning title=raw.pixls.us did not answer::The RAW files of new cameras could not be fetched. Their tests are not run."
       - name: Files of cameras newer than the decoder (3.0.1; ten of the 48 of scripts/fetch_new_cameras.py)
-        if: "!cancelled()"
+        if: "!cancelled() && steps.newer.outputs.files == 'there'"
         shell: bash
         run: |
           set -euo pipefail
           folder="$RUNNER_TEMP/new-cameras"
           export TR_RAW_NEW="$folder"
-          for attempt in 1 2 3 4 5 6; do
-            if python scripts/fetch_new_cameras.py "$folder" A7V-lossless X-T30III.RAF X-E5-lossy R6III-CRAW V1-CRAW OM-3 \
-                Z50II S1II.RW2 R8-HDR-PQ; then break; fi
-            [ "$attempt" = 6 ] && exit 1
-            sleep "$((attempt * 20))"
-          done
+          mkdir -p qa-results
+          log="$PWD/qa-results/new-cameras.log"
           cp fixtures/X-T5.RAF "$folder/"
           cd tests
-          PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth test_beside31.Raw
+          PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth test_beside31.Raw 2>&1 | tee "$log"
           # 3.1: the lens corrections of the same files against the cameras' own JPEGs
-          TR_RAW_LENS="$folder" PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_lens_makers31
-      - if: "!cancelled()"
+          TR_RAW_LENS="$folder" PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_lens_makers31 2>&1 | tee -a "$log"
+      - if: "!cancelled() && steps.staged.outcome == 'success'"
         run: python tests/color22_smoke.py
       - name: Smooth drag measurements on this runner (Studio 2.5; informational, never fails the job)
         # Hosted runners are virtual machines without a display or GPU: these numbers show how the drag path
@@ -168,6 +202,11 @@ jobs:
                   print(f'::notice title=timing::{test}: {timing.group(0)}')
           ran = re.findall(r'Ran (\d+) tests? in ([0-9.]+)s', text)
           print('unit run:', ran[-1] if ran else 'no totals (stopped before the end)')
+      - name: The RAW samples were there
+        if: "!cancelled()"
+        shell: bash
+        run: |
+          [ "${RAW_SAMPLES:-}" != missing ]
       - name: Publish failing test names as annotations (readable without signing in)
         if: failure()
         shell: python
@@ -176,7 +215,9 @@ jobs:
           from pathlib import Path
           log = Path('qa-results/unit.log')
           text = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
-          blocks = re.split(r'\n={20,}\n', text)
+          newer = Path('qa-results/new-cameras.log')      # (the RAW files of new cameras, two runs of unittest)
+          more = newer.read_text(encoding='utf-8', errors='replace') if newer.is_file() else ''
+          blocks = [part for one in (text, more) for part in re.split(r'\n={20,}\n', one)]
           shown = 0
           for block in blocks:
               head = block.strip().splitlines()[:1]
@@ -201,9 +242,9 @@ jobs:
               shown += 1
           if not shown:
               # The run ended without a unittest report (a crash or a kill): say where it was.
-              last = [l for l in text.splitlines() if l.strip()][-14:]
+              last = [l for l in (text + more).splitlines() if l.strip()][-14:]
               message = ' | '.join(last).replace('%', '%25').replace('\r', '')
-              print(f'::error title=unit test::no FAIL/ERROR block; last lines of unit.log: {message[-900:]}')
+              print(f'::error title=unit test::no FAIL/ERROR block; last lines of the logs: {message[-900:]}')
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -211,3 +252,12 @@ jobs:
           path: qa-results/
           retention-days: 30
           if-no-files-found: ignore
+      # Last, so that the steps above for a failed job (the names of failed tests) do not run for it.
+      - name: NOT RUN, no fault of the program - the RAW files of new cameras (raw.pixls.us did not answer)
+        if: "!cancelled() && steps.newer.outputs.files == 'no-answer'"
+        shell: bash
+        run: |
+          text="raw.pixls.us did not hand out the RAW files of new cameras (six tries). Their tests did NOT run on this host, so this job has not passed; nothing was found wrong with the program by this step. Use 'Re-run failed jobs' once the server answers."
+          echo "::error title=NOT RUN - no fault of the program::$text"
+          echo "### Not run: the RAW files of new cameras"$'\n\n'"$text" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

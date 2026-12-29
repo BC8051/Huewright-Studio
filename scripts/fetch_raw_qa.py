@@ -2,9 +2,14 @@
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import file_digest
+from http.client import HTTPException
 from pathlib import Path
+import sys
 from tempfile import NamedTemporaryFile
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+NO_ANSWER = 75          # the exit code when nothing is wrong but the server (EX_TEMPFAIL): qa-28.yml asks for it
 
 FIXTURES = (
     ('X-T5.RAF', 6122, 'Fujifilm%20-%20X-T5%20-%2014bit%2014bit%20compressed%20%283%3A2%29.RAF',
@@ -41,6 +46,25 @@ def sha(path):
         return file_digest(data, 'sha256').hexdigest()
 
 
+def unanswered(error):
+    """Whether a file is missing because its server did not give it (no answer, cut off, busy, out of order). Not so: a
+    file that is gone, or another one than the list says. Those are for somebody to look at, however often they are tried."""
+    if isinstance(error, HTTPError):
+        return error.code >= 500 or error.code in (408, 425, 429)
+    return isinstance(error, (URLError, HTTPException, TimeoutError, ConnectionError))
+
+
+def or_no_answer(work):
+    """`work()`, for a command line: ends with `NO_ANSWER` and a line that says so when only the server is at fault."""
+    try:
+        work()
+    except Exception as error:
+        if not unanswered(error):
+            raise
+        print(f'The server of the sample files did not answer: {error!r}. This says nothing about the program.', file=sys.stderr)
+        raise SystemExit(NO_ANSWER) from None
+
+
 def fetch(directory, name, url, size, digest):
     path = directory / name
     if path.is_file() and path.stat().st_size == size and sha(path) == digest:
@@ -51,20 +75,39 @@ def fetch(directory, name, url, size, digest):
         temporary = Path(stream.name)
         try:
             with urlopen(request, timeout=45) as response:
-                total = 0
+                total, announced = 0, response.headers.get('Content-Length')
                 while block := response.read(1 << 20):
                     total += len(block)
                     if total > size:
                         raise ValueError(f'Unexpected image fixture size for {name}')
                     stream.write(block)
             stream.close()
+            if total < size and announced == str(size):
+                raise ConnectionError(f'{name} was cut off after {total} of {size} bytes')
             if total != size or sha(temporary) != digest:
                 raise ValueError(f'Unexpected image fixture digest for {name}')
             temporary.replace(path)
+        except HTTPError as error:
+            error.close()
+            raise
         finally:
             stream.close()
             temporary.unlink(missing_ok=True)
     return path
+
+
+def fetch_all(directory, records):
+    """All of `records` (as `fetch` takes them), whatever happens to one of them; then the first error, one that is not
+    the server's before one that is: that a file is another one must not lie hidden behind a server that is slow."""
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = [pool.submit(fetch, directory, *record) for record in records]
+    for job in jobs:
+        if job.exception() is None:
+            print(f'{job.result().name}: verified image fixture', flush=True)
+    errors = [job.exception() for job in jobs if job.exception() is not None]
+    if errors:
+        print(f'{len(jobs) - len(errors)} of {len(jobs)} files are there.', flush=True)
+        raise min(errors, key=unanswered)
 
 
 def stage(directory):
@@ -73,12 +116,11 @@ def stage(directory):
            for name, identifier, original, size, digest in FIXTURES + PACKED_FIXTURES]
     upstream = 'https://raw.githubusercontent.com/bigcat88/pillow_heif/v1.9.0/tests/images/'
     heif = [(name, upstream + original, size, digest) for name, original, size, digest in HEIF_FIXTURES]
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        for path in pool.map(lambda record: fetch(directory, *record), raw + heif + [PEOPLE_FIXTURE]):
-            print(f'{path.name}: verified image fixture', flush=True)
+    fetch_all(directory, raw + heif + [PEOPLE_FIXTURE])
 
 
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
-    stage(parser.parse_args().directory)
+    options = parser.parse_args()
+    or_no_answer(lambda: stage(options.directory))

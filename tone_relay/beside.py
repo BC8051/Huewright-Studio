@@ -9,6 +9,7 @@ network drive holds up neither the window nor the next save. A folder that is op
     written now;
   * both were changed: the user is asked when the photo is shown (`_tell_sidecar`, since 3.0);
   * the file is gone although there was one: asked once for the folder. The edits are not dropped without a word."""
+from dataclasses import replace
 import logging
 from pathlib import Path
 import sqlite3
@@ -104,8 +105,11 @@ class SettingsBeside:
                     self.sidecar_notes[path] = Row(taken[0], taken[1], stored, taken[3])
                 continue
             state = edits[path][3] if path in edits else None
-            if state is None and shot.edited and (self.drag_edit is None or self.drag_edit[0] is not shot):
-                state = EditSettings.from_edit(shot)        # (rated now, edited before there was a file)
+            if state is None and shot.edited:               # (rated now, edited before there was a file)
+                state = EditSettings.from_edit(shot)
+                if self.drag_edit is not None and self.drag_edit[2].shot is shot:   # (as it was before a drag under way)
+                    before = self.drag_edit[2].before
+                    state = replace(state, **{name: before[name] for name in state.changes().keys() & before.keys()})
             mark = marks[path][3] if path in marks else shot.catalog_mark if stored[1] else None
             self._queue_record(path, state, mark, stored, self.sidecar_over.pop(path, None), kept,
                                self.sidecar_former.pop(path, None))
@@ -249,7 +253,8 @@ class SettingsBeside:
                 return
             found, left = result
             self._sidecars_found(found)
-            self._look_for_moved(tuple(path for path in paths if path not in set(left)))
+            rest = frozenset(left)
+            self._look_for_moved(tuple(path for path in paths if path not in rest))
             self._look_later(left)
         self._job(lambda _: self._look_beside(paths, LATER), complete, busy=False, pool=self.sidecar_pool)
 

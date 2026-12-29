@@ -42,7 +42,18 @@ class _Known:
     """The maps and scenes of one frame with one set of repairs and shapes."""
 
     def __init__(self, frame, settings, analysis):
-        self.frame, self.settings, self.analysis = ref(frame), settings, analysis
+        me = ref(self)
+
+        def gone(_):
+            # The photo is not loaded any more. The next one with lamps would throw this away; until then (perhaps never) the
+            # maps of up to `KEEP` photos stayed. Whoever works with them holds the frame, so nobody does. (No lock is
+            # taken here: this runs wherever the last reference ends.)
+            item = me()
+            if item is not None:
+                item.maps.clear()
+                item.scenes.clear()
+                item.analysis = None
+        self.frame, self.settings, self.analysis = ref(frame, gone), settings, analysis
         self.maps = {}          # what `depth_map` and `resolve_ai_mattes` keep
         self.scenes = {}
         self.partial = False    # a repair could not be made (its model is missing): good for the screen only
