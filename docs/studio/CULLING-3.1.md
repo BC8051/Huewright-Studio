@@ -37,19 +37,20 @@ below: 2 cores of a virtual server; a real computer is faster.
 ### What the camera wrote
 
 The JPEG and the focus point are read from the file's own directories: 0.2 to 0.6 ms for both. LibRaw is not asked for the
-JPEG (it reads the whole file for it: 0.1 to 1.9 s). For 185 of 187 sample files the bytes, the size and the orientation are
-the same as LibRaw's; the other two are a Sigma X3F, which is not read, and the R8's CR3 with HDR PQ, whose previews are
-no JPEG. A file without a JPEG of at least 640 pixels has no picture here (`find` and `crop` give None).
+JPEG (it reads the whole file for it: 0.1 to 1.9 s). For 183 of 187 sample files the bytes, the size and the orientation are
+the same as LibRaw's; a Sigma X3F is not read, and three have no JPEG in either way (a Hasselblad .fff, a Sigma fp, the R8's
+CR3 with HDR PQ). A file without a JPEG of at least 640 pixels has no picture here (`find` and `crop` give None).
 
-How the focus points were checked: the point was drawn on the camera's own JPEG and looked at. "Off the middle": only these
-prove anything. raw.pixls.us (CC0), read in small pieces.
+How the focus points were checked: the point was drawn on the camera's own JPEG and looked at, for files of raw.pixls.us
+(CC0). Only points off the middle prove anything. About half of the pictures are sharp from front to back and show no more
+than that the place makes sense; in the others the point lies on what is sharp before a blurred ground.
 
 | maker | read | files with a point | looked at, off the middle | what they show |
 | --- | --- | --- | --- | --- |
-| Fujifilm | 0x1023, pixels of the JPEG in the RAF | 121 of 126 | 16 models | the point is on what is in focus, also for photos taken upright (X-H2 turned right, X-A3 and X100VI turned left) |
+| Fujifilm | 0x1023, pixels of the JPEG in the RAF | 121 of 126 | 16 models | as said above, also for photos taken upright (X-H2 turned right, X-A3 and X100VI turned left) |
 | Sony | 0x2027 with its own size | 116 of 177 | 15 models | the same; the one upright file has its point in the middle, so turning is taken from the other makers' rule |
 | Canon | 0x0026 / 0x003C; of several points in focus the one in their middle | 142 of 170 | 15 models | the same, one of them upright (EOS R10) |
-| Nikon Z | 0x00B7 versions 03xx, 04xx, where the camera names a place | 43 of 85 | Z 6, Z 7, Z 7II, Z fc, Z 9, Z 30 | the same, the Z 30 upright |
+| Nikon Z | 0x00B7 versions 03xx, 04xx, where the camera names a place | 43 of 49 | Z 6, Z 7, Z 7II, Z fc, Z 9, Z 30 | the same, the Z 30 upright |
 | Panasonic | 0x004D, fractions | 359 of 404 | 14 models | the same; the upright files have their point in the middle |
 | Olympus, OM | 0x0305, fractions | 36 of 81 | 11 models | the same; no upright file |
 
@@ -57,8 +58,8 @@ Left out: **the faces and eyes the cameras write.** Fujifilm's are in 0x4100 to 
 could be read has any, the photos with a free licence that were reachable had lost their maker's notes, and Wikimedia Commons
 did not answer. So `source` is never 'camera' yet. `benchmarks/eyes31/camera_faces.py <folder>` prints for the owner's own
 files how far the camera's eyes lie from those the program finds; with a few such lines they can be switched on. Also left
-out: the grid of points that a Nikon names when it names no place (42 of the 85 Z files, among them the Z 8 sample), Nikon
-and Sony SLRs, Sony's enciphered fields, the focus point in HEIF files.
+out: the grid of points that a Nikon names when it names no place (6 of the 49 Z files, among them the Z 8 sample), Nikon's
+and Sony's SLRs, Sony's enciphered fields, the focus point in HEIF files.
 
 A focus point is where the camera's frame was. With manual focus it says nothing about the focus.
 
@@ -86,18 +87,22 @@ closed, or on the dark glass in front of it. *Wrong*: on something else, or on a
 whose eye was not told. *Missed*: an eye shows, nothing was found. *Nothing to find*: backs, silhouettes, full masks, eyes
 under a hand or a helmet, no people; the answer was 'none'.
 
-The limits were set with the first set; the second was not looked at before they stood, except that the angles, the halves
-at three sizes and the rule for lying heads came after its first look (it had shown one tilted head with the point on the
-cheek). The third was looked at once.
+The first set was used to set the limits, the second to find faults (heads askew, the halves of a face), so their counts
+flatter the program. **The third is the honest one:** 165 photos nobody had looked at, taken when everything stood. Two of its
+six wrong ones were heads askew with a good reading at hand that was not chosen; that was mended afterwards (116 right, 4
+wrong now, and no photo of the other sets got worse). The conventions were looked at once.
 
-| photos | | right | wrong | face only | missed | a printed face | nothing to find |
+| photos | | right | wrong | face only | missed | a mask, a print, an animal | nothing to find |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | first set (limits) | 149 | 96 | 4 | 0 | 8 | 1 | 40 |
-| second set | 247 | 161 | 6 | 2 | 21 | 1 | 56 |
+| second set (faults) | 247 | 161 | 6 | 2 | 21 | 1 | 56 |
+| **third set (first look)** | **165** | **114** | **6** | **1** | **11** | **2** | **31** |
 | conventions, cosplay | 40 | 26 | 5 | 0 | 2 | 1 | 6 |
-| **together** | **436** | **283** | **15** | **2** | **31** | **3** | **102** |
 
-By what the photo was picked for (all three sets; words of its description, so a kind also holds photos without that):
+So of the places it names 95 of 100 are right, and of the photos with an eye to see it finds it in 86 of 100 (third set).
+
+By what the photo was picked for (first, second and convention sets; words of its description, so a kind also holds photos
+without that):
 
 | kind | photos | right | wrong | face only | missed |
 | --- | --- | --- | --- | --- | --- |
@@ -126,7 +131,7 @@ By what the photo was picked for (all three sets; words of its description, so a
 | --- | --- | --- | --- |
 | 8 % | 44 | 0 | 1 |
 | 5 % | 44 | 0 | 1 |
-| 4 % | 43 | 0 | 2 |
+| 4 % | 44 | 0 | 1 |
 | 3 % | 42 | 0 | 3 |
 | 2 % | 32 | 0 | 13 |
 
@@ -136,10 +141,11 @@ The photos: Unsplash (its licence; addresses from the Unsplash Lite set and from
 
 ### In the developed photo
 
-`find_in` with the JPEG's `Found` takes the same face and the same eye again, 30 to 60 ms. 102 photos, other tones, 1560 pixels,
-measured in widths of the eye: median 0.02, nine of ten below 0.09, 3 to 4 of 102 above 0.25 (0.4 to 1.0; faces from the side and
-half hidden ones); the same with 5 % of distortion either way. Without certainty it answers with the hint's place. A place
-the user chose moves with the face.
+`find_in` with the JPEG's `Found` takes the same face and the same eye again: 40 ms, nine of ten below 220 ms. 101 photos,
+other tones, 1560 pixels, measured in widths of the eye: median 0.02, nine of ten below 0.1, 3 or 4 of 101 above 0.25 (up to
+1.7; faces from the side and half hidden ones); the same with 5 % of distortion either way. With a crop margin of 5 % and a
+shift of 1 %: median 0.02, 7 above 0.25, one tiny face not found again. Without certainty it answers with the hint's place,
+which is then off by as much as the frames differ. A place the user chose moves with the face.
 
 ### Speed
 
@@ -147,18 +153,21 @@ Milliseconds; "cold": the file is not in the system's memory (a fast disk). `the
 
 | file | JPEG | find cold | find warm | then | crop cold | crop warm | crop, kept | find, two at once, per photo |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| X-T5 | 4416 x 2944 | 263 | 264 | 0.3 | 35 | 30 | 0.2 | 268 |
-| A7 V | 7008 x 4672 | 338 | 324 | 0.5 | 86 | 77 | 0.5 | 266 |
-| R6 III | 6960 x 4640 | 334 | 317 | 0.3 | 74 | 69 | 0.3 | 293 |
-| S1 II | 1920 x 1280 | 201 | 190 | 0.5 | 15 | 12 | 0.4 | 183 |
-| Z 8 | 8256 x 5504 | 287 | 289 | 119 | 122 | 121 | 0.5 | 230 |
-| A7R V | 9504 x 6336 | 406 | 459 | 306 | 313 | 302 | 0.5 | 304 |
-| JPEG, 24 MP, with a person | 4213 x 5697 | 443 | 443 | 0.2 | 73 | 63 | 0.2 | 399 |
+| X-T5 | 4416 x 2944 | 269 | 262 | 0.4 | 35 | 29 | 0.2 | 268 |
+| A7 V | 7008 x 4672 | 330 | 321 | 0.5 | 89 | 77 | 0.5 | 278 |
+| R6 III | 6960 x 4640 | 324 | 323 | 0.4 | 76 | 68 | 0.3 | 256 |
+| S1 II | 1920 x 1280 | 190 | 193 | 0.5 | 15 | 14 | 0.4 | 186 |
+| Z 8 | 8256 x 5504 | 300 | 278 | 122 | 129 | 121 | 0.5 | 227 |
+| A7R V | 9504 x 6336 | 365 | 363 | 291 | 315 | 295 | 0.5 | 261 |
+| JPEG, 24 MP, with a person | 4213 x 5697 | 328 | 306 | 0.2 | 74 | 70 | 0.2 | 253 |
+
+The RAW files hold no person, so they get the whole search; of 601 photos of 2400 pixels, most with people, nine of ten took
+less than 0.43 s and the longest 0.78 s (crowds, heads askew).
 
 A camera that writes restart marks into its JPEG (Fujifilm, Olympus, Pentax) lets a piece be decoded alone; for the others the
 decoder has to go through all lines above it, so a place far down in 60 MP takes 0.3 s: the aim of 0.25 s is missed there.
-Two at once share the two cores. Cancelling is asked for between the steps, about 10 to 60 ms apart; the decoding of the
-JPEG (up to 0.4 s for 60 MP) is one step.
+Two at once share the two cores. Cancelling is asked for between the steps, 10 to 30 ms apart; the look for small faces
+takes 60 ms, and the decoding of the JPEG is one step too (75 to 200 ms for these files, more for a PNG, TIFF or HEIF).
 
 ### Limits
 
@@ -176,7 +185,7 @@ JPEG (up to 0.4 s for 60 MP) is one step.
 
 ### Tests
 
-`test_eyes31` (42): files built in the test for six makers in all eight orientations, 360 damaged ones, pieces against the whole
+`test_eyes31` (43): files built in the test for six makers in all eight orientations, 360 damaged ones, pieces against the whole
 decode for eight kinds of JPEG, scales, colours, the bounds of what is kept, threads, the store (damaged, locked, two
 programs), and on the photo that comes with the program: turned, small, lying, one eye covered, focus points, calling off,
 `find_in`. Without the models and that photo the class of the search is left out, not skipped.

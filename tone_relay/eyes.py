@@ -429,7 +429,8 @@ READINGS = 96, 144, 208         # pixels of the face's longer side in them
 APART = .16             # how far they may put an eye from each other, in the face's longer side
 SURE = 8.               # of the contour model (its logit): a face as the detector has it gets 12 to 23
 AGREED = .15            # else its eye has to lie this near to the detector's, in the face's longer side
-PLAIN = 15.             # and from here on nobody asks whether the head is askew
+PLAIN = 15.             # from here on nobody asks whether the head is askew,
+PLAINER = 10., .9       # nor from here on when the detector is as sure as this
 SMALL, TURNED = 1280, 480       # the long side of the look for small faces, and of those for heads that are not upright
 BYSTANDER = .08         # of the picture's long side: a smaller face is not the main one with the focus point elsewhere
 TURNS = 0, 90, -90, 180, 45, -45, 135, -135          # degrees: the detector knows heads that are 40 or so from upright
@@ -679,32 +680,37 @@ def _as_it_stands(image, read, check):
 def _worked_out(image, row, check):
     """`_Known` for a place where the detector says there is a face, or None when it is none. Without eyes that can be told
     when it is a helmet, a mask, dark glasses from the side."""
-    best, score = _contours(image, row, 1), float(row[14])
-    if best is not None and (best.sure < SURE or score < CERTAIN):
-        best, score = None, 0.
+    def worth(score, known, turn=0):                    # the detector's word, the contour model's, and upright rather than not
+        return score + .004 * min(known.sure, 20.) + (0. if turn else .02)
+
+    best, most = _contours(image, row, 1), 0.
+    if best is not None and (best.sure < SURE or row[14] < CERTAIN):
+        best = None
+    if best is not None:
+        most = worth(float(row[14]), best)
+    score = float(row[14])
     for turn in TURNS:
-        if best is not None and best.sure >= PLAIN:
+        if best is not None and (best.sure >= PLAIN or best.sure >= PLAINER[0] and score >= PLAINER[1]):
             break
         check()
         if turn:
             # A head on its side is taken for an upright one too, with the eyes somewhere; the right way up scores higher.
             quick, _, count = _read_again(image, row, turn, READINGS[:1])
-            if not count or quick[14] < max(CERTAIN, score + .02) - .03:
+            if not count or quick[14] < CERTAIN - .03:
                 continue
         read, apart, count = _read_again(image, row, turn)
-        if not count or apart > APART or read[14] < (score + .02 if turn else POSSIBLE):
+        if not count or apart > 1.25 * APART or read[14] < (CERTAIN if turn else POSSIBLE):
             continue
         if count < (2 if read[14] >= CERTAIN else 3):
             continue
-        if turn:                                        # seven more tries find a face in more things: ask for more
-            known = _contours(image, read, 1) if read[14] >= CERTAIN else None
-            if known is None or known.sure < 0 and read[14] < ASKEW or best is not None and known.sure < best.sure:
-                continue
-        else:
-            known = _as_it_stands(image, read, check)
-            if known is None or best is not None and known.sure < best.sure:
-                continue
-        best, score = known, float(read[14])
+        known = _contours(image, read, 1) if turn else _as_it_stands(image, read, check)
+        if known is None or apart > APART and known.sure < SURE:
+            continue
+        if turn and known.sure < 0 and read[14] < ASKEW:            # seven more tries find a face in more things
+            continue
+        value = worth(float(read[14]), known, turn)
+        if best is None or value > most:
+            best, most, score = known, value, float(read[14])
     return best
 
 
@@ -730,8 +736,13 @@ def _known_faces(seen, detail, focus, check):
                 known = known if known is not None and known.sure >= SURE else None
             else:
                 break
-            if known is not None and not any(_same(known.row, other.row) for other in found):
+            if known is None:
+                continue
+            place = next((index for index, other in enumerate(found) if _same(known.row, other.row)), None)
+            if place is None:
                 found.append(known)
+            elif known.sure > found[place].sure + 4:    # the same face, understood better from here
+                found[place] = known
 
     work(_distinct([*_boxes(_shrunk(at_640, 320)), *_boxes(at_640)]))
     check()
@@ -929,6 +940,22 @@ def _taken_again(seen, face, size):
     longer = max((right - left) * w, (bottom - top) * h)
     row = _row_from(face, size)
     known = _contours(seen, row, 2) if row is not None else None
+    if known is None or known.sure < SURE:
+        # It has moved by more than the model can follow (a small face near the edge): the detector looks around the place.
+        half = .9 * longer + .07 * max(w, h)
+        side = round(min(640., 200 * half / longer))
+        piece, step, corner = _square(seen, ((left + right) / 2 * w, (top + bottom) / 2 * h), half, side)
+        rows = _boxes(piece)
+        rows[:, :14] *= side / step
+        rows = rows[(np.abs(np.log(rows[:, 2:4].max(axis=1) / longer)) < .5) & (rows[:, 14] >= SCORE)]
+        if len(rows):
+            best = rows[np.argmin(np.hypot(rows[:, 0] + rows[:, 2] / 2 - half, rows[:, 1] + rows[:, 3] / 2 - half))]
+            best[0:14:2] += np.where(np.arange(7) == 1, 0., corner[0])
+            best[1:14:2] += np.where(np.arange(7) == 1, 0., corner[1])
+            best[:14:2] /= w
+            best[1:14:2] /= h
+            other = _contours(seen, best, 1)
+            known = other if other is not None and (known is None or other.sure > known.sure) else known
     if known is None or known.sure < SURE:
         box = np.zeros(15)
         box[:4], box[14] = (left, top, right - left, bottom - top), face.score

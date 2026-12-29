@@ -784,6 +784,15 @@ class Search(Folder):
         self.on_an_eye(alone.point, alone.size, at, 1.4)
         self.on_an_eye(eyes.find_in(picture).point, (1560, 1040), at, 1.4)
 
+    def test_a_small_face_that_moved_by_more_than_its_size(self):
+        """A crop margin of the camera: 5 % of the picture, for a face of 4 %."""
+        picture, (at,) = self.placed((1150, 80, .5), size=(1560, 1040))
+        found = eyes.find(self.file('a.jpg', coded(picture)))
+        self.on_an_eye(found.point, found.size, at, .5)
+        moved = eyes.find_in(np.roll(self.developed(picture), (-45, 65), axis=(0, 1)), found)
+        np.testing.assert_allclose((moved.point[0] * 1560 - 65, moved.point[1] * 1040 + 45),
+                                   (found.point[0] * 1560, found.point[1] * 1040), atol=2.5)
+
     def test_a_place_of_the_user_moves_with_the_face(self):
         picture, _ = self.placed((800, 150, 1.4), size=(1560, 1040))
         found = eyes.find(self.file('a.jpg', coded(picture)))
