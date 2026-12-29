@@ -280,8 +280,8 @@ class Grid(Base):
             self.double_click(row)
             self.assertFalse(w.gallery_open, row)
             self.assertEqual(w.list.currentRow(), row)
+            self.settle()                       # (a slow hosted Mac still showed the quick look after a quarter of a second)
             self.assertIs(w.stage_stack.currentWidget(), w.canvas)
-            self.settle()
 
     def test_double_click_opens_when_the_list_was_rebuilt_between_the_clicks(self):
         """Reproduced 2026-12-21: Qt drops the double-click when its pressed index no longer exists — the list is
