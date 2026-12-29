@@ -1,13 +1,13 @@
 # cosplay 人像（3.3）
 
-- **最後更新：** 2026-12-29 13:30（台北）
+- **最後更新：** 2026-12-29 14:14（台北）
 - **狀態：** 第二段程式做完，等三平台測試與擁有者看對照圖。**擁有者 12-29 14:30（東京）：「先不要整合」。請不要把這條分支併進 `integration/3.1`，等他說。** 去雜毛先不動；第三段沒有下令。
 - **程式分支：** `feature/3.1-portrait-stage2`（第一段在 `feature/portrait-cosplay`，已在 `integration/3.1` 裡）
 - **基準：** `integration/3.1` @ `4653e9e`
 
 ## 現在在做
 
-`feature/3.1-portrait-stage2` 的 `qa-28.yml` 測試（run 52452040258 @ `eb18b75`；第一輪 52447401054 在 Linux 抓到 6 個舊測試的錯，已修）。
+`feature/3.1-portrait-stage2` 的 `qa-28.yml` 測試：run 52461013086 @ `c19ff4c` 進行中。上一輪（`eb18b75`）整套在 Linux、Windows 通過；Apple 晶片 Mac 有 3 個新測試拿顯示卡和 CPU 比，已修。raw.pixls.us 目前連不上，新相機 RAW 樣本那一步在各平台都會失敗，不是程式問題。
 
 ## 第二段改過的檔案
 
