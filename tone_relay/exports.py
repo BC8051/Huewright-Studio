@@ -584,7 +584,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 laid = build_cube(None, *settings_of_cube, film=state.film)
                 parts = match_region.plan(
                     match_region.on_photo(light_frame, retouch, tuple(strokes), analysis, progress=lambda text, *_: progress(text)),
-                    match_region.cubes(state.match, state.match_regions, *settings_of_cube, film=state.film))
+                    match_region.cubes(state.match, state.match_regions, *settings_of_cube, film=state.film), laid)
             image = render_color(image, laid, effective, workers=render_workers, depth=depth, guard=guard, light_scene=scene,
                                  parts=parts,
                                  lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'),

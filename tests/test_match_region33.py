@@ -18,7 +18,7 @@ from PIL import Image  # noqa: E402
 
 from tone_relay import i18n, light_scene, look_thumbnail, match_region as M, match_report  # noqa: E402
 from tone_relay.batch import BatchPhoto, BatchReference, process_batch  # noqa: E402
-from tone_relay.color import Color, Match, Reach, as_float, build_cube, fit_match, rgb_to_lab, to_u16  # noqa: E402
+from tone_relay.color import Color, Match, Reach, as_float, build_cube, fit_match, lab_to_rgb, rgb_to_lab, to_u16  # noqa: E402
 from tone_relay.content_guard import ContentGuard  # noqa: E402
 from tone_relay.copy_settings import chosen, modified  # noqa: E402
 from tone_relay.edit_state import EditSettings, decode_state, encode_state, look_digest, newer_features  # noqa: E402
@@ -154,6 +154,64 @@ class Fits(unittest.TestCase):
         self.assertLess(moved(sky), .02)
 
 
+class TheEdgeOfAWig(unittest.TestCase):
+    """A pink wig before a grey-blue wall with a blurred edge, a red ribbon on it: drawn, so the share of the hair is known."""
+
+    @classmethod
+    def setUpClass(cls):
+        h, w = 700, 900
+        across = np.linspace(0, w, w, dtype=np.float32)[None].repeat(h, 0)
+        cls.true = np.clip((430 - across) / 30, 0, 1)                   # hair on the left, 30 px of thinning ends
+        cls.pink, cls.wall, cls.red = np.array([[.88, .52, .66], [.62, .70, .80], [.86, .10, .14]], np.float32)
+        lab = lambda colour: rgb_to_lab(colour[None])[0]                # noqa: E731
+        mixed = lab(cls.pink) * cls.true[..., None] + lab(cls.wall) * (1 - cls.true[..., None])
+        photo = lab_to_rgb(mixed)
+        photo[308:322, :430] = cls.red
+        cls.photo = to_u16(photo + np.random.default_rng(3).normal(0, .004, photo.shape))
+        mask = (across < 415).astype(np.float32)                        # (what a network says: a hard edge, the ribbon is hair)
+        guide = M._Guide(cls.photo)
+        outline = M.Outline(guide.planes(mask), mask)
+        parts = M.Parts({'hair': outline}, cls.photo)
+        cls.guided = parts.share('hair')
+        outline.take(M.Strands(cls.photo, mask, cls.guided, np.zeros_like(mask)))
+        cls.parts = parts
+        axis = np.linspace(0, 1, 33, dtype=np.float32)
+        cls.plain = np.stack(np.meshgrid(axis, axis, axis, indexing='ij'), -1)
+        shift = rgb_to_lab(np.array([.30, .72, .74], np.float32)) - lab(cls.pink)
+        cls.teal = lab_to_rgb(rgb_to_lab(cls.plain) + shift)
+        cls.result = rgb_to_lab(M.plan(parts, {'hair': cls.teal}, cls.plain).whole(cls.photo, cls.plain))
+        cls.shift = shift
+        cls.moved = (cls.result - rgb_to_lab(as_float(cls.photo)))[..., 1:] @ shift[1:] / (shift[1:] @ shift[1:])
+
+    def test_each_pixel_moves_by_the_hair_in_it(self):
+        rows = np.r_[80:260, 380:640]
+        error = np.abs(self.moved - self.true)[rows]
+        self.assertLess(error[:, 50:].mean(), .03)
+        thin = (self.true[rows] > .15) & (self.true[rows] < .85)
+        self.assertLess(error[thin].mean(), .12)
+        self.assertLess(self.moved[rows][:, 460:].max(), .05)           # the wall
+        self.assertLess(self.moved[rows].max(), 1.2)                    # and no rim in more of the new colour
+
+    def test_a_ribbon_on_the_wig_keeps_its_colour(self):
+        ribbon = np.abs(self.result - rgb_to_lab(as_float(self.photo)))[311:319, 100:380]
+        self.assertGreater(self.guided[311:319, 100:380].mean(), .8)    # (the outline alone takes it for hair)
+        self.assertLess(ribbon.mean(), .01)
+
+
+class SkinStaysSkin(unittest.TestCase):
+    def test_the_hue_is_held_and_grey_is_not_reached(self):
+        row = lambda light, own, to: np.r_[light, own, np.subtract(to, own), np.zeros(4)]     # noqa: E731
+        fit = Match(luminance=np.array([[0, 1], [0, 1]]), chroma=np.array([row(.5, (.045, .035), (.0, .06)), row(.6, (.045, .035), (-.01, .0)),
+                                                                          row(.7, (.045, .035), (.043, .040)), row(.9, (.001, .001), (-.05, .05))]))
+        held = M._still_skin(fit).chroma
+        to = held[:, 1:3] + held[:, 3:5]
+        hue = np.degrees(np.arctan2(to[:, 1], to[:, 0]))
+        self.assertTrue((np.abs(hue[:3] - np.degrees(np.arctan2(.035, .045))) <= 18).all(), hue)
+        self.assertGreater(np.hypot(*to[:3].T).min(), .7 * np.hypot(.045, .035) - 1e-6)
+        np.testing.assert_allclose(to[2], (.043, .040), atol=2e-3)      # (a near one is left as it is)
+        self.assertGreater(to[3, 0], 0)
+
+
 @MODELS
 class OnAPerson(unittest.TestCase):
     @classmethod
@@ -192,9 +250,23 @@ class OnAPerson(unittest.TestCase):
         for part in M.PARTS:
             with self.subTest(part):
                 change, share = self.change(self.colour((part,))), self.share(part)
-                self.assertGreater(change[share > .95].mean(), 4)
+                # (skin is not taken along to the blue skin of this reference, see the next test)
+                self.assertGreater(change[share > .95].mean(), match_report.SLIGHT if part == 'skin' else 4)
                 away = cv2.distanceTransform((share < .02).astype(np.uint8), cv2.DIST_L2, 5) > 30
                 self.assertLess(change[away].max(), .3)
+
+    def test_a_reference_with_blue_skin_does_not_make_the_skin_blue(self):
+        skin = self.share('skin') > .95
+        hue = []
+        for colour in (self.colour(('skin',), grade=Color()), (None, *self.colour((), grade=Color())[1:])):
+            a, b = np.median(rgb_to_lab(as_float(self.render(self.frame, colour)[0]))[skin], axis=0)[1:]
+            hue.append(np.degrees(np.arctan2(b, a)))
+        self.assertLess(abs(hue[0] - hue[1]), 20)
+        blue = np.median(rgb_to_lab(as_float(resize_photo(self.reference, 900)))[self.parts_of_reference().core('skin')], axis=0)
+        self.assertGreater(abs((np.degrees(np.arctan2(blue[2], blue[1])) - hue[1] + 180) % 360 - 180), 60)
+
+    def parts_of_reference(self):
+        return M.look(self.reference)
 
     def test_the_whole_photo_is_drawn_as_before(self):
         for match in (self.match, replace(self.match, parts=None)):

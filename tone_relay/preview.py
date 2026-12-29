@@ -325,7 +325,7 @@ class PreviewRenderer:
                     skipped['parts'] = str(error)
                     found = None
                 mattes['_match_parts'] = found
-            parts = match_region.plan(found, self.part_cubes)
+            parts = match_region.plan(found, self.part_cubes, self.base_cube)
         lens_maps = mattes.get('_lens')
         if effective.lens.active or (lens_view and effective.lens.enabled):
             alignment = id(source), portrait, strokes, id(analysis)
