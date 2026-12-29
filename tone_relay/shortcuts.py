@@ -157,7 +157,6 @@ class ShortcutsDialog(QDialog):
     def __init__(self, window):
         super().__init__(window)
         self.setWindowTitle('鍵盤快捷鍵')
-        self.resize(560, 640)
         layout = QVBoxLayout(self)
         rows = listed(window)
         table = QTableWidget(len(rows), 3)
@@ -169,10 +168,13 @@ class ShortcutsDialog(QDialog):
             for column, text in enumerate((tr(group), tr(title), keys)):
                 table.setItem(row, column, QTableWidgetItem(text))
         table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        table.resizeColumnToContents(0)
-        table.resizeColumnToContents(2)
         self.table = table
         layout.addWidget(table)
+        table.ensurePolished()
+        table.resizeColumnToContents(0)
+        table.resizeColumnToContents(2)
+        # Wide enough for the longest command (the rows cannot be widened by the user: the command has what is left over).
+        self.resize(max(560, sum(table.sizeHintForColumn(column) for column in range(3)) + 60), 640)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
         buttons.button(QDialogButtonBox.StandardButton.Close).setText('關閉')
