@@ -2121,5 +2121,28 @@
     ],
     "next": "the owner's RAW files with Lightroom's 自適應色彩 exports, to set the rules against",
     "evidence": "docs/studio/ADAPTIVE-COLOUR-3.1.md, tests/test_adaptive_look31.py"
+  },
+  "sidecar_31": {
+    "agent": "Claude",
+    "branch": "feature/3.1-sidecar",
+    "base": "integration/3.1 @ 4653e9e",
+    "owner": "2026-12-29 10:20 (Tokyo): as in Lightroom, an edited photo gets an XMP in its own folder; the settings go with the file, not with the program",
+    "status": "built and tested; waits for the owner's trial; not merged, not packaged, not released",
+    "what": "sidecar.py (files, ledger), beside.py (window); RAW: name.xmp, other photos: name.JPG.xmp; edits, rating, label, flag; the file counts when a folder is opened",
+    "decided_here": [
+      "on by default, a switch in 偏好設定",
+      "Lightroom's develop settings in a RAW's .xmp are never replaced by the automatic save",
+      "edits of before 3.1 get their files when their folder is opened",
+      "a file that is gone is asked about once: write it again, or treat the photo as unedited"
+    ],
+    "known": [
+      "not tried with Lightroom itself",
+      "Lightroom does not read name.JPG.xmp",
+      "a photo renamed in the Finder needs its .xmp renamed too; if not, the question of 2.8 brings the edits over",
+      "small conflicts with wip/3.1-cull-view in desktop.py, ui_strings.json, qa-28.yml"
+    ],
+    "tests": "PENDING",
+    "next": "the owner's trial on the M4, a look at the files in Lightroom, then into integration/3.1",
+    "evidence": "docs/studio/SIDECAR-3.1.md, tests/test_sidecar31.py, tests/test_beside31.py"
   }
 }

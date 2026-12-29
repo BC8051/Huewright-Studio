@@ -1,3 +1,13 @@
+# 3.1: the settings of a photo beside it (feature/3.1-sidecar, 2026-12-29)
+
+- Ledger `sidecar_31`; account in `docs/studio/SIDECAR-3.1.md`. From `integration/3.1` @ `4653e9e`, not merged back.
+- Store edits through `_mark_saved` and marks through `_marks_changed`: the catalog first, then the file (`beside._write_beside`). A place that writes to the catalog by another way leaves the file behind.
+- Ask `sidecar.find(photo)` for the file of a photo, never `with_suffix('.xmp')`: that is another photo's for a JPEG and for the second of two RAW files.
+- `tr:State` is our record in a file whose Camera Raw settings are ours; `tr:Edits` where they are another program's. Never write both. 3.0.1 knows the first only.
+- A window test that looks at what is in the photo folder now finds `.xmp` files there.
+- Reproduce, from `tests/`: `PYTHONPATH=.. TR_RAW_NEW=<folder of RAF> python -m unittest test_sidecar31 test_beside31`.
+- `qa-28.yml` runs on pushes to this branch, on three hosts (no Apple silicon on feature branches).
+
 # 3.1 integration: lens, portrait part 1, lamps version 2, adaptive colour (integration/3.1, 2026-12-29)
 
 - Ledgers `integration_31`, `adaptive_colour_31`; accounts in `docs/studio/INTEGRATION-3.1.md` and `docs/studio/ADAPTIVE-COLOUR-3.1.md`. **New work for 3.1 starts from this branch**, not from the three feature branches: the faults found between them are fixed only here.

@@ -1,3 +1,10 @@
+## 3.1: the settings of a photo are in a file beside it — feature/3.1-sidecar (2026-12-29, Claude)
+
+- Ledger `sidecar_31`. Every edit, rating, flag and label goes into an `.xmp` beside the photo on its own, and that file counts when the folder is opened, also on another computer (`docs/studio/SIDECAR-3.1.md`).
+- What Lightroom has put into such a file stays. No photo edited before changes; it gets its file when its folder is opened.
+- Found on the way and fixed: settings in a file ExifTool had rewritten were not found; the settings of `A.RAF` were taken for `A.NEF`; a full disk left half-written files behind.
+- Not tried with Lightroom itself. Not in `main`, no package, no release.
+
 ## 3.1 integration and adaptive colour — integration/3.1 (2026-12-29, Claude, with three test agents at the owner's wish)
 
 - The lens corrections, the first part of the portrait work and version 2 of the lamps are in one branch; eleven faults found and fixed, two of them changed photos edited before (`docs/studio/INTEGRATION-3.1.md`).
