@@ -50,6 +50,7 @@ class SettingsBeside:
         self.sidecar_taken = {}                     # path -> (file name, signature, revisions, mark): read, not to be written
         self.sidecar_seen = {}                      # path -> signature of the file the user is to be asked about
         self.sidecar_over = {}                      # path -> signature of the file the user has decided against
+        self.sidecar_since = {}                     # path -> (when, whether by this catalog) the file of a new photo was written
         self.sidecar_former = {}                    # path -> where a photo that was renamed or moved was before
         self.sidecar_failed = {}                    # path -> (Record, times tried)
         self.sidecar_told = set()
@@ -339,6 +340,9 @@ class SettingsBeside:
                         self.stored_told.add(str(path))         # (not "opened without its edits": here they are)
                 if take_mark:
                     marked.append(shot)
+                if not has_edits and not has_mark:      # (a photo that was moved: the catalog can have something later)
+                    own = contents.saved[0] == self.sidecars.identity
+                    self.sidecar_since[path] = (max(contents.saved[1:]) if own else item.signature[1] + LATE), own
                 change = _change(shot, values)
                 if change is not None and shown:
                     steps.append(change)

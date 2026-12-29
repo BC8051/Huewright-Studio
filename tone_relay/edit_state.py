@@ -1068,7 +1068,8 @@ class EditStore:
                     found[path] = candidates[0]
                 elif not any(Path(name).name == other.name for name in candidates for other in rivals):
                     unsure += 1
-        records = self._run(lambda db: {path: self._moved_record(db, name, path) for path, name in found.items()}, wait)
+        records = self._run(lambda db: {path: self._moved_record(db, name, path, rows[name][1])
+                                        for path, name in found.items()}, wait)
         records.update(self._run(lambda db: self._came_back(db, back or {}), wait))
         return {path: record for path, record in records.items() if record is not None}, unsure
 
@@ -1138,7 +1139,7 @@ class EditStore:
         return rows
 
     @staticmethod
-    def _moved_record(db, name, path, plain=False):
+    def _moved_record(db, name, path, revision=0, plain=False):
         """The record stored under `name`, for the photo now at `path`. `plain`: a record without edits counts too (the photo was reset where it was last)."""
         state, rating, tag, flag = None, 0, '', 0
         for payload, in db.execute('SELECT state FROM edits WHERE path = ?', (name,)):
@@ -1154,8 +1155,8 @@ class EditStore:
         from .copy_settings import modified         # (that module is built on this one)
         empty = state is None or not modified(state)
         if plain:
-            return None if state is None and mark == CatalogMark() else MovedRecord(name, state, mark)
-        return None if empty and mark == CatalogMark() else MovedRecord(name, state, mark)
+            return None if state is None and mark == CatalogMark() else MovedRecord(name, state, mark, revision)
+        return None if empty and mark == CatalogMark() else MovedRecord(name, state, mark, revision)
 
     def note_moved(self, pairs, wait=5.):
         """{earlier path: new path}: these records are not offered for a photo again. The record of the new path

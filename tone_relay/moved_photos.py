@@ -6,6 +6,7 @@ The catalog knows a photo by its path. A photo opened under a path it has nothin
 step of the history (Ctrl+Z takes it back) and stored under the new path; the old record stays where it is, because
 "gone" may also be a disk that is not connected.
 """
+from dataclasses import replace
 import logging
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import QCheckBox, QMessageBox
 
-from .edit_state import CatalogMark
+from .edit_state import CatalogMark, EditSettings
 from .i18n import exec_localized, tr
 
 SETTING = 'catalog/moved'
@@ -52,29 +53,59 @@ class MovedPhotos:
         """Look, on a worker, for the earlier records of photos that were just opened without any."""
         if self.catalog is None or self._moved_choice() == 'never':
             return
-        photos, back = {}, {}
+        photos, back, came = {}, {}, {}
         for path in paths:
             shot = self.photo_index.get(path)
             if shot is None or shot.signature is None or path in self.moved_asked:
                 continue
             plain = not shot.edited and shot.catalog_mark == CatalogMark()
-            if path in self.catalogued and not plain:
+            since = self.sidecar_since.pop(path, None)
+            if since is not None:               # (3.1: it has the settings of the file that came with it)
+                came[path] = shot.signature, *since
+            elif path in self.catalogued and not plain:
                 back[path] = shot.signature     # (its record may be the one of before a journey: EditStore._came_back)
             elif plain:                         # (also with a record that says nothing: earlier edits taken back)
                 photos[path] = shot.signature
-        if not photos and not back:
+        if not photos and not back and not came:
             return
-        self.moved_asked.update(photos)
-        self.moved_asked.update(back)
+        asked = {*photos, *back, *came}
+        self.moved_asked.update(asked)
         catalog = self.catalog
+
+        def find(_):
+            found, unsure = catalog.find_moved(photos, back=back)
+            if came:
+                # Edits made after the file was last written here (it could not be, or was not to be; or the folder was renamed
+                # while the photo was open) are in the catalog alone, under the former path.
+                there, _ = catalog.find_moved({path: signature for path, (signature, *_) in came.items()})
+                rows = self.sidecars.rows([Path(record.old) for record in there.values()])
+                for path, record in there.items():
+                    row = rows.get(Path(record.old))
+                    if record.revision > (came[path][1] if row is None else max(row.stored)):
+                        found[path] = record
+            return found, unsure
 
         def completed(result, error):
             if not error and any(result):       # (a catalog that is locked just now: the next opening looks again)
-                self._offer_moved(*result)
+                found, unsure = result
+                self._offer_moved({path: record for path, record in ((path, self._later_than_the_file(path, record, came))
+                                                                     for path, record in found.items()) if record}, unsure)
             elif error:
-                self.moved_asked.difference_update(photos)
-                self.moved_asked.difference_update(back)
-        self._job(lambda _: catalog.find_moved(photos, back=back), completed, busy=False)
+                self.moved_asked.difference_update(asked)
+                self.sidecar_since.update({path: tuple(since) for path, (_, *since) in came.items()})
+        self._job(find, completed, busy=False)
+
+    def _later_than_the_file(self, path, record, came):
+        """What the catalog has of a photo that came with its file (`came`), as it is to be offered; None: nothing else."""
+        shot = self.photo_index.get(path)
+        if path not in came or shot is None:
+            return record
+        mark = record.mark
+        if not came[path][2]:                   # (the file was written elsewhere: no mark of it is taken away)
+            mark = CatalogMark(mark.rating or shot.catalog_mark.rating, mark.tag or shot.catalog_mark.tag,
+                               mark.flag or shot.catalog_mark.flag)
+        same = record.state is None or record.state.says_the_same(EditSettings.from_edit(shot))
+        return None if same and mark == shot.catalog_mark else replace(record, mark=mark)
 
     def _offer_moved(self, found, unsure):
         if self.closing or self.closed:
