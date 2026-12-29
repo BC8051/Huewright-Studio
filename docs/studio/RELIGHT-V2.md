@@ -140,7 +140,7 @@ rays at all; of this form it reads the scene and draws it without them. `frame_c
 form: no matter today (such a record always has its `frame`), to be changed before `frame` 3.
 
 Against 3.0.1 and 4653e9e, separate processes, SHA-256: 88 records (all modes and looks, 1 to 4 lights, random sliders, colours, with glow, bloom,
-diffusion, lamps of version 1 and 2, masks, old shafts), each as preview, two drag frames, 100 % view and export: BITS_RESULT. 6000 random
+diffusion, lamps of version 1 and 2, masks, old shafts), each as preview, two drag frames, 100 % view and export: 440 pictures, 0 different. 6000 random
 scenes read and written again: the same bytes. 3000 scenes of this branch read by 3.0.1: all drawn, none refused.
 
 Tests: `test_rays_panel31.py` (28, no model).
