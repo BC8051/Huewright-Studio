@@ -296,6 +296,29 @@ class Beside(beside31.Window):
         contents = find(raw).contents
         self.assertEqual((contents.mark(), contents.foreign), (CatalogMark(4, 'Red', 1), False))
 
+    def test_a_photo_renamed_with_its_file_and_then_without_it(self):
+        """Two names of one photo in the catalog: until 2026-12-29 "cannot be told apart", and it opened without its edits."""
+        self.photo('a.jpg')
+        w = self.window()
+        self.edit(w, 'a.jpg', .5)
+        w._set_photo_mark(rating=3)
+        self.quiet(w)
+        for name in ('a.jpg', 'a.jpg.xmp'):
+            (self.folder / name).rename(self.folder / name.replace('a.', 'b.'))
+        self.open(w)
+        self.assertEqual(self.mark(w, 'b.jpg'), CatalogMark(3))
+        self.quiet(w)
+        self.close(w)
+        (self.folder / 'b.jpg').rename(self.folder / 'c.jpg')
+        from tone_relay import desktop
+        with patch.object(desktop.MainWindow, '_ask_moved', lambda w, *_: True), \
+                patch.object(desktop.MainWindow, '_tell_unsure', lambda w, count: self.fail('cannot be told apart')):
+            w = self.window()
+            self.wait(lambda: self.mark(w, 'c.jpg') == CatalogMark(3), 'the rating is there')
+            self.quiet(w)
+        self.assertEqual(beside31.exposure(w.photo_index[self.folder / 'c.jpg']), .5)
+        self.assertEqual(self.names(), ['c.jpg.xmp'])
+
     def test_edits_beside_a_photo_that_cannot_be_read_are_said_and_kept(self):
         self.photo('a.jpg')
         there = self.window('there')
