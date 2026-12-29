@@ -420,11 +420,14 @@ SCORE = .6              # of the face detector: below, a place is not looked at 
 CERTAIN = .84           # the middle one of three readings of the same place: a face (the document has the counts)
 POSSIBLE = .76          # below that none; between the two a face when the contour model does not deny it (`DENIED`), or
 DENIED = -3.            # when half of it is known as one by itself: the other half lies under hair or a hand
+ASKEW = .87             # for a head that is not upright, where the contour model denies it
 READINGS = 96, 144, 208         # pixels of the face's longer side in them
 APART = .16             # how far they may put an eye from each other, in the face's longer side
 SURE = 8.               # of the contour model (its logit): a face as the detector has it gets 12 to 23
 AGREED = .15            # else its eye has to lie this near to the detector's, in the face's longer side
-SMALL = 1280            # the long side of the look for small faces
+PLAIN = 15.             # and from here on nobody asks whether the head is askew
+SMALL, TURNED = 1280, 480       # the long side of the look for small faces, and of those for heads that are not upright
+TURNS = 0, 90, -90, 180, 45, -45, 135, -135          # degrees: the detector knows heads that are 40 or so from upright
 CLOSER, OTHERS = 3, 5   # faces that are worked out in full, and others that get one look
 
 
@@ -436,25 +439,40 @@ def _detector():
     return _models.faces
 
 
-def _boxes(image, turns=0):
-    """The detector's rows for a uint8 RGB picture that is turned `turns` quarter turns to the left before, as fractions
-    of the picture as it was given."""
-    turned = np.ascontiguousarray(np.rot90(image, turns)[..., ::-1])
-    h, w = turned.shape[:2]
+def _boxes(image, turn=0, all_of_it=True):
+    """The detector's rows for a uint8 RGB picture that is turned by `turn` degrees (to the left) before, as fractions of
+    the picture as it was given. A face that is askew there gets a box as wide as it is high. `all_of_it`: with its corners
+    after the turn too."""
+    height, width = image.shape[:2]
+    matrix = None
+    if turn:
+        matrix = cv2.getRotationMatrix2D(((width - 1) / 2, (height - 1) / 2), turn, 1.)
+        across, down = abs(matrix[0, 0]), abs(matrix[0, 1])
+        w, h = width, height
+        if all_of_it:
+            w, h = round(width * across + height * down), round(width * down + height * across)
+        matrix[:, 2] += (w - width) / 2, (h - height) / 2
+        image = cv2.warpAffine(image, matrix, (w, h), flags=cv2.INTER_LINEAR)
+    image = np.ascontiguousarray(image[..., ::-1])
+    h, w = image.shape[:2]
     detector = _detector()
     detector.setInputSize((w, h))
-    found = detector.detect(turned)[1]
+    found = detector.detect(image)[1]
     if found is None:
-        return np.empty((0, 15), np.float32)
+        return np.empty((0, 15), np.float64)
     inside = (found[:, 0] + found[:, 2] * .5 < w) & (found[:, 1] + found[:, 3] * .5 < h)
-    rows = found[inside & np.isfinite(found).all(axis=1)].copy()
-    rows[:, :14:2] /= w
-    rows[:, 1:14:2] /= h
-    for _ in range(turns):                          # one turn back: (x, y) of the turned picture is (1 - y, x) here
-        before = rows.copy()
-        rows[:, 0], rows[:, 1] = 1 - (before[:, 1] + before[:, 3]), before[:, 0]
-        rows[:, 2], rows[:, 3] = before[:, 3], before[:, 2]
-        rows[:, 4:14:2], rows[:, 5:14:2] = 1 - before[:, 5:14:2], before[:, 4:14:2]
+    rows = found[inside & np.isfinite(found).all(axis=1)].astype(np.float64)
+    if matrix is not None and len(rows):
+        places = np.concatenate((rows[:, None, :2] + rows[:, None, 2:4] / 2, rows[:, 4:14].reshape(-1, 5, 2)), axis=1)
+        places = cv2.transform(places, cv2.invertAffineTransform(matrix))
+        if turn % 180 == 90:
+            rows[:, 2:4] = rows[:, 3:1:-1].copy()
+        elif turn % 90:
+            rows[:, 2:4] = rows[:, 2:4].max(axis=1, keepdims=True)
+        rows[:, :2] = places[:, 0] - rows[:, 2:4] / 2
+        rows[:, 4:14] = places[:, 1:].reshape(-1, 10)
+    rows[:, :14:2] /= width
+    rows[:, 1:14:2] /= height
     return rows
 
 
@@ -485,7 +503,7 @@ def _square(image, middle, half, side):
     return out, step, (x0, y0)
 
 
-def _read_again(image, row, turns=0, sizes=READINGS):
+def _read_again(image, row, turn=0, sizes=READINGS):
     """The place of a detector's row looked at again, large enough and by itself: (the middle of the readings, how far
     apart they put the eyes, how many there are). The detector knows faces of 10 to 300 pixels best, and one reading of a
     face that is half hidden differs from the next; what is no face is seldom taken for one three times."""
@@ -496,11 +514,11 @@ def _read_again(image, row, turns=0, sizes=READINGS):
     for size in sizes:
         side = round(2.3 * size)
         piece, step, corner = _square(image, middle, half, side)
-        found = _boxes(piece, turns)
+        found = _boxes(piece, turn, False)
         away = np.hypot(found[:, 0] + found[:, 2] / 2 - .5, found[:, 1] + found[:, 3] / 2 - .5)
         found = found[away < .2]
         if len(found):
-            best = found[np.argmax(found[:, 14])].astype(np.float64)
+            best = found[np.argmax(found[:, 14])].copy()
             best[:14] *= side / step
             best[0], best[1] = best[0] + corner[0], best[1] + corner[1]
             best[4:14:2] += corner[0]
@@ -624,34 +642,48 @@ def _ranked(rows, focus):
     return sorted(rows, key=rank)
 
 
-def _worked_out(image, row, check):
-    """`_Known` for a place where the detector says there is a face, or None when it is none. Without points when it is one
-    whose eyes cannot be told: a helmet, a mask, dark glasses from the side."""
-    known = _contours(image, row, 1)
-    if known is not None and known.sure >= SURE and row[14] >= CERTAIN:
-        return known
-    check()
-    best = None
-    for turns in (0, 1, 3, 2):
-        if turns:
-            # A head on its side is taken for an upright one too, with the eyes somewhere; the right way up scores higher.
-            quick = _read_again(image, row, turns, READINGS[1:2])
-            if quick[2] == 0 or best is not None and quick[0][14] < best[0][14] + .02 or quick[0][14] < POSSIBLE:
-                continue
-        read, apart, count = _read_again(image, row, turns)
-        check()
-        if count >= (2 if read is not None and read[14] >= CERTAIN else 3) and read[14] >= POSSIBLE and apart <= APART and (best is None or read[14] > best[0][14] + .02):
-            best = read, turns
-    if best is None:
-        return None
-    known = _contours(image, best[0], 1)
-    if best[0][14] < CERTAIN and (known is None or known.sure < DENIED):
-        if known is None:
-            return None
+def _as_it_stands(image, read, check):
+    """`_Known` for the readings of an upright head, or None when they are of no face."""
+    known = _contours(image, read, 1)
+    if read[14] >= CERTAIN:
+        return known if known is not None else _Known(read, np.empty((0, 3)), -99.)
+    if known is not None and known.sure < DENIED:
         check()
         known.halves = _halves(image, known)
         return known if known.halves.max() >= CERTAIN else None
-    return known if known is not None else _Known(best[0], np.empty((0, 3)), -99.)
+    return known
+
+
+def _worked_out(image, row, check):
+    """`_Known` for a place where the detector says there is a face, or None when it is none. Without eyes that can be told
+    when it is a helmet, a mask, dark glasses from the side."""
+    best, score = _contours(image, row, 1), float(row[14])
+    if best is not None and (best.sure < SURE or score < CERTAIN):
+        best, score = None, 0.
+    for turn in TURNS:
+        if best is not None and best.sure >= PLAIN:
+            break
+        check()
+        if turn:
+            # A head on its side is taken for an upright one too, with the eyes somewhere; the right way up scores higher.
+            quick, _, count = _read_again(image, row, turn, READINGS[:1])
+            if not count or quick[14] < max(CERTAIN, score + .02) - .03:
+                continue
+        read, apart, count = _read_again(image, row, turn)
+        if not count or apart > APART or read[14] < (score + .02 if turn else POSSIBLE):
+            continue
+        if count < (2 if read[14] >= CERTAIN else 3):
+            continue
+        if turn:                                        # seven more tries find a face in more things: ask for more
+            known = _contours(image, read, 1) if read[14] >= CERTAIN else None
+            if known is None or known.sure < 0 and read[14] < ASKEW or best is not None and known.sure < best.sure:
+                continue
+        else:
+            known = _as_it_stands(image, read, check)
+            if known is None or best is not None and known.sure < best.sure:
+                continue
+        best, score = known, float(read[14])
+    return best
 
 
 def _known_faces(seen, detail, focus, check):
@@ -678,9 +710,9 @@ def _known_faces(seen, detail, focus, check):
     if not found or focus is not None and not any(_on(focus, known.row) is not None for known in found):
         work(_distinct(_boxes(_shrunk(seen, SMALL))))
     if not found:
-        for turns in (1, 3, 2):
+        for turn in TURNS[1:]:
             check()
-            work(_distinct(_boxes(_shrunk(seen, 640), turns)))
+            work(_distinct(_boxes(_shrunk(seen, TURNED), turn)))
             if found:
                 break
     if not found:
