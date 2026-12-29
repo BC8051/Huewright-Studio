@@ -2226,13 +2226,21 @@
     "branch": "integration/3.1 (work on wip/3.1-integrate-all)",
     "base_sha": "4653e9e",
     "owner": "2026-12-29 15:38 (Tokyo): integrate in this chat and test in depth, four agents",
-    "status": "merged; deep test under way",
+    "status": "merged and tested in depth; waits for Apple silicon, the hosts' RAW samples and the owner's trial",
     "merged": [
       "feature/3.1-relight-stage2 @ 4acc43f",
       "feature/3.1-portrait-stage2 @ 551a3ae",
       "feature/3.1-sidecar @ c62f0f3",
       "feature/3.1-culling-a @ 84af13a"
     ],
-    "evidence": "docs/studio/INTEGRATION-3.1.md (second part), tests/test_integration31_all.py"
+    "evidence": "docs/studio/INTEGRATION-3.1.md (second part), tests/test_integration31_all.py",
+    "tests": "hosted run 52512082866 of afcd2a8: ubuntu 2252, windows 2251, macos-15-intel 2250 tests, all that ran passed; jobs failed only for RAW samples that raw.pixls.us did not give; macos-15 not run (no host). Here: 165 modules, RAW samples included.",
+    "known": [
+      "Lightroom itself not tried",
+      "version number still 3.0.1",
+      "see 'Known, not changed (second part)'"
+    ],
+    "next": "the owner runs scripts/build_trial_mac.sh and scripts/test_on_mac.sh on his M4; then version 3.1, notes, packages at his word",
+    "rollback": "integration/3.1 @ 4653e9e is the state before; 3.0.1 reads the records and .xmp files made here"
   }
 }

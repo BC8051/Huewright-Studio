@@ -1,3 +1,11 @@
+# 3.1, all of it in one tree (integration/3.1, 2026-12-29)
+
+- Ledger `integration_31_all`; account in `docs/studio/INTEGRATION-3.1.md`, second part. Merged at the owner's word (15:38 Tokyo): `feature/3.1-relight-stage2`, `feature/3.1-portrait-stage2`, `feature/3.1-sidecar`, `feature/3.1-culling-a`. **New work starts from here; faults are fixed only here.**
+- Open before any package: a run on Apple silicon (`bash scripts/test_on_mac.sh` on the owner's M4, or "Re-run failed jobs"), the tests with RAW samples on the hosts once raw.pixls.us answers, the version number, release notes and README.
+- Code that works out the photo's colours for itself must ask the plan of a match on parts (`RegionPlan.whole` or `.mix`): with parts the cube is the edit without the match.
+- A new item of a mask goes into `mask_grade.added`: photos with it get their AI mask from the frame before the noise reduction, in the file as in the window.
+- Rating, label and flag of a photo and its `.xmp` are put together by `sidecar.joined`, each for itself, against what both had when last in step (`Ledger` table `marks`). Never write a mark into a file that was not looked at (`sidecar.unseen`).
+
 # 3.3 portrait, part 2: eye veins, match on parts, mask items (feature/3.1-portrait-stage2, 2026-12-29)
 
 - Ledger `portrait_cosplay_2`; account in the second half of `docs/studio/PORTRAIT-COSPLAY.md`. From `integration/3.1` @ `4653e9e`. Not merged, not packaged. Part 3 is not ordered; stray hair is on hold (owner).
