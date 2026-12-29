@@ -320,9 +320,10 @@ def _load_grade(data):
 # masks 3: 紋理, 清晰度 and 色彩分級 of a mask (mask_grade.py); an earlier build leaves them out
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
+# eye_veins 1: 眼白血絲 (eye_veins.py); an earlier build leaves them
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
-FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'match': 2}
+FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'match': 2, 'eye_veins': 1}
 
 
 def feature_levels(state):
@@ -342,6 +343,8 @@ def feature_levels(state):
         levels['look'] = 2
     if state.match is not None and state.match_regions:
         levels['match'] = 2
+    if state.portrait.eye_veins:
+        levels['eye_veins'] = 1
     return levels
 
 
@@ -372,6 +375,8 @@ def _pack_portrait(portrait, strokes):
     packed = asdict(portrait)
     if portrait.method <= 1 or not needs_method(portrait, strokes):
         del packed['method']
+    if not portrait.eye_veins:
+        del packed['eye_veins']
     return packed
 
 
@@ -517,7 +522,8 @@ def decode_state(encoded, notes=None, path=None):
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     lens_blur, rays = decode_lens(optics.get('lens')), decode_rays(optics.get('rays'))
-    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method')), v2=decode_v2(portrait.get('v2')),
+    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins')), v2=decode_v2(portrait.get('v2')),
+                      eye_veins=_bounded(portrait.get('eye_veins'), 0., (0., 1.)),
                       shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
                                     protect_clothes=bool(shape.get('protect_clothes', True))))
     retouch = _load_method(portrait, retouch, strokes)

@@ -20,7 +20,7 @@ from .reshape import Reshape, portrait_warp
 from .removal import RepairError, Selection, apply_selection
 from .stray_hair import clear_stray_hair, plan_stray_hair
 from .surfaces import even_backdrop, smooth_cloth
-from . import skin_steps
+from . import eye_veins, skin_steps
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
@@ -64,6 +64,8 @@ class Retouch:
     local_burn: float = 0.
     backdrop_even: float = 0.   # surfaces.even_backdrop
     cloth_even: float = 0.      # surfaces.smooth_cloth
+    # 3.3: eye_veins.py, the same with both methods. Not written into a record at 0 (`edit_state._pack_portrait`).
+    eye_veins: float = 0.
     method: int = METHOD        # not a slider: which of the algorithms above
 
     @property
@@ -671,7 +673,8 @@ def _adjustment_maps(small, analysis, cfg, photo=None):
                    for own, plane in zip(effects or planes, planes)]
     return [Image.fromarray(a.astype(np.float32)) for a in strength_maps] + effects, auto
 
-def _auto_adjust(image, maps):
+def _auto_adjust(image, maps, veins=(), amount=0.):
+    """`veins`: `eye_veins.vessels`, taken out first: what 淡眼白紅 leaves of their red would be too much for it."""
     h, w = image.shape[:2]
     out = np.empty_like(image)
     for y in range(0, h, 128):
@@ -679,6 +682,8 @@ def _auto_adjust(image, maps):
         smooth_delta, cold, red, shine, bright, eye_white, pupil, local_exposure = [
             scale_map(m, (h, w), y, stop) for m in maps[:8]]
         rgb = as_float(image[y:stop])
+        if veins:
+            eye_veins.paste(rgb, y, veins, amount)
         rgb += smooth_delta[..., None]
         if np.any(cold):
             light = rgb @ LUMA
@@ -767,9 +772,9 @@ def _apply_stroke(image, stroke, *, neural=True, progress=None, method=1):
     region[:] = to_u16(rgb + (adjusted - rgb) * alpha[..., None])
 
 def needs_method(cfg, strokes):
-    """Whether the picture depends on `Retouch.method`: any effect but the reshaping and Portrait V2, or a spot
-    healed by hand (it is filled like an automatic one)."""
-    return (replace(cfg, shape=Reshape(), v2=PortraitV2()).in_use
+    """Whether the picture depends on `Retouch.method`: any effect but the reshaping, Portrait V2 and 眼白血絲, or a
+    spot healed by hand (it is filled like an automatic one)."""
+    return (replace(cfg, shape=Reshape(), v2=PortraitV2(), eye_veins=0.).in_use
             or any(stroke.kind == 'heal' for stroke in strokes))
 
 
@@ -802,8 +807,8 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     is raised: an export, and the check of a repair before it is stored."""
     if not has_retouch(cfg, strokes):
         return image
-    local = replace(cfg, shape=Reshape(), flyaway=0., hair_search=0., hair_protect=0., hair_grain=0.,
-                    hair_blend=0.).in_use
+    own = replace(cfg, shape=Reshape(), flyaway=0., hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0.)
+    local = own.in_use
     if local or cfg.flyaway or cfg.shape != Reshape():
         analysis = analysis if analysis is not None else analyze(image)
         if cfg.needs_pose and detect_pose:
@@ -813,13 +818,17 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     elif hair_plan is UNPROCESSED_HAIR:
         hair_plan = plan_hair(image, analysis, cfg, strokes)
     brush = [stroke for stroke in strokes if stroke.kind not in ('liquify', 'hair_keep')]
-    if local:
+    veins = eye_veins.vessels(image, analysis) if cfg.eye_veins else ()
+    if replace(own, eye_veins=0.).in_use:
         small = resize_photo(image, 1250)
         maps, auto = _adjustment_maps(small, analysis, cfg, image)
-        result = _auto_adjust(image, maps)
+        result = _auto_adjust(image, maps, veins, cfg.eye_veins)
     else:
         auto = []
-        result = image.copy() if brush or hair_plan is not None else image
+        result = image.copy() if brush or hair_plan is not None or veins else image
+        for (x0, y0, x1, y1), change in veins:
+            part = as_float(result[y0:y1, x0:x1])
+            result[y0:y1, x0:x1] = to_u16(part + cfg.eye_veins * change)
     def hair_progress(done, total):
         progress('重建背景', done, total)
 
