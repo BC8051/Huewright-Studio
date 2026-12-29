@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
-from time import monotonic, sleep, time_ns
+from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
 
@@ -536,6 +536,24 @@ class Folders(Window):
         w = self.window()
         self.assertEqual((exposure(w.photo_index[path]), self.beside('a.jpg').state.grade.exposure), (.7, .7))
         self.assertEqual((w.sidecar_differs, self.asked), ({}, []))
+
+    def test_a_photo_that_was_changed_since_keeps_the_question_of_3_0(self):
+        """Another picture under the old name: the edits are neither applied without a word nor lost."""
+        self.photo('a.jpg')
+        w = self.window()
+        self.edit(w, 'a.jpg', .5)
+        self.close(w)
+        self.photo('a.jpg', 9, (120, 90))
+        questions = []
+        with patch.object(type(w), '_ask_changed', lambda w, text: questions.append(text)):
+            w = self.window()
+            shot = self.select(w, 'a.jpg')
+            self.quiet(w)
+        self.assertEqual((len(questions), exposure(shot), self.asked), (1, 0, []))
+        self.assertEqual(self.beside('a.jpg').state.grade.exposure, .5)
+        self.edit(w, 'a.jpg', .2)
+        self.assertEqual((self.beside('a.jpg').state.grade.exposure, self.asked), (.2, []))
+        self.assertEqual(len(w.xmp_history.versions(self.folder / 'a.jpg.xmp')), 1)
 
     def test_photos_that_are_opened_one_by_one(self):
         path = self.photo('a.jpg')

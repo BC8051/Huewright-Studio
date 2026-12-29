@@ -98,6 +98,7 @@ class Burst(unittest.TestCase):
                 self.said.clear()
                 shutil.rmtree(self.photos, ignore_errors=True)
                 (self.folder / 'p.ini').unlink(missing_ok=True)
+                (self.folder / 'xmp-written.sqlite3').unlink(missing_ok=True)       # (3.1; the files went with the folder)
                 self.edit_one_of_a_burst()
                 w = self.window(choice)
                 w.browse_folder(self.photos)

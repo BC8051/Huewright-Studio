@@ -246,9 +246,34 @@ class Window(unittest.TestCase):
         self.settled(w)
         self.assertEqual((self.edits(w)['wedding.jpg'], len(self.asked)), ((.6, 5), 2))
 
+    def test_the_file_beside_the_photo_goes_after_it(self):
+        """3.1: what was left behind under the old name would be taken for the next photo of that name."""
+        self.open_and_edit()
+        (self.photos / 'p1.jpg').rename(self.photos / 'wedding.jpg')
+        self.assertTrue((self.photos / 'p1.jpg.xmp').is_file())
+        w = self.window('套用之前的編輯')
+        w.browse_folder(self.photos)
+        self.wait(lambda: self.asked, 'the question')
+        self.settled(w)
+        self.close(w)
+        self.assertEqual(sorted(path.name for path in self.photos.iterdir() if path.suffix == '.xmp'), ['wedding.jpg.xmp'])
+        from tone_relay.sidecar import find
+        contents = find(self.photos / 'wedding.jpg').contents
+        self.assertEqual((contents.state.grade.exposure, contents.rating, contents.photo), (.6, 5, 'wedding.jpg'))
+
+    def test_a_folder_that_moves_with_the_files_asks_nothing(self):
+        self.open_and_edit()
+        shutil.move(self.photos, self.folder / 'elsewhere')
+        w = self.window('不要')
+        w.browse_folder(self.folder / 'elsewhere')
+        self.wait(lambda: len(w.photos) == 3, 'folder')
+        self.settled(w)
+        self.assertEqual((self.edits(w)['p1.jpg'], self.asked), ((.6, 5), []))
+
     def test_no_and_never_again(self):
         self.open_and_edit()
         shutil.move(self.photos, self.folder / 'elsewhere')
+        (self.folder / 'elsewhere' / 'p1.jpg.xmp').unlink()         # (left behind)
         w = self.window('不要')
         w.browse_folder(self.folder / 'elsewhere')
         self.wait(lambda: self.asked, 'the question')

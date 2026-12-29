@@ -47,9 +47,11 @@ Owner, 2026-12-29 10:20 (Tokyo): 「像 Lightroom 一樣，我去編輯一張照
    written later: after a moment, after 30 s, at the next edit, or when the folder is opened again. A file another program has open for a moment
    is written the second time without a word.
 6. 永久刪除 moves the file to the trash with its photo. Nothing is written beside the program's own demo photo.
-7. A save is one step (a file of its own in the folder, then renamed) on a thread of its own, after the catalog's. A window that is closed waits
+7. A photo whose own file was changed since its edits (another picture under the old name) is asked about as in 3.0; the file beside it does not
+   answer for the user.
+8. A save is one step (a file of its own in the folder, then renamed) on a thread of its own, after the catalog's. A window that is closed waits
    for it as for the catalog, a minute at most; the rest is written when the folder is opened next.
-8. 較早的 XMP 版本 works for every photo now. One version is kept for a session, not one for every slider, without the table for Camera Raw
+9. 較早的 XMP 版本 works for every photo now. One version is kept for a session, not one for every slider, without the table for Camera Raw
    (3 KB instead of up to 250).
 
 ## Changed on the way
@@ -69,14 +71,14 @@ the photo as well.
 
 ## Tested
 
-- `tests/test_sidecar31.py` (28) and `tests/test_beside31.py` (27, with two "computers" and one folder; `Raw` needs `TR_RAW_NEW`).
+- `tests/test_sidecar31.py` (28) and `tests/test_beside31.py` (28, with two "computers" and one folder; `Raw` needs `TR_RAW_NEW`).
 - 84 stored records of the integration tests (RAW looks, lens, portrait, healing, lamps, masks) through the three forms of the file: the record read
   back is the same, byte for byte, 0 of 252 differ. The program of 3.0.1 reads the 84 files beside a RAW as the same settings, and in the 84
   files of Lightroom's only Lightroom's.
 - Four real photos (Fujifilm and Sony RAW, HEIF, JPEG) edited in one window and opened by a second "computer": the previews are the same, 0 pixels
   differ. (`Raw` in the tests does one of them.)
-- The program ended with SIGKILL while it wrote 150 files, fifteen times: no file damaged, one temporary file left behind at most, and after the
-  next start file and program say the same without a question.
+- The program ended with SIGKILL while it wrote 150 files, twenty times: no file damaged, one temporary file left behind at most. With
+  the final code (ten of them) file and program say the same after the next start, without a question.
 - 2,500 photos on two cores: a folder that is in step costs 0.2 s more than before; the first time on another computer all edits are there after 7 s,
   the folder itself after 2.5 s.
 
@@ -85,7 +87,7 @@ the photo as well.
 - **Not tried with Lightroom itself** (none here). The files are built from what the published format and files of others show.
 - Lightroom does not look at `DSCF0001.JPG.xmp`. For it, export a JPEG or an editable DNG.
 - A photo that is renamed or moved in the Finder or Explorer needs its `.xmp` renamed or moved with it. If it is left behind, the question of 2.8
-  (照片改名或搬移後) still brings the edits over on the same computer.
+  (照片改名或搬移後) still brings the edits over on the same computer, and the file that was left behind goes after its photo.
 - A file changed elsewhere while the photo is open is seen when the photo or its folder is opened the next time.
 - Edits in folders that are not opened any more stay in the catalog only.
 

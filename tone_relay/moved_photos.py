@@ -162,6 +162,8 @@ class MovedPhotos:
             if change is not None:
                 changes.append(change)
         self.catalog.note_moved({record.old: path for path, record in found.items()})
+        # 3.1: the settings file that was left behind goes after its photo (sidecar._bring)
+        self.sidecar_former.update({path: Path(record.old) for path, record in found.items()})
         if not changes:                     # (a photo that is back where it was, with what it already shows)
             return
         self._record_edit('套用之前的編輯', changes)

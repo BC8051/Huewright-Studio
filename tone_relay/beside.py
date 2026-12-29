@@ -18,6 +18,7 @@ from PySide6.QtCore import QThreadPool, QTimer
 from PySide6.QtWidgets import QMessageBox
 
 from . import copy_settings
+from .adobe import read_photo_settings
 from .edit_state import CatalogMark, EditSettings
 from .failures import describe
 from .i18n import exec_localized, tr
@@ -48,6 +49,7 @@ class SettingsBeside:
         self.sidecar_taken = {}                     # path -> (file name, signature, revisions): read, not to be written
         self.sidecar_seen = {}                      # path -> signature of the file the user is to be asked about
         self.sidecar_over = {}                      # path -> signature of the file the user has decided against
+        self.sidecar_former = {}                    # path -> where a photo that was renamed or moved was before
         self.sidecar_failed = {}                    # path -> (Record, times tried)
         self.sidecar_told = set()
         self.sidecar_done = self.sidecar_total = 0  # of the photos under way, for the status line
@@ -78,6 +80,12 @@ class SettingsBeside:
         return (0 if str(path) in self.catalog.unread else self.catalog.saved_at.get(path, 0),
                 self.catalog.marked_at.get(path, 0))
 
+    def _settings_brought(self, path, notes=None):
+        """The settings a photo that is opened without any brings along. Not those beside a photo whose own file was changed
+        since they were made: whether they are to be applied is asked (`_offer_changed`)."""
+        changed = self.catalog is not None and str(path) in self.catalog.changed
+        return read_photo_settings(path, notes, beside=not changed)
+
     # ---- edits that were just made ----
     def _write_beside(self, edits, marks, in_catalog=True, failed=()):
         """The edits and marks (path -> record) the catalog has just stored go beside their photos."""
@@ -99,17 +107,18 @@ class SettingsBeside:
             if state is None and shot.edited and (self.drag_edit is None or self.drag_edit[0] is not shot):
                 state = EditSettings.from_edit(shot)        # (rated now, edited before there was a file)
             mark = marks[path][3] if path in marks else shot.catalog_mark if stored[1] else None
-            self._queue_record(path, state, mark, stored, self.sidecar_over.pop(path, None), kept)
+            self._queue_record(path, state, mark, stored, self.sidecar_over.pop(path, None), kept,
+                               self.sidecar_former.pop(path, None))
         self._run_sidecars()
 
-    def _queue_record(self, path, state, mark, stored, over=None, in_catalog=True):
+    def _queue_record(self, path, state, mark, stored, over=None, in_catalog=True, former=None):
         waiting = self.sidecar_waiting.get(path)
         if waiting is None:
             self.sidecar_total += 1
         else:
-            state, over = waiting.state if state is None else state, over or waiting.over
+            state, over, former = waiting.state if state is None else state, over or waiting.over, former or waiting.former
         plain = (state is None or not copy_settings.modified(state)) and mark in (None, CatalogMark())
-        self.sidecar_waiting[path] = Record(path, state, mark, stored, plain, over, in_catalog)
+        self.sidecar_waiting[path] = Record(path, state, mark, stored, plain, over, in_catalog, former)
 
     def _run_sidecars(self):
         if self.sidecar_busy or not (self.sidecar_waiting or self.sidecar_notes):

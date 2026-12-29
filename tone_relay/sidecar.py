@@ -389,6 +389,7 @@ class Record:
     plain: bool = False                     # as a photo nobody has edited or marked: no reason for a file
     over: tuple | None = None               # the file as it was when it was decided that ours counts
     in_catalog: bool = True
+    former: Path | None = None              # where the photo was before it was renamed or moved without its file
 
 
 @dataclass(frozen=True, eq=False)
@@ -401,11 +402,28 @@ class Written:
     error: BaseException | None = None
 
 
+def _bring(former, photo):
+    """The file a photo left behind when it was renamed or moved goes after it, with what other programs have in it. A file
+    without a photo would be taken for that of the next photo to get the name."""
+    try:
+        left = None if os.path.lexists(former) else find(former)
+        if left is None or left.contents.damaged or left.file not in companions(former):
+            return None
+        place = new_place(photo)
+        move_new(left.file, place)
+        return _read_file(place, photo)
+    except (OSError, ValueError):           # (another disk: a new one is written)
+        return None
+
+
 def write(record, ledger, history=None):
     """Write one record beside its photo. The file is not touched when it was changed elsewhere since it was last read
     or written here and says something else (`Written.differs`); that is the user's to decide."""
     photo = record.photo
-    opened = find(photo)
+    opened, brought = find(photo), False
+    if opened is None and record.former is not None:
+        opened = _bring(record.former, photo)
+        brought = opened is not None
     contents = opened.contents if opened is not None else None
     if opened is None:
         if record.plain and embedded_settings(photo) is None or not os.path.lexists(photo):     # (or it is gone itself)
@@ -415,11 +433,11 @@ def write(record, ledger, history=None):
         file, old = opened.file, opened.packet
         if contents.damaged:
             raise ValueError(f'「{file.name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。')
-        if contents.says(record.state, record.mark) and (contents.ours or record.state is None):
+        if not brought and contents.says(record.state, record.mark) and (contents.ours or record.state is None):
             return Written(photo, file, opened.signature)
         known = ledger.last(photo)
         seen = [signature for signature in (known, record.over) if signature is not None]
-        if (contents.state is not None and record.state is not None
+        if (not brought and contents.state is not None and record.state is not None
                 and contents.against(ledger.identity, record.stored) >= 0
                 and not any(same_file(signature, opened.signature) for signature in seen)
                 and not contents.says(record.state, None)):

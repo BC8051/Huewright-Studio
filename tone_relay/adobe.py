@@ -239,20 +239,22 @@ def later_sidecar_settings(source, stored_at):
         return None
 
 
-def read_photo_settings(source, notes=None):
+def read_photo_settings(source, notes=None, beside=True):
     """The settings a photo brings along: the .xmp beside a RAW file, the XMP inside a DNG, TIFF or JPEG. `notes` as
     for read_packet: such settings are how the edits of a newer version arrive (each version has its own catalog),
-    and until 3.0 they were opened without a word, the unknown parts dropped and written over by the next save."""
+    and until 3.0 they were opened without a word, the unknown parts dropped and written over by the next save.
+    `beside`: False leaves out what Huewright itself has stored in a file beside the photo."""
     from .sidecar import find
     source = Path(source)
     try:
-        beside = find(source)                   # (3.1: beside any photo; until then beside a camera RAW)
-        if beside is not None and beside.contents.state is not None:
-            if notes is not None:
-                notes.update(beside.contents.newer)
-            return beside.contents.state
-        if is_camera_raw(source):
-            return None if beside is None else read_packet(beside.packet, notes, source=source)
+        there = find(source)                    # (3.1: beside any photo; until then beside a camera RAW)
+        if there is not None and there.contents.state is not None:
+            if beside:
+                if notes is not None:
+                    notes.update(there.contents.newer)
+                return there.contents.state
+        elif is_camera_raw(source):
+            return None if there is None else read_packet(there.packet, notes, source=source)
     except UNREADABLE:
         if is_camera_raw(source):
             return None

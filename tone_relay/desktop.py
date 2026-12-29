@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication
 from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
-from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, read_photo_settings, save_raw_sidecar
+from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -4299,7 +4299,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 reserved.add(key)
                 report(f'儲存 Adobe 設定 · {path.name}')
                 try:
-                    written.append(save_raw_sidecar(path, settings or read_photo_settings(path) or EditSettings(),
+                    written.append(save_raw_sidecar(path, settings or self._settings_brought(path) or EditSettings(),
                                                     history, mark))
                     signature = file_signature(written[-1])
                     ledger.remember(path, signature)
@@ -4613,7 +4613,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         found = []
 
         def read(report):
-            metadata = read_photo_settings(shot.path, newer) if needs_metadata else None
+            metadata = self._settings_brought(shot.path, newer) if needs_metadata else None
             outside = later_sidecar_settings(shot.path, stored_at)
             if beside:
                 found.extend(self._look_beside([shot.path], 5.)[0])
@@ -4770,7 +4770,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         """The settings of a photo that has not been opened yet (a batch, a paste, a selection of several)."""
         if not shot.settings_ready:
             newer = {}
-            state = read_photo_settings(shot.path, newer)
+            state = self._settings_brought(shot.path, newer)
             if state is not None:
                 PhotoChange.apply(shot, **state.changes())
                 if newer:
