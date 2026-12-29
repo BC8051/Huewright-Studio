@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from threading import Event, Lock
 from time import monotonic, sleep
@@ -1565,6 +1567,67 @@ class Rest(Window):
             self.key('Y')
             self.idle()
         self.shows(self.cell_pixel(0), self.point(0), 0)
+
+
+class Scaled(Window):
+    """One pixel of the JPEG is one pixel of the screen, whatever the scale of the screen. (Run again in a process of its
+    own for each scale.)"""
+    count = 3
+    big = 3000, 2000
+
+    def setUp(self):
+        super().setUp()
+        for number, (x, y) in enumerate(((.4, .5), (.5, .4), (.51, .47))):
+            self.engine.table[f'p{number:04d}.jpg'] = at(x, y, size=self.big)
+
+    def exact(self, widget, box, zoom=1):
+        """The middle of what is painted in `box` (logical) is the picture, pixel by pixel; where it begins."""
+        image = widget.grab().toImage()
+        dpr = image.devicePixelRatio()
+        middle = round(box.center().x() * dpr), round(box.center().y() * dpr)
+        row = [image.pixelColor(middle[0] + step, middle[1]).red() for step in range(-40, 40)]
+        column = [image.pixelColor(middle[0], middle[1] + step).green() for step in range(-40, 40)]
+        for values in (row, column):
+            edges = [index for index in range(1, 80) if values[index] != values[index - 1]]
+            self.assertGreaterEqual(len(edges), 80 // (8 * zoom) - 1)
+            self.assertEqual({b - a for a, b in zip(edges, edges[1:])}, {8 * zoom}, (dpr, values))
+        return dpr
+
+    def test_every_pixel_is_one_pixel(self):
+        w = self.w
+        self.key('Y')
+        for index in (0, 2, 1):
+            w.eyes.size_choice.group.button(index).click()
+            self.idle()
+            dpr = self.exact(w.gallery.viewport(), self.cell_box(0))
+            self.assertEqual(w.eyes.cell(w.photos[0])[0].image.width(), int(eye_view.SIZES[index][2].width() * dpr))
+            self.exact(w.gallery.viewport(), self.cell_box(1))
+        if 'QT_SCALE_FACTOR' in os.environ:
+            self.assertEqual(dpr, float(os.environ['QT_SCALE_FACTOR']))
+        w.list.setCurrentRow(2)
+        w._set_gallery(False)
+        self.key('Y')
+        self.idle()
+        view = w.eyes.view
+        self.exact(view, view.rect())
+        x, y = view.jpeg_pos(QPointF(view.width() / 2, view.height() / 2))
+        np.testing.assert_allclose((x, y), (.51 * 3000, .47 * 2000), atol=1)
+        self.spin(.5)
+        self.idle()
+        self.assertIsNotNone(w.eyes.whole)                                         # and from the whole picture alike
+        self.exact(view, view.rect())
+        np.testing.assert_allclose(view.jpeg_pos(QPointF(view.width() / 2, view.height() / 2)), (x, y), atol=1e-6)
+
+
+class Scales(unittest.TestCase):
+    def test_on_screens_of_other_scales(self):
+        for scale in ('2', '1.5', '1.25'):
+            run = subprocess.run([sys.executable, '-m', 'unittest', f'{Scaled.__module__}.Scaled'],
+                                 cwd=Path(__file__).parent, capture_output=True, text=True, timeout=300,
+                                 env={**os.environ, 'QT_SCALE_FACTOR': scale,
+                                      'PYTHONPATH': os.pathsep.join((str(Path(__file__).parents[1]), str(Path(__file__).parent)))})
+            self.assertEqual(run.returncode, 0, (scale, run.stderr[-2000:]))
+            self.assertRegex(run.stderr, r'Ran 1 test')
 
 
 class Closing(Window):
