@@ -442,6 +442,20 @@ class Off(Window):
         self.key('Y')
         self.assertEqual(w.canvas.height(), height)
 
+    def test_the_photo_keeps_its_place_while_there_is_work(self):
+        w = self.w
+        self.single()
+        self.idle()
+        height, row = w.canvas.height(), w.progress.parentWidget().height()
+        for shown in (True, False, True):
+            w.progress.setVisible(shown)
+            self.spin(.05)
+            self.assertEqual((w.canvas.height(), w.progress.parentWidget().height()), (height, row))
+            if shown:
+                self.assertEqual(w.progress.width(), 74)
+                self.assertGreaterEqual(w.progress.height(), 12)                    # (it is still to be seen)
+        w.progress.hide()
+
 
 class Grid(Window):
     def test_the_key_shows_the_eyes_and_takes_them_away(self):

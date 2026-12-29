@@ -114,7 +114,7 @@ Severity: 1 loses data, changes finished photos or crashes; 2 a wrong result; 3 
 | 15 | 3 | culling, lamps, depth | memory that was kept for good: the eyes' pictures (up to 290 MB), scenes of lamps, 220 MB of the depth model | 29a3160, 48a91dc, 91136f0 |
 | 16 | 3 | several | the note 改用新版光暈 late after a film look on several photos; the longest key command cut off; an eye store thrown away for a file name that is no UTF-8; two tools with two names each | fa207a2, 13687e8, dc2b34c |
 | 17 | 2 | 3.0.1 (2.4) | 創意光束, 頂部光柱 with its presets: small white dots where the beam begins, in the preview and in the file, others in each (up to 200 of 255) | 6ad1900 |
-| 18 | 3 | culling | the photo's place 8 px higher in the eye view on Apple silicon (1 to 3 px elsewhere): the row under it was measured before its buttons had a style | 916bfd0 |
+| 18 | 2 | 3.0.1 | the photo moved by 5 px (8 on a Mac) whenever the busy bar in the status row came or went: the bar was higher than the row. Seen on Apple silicon as a test of the eye view that met the moment; 916bfd0 (the row under the eye view measured when it is shown) was a guess at the cause and did not help there | with `test_the_photo_keeps_its_place_while_there_is_work` |
 
 13: the window finds what an AI mask selects before the noise reduction, the file after it (known since the first part, "Known, not changed"). Finished photos keep that. A
 mask with 紋理, 清晰度 or 色彩分級 did not exist before 3.1: with one of those the file now finds it where the window does (`render_color`, `mask_grade.added`).
@@ -137,10 +137,11 @@ Linux, 2 cores, 8 GB, four testers at once; numbers of the merged tree of 2026-1
 - **Window.** 10 sessions of 300 random steps, 25 checks each: no exception, no wrong record; 14 kinds of work under way x 9 actions; 65 keys in 12 modes; three languages in three sizes; the
   data folder of 3.0.1 opened by this tree: 6 edited photos to the bit.
 - **Suite here.** 165 modules, all passed, those with RAW samples included (raw.pixls.us was silent all day, so no host had them).
-- **Hosts.** Run 52581920874 of 0306e1e, the program of 3.1.0: ubuntu-24.04, windows-2022 and macos-15-intel passed everything, the tests with RAW samples included (three of the new cameras' tests need
-  files that the hosts do not fetch and are skipped; they ran here). macos-15 (Apple silicon) found a host at the second attempt; `release-31.yml` makes no draft before it has passed too. Earlier: run
-  52531056214 of 9ef4aaf, macos-15 2251 tests with one failure (fault 18); run 52551779488 of 8bfd67d, one failure on Linux and Windows (a test that wrote a new light as an old record).
-  raw.pixls.us was silent from 2026-12-29 on: the hosts took the same files from the branch `qa/raw-samples`. `scripts/test_on_mac.sh` runs the same on a Mac of one's own.
+- **Hosts.** Run 52581920874 of 0306e1e: ubuntu-24.04, windows-2022 and macos-15-intel passed everything, the tests with RAW samples included (three of the new cameras' tests need files that the
+  hosts do not fetch and are skipped; they ran here); macos-15 (Apple silicon) 2259 tests, one failure: fault 18, repaired after it. The run of the final commit is the one named in
+  `release-31.yml`, which makes no draft before all four have passed. Earlier: run 52531056214 of 9ef4aaf (macos-15: the same failure); run 52551779488 of 8bfd67d, one failure on Linux and
+  Windows (a test that wrote a new light as an old record). raw.pixls.us was silent from 2026-12-29 on: the hosts took the same files from the branch `qa/raw-samples`.
+  `scripts/test_on_mac.sh` runs the same on a Mac of one's own.
 - **Speed** (two to three rounds only): no difference beyond the noise for stepping, preview, 100 % view and export; the new glow drags at 41 ms a frame (73 before); a folder of 2500 photos is listed .2 to
   .3 s later than in 3.0.1 (the look for settings files).
 - **Memory.** 900 random steps: 1.25 to 1.75 GB in use, no growth after step 300. The 3.5 to 4 GB of the process on Linux are more than half memory its allocator keeps.

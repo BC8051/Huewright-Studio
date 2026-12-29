@@ -53,6 +53,7 @@ In this version your edits travel with your photos. It adds a view that shows on
 
 - Small white dots where a Top light column begins. Columns already on your photos stay as they are; click Reset Creative Rays to use the new method.
 - On a Mac, Enter did nothing in the grid.
+- The photo jumped by a few pixels whenever the app was busy.
 - In English and Simplified Chinese, "Download the AI RAW Denoise Model" did nothing.
 - After a photo file was replaced by another picture, Undo stored the settings of the old one for the new one.
 - A single damaged record in the edit catalog was not restored from the daily backup.

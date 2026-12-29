@@ -1431,6 +1431,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.progress.setRange(0, 0)
         self.progress.setTextVisible(False)
         self.progress.setFixedWidth(74)
+        # As high as the row is without it. It comes and goes with every piece of work, and each time the row grew by 5 px (8 on
+        # a Mac) and the photo above was fitted anew.
+        self.progress.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Ignored)
         self.progress.hide()
         bar.addWidget(self.file_status, 1)
         bar.addWidget(self.updates.badge)
