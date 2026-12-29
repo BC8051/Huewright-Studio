@@ -29,6 +29,7 @@ SETTING = 'xmp/auto'
 TITLE = '編輯時自動把設定存到照片旁邊（XMP）'
 ASSETS = Path(__file__).with_name('assets').resolve()
 AT_ONCE = 40                # photos written in one job: the window hears of them in between
+FEW = 12                    # photos whose settings are compared with those in the file at once (2 to 3 ms each)
 SCAN, LATER = 1.5, 2.5      # seconds the opening of a folder waits for the files beside its photos; and each job after it
 # A file that could not be written is tried again after so many ms. The first time without a word: another program (a
 # backup, a cloud drive, Lightroom) has it open for a moment.
@@ -259,7 +260,32 @@ class SettingsBeside:
             self._look_later(left)
         self._job(lambda _: self._look_beside(paths, LATER), complete, busy=False, pool=self.sidecar_pool)
 
-    def _sidecars_found(self, found):
+    def _compare(self, found):
+        """Of many photos with edits here and in the file, whether the two are the same is worked out on a worker (a folder of
+        2500 that was changed elsewhere held the window for ten seconds). The others of `found`, to be decided now."""
+        pairs = {item.photo: (item.contents.state, EditSettings.from_edit(shot)) for item in found
+                 if item.stored[0] and item.contents is not None and item.contents.state is not None
+                 and (shot := self.photo_index.get(item.photo)) is not None}
+        if len(pairs) <= FEW:
+            return found
+
+        def compared(same, error):
+            if error:                           # (then here, one by one)
+                _LOG.warning('Settings were not compared ahead: %s', error)
+            if self.closing or self.closed:
+                return                          # (looked at again when the folder is opened next)
+            self._sidecars_found([item for item in found if item.photo in pairs], same or {})
+            shown = self.current
+            if shown in self.sidecar_differs and shown.photo is not None:
+                QTimer.singleShot(0, self, lambda: self._tell_sidecar(shown))
+        self._job(lambda _: {path: (mine, theirs.says_the_same(mine)) for path, (theirs, mine) in pairs.items()}, compared,
+                  busy=False, pool=self.sidecar_pool)
+        return [item for item in found if item.photo not in pairs]
+
+    def _sidecars_found(self, found, same=None):
+        """`same`: {path: (settings, whether the file has the same)} from `_compare`; it counts for a photo that still has them."""
+        if same is None:
+            found, same = self._compare(found), {}
         writes, unread, given_way, gone, steps, stored, marked = 0, 0, [], [], [], [], []
         touched = {change.shot.path for entry in self.undo_history for change in entry.changes} if found else ()
         for item in found:
@@ -301,7 +327,10 @@ class SettingsBeside:
                     unread += 1
             against = contents.against(self.sidecars.identity, item.stored)     # (written by this very catalog?)
             same_edits = against > 0 or item.row is not None and item.row.stored[0] == item.stored[0]   # (nothing new here)
-            other_state = contents.state is not None and (state is None or not contents.state.says_the_same(state))
+            mine, equal = same.get(path, (None, False))
+            if state is not None and (mine is None or any(getattr(mine, name) is not value for name, value in state.changes().items())):
+                equal = contents.state is not None and contents.state.says_the_same(state)
+            other_state = contents.state is not None and (state is None or not equal)
             take_state = other_state and (not has_edits or same_edits)
             theirs = shot.catalog_mark
             if against >= 0:                    # (else: an earlier state of what the catalog has)
