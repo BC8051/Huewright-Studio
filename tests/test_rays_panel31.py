@@ -397,15 +397,17 @@ class TwoPanels(qa.Driven):
         plain = self.w.current.optics
         for optics in (NEW, OLD):
             self.set(replace(optics, bloom=.3))
+            lit = self.w.current.optics         # (its glow has a version of its own, glow2.py: resetting the lamps leaves it)
             self.w._open_tool('lamps')
             steps = len(self.w.undo_history)
             self.click(self.place(self.w.lamp_fold.reset_button))
-            self.assertEqual(self.w.current.optics, replace(plain, bloom=.3))
+            self.assertEqual(self.w.current.optics, replace(plain, bloom=.3, glow_model=lit.glow_model))
             self.assertEqual(len(self.w.undo_history), steps + 1)
             self.click(self.place(self.w.lamp_fold.reset_button))       # nothing left: no empty step
             self.assertEqual(len(self.w.undo_history), steps + 1)
             self.w._undo()
-            self.assertEqual(self.w.current.optics, replace(optics, bloom=.3))
+            self.assertEqual(self.w.current.optics, lit)
+            self.assertEqual(replace(lit, glow_model=1), replace(optics, bloom=.3))
         self.addCleanup(set_language, 'zh-Hant')
         for code, name in (('en', 'Reset Multiple Lights'), ('zh-Hans', '重设多光源')):
             set_language(code)
