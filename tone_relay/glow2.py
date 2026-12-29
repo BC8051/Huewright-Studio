@@ -59,7 +59,7 @@ from weakref import ref
 import cv2
 import numpy as np
 
-from .color import apply_cube, channel_max, channel_min, linear_to_srgb, smoothstep, srgb_to_linear
+from .color import apply_cube, channel_max, channel_min, linear_to_srgb, srgb_to_linear
 
 VERSION = 2
 MAPS, SOURCE = 1100, 1560       # longer side of the maps, and of the copy they are averaged from (the preview's size)
@@ -99,23 +99,52 @@ def _blur(field, sigma):
     return cv2.resize(small, (w, h), interpolation=cv2.INTER_CUBIC)
 
 
+def _step(start, stop, value):
+    """color.smoothstep with fewer copies: a frame of a drag goes through eight of them."""
+    t = value * np.float32(1. / (stop - start))
+    t -= np.float32(start / (stop - start))
+    np.clip(t, 0., 1., out=t)
+    square = t * t
+    t *= -2.
+    t += 3.
+    t *= square
+    return t
+
+
+def _times(rgb, weight):
+    return cv2.multiply(rgb, cv2.merge((weight, weight, weight)))
+
+
+def _around(field, share):
+    """The mean of what lies around each pixel, to a distance of `share` of the longer side, on a small copy: it is
+    even enough to be brought back to size (`_sized`) after the arithmetic."""
+    h, w = field.shape[:2]
+    side = max(h, w)
+    scale = min(1., 5. / (share * side))
+    small = cv2.resize(field, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+    return cv2.GaussianBlur(small, (0, 0), share * side * scale)
+
+
+def _sized(small, shape):
+    return cv2.resize(small, shape[1::-1], interpolation=cv2.INTER_LINEAR)
+
+
 def _levels(coded, linear, lightness, white):
     """How bright each pixel is as a source: (in code values, in linear light). `coded`: the code value of its brightest
     channel; `lightness`: of its luminance. `white`: the code value the edit gives to white. A film look prints it at .9: a
     lamp at its end is there and not at 1."""
-    luma = linear @ LUMA
-    peak, floor = channel_max(linear), channel_min(linear)
-    side = max(luma.shape)
+    luma, peak = linear @ LUMA, channel_max(linear)
     # Skin and other pale colours are below .6; a lamp's colour, also that of a tube which is nearly white inside, above.
-    strong = smoothstep(.60, .90, 1. - floor / np.maximum(peak, 1e-4))
-    dark = 1. - smoothstep(.06, .22, _blur(peak, .06 * side))
-    lamp = strong * np.maximum(smoothstep(.94, 1., coded / white), dark)
+    lamp = _step(.60, .90, 1. - channel_min(linear) / np.maximum(peak, 1e-4))
+    dark = _sized(1. - _step(.06, .22, _around(peak, .06)), luma.shape)
+    lamp *= np.maximum(_step(.94, 1., coded / white), dark)
     level = lightness + np.maximum(coded - lightness, 0.) * lamp
     # The rim of a lamp, and most of a thin tube, are pixels it fills only in part. In the dark they count with their
     # neighbour's level: their light is the lamp's.
     level += dark * (cv2.dilate(level, _RIM) - level)
-    shining = luma + (peak - luma) * lamp
-    return level, shining + dark * (cv2.dilate(shining, _RIM) - shining)
+    luma += (peak - luma) * lamp
+    luma += dark * (cv2.dilate(luma, _RIM) - luma)
+    return level, luma
 
 
 _RIM = np.ones((3, 3), np.uint8)
@@ -127,20 +156,20 @@ def _rings(coded, linear, level, optics, white):
     side = max(level.shape)
     start = optics.threshold + .55 * (1. - optics.threshold)
     # A lamp is at its end in the picture; a warm one only in red, and its luminance alone would hardly count.
-    source = np.maximum(smoothstep(min(start, .97), min(1., start + .14), level / white),
-                        smoothstep(.93, 1., coded / white))
-    exposure = linear * source[..., None]
-    red = exposure @ np.array([.80, .18, .02], np.float32)
-    green = exposure @ np.array([.02, .76, .02], np.float32)
+    source = np.maximum(_step(min(start, .97), min(1., start + .14), level / white), _step(.93, 1., coded / white))
+    red = linear @ np.array([.80, .18, .02], np.float32) * source
+    green = linear @ np.array([.02, .76, .02], np.float32) * source
     near, far = side * (.0010 + .0055 * optics.radius), side * (.0020 + .0170 * optics.radius)
-    close = 1. - np.exp(-3.5 * _blur(np.dstack((red, green)), near))
-    wide = 1. - np.exp(-4.5 * _blur(red, far))
+    close = 1. - cv2.exp(-3.5 * _blur(cv2.merge((red, green)), near))
+    wide = 1. - cv2.exp(-4.5 * _blur(red, far))
     # Where it is dark. Close by: what is no source itself, or a window would hide its own ring. In the wider part of the
     # picture: everything, since a street in the sun has dark windows and trunks too, and no rings on them.
     luma, rest = linear @ LUMA, 1. - source
-    around = _blur(luma * rest, .05 * side) / np.maximum(_blur(rest, .05 * side), .02)
-    dark = (1. - smoothstep(.08, .42, around)) * (1. - .8 * smoothstep(.12, .32, _blur(luma, .16 * side)))
-    return (.42 * close[..., 0] + .46 * wide) * dark, (.13 * close[..., 1] + .02 * wide) * dark
+    around = _around(cv2.merge((luma * rest, rest)), .05)
+    close_by = 1. - _step(.08, .42, around[..., 0] / np.maximum(around[..., 1], .02))
+    dark = _sized(close_by, luma.shape) * _sized(1. - .8 * _step(.12, .32, _around(luma, .16)), luma.shape)
+    red = (.42 * close[..., 0] + .46 * wide) * dark
+    return red, (.13 * close[..., 1] + .02 * wide) * dark
 
 
 def _add(base, light):
@@ -192,8 +221,7 @@ def fields(image, cube, optics, relight=None):
     from PIL import Image
 
     def planes(field):
-        field = np.ascontiguousarray(field, np.float32)
-        return tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
+        return tuple(Image.fromarray(channel) for channel in cv2.split(field))
     rgb = apply_cube(_reduced(image), cube)
     linear, coded, lightness = srgb_to_linear(rgb), channel_max(rgb), rgb @ LUMA
     if relight is not None:
@@ -205,32 +233,32 @@ def fields(image, cube, optics, relight=None):
     result = Fields(optics)
     spread = None
     if optics.glow:
-        presence = smoothstep(min(optics.threshold, .99), min(1., optics.threshold + .21), level)
+        presence = _step(min(optics.threshold, .99), min(1., optics.threshold + .21), level)
         sigma = max(.65, side * (.0016 + .016 * optics.radius)) * 2.
-        spread = _blur(linear * presence[..., None], sigma) * (.32 * optics.glow)
+        spread = _blur(_times(linear, presence), sigma) * (.32 * optics.glow)
     if optics.bloom:
         bloom = _bloom(linear, light_level, optics) * optics.bloom
         spread = bloom if spread is None else 1. - (1. - spread) * (1. - bloom)
     if spread is not None:
         result.light = planes(np.clip(spread, 0., 1.))
     if optics.halation:
-        result.ring = planes(np.maximum(np.dstack(_rings(coded, linear, level, optics, white)), 0.))
+        result.ring = tuple(Image.fromarray(np.maximum(plane, 0.)) for plane in _rings(coded, linear, level, optics, white))
     if optics.diffusion_amount and optics.diffusion_mode == 'black_mist':
         sigma = max(.55, side * (.003 + .030 * optics.diffusion_radius))
-        emission = linear * smoothstep(.48, .87, light_level)[..., None]
+        emission = _times(linear, _step(.48, .87, light_level))
         result.mist = planes(.72 * _blur(emission, .75 * sigma) + .28 * _blur(emission, 2.05 * sigma))
     return result
 
 
 def _bloom(linear, light, optics):
     """bloom.diffuse with the level of `_levels` in place of the luminance."""
-    threshold = np.clip(optics.bloom_threshold, .01, .99)
-    width = max(1e-5, min(np.clip(optics.bloom_knee, 0., 1.) * .25, threshold, 1. - threshold))
+    threshold = min(.99, max(.01, optics.bloom_threshold))
+    width = max(1e-5, min(min(1., max(0., optics.bloom_knee)) * .25, threshold, 1. - threshold))
     delta = light - threshold
     shoulder = np.clip(delta + width, 0., 2. * width)
     excess = np.maximum(delta - width, 0.) + shoulder ** 2 / (4. * width)
-    emitter = linear * (excess / np.maximum(light, 1e-6))[..., None]
-    sigma = max(.55, max(light.shape) * (.0012 + .009 * np.clip(optics.bloom_radius, 0., 1.)))
+    emitter = _times(linear, excess / np.maximum(light, 1e-6))
+    sigma = max(.55, max(light.shape) * (.0012 + .009 * min(1., max(0., optics.bloom_radius))))
     return _blur(emitter, sigma) * .52 + _blur(emitter, sigma * 2.55) * .32 + _blur(emitter, sigma * 5.1) * .16
 
 
