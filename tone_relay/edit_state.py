@@ -38,6 +38,7 @@ from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
 from .removal import decode_selection
 from .same_scene import decode_digest, load_record
 from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
+from .match_region import PARTS as MATCH_PARTS, PartFit, clean as clean_regions
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -73,6 +74,8 @@ class EditSettings:
     # (frame_change.keep_lens), not because anybody chose that: the window says so, and pasting these settings onto
     # another photo does not switch that photo's correction off (copy_settings.chosen).
     lens_kept: bool = False
+    # 3.3: the parts of the person the reference match is for (match_region.PARTS); () is the whole photo.
+    match_regions: tuple[str, ...] = ()
 
     @classmethod
     def from_edit(cls, photo):
@@ -113,7 +116,9 @@ def _load_table(data):
     return array
 
 
-def _pack_match(match):
+def _pack_match(match, regions=()):
+    """`regions`: the parts it is used for. Without any, its fits for parts are left out: the record of a photo matched
+    as a whole is the one of earlier versions, also when parts had been tried on it."""
     if match is None:
         return None
     result = {name: _pack_table(getattr(match, name)) for name in ('luminance', 'chroma', 'coefficients')}
@@ -129,12 +134,32 @@ def _pack_match(match):
         lut = match.lut
         result['lut'] = {'name': lut.name, **{name: _pack_table(getattr(lut, name))
                                              for name in ('table', 'low', 'high')}}
+    if regions and match.parts is not None:
+        result['parts'] = [{'part': fit.part, 'match': _pack_match(fit.match), 'shown': fit.shown} for fit in match.parts]
     return result
+
+
+def _load_parts(data):
+    """The fits for parts of the person. Unreadable ones are as if they had not been made: the parts then get the match of
+    the whole photo."""
+    if not isinstance(data, list):
+        return None
+    try:
+        fits = {item['part']: PartFit(item['part'], _load_fit(item['match']), item['shown'] is True)
+                for item in data[:len(MATCH_PARTS)] if item['part'] in MATCH_PARTS and item['match'] is not None}
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+    return tuple(fits.values())
 
 
 def _load_match(data):
     if data is None:
         return None
+    match = _load_fit(data)
+    return replace(match, parts=_load_parts(data['parts'])) if 'parts' in data else match
+
+
+def _load_fit(data):
     if 'lut' in data:
         return Match(lut=_load_cube(data['lut']))
     if 'scene' in data:
@@ -296,7 +321,8 @@ def _load_grade(data):
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
-FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2}
+# match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
+FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'match': 2}
 
 
 def feature_levels(state):
@@ -314,6 +340,8 @@ def feature_levels(state):
         levels['lighting'] = 2
     if state.raw.look == 'adaptive':
         levels['look'] = 2
+    if state.match is not None and state.match_regions:
+        levels['match'] = 2
     return levels
 
 
@@ -380,9 +408,11 @@ def encode_state(state, frame=True):
     correction is off for the sake of the edits. Without them it says how the photo looks, no more."""
     settings = state.changes()
     del settings['lens_kept']
+    if not state.match_regions:         # (left out at its default, for the same reason as in `_pack_optics`)
+        del settings['match_regions']
     settings.update(grade=asdict(state.grade), optics=_pack_optics(state.optics),
                     portrait=_pack_portrait(state.portrait, state.strokes),
-                    strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
+                    strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match, state.match_regions),
                     film=_pack_film(state.film), raw=_pack_raw(state.raw), negative=asdict(state.negative),
                     match_guard=encode_guard(state.match_guard), geometry=encode_geometry(state.geometry))
     if state.match_p1 is not None and state.match_p1.get('decode') == decode_digest(state.raw, state.negative):
@@ -543,6 +573,7 @@ def decode_state(encoded, notes=None, path=None):
         _load_guard(data.get('match_guard')),
         valid_crop(data.get('crop', CROP_FULL)),
         decode_geometry(data.get('geometry')),
+        match_regions=clean_regions(data.get('match_regions')),
     )
     made = _made(data)
     if made >= 2:

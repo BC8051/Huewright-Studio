@@ -84,7 +84,7 @@ class SpotsOfAnOlderPhoto(unittest.TestCase):
     def test_the_preview_before_the_faces_are_known(self):
         window = SimpleNamespace(_effective_match=lambda shot: None, _hover_film=lambda shot: None,
                                  _trial_film=lambda shot: None)
-        shot = SimpleNamespace(tone=65, chroma=85, skin=40, grade=Color(), match_guard=None, film=Film(), analysis=None,
+        shot = SimpleNamespace(tone=65, chroma=85, skin=40, grade=Color(), match_guard=None, match_regions=(), film=Film(), analysis=None,
                                optics=Optics(), strokes=SPOTS, portrait=Retouch(method=1, smooth=.5),
                                photo=SimpleNamespace(image=self))
         self.assertEqual(desktop.MainWindow._render_snapshot(window, shot)[3], Retouch(method=1))

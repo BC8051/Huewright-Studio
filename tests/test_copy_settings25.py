@@ -97,7 +97,7 @@ class Groups(unittest.TestCase):
         self.assertEqual(chosen(source, target, {'negative'}), {'negative': source.negative})
         match = chosen(source, target, {'match'})
         self.assertEqual(sorted(match), sorted(('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode', 'match_p1',
-                                                'match_guard')))
+                                                'match_guard', 'match_regions')))
         self.assertEqual((match['tone'], match['chroma'], match['skin']), (30, 40, 50))
 
     def test_an_unknown_group_is_refused(self):
