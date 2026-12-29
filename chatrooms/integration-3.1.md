@@ -1,6 +1,6 @@
 # 3.1 整合、自適應色彩、設定檔跟著照片走
 
-- **最後更新：** 2026-12-29 11:10（台北）
+- **最後更新：** 2026-12-29 11:45（台北）
 - **狀態：** 等擁有者試用。整套測試在 Linux、Windows、Intel Mac 通過（run 52327765716）；**Apple 晶片 Mac 還沒測到**（送了五次，GitHub 都沒有分配主機），打包前要補。沒有合併到 `main`、沒有打包、沒有發佈。
 - **程式分支：** `integration/3.1`（程式在 `a115c4c`，之後只有文件）
 - **基準：** `feature/3.1-lens-embedded` @ `da6513f`＋`feature/portrait-cosplay` @ `a25a996`＋`feature/relight-v2` @ `3669887`
@@ -10,7 +10,10 @@
 - 三條分支合成一條，三個子代理測試，修好 11 個問題（清單在分支內 `docs/studio/INTEGRATION-3.1.md`）。
 - 新功能「自適應色彩」：編輯 › 細節 › 顯影風格，強度 0–200%。預設不變、舊照片不變（`docs/studio/ADAPTIVE-COLOUR-3.1.md`）。
 
-## 進行中：編輯自動存成照片旁邊的 XMP（擁有者 12-29 10:20 東京時間要求）
+## 做好了，等擁有者試用：編輯自動存成照片旁邊的 XMP（擁有者 12-29 10:20 東京時間要求）
+
+- 整套測試在 Linux、Windows、Intel Mac 全部通過（程式 `629c5bc`，run 52431152638）。Apple 晶片沒測。還沒合進 `integration/3.1`。
+- **注意測試時間：** Intel Mac 已用掉 5,000 秒上限中的 4,390 秒。幾條 3.1 分支合起來會超過，匯整時我會加分段或調上限。
 
 - **分支：** `feature/3.1-sidecar`，從 `integration/3.1` @ `4653e9e` 開。說明在分支內 `docs/studio/SIDECAR-3.1.md`。
 - 新檔：`sidecar.py`、`beside.py`、`tests/test_sidecar31.py`、`tests/test_beside31.py`。
