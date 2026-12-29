@@ -5,7 +5,7 @@ import logging
 from weakref import ref
 
 from .buffers import owned_rgb16
-from . import content_guard, light_scene, relight2
+from . import content_guard, light_scene, match_region, relight2
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_key, denoise_rgb
@@ -63,6 +63,7 @@ class PreviewRenderer:
         self.film = None
         self.cube = None
         self.base_cube = None
+        self.part_cubes = {}        # {part of the person: cube} when the match is on parts only (match_region.py)
         self.guard_plan = None
         self.portrait_settings = None
         self.adjusted = None
@@ -167,11 +168,13 @@ class PreviewRenderer:
         cube_key = cube_size
         if (self.color_settings is None or self.color_settings[0] is not color[0]
                 or self.color_settings[1:] != color[1:] or film != self.film or self.cube_key != cube_key):
-            self.cube = build_cube(*color[:5], size=cube_size, film=film)
             guard = color[5] if len(color) > 5 else None
+            regions = color[6] if len(color) > 6 and color[0] is not None else ()
             # Content guard: the same edit without the reference match is what protected pixels get.
             self.base_cube = (build_cube(None, *color[1:5], size=cube_size, film=film)
-                              if guard is not None and color[0] is not None else None)
+                              if (guard is not None or regions) and color[0] is not None else None)
+            self.part_cubes = match_region.cubes(color[0], regions, *color[1:5], cube_size, film=film)
+            self.cube = self.base_cube if regions else build_cube(*color[:5], size=cube_size, film=film)
             self.color_settings = color
             self.film = film
             self.cube_key = cube_key
@@ -303,6 +306,26 @@ class PreviewRenderer:
                 from .creative_rays import analysis_inputs
                 rays_inputs = analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled, progress=report)
                 mattes['_rays_aux'] = rays_inputs
+        parts = None
+        if self.part_cubes:
+            found = mattes.get('_match_parts')
+            if not self.live:
+                frame = self.origin
+                if light_frame is not None:
+                    frame = light_frame()
+                try:
+                    found = match_region.on_photo(
+                        frame, portrait, tuple(strokes), analysis, strict=False, progress=report,
+                        made=self.adjusted if frame is self.working and max(frame.shape[:2]) <= light_scene.SIDE
+                        and not portrait.v2.active and not self.repairs_skipped else None)
+                except CancelledError:
+                    raise
+                except Exception as error:          # noqa: BLE001 - the rest of the edit still renders
+                    _LOG.warning('Match on parts skipped: %s', error)
+                    skipped['parts'] = str(error)
+                    found = None
+                mattes['_match_parts'] = found
+            parts = match_region.plan(found, self.part_cubes)
         lens_maps = mattes.get('_lens')
         if effective.lens.active or (lens_view and effective.lens.enabled):
             alignment = id(source), portrait, strokes, id(analysis)
@@ -330,8 +353,7 @@ class PreviewRenderer:
                 else:
                     mattes['_lens'], mattes['_lens_key'] = lens_maps, key
         guard_plan = None
-        if self.base_cube is not None:
-            guard = self.color_settings[5]
+        if self.base_cube is not None and (guard := self.color_settings[5]) is not None and (parts is None or parts.layers):
             # Keyed by the frame object itself (held here), not id(): a freed frame's id can be reused by the next
             # photo, which then inherited the previous photo's protected regions (2.4.0).
             key = guard.spatial_key()
@@ -343,15 +365,15 @@ class PreviewRenderer:
         report('渲染照片…')
         maps_source = None
         if based and region is not None:
-            if pre is not None or guard_plan is not None:
-                raise ValueError('region frames take neither a pre-transform nor the content guard')
+            if pre is not None or guard_plan is not None or parts is not None:
+                raise ValueError('region frames take neither a pre-transform nor the content guard nor parts')
             if self.live_maps is None or self.live_maps[0] is not adjusted:
                 # The whole frame at the size the effect maps are built from, kept for the drag.
                 self.live_maps = adjusted, resize_photo(adjusted, 1100)
             maps_source = self.live_maps[1]
         pixels = render_color(adjusted, self.cube, effective, use_gpu=self.gpu and not self.live, workers=workers,
                               region=region if based else None, maps_source=maps_source,
-                              ai_mattes=mattes, guard=guard_plan,
+                              ai_mattes=mattes, guard=guard_plan, parts=parts,
                               depth=depth, light_scene=scene, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),

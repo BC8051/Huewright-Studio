@@ -1407,12 +1407,12 @@ def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=No
     return linear
 
 
-def _spatial_maps(image, cube, optics, light, studio, rays, small=None, lamps=None):
+def _spatial_maps(image, cube, optics, light, studio, rays, small=None, lamps=None, parts=None):
     glow = halation = clarity = haze = grain = bloom = diffusion = None
     if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom or optics.diffusion_amount:
         if small is None:
             small = resize_photo(image, 1100)
-        rgb = apply_cube(small, cube)
+        rgb = apply_cube(small, cube) if parts is None else parts.whole(small, cube)
         lightness = rgb @ LUMA
         side = max(small.shape[:2])
         if optics.glow or optics.halation or optics.bloom or optics.diffusion_amount:
@@ -1493,7 +1493,7 @@ def _local_grade(result, masks, shape, y, stop, cols=None):
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
                  lens_view=False, lens_progress=None, guard=None, rays_inputs=None, rays_quality='final',
-                 rays_live=False, rays_progress=None, region=None, maps_source=None, light_scene=_AUTO_DEPTH):
+                 rays_live=False, rays_progress=None, region=None, maps_source=None, light_scene=_AUTO_DEPTH, parts=None):
     # `region` (x0, y0, x1, y1): return only that part of the result (2.5 drag preview of a zoomed-in view).
     # The maps of the spatial effects still come from the whole frame and the rows are processed in the full
     # frame's bands, so the part equals the same pixels of the full render to within one 16-bit code (BLAS and
@@ -1502,6 +1502,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     # between frames.
     # `guard`: optional content_guard.GuardPlan. It withdraws only the reference match layer
     # inside protected regions; without it this function is unchanged.
+    # `parts`: optional match_region.RegionPlan: the reference match on parts of the person only. `cube` is then the
+    # edit without the match.
     # Match the settled preview. Derive independent masks and illumination
     # from the edited scene before denoising and spatially varying defocus.
     # Creative Rays (2.4): the light field is solved from this unprocessed frame (the one the depth and
@@ -1523,6 +1525,9 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         from .denoise import denoise_rgb
 
         image = denoise_rgb(image, optics.denoise, detail=optics.denoise_detail, gpu=use_gpu and accelerator.enabled)
+    if parts is not None and not parts.layers:
+        parts = guard = None                    # (none of them is on the photo: the edit without the match)
+    outlines = image                            # where the parts are is told from the photo, not from light or blur
     h, w = image.shape[:2]
     axis = np.linspace(0., 1., len(cube), dtype=np.float32)
     identity = all(np.all(cube[..., c] == axis.reshape(tuple(len(cube) if j == c else 1 for j in range(3))))
@@ -1547,9 +1552,11 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             raise ValueError('region outside the frame')
     else:
         x0, y0, x1, y1 = 0, 0, w, h
-    if identity and not optics.active and image.dtype == np.uint16:
+    if parts is not None and region is not None:
+        raise ValueError('region rendering does not know the parts of a reference match')
+    if identity and not optics.active and image.dtype == np.uint16 and parts is None:
         return image if region is None else np.ascontiguousarray(image[y0:y1, x0:x1])
-    if (not optics.active and guard is None and image.dtype == np.uint16
+    if (not optics.active and guard is None and parts is None and image.dtype == np.uint16
             and (not use_gpu or not accelerator.enabled or (accelerator.attempted and accelerator.mapper is None))):
         # Only the cube, on the CPU: the native core writes to_u16(apply_cube()) in one pass over all cores,
         # bit for bit what the tile loop below produces (2.4.1; 40 MP in about 0.3 s instead of 4 s).
@@ -1593,7 +1600,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             depth=depth if shaft_uses_depth(shafts) else None,
             subject=subject if shaft_uses_subject(shafts) else None))
     glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays,
-                                                                       small=maps_source, lamps=lamps)
+                                                                       small=maps_source, lamps=lamps, parts=parts)
     diffusion_mask = None
     if diffusion is not None and optics.diffusion_scope:
         selected = ai_mattes.get(optics.diffusion_scope)
@@ -1630,7 +1637,12 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         if guard is not None:
             rows = (scale_map(guard.weight, (h, w), start, min(h, stop + padding), wide)
                     if guard.weight is not None else None)
-            result = guard.mix(as_float(pixels), result, mapper(pixels, guard.base_cube), rows)
+            if parts is None:
+                result = guard.mix(as_float(pixels), result, mapper(pixels, guard.base_cube), rows)
+        if parts is not None:
+            end = min(h, stop + padding)
+            result = parts.mix(pixels, outlines[start:end], result, (h, w), start, end, guard,
+                               rows if guard is not None else None)
         if padding:
             lightness = result @ LUMA
             softened = cv2.GaussianBlur(lightness, (0, 0), texture_sigma)

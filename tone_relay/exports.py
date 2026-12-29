@@ -504,12 +504,13 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             # marks the photo gets once it is opened. (The first retouching method did it on the full-size frame and
             # keeps every pixel; reshaping alone names no method, `needs_method`.)
             unseen = analysis is None and retouch.method >= 2 and needs_method(retouch, ())
+            regional = state is not None and state.match is not None and bool(state.match_regions)
             if formats.editable_dng and settings.negative.mode == 'off':
                 image = base
             else:
                 if formats.editable_dng:
                     del base
-                if (lit or unseen) and light_frame is None and source.suffix.lower() in RAW_EXTS:
+                if (lit or unseen or regional) and light_frame is None and source.suffix.lower() in RAW_EXTS:
                     # (before the full-size develop, whose working frames would lie in memory beside this one's)
                     light_frame = light_scene.frame(source, None, settings.raw, settings.negative)
                 progress('正在解碼原尺寸影像…')
@@ -525,7 +526,7 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 if image is None:
                     image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
                                        progress=decode_progress).image
-            if lit or unseen:
+            if lit or unseen or regional:
                 light_frame = light_scene.frame(source, image, settings.raw, settings.negative, light_frame)
             if unseen:
                 progress('正在分析人物（每張照片一次，約數秒）…')
@@ -573,7 +574,19 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
                 base = build_cube(None, state.tone / 100, state.chroma / 100, state.skin / 100, state.grade,
                                   size=len(cube), film=state.film)
                 guard = plan(image, state.match_guard, base)
-            image = render_color(image, cube, effective, workers=render_workers, depth=depth, guard=guard, light_scene=scene,
+            parts, laid = None, cube
+            if regional:
+                # On parts of the person only: the photo gets the edit without the match, the parts their own cubes.
+                # (`cube` stays the match of the whole photo: a .cube or a profile has no places.)
+                from . import match_region
+                from .color import build_cube
+                settings_of_cube = state.tone / 100, state.chroma / 100, state.skin / 100, state.grade
+                laid = build_cube(None, *settings_of_cube, film=state.film)
+                parts = match_region.plan(
+                    match_region.on_photo(light_frame, retouch, tuple(strokes), analysis, progress=lambda text, *_: progress(text)),
+                    match_region.cubes(state.match, state.match_regions, *settings_of_cube, film=state.film))
+            image = render_color(image, laid, effective, workers=render_workers, depth=depth, guard=guard, light_scene=scene,
+                                 parts=parts,
                                  lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'),
                                  rays_progress=progress)
             if state is not None:

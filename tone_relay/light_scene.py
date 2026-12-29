@@ -168,6 +168,31 @@ def resolve(image, optics, maps=None, *, gpu=True, progress=None, strict=False):
     return relight2.prepare(relative, relief, image, fine)
 
 
+def found(frame, name, look, portrait=Retouch(), strokes=(), analysis=None, *, strict=True, progress=None, made=None):
+    """What `look(picture)` finds on the photo's shared picture, kept beside its scenes under `name` (the parts of the
+    person: match_region.py). The other arguments as for `for_photo`."""
+    settings = _content(portrait, strokes)
+    item = _find(frame, settings, analysis if settings[0] != Retouch().shape or settings[1] else None, strict)
+    while not item.lock.acquire(timeout=.2):
+        if progress:
+            progress('分析人物部位…')
+    try:
+        if name not in item.maps:
+            if progress:
+                progress('分析人物部位…')
+            if made is not None and _is_picture(portrait, strokes, analysis):
+                image = made
+            else:
+                left_out = []
+                image = picture(frame, portrait, strokes, analysis, skipped=None if strict else left_out,
+                                progress=progress)
+                item.partial = item.partial or bool(left_out)
+            item.maps[name] = look(image)
+        return item.maps[name]
+    finally:
+        item.lock.release()
+
+
 def for_photo(frame, optics, portrait=Retouch(), strokes=(), analysis=None, *, gpu=True, progress=None, strict=True,
               skipped=None, made=None):
     """(scene, provider of the depth or None) of a photo for the lamps of `optics`; (None, None) without lamps of

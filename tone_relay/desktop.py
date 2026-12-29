@@ -96,7 +96,7 @@ from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_reto
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
-from . import match_report
+from . import match_region, match_report
 from .moved_photos import MovedPhotos
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
@@ -158,6 +158,9 @@ MATCH_MODES = [
     ('整體色盤 · 主體與背景', 'distribution'),
     ('像素對應 · 同一構圖', 'aligned'),
 ]
+WHOLE_PHOTO = '整張'
+REGION_TIP = ('只追選取的部位，可以多選：參考照的頭髮對這張照片的頭髮，其他部位也一樣。皮膚不含眼睛和嘴唇，服裝包括配件和道具。'
+              '部位固定用「整體色盤」的做法。匯出的 .cube 和 Adobe 設定檔裡仍是整張的追色。')
 # 2.8.0 QA: with no face the panel said 分析完成，可預覽皮膚遮罩 and most sliders silently did nothing.
 NO_FACE_NOTE = '這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。'
 SKIN_PRESETS = [
@@ -235,6 +238,7 @@ class Edit:
     crop: tuple = (0., 0., 1., 1.)      # crop.py: the window of the photo that is shown and exported
     geometry: Geometry = Geometry()     # geometry.py: turns, mirror, straighten, perspective (before the crop)
     lens_kept: bool = False             # 3.1: edited before its lens could be corrected (EditSettings.lens_kept)
+    match_regions: tuple[str, ...] = () # 3.3: the parts of the person the match is for (match_region.PARTS); (): all
     # Settings that produced the cached Photo (not necessarily the current
     # target while a Kelvin edit is being rendered).
     decoded_options: tuple[RawOptions, Negative] | None = None
@@ -330,6 +334,9 @@ class HistoryEntry:
 class MatchRequest:
     reference_epoch: int
     previous_edit: HistoryEntry | None
+    # The step that chose the parts of the person, when the match is only fitted for them (`_fit_parts`): what comes of
+    # it belongs to that step.
+    joins: HistoryEntry | None = None
 
 class FullFrame:
     """One photo developed at full size, once, for whoever asks first (the zoomed view or the warm-up); the
@@ -862,6 +869,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.file_digests = {}
         self.digests_asked = set()          # (path, signature) of the originals being read for their digest
         self.fit_note_cache = None      # (match, pixels, settings, text) of the last sentence under 分析並追色
+        self.reference_parts = {}       # {reference_epoch: match_region.Reference} of the loaded reference
         self.fit_alternatives = {}      # id(cross-scene match) -> (that match, its 整體色盤 fit): match_report.note
         self.loading = set()
         # Photos whose last load failed. The read-ahead leaves them alone (it used to ask for the same file again
@@ -1493,6 +1501,12 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         set_tooltip(self.mode_combo, '跨場景會保留來源物件的色相。整體色盤會把參考的色彩分布套到主體和背景。')
         self.mode_combo.currentIndexChanged.connect(self._match_mode_changed)
         controls.addWidget(self.mode_combo)
+        controls.addWidget(label('套用到', 'Meta'))
+        self.region_row = Segmented((WHOLE_PHOTO, *match_region.TITLES.values()), '套用到')
+        self.region_row.group.setExclusive(False)       # (the parts go together; `_sync` shows what is chosen)
+        set_tooltip(self.region_row, REGION_TIP)
+        self.region_row.changed.connect(self._region_clicked)
+        controls.addWidget(self.region_row)
         self.same_scene_toggle = QCheckBox('同場景精準追色')
         set_tooltip(self.same_scene_toggle, '參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，'
                     '逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。')
@@ -3844,7 +3858,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 elif record is not None and record.get('status') != 'cross-scene':
                     # A paired cube (or an identity decision) belongs to its own original:
                     # other photos keep their own match until they are analysed themselves.
-                    for name in ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode'):
+                    for name in ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode', 'match_regions'):
                         copied.pop(name, None)
                 else:
                     copied['match_p1'] = None
@@ -4813,6 +4827,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         lower_legs, length = self._sync_shape_controls(shot, analysis)
         if shot:
             self.mode_combo.setCurrentIndex(self.mode_combo.findData('scene' if group_reference else shot.match_mode))
+            for index, part in enumerate((None, *match_region.PARTS)):
+                self.region_row.group.button(index).setChecked(part in shot.match_regions or (not index and not shot.match_regions))
             self.tone.set_value(shot.tone)
             self.chroma.set_value(shot.chroma)
             self.protect.set_value(shot.skin)
@@ -5222,6 +5238,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             notes.append('AI 打光：' + skipped['relight'][:120])
         if 'repair' in skipped:
             notes.append('AI 移除：' + skipped['repair'][:120])
+        if 'parts' in skipped:
+            notes.append('部位追色：' + skipped['parts'][:120])
         if 'lens' in skipped:
             why = skipped['lens'][:120]
             notes.append(why if why.startswith('鏡頭模糊') else '鏡頭模糊：' + why)
@@ -5477,6 +5495,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             set_text(self.match_note, '先載入來源與參考照片。')
         elif shot in self.matching:
             set_text(self.match_note, '正在分析參考色調…')
+        elif shot.match and shot.match_regions and not self._match_outdated(shot):
+            set_text(self.match_note, self._fit_note(shot))
         elif (shot.match_p1 is not None and shot.reference_epoch == self.reference_epoch
               and not (shot.match_p1['status'] == 'cross-scene' and shot.match)):
             # (a record that only says "not the same photo" leaves the ordinary match: its amount is what to tell)
@@ -5493,6 +5513,77 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         else:
             fallback = '依目前 LUT 套用顏色。' if ref_is_lut else '按「分析並追色」開始。'
             set_text(self.match_note, fallback)
+
+    def _match_outdated(self, shot):
+        """Whether the loaded reference, or the mode, is another one than the photo's match was made with."""
+        ref = self.reference
+        return ref is not None and (shot.reference_epoch != self.reference_epoch or not isinstance(ref, CubeLook)
+                                    and shot.fitted_mode != ('scene' if isinstance(ref, ReferenceGroup) else shot.match_mode))
+
+    def _region_clicked(self, index):
+        """整張, or one of the parts of the person on or off. A match that is there follows at once: it is fitted for the
+        parts too when it was only fitted for the whole photo."""
+        shot = self.current
+        if shot is None or self.syncing:
+            return
+        chosen = set(shot.match_regions) ^ {match_region.PARTS[index - 1]} if index else ()
+        if self._change_photo('追色範圍', match_regions=match_region.clean(tuple(chosen))):
+            self._fit_parts(self.undo_history[-1])
+            self._queue_preview(1)
+        self._sync()
+
+    def _parts_of_reference(self):
+        """Gives the parts of the loaded reference on a worker, found once."""
+        epoch, ref, known = self.reference_epoch, self.reference, self.reference_parts
+
+        def parts():
+            found = known.get(epoch)
+            if found is None:
+                group = isinstance(ref, ReferenceGroup)
+                images = tuple(load_photo(path, PREVIEW).image for path in ref.paths) if group else (ref.image,)
+                found = match_region.Reference(images, ref.weights if group else None)
+                known.clear()
+                known[epoch] = found
+            return found
+        return parts
+
+    def _fit_parts(self, step):
+        """Fit the photo's match for the parts of the person as well, from the reference it was made with. The parts have
+        the match of the whole photo until that is done, and keep it when that reference is not loaded any more.
+        `step`: the step in the history that chose the parts; the fit becomes part of it."""
+        shot = self.current
+        whole = shot.match
+        if (whole is None or whole.lut is not None or whole.parts is not None or not shot.match_regions
+                or self.reference is None or self.reference_loading or self._match_outdated(shot)
+                or isinstance(self.reference, CubeLook) or shot in self.matching or self.batch_job is not None
+                or shot.decoded_options != (shot.raw, shot.negative)):
+            return
+        request = self.matching[shot] = MatchRequest(self.reference_epoch, None, step)
+        revision, mode, where = shot.match_revision, shot.fitted_mode, self._parts_of_reference()
+        content = shot.photo.image, shot.portrait, tuple(shot.strokes), shot.analysis
+
+        def completed(fitted, error):
+            if self.matching.get(shot) is not request:
+                return
+            del self.matching[shot]
+            if revision == shot.match_revision and shot.match is whole:
+                if error:
+                    if self.current is shot:
+                        self._alert('無法擬合參考色調', error)
+                else:
+                    self._finish_drag_edit()
+                    change = PhotoChange.apply(shot, match=fitted)
+                    mine = next((c for entry in self.undo_history if entry is step for c in entry.changes if c.shot is shot), None)
+                    if mine is None:
+                        self._record_edit('追色範圍', (change,))
+                    else:
+                        mine.before.setdefault('match', whole)
+                        mine.after['match'] = fitted
+                        self._mark_saved((shot,))
+                    if self.current is shot:
+                        self._queue_preview(1)
+            self._sync()
+        self._job(lambda _: match_region.fit(whole, match_region.on_photo(*content), where(), mode), completed)
 
     def _same_scene_toggled(self, checked):
         self.settings.setValue('color_same_scene', bool(checked))
@@ -5579,7 +5670,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         mode = 'scene' if isinstance(ref, ReferenceGroup) else shot.match_mode
         precise = self.same_scene_toggle.isChecked() and not isinstance(ref, CubeLook)
         fitted = (shot.match is not None or shot.match_p1 is not None)
-        if (fitted and shot.reference_epoch == epoch and shot.fitted_mode == mode
+        regions = shot.match_regions
+        unfitted = regions and shot.match is not None and shot.match.lut is None and shot.match.parts is None
+        if (fitted and shot.reference_epoch == epoch and shot.fitted_mode == mode and not unfitted
                 and (shot.match_p1 is not None) == precise):
             self._message('這張照片已套用目前的參考色調。')
             return
@@ -5591,6 +5684,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         normalize_lut = isinstance(ref, CubeLook) and (shot.match is None or shot.match.lut is not ref)
         request = MatchRequest(epoch, self.undo_history[-1] if self.undo_history else None)
         alternatives = self.fit_alternatives
+        where, content = self._parts_of_reference(), (source, shot.portrait, tuple(shot.strokes), shot.analysis)
         self.matching[shot] = request
         self._sync()
         def completed(result, error):
@@ -5641,6 +5735,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     return None, record
             result = fit_match(source, ref.sample if isinstance(ref, ReferenceGroup) else ref.image, mode)
             build_cube(result, *settings)
+            if regions:
+                result = match_region.fit(result, match_region.on_photo(*content), where(), mode)
+                match_region.cubes(result, regions, *settings)
             if mode == 'scene' and not isinstance(ref, ReferenceGroup):
                 # what the other mode would give for this pair, for the sentence under the button
                 alternatives[id(result)] = result, match_report.alternative(source, ref.image)
@@ -7129,7 +7226,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         target.append(entry)
         for change in entry.changes:
             settings = change.after if forward else change.before
-            if settings.keys() & {'match', 'reference_epoch', 'match_mode', 'fitted_mode'}:
+            if settings.keys() & {'match', 'reference_epoch', 'match_mode', 'fitted_mode', 'match_regions'}:
                 self._invalidate_match(change.shot)
             for name, value in settings.items():
                 setattr(change.shot, name, value)
@@ -7148,6 +7245,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             if self.current.portrait.in_use:
                 self._request_detection()
             self._queue_preview(1)
+            if forward and any(change.shot is self.current and 'match_regions' in change.after for change in entry.changes):
+                self._fit_parts(entry)
         self._moved_stepped(entry, forward)
         action = '重做' if forward else '復原'
         self._message(f'已{action}「{entry.title}」')
@@ -7198,7 +7297,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self.preview_timer.start(delay)
 
     def _render_snapshot(self, shot):
-        color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade, shot.match_guard)
+        color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade, shot.match_guard,
+                 shot.match_regions)
         # (Healed spots need no analysis: they are drawn without it, with the photo's own method.)
         portrait = shot.portrait if shot.analysis is not None else Retouch(v2=shot.portrait.v2, method=shot.portrait.method)
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
@@ -7245,7 +7345,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 return 'based', before, None, None
             return None
         lens_view = self.lens_panel.view_mode()
-        guarded = color[5] is not None and color[0] is not None
+        guarded = (color[5] is not None or bool(color[6])) and color[0] is not None
         exact = live_view.colour_only(optics, film, guarded, lens_view)
         tile = None
         if self.stage_stack.currentWidget() is self.canvas:
@@ -7609,6 +7709,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         self.canvas.update()
                     self._show_histogram(shot, np.ascontiguousarray(pixels[::Histogram.STRIDE, ::Histogram.STRIDE]))
                     self._show_scopes(scope_data)
+                    if shot.match_regions:
+                        self._sync_match_note()     # (which parts the photo shows is known now)
                     self._refresh_mask()
                     self._refresh_grade_overlay()
                     if not self._queue_detail():
@@ -7626,6 +7728,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         """What the photo's fitted match does, measured on its own pixels (match_report.note). The 2.8.0 text was
         已套用參考色調 whatever the match did; a cross-scene match often moves a photo by less than can be seen."""
         match = shot.match
+        if shot.match_regions:
+            return self._part_note(shot)
         if (shot.match_p1 is not None and shot.match_p1['status'] not in ('cross-scene', 'identity')
                 and (shot.tone or shot.chroma)):
             # 3.0: also when the reference is not loaded (after a restart): it said 已套用 LUT, which this is not
@@ -7650,6 +7754,17 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.fit_note_cache = match, pixels, key, text
         return text
 
+    def _part_note(self, shot):
+        found = self.display_ai_mattes.get('_match_parts') if shot is self.current else None
+        key = shot.tone, shot.chroma, shot.skin, shot.match_guard, shot.match_regions
+        cached = self.fit_note_cache
+        if cached is not None and cached[0] is shot.match and cached[1] is found and cached[2] == key:
+            return cached[3]
+        text = match_report.part_note(shot.match, shot.match_regions, found, shot.tone / 100, shot.chroma / 100,
+                                      shot.skin / 100, guard=shot.match_guard)
+        self.fit_note_cache = shot.match, found, key, text
+        return text
+
     def _snapshot(self, shot, portrait=None, *, checked=True):
         """`checked` False: the batch's worker looks whether the match still fits (_with_checked_match)."""
         refused = checked and self._same_scene_problem(shot)
@@ -7662,7 +7777,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                           shot.tone/100, shot.chroma/100, shot.skin/100, shot.match_mode, shot.fitted_mode, shot.film,
                           shot.raw, shot.negative,
                           None if refused else shot.match_p1, shot.match_guard,
-                          shot.crop, shot.geometry, shot.lens_kept)
+                          shot.crop, shot.geometry, shot.lens_kept, shot.match_regions)
 
     def _batch_reference(self, shot):
         if self.reference is None or self.reference_loading:
@@ -7682,9 +7797,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                                          images=(self.reference.image,))
         if isinstance(self.reference, ReferenceGroup):
             return BatchReference(self.reference.sample, 'scene', anchor, anchor.tone, anchor.chroma, anchor.protect,
-                                  precise)
+                                  precise, self._parts_of_reference())
         return BatchReference(self.reference.image, shot.match_mode, anchor,
-                              anchor.tone, anchor.chroma, anchor.protect, precise)
+                              anchor.tone, anchor.chroma, anchor.protect, precise, self._parts_of_reference())
 
     def _match_batch(self):
         if not self.photos or self.batch_job is not None or self.export_job is not None or self.matching:
@@ -7797,6 +7912,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 if current and result.match_p1 is not None and result.match_p1['status'] != 'cross-scene':
                     values.update(match=result.fit, match_p1=result.match_p1, reference_epoch=epoch,
                                   match_mode=reference.mode, fitted_mode=reference.mode)
+                    values['match_regions'] = reference.anchor.match_regions
                     if result.strength is not None:
                         values.update(zip(('tone', 'chroma', 'skin'), (round(v * 100) for v in result.strength)))
                 elif result.fit is not None and current:
@@ -7804,7 +7920,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                                   fitted_mode=reference.mode, tone=round(reference.tone * 100),
                                   chroma=round(reference.chroma * 100), skin=round(reference.protect * 100),
                                   match_p1=result.match_p1,
-                                  match_guard=reference.anchor.match_guard)
+                                  match_guard=reference.anchor.match_guard,
+                                  match_regions=reference.anchor.match_regions)
                 if portrait is not None and result.outputs:
                     values['portrait'] = copy_settings.portrait_for(portrait, shot)
                 change = PhotoChange.apply(shot, **values)

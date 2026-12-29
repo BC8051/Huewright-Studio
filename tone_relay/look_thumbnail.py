@@ -62,7 +62,8 @@ def plan(settings):
     would be visibly another one without them and they need a model or an analysis of the photo: Lens Blur,
     Creative Rays, portrait retouch (it needs the face analysis made when the photo is opened), Portrait V2,
     AI masks (also as the area of a diffusion), lights and light shafts that need the depth or the subject,
-    AI spot removal and removed regions, and a content guard with protected regions."""
+    AI spot removal and removed regions, a content guard with protected regions, and a match on parts of the
+    person."""
     optics = settings.film.apply_optics(settings.optics)
     if optics.lens.active:
         return None, 'lens blur'
@@ -80,6 +81,8 @@ def plan(settings):
         return None, 'depth'
     if settings.match_guard is not None and settings.match is not None and settings.match_guard.spatial:
         return None, 'content guard'
+    if settings.match_regions and settings.match is not None:
+        return None, 'match on parts'
     drawn = settings
     if settings.optics.denoise:
         drawn = replace(drawn, optics=replace(drawn.optics, denoise=0.))
