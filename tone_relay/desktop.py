@@ -2670,6 +2670,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self.film_trial.setChecked(False)
         self.film_draft = None
         self._sync_film()
+        self._sync_glow_note()              # (a look with halation on a photo whose glow is of version 1)
         self._fill_profiles()
         self._queue_preview(1)
 
