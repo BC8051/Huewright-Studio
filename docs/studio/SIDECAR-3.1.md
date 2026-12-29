@@ -27,20 +27,26 @@ Owner, 2026-12-29 10:20 (Tokyo): 「像 Lightroom 一樣，我去編輯一張照
    XMP (Ctrl+Shift+S) replaces them, as before, and keeps what it replaced.
 2. Rating, label and flag are where Lightroom has them: `xmp:Rating`, `xmp:Label`, `xmpDM:pick` and `xmpDM:good` (the flags since Lightroom
    Classic 13.2). They are read from Lightroom's files too, for photos not marked here yet.
+   Each of the three goes for itself (`sidecar.joined`), against what file and catalog had when they were last in step (the ledger keeps it):
+   changed on one side, that side counts, also when the user has taken the value away; changed on both, the later one, and the other is kept
+   among the earlier XMP versions. A file nobody here has looked at is looked at before anything is written into it, and "no rating" here is
+   no answer to a rating there. (Until 2026-12-29 the three were written as one: a flag of 3.0 took Lightroom's stars and label away when the
+   folder was opened.) A file by Lightroom has only the time it was last written: written after our mark, its value counts.
 3. Which side counts when a folder is opened (`beside._sidecars_found`):
 
    | file | catalog | |
    | --- | --- | --- |
    | changed elsewhere | not changed since | the file; on a photo that is open, a step that can be undone |
    | not changed | something newer (edits of before 3.1; a folder that could not be written to; switched off meanwhile) | the catalog; the file is written |
-   | changed | changed | asked when the photo is shown, with the window 3.0 has for it |
+   | changed | changed | edits: asked when the photo is shown, with the window 3.0 has for it; rating, label, flag: rule 2 |
    | gone | has edits | asked once for the folder: 寫回設定檔, or 當作沒有編輯過 (can be undone; the edits stay among the earlier versions) |
 
    "Since" goes by the revisions of the catalog and by size and time of the file as last written or read (`xmp-written.sqlite3` in the data
    folder). That small database can be lost: every file is then read once more.
    Each file also says which catalog wrote it and which revision of its edits it has (`tr:Saved`, a random name, not the computer's): a file this
    catalog wrote itself is an earlier or a later state of the same edits, never somebody else's change. So a program that was ended in the
-   middle of writing asks nothing at the next start, and a catalog put back to an earlier day gets the later edits from the files.
+   middle of writing asks nothing at the next start, and a catalog put back to an earlier day gets the later edits from the files. The note holds for
+   the record and the mark it was written with: a file 3.0.1 has saved over with its command is a change made elsewhere, and still ours.
 4. **Edits of before 3.1 stay as they are** and get their files when their folder is opened, as Lightroom does when its option is turned on.
    Not those a newer version made.
 5. A folder that cannot be written to (a locked card, a shared drive): the edits stay in the catalog, a window says so once, and the files are
@@ -49,6 +55,9 @@ Owner, 2026-12-29 10:20 (Tokyo): 「像 Lightroom 一樣，我去編輯一張照
 6. 永久刪除 moves the file to the trash with its photo. Nothing is written beside the program's own demo photo.
 7. A photo whose own file was changed since its edits (another picture under the old name) is asked about as in 3.0; the file beside it does not
    answer for the user.
+   A file with settings that cannot be read (damaged, or a version whose record this one does not understand) is said, and kept among the
+   earlier XMP versions before the next edit replaces it. A folder that was renamed or moved with its files while the catalog had later edits
+   that were not in them is asked about as a moved photo (照片改名或搬移後).
 8. A save is one step (a file of its own in the folder, then renamed) on a thread of its own, after the catalog's. A window that is closed waits
    for it as for the catalog, a minute at most; the rest is written when the folder is opened next.
 9. 較早的 XMP 版本 works for every photo now. One version is kept for a session, not one for every slider, without the table for Camera Raw
