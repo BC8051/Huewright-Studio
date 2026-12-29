@@ -173,7 +173,7 @@ class PreviewRenderer:
             # Content guard: the same edit without the reference match is what protected pixels get.
             self.base_cube = (build_cube(None, *color[1:5], size=cube_size, film=film)
                               if (guard is not None or regions) and color[0] is not None else None)
-            self.part_cubes = match_region.cubes(color[0], regions, *color[1:5], cube_size, film=film)
+            self.part_cubes = match_region.cubes(color[0], regions, *color[1:5], cube_size, film=film) if regions else {}
             self.cube = self.base_cube if regions else build_cube(*color[:5], size=cube_size, film=film)
             self.color_settings = color
             self.film = film
