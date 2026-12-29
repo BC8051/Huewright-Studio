@@ -314,6 +314,11 @@ class _Pieces:
 _pieces = _Pieces()
 
 
+def release():
+    """Give back the decoded pieces: nobody looks at eyes any more. What was found stays."""
+    _pieces.clear()
+
+
 def _keep_around(photo, image, offset, rectangle, profile):
     """Keep of a decoded picture (its corner at `offset`) what lies around the rectangle, `PIECE` at least."""
     x0, y0 = offset
