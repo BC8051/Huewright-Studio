@@ -17,6 +17,16 @@
 - Reproduce, from `tests/`: `PYTHONPATH=.. TR_RAW_NEW=<folder of RAF> python -m unittest test_sidecar31 test_beside31`.
 - `qa-28.yml` runs on pushes to this branch, on three hosts (no Apple silicon on feature branches).
 
+# 3.1 culling, part A: look at the eyes (feature/3.1-culling-a, 2026-12-29)
+
+- Ledger `culling_a_31`; account in `docs/studio/CULLING-3.1.md`. From `integration/3.1` @ `4653e9e`. **Part B (the program judges the focus) is set aside by the owner**: no text here may say whether an eye is sharp.
+- `eyes_camera.py` reads the camera's JPEG and focus point with small reads, `eyes.py` finds, cuts and keeps (`EyeStore`, `<data>/eyes`, never the catalog), `eye_view.py` is the window (`MainWindow.eyes`); `desktop.py` has only the connections.
+- `Found.source` is never 'camera' yet: no RAF with the camera's own eyes was at hand. `python benchmarks/eyes31/camera_faces.py <folder>` prints, for files with people, how far the camera's eyes lie from those found; with a few such lines they can be switched on in `eyes_camera.py`.
+- Raise `eyes.VERSION` when the search changes: what was found is searched again, places chosen by the user stay.
+- The limits of the search stand on 601 photos looked at one by one (`benchmarks/eyes31/measure.py`); do not tune them to single photos.
+- Keys Y, N, Shift+Y are this program's own (Lightroom for the desktop has none there; Lightroom Classic has).
+- Reproduce, from `tests/`: `python -m unittest test_eyes31`, `python -m unittest test_eye_view31`. Taking it back: revert the branch; nothing it keeps is read by anything else.
+
 # 3.1 integration: lens, portrait part 1, lamps version 2, adaptive colour (integration/3.1, 2026-12-29)
 
 - Ledgers `integration_31`, `adaptive_colour_31`; accounts in `docs/studio/INTEGRATION-3.1.md` and `docs/studio/ADAPTIVE-COLOUR-3.1.md`. **New work for 3.1 starts from this branch**, not from the three feature branches: the faults found between them are fixed only here.

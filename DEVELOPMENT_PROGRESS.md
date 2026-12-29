@@ -11,6 +11,13 @@
 - Found on the way and fixed: settings in a file ExifTool had rewritten were not found; the settings of `A.RAF` were taken for `A.NEF`; a full disk left half-written files behind.
 - Not tried with Lightroom itself. Not in `main`, no package, no release.
 
+## 3.1 culling, part A: look at the eyes — feature/3.1-culling-a (2026-12-29, Claude, with two agents at the owner's wish)
+
+- Ledger `culling_a_31`. The grid can show the eye of every photo at 100 % of the camera's JPEG; one key goes to the eye in the single view and stays there from photo to photo, before the RAW is developed; the user can say where the eye is.
+- Nothing judges the focus, marks or sorts; no edit, no file is touched; with the modes off nothing is searched.
+- 165 photos looked at for the first time with everything fixed: 114 right, 6 wrong, 1 face only, 11 missed, 33 without an eye to find.
+- Not in `integration/3.1`, not in `main`, no package.
+
 ## 3.1 integration and adaptive colour — integration/3.1 (2026-12-29, Claude, with three test agents at the owner's wish)
 
 - The lens corrections, the first part of the portrait work and version 2 of the lamps are in one branch; eleven faults found and fixed, two of them changed photos edited before (`docs/studio/INTEGRATION-3.1.md`).

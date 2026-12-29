@@ -55,6 +55,7 @@ from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file
 from . import cameras, copy_settings, shortcuts
 from . import glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
+from .eye_view import Eyes
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
@@ -788,6 +789,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
+        self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
         self.user_films = {}
@@ -1212,11 +1214,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.gallery.activated.connect(lambda _: self._set_gallery(False))      # Return / Enter
         self.gallery_pressed = None
         self.gallery.viewport().installEventFilter(self)                        # double-click: _open_from_gallery
+        self.gallery.installEventFilter(self)                                   # Return / Enter on a Mac
         self.gallery.verticalScrollBar().valueChanged.connect(self._queue_thumbnails)
         self.gallery.verticalScrollBar().rangeChanged.connect(self._queue_thumbnails)
+        self.gallery.verticalScrollBar().valueChanged.connect(self.eyes.scrolled)
+        self.gallery.verticalScrollBar().rangeChanged.connect(lambda *_: self.eyes.reorder())
         self.stage_stack.addWidget(self.gallery)
         self.quick_look = QuickLook()
         self.stage_stack.addWidget(self.quick_look)
+        self.stage_stack.addWidget(self.eyes.build_view())
         workspace.addWidget(self.stage_stack, 1)
         # Lightroom-style edge arrows: hide or bring back the folder list, the adjustment panel and the film strip.
         self.edge_left = EdgeToggle('left', self.stage_stack)
@@ -1261,6 +1267,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         native = button('100%', self.canvas.actual_size)
         set_tooltip(native, '每個原始像素對應一個螢幕像素')
         photo_tools.addWidget(native)
+        tools.addWidget(self.eyes.build_view_bar(), 1)      # (in its place while the single view shows the eye)
+        self.eyes.view_bar.setFixedHeight(self.photo_controls.sizeHint().height())     # (the photo does not move by it)
         workspace.addWidget(toolbar)
 
         self.preview_activity = QFrame()
@@ -1330,7 +1338,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         catalog_layout = QVBoxLayout(self.catalog_bar)
         catalog_layout.setContentsMargins(0, 2, 0, 3)
         catalog_layout.setSpacing(3)
-        catalog_layout.addWidget(self.strip_status)
+        strip_row = QHBoxLayout()
+        strip_row.setSpacing(8)
+        strip_row.addWidget(self.strip_status, 1)
+        strip_row.addWidget(self.eyes.build_grid_bar())     # 只看眼睛 (in the grid)
+        catalog_layout.addLayout(strip_row)
         filter_row = QHBoxLayout()
         filter_row.setContentsMargins(8, 0, 8, 0)
         self.rating_filter = combo([('所有星等', 0), *((f'★ {n} 以上', n) for n in range(1, 6))])
@@ -3007,7 +3019,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             + tr('照片與修飾在本機處理。')))
         help_menu.addAction(about)
         # The keys of Lightroom (shortcuts.COMMANDS), once the menus' own actions exist.
-        shortcuts.install(self, photos, edit, help_menu)
+        shortcuts.install(self, photos, edit, help_menu, view_menu)
 
     def _splitter_moved(self, *_):
         sizes = self.workspace_splitter.sizes()
@@ -3086,6 +3098,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             # Work on the picture that starts no job (a crop handle, a brush stroke, moving the view): the
             # background thumbnail gives way to it too.
             self._stop_look()
+            self.eyes.canvas_pressed(event)
+        elif kind == QEvent.Type.MouseButtonRelease and watched is getattr(self, 'canvas', None):
+            self.eyes.canvas_released(event)
         if (kind == QEvent.Type.LayoutRequest and watched is getattr(self, 'header', None)
                 and hasattr(self, 'export_button') and self._header_state() != self.header_fitted):
             # (Only when something is different: the fit itself asks for a layout, whose request came back here.
@@ -3102,6 +3117,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 self.gallery_pressed = under
             elif plain and self._open_from_gallery(under):
                 return True
+        elif (kind == QEvent.Type.KeyPress and watched is getattr(self, 'gallery', None)
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.gallery_open
+                and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+                and self.gallery.currentIndex().isValid()):
+            # (Qt's lists on macOS take Return for "rename", not for "open": the key did nothing there.)
+            self._set_gallery(False)
+            return True
         elif kind == QEvent.Type.Leave and getattr(self, 'film_hover_timer', None) is not None and (
                 watched is self.film_list.viewport()):
             self._film_hover_end()
@@ -3153,7 +3175,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         if index == 0:
             self._set_gallery(True)
             return
-        self._set_gallery(False)
+        self._show_single()
         if (self.canvas.mode == 'split') != (index == 2):
             self.modes.button(1 if index == 2 else 2).click()
         self._sync_view_switch()
@@ -3203,7 +3225,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         set_tooltip(self.edge_left, tr('隱藏照片資料夾' if self.folder_panel.isVisibleTo(self) else '顯示照片資料夾') + '（F7）')
         set_tooltip(self.edge_right, tr('隱藏調整面板' if self.editor_panel.isVisibleTo(self) else '顯示調整面板') + '（F8）')
         set_tooltip(self.edge_bottom, tr('隱藏底部照片列' if strip and not self.focus_mode else '顯示底部照片列') + '（F6）')
-        self.photo_controls.setVisible(self.current is not None and not self.gallery_open)
+        self.photo_controls.setVisible(self.current is not None and not self.gallery_open and not self.eyes.single)
+        self.eyes.view_bar.setVisible(self.eyes.single)
+        self.eyes.grid_bar.setVisible(self.gallery_open)
         self.gallery_toggle.setEnabled(bool(self.photos) or self.gallery_open)
         self.grid_action.setEnabled(self.gallery_toggle.isEnabled())
 
@@ -3216,6 +3240,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         layout.setSpacing(10)
         for title, hint in (
                 ('開啟照片', '拖曳 RAW 或其他影像到視窗。使用格狀檢視瀏覽資料夾，雙擊一張照片開始修圖。'),
+                ('只看眼睛', '按 Y：格狀檢視每格只顯示眼睛，單張檢視直接到眼睛，可用左右鍵換照片。'),
                 ('找到工具', '點擊上方的搜尋工具，可直接跳到裁切、曲線、降噪或人物移除。按 ? 可看全部快捷鍵。'),
                 ('認識視窗', '修圖工具在右緣，一次開一個面板，再按一次就收起。左緣是照片、資料夾、篩選與模型庫。'),
                 ('裁切與校正', '按 C 開啟裁切。同一頁可以旋轉、拉直，並用 Upright 校正歪斜的水平線與建築。'),
@@ -3243,6 +3268,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         actions = {
             'open': self.open_photos,
             'grid': lambda: self._set_gallery(True) if self.photos else self._message('先加入照片以開啟格狀檢視。'),
+            'eyes': lambda: self.eyes.open_grid() if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'models': self._model_center,
             'updates': self.updates.show_center,
             'negative': self._develop_options,
@@ -3296,6 +3322,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self._refresh_light_thumbnails()
         self._filter_films()                        # (the names in the preset list)
         self.canvas.update()
+        self.eyes.retranslate()
 
     def _activity(self):
         """What the background is doing, for the stall watch: the running jobs' functions and the status line."""
@@ -3639,6 +3666,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self._save_soon()
         elif unkept:                        # (there is no catalog: beside the photo they are kept all the same)
             self._write_beside({}, unkept, in_catalog=False)
+        self.eyes.marks_changed()
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
                 or self.flag_filter.currentData() is not None):
             if self.edit_filter.currentData() is None:
@@ -3817,6 +3845,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self._select(row)
         self._sync()
         self._queue_thumbnails()
+        self.eyes.list_changed()
 
     def _neighbour_row(self, photos):
         """The row in `photos`, the list about to be shown, when the photo on screen is not in it (deleted,
@@ -3873,11 +3902,17 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             shot.path.suffix.lower() in RAW_EXTS - {'.dng'} for shot in selected))
         self._sync_film_buttons()
 
+    def _show_single(self):
+        """The normal single view, from the grid or from the eye."""
+        self._set_gallery(False)
+        self.eyes.leave()
+
     def _set_gallery(self, enabled):
         if self.gallery_open == enabled:
             return
         self._let_go()
         self._commit_crop()
+        self.eyes.grid_opens(enabled)
         self.gallery_open = enabled
         self.gallery_toggle.setChecked(enabled)
         self.grid_action.setChecked(enabled)
@@ -3895,6 +3930,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self.stage_stack.setCurrentWidget(self.gallery)
             self.gallery.scrollTo(self.gallery.currentIndex())
             self.gallery.setFocus()
+            self.eyes.reorder()
         else:
             self._select(self.list.currentRow())
         self._queue_thumbnails()
@@ -3910,6 +3946,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 self.list.setCurrentItem(item, QItemSelectionModel.SelectionFlag.ClearAndSelect)
         self._sync_photo_menu()
         menu = QMenu(view)
+        if view is self.gallery:
+            self.eyes.cell_actions(menu, index, position)
         menu.addMenu(self.rating_menu)
         menu.addAction(self.tag_action)
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
@@ -4604,6 +4642,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.canvas.effect_mask = QPixmap()
         self.canvas.grade_overlay = QPixmap()
         self._sync()
+        if self.eyes.selected(shot):
+            return                          # (its eye is shown; the photo is opened when the user stays on it)
         if self.gallery_open:
             set_text(self.file_status, shot.path.name if shot is not None else '尚未載入照片')
             return
@@ -4611,6 +4651,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self.canvas.set_images(QImage(), QImage())
             self.stage_stack.setCurrentIndex(0)
             return
+        self._open_photo(shot)
+
+    def _open_photo(self, shot):
+        """Show the photo that was chosen: at once when it is still loaded, else as soon as it is."""
         if shot.photo is not None and (shot.compare_photo is None
                                        or shot.decoded_options != (shot.raw, shot.negative)
                                        or shot.compare_options != _comparison_options((shot.raw, shot.negative))):
@@ -4621,8 +4665,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             shot.decoded_options = None
         if shot.photo is not None:
             self._show_photo(shot)
+            if self.status.text() == tr('解碼來源照片…'):         # (left by a photo that was only passed)
+                self._message('來源照片已載入')
             return
-        self._show_quick_look(shot)
+        if not self.eyes.single:
+            self._show_quick_look(shot)
         self._show_preview_progress(PreviewProgress('解碼來源照片…'))
         if shot in self.loading:
             return
@@ -4673,8 +4720,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
     def _show_unsupported(self, shot):
         """The camera's JPEG of a RAW this version cannot unpack, saying what it is and why."""
         title = self._unsupported_title(shot)
-        self.quick_look.show_image(self._first_look(shot), title, self.unsupported[shot.path])
-        self.stage_stack.setCurrentWidget(self.quick_look)
+        if not self.eyes.single:            # (the eye view has the same JPEG)
+            self.quick_look.show_image(self._first_look(shot), title, self.unsupported[shot.path])
+            self.stage_stack.setCurrentWidget(self.quick_look)
+        self.eyes.sync_controls()
         self._message(title)
         self._show_file_status(shot)
 
@@ -4687,7 +4736,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         so stepping through a folder does not wait. One at a time; skipped while anything else loads."""
         if (self.closing or self.closed or self.gallery_open or self.current is None or self.loading
                 or self.preview_running or self.batch_job is not None or self.export_job is not None
-                or os.environ.get('TONERELAY_PREFETCH', '1') == '0'):
+                or self.eyes.flipping() or os.environ.get('TONERELAY_PREFETCH', '1') == '0'):
             return
         try:
             row = self.photos.index(self.current)
@@ -4754,7 +4803,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 self.unsupported.pop(shot.path, None)
                 shot.entry.setToolTip(error)
                 if self.current is shot and not self.gallery_open:
-                    self.stage_stack.setCurrentIndex(0)
+                    if not self.eyes.single:
+                        self.stage_stack.setCurrentIndex(0)
                     self._show_preview_progress(PreviewProgress('照片載入失敗'), active=False)
                     self._alert('無法開啟這張照片', error)
             else:
@@ -4801,7 +4851,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         assert original is not None
         self.canvas.set_images(photo_image(original.image), photo_image(shot.photo.image),
                                shot.photo.size)
-        self.stage_stack.setCurrentIndex(1)
+        self.stage_stack.setCurrentWidget(self.eyes.view if self.eyes.single else self.canvas)
+        self.eyes.photo_shown(shot)
         self._show_file_status(shot)
         self._refresh_mask()
         self._queue_preview(10)
@@ -5033,6 +5084,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
         self.removal.sync()
+        self.eyes.sync()
 
     def _change_page(self, index):
         self._let_go()
@@ -5043,6 +5095,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self._set_panel_preference('editor', True)
         if self.gallery_open and self.current:
             self._set_gallery(False)
+        self.eyes.leave()                   # (a tool works on the photo, not on the camera's JPEG)
         film_was_visible = self.pages.currentIndex() == 3
         if index != 3 and film_was_visible:
             self._film_hover_end()
@@ -6203,6 +6256,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             if self.lens_panel.tool is not None:
                 self.lens_panel.choose(None)
                 return
+            if self.eyes.escape():
+                return
             if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
                 self._toggle_full_screen()
                 return
@@ -7181,6 +7236,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self._sync_method_note()            # (a slider pulled to 0 or up from it, a spot healed)
         if change.after.keys() & {'optics', 'film'}:
             self._sync_glow_note()
+        if 'geometry' in values:
+            self.eyes.sync()                    # (3.1: a turn is shown on the eye too)
         return True
 
     def _let_go(self):
@@ -7271,6 +7328,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self._select(self.photos.index(self.current))
 
     def _develop_options(self):
+        self.eyes.leave()                   # (what is chosen there is to be seen)
         shot = self.current
         if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
             return
@@ -8347,6 +8405,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.edit_filter_timer.stop()
         self.look_timer.stop()
         self._stop_look()
+        self.eyes.stop()
         self.save_timer.stop()
         if self.closing and self.save_failures >= CLOSE_SAVES and (self.pending_saves or self.pending_marks):
             if self._close_without_saving():

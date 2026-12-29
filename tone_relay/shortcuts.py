@@ -37,12 +37,16 @@ from .widgets import label
 # (name, group, title, keys, what it does with the window). Lightroom's keys unless noted.
 COMMANDS = (
     ('grid', '檢視', '格狀檢視', ('G',), lambda w: w._set_gallery(True) if w.photos else None),
-    ('detail', '檢視', '單張檢視', ('D',), lambda w: w._set_gallery(False)),
+    ('detail', '檢視', '單張檢視', ('D',), lambda w: w._show_single()),
     ('edit_panel', '檢視', '編輯面板', ('E',), lambda w: w._show_edit_panel()),
     ('previous', '檢視', '上一張照片', ('Left',), lambda w: w._step_photo(-1)),
     ('next', '檢視', '下一張照片', ('Right',), lambda w: w._step_photo(1)),
     ('original', '檢視', '顯示原圖', ('\\',), lambda w: w._toggle_original()),
     ('zoom_toggle', '檢視', '切換縮放（符合視窗／100%）', ('Space',), lambda w: w._toggle_zoom()),
+    # 3.1, not Lightroom's: three keys that have no meaning there (Adobe's list, as of 2026-12-27).
+    ('eyes', '檢視', '只看眼睛（格狀）／到眼睛（單張）', ('Y',), lambda w: w.eyes.toggle()),
+    ('next_face', '檢視', '下一張臉', ('N',), lambda w: w.eyes.next_face()),
+    ('eye_developed', '檢視', '到眼睛，顯影後 100%', ('Shift+Y',), lambda w: w.eyes.show_developed()),
     ('zoom_in', '檢視', '放大', ('Ctrl+=', 'Ctrl++'), lambda w: w._zoom_step(1)),
     ('zoom_out', '檢視', '縮小', ('Ctrl+-',), lambda w: w._zoom_step(-1)),
     ('full_screen', '檢視', '全螢幕', ('F',), lambda w: w._toggle_full_screen()),
@@ -84,7 +88,7 @@ COMMANDS = (
 GROUPS = '檢視', '照片', '編輯', '工具', '面板'
 
 
-def install(window, photos_menu=None, edit_menu=None, help_menu=None):
+def install(window, photos_menu=None, edit_menu=None, help_menu=None, view_menu=None):
     """Make the table's actions on the window. Returns {name: QAction}."""
     actions = {}
     for name, _, title, keys, run in COMMANDS:
@@ -108,6 +112,10 @@ def install(window, photos_menu=None, edit_menu=None, help_menu=None):
         edit_menu.addAction(actions['preferences'])
     if help_menu is not None:
         help_menu.addAction(actions['shortcuts'])
+    if view_menu is not None:
+        view_menu.addSeparator()
+        for name in ('eyes', 'next_face', 'eye_developed'):
+            view_menu.addAction(actions[name])
     return actions
 
 
@@ -358,11 +366,14 @@ class LightroomCommands:
         self.list.setCurrentRow(row, QItemSelectionModel.SelectionFlag.ClearAndSelect)
 
     def _toggle_original(self):
-        if not self.gallery_open and self.current is not None:
+        if not self.gallery_open and not self.eyes.single and self.current is not None:
             self._set_view(2 if self.canvas.mode == 'before' else 0)
 
     def _toggle_zoom(self):
         canvas = self.canvas
+        if self.eyes.single:                    # (the eye view is a zoom too: back to the whole photo)
+            self.eyes.leave()
+            return
         if self.gallery_open or canvas.before.isNull():
             return
         if canvas.zoom == 1. and not canvas.one_to_one:
@@ -371,7 +382,9 @@ class LightroomCommands:
             canvas.fit()
 
     def _zoom_step(self, direction):
-        if not self.gallery_open and not self.canvas.before.isNull():
+        if self.eyes.single:
+            self.eyes.view.zoom_step(direction)
+        elif not self.gallery_open and not self.canvas.before.isNull():
             self.canvas.zoom_to(self.canvas.zoom * 1.19 ** (2 * direction))
 
     def _toggle_full_screen(self):
@@ -413,6 +426,7 @@ class LightroomCommands:
     def _white_balance_tool(self):
         """Lightroom's W, wherever the panel is: the picker is a button of 顏色, and with that section closed or
         another page open the key did nothing."""
+        self.eyes.leave()
         if not self.neutral_button.isVisibleTo(self) or self.gallery_open or not self.editor_action.isChecked():
             self._open_fine('color')
         self._with_photo(lambda: self._click(self.neutral_button))
@@ -461,6 +475,8 @@ class LightroomCommands:
 
     # ---- the photo's information (I) ----
     def _toggle_info(self):
+        if self.eyes.single:                    # (the panel lies on the photo, which is not shown now)
+            return
         panel = getattr(self, 'info_label', None)
         if panel is None:
             panel = self.info_label = QLabel(self.canvas)
@@ -476,7 +492,7 @@ class LightroomCommands:
 
     def _refresh_info(self):
         panel = getattr(self, 'info_label', None)
-        if panel is None or panel.isHidden():
+        if panel is None or panel.isHidden() or self.eyes.single:       # (read again when the photo is shown)
             return
         row = self.list.currentRow()        # the photo being opened; `current` follows once it is loaded
         shot = self.photos[row] if 0 <= row < len(self.photos) else self.current
@@ -596,6 +612,7 @@ class LightroomCommands:
         shot = self.current
         if shot is None or shot.photo is None or self.gallery_open:
             return
+        self.eyes.leave()               # (3.1: to be seen on the photo, not on the camera's JPEG)
         values = auto_tone(shot.photo.image)
         if self._change_photo('自動色調', grade=replace(shot.grade, **values)):
             self._sync()

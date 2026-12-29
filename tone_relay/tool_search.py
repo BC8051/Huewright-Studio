@@ -21,6 +21,7 @@ class Tool:
 TOOLS = (
     Tool('open', '選擇照片…', '檔案', 'open import raw 匯入 导入'),
     Tool('grid', '格狀檢視', '照片', 'grid gallery catalog 格状检视 縮圖 缩略图'),
+    Tool('eyes', '只看眼睛', '照片', 'eyes eye face faces cull culling 眼睛 眼 臉 脸 人臉 人脸 對焦點 对焦点 挑片 選片 选片'),
     Tool('match', '參考追色', '追色', 'match 調色 reference 参考追色 白平衡'),
     Tool('exposure', '曝光與白平衡', '編輯', 'edit 細部調色 细部调色 exposure kelvin light 曝光与白平衡 contrast highlights shadows whites blacks tint '
          'vibrance saturation 對比 对比 亮部 陰影 阴影 白色 黑色 色調 色调 飽和度 饱和度'),
