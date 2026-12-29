@@ -114,7 +114,7 @@ Severity: 1 loses data, changes finished photos or crashes; 2 a wrong result; 3 
 | 15 | 3 | culling, lamps, depth | memory that was kept for good: the eyes' pictures (up to 290 MB), scenes of lamps, 220 MB of the depth model | 29a3160, 48a91dc, 91136f0 |
 | 16 | 3 | several | the note 改用新版光暈 late after a film look on several photos; the longest key command cut off; an eye store thrown away for a file name that is no UTF-8; two tools with two names each | fa207a2, 13687e8, dc2b34c |
 | 17 | 2 | 3.0.1 (2.4) | 創意光束, 頂部光柱 with its presets: small white dots where the beam begins, in the preview and in the file, others in each (up to 200 of 255) | 6ad1900 |
-| 18 | 3 | culling | the photo's place 8 px higher in the eye view on Apple silicon (1 to 3 px elsewhere): the row under it was measured before its buttons had a style | with this line |
+| 18 | 3 | culling | the photo's place 8 px higher in the eye view on Apple silicon (1 to 3 px elsewhere): the row under it was measured before its buttons had a style | 916bfd0 |
 
 13: the window finds what an AI mask selects before the noise reduction, the file after it (known since the first part, "Known, not changed"). Finished photos keep that. A
 mask with 紋理, 清晰度 or 色彩分級 did not exist before 3.1: with one of those the file now finds it where the window does (`render_color`, `mask_grade.added`).
@@ -137,7 +137,7 @@ Linux, 2 cores, 8 GB, four testers at once; numbers of the merged tree of 2026-1
 - **Window.** 10 sessions of 300 random steps, 25 checks each: no exception, no wrong record; 14 kinds of work under way x 9 actions; 65 keys in 12 modes; three languages in three sizes; the
   data folder of 3.0.1 opened by this tree: 6 edited photos to the bit.
 - **Suite here.** 165 modules, all passed, those with RAW samples included (raw.pixls.us was silent all day, so no host had them).
-- **Hosts** (run 52531056214 of 9ef4aaf): ubuntu-24.04 2253 tests, windows-2022 2252, macos-15 (Apple silicon) 2251, macos-15-intel see below; every test that ran passed but one on Apple silicon (fault 18,
+- **Hosts** (run 52531056214 of 9ef4aaf): ubuntu-24.04 2253 tests, windows-2022 2252, macos-15 (Apple silicon) 2251, macos-15-intel stopped for the last run (run 52512082866 of afcd2a8: 2250, all that ran passed); every test that ran passed but one on Apple silicon (fault 18,
   fixed after that run). The jobs count as failed also because the tests with RAW samples did not run. `scripts/test_on_mac.sh` runs the same on a Mac of one's own.
 - **Speed** (two to three rounds only): no difference beyond the noise for stepping, preview, 100 % view and export; the new glow drags at 41 ms a frame (73 before); a folder of 2500 photos is listed .2 to
   .3 s later than in 3.0.1 (the look for settings files).

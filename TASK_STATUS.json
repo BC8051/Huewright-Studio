@@ -2234,7 +2234,7 @@
       "feature/3.1-culling-a @ 84af13a"
     ],
     "evidence": "docs/studio/INTEGRATION-3.1.md (second part), tests/test_integration31_all.py",
-    "tests": "hosted run 52512082866 of afcd2a8: ubuntu 2252, windows 2251, macos-15-intel 2250 tests, all that ran passed; jobs failed only for RAW samples that raw.pixls.us did not give; macos-15 not run (no host). Here: 165 modules, RAW samples included.",
+    "tests": "hosted run 52531056214 of 9ef4aaf: ubuntu 2253, windows 2252, macos-15 (Apple silicon) 2251 tests; one failure, on Apple silicon, fixed after it (fault 18); jobs also failed for RAW samples that raw.pixls.us did not give. macos-15-intel: run 52512082866 of afcd2a8, 2250. Here: all modules, RAW samples included. The run of the last commit: see the board (sync/chatrooms).",
     "known": [
       "Lightroom itself not tried",
       "version number still 3.0.1",
