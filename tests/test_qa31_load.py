@@ -7,14 +7,19 @@ from pathlib import Path
 import os
 import sys
 from tempfile import TemporaryDirectory
-from threading import Thread
+from threading import Event, Thread, current_thread, main_thread
+from time import time_ns
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
+import test_beside31 as files  # noqa: E402
 import test_eye_view31 as views  # noqa: E402
 import numpy as np  # noqa: E402
-from tone_relay import beside, eye_view, eyes, light_scene  # noqa: E402
+from tone_relay import beside, desktop, eye_view, eyes, light_scene, sidecar  # noqa: E402
+from tone_relay.color import Color  # noqa: E402
+from tone_relay.edit_state import CatalogMark, EditSettings  # noqa: E402
 from tone_relay.imaging import Optics  # noqa: E402
 from tone_relay.relight import StudioLight  # noqa: E402
 
@@ -121,6 +126,69 @@ class LargeFolder(unittest.TestCase):
         Window()._look_later(tuple(Name(number) for number in range(count)))
         self.assertEqual(moved, [50] * (count // 50))
         self.assertLess(asked[0], 20 * count)
+
+
+class FolderThatWasChangedElsewhere(files.Window):
+    """A folder that comes back with other settings beside every photo. The comparison with the edits here (2 to 3 ms a photo)
+    was made on the interface thread: 1.9 s for 600 photos."""
+    COUNT = beside.FEW + 8
+
+    def setUp(self):
+        super().setUp()
+        for number in range(self.COUNT):
+            self.photo(f'p{number:02d}.jpg', number, (30, 40))
+        w = self.window()
+        self.change(w, w.photos, .5)
+        self.close(w)
+        for number in range(self.COUNT):
+            path = self.folder / f'p{number:02d}.jpg'
+            file = sidecar.find(path).file
+            # (every fourth says the same as the catalog, in a file that is a later one)
+            state = EditSettings(grade=files.replace(Color(), exposure=.5 if number % 4 == 0 else 1.5))
+            file.write_bytes(sidecar.packet_for(path, state, CatalogMark(rating=3), adobe=False))
+            os.utime(file, ns=(time_ns() + 10**10,) * 2)
+        self.compared = []
+        same = EditSettings.says_the_same
+        self.enterContext(patch.object(EditSettings, 'says_the_same', lambda one, other: (
+            self.compared.append(current_thread() is main_thread()), self.gate.wait(30), same(one, other))[2]))
+        self.gate = Event()
+
+    def change(self, w, shots, value):
+        w._record_edit('曝光', [desktop.PhotoChange.apply(shot, grade=files.replace(shot.grade, exposure=value)) for shot in shots])
+        self.quiet(w)
+
+    def open_again(self):
+        w = self.window(folder=False)
+        w.browse_folder(self.folder, root=True)
+        self.wait(lambda: len(w.photos) == self.COUNT and self.compared, 'the folder is open')
+        return w
+
+    def done(self, w):
+        self.gate.set()
+        self.wait(lambda: not w.jobs, 'compared')
+        self.quiet(w)
+
+    def test_the_window_does_not_compare_and_the_files_count(self):
+        w = self.open_again()                           # (shown at once, with what is known here)
+        self.assertEqual({files.exposure(shot) for shot in w.photos}, {.5})
+        self.done(w)
+        self.assertNotIn(True, self.compared)
+        self.assertEqual([files.exposure(shot) for shot in w.photos], [.5 if n % 4 == 0 else 1.5 for n in range(self.COUNT)])
+        self.assertEqual({shot.catalog_mark.rating for shot in w.photos}, {3})
+        self.assertEqual((self.asked, self.said), ([], []))
+        self.close(w)
+        w = self.window()                               # (and it is remembered)
+        self.assertEqual([files.exposure(shot) for shot in w.photos], [.5 if n % 4 == 0 else 1.5 for n in range(self.COUNT)])
+
+    def test_a_photo_that_is_edited_meanwhile_keeps_that_edit(self):
+        w = self.open_again()
+        shot = w.photos[1]
+        self.answer = False
+        w._record_edit('曝光', [desktop.PhotoChange.apply(shot, grade=files.replace(shot.grade, exposure=.9))])
+        self.done(w)
+        self.assertEqual(files.exposure(shot), .9)
+        self.assertEqual(files.exposure(w.photos[2]), 1.5)
+        self.assertEqual(w.sidecar_differs[shot].grade.exposure, 1.5)       # (asked about when it is shown)
 
 
 class EyesThatWereChosen(unittest.TestCase):
