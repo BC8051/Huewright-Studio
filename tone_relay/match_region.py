@@ -25,13 +25,14 @@ TITLES = {'skin': '皮膚', 'hair': '頭髮', 'clothes': '服裝'}
 WORK = 900                  # px of the long side on which the network's answers are put together
 HEADS = 6                   # people looked at on their own
 LEAST = .0015               # of the frame: less than this of a part is no part (a mistake of the network, a passer-by)
-RADIUS, FLATNESS = .008, 4e-4       # of the guided filter: its half width in long sides, its regularisation
-LOW, HIGH = .25, .75        # where the outline begins and is full
+RADIUS, FLATNESS = .012, 4e-4       # of the guided filter: its half width in long sides, its regularisation
+LOW, HIGH = .12, .92        # where the outline begins and is full
 
 # How far a part may be taken to the colours of the same part of the reference, in the usual limits of 'distribution'
 # (lightness, colour). Those are for a whole photo, where a colour that has to move far is another thing. A wig is one
 # material: with the usual limit pink stopped at grey on its way to turquoise. Skin keeps the light it stands in.
 REACH = {'skin': (.5, 1.), 'hair': (1., 3.), 'clothes': (1., 1.)}
+WHOLLY = .75                # of the part's colourfulness: from there on a pixel is all of it (`_own_colour`)
 SAMPLES = 23000             # pixels of the reference a fit is made from (color.sample_pixels)
 
 
@@ -43,6 +44,7 @@ def clean(value):
 
 
 def listed(parts):
+    parts = tuple(parts)
     return '、'.join(TITLES[part] for part in PARTS if part in parts)
 
 
@@ -363,11 +365,34 @@ def match_of(match, part):
 
 # --- the picture -----------------------------------------------------------------------------------------------------
 
+def _own_colour(match, cube):
+    """How far each colour of a cube's lattice is made of the part's own colour (0..1), from the medians the fit notes
+    for five ranges of lightness.
+
+    A hair at the edge of a pink wig is half pink and half sky, a highlight on it half pink and half lamp. The fit
+    moves every colour of that lightness by the whole way from pink to turquoise, which gave the sky's half a rim
+    more turquoise than the wig itself. So a colour goes as far as it has the part's own in it. A part without a colour
+    (a white wig) cannot be told that way and moves whole."""
+    axis = np.linspace(0, 1, len(cube), dtype=np.float32)
+    lab = rgb_to_lab(np.stack(np.meshgrid(axis, axis, axis, indexing='ij'), axis=-1))
+    own = np.stack([np.interp(lab[..., 0], match.chroma[:, 0], match.chroma[:, k]) for k in (1, 2)], axis=-1)
+    strength = np.hypot(own[..., 0], own[..., 1])
+    there = (lab[..., 1:] * own).sum(-1) / np.maximum(strength, 1e-4) ** 2
+    share = np.clip(there / WHOLLY, 0, 1)
+    return (1 + (share - 1) * smoothstep(.03, .06, strength))[..., None].astype(np.float32)
+
+
 def cubes(match, parts, tone, chroma, protect, fine=None, size=None, *, film=None):
     """{part: colour cube}. 保護膚色 knows skin by its colour. On hair and clothes, which the outline has set apart from the
     skin already, it would only hold back brown, blond and leather."""
-    return {part: build_cube(match_of(match, part), tone, chroma, protect if part == 'skin' else 0., fine, size, film=film)
-            for part in parts}
+    made = {}
+    for part in parts:
+        own = match_of(match, part)
+        made[part] = cube = build_cube(own, tone, chroma, protect if part == 'skin' else 0., fine, size, film=film)
+        if part != 'clothes' and own is not match and own.chroma is not None:       # (clothes are many materials)
+            plain = build_cube(None, tone, chroma, protect, fine, len(cube), film=film)
+            made[part] = plain + (cube - plain) * _own_colour(own, cube)
+    return made
 
 
 @dataclass(frozen=True, eq=False)
