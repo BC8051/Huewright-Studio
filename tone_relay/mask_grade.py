@@ -90,11 +90,15 @@ def grade(linear, masks, covers):
     lab += shift
     np.clip(lab[:, 0], 0., np.maximum(lab[:, 0] - shift[:, 0], 1.), out=lab[:, 0])
     # Into the range as `color.lab_to_rgb` does it: less chroma, the same lightness and hue. What was above 1 may stay so.
+    # Within the margin it sets in little by little: with a step there, a rounding in what comes in (the graphics device,
+    # another processor) could show as half a level in what goes out.
     top, low = np.maximum(channel_max(rgb), 1.), np.minimum(channel_min(rgb), 0.)
     result = _to_linear(lab)
-    outside = (channel_max(result) > top + GAMUT_MARGIN) | (channel_min(result) < low - GAMUT_MARGIN)
+    over = np.maximum(channel_max(result) - top, low - channel_min(result))
+    outside = over > GAMUT_INSIDE
     if outside.any():
-        result[outside] = _less_chroma(lab[outside], low[outside] - GAMUT_INSIDE, top[outside] + GAMUT_INSIDE)
+        held = _less_chroma(lab[outside], low[outside] - GAMUT_INSIDE, top[outside] + GAMUT_INSIDE)
+        result[outside] += (held - result[outside]) * np.minimum(over[outside] / GAMUT_MARGIN, 1.)[:, None]
     if whole:
         return result.reshape(linear.shape)
     linear[where] = result

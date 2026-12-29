@@ -42,6 +42,9 @@ class Together(unittest.TestCase):
                             chroma=90, skin=30, match_guard=ContentGuard(strength=.9, hair=.2), match_regions=('hair', 'skin'))
 
     def test_the_100_percent_view_is_the_export(self):
+        from tone_relay.color_gpu import accelerator
+        self.addCleanup(accelerator.set_enabled, accelerator.enabled)
+        accelerator.set_enabled(False)          # (compared with a render on the CPU: the graphics device is a code of 16 bits off)
         with TemporaryDirectory() as folder:
             source = Path(folder) / 'photo.tif'
             tifffile.imwrite(source, self.full, photometric='rgb')

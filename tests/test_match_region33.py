@@ -276,6 +276,9 @@ class OnAPerson(unittest.TestCase):
                                                             use_gpu=False))
 
     def test_the_100_percent_view_is_the_export_and_the_drag_the_preview(self):
+        from tone_relay.color_gpu import accelerator
+        self.addCleanup(accelerator.set_enabled, accelerator.enabled)
+        accelerator.set_enabled(False)          # (compared with a render on the CPU: the graphics device is a code of 16 bits off)
         optics = Optics(glow=.3, clarity=.2, texture=.3, vignette=.2)
         for guard in (None, ContentGuard(strength=.9, hair=.2, neutral=.3)):
             with self.subTest(guard), TemporaryDirectory() as folder:

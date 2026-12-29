@@ -114,6 +114,9 @@ class Agreement(unittest.TestCase):
              LightMask('radial', (.6, .5), (.8, .8), exposure=0., texture=-.7, wheels=(GradeWheel(40., .5, .2),) * 4))
 
     def test_a_region_and_the_drag_are_the_whole_render(self):
+        from tone_relay.color_gpu import accelerator
+        self.addCleanup(accelerator.set_enabled, accelerator.enabled)
+        accelerator.set_enabled(False)          # (compared with a render on the CPU: the graphics device is a code of 16 bits off)
         image = scene(9, (900, 1350))
         colour = (None, .65, .85, .4, Color(exposure=.4, contrast=.2), None)
         for masks in (self.MASKS, *((mask,) for mask in self.MASKS)):
