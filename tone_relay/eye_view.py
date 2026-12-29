@@ -87,9 +87,10 @@ def seen_size(size, turn):
 def places(found):
     """The places to look at in turn (fractions of the camera's picture): the one that was found, then the other faces."""
     result = [tuple(found.point)]
+    by_hand, (x, y) = found.source == 'user', found.point
     for index, face in enumerate(found.faces):
-        if index == 0 and found.source != 'user':
-            continue                            # (`point` is the eye of the main face)
+        if face.box[0] <= x <= face.box[2] and face.box[1] <= y <= face.box[3] if by_hand else index == 0:
+            continue                            # (`point` is on this face: an eye of the main one, or said by hand)
         if face.eyes:
             eye = max(face.eyes, key=lambda eye: eye.radius)
             result.append((eye.x, eye.y))
@@ -525,7 +526,8 @@ class EyeView(QWidget):
                 size, raw = seen_size(found.size, self.turn), self.eyes.raw_size(shot)
                 first += f' · {size[0]} × {size[1]}'
                 if raw is not None and max(raw) > max(size) * 1.02:
-                    first += tr(f'（RAW 是 {max(raw)} × {min(raw)}）')
+                    raw = (min(raw), max(raw)) if size[0] < size[1] else (max(raw), min(raw))
+                    first += tr(f'（RAW 是 {raw[0]} × {raw[1]}）')
             state = self.record.state if self.record is not None else None
             second = ('點一下眼睛的位置，按 Esc 取消' if self.setting and found is not None else
                       SEARCHING if self.record is None else STATES.get(state) or
@@ -1030,6 +1032,7 @@ class Eyes(QObject):
         self.end_single()
         window = self.window
         window._sync_workspace()
+        window._refresh_info()
         if window.current is None:
             window.stage_stack.setCurrentIndex(0)
         elif self.opened is window.current:
@@ -1040,6 +1043,12 @@ class Eyes(QObject):
         else:
             window.stage_stack.setFocus()
             window._select(window.list.currentRow())
+
+    def grid_opens(self, opens):
+        """The window goes to the grid or away from it."""
+        self.end_single()
+        if not opens:
+            self._stop(lambda work: work.kind == 'cell')
 
     def end_single(self):
         """The single eye view is over; what the stage shows is the caller's."""
@@ -1208,7 +1217,8 @@ class Eyes(QObject):
                 work.stop.set()
 
     def stop(self):
-        """The window closes, or the folder changes: nothing of what runs is wanted any more."""
+        """The window closes: nothing of what runs is wanted any more."""
+        QApplication.instance().removeEventFilter(self)
         self.timer.stop()
         self.rest.stop()
         self._stop(lambda work: True)

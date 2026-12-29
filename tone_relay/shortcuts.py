@@ -469,6 +469,8 @@ class LightroomCommands:
 
     # ---- the photo's information (I) ----
     def _toggle_info(self):
+        if self.eyes.single:                    # (the panel lies on the photo, which is not shown now)
+            return
         panel = getattr(self, 'info_label', None)
         if panel is None:
             panel = self.info_label = QLabel(self.canvas)
@@ -484,7 +486,7 @@ class LightroomCommands:
 
     def _refresh_info(self):
         panel = getattr(self, 'info_label', None)
-        if panel is None or panel.isHidden():
+        if panel is None or panel.isHidden() or self.eyes.single:       # (read again when the photo is shown)
             return
         row = self.list.currentRow()        # the photo being opened; `current` follows once it is loaded
         shot = self.photos[row] if 0 <= row < len(self.photos) else self.current
@@ -601,6 +603,7 @@ class LightroomCommands:
         shot = self.current
         if shot is None or shot.photo is None or self.gallery_open:
             return
+        self.eyes.leave()               # (3.1: to be seen on the photo, not on the camera's JPEG)
         values = auto_tone(shot.photo.image)
         if self._change_photo('自動色調', grade=replace(shot.grade, **values)):
             self._sync()

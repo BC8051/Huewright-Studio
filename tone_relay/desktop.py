@@ -3783,7 +3783,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             return
         self._let_go()
         self._commit_crop()
-        self.eyes.end_single()
+        self.eyes.grid_opens(enabled)
         self.gallery_open = enabled
         self.gallery_toggle.setChecked(enabled)
         self.grid_action.setChecked(enabled)
@@ -6949,10 +6949,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._sync_history()
         if change.after.keys() & {'portrait', 'strokes'}:
             self._sync_method_note()            # (a slider pulled to 0 or up from it, a spot healed)
-        if values.keys() <= {'geometry', 'crop'}:
+        if 'geometry' in values:
             self.eyes.sync()                    # (3.1: a turn is shown on the eye too)
-        else:
-            self.eyes.leave()                   # (any other change is to be seen on the photo)
         return True
 
     def _let_go(self):
@@ -7043,6 +7041,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._select(self.photos.index(self.current))
 
     def _develop_options(self):
+        self.eyes.leave()                   # (what is chosen there is to be seen)
         shot = self.current
         if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
             return

@@ -149,6 +149,7 @@ class Positions(unittest.TestCase):
         self.assertEqual(eye_view.places(at(.31, .41, faces=(first, second))), [(.31, .41), (.7, .2 + .4 * .42)])
         by_hand = eye_view.places(at(.9, .9, 'user', (first, second)))
         self.assertEqual(by_hand[:2], [(.9, .9), (.3, .4)])
+        self.assertEqual(eye_view.places(at(.35, .35, 'user', (first, second))), [(.35, .35), (.7, .2 + .4 * .42)])
         self.assertEqual(eye_view.places(at(.5, .5, 'none')), [(.5, .5)])
 
     def test_a_part_stays_in_the_picture(self):
@@ -1229,12 +1230,30 @@ class Single(Window):
         self.click(knob.slider, QPoint(5, 5))
         self.assertFalse(w.eyes.single)
         self.key('Y')
+        self.assertTrue(w._change_photo('test', grade=replace(w.current.grade, contrast=.1)))
         self.key('J')                                                              # (what is no tool stays in the view)
         self.key('/')
         self.key('/')
         self.key('F')
         self.key('F')
         self.assertTrue(w.eyes.single)
+
+    def test_the_photos_information_is_not_read_while_flipping(self):
+        w = self.w
+        self.single(0)
+        self.key('I')
+        self.addCleanup(lambda: w.info_label.isHidden() or w._toggle_info())
+        read = []
+        self.instead(shortcuts, 'info_text', lambda path, _size=None: read.append(path.name) or path.name)
+        self.key('Y')
+        self.key('Right')
+        self.key('I')                                                              # (nothing to show it on)
+        self.key('Right')
+        self.assertEqual(read, [])
+        self.key('Y')
+        self.assertEqual(read[-1], 'p0002.jpg')
+        self.assertTrue(w.info_label.isVisibleTo(w.canvas))
+        self.settled()
 
     def test_from_the_crop_tool(self):
         w = self.w

@@ -27,3 +27,74 @@ judges the focus) is set aside by him (2026-12-28 11:37): **nothing in this part
 | grid, single view, keys, texts | `desktop.py`, `photo_grid.py`, `shortcuts.py`, new `eye_view.py`, `ui_strings.json`, `tests/test_eye_view31.py` | window |
 
 The interface is the text of `tone_relay/eyes.py` at the first commit of this branch.
+
+## The window
+
+`tone_relay/eye_view.py` (`MainWindow.eyes`); `desktop.py` has only the connections. Two modes, both off at the start:
+
+| | grid, eyes only (`eyes.only`) | single view at the eye (`eyes.single`) |
+| --- | --- | --- |
+| opened | 只看眼睛 beside the photo count, Y, the tool search | Y from the normal single view |
+| shows | per cell the eye at 100 % of the camera's JPEG, one JPEG pixel on one screen pixel at every screen scale; the whole photo small at the lower left; name, stars, flag and "edited" badge as ever; the number of faces when there are several | the photo from the camera's JPEG with the eye in the middle; 50, 100, 200 % (wheel, Ctrl+= and Ctrl+-, buttons; the step stays from photo to photo); drag to move; the small whole picture with the part that is shown (a click goes there); stars, flag, name, which of how many |
+| left | Y, the button | Y, Esc, Space, D, G, 回到照片, or a tool of the panel |
+
+- **Keys**: Y, N (next face), Shift+Y (the developed photo at 100 % at the same place, also from the grid and the normal single
+  view). None of the three has a meaning in Lightroom for the desktop (Adobe's list, read 2026-12-27 and 2026-12-29; Y is
+  before/after in Lightroom *Classic*). All other keys do what they do elsewhere.
+- **Cells**: three sizes (190 x 143, 260 x 195, 400 x 300), kept as `grid/eye_size`; the normal grid keeps its own cells and
+  painter (`photo_grid.PhotoCells`), `EyeCells` is put in its place only while the mode is on.
+- **Words**: 對焦點, 沒有找到眼睛, 沒有相機 JPEG, 找不到檔案, 無法讀取, 尋找眼睛…. The caption of the single view is 相機 JPEG 100% with
+  the size of that JPEG, and the size of the RAW when it is larger (known once the photo was opened).
+- **Where the eye is, said by hand**: 眼睛在這裡 in the menu of a cell, of the eye view and of the photo in the normal view;
+  Alt and a click, or 設定位置 and a click, in the eye view. 重新尋找 takes it back. It goes to `EyeStore.choose` / `forget` and
+  nowhere else: no edit, no history entry, nothing in the catalog.
+- **Turns**: quarter turns and the mirror of the photo's own geometry are applied to what is shown; crop, straightening and all
+  other edits are not.
+- **Developed at the same place**: the position goes through `eyes.find_in` on the developed preview (the lens correction moves
+  it by up to a few hundredths: `developed_place`; what is farther off is another face and is not followed), then through the
+  photo's geometry and crop. An eye outside the crop: said in the status line, and the crop's middle is shown.
+
+### Work in the background
+
+- A pool of its own: half of the processors, one thread at least and three at most. At most one job more than threads is handed
+  to it; everything else is chosen when a job ends, so what is wanted *then* comes next. No photo file is opened and nothing is
+  decoded on the interface thread.
+- Grid: the cells in view in reading order, then the rest of the filtered list in the direction of scrolling, then the other
+  way. Pictures of cells: 96 MB; beyond three quarters of that the photos out of view are only searched, not cut, and scrolling
+  drops the pictures farthest away.
+- Single view: this photo, the next three in the direction of travel, the one before; the small whole picture of each; and once
+  the user stays 350 ms, the whole JPEG for dragging (up to 128 MB, else piece by piece). 96 MB for the pieces.
+- Opening (the small develop of the normal view) starts after those 350 ms too, and only while fewer than two photos are
+  being opened: before, and in the normal view still, every photo that is passed is queued. No full-size develop starts while
+  the eye is shown (`_queue_detail`, `_warm_full` ask for the canvas), and nothing is read ahead for a user who is flipping.
+- Leaving a mode, another folder or filter, removing a photo and closing set the jobs' `stop`; `find` asks for it between its
+  steps. What a stopped job brings is not taken.
+- `EyeStore` lies in `<data>/eyes`, beside `thumbnails`; it is made by the first worker that needs it.
+
+### Measured (Linux, two processors shared with the other agent's work: one worker thread)
+
+200 links to 75 public RAW files of 45 cameras (no people in them, so the search goes through all its steps):
+
+| | |
+| --- | --- |
+| first eye after the key | 0.8 s |
+| the nine cells in view | 7.8 s |
+| the whole folder searched | 80 s, 0.4 s a photo |
+| a folder that was searched before, scrolled to its end | at once |
+| longest turn of the event loop meanwhile | 12 ms while the cells fill, 30 ms while scrolling |
+| next photo at its eye, one a second | 87 ms (median, with the key's own 31 ms), 125 ms at most |
+| 50 steps without waiting | 1.8 s, 2 jobs and no develop waiting, the last photo's eye 1 s later |
+| interface thread's own time of one step | 10 to 11 ms in the eye view, 10 ms in the normal view with and without this change |
+
+### Tests
+
+`tests/test_eye_view31.py`, from `tests/`: `PYTHONPATH=.. QT_QPA_PLATFORM=offscreen python -m unittest test_eye_view31`. The engine is a
+stand-in there whose pictures have their position written into every pixel. One window serves all tests of a class: a window that
+was closed keeps about 110 MB until the process ends (so did it before this change).
+
+### Limits
+
+- The photo's information (I) is not shown over the eye view.
+- N does nothing in the grid: a cell shows the main face.
+- A photo whose JPEG has another picture than its RAW (a camera's crop modes) is looked at as the JPEG has it; Shift+Y then
+  relies on `find_in`.
