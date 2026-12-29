@@ -11,7 +11,7 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 
 ![Huewright Studio 3.0, Edit page](docs/readme/3.0/en/02-edit.jpg)
 
-> The text on this page is for the stable release **3.0.1 (Build 30001)**; the screenshots are from 3.0.0, which looks the same. Sources of the sample photos are listed at the end.
+> The text on this page is for the stable release **3.1.0 (Build 31000)**. The screenshots are from 3.0.0: most of it looks the same, but the buttons new in 3.1 are missing. Sources of the sample photos are listed at the end.
 
 ## Contents
 
@@ -27,16 +27,19 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 
 | Feature | What it does |
 | --- | --- |
-| **RAW development** | Fujifilm X-Trans, Sony/Canon and other Bayer RAW files; five looks, sharpening, noise reduction, false-color suppression and Fujifilm's embedded lens corrections |
+| **RAW development** | Fujifilm X-Trans, Sony/Canon and other Bayer RAW files; six looks (one adapts to the photo), sharpening, noise reduction and false-color suppression; the lens corrections stored in Fujifilm, Sony, Nikon Z and Panasonic files |
+| **Edits travel with the photo** | Edits, ratings, flags and tags are saved automatically in an .xmp beside each photo, so they move with the folder |
+| **Culling** | Ratings, flags, tags and filters; Eyes Only zooms straight to the eyes in every photo |
 | **AI RAW Denoise** | A noise-reduction model that keeps detail, downloaded after you agree to its license |
 | **Crop and geometry** | Crop, rotate, straighten, distortion and perspective sliders, plus automatic and guided Upright |
 | **Edit panel** | Profile, Light, Color, Effects, Detail and Mask, in an order close to Lightroom's |
 | **Presets** | More than 200 film and darkroom looks; imports .xmp and .cube; color and black-and-white negative conversion |
-| **Color Match** | Take the look from one to eight reference photos and apply it to one photo or a batch |
-| **AI masks** | Subject, people, background, sky, architecture, vegetation, mountains, water, ground, near and far; add to, subtract from or intersect any mask |
-| **Portrait** | Skin smoothing, flyaway hair, face and body shape, even backdrops, smooth clothes and more |
+| **Color Match** | Take the look from one to eight reference photos and apply it to one photo or a batch, or only to skin, hair or clothes |
+| **AI masks** | Subject, people, background, sky, architecture, vegetation, mountains, water, ground, near and far; add to, subtract from or intersect any mask, and set its texture, clarity and color grading |
+| **Portrait** | Skin smoothing, flyaway hair, eye veins, face and body shape, even backdrops, smooth clothes and more |
 | **AI Removal & Repair** | Draw round passers-by, wires or clutter and an on-device model fills in the background; you can work on another photo meanwhile |
 | **Lens Blur (experimental)** | Bokeh from on-device depth estimation |
+| **Multiple Lights** | Add up to four lamps to a photo, dim the ambient light and cast shadows |
 | **Creative Rays** | Seven light effects with up to four lights; adjustable width, intensity and color |
 | **Protecting your edits** | A daily backup of the edit catalog, earlier XMP versions, and edits that follow renamed or moved photos |
 | **Export** | JPEG, PNG, TIFF, WebP, PSD and DNG, with size, sharpening, watermark and metadata settings |
@@ -49,9 +52,9 @@ Download the ZIP for your computer from the [**latest release**](https://github.
 
 | Computer | File | How to open |
 | --- | --- | --- |
-| Mac with Apple silicon (M series) | `Huewright_3.0.1_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
-| Mac with Intel | `Huewright_3.0.1_Mac_Intel.zip` | Extract, then open `Huewright.app` |
-| Windows 10/11 (64-bit) | `Huewright_3.0.1_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
+| Mac with Apple silicon (M series) | `Huewright_3.1.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
+| Mac with Intel | `Huewright_3.1.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
+| Windows 10/11 (64-bit) | `Huewright_3.1.0_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
 
 You need macOS 13 or later for Apple silicon and macOS 14 or later for Intel. There is no native Windows ARM64 build.
 
@@ -67,13 +70,17 @@ The Windows app is not code-signed. If "Windows protected your PC" appears, clic
 
 1. Quit the old version and back up your catalog, XMP files, presets, models and settings.
 2. Extract the new ZIP to a **new folder**. Do not overwrite the old version.
-3. Open Huewright. Your existing edits load automatically. They are copied once, so use the new version only from then on: edits made in the old version afterwards do not appear in 3.0.
+3. Open Huewright. Your existing edits load automatically. They are copied once, so use the new version only from then on: edits made in the old version afterwards do not appear in the new one.
+4. Version 3.1 writes `.xmp` files beside your photos (the original photos are never changed). To turn this off, open Preferences (Ctrl+,) and clear "Save the settings beside each photo while editing (XMP)".
 
 Versions from before the rename (ToneRelay) are not notified of this update, so download it manually. The default look of RAW photos has changed: read [what changed in 3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#changed) before you upgrade.
 
 ### Rolling back
 
-Quit Huewright and open the old version: your edits from before the upgrade are still in its own folder. Restore XMP files that 3.0 has rewritten from the backup of step 1. The [installation guide](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/INSTALL.en.md) says where the data is.
+- **Back to 3.0**: 3.0 and 3.1 use the same folder, so your edits are still there. The new features of 3.1 have no effect in 3.0, and photos that use them will look different.
+- **Back to 2.4 or earlier**: your edits from before the upgrade are still in its own folder.
+
+Quit Huewright and open the old version. Restore XMP files that the new version has rewritten from the backup of step 1. The [installation guide](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/INSTALL.en.md) says where the data is.
 
 ### Checking a download
 
@@ -81,9 +88,9 @@ Each release page lists the SHA-256 of its ZIPs. Check yours with:
 
 ```bash
 # macOS
-shasum -a 256 Huewright_3.0.1_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.1.0_Mac_AppleSilicon.zip
 # Windows (PowerShell)
-Get-FileHash Huewright_3.0.1_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.1.0_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## Tutorial
@@ -104,8 +111,9 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
 1. Drag photos into the window, or click Folder on the left edge and choose a folder.
 2. Press **G** to see all photos. Double-click one or press **D** to see it alone, and use **← →** to move between photos.
 3. Press **Z** to pick, **X** to reject and **U** to remove the flag. Press **1–5** to rate and **0** to clear the rating.
-4. Filter by flag, rating, tag, or edited and unedited in the bar at the bottom. Edited photos have a small badge at the lower right.
-5. Press **Delete** to delete a photo. After you confirm, it moves to Photo › Deleted Photos…, where you can restore it. The file stays on disk.
+4. Press **Y** to see only the eyes: each cell of the grid shows the eyes, and the single view zooms straight to them. Press it again to see the whole photo. **N** goes to the next face, and **Shift+Y** shows the developed photo at 100%. If the wrong place is shown, right-click and choose The Eye Is Here.
+5. Filter by flag, rating, tag, or edited and unedited in the bar at the bottom. Edited photos have a small badge at the lower right.
+6. Press **Delete** to delete a photo. After you confirm, it moves to Photo › Deleted Photos…, where you can restore it. The file stays on disk.
 
 ### 3. Basic adjustments
 
@@ -130,9 +138,10 @@ Select a RAW photo and open Edit › Detail:
   | Scene exposure (brightness in line with Lightroom) | You want brightness close to Lightroom's default |
   | Scene exposure + protected highlights | The same, with more color kept in the highlights |
   | Scene exposure + lowered highlights | Backlight, windows or pale clothes, when highlights matter most |
+  | Adaptive colour | You want a starting point set from the brightness, subject and sky of this photo; strength 0 to 200% |
   | Before 3.0 | To keep the look of earlier versions |
 
-- **Lens Corrections** fix vignetting and distortion automatically for Fujifilm RAF files. If the photo already has masks or brush strokes, you can use Vignetting only.
+- **Lens Corrections** are applied automatically to RAW files from Fujifilm, Sony, Nikon Z and Panasonic, with the data in the file. The line below names the lens and what was corrected. Sony, Nikon Z and Panasonic photos edited before 3.1 keep their look. If the photo already has masks or brush strokes, you can use Vignetting only.
 - **Sharpening** starts at 40 and **Colour Noise Reduction** at 25. If fine texture shows colored speckles, raise **False Colour Suppression**.
 - **AI RAW Denoise** is for high-ISO photos. The first time you move it, its license is shown, and the model (about 58 MB) downloads after you agree. Try 70–100, release the slider and wait for "Applied to the picture". The first run on each photo takes longer.
 - **AI Denoise** works on JPEG and RAW. If the result is too smooth, raise its Detail slider. Use one of the two AI denoisers at a time.
@@ -164,6 +173,7 @@ Select a RAW photo and open Edit › Detail:
 1. Click **Match** on the right edge, then Choose Reference or LUT… and pick a photo you like.
 2. Click **Analyze and Match**. For several photos, select them first and click Batch Color Match. With only one selected, it matches every photo in the list.
 3. Adjust with Match Brightness, Match Color and Protect Skin Tones.
+4. To change only part of the photo, choose Skin, Hair or Clothes under Apply to. You can choose more than one.
 
 For a different scene, keep the default Cross-scene · Preserve Scene Colors. It does not force the reference's sky or clothing colors onto your photo.
 
@@ -171,8 +181,9 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 
 - **Masks**: click Mask on the right edge, choose AI Subject, AI Person, AI Background, AI Sky or Brush, and click Add Mask. Press **L** for a linear gradient or **R** for a radial one; the covered area shows while you draw, and afterwards you drag the handles on the photo to adjust it. Press **O** to show the mask, and **[** or **]** to change the brush size.
 - **Adding to and subtracting from a mask**: with a mask selected, click Add, Subtract or Intersect and choose a brush, a gradient or an AI selection. For example, select the person, then Subtract › Brush and paint over what was selected by mistake; holding Alt/Option while painting erases.
+- **Adjusting a mask**: besides exposure and the other sliders, each mask has Texture, Clarity and Color Grading.
 - **A ⚠️ beside a mask's name** means that the fine subject model is damaged or missing and a coarser one is in use. Click Model on the left edge, select BiRefNet Lite · Detailed Subject and click Download / Resume.
-- **Portrait**: click Detect Main Person, then adjust skin, face or body. For studio photos, try Even Backdrop and Smooth Clothes under Skin › Backdrop & Clothes, starting at 50.
+- **Portrait**: click Detect Main Person, then adjust skin, face or body. For studio photos, try Even Backdrop and Smooth Clothes under Skin › Backdrop & Clothes, starting at 50. For red vessels in the white of the eye, use Face & Makeup › Eye Veins.
 
 ### 9. AI Removal & Repair
 
@@ -204,6 +215,8 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 2. Drag the dot on the photo to move the light and the arrow to change its direction.
 3. For the top light column and stage spotlight, use Beam width and Intensity, or drag the beam's edges on the photo.
 4. Set Light Color by color temperature or with the color wheel. You can use up to four lights.
+5. To line a light up with a lamp, the sun or a window in the photo, click Snap to Nearest Bright Spot.
+6. To light a photo as in a studio, open **Multiple Lights** under Optics on the right edge. Click Add Light and drag it on the photo. Dim Ambient Light makes the lamps stand out, and Shadow Softness sets the edges of the shadows.
 
 ### 12. Apply edits to other photos
 
@@ -225,8 +238,9 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 - **Daily backup**: after its first start each day, the app backs up the edit catalog and keeps the five newest copies. If the catalog is damaged, it uses them by itself to bring edits back and tells you how many. The copies are in:
   - Mac: `~/Library/Application Support/Huewright/Data/catalog-backups`
   - Windows: `%LOCALAPPDATA%\Huewright\Data\catalog-backups`
-- **Earlier XMP versions** (camera RAW): when you save with Photo › Save XMP for Selected RAWs (**Ctrl+Shift+S**), the version it replaces is kept, up to ten per photo. Click File › Earlier XMP Versions…, choose a time, and click Apply This Version's Settings or Save as XMP File….
-- **A newer XMP**: when the XMP beside a RAW file is newer than the edits on this computer and differs from them, the app asks. Use the XMP's Settings takes the version saved on the other computer; Keep the Edits Here leaves the photo as it is.
+- **Edits travel with the photo**: about a second after a change, the settings are saved in an `.xmp` beside the photo (`DSCF0001.xmp` for RAW files, `DSCF0001.JPG.xmp` for JPEG and others). When you move photos, move the `.xmp` files with them. You can turn this off in Preferences (Ctrl+,).
+- **Earlier XMP versions**: when an `.xmp` is replaced, the version before it is kept, up to ten per photo. To replace edits made in Lightroom with the ones here, use Photo › Save XMP for Selected RAWs (**Ctrl+Shift+S**). Click File › Earlier XMP Versions…, choose a time, and click Apply This Version's Settings or Save as XMP File….
+- **Changed on two computers**: when the same photo was edited on both, the app asks. Use the XMP's Settings takes the version saved on the other computer; Keep the Edits Here leaves the photo as it is.
 - **A photo changed by another program**: if it only added keywords or a rating, click Apply Earlier Edits. If the picture or its size is different now, click Do not apply.
 - **Renamed or moved photos**: click Apply earlier edits when you open the folder. To do it always or never, use Photo › After a photo is renamed or moved.
 - **One window only**: starting the app while it is running brings its window to the front.
@@ -247,6 +261,7 @@ On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
 | F / I / J | Full screen / photo information / clipping warnings |
 | 0–5 | Rate |
 | Z / X / U | Pick / reject / remove flag |
+| Y / N / Shift+Y | Eyes only / next face / developed photo at 100% |
 | Delete | Delete the photo (can be restored) |
 | C | Crop |
 | Ctrl+[ / Ctrl+] | Rotate left / right by 90° |
@@ -264,20 +279,41 @@ On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
 
 ## Known limitations
 
-- Lens corrections support Fujifilm RAF files only. Looks and AI RAW Denoise work with the Legacy engine only and were checked mainly on the X-T5.
+- Lens corrections support RAW files from Fujifilm, Sony, Nikon Z and Panasonic, not yet Canon and Olympus / OM System.
+- The `.xmp` files saved beside your photos have not been opened in Lightroom itself yet. Lightroom does not read those of JPEG and other formats that are not RAW.
+- Eyes Only does not always find the eyes, and does not judge whether a photo is sharp.
+- Looks and AI RAW Denoise work with the Legacy engine only and were checked mainly on the X-T5.
 - AI RAW Denoise takes a while the first time on each photo.
 - **Lens Blur** is experimental; hair and body edges may need manual correction.
 - **Creative Rays** can haze the foreground, fade high-key photos and look too regular in forest scenes.
 - .xmp presets, Upright and Auto Tone use our own methods. Results are not identical to Lightroom's.
 - Portrait V2 is a research feature and is off by default. Some of its models allow non-commercial use only; their terms are shown first.
-- AI Stray Hair Removal can take window frames, stone walls or lettering for hair and smear them. Check the result at 100%.
+- AI Stray Hair Removal now and then changes blurred leaves or a wall. Check the result at 100%.
 - The Mac app is not notarized and the Windows app is not code-signed. Full acceptance on a physical Apple M4 and an NVIDIA RTX 3080 is still open.
 
-The complete list is under [Known limitations of 3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#known-limitations).
+The complete lists are in the release notes of [3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.en.md#known-limitations) and [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#known-limitations).
 
 ## Release history
 
 Full notes and SHA-256 values are on each [release page](https://github.com/BC8051/Huewright-Studio/releases).
+
+### 3.1.0 · Build 31000 (2026-12-30) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.1.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.en.md)
+
+**New**
+- Edits travel with the photo: edits, ratings, flags and tags are saved automatically in an .xmp beside it. You can turn this off.
+- Eyes Only (Y) for culling.
+- Adaptive colour, Color Match for skin, hair or clothes, and Eye Veins; texture, clarity and color grading for masks.
+- Multiple Lights: dim the ambient light and cast shadows.
+
+**Improved**
+- Automatic lens corrections for RAW files from Sony, Nikon Z and Panasonic, with other makers' lenses too.
+- Colored lamps glow in their own color. Creative Rays have three more sliders and protect small people.
+- Stray hair, blemish and red-eye tools make fewer mistakes.
+
+**Fixed**
+- White dots in the Top light column, Enter in the grid on a Mac, downloading the AI RAW Denoise model in English and Simplified Chinese, and more.
+
+Photos you edited before look the same.
 
 ### 3.0.1 · Build 30001 (2026-12-27) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.0.1) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.0.1/docs/studio/RELEASE-3.0.1.en.md)
 
