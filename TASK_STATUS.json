@@ -2250,9 +2250,16 @@
     "owner_word": "2026-12-29 23:48 (Tokyo): 現在發佈v3.1吧",
     "branch": "integration/3.1 -> release/3.1.0",
     "workflow": ".github/workflows/release-31.yml, [release-310], a draft only; the owner publishes",
-    "status": "packages under way from release/3.1.0; the draft waits for all four hosts in run 52617675072; the owner publishes",
+    "status": "draft v3.1.0 with four files is ready and checked; the owner publishes it",
     "after": "README and docs/readme to main once v3.1.0 is public; update centre checked against the public release",
     "samples": "branch qa/raw-samples @ 7319c5e: fifteen CC0 files, 400 MB, for hosts while raw.pixls.us is silent; to be deleted by the owner when no longer wanted",
-    "runs": "52581920874 of 0306e1e: ubuntu, windows and macos-15-intel passed with the RAW samples, macos-15 2259 tests with one failure (fault 18, repaired); 52617675072 of 793f75b: the final program. Packaging run 52605529803 of 7fc7ee3: Windows and Intel Mac packages verified, superseded"
+    "runs": "52617675072 of 793f75b, the final program: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel passed everything, RAW samples included. Packages: run 52617826082 of 7607cbe, second attempt (its gate had run out of time waiting for the Intel Mac)",
+    "files": {
+      "Huewright_3.1.0_Mac_AppleSilicon.zip": "29063b20f74a6d6561d081f5f24be56ecf583b808c11f79c2e073722d96087cd",
+      "Huewright_3.1.0_Mac_Intel.zip": "52c7fa9979f493b57de5367216569298d1a1e769eb2124b27020a9c3480ae15a",
+      "Huewright_3.1.0_Source.zip": "9812e07334565727bbc3faaffefb6d1bbccc99b4ff312f9b217a41234ec64307",
+      "Huewright_3.1.0_Windows_x64.zip": "5b7c9e49769c53c651f8517e7d3e9ed0f649e1f18fd4dbc0ac45749bc0bacf0a"
+    },
+    "checked": "downloaded from the draft: hashes as in its notes, commit 7607cbe, program files as in the commit, no private path, photo or log; the update centre offers it to 2.8.0, 3.0.0 and 3.0.1 on all three platforms (tried with the draft's data)"
   }
 }
