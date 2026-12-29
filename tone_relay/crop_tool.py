@@ -397,8 +397,8 @@ class CropCommands:
         """On the removal page a region of 已套用區域 was chosen by the user (or the list has the keyboard), and what was
         touched last is not the strip of photos."""
         panel = self.removal
-        if (self.gallery_open or self.pages.currentWidget() is not panel
-                or panel.history.currentData() is None):
+        if (self.gallery_open or self.eyes.single or self.pages.currentWidget() is not panel
+                or panel.history.currentData() is None):        # (while the eye is shown no region is: Delete is for the photo)
             return False
         held = QApplication.focusWidget()
         if held is not None and (held is self.list or self.list.isAncestorOf(held)):
