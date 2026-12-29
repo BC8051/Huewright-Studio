@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 from .ai_masks import _resized, _u2net
-from .color import Reach, apply_cube, as_float, build_cube, fit_match, rgb_to_lab, smoothstep
+from .color import Reach, apply_cube, as_float, build_cube, fit_match, lab_to_rgb, rgb_to_lab, smoothstep
 from .imaging import resize_photo
 
 PARTS = ('skin', 'hair', 'clothes')
@@ -37,6 +37,7 @@ LOW, HIGH = .12, .92        # where the outline begins and is full
 # last two limits the folds became blue spots.
 REACH = {'skin': Reach(.5, 1., 1.6, .4), 'hair': Reach(1., 3., 1.8, .6), 'clothes': Reach(.5, 1., 1.6, .4)}
 WHOLLY = .75                # of the part's colourfulness: from there on a pixel is all of it (`_own_colour`)
+SKIN_TURN, SKIN_PALE, SKIN_RICH = 18., .7, 1.7      # skin: degrees of hue, least and most colourfulness (of its own)
 SAMPLES = 23000             # pixels of the reference a fit is made from (color.sample_pixels)
 
 
@@ -245,12 +246,26 @@ class Outline:
         self.top, self.bottom = max(0, rows[0] - reach) / h, min(h, rows[-1] + 1 + reach) / h
         self.left, self.right = max(0, columns[0] - reach) / w, min(w, columns[-1] + 1 + reach) / w
 
+        self.strands = None
+
+    def take(self, strands):
+        """Follow coloured hair to its tips, beyond where the network saw it."""
+        self.strands = strands
+        top, bottom, left, right = strands.box
+        self.top, self.bottom = min(self.top, top), max(self.bottom, bottom)
+        self.left, self.right = min(self.left, left), max(self.right, right)
+
     def columns(self, width):
         return int(self.left * width), min(width, int(np.ceil(self.right * width)))
 
     def rows(self, guide, shape, y, stop):
         """(first column, the part's share of the pixels y..stop from there on), or None where there is none of it.
         `guide`: those rows of the frame (sRGB)."""
+        there = self.shares(guide, shape, y, stop)
+        return there and there[:2]
+
+    def shares(self, guide, shape, y, stop):
+        """`rows`, with what `Strands.rows` says of the rim or None."""
         h, w = shape
         if stop <= self.top * h or y >= self.bottom * h:
             return None
@@ -261,7 +276,110 @@ class Outline:
                       for item in self.planes)
         colours = as_float(guide[:, x0:x1])
         share = a * colours[..., 0] + b * colours[..., 1] + c * colours[..., 2] + d
-        return x0, smoothstep(LOW, HIGH, share).astype(np.float32)
+        share = smoothstep(LOW, HIGH, share).astype(np.float32)
+        if self.strands is None:
+            return x0, share, None
+        share, *rim = self.strands.rows(guide, share, x0, shape, y, stop)
+        return x0, share.astype(np.float32), rim
+
+
+def _mean_of(values, chosen, *sigmas):
+    """At each place the mean of the `chosen` ones near it, further away the wider the sigma."""
+    chosen = chosen.astype(np.float32)
+    overall = (values * chosen[..., None]).sum((0, 1)) / max(float(chosen.sum()), 1.)
+    total, weight = overall[None, None] * 1e-4, 1e-4
+    for sigma in sigmas:
+        share = 1. if sigma == sigmas[0] else .03
+        total = total + cv2.GaussianBlur(values * chosen[..., None], (0, 0), sigma) * share
+        weight = weight + cv2.GaussianBlur(chosen, (0, 0), sigma)[..., None] * share
+    return (total / weight).astype(np.float32)
+
+
+class Strands:
+    """The edge of coloured hair, told by its colour: a pixel there is part hair and part what is behind it, and on the
+    line between those two colours its place is the share of the hair. What lies off that line (a red ribbon beside a
+    pink wig) is neither. Only where the two colours differ enough; elsewhere the guided outline stays."""
+
+    def __init__(self, image, mask, share, eyes):
+        h, w = mask.shape
+        lab = rgb_to_lab(as_float(image))
+        hairy = (mask > .5).astype(np.uint8)
+        inside, outside = (cv2.distanceTransform(side, cv2.DIST_L2, 5) for side in (hairy, 1 - hairy))
+        core = (inside > 3) & (share > .9)
+        if core.sum() < ENOUGH:
+            core = hairy > 0
+        # What is worn in it (a ribbon the network took for hair) is narrow and has another colour than the hair round it.
+        wide = _mean_of(lab, core, 45)[..., 1:]
+        apart = np.linalg.norm(lab[..., 1:] - wide, axis=-1) / np.maximum(np.linalg.norm(wide, axis=-1), .06) > .5
+        apart &= cv2.morphologyEx(apart.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))) == 0
+        core &= ~cv2.dilate(apart.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        # The deeper inside the surer: at a blurred edge the first pixels are part wall already.
+        core = core * np.clip((inside - 2) / 14, .02, 1).astype(np.float32)
+        hair = _mean_of(lab, core, 12, 45)
+        colour = np.hypot(hair[..., 1], hair[..., 2])
+        ab = lab[..., 1:] / self.shade(lab[..., 0], hair[..., 0])[..., None]
+        alike = (ab * hair[..., 1:]).sum(-1) / np.maximum(colour, 1e-3) ** 2
+        # (skin beside a pink wig has much of its hue: it counts as what is behind from a few pixels on)
+        behind = ((outside > 2) & (outside < 60) & ((alike < .4) | (outside > 5) & (mask < .05)) & (eyes < .5)).astype(np.float32)
+        behind = _mean_of(lab, behind * np.clip(outside / 10, 0, 1), 7, 30)[..., 1:]
+        line = hair[..., 1:] - behind
+        length = np.hypot(line[..., 0], line[..., 1])
+        a, b = (line[..., k] / np.maximum(length, 1e-3) ** 2 for k in (0, 1))
+        self.maps = {'a': a, 'b': b, 'c': -(a * behind[..., 0] + b * behind[..., 1]),
+                     'light': hair[..., 0],
+                     **{name: hair[..., k] / np.maximum(colour, 1e-3) ** 2 for name, k in (('u', 1), ('v', 2))},
+                     'strong': smoothstep(.06, .09, colour)}
+        across = np.maximum(colour, 1e-3)
+        p, q = -line[..., 1] / np.maximum(length, 1e-3) / across, line[..., 0] / np.maximum(length, 1e-3) / across
+        self.maps |= {'p': p, 'q': q, 'r': -(p * behind[..., 0] + q * behind[..., 1])}
+        certain = smoothstep(.06, .09, colour) * smoothstep(.06, .09, length)
+        near = (1 - smoothstep(12, 22, outside)) * (1 - eyes)
+        amount = self._amount(lab, self.maps)[0]
+        linked = ((amount * near * certain > .12) | (hairy > 0)).astype(np.uint8)
+        _, pieces = cv2.connectedComponents(linked, connectivity=8)
+        joined = np.isin(pieces, np.unique(pieces[hairy > 0])) & (linked > 0)
+        near *= cv2.GaussianBlur(cv2.dilate(joined.astype(np.float32), np.ones((5, 5), np.uint8)), (0, 0), 1.)
+        self.maps |= {'near': near * certain, 'rim': (1 - smoothstep(5, 13, inside)) * certain}
+        self.maps = {name: Image.fromarray(plane.astype(np.float32)) for name, plane in self.maps.items()}
+        self.core = core            # (how sure it is that a pixel is hair alone)
+        rows, columns = (np.flatnonzero(((near * certain) > .02).any(axis)) for axis in (1, 0))
+        self.box = (rows[0] / h, (rows[-1] + 1) / h, columns[0] / w, (columns[-1] + 1) / w) if len(rows) else None
+
+    @staticmethod
+    def shade(light, hair):
+        """Hair in the shade has its colour weaker by as much as it is darker."""
+        return np.clip(light / np.maximum(hair, .05), .3, 1.)
+
+    def _amount(self, lab, maps):
+        """(share of the hair, how dark it is, how far it is something of another hue) of each pixel."""
+        shade = self.shade(lab[..., 0], maps['light'])
+        # (at most to the hair's own colourfulness: near black a blue is as blue as it can be already)
+        colour = np.hypot(lab[..., 1], lab[..., 2])
+        more = np.clip(1 / (colour * np.hypot(maps['u'], maps['v']) + 1e-6), 1., 1 / shade)
+        x, y = lab[..., 1] * more, lab[..., 2] * more
+        along = maps['a'] * x + maps['b'] * y + maps['c']
+        across = np.abs(maps['p'] * x + maps['q'] * y + maps['r'])
+        lit = smoothstep(.015, .04, colour)      # (black has no hue to go by)
+        # As colourful as the hair and of another hue: not the hair, whatever is behind it.
+        ahead, aside = maps['u'] * x + maps['v'] * y, np.abs(maps['u'] * y - maps['v'] * x)
+        vivid = np.hypot(ahead, aside)
+        other = smoothstep(.42, .65, aside) * smoothstep(.8, 1.1, vivid) * maps['strong'] * lit
+        other = np.where(ahead < 0, np.maximum(other, smoothstep(.5, .8, vivid) * maps['strong']), other)
+        return np.clip((along - .08) / .8, 0, 1) * (1 - smoothstep(.35, .7, across)) * lit * (1 - other), shade, other
+
+    def rows(self, guide, share, x0, shape, y, stop):
+        """For the pixels of `share`: (their share of the part, how far the rim's rule holds, the hair's share by its
+        colour, shade)."""
+        h, w = shape
+        width = share.shape[1]
+        plane = self.maps['a']
+        window = (x0 * plane.width / w, y * plane.height / h, (x0 + width) * plane.width / w, min(plane.height, stop * plane.height / h))
+        maps = {name: np.asarray(item.resize((width, stop - y), Image.Resampling.BILINEAR, box=window))
+                for name, item in self.maps.items()}
+        amount, shade, off = self._amount(rgb_to_lab(as_float(guide[:, x0:x0 + width])), maps)
+        rim, near = maps['rim'], maps['near']
+        inner = (share + (np.maximum(share, amount) - share) * near) * (1 - off)
+        return inner * (1 - rim) + amount * near * rim, rim, amount * near, shade
 
 
 @dataclass(frozen=True, eq=False)
@@ -310,7 +428,12 @@ def look(image):
                 # filter)
                 planes = tuple(plane * kept for plane in planes)
             outlines[part] = Outline(planes, mask)
-    return Parts(outlines, small)
+    parts = Parts(outlines, small)
+    if 'hair' in outlines:
+        strands = Strands(small, hair, parts.share('hair'), 1 - kept)
+        if strands.box is not None:
+            outlines['hair'].take(strands)
+    return parts
 
 
 def known(frame, portrait, strokes, analysis):
@@ -359,6 +482,25 @@ class Reference:
         return np.concatenate(taken)[:, None]
 
 
+def _still_skin(match):
+    """The match of the skin, with the colour it leads to held where skin can be: near the skin's own hue, neither grey
+    nor glaring. The reference's skin stands in another light, or is a hand and a neck in the shade: from pink skin to
+    its brown at the lightness of the pink is olive grey."""
+    if match.chroma is None:
+        return match
+    rows = match.chroma.copy()
+    own, to = rows[:, 1:3], rows[:, 1:3] + rows[:, 3:5]
+    middle = np.median(own, axis=0)
+    # (white make-up, a blown forehead: no hue of its own, then that of the skin as a whole or of skin)
+    base = np.where(np.hypot(*own.T)[:, None] > .025, own, middle if np.hypot(*middle) > .025 else (.032, .035))
+    hue, strength = np.degrees(np.arctan2(base[:, 1], base[:, 0])), np.hypot(*base.T)
+    turn = (np.degrees(np.arctan2(to[:, 1], to[:, 0])) - hue + 180) % 360 - 180
+    hue = np.radians(hue + SKIN_TURN * np.tanh(turn / SKIN_TURN))
+    size = np.clip(np.hypot(*to.T), SKIN_PALE * strength, np.maximum(SKIN_RICH * strength, .05))
+    rows[:, 3:5] = np.column_stack((np.cos(hue) * size, np.sin(hue) * size)) - own
+    return replace(match, chroma=rows)
+
+
 def fit(whole, photo, reference, mode):
     """`whole`, the match of the whole photo, with a fit for each part the photo shows, from the pixels of that part in
     both photos ('aligned': the places it covers in both). In 'scene' too the parts are fitted as a palette: what that
@@ -383,7 +525,8 @@ def fit(whole, photo, reference, mode):
                 everything = fit_match(photo.picture, reference.pixels(), 'distribution')
             fits.append(PartFit(part, everything, False))
         else:
-            fits.append(PartFit(part, fit_match(photo.picture, pixels, 'distribution', (own, None), REACH[part])))
+            found = fit_match(photo.picture, pixels, 'distribution', (own, None), REACH[part])
+            fits.append(PartFit(part, _still_skin(found) if part == 'skin' else found))
     return replace(whole, parts=tuple(fits))
 
 
@@ -428,25 +571,38 @@ def cubes(match, parts, tone, chroma, protect, fine=None, size=None, *, film=Non
 @dataclass(frozen=True, eq=False)
 class RegionPlan:
     """What `render_color` needs to colour the parts only. The cube it is called with is the edit without the match."""
-    layers: tuple           # (Outline, cube) of each part that is on the photo
+    layers: tuple           # (Outline, cube, shift of coloured hair or None) of each part that is on the photo
 
     def mix(self, pixels, guide, plain, shape, y, stop, guard=None, kept=None):
         """The rows y..stop: `plain` (the edit without the match) with the match laid on the parts. `pixels`: the
         rows as they enter the cube; `guide`: as they are in the photo. `guard`: a GuardPlan, `kept` its rows."""
-        found = [(cube, *there) for outline, cube in self.layers
-                 if (there := outline.rows(guide, shape, y, stop)) is not None]
+        found = [(cube, shift, *there) for outline, cube, shift in self.layers
+                 if (there := outline.shares(guide, shape, y, stop)) is not None]
         if not found:
             return plain
-        x0 = min(start for _, start, _ in found)
-        window = np.s_[:, x0:max(start + share.shape[1] for _, start, share in found)]
+        x0 = min(start for _, _, start, _, _ in found)
+        window = np.s_[:, x0:max(start + share.shape[1] for _, _, start, share, _ in found)]
         entering, below = pixels[window], plain[window]
         colours = np.zeros(below.shape, np.float32)
         total = np.zeros(below.shape[:2], np.float32)
-        for cube, start, share in found:
+        for cube, shift, start, share, rim in found:
             there = np.s_[:, start - x0:start - x0 + share.shape[1]]
             some = share > 0                    # (only these are looked up: a part fills a third of its rows and columns)
             amount = share[some]
-            colours[there][some] += apply_cube(entering[there][some][None], cube)[0] * amount[:, None]
+            matched = apply_cube(entering[there][some][None], cube)[0]
+            if rim is not None and shift is not None:
+                # A pixel that is part hair does not go through the hair's cube: the hair in it gets the shift of the sure
+                # hair beside it, weaker where it is dark. Hair alone goes through the cube.
+                held, own, shade = (plane[some] for plane in rim)
+                mixed = held * (1 - smoothstep(.8, 1., own))
+                part = mixed > 0
+                near = _window(shift, shape, start, share.shape[1], y, stop)[some][part] * shade[part][:, None]
+                before = below[there][some][part]
+                # (`amount` of the shift is what comes out below; in OKLab, where the share was measured)
+                own = np.maximum(amount[part], 1e-3)[:, None]
+                whole = before + (lab_to_rgb(rgb_to_lab(np.clip(before, 0, 1)) + near * own) - before) / own
+                matched[part] += (whole - matched[part]) * mixed[part][:, None]
+            colours[there][some] += matched * amount[:, None]
             total[there][some] += amount
         some = total > 0
         amount, before = total[some], below[some]
@@ -463,7 +619,31 @@ class RegionPlan:
         return self.mix(image, image, apply_cube(image, cube), image.shape[:2], 0, image.shape[0])
 
 
-def plan(found, part_cubes):
-    """`found`: the Parts of the photo, or None while they are not known (a drag before the first settled preview)."""
-    return RegionPlan(tuple((found.outlines[part], cube) for part, cube in part_cubes.items()
-                            if found is not None and part in found.outlines))
+def _window(planes, shape, x0, width, y, stop):
+    h, w = shape
+    box = (x0 * planes[0].width / w, y * planes[0].height / h, (x0 + width) * planes[0].width / w,
+           min(planes[0].height, stop * planes[0].height / h))
+    return np.stack([np.asarray(plane.resize((width, stop - y), Image.Resampling.BILINEAR, box=box)) for plane in planes], axis=-1)
+
+
+def _shift(found, outline, cube, plain):
+    """What the match does to the sure hair near each place (OKLab), for the pixels at its edge."""
+    if outline.strands is None:
+        return None
+    size = tuple(max(1, side // 2) for side in found.picture.shape[1::-1])
+    small = cv2.resize(found.picture, size, interpolation=cv2.INTER_AREA)
+    sure = cv2.resize(outline.strands.core, size, interpolation=cv2.INTER_AREA)
+    core = sure > .01
+    if not core.any():
+        return None
+    moved = np.zeros((*core.shape, 3), np.float32)
+    pixels = small[core][None]
+    moved[core] = rgb_to_lab(np.clip(apply_cube(pixels, cube)[0], 0, 1)) - rgb_to_lab(np.clip(apply_cube(pixels, plain)[0], 0, 1))
+    return tuple(Image.fromarray(plane) for plane in np.moveaxis(_mean_of(moved, sure * core, 6, 20), -1, 0).copy())
+
+
+def plan(found, part_cubes, plain):
+    """`found`: the Parts of the photo, or None while they are not known (a drag before the first settled preview).
+    `plain`: the cube of the edit without the match."""
+    return RegionPlan(tuple((found.outlines[part], cube, _shift(found, found.outlines[part], cube, plain))
+                            for part, cube in part_cubes.items() if found is not None and part in found.outlines))

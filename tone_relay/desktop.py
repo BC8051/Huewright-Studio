@@ -5592,7 +5592,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             return
         request = self.matching[shot] = MatchRequest(self.reference_epoch, None, step)
         revision, mode, where = shot.match_revision, shot.fitted_mode, self._parts_of_reference()
-        content = shot.photo.image, shot.portrait, tuple(shot.strokes), shot.analysis
+        content = shot.photo.image, *self._render_snapshot(shot)[3:6]           # (as the preview has them: found once)
 
         def completed(fitted, error):
             if self.matching.get(shot) is not request:
@@ -5616,7 +5616,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         self._queue_preview(1)
                         self._message(self._fit_note(shot))
             self._sync()
-        self._job(lambda _: match_region.fit(whole, match_region.on_photo(*content), where(), mode), completed)
+        self._job(lambda _: match_region.fit(whole, match_region.on_photo(*content, strict=False), where(), mode), completed)
 
     def _same_scene_toggled(self, checked):
         self.settings.setValue('color_same_scene', bool(checked))
@@ -5717,7 +5717,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         normalize_lut = isinstance(ref, CubeLook) and (shot.match is None or shot.match.lut is not ref)
         request = MatchRequest(epoch, self.undo_history[-1] if self.undo_history else None)
         alternatives = self.fit_alternatives
-        where, content = self._parts_of_reference(), (source, shot.portrait, tuple(shot.strokes), shot.analysis)
+        where, content = self._parts_of_reference(), (source, *self._render_snapshot(shot)[3:6])
         self.matching[shot] = request
         self._sync()
         def completed(result, error):
@@ -5771,7 +5771,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             result = fit_match(source, ref.sample if isinstance(ref, ReferenceGroup) else ref.image, mode)
             build_cube(result, *settings)
             if regions:
-                result = match_region.fit(result, match_region.on_photo(*content), where(), mode)
+                result = match_region.fit(result, match_region.on_photo(*content, strict=False), where(), mode)
                 match_region.cubes(result, regions, *settings)
             if mode == 'scene' and not isinstance(ref, ReferenceGroup):
                 # what the other mode would give for this pair, for the sentence under the button
