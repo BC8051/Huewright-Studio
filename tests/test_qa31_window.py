@@ -2,14 +2,18 @@
 from dataclasses import replace
 import os
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
+import numpy as np
 from PySide6.QtCore import Qt
 
 import test_beside31 as beside31
 from tone_relay.edit_state import EditSettings
 from tone_relay.film import Film
+from tone_relay.removal import Selection
+from tone_relay.retouch import Stroke
 
 
 class RatedWhileASliderIsPulled(beside31.Window):
@@ -52,6 +56,27 @@ class AFilmLookOnSeveralPhotos(beside31.Window):
         self.assertGreater(shot.film.halation, 0)
         self.assertEqual((shot.optics.glow_model, w.photo_index[self.folder / 'b.jpg'].optics.glow_model), (1, 2))
         self.assertFalse(note.isHidden())
+
+
+class DeleteWhileTheEyeIsShown(beside31.Window):
+    def test_a_repair_chosen_before_stays_and_the_photo_goes(self):
+        self.photo('a.jpg')
+        w = self.window()
+        shot = self.select(w, 'a.jpg')
+        mask = np.zeros((150, 200), np.uint8)
+        mask[60:70, 80:95] = 255
+        w._change_photo('修復筆刷', strokes=(Stroke('region', ((.4, .4),), .03, 1., selection=Selection.make(mask, 'heal')),))
+        w._open_tool('heal')
+        self.quiet(w)
+        w.removal.history.setCurrentIndex(0)
+        w.removal.history.activated.emit(0)
+        self.assertTrue(w._region_has_keys())                           # (in the normal view Delete is for the region)
+        w.eyes.toggle()
+        self.assertTrue(w.eyes.single)
+        asked = []
+        with patch.object(w, '_delete_photos', lambda: asked.append(1)):
+            w._delete_pressed()
+        self.assertEqual((len(asked), len(shot.strokes)), (1, 1))
 
 
 if __name__ == '__main__':
