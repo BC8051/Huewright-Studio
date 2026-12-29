@@ -132,6 +132,20 @@ class Files(sidecar31.Folder):
         found, _ = look(self.ledger, {jpeg: (0, 5)})
         self.assertEqual([item.contents.rating for item in found], [2])
 
+    def test_one_file_nobody_foresaw_does_not_hide_those_of_the_folder(self):
+        photos = [self.photo(f'{i}.jpg') for i in range(30)]
+        for photo in photos:
+            self.save(photo, None, CatalogMark(4))
+        real = sidecar.read
+
+        def read(packet, photo):
+            if photo == photos[3]:
+                raise RecursionError
+            return real(packet, photo)
+        with patch.object(sidecar, 'read', read):
+            found, left = look(Ledger(self.top / 'another.sqlite3'), {photo: (0, 0) for photo in photos})
+        self.assertEqual((len(found), left), (29, []))
+
     def later_save_of_3_0_1(self, state):
         """The command of 3.0.1 over the file: the attributes it does not know stay in it."""
         old = self.file.read_bytes()

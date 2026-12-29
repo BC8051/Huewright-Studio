@@ -675,7 +675,7 @@ def _look_at(photo, stored, row, names):
         if opened is None:                  # (another photo's)
             return Found(photo, stored, row) if row is not None or stored != (0, 0) else None
         return Found(photo, stored, row, opened.file, opened.signature, opened.contents)
-    except (OSError, ValueError):
+    except Exception:       # noqa: BLE001 - one odd file must not keep those of the whole folder from being read
         return None                         # (looked at again when the photo is opened)
 
 
