@@ -170,8 +170,11 @@ def resolve(image, optics, maps=None, *, gpu=True, progress=None, strict=False):
 
 def found(frame, name, look, portrait=Retouch(), strokes=(), analysis=None, *, strict=True, progress=None, made=None):
     """What `look(picture)` finds on the photo's shared picture, kept beside its scenes under `name` (the parts of the
-    person: match_region.py). The other arguments as for `for_photo`."""
+    person: match_region.py). The other arguments as for `for_photo`. `look` None: only what is known already, or None."""
     settings = _content(portrait, strokes)
+    if look is None:
+        with _known_lock:
+            return next((item.maps.get(name) for item in _known if item.frame() is frame and item.settings == settings), None)
     item = _find(frame, settings, analysis if settings[0] != Retouch().shape or settings[1] else None, strict)
     while not item.lock.acquire(timeout=.2):
         if progress:

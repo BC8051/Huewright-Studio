@@ -17,7 +17,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from .color import apply_cube, as_float, build_cube, fit_match, rgb_to_lab, smoothstep
+from .ai_masks import _resized, _u2net
+from .color import Reach, apply_cube, as_float, build_cube, fit_match, rgb_to_lab, smoothstep
 from .imaging import resize_photo
 
 PARTS = ('skin', 'hair', 'clothes')
@@ -25,13 +26,17 @@ TITLES = {'skin': '皮膚', 'hair': '頭髮', 'clothes': '服裝'}
 WORK = 900                  # px of the long side on which the network's answers are put together
 HEADS = 6                   # people looked at on their own
 LEAST = .0015               # of the frame: less than this of a part is no part (a mistake of the network, a passer-by)
-RADIUS, FLATNESS = .008, 4e-4       # of the guided filter: its half width in long sides, its regularisation
-LOW, HIGH = .25, .75        # where the outline begins and is full
+ENOUGH = 300                # pixels (at WORK) for a fit
+RADIUS, FLATNESS = .012, 4e-4       # of the guided filter: its half width in long sides, its regularisation
+LOW, HIGH = .12, .92        # where the outline begins and is full
 
-# How far a part may be taken to the colours of the same part of the reference, in the usual limits of 'distribution'
-# (lightness, colour). Those are for a whole photo, where a colour that has to move far is another thing. A wig is one
-# material: with the usual limit pink stopped at grey on its way to turquoise. Skin keeps the light it stands in.
-REACH = {'skin': (.5, 1.), 'hair': (1., 3.), 'clothes': (1., 1.)}
+# How far a part may be taken to the colours of the same part of the reference. The usual limits are for a whole photo,
+# where a colour that has to move far is another thing. A wig is one material: with them pink stopped at grey on its way
+# to turquoise. Skin and clothes keep the light they stand in (a black coat that became half as light as a white dress
+# showed its noise). And a plain white shirt has only folds where the reference has a blue and white costume: without the
+# last two limits the folds became blue spots.
+REACH = {'skin': Reach(.5, 1., 1.6, .4), 'hair': Reach(1., 3., 1.8, .6), 'clothes': Reach(.5, 1., 1.6, .4)}
+WHOLLY = .75                # of the part's colourfulness: from there on a pixel is all of it (`_own_colour`)
 SAMPLES = 23000             # pixels of the reference a fit is made from (color.sample_pixels)
 
 
@@ -43,6 +48,7 @@ def clean(value):
 
 
 def listed(parts):
+    parts = tuple(parts)
     return '、'.join(TITLES[part] for part in PARTS if part in parts)
 
 
@@ -152,7 +158,7 @@ def _hair_taken_for_clothes(image, classes, faces):
     hair = classes[..., 1]
     lab = cv2.GaussianBlur(rgb_to_lab(as_float(image)), (0, 0), 1.5)
     may_be = classes[..., 1] + classes[..., 4] > .5
-    grown = hair.copy()
+    grown, subject = hair.copy(), None
     sure = hair > .6
     count, labels, stats, _ = cv2.connectedComponentsWithStats(
         cv2.dilate(sure.astype(np.uint8), np.ones((9, 9), np.uint8)))
@@ -163,12 +169,20 @@ def _hair_taken_for_clothes(image, classes, faces):
         a, b = np.median(lab[own], axis=0)[1:]
         if np.hypot(a, b) < .06:
             continue
-        found = _joined(_alike(lab, lab[own]) * may_be, own)
         # Brown, blond and red are the colours of leather, wood and wool too: only gaps are filled there.
         natural = 15 < np.degrees(np.arctan2(b, a)) % 360 < 100
-        reach = np.sqrt(own.sum()) * (.5 if natural else 6.)
+        size = np.sqrt(own.sum())
         away = cv2.distanceTransform((~own).astype(np.uint8), cv2.DIST_L2, 5)
-        grown = np.maximum(grown, np.where(away < reach, found, 0))
+        alike = _alike(lab, lab[own])
+        grown = np.maximum(grown, np.where(away < size * (.5 if natural else 6.), _joined(alike * may_be, own), 0))
+        if natural:
+            continue
+        # Hair that stands up is taken for the background: near the rest of it, when the subject network counts it in.
+        beyond = np.where(away < size, _joined(alike, own), 0) * ~may_be
+        if (beyond > .5).sum() > .5 * LEAST * hair.size:
+            if subject is None:
+                subject = _resized(_u2net(image, 'subject'), hair.shape[::-1])
+            grown = np.maximum(grown, beyond * smoothstep(.5, .8, subject))
     for face in faces[:HEADS]:
         own = _hidden_wig(lab, classes, face)
         if own is not None:
@@ -176,13 +190,17 @@ def _hair_taken_for_clothes(image, classes, faces):
     return grown
 
 
-def _features_of_faces(image, faces):
-    """Eyes and lips: they keep their colours when the skin round them gets others."""
+def _eyes(image, faces):
+    """The openings of the eyes: they keep their colour when the skin round them gets another. (Lips go with the skin:
+    left out they stood out lilac in a face that had become warm.)"""
     from .portrait_landmarks import face_outlines
-    from .retouch import Analysis, feature_masks
-    lips, eyes = face_outlines(image, faces)
-    found = feature_masks(image.shape[:2], Analysis(faces, None, lips=lips, eyes=eyes))
-    return np.maximum(found.eyes, found.mouth)
+    h, w = image.shape[:2]
+    mask = np.zeros((h, w), np.float32)
+    for pair in face_outlines(image, faces)[1]:
+        for opening in pair:
+            if opening is not None:
+                cv2.fillPoly(mask, [np.round(np.asarray(opening, np.float32) * (w, h) * 16).astype(np.int32)], 1., cv2.LINE_AA, 4)
+    return cv2.GaussianBlur(mask, (0, 0), .8)
 
 
 class _Guide:
@@ -261,13 +279,14 @@ class Parts:
         return whole
 
     def core(self, part):
-        """The pixels a fit is made from: those of the part alone, without its edge. None: too few."""
+        """The pixels a fit is made from: those of the part alone, without its edge where it is wide enough to have
+        one to spare. None: the photo does not show the part."""
         if part not in self.outlines:
             return None
-        sure = (self.share(part) > .9).astype(np.uint8)
-        for side in (7, 3):
-            inner = cv2.erode(sure, np.ones((side, side), np.uint8), borderValue=1)
-            if inner.sum() >= LEAST * inner.size:
+        share = self.share(part)
+        for least, side in ((.9, 7), (.9, 3), (.9, 1), (.6, 1)):
+            inner = cv2.erode((share > least).astype(np.uint8), np.ones((side, side), np.uint8), borderValue=1)
+            if inner.sum() >= ENOUGH:
                 return inner.astype(bool)
         return None
 
@@ -279,13 +298,25 @@ def look(image):
     faces = detect_faces(small)
     classes = _classes(small, faces)
     hair = _hair_taken_for_clothes(small, classes, faces)
-    skin = classes[..., 2] + classes[..., 3]
-    if len(faces):
-        skin = skin * (1 - _features_of_faces(small, faces))
-    masks = {'skin': skin, 'hair': hair, 'clothes': np.minimum(classes[..., 4] + classes[..., 5], 1 - hair)}
-    guide = _Guide(small)
-    return Parts({part: Outline(guide.planes(masks[part].astype(np.float32)), masks[part]) for part in PARTS
-                  if (masks[part] > .5).mean() >= LEAST}, small)
+    kept = 1 - _eyes(small, faces) if len(faces) else np.ones_like(hair)
+    masks = {'skin': (classes[..., 2] + classes[..., 3]) * kept, 'hair': hair,
+             'clothes': np.minimum(classes[..., 4] + classes[..., 5], 1 - hair)}
+    guide, outlines = _Guide(small), {}
+    for part, mask in masks.items():
+        if (mask > .5).mean() >= LEAST:
+            planes = guide.planes(mask.astype(np.float32))
+            if part == 'skin':
+                # (their outline is that of the face's own mesh; the white of an eye has too much of the skin's colour for the
+                # filter)
+                planes = tuple(plane * kept for plane in planes)
+            outlines[part] = Outline(planes, mask)
+    return Parts(outlines, small)
+
+
+def known(frame, portrait, strokes, analysis):
+    """`on_photo` when somebody has asked for it before, else None. For the interface thread."""
+    from . import light_scene
+    return light_scene.found(frame, '_match_parts', None, portrait, strokes, analysis)
 
 
 def on_photo(frame, portrait, strokes, analysis, **options):
@@ -363,11 +394,35 @@ def match_of(match, part):
 
 # --- the picture -----------------------------------------------------------------------------------------------------
 
+def _own_colour(match, cube):
+    """How far each colour of a cube's lattice is made of the part's own colour (0..1), from the medians the fit notes
+    for five ranges of lightness.
+
+    A hair at the edge of a pink wig is half pink and half sky, a highlight on it half pink and half lamp. The fit
+    moves every colour of that lightness by the whole way from pink to turquoise, which gave the sky's half a rim
+    more turquoise than the wig itself. So a colour goes as far as it has the part's own in it. A part without a colour
+    (a white wig) cannot be told that way and moves whole."""
+    axis = np.linspace(0, 1, len(cube), dtype=np.float32)
+    lab = rgb_to_lab(np.stack(np.meshgrid(axis, axis, axis, indexing='ij'), axis=-1))
+    own = np.stack([np.interp(lab[..., 0], match.chroma[:, 0], match.chroma[:, k]) for k in (1, 2)], axis=-1)
+    strength = np.hypot(own[..., 0], own[..., 1])
+    there = (lab[..., 1:] * own).sum(-1) / np.maximum(strength, 1e-4) ** 2
+    share = np.clip(there / WHOLLY, 0, 1)
+    return (1 + (share - 1) * smoothstep(.03, .06, strength))[..., None].astype(np.float32)
+
+
 def cubes(match, parts, tone, chroma, protect, fine=None, size=None, *, film=None):
     """{part: colour cube}. 保護膚色 knows skin by its colour. On hair and clothes, which the outline has set apart from the
     skin already, it would only hold back brown, blond and leather."""
-    return {part: build_cube(match_of(match, part), tone, chroma, protect if part == 'skin' else 0., fine, size, film=film)
-            for part in parts}
+    made, plain = {}, None
+    for part in parts:
+        own = match_of(match, part)
+        made[part] = cube = build_cube(own, tone, chroma, protect if part == 'skin' else 0., fine, size, film=film)
+        if part != 'clothes' and own is not match and own.chroma is not None:       # (clothes are many materials)
+            if plain is None or len(plain) != len(cube):
+                plain = build_cube(None, tone, chroma, protect, fine, len(cube), film=film)
+            made[part] = plain + (cube - plain) * _own_colour(own, cube)
+    return made
 
 
 @dataclass(frozen=True, eq=False)
@@ -383,22 +438,24 @@ class RegionPlan:
         if not found:
             return plain
         x0 = min(start for _, start, _ in found)
-        x1 = max(start + share.shape[1] for _, start, share in found)
-        window = np.s_[:, x0:x1]
-        colours = np.zeros((*plain[window].shape[:2], 3), np.float32)
-        total = np.zeros(colours.shape[:2], np.float32)
+        window = np.s_[:, x0:max(start + share.shape[1] for _, start, share in found)]
+        entering, below = pixels[window], plain[window]
+        colours = np.zeros(below.shape, np.float32)
+        total = np.zeros(below.shape[:2], np.float32)
         for cube, start, share in found:
             there = np.s_[:, start - x0:start - x0 + share.shape[1]]
-            matched = apply_cube(np.ascontiguousarray(pixels[:, start:start + share.shape[1]]), cube)
-            colours[there] += matched * share[..., None]
-            total[there] += share
-        below = plain[window]
-        colours /= np.maximum(total, 1e-6)[..., None]           # the parts among each other
+            some = share > 0                    # (only these are looked up: a part fills a third of its rows and columns)
+            amount = share[some]
+            colours[there][some] += apply_cube(entering[there][some][None], cube)[0] * amount[:, None]
+            total[there][some] += amount
+        some = total > 0
+        amount, before = total[some], below[some]
+        after = colours[some] / amount[:, None]                 # (the parts among each other)
         if guard is not None:
-            source = as_float(pixels[window])
-            colours = guard.mix(source, colours, below, None if kept is None else kept[window])
+            after = guard.mix(as_float(entering[some])[None], after[None], before[None],
+                              None if kept is None else kept[window][some][None])[0]
         out = plain.copy()
-        out[window] = below + (colours - below) * np.minimum(total, 1.)[..., None]
+        out[window][some] = before + (after - before) * np.minimum(amount, 1.)[:, None]
         return out
 
     def whole(self, image, cube):
