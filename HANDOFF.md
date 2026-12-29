@@ -1,3 +1,9 @@
+# 3.1.0, Build 31000: release under way (2026-12-29)
+
+- Owner 23:48 (Tokyo): 「現在發佈v3.1吧」. Ledger `release_310`. Notes `docs/studio/RELEASE-3.1.0*.md`, workflow `release-31.yml` (push to `release/3.1.0` with the marker in the message; makes a draft, never publishes).
+- Its job `tested` wants a qa-28 run of this very program that passed on all four hosts: put its number and commit into the workflow first.
+- The packages are checked with real RAW files of raw.pixls.us. That server has been silent since 2026-12-29 13:00 (Taipei).
+
 # 3.1, all of it in one tree (integration/3.1, 2026-12-29)
 
 - Ledger `integration_31_all`; account in `docs/studio/INTEGRATION-3.1.md`, second part. Merged at the owner's word (15:38 Tokyo): `feature/3.1-relight-stage2`, `feature/3.1-portrait-stage2`, `feature/3.1-sidecar`, `feature/3.1-culling-a`. **New work starts from here; faults are fixed only here.**

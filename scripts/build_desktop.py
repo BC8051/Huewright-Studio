@@ -387,8 +387,8 @@ def build(target, seeds, out, signer, identity, models=None, verify_runtime=Fals
             shutil.copy2(ROOT / 'MODEL_REGISTRY.json', docs)
             if BUILD >= 20800:
                 # The release notes and the quick start in the three languages of the interface.
-                # (3.0.1's say what it corrects; the new features and the tutorial are in 3.0.0's.)
-                for version in ('3.0.1', '3.0.0'):
+                # (The features and the tutorial of 3.0 are in 3.0.0's, what 3.0.1 corrected in its own.)
+                for version in ('3.1.0', '3.0.1', '3.0.0'):
                     for language in ('', '.zh-CN', '.en'):
                         shutil.copy2(ROOT / f'docs/studio/RELEASE-{version}{language}.md', docs)
                 for name in ('快速使用.zh-CN.txt', 'Quick_Start.txt'):

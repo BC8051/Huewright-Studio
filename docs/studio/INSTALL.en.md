@@ -2,9 +2,9 @@
 
 [繁體中文](INSTALL.zh-TW.md) · [简体中文](INSTALL.zh-CN.md) · **English**
 
-## Huewright Studio 3.0.1 · Build 30001 (formerly ToneRelay)
+## Huewright Studio 3.1.0 · Build 31000 (formerly ToneRelay)
 
-What is fixed and changed: [3.0.1 release notes](RELEASE-3.0.1.en.md). The new interface and features of 3.0, with a tutorial: [3.0.0 release notes](RELEASE-3.0.0.en.md).
+What is new and changed: [3.1.0 release notes](RELEASE-3.1.0.en.md). The new interface and features of 3.0, with a tutorial: [3.0.0 release notes](RELEASE-3.0.0.en.md).
 
 ### Download and open
 
@@ -12,25 +12,31 @@ Download the ZIP for your computer from [Releases](https://github.com/BC8051/Hue
 
 | Computer | File | How to open |
 | --- | --- | --- |
-| Mac with Apple silicon (M series, macOS 13 or later) | `Huewright_3.0.1_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
-| Mac with Intel (macOS 14 or later) | `Huewright_3.0.1_Mac_Intel.zip` | Extract, then open `Huewright.app` |
-| Windows 10/11 (64-bit) | `Huewright_3.0.1_Windows_x64.zip` | Extract the whole folder, then open `Huewright.exe` |
+| Mac with Apple silicon (M series, macOS 13 or later) | `Huewright_3.1.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
+| Mac with Intel (macOS 14 or later) | `Huewright_3.1.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
+| Windows 10/11 (64-bit) | `Huewright_3.1.0_Windows_x64.zip` | Extract the whole folder, then open `Huewright.exe` |
 
 - **macOS blocks the first launch**: the Mac app has an ad-hoc signature and is not notarized by Apple. Open System Settings › Privacy & Security, check that the app is Huewright, and click Open Anyway.
 - **Windows blocks the first launch**: the Windows app is not code-signed. If "Windows protected your PC" appears, click More info and then Run anyway.
+
+### Upgrading from 3.0
+
+1. Quit Huewright. Back up its folder (see the table below) and the XMP files beside your photos.
+2. Extract the ZIP to a new folder and open the new version. 3.0 and 3.1 use the same folder, so your edits are there.
+3. Version 3.1 saves edits, ratings, flags and tags in an `.xmp` beside each photo. Photos you edited before get theirs when you open their folder. The original photos are never changed. To turn this off, open Preferences (Ctrl+,) and clear "Save the settings beside each photo while editing (XMP)".
 
 ### Upgrading from 2.4.0 or earlier
 
 1. Quit the old version. Back up its folder (see the table below) and the XMP files beside your photos.
 2. Extract the ZIP to a new folder. Do not overwrite the old `ToneRelay.app` or folder.
 3. Open Huewright. At the first start it copies the edits, settings, presets and models of the old version to its own folder; the old folder stays as it is. If they cannot be copied because the disk is full, it uses the old folder this time and tries again at the next start.
-4. From then on, use the new version only. The copy is made once: edits made in the old version do not appear in 3.0.
+4. From then on, use the new version only. The copy is made once: edits made in the old version do not appear in the new one.
 
 Versions from before the rename are not notified of this update. Download it manually.
 
 ### Where the data is
 
-| Computer | Folder of 3.0 | Folder of 2.4 and earlier |
+| Computer | Folder of 3.0 and 3.1 | Folder of 2.4 and earlier |
 | --- | --- | --- |
 | Mac | `~/Library/Application Support/Huewright/Data` | `~/Library/Application Support/ToneRelay/拾色 RAW · ToneRelay` |
 | Windows | `%LOCALAPPDATA%\Huewright\Data` | `%LOCALAPPDATA%\ToneRelay\拾色 RAW · ToneRelay` |
@@ -53,7 +59,8 @@ If the catalog is damaged, the app uses the backups by itself. To go back to a c
 
 ### Going back to the old version
 
-Quit 3.0 and open the old version: your edits from before the upgrade are still in its own folder. Restore XMP files that 3.0 has rewritten from your backup. The data of 3.0 stays in its own folder and can be used again later.
+- **Back to 3.0**: quit 3.1 and open 3.0. Your edits are still there, but the new features of 3.1 have no effect, so photos that use them will look different. You can leave the `.xmp` files where they are.
+- **Back to 2.4 or earlier**: quit the new version and open the old one. Your edits from before the upgrade are still in its own folder. Restore XMP files that the new version has rewritten from your backup. The data of the new version stays in its own folder and can be used again later.
 
 The sections below are the instructions of earlier versions. Their file names and steps apply to those versions only.
 

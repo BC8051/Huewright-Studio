@@ -2244,5 +2244,13 @@
     "next": "the owner runs scripts/build_trial_mac.sh and scripts/test_on_mac.sh on his M4; then version 3.1, notes, packages at his word",
     "rollback": "integration/3.1 @ 4653e9e is the state before; 3.0.1 reads the records and .xmp files made here",
     "light_column": "new 頂部光柱 without white dots (Light.beam_rule 2, tests/test_rays_column31.py); stored lights keep rule 1"
+  },
+  "release_310": {
+    "title": "Huewright Studio 3.1.0 · Build 31000",
+    "owner_word": "2026-12-29 23:48 (Tokyo): 現在發佈v3.1吧",
+    "branch": "integration/3.1 -> release/3.1.0",
+    "workflow": ".github/workflows/release-31.yml, [release-310], a draft only; the owner publishes",
+    "status": "version, notes and README written; waits for the hosted run of this commit and for raw.pixls.us (packages are checked with real RAW files)",
+    "after": "README and docs/readme to main once v3.1.0 is public; update centre checked against the public release"
   }
 }
