@@ -427,6 +427,7 @@ SURE = 8.               # of the contour model (its logit): a face as the detect
 AGREED = .15            # else its eye has to lie this near to the detector's, in the face's longer side
 PLAIN = 15.             # and from here on nobody asks whether the head is askew
 SMALL, TURNED = 1280, 480       # the long side of the look for small faces, and of those for heads that are not upright
+BYSTANDER = .08         # of the picture's long side: a smaller face is not the main one with the focus point elsewhere
 TURNS = 0, 90, -90, 180, 45, -45, 135, -135          # degrees: the detector knows heads that are 40 or so from upright
 CLOSER, OTHERS = 3, 5   # faces that are worked out in full, and others that get one look
 
@@ -476,12 +477,20 @@ def _boxes(image, turn=0, all_of_it=True):
     return rows
 
 
+def _smaller(image, width, height):
+    """A picture made smaller: by halves, which takes a fraction of the time of any other factor, then the rest."""
+    while image.shape[1] >= 2 * width and image.shape[0] >= 2 * height and min(width, height) > 1:
+        image = cv2.resize(image, (image.shape[1] // 2, image.shape[0] // 2), interpolation=cv2.INTER_AREA)
+    if image.shape[1] == width and image.shape[0] == height:
+        return image
+    return cv2.resize(image, (width, height), interpolation=cv2.INTER_LINEAR)
+
+
 def _shrunk(image, side):
     h, w = image.shape[:2]
     if max(h, w) <= side:
         return image
-    return cv2.resize(image, (max(1, round(w * side / max(h, w))), max(1, round(h * side / max(h, w)))),
-                      interpolation=cv2.INTER_AREA)
+    return _smaller(image, max(1, round(w * side / max(h, w))), max(1, round(h * side / max(h, w))))
 
 
 def _square(image, middle, half, side):
@@ -496,7 +505,7 @@ def _square(image, middle, half, side):
         part = np.ascontiguousarray(image[b:d, a:c])
         if step < .75:                              # (warpAffine takes single pixels: smaller by areas first)
             u, v = max(1, round((c - a) * step)), max(1, round((d - b) * step))
-            part = cv2.resize(part, (u, v), interpolation=cv2.INTER_AREA)
+            part = _smaller(part, u, v)
         fx, fy = (c - a) / part.shape[1], (d - b) / part.shape[0]
         matrix = np.array([[fx * step, 0, (a - x0 + fx / 2) * step - .5], [0, fy * step, (b - y0 + fy / 2) * step - .5]])
         out = cv2.warpAffine(part, matrix, (side, side), flags=cv2.INTER_LINEAR)
@@ -631,14 +640,22 @@ def _on(focus, row, reach=.75):
     return away if away < reach else None
 
 
+def _below(focus, row):
+    """Whether the focus point lies on the body under a face: two faces to the side, eight down."""
+    return (abs(focus[0] - row[0] - row[2] / 2) < 2 * row[2]
+            and -.5 * row[3] < focus[1] - row[1] - row[3] / 2 < 8 * row[3])
+
+
 def _ranked(rows, focus):
-    """The main face first: the one with the focus point, else the largest, one near the edge of the picture counted less."""
+    """The main face first: the one with the focus point, the one above it, else the largest, one near the edge of the
+    picture counted less."""
     def rank(row):
         away = _on(focus, row)
         if away is not None:
             return 0, away
         x, y = row[0] + row[2] / 2, row[1] + row[3] / 2
-        return 1, -row[2] * row[3] * (1.4 - min(1., 2 * float(np.hypot(x - .5, y - .5))))
+        return (1 if focus is not None and _below(focus, row) else 2,
+                -row[2] * row[3] * (1.4 - min(1., 2 * float(np.hypot(x - .5, y - .5)))))
     return sorted(rows, key=rank)
 
 
@@ -690,29 +707,34 @@ def _known_faces(seen, detail, focus, check):
     """The faces of a picture as `_Known`, the main one first. `seen`: the picture in about 1600 pixels; `detail`: the same
     in as many as there are."""
     found, looked = [], []
+    size = seen.shape[1], seen.shape[0], seen.shape[1], seen.shape[0]
+    at_640 = _shrunk(seen, 640)
 
     def work(rows):
         for row in _ranked([row for row in rows if not any(_same(row, other) for other in looked)], focus):
             check()
             looked.append(row)
+            image = seen if (row[:4] * size)[2:].max() >= READINGS[-1] else detail
             if sum(known.sure < SURE for known in found) + sum(1 for _ in found) < CLOSER:
-                known = _worked_out(detail, row, check)
+                known = _worked_out(image, row, check)
             elif len(found) < CLOSER + OTHERS and row[14] >= CERTAIN:
-                known = _contours(detail, row)
+                known = _contours(image, row)
                 known = known if known is not None and known.sure >= SURE else None
             else:
                 break
             if known is not None and not any(_same(known.row, other.row) for other in found):
                 found.append(known)
 
-    work(_distinct([*_boxes(_shrunk(seen, 320)), *_boxes(_shrunk(seen, 640))]))
+    work(_distinct([*_boxes(_shrunk(at_640, 320)), *_boxes(at_640)]))
     check()
-    if not found or focus is not None and not any(_on(focus, known.row) is not None for known in found):
+    if not found or focus is not None and not any(_on(focus, known.row) is not None or _below(focus, known.row)
+                                                  for known in found):
         work(_distinct(_boxes(_shrunk(seen, SMALL))))
     if not found:
+        small = _shrunk(at_640, TURNED)
         for turn in TURNS[1:]:
             check()
-            work(_distinct(_boxes(_shrunk(seen, TURNED), turn)))
+            work(_distinct(_boxes(small, turn)))
             if found:
                 break
     if not found:
@@ -721,7 +743,7 @@ def _known_faces(seen, detail, focus, check):
     found.sort(key=lambda known: order[id(known.row)])
     if len(found[0].points) and found[0].halves is None:
         check()
-        found[0].halves = _halves(detail, found[0])
+        found[0].halves = _halves(seen if (found[0].row[:4] * size)[2:].max() >= READINGS[0] else detail, found[0])
     return found
 
 
@@ -764,11 +786,23 @@ def _around(eyes, size):
     return float(min(1., 1.3 * (apart + 2 * max(eye.radius for eye in eyes))))
 
 
+def _is_meant(face, focus, size):
+    """Whether a face can be what the photo is of. With the focus point somewhere else, a small one is not: a bystander
+    behind somebody in a helmet. A large one is: the photographer has focused and then turned the camera."""
+    if focus is None:
+        return True
+    row = _box_row(face.box)
+    return (_on(focus, row) is not None or _below(focus, row)
+            or max(row[2] * size[0], row[3] * size[1]) > BYSTANDER * max(size))
+
+
 def _answer(faces, focus, size):
+    if faces and not _is_meant(faces[0], focus, size):
+        return Found('focus', focus, PLAIN_SPAN, faces, focus, size)
     if faces and faces[0].eyes:
         eye = faces[0].eyes[0]
         return Found('faces', (eye.x, eye.y), _around(faces[0].eyes, size), faces, focus, size)
-    if faces and (focus is None or _on(focus, _box_row(faces[0].box)) is not None):
+    if faces:
         left, top, right, bottom = faces[0].box     # a face whose eyes cannot be told: its middle, never an invented eye
         point = min(1., max(0., (left + right) / 2)), min(1., max(0., (top + bottom) / 2))
         across = max((right - left) * size[0], (bottom - top) * size[1]) / min(size)
@@ -862,15 +896,78 @@ def _eight_bits(image):
     return image[..., :3]
 
 
+def _row_from(face, size):
+    """A detector's row for a face that was found before: its box and eyes, and the mouth where it must be for them."""
+    w, h = size
+    left, top, right, bottom = face.box
+    middle = np.array(((left + right) / 2 * w, (top + bottom) / 2 * h))
+    if len(face.eyes) != 2:
+        return None
+    eyes = sorted(((eye.x * w, eye.y * h) for eye in face.eyes))
+    up = np.mean(eyes, axis=0) - middle
+    if np.hypot(*up) < .02 * max((right - left) * w, (bottom - top) * h):
+        return None
+    mouth = middle - .8 * up
+    places = np.array((*eyes, middle, mouth, mouth)) / (w, h)
+    return np.concatenate(((left, top, right - left, bottom - top), places.ravel(), (face.score,)))
+
+
+def _taken_again(seen, face, size):
+    """The same face in another rendering of the photo as `_Known`, or None. The contour model starts from where the face
+    was and finds its way; the frame may differ by some percent of the picture."""
+    left, top, right, bottom = face.box
+    w, h = size
+    longer = max((right - left) * w, (bottom - top) * h)
+    row = _row_from(face, size)
+    known = _contours(seen, row, 2) if row is not None else None
+    if known is None or known.sure < SURE:
+        box = np.zeros(15)
+        box[:4], box[14] = (left, top, right - left, bottom - top), face.score
+        other = _worked_out(seen, box, lambda: None)
+        known = other if other is not None and (known is None or other.sure > known.sure) else known
+    return known if known is not None and len(known.points) else None
+
+
+def _moved(place, old, new):
+    return tuple(float(min(1., max(0., p + b - a))) for p, a, b in zip(place, old, new))
+
+
 def find_in(image, hint=None):
     """`Found` in a picture that is there already (uint8 or uint16 RGB): the developed photo, whose frame can differ a
-    little from the camera's JPEG (lens correction). `hint`: the `Found` of the JPEG, whose main face is taken again."""
+    little from the camera's JPEG (lens correction). `hint`: the `Found` of the JPEG, whose main face is taken again: the
+    same eye, and a place the user chose moves with it."""
     try:
         h, w = image.shape[:2]
-        size, focus = (w, h), hint.focus if hint is not None else None
+        size = w, h
         seen = _shrunk(_eight_bits(image), SEARCHED)
-        faces = _faces(_known_faces(seen, seen, focus, lambda: None), size)
-        return _answer(faces, focus, size)
+        if hint is not None:
+            hint = replace(hint, size=size)
+            if not hint.faces:
+                return hint                             # a place without a face: the same place
+            face = hint.faces[0]
+            known = _taken_again(seen, face, size)
+            if known is not None:
+                eyes = _eyes(known, size)
+                left, top, right, bottom = face.box
+                longer = max((right - left) * w, (bottom - top) * h)
+                if face.eyes and eyes:
+                    # Which of the two was the one, seen from the middle between them: the frame may have moved.
+                    old = np.mean([(eye.x, eye.y) for eye in face.eyes], axis=0) if len(face.eyes) == 2 else None
+                    first = np.array((face.eyes[0].x, face.eyes[0].y))
+                    if old is not None and len(eyes) == 2:
+                        now = np.mean([(eye.x, eye.y) for eye in eyes], axis=0)
+                        eyes = sorted(eyes, key=lambda eye: np.hypot(*((eye.x, eye.y) - now - first + old)))
+                    else:
+                        eyes = sorted(eyes, key=lambda eye: np.hypot(*((eye.x, eye.y) - first)))
+                    reach = longer * AGREED if known.sure < SURE else longer / 2 + max(w, h) / 20
+                    if np.hypot((eyes[0].x - first[0]) * w, (eyes[0].y - first[1]) * h) > reach:
+                        return hint                     # another face, or no certain one
+                    new = replace(face, box=(*_moved((left, top), first, (eyes[0].x, eyes[0].y)),
+                                             *_moved((right, bottom), first, (eyes[0].x, eyes[0].y))), eyes=tuple(eyes))
+                    point = _moved(hint.point, first, (eyes[0].x, eyes[0].y))
+                    return replace(hint, point=point, faces=(new, *hint.faces[1:]))
+            return hint                                 # (no worse than the frames differ)
+        return _answer(_faces(_known_faces(seen, seen, None, lambda: None), size), None, size)
     except _UNREADABLE:
         return None
 
