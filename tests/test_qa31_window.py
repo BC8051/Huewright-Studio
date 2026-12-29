@@ -9,6 +9,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontMetrics
+from PySide6.QtWidgets import QApplication
 
 import test_beside31 as beside31
 from tone_relay import creative_rays, shortcuts
@@ -83,6 +85,9 @@ class DeleteWhileTheEyeIsShown(beside31.Window):
 
 class TheOverviewOfTheKeys(beside31.Window):
     def test_no_command_is_cut_off(self):
+        metrics = QFontMetrics(QApplication.font())
+        if metrics.horizontalAdvance('iiii') == metrics.horizontalAdvance('WWWW'):
+            return              # (Qt's offscreen platform on Windows has no fonts, a box for every letter: nothing to measure)
         w = self.window(folder=False)
         for language in ('zh-Hant', 'zh-Hans', 'en'):
             w._select_language(language)
