@@ -358,7 +358,7 @@ class RaysPanel(QWidget):
         editor.canvas.installEventFilter(self)
         editor.canvas.rays_panel = self
         self._controls_enabled(False)
-        self._show_light(R.preset_light('window'), 'natural')       # (what 啟用 would bring, not every slider at its left end)
+        self._show_presets()
         self.show_small_subject()
 
     # ------------------------------------------------------------------ helpers
@@ -556,6 +556,8 @@ class RaysPanel(QWidget):
         if scene is None:
             with QSignalBlocker(self.lights):
                 self.lights.clear()
+            self._show_presets()
+            self.show_small_subject()
             self.editor.canvas.update()
             return
         self.index = min(self.index, len(scene.lights) - 1)
@@ -573,12 +575,24 @@ class RaysPanel(QWidget):
         self.copy_button.setEnabled(edit.active and len(scene.lights) < R.MAX_LIGHTS)
         with QSignalBlocker(self.look):
             self.look.button(R.LOOKS.index(scene.look)).setChecked(True)
-        for key, knob in self.scene_knobs.items():
-            knob.default = round(getattr(R.default_scene(self._first_mode(), scene.look), key) * knob.divisor)
-            knob.set_value(getattr(scene, key) * knob.divisor)
+        self._show_scene(scene)
         self._display_light()
         self.show_small_subject()
         self.editor.canvas.update()
+
+    def _show_presets(self):
+        """A photo without rays: what 啟用 would bring, not every slider at its left end nor the values of the photo before."""
+        light = R.preset_light('window')
+        x, y = self.shown.stored_point(light.x, light.y)
+        if self.shown != Shown():
+            light = light.with_(x=x, y=y, direction=self.shown.stored_angle(light.direction))
+        self._show_light(light, 'natural')
+        self._show_scene(R.default_scene('window'))
+
+    def _show_scene(self, scene):
+        for key, knob in self.scene_knobs.items():
+            knob.default = round(getattr(R.default_scene(scene.lights[0].mode, scene.look), key) * knob.divisor)
+            knob.set_value(getattr(scene, key) * knob.divisor)
 
     def _display_light(self):
         light = self._light()
