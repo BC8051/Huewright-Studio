@@ -89,6 +89,18 @@ class SampleServer(unittest.TestCase):
                 self.assertEqual(self.code(Path(folder), *kinds), expected)
                 self.assertEqual([path.name for path in Path(folder).iterdir()], ['good.raf'] if 'good' in kinds else [])
 
+    def test_a_silent_server_has_a_stand_in_with_the_same_files(self):
+        base = f'http://127.0.0.1:{self.server.server_port}/'
+        for origin, name, expected in (
+                ('503', 'photo.raf', 0), ('404', 'photo.raf', 1), ('other', 'photo.raf', 1),      # (asked only for silence)
+                ('503', 'other', 1), ('503', '404', 75), ('503', '503', 75)):
+            with (self.subTest(origin=origin, name=name), TemporaryDirectory() as folder,
+                    patch.object(self.scripts, 'ORIGIN', base), patch.object(self.scripts, 'MIRROR', base)):
+                record = (name, base + origin, len(self.FILE), sha256(self.FILE).hexdigest())
+                with patch.object(self, 'record', lambda kind: record):
+                    self.assertEqual(self.code(Path(folder), name), expected)
+                self.assertEqual(len(list(Path(folder).iterdir())), int(expected == 0))
+
     def test_the_workflow_does_not_count_them_as_passed(self):
         workflow = (ROOT / '.github/workflows/qa-28.yml').read_text(encoding='utf-8')
         fetch, tests, last = (workflow.index(text) for text in (

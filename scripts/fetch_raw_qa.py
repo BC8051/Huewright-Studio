@@ -10,6 +10,11 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 NO_ANSWER = 75          # the exit code when nothing is wrong but the server (EX_TEMPFAIL): qa-28.yml asks for it
+ORIGIN = 'https://raw.pixls.us/'
+# The fifteen files that the hosted tests and the packages need, all CC0, from the branch qa/raw-samples of this repository.
+# Asked only when raw.pixls.us does not answer (it was silent from 2026-12-29 on, and for months in 2024). The size and the
+# SHA-256 are the same. Without the branch everything is as before.
+MIRROR = 'https://raw.githubusercontent.com/BC8051/Huewright-Studio/7319c5e2c8f9fe75223b615492157a7dbb0ce71a/'
 
 FIXTURES = (
     ('X-T5.RAF', 6122, 'Fujifilm%20-%20X-T5%20-%2014bit%2014bit%20compressed%20%283%3A2%29.RAF',
@@ -66,6 +71,20 @@ def or_no_answer(work):
 
 
 def fetch(directory, name, url, size, digest):
+    try:
+        return _fetch(directory, name, url, size, digest)
+    except Exception as error:
+        if not (url.startswith(ORIGIN) and unanswered(error)):
+            raise
+        try:
+            path = _fetch(directory, name, MIRROR + name, size, digest)
+        except (URLError, HTTPException, TimeoutError, ConnectionError):
+            raise error from None       # (not there either: the server's silence is what is told)
+        print(f'{name}: {ORIGIN} did not answer; the same file from the branch qa/raw-samples', flush=True)
+        return path
+
+
+def _fetch(directory, name, url, size, digest):
     path = directory / name
     if path.is_file() and path.stat().st_size == size and sha(path) == digest:
         return path

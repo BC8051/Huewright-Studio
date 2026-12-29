@@ -2,7 +2,7 @@
 
 - Owner 23:48 (Tokyo): 「現在發佈v3.1吧」. Ledger `release_310`. Notes `docs/studio/RELEASE-3.1.0*.md`, workflow `release-31.yml` (push to `release/3.1.0` with the marker in the message; makes a draft, never publishes).
 - Its job `tested` wants a qa-28 run of this very program that passed on all four hosts: put its number and commit into the workflow first.
-- The packages are checked with real RAW files of raw.pixls.us. That server has been silent since 2026-12-29 13:00 (Taipei).
+- The packages are checked with real RAW files of raw.pixls.us. That server has been silent since 2026-12-29 13:00 (Taipei), and was for months in 2024. The fifteen files the hosts need (all CC0) are therefore on the branch `qa/raw-samples` (orphan, 400 MB, nothing of the program; `MIRROR` in `scripts/fetch_raw_qa.py`), asked only when the server is silent, with the same SHA-256. The owner left the choice to us (2026-12-30 01:09, Tokyo). He can delete the branch once 3.1.0 is public; the scripts then ask raw.pixls.us only.
 
 # 3.1, all of it in one tree (integration/3.1, 2026-12-29)
 
