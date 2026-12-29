@@ -73,18 +73,21 @@ The interface is the text of `tone_relay/eyes.py` at the first commit of this br
 
 ### Measured (Linux, two processors shared with the other agent's work: one worker thread)
 
-200 links to 75 public RAW files of 45 cameras (no people in them, so the search goes through all its steps):
+200 links to 75 public RAW files of many makers, no people in them, so that the search goes through all its steps; two runs, the
+engine at a137025 and d22f793:
 
 | | |
 | --- | --- |
 | first eye after the key | 0.8 s |
-| the nine cells in view | 7.8 s |
-| the whole folder searched | 80 s, 0.4 s a photo |
-| a folder that was searched before, scrolled to its end | at once |
-| longest turn of the event loop meanwhile | 12 ms while the cells fill, 30 ms while scrolling |
-| next photo at its eye, one a second | 87 ms (median, with the key's own 31 ms), 125 ms at most |
-| 50 steps without waiting | 1.8 s, 2 jobs and no develop waiting, the last photo's eye 1 s later |
-| interface thread's own time of one step | 10 to 11 ms in the eye view, 10 ms in the normal view with and without this change |
+| the nine cells in view | 7.8 and 7.1 s |
+| the whole folder searched | 80 and 86 s and what went before, some 0.5 s a photo (photos with a face: 12 in 3.2 s) |
+| the end of a folder that was searched already | at once |
+| longest turn of the event loop: cells fill; the user scrolls; the rest of the folder | 12 and 18 ms; 30 and 56 ms; 16 and 32 ms |
+| next photo at its eye, one a second | median 87 and 65 ms (30 of them the key's own step), 125 ms at most |
+| next photo as soon as the last one was there, faster than the search | median 142 and 105 ms, 665 ms at most |
+| 50 steps without waiting | 1.8 and 1.2 s; 2 jobs and no develop waiting then; the last photo's eye 1 and 0.1 s later |
+| longest turn of the event loop while flipping | 76 and 94 ms, when a photo is opened (normal view, unchanged program: 53 to 136 ms) |
+| the interface thread's own time of one step | 10 to 11 ms in the eye view; 10 to 11 ms in the normal view, 10 ms there without this change |
 
 ### Tests
 
