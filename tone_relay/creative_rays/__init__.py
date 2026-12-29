@@ -15,6 +15,7 @@ from a processed frame.
 from __future__ import annotations
 
 import colorsys
+from concurrent.futures import CancelledError
 import json
 import logging
 import math
@@ -417,6 +418,8 @@ def analysis_inputs(image, cache=None, *, gpu=True, progress=None):
             progress('創意光束 · 估計深度')
         d, _ = depth_map(image, gpu=gpu, cache=cache)
         depth = np.clip(cv2.resize(np.asarray(d, np.float32), (w, h), interpolation=cv2.INTER_CUBIC), 0, 1)
+    except CancelledError:           # (the preview was given up: not an answer to be kept)
+        raise
     except Exception as error:       # noqa: BLE001 - optional occlusion help
         _LOG.warning('Creative Rays: depth unavailable: %s', error)
     try:
@@ -425,6 +428,8 @@ def analysis_inputs(image, cache=None, *, gpu=True, progress=None):
             progress('創意光束 · 主體遮罩')
         probability, _, _ = subject_probability(image, gpu=gpu)
         subject = np.clip(cv2.resize(np.asarray(probability, np.float32), (w, h), interpolation=cv2.INTER_LINEAR), 0, 1)
+    except CancelledError:
+        raise
     except Exception as error:       # noqa: BLE001
         _LOG.warning('Creative Rays: subject matte unavailable: %s', error)
     result = depth, subject

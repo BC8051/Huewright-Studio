@@ -1,4 +1,5 @@
 """Huewright 3.1, all branches of 2026-12-29 in one window: what the deep test found there."""
+from concurrent.futures import CancelledError
 from dataclasses import replace
 import os
 import unittest
@@ -10,6 +11,7 @@ import numpy as np
 from PySide6.QtCore import Qt
 
 import test_beside31 as beside31
+from tone_relay import creative_rays
 from tone_relay.edit_state import EditSettings
 from tone_relay.film import Film
 from tone_relay.removal import Selection
@@ -77,6 +79,25 @@ class DeleteWhileTheEyeIsShown(beside31.Window):
         with patch.object(w, '_delete_photos', lambda: asked.append(1)):
             w._delete_pressed()
         self.assertEqual((len(asked), len(shot.strokes)), (1, 1))
+
+
+class RaysOfAPreviewThatWasGivenUp(unittest.TestCase):
+    """Whoever moves a slider while the depth or the subject for the rays is looked for gives that preview up. That was
+    kept as "there is none": from then on the preview had rays without them, the file had them."""
+
+    def test_is_not_kept_as_an_answer(self):
+        image, cache = np.zeros((40, 60, 3), np.uint16), {}
+        depth, subject = np.full((20, 30), .25, np.float32), np.full((20, 30), .75, np.float32)
+        with (patch('tone_relay.depth.depth_map', lambda *_, **__: (depth, 'CPU')),
+              patch('tone_relay.ai_masks.subject_probability', lambda *_, **__: (subject, 'CPU', None))):
+            for stage in ('創意光束 · 估計深度', '創意光束 · 主體遮罩'):
+                def progress(text):
+                    if text == stage:
+                        raise CancelledError
+                with self.assertRaises(CancelledError):
+                    creative_rays.analysis_inputs(image, cache, progress=progress)
+            found = creative_rays.analysis_inputs(image, cache, progress=lambda _: None)
+        self.assertEqual([round(float(part.mean()), 2) for part in found], [.25, .75])
 
 
 if __name__ == '__main__':
