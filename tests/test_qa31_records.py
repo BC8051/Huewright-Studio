@@ -121,6 +121,26 @@ class Files(sidecar31.Folder):
         again.note({self.raw: None})
         self.assertEqual(again.rows([self.raw]), {})
 
+    def later_save_of_3_0_1(self, state):
+        """The command of 3.0.1 over the file: the attributes it does not know stay in it."""
+        old = self.file.read_bytes()
+        self.file.write_bytes(adobe.editable_packet(state, adobe.adobe_look(state, 'Huewright · DSCF0001'), old))
+
+    def test_a_file_3_0_1_has_saved_over_is_ours_and_a_change_made_elsewhere(self):
+        masks = replace(edited(), optics=replace(EditSettings().optics, masks=(LightMask('radial', (.5, .5), (.7, .5), 1.),)))
+        for start in (b'', LIGHTROOM):
+            for state in (edited(exposure=1.2), masks):
+                self.file.unlink(missing_ok=True)
+                if start:
+                    self.file.write_bytes(start)
+                self.save(self.raw, edited(), CatalogMark(3), stored=(100, 100), over=file_signature(self.file) if start else None)
+                self.assertEqual(find(self.raw).contents.against(self.ledger.identity, (100, 100)), -1)
+                self.later_save_of_3_0_1(state)
+                contents = find(self.raw).contents
+                self.assertTrue(contents.state.says_the_same(state))
+                self.assertFalse(contents.foreign)          # (or its settings for Camera Raw would stay as they are for good)
+                self.assertEqual(contents.against(self.ledger.identity, (100, 100)), 0)     # (no earlier state of our own)
+
 
 class Beside(beside31.Window):
     def raw(self, mark=None, at=None):

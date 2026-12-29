@@ -43,9 +43,9 @@ XAP, DM = 'http://ns.adobe.com/xap/1.0/', 'http://ns.adobe.com/xmp/1.0/DynamicMe
 ET.register_namespace('xmp', XAP)
 ET.register_namespace('xmpDM', DM)
 STATE, KIND = ns(STATE_NS, 'State'), ns(STATE_NS, 'Kind')
-SUM = ns(STATE_NS, 'Adobe')         # what the Camera Raw settings we wrote add up to: were they changed since?
+SUM = ns(STATE_NS, 'Adobe')         # what the Camera Raw settings we wrote, and our record, add up to: changed since?
 PHOTO = ns(STATE_NS, 'Photo')       # the photo the file was written for (its name)
-SAVED = ns(STATE_NS, 'Saved')       # which catalog wrote it, and the revisions that has of it (Ledger.identity)
+SAVED = ns(STATE_NS, 'Saved')       # which catalog wrote it, the revisions that has of it (Ledger.identity), and _check
 RATING, LABEL, PICK, GOOD = ns(XAP, 'Rating'), ns(XAP, 'Label'), ns(DM, 'pick'), ns(DM, 'good')
 RAW_NAME = _crs('RawFileName')      # Adobe's own note of the same
 LATE = 2_000_000_000                # the clocks of file systems: a file is later from two seconds on
@@ -153,6 +153,16 @@ def _develop_sum(desc):
     return sha256(repr(whole).encode('utf-8', 'backslashreplace')).hexdigest()[:24]
 
 
+def _short(*values):
+    return sha256(repr(values).encode('utf-8', 'backslashreplace')).hexdigest()[:12]
+
+
+def _check(desc):
+    """Our record, rating, label and flag as one number: whoever changes one of them, an earlier version of this program
+    too, leaves the note of who has written the file (SAVED) as it is, which then holds no more."""
+    return _short(*(desc.get(name) for name in (STATE, EDITS, RATING, LABEL, PICK, GOOD)))
+
+
 def _foreign(desc):
     """Whether the Camera Raw settings in it are another program's, or were changed by one."""
     prefix = f'{{{CRS}}}'
@@ -161,9 +171,11 @@ def _foreign(desc):
         return False
     if desc.get(_crs('HasSettings'), '').strip().lower() == 'false':
         return False                        # (Lightroom, of a photo nobody has edited)
-    if desc.get(SUM):
-        return desc.get(SUM) != _develop_sum(desc)
-    # Without the sum: up to 3.0.1 only the command wrote these files, with these two versions.
+    develop, _, record = desc.get(SUM, '').partition('.')
+    if develop and record in ('', _short(desc.get(STATE))):
+        return develop != _develop_sum(desc)
+    # Without the sum, or with the one of another record: up to 3.0.1 only the command wrote these files, with these two
+    # versions (over one of ours too, whose sum it leaves in it).
     return not (desc.get(STATE) and (desc.get(_crs('Version')), desc.get(_crs('ProcessVersion'))) == ('15.0', '11.0'))
 
 
@@ -185,8 +197,9 @@ def read(packet, photo):
     foreign = _foreign(desc)
     saved = '', 0, 0
     try:
-        who, edits, marks = desc.get(SAVED, '').split(':')
-        if not (foreign and desc.get(STATE)):       # (else another program has changed settings of ours)
+        who, edits, marks, *check = desc.get(SAVED, '').split(':')
+        # (else another program has changed settings of ours, or an earlier version of this one has saved its own)
+        if not (foreign and desc.get(STATE)) and check in ([], [_check(desc)]):
             saved = who, int(edits), int(marks)
     except ValueError:
         pass
@@ -368,7 +381,7 @@ def packet_for(photo, state, mark, old=None, adobe=True, saved=''):
         desc.set(STATE if adobe else EDITS, record)
         if adobe:
             desc.set(KIND, 'editable')
-            desc.set(SUM, _develop_sum(_gathered(root)))
+            desc.set(SUM, f'{_develop_sum(_gathered(root))}.{_short(record)}')
     desc = _description(root)
     if mark is not None:
         had = _gathered(root)
@@ -384,7 +397,7 @@ def packet_for(photo, state, mark, old=None, adobe=True, saved=''):
     _drop(root, PHOTO, SAVED)
     desc.set(PHOTO, photo.name)
     if saved:
-        desc.set(SAVED, saved)
+        desc.set(SAVED, f'{saved}:{_check(_gathered(root))}')
     return _packet(root)
 
 
