@@ -3656,7 +3656,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
     def _marks_changed(self, shots):
         """The rating, flag or tag of these photos has changed: their names in the list, the catalogue, the filter."""
         unkept = {}
-        for shot in shots:
+        for shot in filter(self._is_listed, shots):
             self._mark_label(shot)
             if shot.signature is not None:
                 moment = time_ns()
@@ -4361,8 +4361,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             expired.decoded_options = None
             expired.analysis = None
 
+    def _is_listed(self, shot):
+        """Not a photo whose file was replaced by another picture since: Ctrl+Z back to a step from before that stored its
+        settings and rating, and wrote them beside the new picture."""
+        return self.photo_index.get(shot.path, shot) is shot
+
     def _mark_saved(self, shots):
-        shots = tuple(shots)
+        shots = tuple(shot for shot in shots if self._is_listed(shot))
         for shot in shots:
             self._mark_edited(shot)
         if self.catalog is None:

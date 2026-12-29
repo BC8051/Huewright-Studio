@@ -365,6 +365,25 @@ class Beside(beside31.Window):
                 self.folder = former
                 former.mkdir()
 
+    def test_undo_does_not_reach_the_picture_that_took_the_place_of_another(self):
+        from tone_relay import desktop
+        self.photo('a.jpg')
+        w = self.window()
+        self.edit(w, 'a.jpg', .3)
+        w._set_photo_mark(rating=4)
+        self.quiet(w)
+        self.photo('a.jpg', 99, (140, 190))             # (another picture under the name)
+        with patch.object(desktop.MainWindow, '_ask_changed', lambda w, text: False):
+            self.open(w)
+            self.select(w, 'a.jpg')
+            before = self.beside('a.jpg')
+            w._undo()                                   # the rating of the former picture
+            self.quiet(w)
+            after = self.beside('a.jpg')
+        self.assertEqual((after.mark(), after.saved), (before.mark(), before.saved))
+        self.assertEqual(w.catalog.read_marks([self.folder / 'a.jpg']), {})
+        self.assertEqual(w.catalog.read_changed_marks([self.folder / 'a.jpg']), {self.folder / 'a.jpg': CatalogMark(4)})
+
     def test_edits_beside_a_photo_that_cannot_be_read_are_said_and_kept(self):
         self.photo('a.jpg')
         there = self.window('there')
