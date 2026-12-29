@@ -6949,8 +6949,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._sync_history()
         if change.after.keys() & {'portrait', 'strokes'}:
             self._sync_method_note()            # (a slider pulled to 0 or up from it, a spot healed)
-        if not values.keys() <= {'geometry', 'crop'}:
-            self.eyes.leave()                   # (3.1: the change is to be seen; turns are shown on the eye too)
+        if values.keys() <= {'geometry', 'crop'}:
+            self.eyes.sync()                    # (3.1: a turn is shown on the eye too)
+        else:
+            self.eyes.leave()                   # (any other change is to be seen on the photo)
         return True
 
     def _let_go(self):

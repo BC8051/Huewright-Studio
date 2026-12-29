@@ -2077,7 +2077,7 @@
     "取消指定的位置，重新尋找眼睛": "Drop the position you set and find the eye again",
     "顯影後 100%": "Developed 100%",
     "在同一個位置看顯影後的照片，每個原始像素對應一個螢幕像素（Shift+Y）": "The developed photo at the same place, one screen pixel for each original pixel (Shift+Y)",
-    "回到照片": "Back to Photo",
+    "回到照片": "Back",
     "回到單張檢視（Y 或 Esc）": "Back to the single photo (Y or Esc)",
     "對焦點": "Focus Point",
     "沒有找到眼睛": "No Eyes Found",
@@ -2089,13 +2089,13 @@
     "沒有找到眼睛，這裡是對焦點": "No eyes found. This is the focus point.",
     "沒有找到眼睛，這裡是照片中央": "No eyes found. This is the middle of the photo.",
     "點一下眼睛的位置，按 Esc 取消": "Click the eye, or press Esc to cancel",
-    "臉 {number} / {count}": "Face {number} / {count}",
     "眼睛在這裡": "The Eye Is Here",
     "已記住眼睛的位置，可用「重新尋找」取消": "Position of the eye kept. Find Again drops it.",
     "已取消指定的位置": "The position you set was dropped",
     "眼睛在裁切範圍外，這裡是裁切後的中央": "The eye is outside the crop. This is the middle of the crop.",
     "在格狀檢視按 Y，每一格只顯示照片裡的眼睛。在單張檢視按 Y 直接到眼睛，用左右鍵換照片，再按一次回到照片。": "Press Y in the grid and each cell shows only the eye. In a single photo Y goes straight to the eye, the arrow keys change the photo, and Y goes back.",
-    "顯示比例": "Zoom level"
+    "顯示比例": "Zoom level",
+    "臉": "Face"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4187,12 +4187,12 @@
     "沒有找到眼睛，這裡是對焦點": "没有找到眼睛，这里是对焦点",
     "沒有找到眼睛，這裡是照片中央": "没有找到眼睛，这里是照片中央",
     "點一下眼睛的位置，按 Esc 取消": "点一下眼睛的位置，按 Esc 取消",
-    "臉 {number} / {count}": "脸 {number} / {count}",
     "眼睛在這裡": "眼睛在这里",
     "已記住眼睛的位置，可用「重新尋找」取消": "已记住眼睛的位置，可用“重新寻找”取消",
     "已取消指定的位置": "已取消指定的位置",
     "眼睛在裁切範圍外，這裡是裁切後的中央": "眼睛在裁切范围外，这里是裁切后的中央",
     "在格狀檢視按 Y，每一格只顯示照片裡的眼睛。在單張檢視按 Y 直接到眼睛，用左右鍵換照片，再按一次回到照片。": "在网格视图按 Y，每一格只显示照片里的眼睛。在单张视图按 Y 直接到眼睛，用左右键换照片，再按一次回到照片。",
-    "顯示比例": "显示比例"
+    "顯示比例": "显示比例",
+    "臉": "脸"
   }
 }

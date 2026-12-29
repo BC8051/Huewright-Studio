@@ -549,7 +549,7 @@ class EyeView(QWidget):
         area = self.rect().adjusted(12, 12, -12, -12)
         room = area.width()
         if self.found is not None and (count := len(places(self.found))) > 1:
-            self.face_box = _pill(painter, tr(f'臉 {self.face + 1} / {count}') + '  ›', right=area.right(), top=area.top(), ink=INK)
+            self.face_box = _pill(painter, f"{tr('臉')} {self.face + 1} / {count}  ›", right=area.right(), top=area.top(), ink=INK)
             room -= self.face_box.width() + 10
         top = area.top()
         for text, ink in zip(self.lines, (INK, QUIET)):
@@ -1485,8 +1485,9 @@ class Eyes(QObject):
         window._job(look, looked, busy=False, pool=self.pool)
 
     def _canvas_state(self):
+        """What changes when the user moves or zooms the photo (and not when the window is laid out again)."""
         canvas = self.window.canvas
-        return canvas.zoom, canvas.pan.x(), canvas.pan.y(), canvas.size().toTuple()
+        return canvas.one_to_one or canvas.zoom, canvas.pan.x(), canvas.pan.y()
 
     def _centre(self, place):
         """The canvas at 100 % with a position of the developed frame in the middle, through its crop and geometry."""
