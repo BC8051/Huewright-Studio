@@ -26,6 +26,8 @@ from hashlib import sha256
 from io import BytesIO
 import os
 from pathlib import Path
+import platform
+from secrets import token_hex
 import sqlite3
 import tempfile
 from threading import Lock
@@ -43,6 +45,7 @@ ET.register_namespace('xmpDM', DM)
 STATE, KIND = ns(STATE_NS, 'State'), ns(STATE_NS, 'Kind')
 SUM = ns(STATE_NS, 'Adobe')         # what the Camera Raw settings we wrote add up to: were they changed since?
 PHOTO = ns(STATE_NS, 'Photo')       # the photo the file was written for (its name)
+SAVED = ns(STATE_NS, 'Saved')       # which catalog wrote it, and the revisions that has of it (Ledger.identity)
 RATING, LABEL, PICK, GOOD = ns(XAP, 'Rating'), ns(XAP, 'Label'), ns(DM, 'pick'), ns(DM, 'good')
 RAW_NAME = _crs('RawFileName')      # Adobe's own note of the same
 LATE = 2_000_000_000                # the clocks of file systems: a file is later from two seconds on
@@ -60,6 +63,7 @@ class Contents:
     photo: str = ''                         # the name of the photo it was written for, when it says so
     ours: bool = False                      # this program wrote (into) it
     foreign: bool = False                   # it has Camera Raw settings of another program
+    saved: tuple = ('', 0, 0)               # by which catalog, and its revisions of settings and mark
     newer: dict = field(default_factory=dict)       # what a newer version put into our settings (edit_state.FEATURES)
     damaged: bool = False
 
@@ -71,6 +75,17 @@ class Contents:
         """`base` with what the file says."""
         return replace(base, **{name: value for name in ('rating', 'tag', 'flag')
                                 if (value := getattr(self, name)) is not None})
+
+    def against(self, identity, stored):
+        """This file against what the catalog `identity` has (`stored`: its revisions) when that catalog wrote it and nobody
+        changed it since: -1 an earlier state of it, 1 a later one (the catalog was put back to an earlier day), else 0.
+        The ledger does not know a file that was written in the moment the program was ended."""
+        who, *then = self.saved
+        if who != identity or not identity:
+            return 0
+        if all(mine <= now for mine, now in zip(then, stored)):
+            return -1
+        return 1 if all(mine >= now for mine, now in zip(then, stored)) else 0
 
     def says(self, state, mark):
         """Whether the file has these settings and this mark already (None: not asked for)."""
@@ -133,7 +148,15 @@ def read(packet, photo):
         state = None                        # (our record is damaged: what is left of the file still counts)
     rating, tag, flag = _marks(desc)
     made_for = desc.get(PHOTO) or desc.get(RAW_NAME) or ''
-    return Contents(state, rating, tag, flag, made_for, bool(state is not None or desc.get(PHOTO)), _foreign(desc), newer)
+    foreign = _foreign(desc)
+    saved = '', 0, 0
+    try:
+        who, edits, marks = desc.get(SAVED, '').split(':')
+        if not (foreign and desc.get(STATE)):       # (else another program has changed settings of ours)
+            saved = who, int(edits), int(marks)
+    except ValueError:
+        pass
+    return Contents(state, rating, tag, flag, made_for, bool(state is not None or desc.get(PHOTO)), foreign, saved, newer)
 
 
 # ---- which file -----------------------------------------------------------------------------------------------------
@@ -293,9 +316,9 @@ def _look(state, title):
                    uuid=sha256(f'{title}\n{look.fingerprint}'.encode('utf-8', 'backslashreplace')).hexdigest()[:32].upper())
 
 
-def packet_for(photo, state, mark, old=None, adobe=True):
+def packet_for(photo, state, mark, old=None, adobe=True, saved=''):
     """The content of the file: `old` with these settings and this mark (None: what it says of it stays). `adobe`:
-    also as settings of Camera Raw, in place of those that are there."""
+    also as settings of Camera Raw, in place of those that are there. `saved`: see SAVED."""
     if old:
         _keep_prefixes(old)
     root = _tree(old)
@@ -323,8 +346,10 @@ def packet_for(photo, state, mark, old=None, adobe=True):
             desc.set(PICK, str(mark.flag))
         if mark.flag:
             desc.set(GOOD, 'true' if mark.flag > 0 else 'false')
-    _drop(root, PHOTO)
+    _drop(root, PHOTO, SAVED)
     desc.set(PHOTO, photo.name)
+    if saved:
+        desc.set(SAVED, saved)
     return _packet(root)
 
 
@@ -395,6 +420,7 @@ def write(record, ledger, history=None):
         known = ledger.last(photo)
         seen = [signature for signature in (known, record.over) if signature is not None]
         if (contents.state is not None and record.state is not None
+                and contents.against(ledger.identity, record.stored) >= 0
                 and not any(same_file(signature, opened.signature) for signature in seen)
                 and not contents.says(record.state, None)):
             return Written(photo, file, opened.signature, differs=contents)
@@ -402,7 +428,7 @@ def write(record, ledger, history=None):
     if state is not None and contents is not None and contents.state is not None and state.says_the_same(contents.state):
         state = None                        # (only the mark is new: the rest stays as it is, byte for byte)
     adobe = is_camera_raw(photo) and file.name != _full(photo).name and not (contents is not None and contents.foreign)
-    packet = packet_for(photo, state, record.mark, old, adobe)
+    packet = packet_for(photo, state, record.mark, old, adobe, ':'.join(map(str, (ledger.identity, *record.stored))))
     if contents is not None and contents.state is not None and history is not None and not ledger.wrote(photo):
         try:                                # one version for a session, not one for every slider; and ours alone, a few
             history.add(file, packet_for(photo, contents.state, contents.mark(), adobe=False),     # KB instead of 250
@@ -436,8 +462,25 @@ class Ledger:
     def __init__(self, location):
         self.location = Path(location)
         self._lock = Lock()
+        self._identity = ''
         self._seen = {}                 # photo -> signature of its file as read or written in this session
         self._wrote = set()             # the photos whose file was written in this session
+
+    @property
+    def identity(self):
+        """A name for the catalog this ledger belongs to, on this computer (a data folder that was copied to another one is
+        another catalog from then on). Not the computer's own name: the files go to other people."""
+        if not self._identity:
+            def work(db):
+                db.execute('CREATE TABLE IF NOT EXISTS catalog (name TEXT)')
+                kept = db.execute('SELECT name FROM catalog').fetchone()
+                if kept is None:
+                    kept = token_hex(8),
+                    db.execute('INSERT INTO catalog VALUES (?)', kept)
+                return kept[0]
+            name = self._run(work) or token_hex(8)
+            self._identity = sha256(f'{name}\n{platform.node()}'.encode('utf-8', 'backslashreplace')).hexdigest()[:12]
+        return self._identity
 
     def last(self, photo):
         """The signature of the file as this program last wrote or read it, or None."""

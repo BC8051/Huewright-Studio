@@ -278,9 +278,11 @@ class SettingsBeside:
             if contents.damaged:
                 continue                    # (said when the photo is edited)
             here_as_it_was = item.row is not None and item.row.stored == item.stored
+            against = contents.against(self.sidecars.identity, item.stored)     # (written by this very catalog?)
+            here_as_it_was = here_as_it_was or against > 0
             other_state = contents.state is not None and (state is None or not contents.state.says_the_same(state))
             take_state = other_state and (not has_edits or here_as_it_was)
-            if other_state and not take_state and (item.row is not None or item.signature[1] > max(item.stored) + LATE):
+            if other_state and not take_state and against >= 0 and (item.row is not None or item.signature[1] > max(item.stored) + LATE):
                 self.sidecar_differs[shot] = contents.state         # changed on both sides: asked when it is shown
                 self.sidecar_seen[path] = item.signature
                 continue

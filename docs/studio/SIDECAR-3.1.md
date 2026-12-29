@@ -38,6 +38,9 @@ Owner, 2026-12-29 10:20 (Tokyo): 「像 Lightroom 一樣，我去編輯一張照
 
    "Since" goes by the revisions of the catalog and by size and time of the file as last written or read (`xmp-written.sqlite3` in the data
    folder). That small database can be lost: every file is then read once more.
+   Each file also says which catalog wrote it and which revision of its edits it has (`tr:Saved`, a random name, not the computer's): a file this
+   catalog wrote itself is an earlier or a later state of the same edits, never somebody else's change. So a program that was ended in the
+   middle of writing asks nothing at the next start, and a catalog put back to an earlier day gets the later edits from the files.
 4. **Edits of before 3.1 stay as they are** and get their files when their folder is opened, as Lightroom does when its option is turned on.
    Not those a newer version made.
 5. A folder that cannot be written to (a locked card, a shared drive): the edits stay in the catalog, a window says so once, and the files are
@@ -66,10 +69,14 @@ the photo as well.
 
 ## Tested
 
-- `tests/test_sidecar31.py` (28) and `tests/test_beside31.py` (26, with two "computers" and one folder; `Raw` needs `TR_RAW_NEW`).
+- `tests/test_sidecar31.py` (28) and `tests/test_beside31.py` (27, with two "computers" and one folder; `Raw` needs `TR_RAW_NEW`).
 - 84 stored records of the integration tests (RAW looks, lens, portrait, healing, lamps, masks) through the three forms of the file: the record read
   back is the same, byte for byte, 0 of 252 differ. The program of 3.0.1 reads the 84 files beside a RAW as the same settings, and in the 84
   files of Lightroom's only Lightroom's.
+- Four real photos (Fujifilm and Sony RAW, HEIF, JPEG) edited in one window and opened by a second "computer": the previews are the same, 0 pixels
+  differ. (`Raw` in the tests does one of them.)
+- The program ended with SIGKILL while it wrote 150 files, fifteen times: no file damaged, one temporary file left behind at most, and after the
+  next start file and program say the same without a question.
 - 2,500 photos on two cores: a folder that is in step costs 0.2 s more than before; the first time on another computer all edits are there after 7 s,
   the folder itself after 2.5 s.
 

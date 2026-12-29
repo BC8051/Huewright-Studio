@@ -519,11 +519,23 @@ class Folders(Window):
         self.close(w)
         shutil.copy(self.top / 'copy', self.top / 'here' / 'photo-edits.sqlite3')
         w = self.window()
-        self.assertEqual(self.beside('a.jpg').state.grade.exposure, .9)
-        self.select(w, 'a.jpg')
-        self.wait(lambda: self.asked, 'asked')
-        self.quiet(w)
-        self.assertEqual(exposure(w.photo_index[path]), .9)
+        self.assertEqual((exposure(w.photo_index[path]), self.beside('a.jpg').state.grade.exposure, self.asked), (.9, .9, []))
+
+    def test_a_program_that_was_ended_while_it_wrote(self):
+        """The file was written, the ledger was not, and the catalog has a later edit: nobody else had a hand in it."""
+        path = self.photo('a.jpg')
+        w = self.window()
+        self.edit(w, 'a.jpg', .5)
+        row = w.sidecars.rows([path])
+        self.edit(w, 'a.jpg', .6)
+        with patch.object(sidecar, 'put', side_effect=OSError(5, 'ended here')):
+            self.edit(w, 'a.jpg', .7)
+            self.close(w)
+        self.assertEqual(self.beside('a.jpg').state.grade.exposure, .6)
+        sidecar.Ledger(self.top / 'here' / 'xmp-written.sqlite3').note(row)
+        w = self.window()
+        self.assertEqual((exposure(w.photo_index[path]), self.beside('a.jpg').state.grade.exposure), (.7, .7))
+        self.assertEqual((w.sidecar_differs, self.asked), ({}, []))
 
     def test_photos_that_are_opened_one_by_one(self):
         path = self.photo('a.jpg')
