@@ -89,7 +89,7 @@ from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
                       pose_guides, protected_clothing)
-from . import skin_steps
+from . import eye_veins, skin_steps
 from .retouch import METHOD as RETOUCH_METHOD
 from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, needs_method,
                       skin_selection)
@@ -2731,9 +2731,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         face.addWidget(button('重設五官比例', lambda: self._reset_shape(FACE_CONTROLS), 'Quiet'))
         face.addWidget(section('彩妝與細節'))
         effects(face, (('eye_light', '提亮雙眼'), ('eye_detail', '眼睛清晰'), ('eye_white', '淡眼白紅'),
-                       ('under_eye_tone', '淡黑眼圈'), ('under_eye_relief', '淡眼袋'),
+                       ('eye_veins', '眼白血絲'), ('under_eye_tone', '淡黑眼圈'), ('under_eye_relief', '淡眼袋'),
                        ('redeye', '去紅瞳'), ('teeth_white', '牙齒美白'), ('lips', '唇色'),
                        ('blush', '腮紅'), ('eye_makeup', '眼妝')))
+        set_tooltip(self.retouch_knobs['eye_veins'], '只去掉眼白上的紅色血管，眼白的明暗與虹膜、睫毛、眼線不動。整片泛紅請用「淡眼白紅」。')
+        self.veins_note = label('', 'Meta', True)
+        self.veins_note.hide()
+        face.insertWidget(face.indexOf(self.retouch_knobs['eye_veins']) + 1, self.veins_note)
 
         body.addWidget(section('胸部與胸圍'))
         controls_by_name = {name: (name, title) for name, title in BODY_CONTROLS}
@@ -4914,6 +4918,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         else:
             set_text(self.face_status, '尚未分析目前照片。')
         self._sync_method_note()
+        self._sync_veins_note()
         self.syncing = False
         self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
@@ -5219,6 +5224,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.stop_preview.hide()
 
     def _show_preview_ready(self):
+        self._sync_veins_note()
         QTimer.singleShot(250, self._prefetch_neighbours)
         self.warm_timer.start(WARM_DELAY)
         detail = self.canvas.needs_detail() and self._detail_full()
@@ -6746,6 +6752,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         former = shot is not None and shot.portrait.method < RETOUCH_METHOD and needs_method(shot.portrait, shot.strokes)
         self.method_note.setVisible(former)
         self.method_renew.setVisible(former)
+
+    def _sync_veins_note(self):
+        """Under 眼白血絲 while it is in use: why it does nothing here, or that the preview is too small to show it."""
+        shot = self.current
+        text = ''
+        if shot is not None and shot.photo is not None and shot.portrait.eye_veins and shot.analysis is not None:
+            text = eye_veins.note(shot.analysis, shot.photo.image.shape[1], shot.photo.size[0])
+        set_text(self.veins_note, text)
+        self.veins_note.setVisible(bool(text))
 
     def _renew_retouch(self):
         """The corrected retouching steps for a photo that was retouched before they existed. Only on request: the
