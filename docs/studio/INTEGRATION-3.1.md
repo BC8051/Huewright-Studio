@@ -114,7 +114,7 @@ Severity: 1 loses data, changes finished photos or crashes; 2 a wrong result; 3 
 | 15 | 3 | culling, lamps, depth | memory that was kept for good: the eyes' pictures (up to 290 MB), scenes of lamps, 220 MB of the depth model | 29a3160, 48a91dc, 91136f0 |
 | 16 | 3 | several | the note 改用新版光暈 late after a film look on several photos; the longest key command cut off; an eye store thrown away for a file name that is no UTF-8; two tools with two names each | fa207a2, 13687e8, dc2b34c |
 | 17 | 2 | 3.0.1 (2.4) | 創意光束, 頂部光柱 with its presets: small white dots where the beam begins, in the preview and in the file, others in each (up to 200 of 255) | 6ad1900 |
-| 18 | 2 | 3.0.1 | the photo moved by 5 px (8 on a Mac) whenever the busy bar in the status row came or went: the bar was higher than the row. Seen on Apple silicon as a test of the eye view that met the moment; 916bfd0 (the row under the eye view measured when it is shown) was a guess at the cause and did not help there | with `test_the_photo_keeps_its_place_while_there_is_work` |
+| 18 | 2 | 3.0.1 | the photo moved by 5 px (8 on a Mac) whenever the busy bar in the status row came or went: the bar was higher than the row. Seen on Apple silicon as a test of the eye view that met the moment; 916bfd0 (the row under the eye view measured when it is shown) was a guess at the cause and did not help there | e8ca8b7 |
 
 13: the window finds what an AI mask selects before the noise reduction, the file after it (known since the first part, "Known, not changed"). Finished photos keep that. A
 mask with 紋理, 清晰度 or 色彩分級 did not exist before 3.1: with one of those the file now finds it where the window does (`render_color`, `mask_grade.added`).
