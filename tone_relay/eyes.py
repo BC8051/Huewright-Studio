@@ -233,6 +233,8 @@ def _photo(path):
     else:
         with Image.open(path) as image:
             width, height = image.size
+            if image.format == 'TIFF':              # (Pillow turns this one by itself, and says so before it does)
+                width, height = image.tag_v2.get(256, width), image.tag_v2.get(257, height)
             if image.getexif().get(eyes_camera.ORIENTATION, 1) > 4:
                 width, height = height, width
     if not 0 < width * height <= LARGEST:
@@ -886,7 +888,8 @@ def find(path, cancelled=None):
 
 
 def _eight_bits(image):
-    image = np.asarray(image)
+    if not isinstance(image, np.ndarray):
+        raise ValueError('RGB')
     if image.ndim != 3 or image.shape[2] < 3 or min(image.shape[:2]) < 1:
         raise ValueError('RGB')
     if image.dtype == np.uint16:
@@ -937,9 +940,10 @@ def find_in(image, hint=None):
     little from the camera's JPEG (lens correction). `hint`: the `Found` of the JPEG, whose main face is taken again: the
     same eye, and a place the user chose moves with it."""
     try:
+        image = _eight_bits(image)
         h, w = image.shape[:2]
         size = w, h
-        seen = _shrunk(_eight_bits(image), SEARCHED)
+        seen = _shrunk(image, SEARCHED)
         if hint is not None:
             hint = replace(hint, size=size)
             if not hint.faces:
