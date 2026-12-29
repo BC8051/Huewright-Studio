@@ -8,6 +8,7 @@ from hashlib import file_digest
 import json
 from pathlib import Path
 import platform
+from shutil import copy2
 import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
@@ -56,7 +57,8 @@ def main(raw, receipt):
     app.setQuitOnLastWindowClosed(False)
     timings = {}
     with TemporaryDirectory(prefix='tonerelay-24-qa-') as folder:
-        root = Path(folder)
+        root = Path(folder).resolve()
+        raw = Path(copy2(raw, root))                # (3.1 writes the edits beside the photo: the next check would open them)
         settings = QSettings(str(root / 'preferences.ini'), QSettings.Format.IniFormat)
         w = MainWindow(settings=settings, data_dir=root)
         w.show()

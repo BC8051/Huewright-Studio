@@ -2,6 +2,7 @@
 import os
 import platform
 import runpy
+import shutil
 import subprocess
 import sys
 from hashlib import file_digest
@@ -347,6 +348,7 @@ def main():
         if qa_dir:
             sample = Path(qa_dir) / '000000000872.jpg'
             pin = 'c2aa138ee3a59b057a7ba6fc5a6a18e62af531aa7dab78a7bfd33c1cd7e55eb6'
+            sample = Path(shutil.copy2(sample, Path(root).resolve()))      # (3.1 writes the edits beside the photo)
             assert file_sha(sample) == pin
             # Open a new window and catalog for the removal workflow.
             prefs = QSettings(str(root / 'removal.ini'), QSettings.Format.IniFormat)
