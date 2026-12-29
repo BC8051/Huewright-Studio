@@ -5,8 +5,11 @@ import unittest
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
+from PySide6.QtCore import Qt
+
 import test_beside31 as beside31
 from tone_relay.edit_state import EditSettings
+from tone_relay.film import Film
 
 
 class RatedWhileASliderIsPulled(beside31.Window):
@@ -29,6 +32,26 @@ class RatedWhileASliderIsPulled(beside31.Window):
         self.quiet(w)
         self.assertEqual(beside31.exposure(shot), .5)
         self.assertTrue(self.beside('a.jpg').state.says_the_same(EditSettings.from_edit(shot)))
+
+
+class AFilmLookOnSeveralPhotos(beside31.Window):
+    def test_the_note_about_the_former_glow_is_there_at_once(self):
+        for seed, name in enumerate(('a.jpg', 'b.jpg')):
+            self.photo(name, seed)
+        w = self.window()
+        shot = self.select(w, 'a.jpg', 'b.jpg')
+        shot.optics = replace(shot.optics, bloom=.5)                    # (glow of 3.0.1)
+        w._change_page(3)
+        note = next(note for note, _, film in w.glow_notes if film)
+        self.assertTrue(note.isHidden())
+        look = next(row for row in range(w.film_list.count())
+                    if Film.for_preset(w.film_list.item(row).data(Qt.ItemDataRole.UserRole)).halation > 0)
+        w.film_list.setCurrentRow(look)
+        w.film_apply_batch.click()
+        self.quiet(w)
+        self.assertGreater(shot.film.halation, 0)
+        self.assertEqual((shot.optics.glow_model, w.photo_index[self.folder / 'b.jpg'].optics.glow_model), (1, 2))
+        self.assertFalse(note.isHidden())
 
 
 if __name__ == '__main__':
