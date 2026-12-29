@@ -20,6 +20,10 @@ from .imaging import RAW_EXTS
 from .lr_profile import CRS, RDF, _crs, make_look, ns, photo_xmp
 
 STATE_NS = 'https://tonerelay.photo/ns/edits/1.0/'
+# 3.1: our settings in a file whose Camera Raw settings belong to another program (Lightroom has edited the photo
+# too): the two stand side by side, and neither is read as a change of the other. Earlier versions do not know the
+# name and see what they always saw there, the other program's settings.
+EDITS = f'{{{STATE_NS}}}Edits'
 ET.register_namespace('tr', STATE_NS)
 MAX_XMP = 16 * 1024 * 1024
 SLIDERS = (
@@ -55,6 +59,26 @@ def _description(root):
         if desc.get(ns(RDF, 'about'), '') == '':
             return desc
     return ET.SubElement(rdf, ns(RDF, 'Description'), {ns(RDF, 'about'): ''})
+
+
+def _gathered(root):
+    """One description with everything the packet says. Adobe writes one, with the plain values as attributes; other
+    programs (ExifTool, as soon as it changes a keyword) write one for every namespace, with the values as elements:
+    our settings were in such a file and were not found. For reading only."""
+    rdf = root if root.tag == ns(RDF, 'RDF') else root.find(ns(RDF, 'RDF'))
+    if rdf is None:
+        raise ValueError('XMP 找不到 RDF 資料。')
+    every = rdf.findall(ns(RDF, 'Description'))
+    desc = ET.Element(ns(RDF, 'Description'))
+    for one in sorted(every, key=lambda one: one.get(ns(RDF, 'about'), '') != ''):
+        for name, value in one.attrib.items():
+            desc.attrib.setdefault(name, value)
+        for child in one:
+            if len(child) or child.attrib:
+                desc.append(child)
+            else:
+                desc.attrib.setdefault(child.tag, (child.text or '').strip())
+    return desc
 
 
 def _curve_points(points):
@@ -118,7 +142,8 @@ def _native_grade(desc, grade):
         if value is not None and value != f'{getattr(grade, prop) * scale:.5g}':
             try:
                 number = float(value) / scale
-                if low <= number <= high:
+                # (3.1: nor is the same value in whole steps, as Lightroom writes a file it has read again)
+                if low <= number <= high and abs(number - getattr(grade, prop)) > .00501:
                     values[prop] = number
             except ValueError:
                 continue
@@ -148,11 +173,16 @@ def read_packet(packet, notes=None, own=False, source=None):
     if not packet or len(packet) > MAX_XMP:
         return None
     raw = packet.encode('utf-8') if isinstance(packet, str) else bytes(packet)
-    root = ET.fromstring(raw.strip(b'\x00 \t\r\n'))
-    desc = _description(root)
+    return read_description(_gathered(ET.fromstring(raw.strip(b'\x00 \t\r\n'))), notes, own, source)
+
+
+def read_description(desc, notes=None, own=False, source=None):
+    """As read_packet, of a packet that was gathered into one description."""
+    saved = desc.get(ns(STATE_NS, 'State'))
+    if not saved and desc.get(EDITS):
+        return decode_state(b64decode(desc.get(EDITS), validate=True), notes, source)
     if desc.get(ns(STATE_NS, 'Kind')) == 'rendered' or desc.get(_crs('AlreadyApplied'), '').lower() == 'true':
         return None
-    saved = desc.get(ns(STATE_NS, 'State'))
     if own and not saved:
         return None
     record = b64decode(saved, validate=True) if saved else None
@@ -172,6 +202,10 @@ def _sidecar_path(source):
     lower = source.with_suffix('.xmp')
     upper = source.with_suffix('.XMP')
     return upper if not lower.exists() and upper.is_file() else lower
+
+
+# What reading an XMP that is damaged, or of a form nobody foresaw, can raise.
+UNREADABLE = (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error)
 
 
 def sidecar_path(source):
@@ -209,21 +243,42 @@ def read_photo_settings(source, notes=None):
     """The settings a photo brings along: the .xmp beside a RAW file, the XMP inside a DNG, TIFF or JPEG. `notes` as
     for read_packet: such settings are how the edits of a newer version arrive (each version has its own catalog),
     and until 3.0 they were opened without a word, the unknown parts dropped and written over by the next save."""
+    from .sidecar import find
     source = Path(source)
     try:
-        suffix = source.suffix.lower()
-        if suffix in ('.dng', '.tif', '.tiff'):
+        beside = find(source)                   # (3.1: beside any photo; until then beside a camera RAW)
+        if beside is not None and beside.contents.state is not None:
+            if notes is not None:
+                notes.update(beside.contents.newer)
+            return beside.contents.state
+        if is_camera_raw(source):
+            return None if beside is None else read_packet(beside.packet, notes, source=source)
+    except UNREADABLE:
+        if is_camera_raw(source):
+            return None
+    return embedded_settings(source, notes)
+
+
+def is_camera_raw(source):
+    """A RAW file whose settings Adobe's programs keep in the .xmp beside it (in a DNG they are inside)."""
+    return Path(source).suffix.lower() in RAW_EXTS - {'.dng'}
+
+
+def embedded_settings(source, notes=None):
+    """The settings in the XMP inside a DNG, TIFF, JPEG or another picture that is no camera RAW; else None."""
+    source = Path(source)
+    try:
+        if is_camera_raw(source):
+            return None
+        if source.suffix.lower() in ('.dng', '.tif', '.tiff'):
             with tifffile.TiffFile(source) as tf:
                 tag = tf.pages[0].tags.get(700)
                 packet = tag.value if tag is not None and tag.count <= MAX_XMP else None
-        elif suffix in RAW_EXTS:
-            sidecar = _sidecar_path(source)
-            packet = sidecar.read_bytes() if sidecar.is_file() and sidecar.stat().st_size <= MAX_XMP else None
         else:
             with Image.open(source) as photo:
                 packet = photo.info.get('xmp') or photo.info.get('XML:com.adobe.xmp')
         return read_packet(packet, notes, source=source)
-    except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error):
+    except UNREADABLE:
         return None
 
 
@@ -254,49 +309,39 @@ def move_new(stage, target):
         os.unlink(stage)
 
 
-def save_raw_sidecar(source, state, history=None):
-    """`history` (xmp_history.XmpHistory) keeps the .xmp that is replaced, and takes in the .bak files earlier
+def save_raw_sidecar(source, state, history=None, mark=None):
+    """The settings of a RAW file as those of Camera Raw in the .xmp beside it, in place of the ones that are there:
+    the command of the user. (What is saved on its own, sidecar.write, leaves another program's settings.) `mark`:
+    the photo's rating, label and flag; None leaves what the file says of them.
+
+    `history` (xmp_history.XmpHistory) keeps the .xmp that is replaced, and takes in the .bak files earlier
     versions left beside it. Without one, or when it cannot keep the file, a .bak is written as before: an .xmp is
     never replaced without a copy of what it was."""
+    from . import sidecar
     source = Path(source)
-    if source.suffix.lower() not in RAW_EXTS - {'.dng'}:
+    if not is_camera_raw(source):
         raise ValueError('外部 XMP 適用於相機 RAW。DNG 或一般照片可匯出可續編 DNG。')
-    target = _sidecar_path(source)
-    if target.exists() and target.stat().st_size > MAX_XMP:
-        raise ValueError('既有 XMP 超出可合併的大小。')
-    old = target.read_bytes() if target.is_file() else None
-    try:
-        packet = editable_packet(state, adobe_look(state, source.stem), old)
-    except ValueError as error:
-        if isinstance(error.__cause__, ET.ParseError):      # (the text of photo_xmp is about a DNG)
-            raise ValueError(f'「{target.name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。') from error
-        raise
+    there = sidecar.find(source)
+    target, old = (sidecar.new_place(source), None) if there is None else (there.file, there.packet)
+    if there is not None and there.contents.damaged:
+        raise ValueError(f'「{target.name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。')
+    packet = sidecar.packet_for(source, state, mark, old)
     if old == packet:
         return target
-    with tempfile.NamedTemporaryFile(prefix='.tonerelay-', dir=target.parent, delete=False) as output:
-        stage = Path(output.name)
-        output.write(packet)
-        output.flush()
-        os.fsync(output.fileno())
-    try:
-        if old is None:
-            move_new(stage, target)
-        else:
-            if target.read_bytes() != old:
-                raise ValueError('XMP 在儲存時已被其他程式更新。請重新讀取後再試。')
-            kept = False
-            if history is not None:
-                try:
-                    history.add(target, old, target.stat().st_mtime_ns)
-                    kept = True
-                    history.take_in(target)
-                except (OSError, sqlite3.Error):
-                    pass
-            if not kept:
-                with tempfile.NamedTemporaryFile(prefix=target.name + '.', suffix='.bak', dir=target.parent,
-                                                 delete=False) as backup:
-                    backup.write(old)
-            os.replace(stage, target)
-    finally:
-        stage.unlink(missing_ok=True)
+    if old is not None:
+        if target.read_bytes() != old:
+            raise ValueError('XMP 在儲存時已被其他程式更新。請重新讀取後再試。')
+        kept = False
+        if history is not None:
+            try:
+                history.add(target, old, target.stat().st_mtime_ns)
+                kept = True
+                history.take_in(target)
+            except (OSError, sqlite3.Error):
+                pass
+        if not kept:
+            with tempfile.NamedTemporaryFile(prefix=target.name + '.', suffix='.bak', dir=target.parent,
+                                             delete=False) as backup:
+                backup.write(old)
+    sidecar.put(target, packet, old, like=source)
     return target

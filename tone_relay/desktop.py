@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication
 from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
-from .adobe import later_sidecar_settings, packet_settings, read_photo_settings, save_raw_sidecar, sidecar_path
+from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, read_photo_settings, save_raw_sidecar
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -66,6 +66,7 @@ from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
+from .sidecar import Row
 from .xmp_history import VersionsDialog, XmpHistory
 from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
@@ -98,6 +99,7 @@ from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_report
 from .moved_photos import MovedPhotos
+from .beside import SCAN, SettingsBeside
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .portrait_v2_panel import PortraitV2Panel
@@ -722,7 +724,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -759,12 +761,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         # job for minutes; whatever ended the program in that time took the edits with it.
         self.save_pool = QThreadPool(self)
         self.save_pool.setMaxThreadCount(1)
+        data_path = Path(data_dir) if data_dir is not None else former_name.data_folder()
+        self._start_sidecars(data_path)     # 3.1: the settings go into a file beside each photo (beside.py)
         if sys.platform == 'darwin':
             # Keep GUI-side metadata probes off small default Qt worker stacks.
             for pool in (self.pool, self.preview_pool, self.repair_pool, self.live_pool, self.detail_pool, self.thumbnail_pool,
-                         self.quick_pool, self.warm_pool, self.save_pool):
+                         self.quick_pool, self.warm_pool, self.save_pool, self.sidecar_pool):
                 pool.setStackSize(8 * 1024 * 1024)
-        data_path = Path(data_dir) if data_dir is not None else former_name.data_folder()
         self.models = configure_store(data_path / 'models')
         self.models_checked = False         # the installed models' files were read once (see _check_models)
         self.models_awaited = False         # the model library opens as soon as they were
@@ -3329,7 +3332,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         def read(_=None, wait=15.):
             # (the files are asked once, for the catalog and for the photos alike; for many of them on a worker)
             signatures = _signatures(paths)
-            return (*_stored_settings(self.catalog, _unread(paths, known, signatures), wait), signatures)
+            stored = _stored_settings(self.catalog, _unread(paths, known, signatures), wait)
+            return *stored, signatures, self._look_beside(signatures, .12 if len(paths) <= READ_HERE else SCAN)
 
         work = read
         if len(paths) <= READ_HERE:
@@ -3360,14 +3364,17 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
         self._job(work, completed, busy=False)
 
-    def _add_photos(self, paths, stored, marks, signatures=None):
+    def _add_photos(self, paths, stored, marks, signatures=None, beside=((), ())):
         self._register_photos(paths, stored, marks, signatures)
+        found, left = beside                # (the files beside them that say something else than the catalog)
+        self._sidecars_found(found)
         self._tell_stored()
         first_new = next((path for path in paths if path not in self.imported_paths), paths[0])
         self.imported_paths.update(dict.fromkeys(paths))
         self.settings.setValue('input_folder', str(paths[0].parent))
         self._show_imported(first_new)
-        self._look_for_moved(paths)
+        self._look_for_moved([path for path in paths if path not in set(left)] if left else paths)
+        self._look_later(left)
 
     def _tell_stored(self):
         """What the last reading of the catalog could not show as it was saved: said in a box, once for a photo. The
@@ -3517,12 +3524,19 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
 
     def _marks_changed(self, shots):
         """The rating, flag or tag of these photos has changed: their names in the list, the catalogue, the filter."""
+        unkept = {}
         for shot in shots:
             self._mark_label(shot)
-            if self.catalog is not None and shot.signature is not None:
-                self.pending_marks[shot.path] = (shot.path, shot.signature, time_ns(), shot.catalog_mark)
+            if shot.signature is not None:
+                moment = time_ns()
+                (unkept if self.catalog is None else self.pending_marks)[shot.path] = (
+                    shot.path, shot.signature, moment, shot.catalog_mark)
+                if self.catalog is not None:
+                    self.catalog.marked_at[shot.path] = moment
         if self.pending_marks:
             self._save_soon()
+        elif unkept:                        # (there is no catalog: beside the photo they are kept all the same)
+            self._write_beside({}, unkept, in_catalog=False)
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
                 or self.flag_filter.currentData() is not None):
             if self.edit_filter.currentData() is None:
@@ -3586,11 +3600,14 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         known = {path: shot.signature for path, shot in self.photo_index.items()}
 
         def scan(_):
-            paths = tuple(sorted((path.resolve() for path in directory.iterdir() if is_photo(path)),
+            entries = tuple(directory.iterdir())
+            paths = tuple(sorted((path.resolve() for path in entries if is_photo(path)),
                                  key=lambda path: (path.name.casefold(), str(path))))
             paths = tuple(dict.fromkeys(paths))
             signatures = _signatures(paths)
-            return paths, *_stored_settings(catalog, _unread(paths, known, signatures)), signatures
+            stored = _stored_settings(catalog, _unread(paths, known, signatures))
+            names = {directory: {path.name for path in entries if path.suffix.lower() == '.xmp'}}
+            return paths, *stored, signatures, self._look_beside(signatures, SCAN, names)
 
         def completed(result, error):
             if request != self.folder_request:
@@ -3598,7 +3615,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             if error:
                 self._alert('無法讀取照片資料夾', error)
                 return
-            paths, stored, marks, signatures = result
+            paths, stored, marks, signatures, (found, left) = result
             self.folder = directory
             self.settings.setValue('last_photo_folder', str(directory))
             if root:
@@ -3606,13 +3623,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self.folder_tree.setRootIndex(self.folder_model.setRootPath(str(directory.parent)))
                 self._highlight_folder(str(directory.parent))
             self._register_photos(paths, stored, marks, signatures)
+            self._sidecars_found(found)
             self._set_gallery(True)
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
             self._display_photos(path for path in paths if path not in hidden)
             self._message(f'資料夾共 {len(self.photos)} 張照片')
             if self.catalog is not None:
                 self._tell_stored()
-                self._look_for_moved(paths)
+                self._look_for_moved([path for path in paths if path not in set(left)] if left else paths)
+            self._look_later(left)
 
         self._job(scan, completed, busy=False)
 
@@ -4204,6 +4223,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         for shot in shots:
             self._mark_edited(shot)
         if self.catalog is None:
+            self._write_beside({shot.path: (shot.path, shot.signature, time_ns(), EditSettings.from_edit(shot))
+                                for shot in shots if shot.signature is not None}, {}, in_catalog=False)
             return
         for shot in shots:
             if shot.signature is not None:
@@ -4238,6 +4259,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 elif failed and not self.closing:
                     self._message('照片設定已儲存')
                 self._tell_catalog()
+                self._write_beside(edits, marks, failed=rejected or ())
                 return
             # 2.8: a save that fails (the catalog locked by another program, a full disk) keeps its photos waiting
             # and is tried again. Until then it dropped them: the edits were on screen and gone in the next session.
@@ -4246,6 +4268,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     waiting.setdefault(path, record)        # (a later change of the same photo stays)
             self.save_failures += 1
             logging.warning('Catalog save failed (%d in a row): %s', self.save_failures, error[:200])
+            self._write_beside(edits, marks, in_catalog=False)
             if not self.closing:
                 self._message('無法儲存本機照片設定，稍後會再試')
                 self.save_timer.start(min(60, 2 ** min(self.save_failures, 6)) * 1000)
@@ -4257,17 +4280,18 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if self.batch_job is not None or self.export_job is not None:
             return
         self._finish_drag_edit()
-        selected = [(shot.path, EditSettings.from_edit(shot) if shot.settings_ready else None)
-                    for shot in self._selected_photos() if shot.path.suffix.lower() in RAW_EXTS - {'.dng'}]
+        selected = [(shot.path, EditSettings.from_edit(shot) if shot.settings_ready else None, self._stored_at(shot.path),
+                     shot.catalog_mark if shot.catalog_mark != CatalogMark() or self._stored_at(shot.path)[1] else None)
+                    for shot in self._selected_photos() if is_camera_raw(shot.path)]
         if not selected:
             return
 
-        history = self.xmp_history
+        history, ledger = self.xmp_history, self.sidecars
 
         def write(report):
             written, errors = [], []
             reserved = set()
-            for path, settings in selected:
+            for path, settings, stored, mark in selected:
                 key = str(path.with_suffix('.xmp')).casefold()
                 if key in reserved:
                     errors.append(tr(f'{path.name} 和另一來源共用同名 XMP。'))
@@ -4276,7 +4300,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 report(f'儲存 Adobe 設定 · {path.name}')
                 try:
                     written.append(save_raw_sidecar(path, settings or read_photo_settings(path) or EditSettings(),
-                                                    history))
+                                                    history, mark))
+                    signature = file_signature(written[-1])
+                    ledger.remember(path, signature)
+                    if settings is not None and stored[0]:
+                        ledger.note({path: Row(written[-1].name, signature, stored)})
                 except Exception as error:
                     errors.append(f'{path.name} · {tr(describe(error))}')
             return written, errors
@@ -4291,7 +4319,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             else:
                 self._message(f'已在來源資料夾儲存 {len(result[0])} 個 Adobe XMP')
 
-        self.export_job = self._job(write, complete)
+        self.export_job = self._job(write, complete, pool=self.sidecar_pool)
         self._sync()
 
     def _xmp_versions(self):
@@ -4301,15 +4329,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
             return
         self._finish_drag_edit()
-        versions, sidecar = [], None
-        if shot.path.suffix.lower() in RAW_EXTS - {'.dng'}:
-            sidecar = sidecar_path(shot.path)
-            try:
-                self.xmp_history.take_in(sidecar)
-                versions = self.xmp_history.versions(sidecar)
-            except (sqlite3.Error, OSError) as error:
-                self._alert('無法讀取較早的 XMP 版本', describe(error))
-                return
+        try:
+            sidecar = self._file_of(shot.path)
+            self.xmp_history.take_in(sidecar)
+            versions = self.xmp_history.versions(sidecar)
+        except (sqlite3.Error, OSError, ValueError) as error:
+            self._alert('無法讀取較早的 XMP 版本', describe(error))
+            return
         if not versions:
             self._message('這張照片沒有較早的 XMP 版本')
             return
@@ -4579,13 +4605,18 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         raw, negative = shot.raw, shot.negative
         newer = {}                  # what a newer version put into the settings the file brings along
         stored_at = None            # when the catalog's settings were stored: is the .xmp beside the RAW later?
-        if not needs_metadata and self.catalog is not None and shot.path not in self.sidecar_looked:
+        beside = self._beside_on()  # (3.1: the file beside the photo counts, see beside.py; else it is only compared)
+        if not beside and not needs_metadata and self.catalog is not None and shot.path not in self.sidecar_looked:
             self.sidecar_looked.add(shot.path)
             stored_at = self.catalog.saved_at.get(shot.path)
+
+        found = []
 
         def read(report):
             metadata = read_photo_settings(shot.path, newer) if needs_metadata else None
             outside = later_sidecar_settings(shot.path, stored_at)
+            if beside:
+                found.extend(self._look_beside([shot.path], 5.)[0])
             options = (metadata.raw, metadata.negative) if metadata is not None else (raw, negative)
             def decode(pair):
                 began = monotonic()
@@ -4636,6 +4667,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                             self._tell_newer(shot)
                     shot.settings_ready = True
                     self._mark_edited(shot)
+                self._sidecars_found(found)
                 if (shot.raw, shot.negative) != options:
                     if self.current is shot and not self.gallery_open:
                         self._select(self.photos.index(shot))
@@ -4721,7 +4753,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         self._queue_preview(1)
                 self._message('已改用 XMP 的設定，可復原。')
         else:
-            self._mark_saved([shot])            # stored again, now: this .xmp is not asked about a second time
+            self._keep_mine(shot)               # stored again, now: this .xmp is not asked about a second time
 
     def _ask_sidecar(self, shot):
         box = QMessageBox(QMessageBox.Icon.Question, '照片的 XMP 和這裡的編輯不同',

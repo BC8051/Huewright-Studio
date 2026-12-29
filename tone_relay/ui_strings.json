@@ -2058,7 +2058,23 @@
     "影子邊緣的軟硬。0% 邊緣清楚，數值越高越柔、散得越開。": "How soft the edge of the shadows is. 0% is crisp; higher values are softer and spread wider.",
     "舊版打光：方向光是光的來處，其他燈是光照去的方向。": "Earlier lighting: for a directional light this is where the light comes from, for the others where it points.",
     "光從哪一邊來：0° 右、90° 下、180° 左、270° 上。": "Where the light comes from: 0° right, 90° below, 180° left, 270° above.",
-    "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "No depth model installed: lights do not follow surfaces and cast no shadows."
+    "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "No depth model installed: lights do not follow surfaces and cast no shadows.",
+    "編輯時自動把設定存到照片旁邊（XMP）": "Save the settings beside each photo while editing (XMP)",
+    "RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。": "A RAW gets “DSCF0001.xmp”, other photos get “DSCF0001.JPG.xmp”. Take the file along when you copy a photo to another computer, and its edits, rating, flag and label come with it. The original photo is not changed.",
+    "已把 {count} 張照片的設定存到照片旁邊": "Saved the settings of {count} photos beside them",
+    "編輯會自動存到照片旁邊：{name}": "Edits are saved beside the photo: {name}",
+    "有照片的設定檔沒有寫到「{name}」，編輯仍存在程式裡": "Some settings files could not be written to “{name}”. The edits are still kept in the program",
+    "「{name}」裡的設定檔（XMP）無法寫入。": "A settings file (XMP) in “{name}” could not be written.",
+    "設定檔沒有存到照片旁邊": "Settings File Not Saved Beside the Photo",
+    "編輯已經存在這台電腦的程式裡，不會不見。資料夾可以寫入之後，會自動補上。": "The edits are kept in the program on this computer and are not lost. The file is written once the folder can be written to.",
+    "已把 {count} 張照片的設定檔寫回照片旁邊": "Wrote the settings files of {count} photos beside them again",
+    "照片旁邊的設定檔不見了": "The Settings Files Beside the Photos Are Gone",
+    "有 {count} 張照片旁邊的設定檔（XMP）不見了，可能是被刪除，或搬移時沒有一起帶走。": "The settings files (XMP) beside {count} photos are gone. They may have been deleted, or left behind when the photos were moved.",
+    "這台電腦裡還留有這些照片的編輯。要把設定檔寫回去，還是當作沒有編輯過？": "This computer still has the edits of these photos. Write the files again, or treat the photos as unedited?",
+    "寫回設定檔": "Write the Files Again",
+    "當作沒有編輯過": "Treat as Unedited",
+    "已把 {count} 張照片還原成沒有編輯過，可復原。": "{count} photos are unedited again. You can undo this.",
+    "正在把設定存到照片旁邊": "Saving the settings beside the photos"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4119,6 +4135,22 @@
     "影子邊緣的軟硬。0% 邊緣清楚，數值越高越柔、散得越開。": "影子边缘的软硬。0% 边缘清楚，数值越高越柔、散得越开。",
     "舊版打光：方向光是光的來處，其他燈是光照去的方向。": "旧版打光：方向光是光的来处，其他灯是光照去的方向。",
     "光從哪一邊來：0° 右、90° 下、180° 左、270° 上。": "光从哪一边来：0° 右、90° 下、180° 左、270° 上。",
-    "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "没有安装深度模型：灯光不会随表面起伏，也没有影子。"
+    "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "没有安装深度模型：灯光不会随表面起伏，也没有影子。",
+    "編輯時自動把設定存到照片旁邊（XMP）": "编辑时自动把设置存到照片旁边（XMP）",
+    "RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。": "RAW 是“DSCF0001.xmp”，其他照片是“DSCF0001.JPG.xmp”。照片复制到别的电脑时一起带走，编辑、评分、旗标和标签就会跟着走。原始照片不会被改动。",
+    "已把 {count} 張照片的設定存到照片旁邊": "已把 {count} 张照片的设置存到照片旁边",
+    "編輯會自動存到照片旁邊：{name}": "编辑会自动存到照片旁边：{name}",
+    "有照片的設定檔沒有寫到「{name}」，編輯仍存在程式裡": "有照片的设置文件没有写到“{name}”，编辑仍存在程序里",
+    "「{name}」裡的設定檔（XMP）無法寫入。": "“{name}”里的设置文件（XMP）无法写入。",
+    "設定檔沒有存到照片旁邊": "设置文件没有存到照片旁边",
+    "編輯已經存在這台電腦的程式裡，不會不見。資料夾可以寫入之後，會自動補上。": "编辑已经存在这台电脑的程序里，不会不见。文件夹可以写入之后，会自动补上。",
+    "已把 {count} 張照片的設定檔寫回照片旁邊": "已把 {count} 张照片的设置文件写回照片旁边",
+    "照片旁邊的設定檔不見了": "照片旁边的设置文件不见了",
+    "有 {count} 張照片旁邊的設定檔（XMP）不見了，可能是被刪除，或搬移時沒有一起帶走。": "有 {count} 张照片旁边的设置文件（XMP）不见了，可能是被删除，或搬移时没有一起带走。",
+    "這台電腦裡還留有這些照片的編輯。要把設定檔寫回去，還是當作沒有編輯過？": "这台电脑里还留有这些照片的编辑。要把设置文件写回去，还是当作没有编辑过？",
+    "寫回設定檔": "写回设置文件",
+    "當作沒有編輯過": "当作没有编辑过",
+    "已把 {count} 張照片還原成沒有編輯過，可復原。": "已把 {count} 张照片还原成没有编辑过，可复原。",
+    "正在把設定存到照片旁邊": "正在把设置存到照片旁边"
   }
 }

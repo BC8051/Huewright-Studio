@@ -3,7 +3,7 @@ name: Huewright 2.8 tests only (no packages, no draft)
 # on Linux only. The job is the `test` job of release-28.yml. It builds no package and creates no release.
 on:
   push:
-    branches: [wip/integrate-2.8, fix/3.0.1-new-cameras, integration/3.1]
+    branches: [wip/integrate-2.8, fix/3.0.1-new-cameras, integration/3.1, feature/3.1-sidecar]
     paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
@@ -23,7 +23,8 @@ jobs:
       matrix:
         # macos-15 is the Apple-silicon host. When none takes the job (GitHub ends it after 15 minutes, as on
         # 2026-12-24), the other three still say what they found.
-        runner: [ubuntu-24.04, macos-15, macos-15-intel, windows-2022]
+        # A feature branch has the other three; the integration branch has all four.
+        runner: ${{ fromJSON(startsWith(github.ref, 'refs/heads/feature/') && '["ubuntu-24.04","macos-15-intel","windows-2022"]' || '["ubuntu-24.04","macos-15","macos-15-intel","windows-2022"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 115         # 7 minutes of set-up, 35 to 60 of tests (hosted Macs differ by 1.6 times), then the smoke and diagnostic steps
     env:
@@ -118,7 +119,7 @@ jobs:
           done
           cp fixtures/X-T5.RAF "$folder/"
           cd tests
-          PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth
+          PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth test_beside31.Raw
           # 3.1: the lens corrections of the same files against the cameras' own JPEGs
           TR_RAW_LENS="$folder" PYTHONPATH="$GITHUB_WORKSPACE" python -m unittest -v test_lens_makers31
       - if: "!cancelled()"
