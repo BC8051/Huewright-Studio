@@ -37,6 +37,7 @@ from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
 from .adobe import later_sidecar_settings, packet_settings, read_photo_settings, save_raw_sidecar, sidecar_path
+from . import bright_spots
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -1462,6 +1463,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.studio_controls.changed.connect(self._change_lamps)
         self.studio_controls.gesture_finished.connect(self._finish_drag_edit)
         self.studio_controls.ask_depth = self._ask_depth
+        self.studio_controls.snap.clicked.connect(self._snap_lamp)
         for widget in (self.lamp_model_hint, self.lamp_model_button, self.studio_controls):
             fold.addWidget(widget)
         return fold
@@ -7051,6 +7053,30 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             if self._change_photo('光學擴散', optics=optics):
                 self._queue_preview()
 
+    def bright_spot(self, at):
+        """For the two light panels: the middle of the nearest place in the picture that looks like a source of light, for a
+        light at `at` (fractions of the frame, as the answer), or None and a line that says so."""
+        shot, maps = self.current, self.display_ai_mattes
+        depth, subject = maps.get('_rays_aux') or (None, None)      # what the preview found out anyway
+        lamps = maps.get('_light_scene')
+        if lamps is not None and depth is None and subject is None:
+            depth, subject = lamps.depth, lamps.relief if lamps.subject is None else lamps.subject
+        spot = bright_spots.nearest(shot.photo.image, at, depth=depth, subject=subject, geometry=shot.geometry, crop=shot.crop)
+        if spot is None:
+            self._message('照片裡找不到像光源的亮處，光源沒有移動。')
+            return None
+        return round(spot[0], 4), round(spot[1], 4)
+
+    def _snap_lamp(self):
+        panel = self.studio_controls
+        if self.current is None or self.current.photo is None or not panel.lights:
+            return
+        self._let_go()
+        light = panel.lights[panel.selected]
+        spot = self.bright_spot((light.x, light.y))
+        if spot is not None:
+            panel.move_light('吸附到最近的亮處', *spot)
+
     def _show_lights_turned(self):
         """Position and direction in the two light panels are those that are seen: turning the photo changes them."""
         shot = self.current
@@ -7609,6 +7635,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         # (a frame without an effect whose model is missing is not kept as the photo's thumbnail)
                         self._thumbnail_from_preview(shot, pixels)
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
+                    self.rays_panel.show_small_subject()
                     if 'lens' in (self.display_ai_mattes.get('_skipped') or {}):
                         set_text(self.lens_panel.focus_note, '未套用 · ' + self._skipped_notes()[-1])
                     if compared is not None and compared is not shot.compare_photo:

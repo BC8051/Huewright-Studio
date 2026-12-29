@@ -42,7 +42,7 @@ TOOLS = (
     Tool('negative', 'RAW 顯影與底片轉正…', '照片', 'negative develop 顯影 显影 轉正 转正'),
     Tool('lens', '鏡頭模糊', '模糊', 'blur 鏡頭模糊 lens blur focus depth bokeh 镜头模糊 景深 散景'),
     Tool('rays', '創意光束', '光束', 'beams 創意光束 rays tyndall volumetric god rays light beam 丁達爾 丁达尔 光束 體積光 体积光 '
-         '创意光束 色溫 色温 色輪 色轮'),
+         '创意光束 色溫 色温 色輪 色轮 霧氣 雾气 吸附 snap'),
     Tool('optical', '光學效果', '光學', 'optics 光學效果 光学效果 bloom diffusion 輝光 辉光 擴散 扩散'),
     Tool('people', '移除路人', '移除', 'remove 移除與修復 移除与修复 people remove person distraction 人物 路人 移除路人'),
     Tool('brush', 'AI 污點移除', '移除', 'remove 移除與修復 移除与修复 spot blemish dust repair 污点 去污 汙點 修補 修补'),
@@ -57,7 +57,7 @@ TOOLS = (
 
 
 # Only while the way to the lamps is open (studio_controls.entry_open).
-LAMPS = Tool('lamps', '多光源', '光學', 'relight studio light lamp ai 打光 補光 补光 燈光 灯光 光源')
+LAMPS = Tool('lamps', '多光源', '光學', 'relight studio light lamp ai 打光 補光 补光 燈光 灯光 光源 吸附 snap')
 
 
 def _normalize(value):

@@ -142,6 +142,9 @@ class StudioControls(QTabWidget):
         row.addWidget(self.duplicate_light)
         row.addWidget(self.remove_light)
         light_layout.addLayout(row)
+        self.snap = QPushButton('吸附到最近的亮處')
+        set_tooltip(self.snap, '把選取的光源移到離它最近、看起來像光源的亮處中央：燈、太陽、窗戶、樹葉間的天空。方向不變。')
+        light_layout.addWidget(self.snap)
         self.light_editors = QWidget()
         editors = QVBoxLayout(self.light_editors)
         editors.setContentsMargins(0, 0, 0, 0)
@@ -377,6 +380,7 @@ class StudioControls(QTabWidget):
         for control in (self.remove_light, self.light_kind, self.light_scope, self.tint):
             control.setEnabled(exists)
         light = self.lights[self.selected] if exists else StudioLight()
+        self.snap.setVisible(exists and light.kind != 'directional')        # (that one is infinitely far away)
         self.light_enabled.setChecked(exists and light.enabled)
         self.light_depth.setChecked(exists and light.needs_depth)
         self.light_depth.setEnabled(exists and light.scope not in ('near', 'far')
@@ -443,6 +447,11 @@ class StudioControls(QTabWidget):
                 light = replace(light, tilt=30.)
             updated = self.lights[:self.selected] + (light,) + self.lights[self.selected + 1:]
             self.changed.emit(title, knob, {'studio_lights': updated})
+
+    def move_light(self, title, x, y):
+        lights = list(self.lights)
+        lights[self.selected] = replace(lights[self.selected], x=x, y=y)
+        self.changed.emit(title, None, {'studio_lights': tuple(lights)})
 
     def _change_shaft(self, title, knob, key, value):
         updated = replace(self.shafts, **{key: value})
