@@ -107,7 +107,7 @@ def sony(size, focus, orientation, picture):
 
 
 def nikon(size, focus, orientation, picture, version=b'0402', known=1):
-    data = bytearray(80)
+    data = bytearray(80 if version[:2] == b'04' else 60)
     data[:4], data[7] = version, known
     struct.pack_into('<4H', data, 0x3e if version[:2] == b'04' else 0x2a, *size, *focus)
     inside = Tiff()
@@ -783,6 +783,15 @@ class Search(Folder):
         alone = eyes.find_in(self.developed(picture))
         self.on_an_eye(alone.point, alone.size, at, 1.4)
         self.on_an_eye(eyes.find_in(picture).point, (1560, 1040), at, 1.4)
+
+    def test_a_small_face_that_moved_by_more_than_its_size(self):
+        """A crop margin of the camera: 5 % of the picture, for a face of 4 %."""
+        picture, (at,) = self.placed((1150, 80, .5), size=(1560, 1040))
+        found = eyes.find(self.file('a.jpg', coded(picture)))
+        self.on_an_eye(found.point, found.size, at, .5)
+        moved = eyes.find_in(np.roll(self.developed(picture), (-45, 65), axis=(0, 1)), found)
+        np.testing.assert_allclose((moved.point[0] * 1560 - 65, moved.point[1] * 1040 + 45),
+                                   (found.point[0] * 1560, found.point[1] * 1040), atol=2.5)
 
     def test_a_place_of_the_user_moves_with_the_face(self):
         picture, _ = self.placed((800, 150, 1.4), size=(1560, 1040))

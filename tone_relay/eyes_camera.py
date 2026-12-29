@@ -285,9 +285,10 @@ def _canon(note, picture):
 
 def _nikon(note, picture):
     data = (note.raw(0x00B7) or (0, 0, b''))[2]
-    if data[:2] not in (b'03', b'04') or len(data) < 0x4a or data[7] != 1:
+    place = {b'03': 0x2a, b'04': 0x3e}.get(data[:2])
+    if place is None or len(data) < place + 8 or data[7] != 1:
         return None
-    width, height, x, y = struct.unpack_from('<4H', data, 0x3e if data[:2] == b'04' else 0x2a)
+    width, height, x, y = struct.unpack_from('<4H', data, place)
     if not width or not height or not x or not y or abs(width / height / (picture.width / picture.height) - 1) > .02:
         return None
     return x / width, y / height

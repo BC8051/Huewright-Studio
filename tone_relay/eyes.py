@@ -263,7 +263,9 @@ def _open_whole(photo):
         if image.mode in ('1', 'L', 'LA', 'P', 'RGB', 'RGBA', 'RGBX', 'CMYK') and not (
                 image.format == 'TIFF' and image.tag_v2.get(284) == 2) and not (
                 image.format == 'PNG' and _sixteen_bits(path)):
-            return np.asarray(imaging._small_srgb(ImageOps.exif_transpose(image)))
+            ImageOps.exif_transpose(image, in_place=True)       # (no copy of a large picture where none is needed)
+            image = imaging._to_srgb(image, image.info.get('icc_profile'))
+            return np.asarray(image if image.mode == 'RGB' else image.convert('RGB'))
     return (imaging.load_photo(path).image >> 8).astype(np.uint8)
 
 
@@ -427,11 +429,13 @@ READINGS = 96, 144, 208         # pixels of the face's longer side in them
 APART = .16             # how far they may put an eye from each other, in the face's longer side
 SURE = 8.               # of the contour model (its logit): a face as the detector has it gets 12 to 23
 AGREED = .15            # else its eye has to lie this near to the detector's, in the face's longer side
-PLAIN = 15.             # and from here on nobody asks whether the head is askew
+PLAIN = 15.             # from here on nobody asks whether the head is askew,
+PLAINER = 10., .9       # nor from here on when the detector is as sure as this
 SMALL, TURNED = 1280, 480       # the long side of the look for small faces, and of those for heads that are not upright
 BYSTANDER = .08         # of the picture's long side: a smaller face is not the main one with the focus point elsewhere
 TURNS = 0, 90, -90, 180, 45, -45, 135, -135          # degrees: the detector knows heads that are 40 or so from upright
 CLOSER, OTHERS = 3, 5   # faces that are worked out in full, and others that get one look
+TRIED = 8               # places that are worked out at most, for a photo with many things like faces
 
 
 def _detector():
@@ -588,9 +592,9 @@ def _contours(image, row, again=0):
 
 
 def _halves(image, known):
-    """How well each half of a face is known by itself, 0 to 1, in the order of EYE_OPENINGS: the detector is given each half of the face alone, the other one black. It knows half a
-    face as well as a whole one, but not one with the eye under hair, a hand or a patch, nor the far side of a head that is
-    turned away."""
+    """How well each half of a face is known by itself, 0 to 1, in the order of EYE_OPENINGS: the detector is given each
+    half alone, the other one black. It knows half a face about as well as a whole one, but not one with the eye under
+    hair, a hand or a patch, nor the far side of a head that is turned away."""
     h, w = image.shape[:2]
     longer = max(known.row[2] * w, known.row[3] * h)
     middle = (known.row[0] + known.row[2] / 2) * w, (known.row[1] + known.row[3] / 2) * h
@@ -599,7 +603,7 @@ def _halves(image, known):
     scores = np.zeros(2)
     if not np.hypot(*along) > 0:
         return scores
-    for size in READINGS[:2]:
+    for size in READINGS:
         side = round(2.3 * size)
         piece, step, corner = _square(image, middle, 1.15 * longer, side)
         x = (np.arange(side) + .5) / step
@@ -607,7 +611,7 @@ def _halves(image, known):
         for half in (0, 1):
             found = _boxes(np.where((beyond == (half == 0))[..., None], np.uint8(0), piece))
             away = np.hypot(found[:, 0] + found[:, 2] / 2 - .5, found[:, 1] + found[:, 3] / 2 - .5)
-            scores[half] += max(found[away < .35, 14], default=0.) / 2
+            scores[half] += max(found[away < .35, 14], default=0.) / len(READINGS)
     return scores
 
 
@@ -676,56 +680,69 @@ def _as_it_stands(image, read, check):
 def _worked_out(image, row, check):
     """`_Known` for a place where the detector says there is a face, or None when it is none. Without eyes that can be told
     when it is a helmet, a mask, dark glasses from the side."""
-    best, score = _contours(image, row, 1), float(row[14])
-    if best is not None and (best.sure < SURE or score < CERTAIN):
-        best, score = None, 0.
+    def worth(score, known, turn=0):                    # the detector's word, the contour model's, and upright rather than not
+        return score + .004 * min(known.sure, 20.) + (0. if turn else .02)
+
+    best, most = _contours(image, row, 1), 0.
+    if best is not None and (best.sure < SURE or row[14] < CERTAIN):
+        best = None
+    if best is not None:
+        most = worth(float(row[14]), best)
+    score = float(row[14])
     for turn in TURNS:
-        if best is not None and best.sure >= PLAIN:
+        if best is not None and (best.sure >= PLAIN or best.sure >= PLAINER[0] and score >= PLAINER[1]):
             break
         check()
         if turn:
             # A head on its side is taken for an upright one too, with the eyes somewhere; the right way up scores higher.
             quick, _, count = _read_again(image, row, turn, READINGS[:1])
-            if not count or quick[14] < max(CERTAIN, score + .02) - .03:
+            if not count or quick[14] < CERTAIN - .03:
                 continue
         read, apart, count = _read_again(image, row, turn)
-        if not count or apart > APART or read[14] < (score + .02 if turn else POSSIBLE):
+        if not count or apart > 1.25 * APART or read[14] < (CERTAIN if turn else POSSIBLE):
             continue
         if count < (2 if read[14] >= CERTAIN else 3):
             continue
-        if turn:                                        # seven more tries find a face in more things: ask for more
-            known = _contours(image, read, 1) if read[14] >= CERTAIN else None
-            if known is None or known.sure < 0 and read[14] < ASKEW or best is not None and known.sure < best.sure:
-                continue
-        else:
-            known = _as_it_stands(image, read, check)
-            if known is None or best is not None and known.sure < best.sure:
-                continue
-        best, score = known, float(read[14])
+        known = _contours(image, read, 1) if turn else _as_it_stands(image, read, check)
+        if known is None or apart > APART and known.sure < SURE:
+            continue
+        if turn and known.sure < 0 and read[14] < ASKEW:            # seven more tries find a face in more things
+            continue
+        value = worth(float(read[14]), known, turn)
+        if best is None or value > most:
+            best, most, score = known, value, float(read[14])
     return best
 
 
 def _known_faces(seen, detail, focus, check):
     """The faces of a picture as `_Known`, the main one first. `seen`: the picture in about 1600 pixels; `detail`: the same
     in as many as there are."""
-    found, looked = [], []
-    size = seen.shape[1], seen.shape[0], seen.shape[1], seen.shape[0]
+    found, looked, tried = [], [], 0
     at_640 = _shrunk(seen, 640)
 
+    def source(row):                                    # the smaller picture where the face is large enough in it
+        return seen if max(row[2] * seen.shape[1], row[3] * seen.shape[0]) >= READINGS[-1] else detail
+
     def work(rows):
+        nonlocal tried
         for row in _ranked([row for row in rows if not any(_same(row, other) for other in looked)], focus):
             check()
             looked.append(row)
-            image = seen if (row[:4] * size)[2:].max() >= READINGS[-1] else detail
-            if sum(known.sure < SURE for known in found) + sum(1 for _ in found) < CLOSER:
-                known = _worked_out(image, row, check)
+            if len(found) < CLOSER and tried < TRIED:
+                tried += 1
+                known = _worked_out(source(row), row, check)
             elif len(found) < CLOSER + OTHERS and row[14] >= CERTAIN:
-                known = _contours(image, row)
+                known = _contours(source(row), row)
                 known = known if known is not None and known.sure >= SURE else None
             else:
                 break
-            if known is not None and not any(_same(known.row, other.row) for other in found):
+            if known is None:
+                continue
+            place = next((index for index, other in enumerate(found) if _same(known.row, other.row)), None)
+            if place is None:
                 found.append(known)
+            elif known.sure > found[place].sure + 4:    # the same face, understood better from here
+                found[place] = known
 
     work(_distinct([*_boxes(_shrunk(at_640, 320)), *_boxes(at_640)]))
     check()
@@ -745,7 +762,7 @@ def _known_faces(seen, detail, focus, check):
     found.sort(key=lambda known: order[id(known.row)])
     if len(found[0].points) and found[0].halves is None:
         check()
-        found[0].halves = _halves(seen if (found[0].row[:4] * size)[2:].max() >= READINGS[0] else detail, found[0])
+        found[0].halves = _halves(source(found[0].row), found[0])
     return found
 
 
@@ -756,7 +773,7 @@ def _eyes(known, size):
     if not len(known.points):
         return ()
     eyes, plain = [], None
-    if known.halves is not None and abs(known.halves[0] - known.halves[1]) > .3:
+    if known.halves is not None and abs(known.halves[0] - known.halves[1]) > .2:
         plain = int(np.argmax(known.halves))
     for index, ring in enumerate(EYE_OPENINGS):
         outline = known.points[list(ring), :2] * (w, h)
@@ -923,6 +940,22 @@ def _taken_again(seen, face, size):
     longer = max((right - left) * w, (bottom - top) * h)
     row = _row_from(face, size)
     known = _contours(seen, row, 2) if row is not None else None
+    if known is None or known.sure < SURE:
+        # It has moved by more than the model can follow (a small face near the edge): the detector looks around the place.
+        half = .9 * longer + .07 * max(w, h)
+        side = round(min(640., 200 * half / longer))
+        piece, step, corner = _square(seen, ((left + right) / 2 * w, (top + bottom) / 2 * h), half, side)
+        rows = _boxes(piece)
+        rows[:, :14] *= side / step
+        rows = rows[(np.abs(np.log(rows[:, 2:4].max(axis=1) / longer)) < .5) & (rows[:, 14] >= SCORE)]
+        if len(rows):
+            best = rows[np.argmin(np.hypot(rows[:, 0] + rows[:, 2] / 2 - half, rows[:, 1] + rows[:, 3] / 2 - half))]
+            best[0:14:2] += np.where(np.arange(7) == 1, 0., corner[0])
+            best[1:14:2] += np.where(np.arange(7) == 1, 0., corner[1])
+            best[:14:2] /= w
+            best[1:14:2] /= h
+            other = _contours(seen, best, 1)
+            known = other if other is not None and (known is None or other.sure > known.sure) else known
     if known is None or known.sure < SURE:
         box = np.zeros(15)
         box[:4], box[14] = (left, top, right - left, bottom - top), face.score

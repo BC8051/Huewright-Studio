@@ -1510,6 +1510,9 @@ class Rest(Window):
         self.addCleanup(self.app.setStyleSheet, self.app.styleSheet())
         self.app.setStyleSheet(STYLE + WORKSPACE_STYLE + WORKSPACE_MODE_STYLE)
         w = self.w
+        metrics = w.eyes.only_button.fontMetrics()
+        if metrics.horizontalAdvance('iiii') == metrics.horizontalAdvance('WWWW'):
+            return              # (Qt's offscreen platform on Windows has no fonts, a box for every letter: nothing to measure)
         w.resize(w.minimumSize())
         for language in ('zh-Hant', 'zh-Hans', 'en'):
             w._select_language(language)
