@@ -86,10 +86,25 @@ def iris_of(logs, centre, radius, outline):
                                                                + np.abs(change[..., 2] - change[..., 1]), 1.)
     sides = edge.reshape(*r.shape[:3], 2, -1).mean(axis=-1)
     score = sides.mean(axis=-1) + .5 * sides.min(axis=-1)
-    score -= .35 * ((dx ** 2 + dy ** 2)[..., 0] / own ** 2) / .06 * .2 + .25 * np.square(r[..., 0] / own - 1.)
+    score -= 1.2 * (dx ** 2 + dy ** 2)[..., 0] / own ** 2 + .25 * np.square(r[..., 0] / own - 1.)    # (near the model's)
     i, j, k = np.unravel_index(int(np.argmax(score)), score.shape)
     found = np.array((middle[0] + shifts[j], middle[1] + shifts[i]))
     return (found + .5) / scale - .5, float(radii[k] / scale[0])
+
+
+def _crossed(white, redder, darker, depth, radius):
+    """Holes in the white that a strong vessel makes: red, small, with white all around and no lash through them. A
+    reflection is not red either; the lid and the pink corner have no white beyond them. `darker`: stops of red light
+    below the white, `redder`: of red over green above it."""
+    lash = (darker > .5) & (darker > .8 * (darker + redder))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(1 - white, connectivity=4)
+    edge = np.unique(np.concatenate((labels[0], labels[-1], labels[:, 0], labels[:, -1])))
+    holes = np.zeros(count, bool)
+    for k in range(1, count):
+        if k not in edge and stats[k, cv2.CC_STAT_AREA] < .15 * radius ** 2:
+            part = labels == k
+            holes[k] = np.median(redder[part]) > .12 and depth[part].min() > .10 * radius and not lash[part].any()
+    return holes[labels] & (white == 0)
 
 
 def white_of(logs, centre, radius, outline, trace=None):
@@ -166,6 +181,9 @@ def white_of(logs, centre, radius, outline, trace=None):
                  & ((near < .20 * radius) | ((near < .9 * radius) & (depth > .06 * radius))))
         plain |= cv2.morphologyEx(np.uint8(own | (like & (depth > .14 * radius))), cv2.MORPH_CLOSE, _disc(.07 * radius)) > 0
         like = cv2.morphologyEx(np.uint8(like), cv2.MORPH_CLOSE, _disc(.08 * radius))
+        crossed = _crossed(like, redder, own_tone + own_red - soft[..., 0], depth, radius)
+        like |= np.uint8(crossed)
+        plain |= crossed
         # (what is no wider than the gap between two lashes is not it)
         white |= cv2.morphologyEx(like, cv2.MORPH_OPEN, _disc(.07 * radius))
     if not white.any():
@@ -282,18 +300,15 @@ def vessels_of(logs, white, plain, radius, trace=None):
     blood = smoothstep(.15, .32, of_red / np.maximum(of_green, 1e-3)) * smoothstep(.35, .75, of_green / np.maximum(of_red, 1e-3))
     clear = np.maximum(clear, 0) * blood * white * _between(plain, turn, radius)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(np.uint8(clear > ENDS), connectivity=8)
-    keep = np.zeros(count, bool)
-    if count > 1:
-        top = np.zeros(count, np.float32)
-        np.maximum.at(top, labels.ravel(), clear.ravel())
-        long = np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT])
-        keep = (top > CLEAR) & (long > .20 * radius)
-        keep[0] = False
+    top = np.zeros(count, np.float32)
+    np.maximum.at(top, labels.ravel(), clear.ravel())
+    keep = (top > CLEAR) & (np.hypot(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]) > .20 * radius)
+    keep[0] = False
+    core = keep[labels]
     if trace is not None:
         trace.update(height=clear / 30, found=int(keep.sum()), top=float(clear.max()))
-    if not keep.any():
+    if not core.any():
         return None
-    core = keep[labels]
     # Its whole width, by the width of the ridge that answered.
     matte = np.zeros_like(white)
     for j, sigma in enumerate(sigmas):

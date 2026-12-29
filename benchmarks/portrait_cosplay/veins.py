@@ -138,8 +138,7 @@ def truth(paths, eyes=80):
                   f'shading off by {a["shade"].mean():.2f} levels (most {a["most"].max():.1f}, before {a["before"].mean():.2f}); '
                   f'outside {a["outside"].sum()} px')
     tell('all', rows)
-    clear = [row for row in rows if row['radius'] >= 40 and row['blur'] < .02 and row['noise'] < .01]
-    tell('iris over 40 px, in focus', clear)
+    tell('iris over 40 px, in focus', [row for row in rows if row['radius'] >= 40 and row['blur'] < .02 and row['noise'] < .01])
     for low, high in ((0, 30), (30, 60), (60, 100), (100, 999)):
         tell(f'iris {low} to {high} px', [row for row in rows if low <= row['radius'] < high])
     for key in ('stops', 'blur', 'noise'):
