@@ -2,7 +2,7 @@
 
 Branch `feature/relight-v2`, from `fix/3.0.1-new-cameras` @ `0936279` (= v3.0.1). Not merged, not packaged, not released.
 Order: project document `Huewright_待辦指令_打光第2版_2026-12-28`; reasons: reports L1 and L2 of the 2.8 QA round.
-Stage two (glow, rays panel) and three (rays with depth) have not been started: the owner looks at stage one first.
+Stage two: the rays panel below, glow in [GLOW-V2.md](GLOW-V2.md). Stage three (rays with depth) has not been started.
 
 ## What is new
 

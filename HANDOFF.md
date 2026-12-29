@@ -23,9 +23,19 @@
 - `frame_change.VERSION` is not touched.
 - Reproduce: from `tests/`: `python -m unittest test_portrait_method33 test_stray_hair33 test_skin_steps33`.
 
+# Relighting version 2, stage two: glow and the rays panel (feature/3.1-relight-stage2, 2026-12-29)
+
+- Ledger `relight_v2_stage2`; accounts in `docs/studio/GLOW-V2.md` and `docs/studio/RELIGHT-V2.md`. From `integration/3.1` @ `4653e9e`. Not merged; the owner looks at the pictures before stage three.
+- `Optics.glow_model` (1 is not written) covers the photo's own glow AND the halation of its film look. An edit goes through `glow2.settled`, a paste through `glow2.pasted`: a new place that sets glow or a film look must ask one of them.
+- Version 1 (`imaging._spatial_maps`, `bloom.py`, `optical_diffusion.py`) must keep every pixel; it sees `glow2.without(optics)`.
+- Rays: new fields go into `Scene.more`, beside the scene. 3.0.1 refuses a scene with a field it does not know and draws no rays at all.
+- `creative_rays.idle_controls` says which sliders do nothing; the test compares it with the engine for every mode and look.
+- `frame_change._rays` must look for the lights in `scene.get('scene', scene)` before `frame` becomes 3.
+- `tests/upgrade24_smoke.py` now expects the way to 多光源: against the published 3.0.1 use the script of its own tag.
+
 # Relighting version 2, stage one (feature/relight-v2, 2026-12-28)
 
-- Ledger `relight_v2`; account in `docs/studio/RELIGHT-V2.md`. From `0936279`. Not merged; the owner looks at stage one before stage two.
+- Ledger `relight_v2`; account in `docs/studio/RELIGHT-V2.md`. From `0936279`. In `integration/3.1`; the owner has looked at stage one.
 - Version 1 (`relight.py`, no `light_model` in the record) must keep every pixel. Before a change to `imaging.py`, `preview.py`, `exports.py` or `depth.py`: render stored records with this tree and with `v3.0.1`, compare SHA-256.
 - Version 2 is `relight2.py`; the depth and the matte come from `light_scene.for_photo` / `for_screen` only, or the preview and the file differ again. The relief always uses the small subject network, a scoped lamp the chosen one.
 - `relight2.without_lamps(optics)` is what the code of version 1 may see. A new place that reads `studio_lights` must ask for the version.

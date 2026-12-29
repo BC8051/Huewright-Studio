@@ -2073,7 +2073,7 @@
   "relight_v2": {
     "owner": "2026-12-28 11:47: the order (project document Huewright_待辦指令_打光第2版_2026-12-28): stage one, then stop and show before/after pictures; photos edited before must not change; no merge, package or release; two agents",
     "branch": "feature/relight-v2, from fix/3.0.1-new-cameras @ 0936279",
-    "status": "stage one built and measured, waiting for the owner to look at the pictures; stages two and three not started",
+    "status": "stage one done; the owner looked at the pictures on 2026-12-29 and asked for stage two (relight_v2_stage2)",
     "what": "light_model 2: ambient light, surface from the raw depth, cast shadows, edges at the matte's own size, one scene for preview / 100 % / export, highlights toward the lamp's colour",
     "entry": "open since 2026-12-29 (owner); 2.3.2 had removed the lamp panel on purpose; HUEWRIGHT_RELIGHT_PANEL=0 closes it again",
     "tests": [
@@ -2083,11 +2083,30 @@
       "hosted run 52236869168 at 2d7e55d: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel passed, no unit test skipped"
     ],
     "open": [
-      "owner: open the entry or not; direction = where the light comes from for every kind; 丁達爾 stays for old photos",
+      "丁達爾 stays for old photos only",
       "reflections left out",
       "physical Mac, Windows and GPU not tested"
     ],
     "evidence": "docs/studio/RELIGHT-V2.md"
+  },
+  "relight_v2_stage2": {
+    "owner": "2026-12-29 09:27: stage one may go on; open the way to 多光源; 光源方向 = where the light comes from for every kind; two agents again",
+    "branch": "feature/3.1-relight-stage2, from integration/3.1 @ 4653e9e",
+    "status": "stage two built and measured, waiting for the owner to look at the pictures; not merged, not packaged, not released; stage three not started",
+    "what": "glow_model 2 (coloured lamps glow in their colour, halation is a ring in the dark), rays panel: 發光門檻, 霧的濃淡變化, 地面受光, idle sliders hidden, small subjects protected, 吸附到最近的亮處; 多光源 can be reached",
+    "tests": [
+      "old edits on the merged tree (9ef2745): 168 records, 374 pictures, 0 different; the two agents: 232 records, 1037 pictures, 0 different",
+      "tests/test_glow2_31.py (44), tests/test_rays_panel31.py (28), no model needed",
+      "hosted run 52442863580 at 9ef2745: windows-2022, macos-15, macos-15-intel passed; ubuntu-24.04: every step passed, but in two attempts (first: a hang in test_file_dialogs30, not touched here; second: the RAW sample host timed out)"
+    ],
+    "open": [
+      "owner 2026-12-29 14:29: not to be integrated yet",
+      "owner: dither of 8-bit output (changes every exported file), strength of the protection of small subjects, stage three",
+      "Creative Rays: preview and file differ by 1.6 to 2.4 of 255 on average, as in 3.0.1",
+      "frame_change._rays before frame 3",
+      "physical Mac, Windows and GPU not tested"
+    ],
+    "evidence": "docs/studio/GLOW-V2.md, docs/studio/RELIGHT-V2.md"
   },
   "integration_31": {
     "agent": "Claude, with three test agents at the owner's wish",

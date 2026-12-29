@@ -1,3 +1,9 @@
+## Relighting version 2, stage two — feature/3.1-relight-stage2 (2026-12-29, Claude, with two agents at the owner's wish)
+
+- Ledger `relight_v2_stage2`. Coloured lamps glow in their own colour, halation is a ring in the dark and no longer tints white rooms (`docs/studio/GLOW-V2.md`).
+- Creative Rays: three more sliders, those without effect are hidden, small distant subjects are kept, 吸附到最近的亮處. The way to 多光源 is open again (owner).
+- Photos edited before keep every pixel until 改用新版光暈 or 保護小主體 is pressed. Not merged, no package, no release.
+
 ## 3.1 integration and adaptive colour — integration/3.1 (2026-12-29, Claude, with three test agents at the owner's wish)
 
 - The lens corrections, the first part of the portrait work and version 2 of the lamps are in one branch; eleven faults found and fixed, two of them changed photos edited before (`docs/studio/INTEGRATION-3.1.md`).
