@@ -1,4 +1,4 @@
-"""3.3: 紋理, 清晰度 and 色彩分級 of a mask (tone_relay/mask_grade.py).
+"""3.3: 紋理, 清晰度 and 顏色分級 of a mask (tone_relay/mask_grade.py).
 
 The same look as the global sliders of the same name where the mask covers everything; a drag, a region and the whole
 picture agree; a mask that has none of them is what it was, in pixels and in its record."""
@@ -216,7 +216,7 @@ class Panel(unittest.TestCase):
         self.assertEqual(len(w.undo_history), history)
         w.light_wheel.dragging = False
         w.light_wheel.finished.emit()
-        self.assertEqual((len(w.undo_history), w.undo_history[-1].title), (history + 1, '遮罩色彩分級'))
+        self.assertEqual((len(w.undo_history), w.undo_history[-1].title), (history + 1, '遮罩顏色分級'))
         w.light_wheel_knobs['luminance'].slider.setValue(20)
         self.assertEqual(mask().wheels, (GradeWheel(), GradeWheel(), GradeWheel(80., .5, .2), GradeWheel()))
         self.assertEqual(w.current.optics.masks[1], EVERYWHERE)

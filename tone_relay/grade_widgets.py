@@ -226,7 +226,7 @@ class ColorWheel(QWidget):
     def __init__(self):
         super().__init__()
         self.setMinimumHeight(138)
-        self.setAccessibleName('色彩分級色輪')
+        self.setAccessibleName('顏色分級色輪')
         self.hue = self.saturation = 0.
         self.dragging = False
 

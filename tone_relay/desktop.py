@@ -2203,15 +2203,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             layout.addWidget(control)
 
     def _light_wheel_controls(self, group):
-        """色彩分級 of the selected mask (mask_grade.py), as the panel of the whole photo has it."""
-        self.light_grading = Fold('色彩分級', 'mask_grading', self.settings, expanded=False, nested=True,
+        """顏色分級 of the selected mask (mask_grade.py), as the panel of the whole photo has it."""
+        self.light_grading = Fold('顏色分級', 'mask_grading', self.settings, expanded=False, nested=True,
                                   reset=self._reset_light_wheels)
         self.light_grading.toggled.connect(lambda _: self._let_go())
         group.addWidget(self.light_grading)
-        self.light_wheel_range = Segmented(('陰影', '中間調', '亮部', '整體'), '遮罩色彩分級')
+        self.light_wheel_range = Segmented(('陰影', '中間調', '亮部', '整體'), '遮罩顏色分級')
         self.light_wheel_range.changed.connect(self._sync_light_wheel)
         self.light_wheel = ColorWheel()
-        self.light_wheel.setAccessibleName('遮罩色彩分級色輪')
+        self.light_wheel.setAccessibleName('遮罩顏色分級色輪')
         self.light_wheel.changed.connect(self._light_wheel_dragged)
         self.light_wheel.finished.connect(self._finish_drag_edit)
         self.light_wheel_knobs = {}
@@ -6198,7 +6198,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         wheels[self.wheel_picker.currentIndex()] = wheel
         values = {key: control.value / 100 for key, control in self.grading_knobs.items()}
         grade = replace(self.current.grade, wheels=tuple(wheels), **values)
-        title = f'{combo_label(self.wheel_picker)}色彩分級'
+        title = f'{combo_label(self.wheel_picker)}顏色分級'
         if self._change_photo(title, knob=knob, gesture=gesture, grade=grade):
             self.color_wheel.set_color(wheel.hue, wheel.saturation)
             self._queue_preview()
@@ -6794,7 +6794,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
     def _change_light_wheels(self, wheels, **how):
         masks, row = list(self.current.optics.masks), self.light_picker.currentRow()
         masks[row] = replace(masks[row], wheels=tuple(wheels))
-        changed = self._change_photo('遮罩色彩分級', optics=replace(self.current.optics, masks=tuple(masks)), **how)
+        changed = self._change_photo('遮罩顏色分級', optics=replace(self.current.optics, masks=tuple(masks)), **how)
         if changed:
             self._queue_preview()
         return changed
