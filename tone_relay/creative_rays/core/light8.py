@@ -69,7 +69,55 @@ class Aux8:
                                    if k != 'rev')
 
 
-def _inputs(image, aux: Aux8, long_):
+PARTS = 512             # long side at which the parts of a matte are judged: the same for a drag, the preview and the file
+BRIGHT, CLIPPED = .8, .97       # encoded luminance: as bright as what the light is taken from (`threshold`); white
+
+
+def subject_parts(subject, lin):
+    """(Studio 3.1, `Scene.subject_rule` 2) What of a matte is a subject: a map 0..1 to multiply it with, or None where the
+    rule of P8 gives the same (a matte that covers 2 % of the picture or more counts whole, a smaller one not at all).
+
+    P8 dropped the small ones because many are spurious, and a hiker far away got several times the light of what is around
+    him. Each connected part of a small matte counts by its size (from a person of about 25 px on a picture of 1000) and by
+    how sure the matte is of it. The smaller a part, the farther away it is and the more lit air there is in front of it:
+    from the full protection of a subject of 2 % down to half of it. Kept as dark as a person close by, the hiker looked
+    cut out and pasted into the haze.
+
+    What shines is no subject, at any size: a window and the letters of a neon sign are found as 'subjects' too, and then
+    blocked the light that comes from them. A small part when most of it is bright, a large one when most of it is white
+    (a wedding dress is bright). Everything fades in, so that a preview and a file of slightly different size do not
+    differ by a whole person."""
+    h, w = subject.shape
+    s = min(1., PARTS / max(h, w))
+    size = max(8, int(round(w * s))), max(8, int(round(h * s)))
+    small = _resize(subject, *size)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((small > .5).astype(np.uint8), connectivity=8)
+    if count < 2:
+        return None
+    area = np.maximum(stats[:, cv2.CC_STAT_AREA].astype(np.float64), 1.)
+    share, tiny = area / labels.size, area[1:].sum() < .02 * labels.size
+    luma = linear_to_srgb(np.clip(_resize(lin, *size) @ LUMA, 0, 1))
+    shines = np.bincount(labels.ravel(), (luma > (BRIGHT if tiny else CLIPPED)).ravel(), count) / area
+    weight = 1. - smoothstep(.35, .55, shines)
+    if tiny:
+        sure = np.bincount(labels.ravel(), small.ravel(), count) / area
+        near = np.clip(np.log(share / .0003) / math.log(.02 / .0003), 0., 1.)
+        weight = weight * smoothstep(.00015, .0004, share) * smoothstep(.65, .85, sure) * (.5 + .5 * near)
+        weight[0] = 0.
+        if weight.max() <= 0.:
+            return None
+    else:
+        weight[0] = 1.
+        if weight[share >= .0004].min() >= 1.:
+            return None
+        weight = 1. - weight
+    # The soft edge of a part lies outside of it: a few pixels around each belong to it.
+    disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    keep = _blur(cv2.dilate(weight.astype(np.float32)[labels], disc), 1.)
+    return keep if tiny else 1. - keep
+
+
+def _inputs(image, aux: Aux8, long_, rule=1):
     H, W = image.shape[:2]
     s = min(1., long_ / max(H, W))
     w, h = max(8, int(round(W * s))), max(8, int(round(H * s)))
@@ -81,11 +129,15 @@ def _inputs(image, aux: Aux8, long_):
     lin = np.ascontiguousarray(lin, np.float32)
     a = {k: _resize(getattr(aux, k), w, h) for k in ('depth', 'subject', 'occlude', 'protect', 'erase', 'clear')}
     a = {k: (None if v is None else np.clip(v, 0, 1).astype(np.float32)) for k, v in a.items()}
-    if a['subject'] is not None and (a['subject'] > .5).mean() < .02:
+    small = a['subject'] is not None and (a['subject'] > .5).mean() < .02
+    keep = subject_parts(a['subject'], lin) if rule >= 2 and a['subject'] is not None else None
+    if keep is not None:
+        a['subject'] = np.ascontiguousarray(a['subject'] * _resize(keep, w, h))
+    elif small:
         a['subject'] = None          # same rule as P6/P7: ignore tiny / spurious mattes
     Y = lin @ LUMA
     yenc = linear_to_srgb(_blur(Y, 1.2))
-    return dict(lin=lin, aux=a, w=w, h=h, yenc=yenc, D=math.hypot(w, h))
+    return dict(lin=lin, aux=a, w=w, h=h, yenc=yenc, D=math.hypot(w, h), keep=keep, small=small)
 
 
 def pseudo_distance(inp, scene: Scene):
@@ -135,6 +187,17 @@ PHYS_KEYS = ('angular_size', 'penumbra', 'beam_softness', 'toward_camera', 'sepa
 SCENE_RECV_KEYS = ('subject_protect', 'depth_trust', 'depth_near', 'dark_keep', 'dark_level', 'feather')
 COMPOSITE_KEYS = ('intensity_ev', 'auto_strength', 'target', 'temperature', 'tint', 'color_mode', 'light_hue',
                   'light_sat', 'kelvin_model', 'enabled')
+
+
+FROZEN = {'density': 'auto_density', 'haze': 'auto_haze', 'surface': 'auto_surface', 'density_var': 'auto_density_var',
+          'threshold': 'auto_threshold'}
+
+
+def solved_at(L: Light):
+    """The light whose automatic strength is used for L: L itself, or L with the values that the sliders of FROZEN had when they
+    were first moved. From then on they act: the strength no longer takes back what they do."""
+    kept = {name: getattr(L, auto) for name, auto in FROZEN.items() if getattr(L, auto) >= 0}
+    return L.with_(**kept) if kept else L
 
 
 def hg(g, cos):
@@ -325,9 +388,9 @@ class Engine8:
         self.last_gain = {}     # light index → last automatic gain (reused while dragging: freeze_auto)
 
     def _prepare(self, image, aux, long_, scene):
-        k = (id(image), image.shape, long_, aux.key(), scene.depth_trust, scene.depth_near)
+        k = (id(image), image.shape, long_, aux.key(), scene.depth_trust, scene.depth_near, scene.subject_rule)
         if k != self.k_in:
-            self.inp = _inputs(image, aux, long_)
+            self.inp = _inputs(image, aux, long_, scene.subject_rule)
             self.dist = pseudo_distance(self.inp, scene)
             self.k_in = k
             self.geo, self.phys, self.auto = {}, {}, {}
@@ -373,11 +436,8 @@ class Engine8:
             col = light_colour(L)
             gain = 2. ** L.intensity_ev
             if L.auto_strength:
-                # Studio 2.8.1: solved at the density and haze the light had when those sliders were first moved
-                basis = L
-                if L.auto_density >= 0 or L.auto_haze >= 0:
-                    basis = L.with_(density=L.auto_density if L.auto_density >= 0 else L.density,
-                                    haze=L.auto_haze if L.auto_haze >= 0 else L.haze)
+                # Studio 2.8.1: solved at the density and haze the light had when those sliders were first moved; 3.1: others
+                basis = solved_at(L)
                 bk = pk if basis is L else (i, quality, tuple(getattr(basis, k) for k in GEOM_KEYS + PHYS_KEYS), pk[3])
                 ak = (bk, L.target, tuple(float(v) for v in col))   # Studio 2.4: colour in the key (replay is order independent)
                 if ak not in self.auto and freeze_auto and i in self.last_gain:
@@ -387,7 +447,9 @@ class Engine8:
                         ta = time.perf_counter()
                         solved = lf, wa, ws
                         if bk != pk:
-                            field = light_field(basis, scene, inp, q, self.geo.setdefault(i, {}), self.dist)
+                            # (another threshold is another gather: it must not push this light's own out of the cache)
+                            gathered = self.geo.setdefault(i if basis.threshold == L.threshold else (i, 'auto'), {})
+                            field = light_field(basis, scene, inp, q, gathered, self.dist)
                             solved = field, *receivers(basis, scene, inp, field)
                         self.auto[ak] = self._auto_gain(*solved, col, L.target)
                         tim[f'l{i}_auto'] = time.perf_counter() - ta
@@ -417,6 +479,8 @@ class Engine8:
         matte = inp['aux']['subject'] if (scene.matte and inp['aux']['subject'] is not None) else None
         if matte is not None and aux.subject is not None and aux.subject.shape[0] > h:
             matte = np.clip(aux.subject, 0, 1).astype(np.float32)      # full-res matte if given larger
+            if inp['keep'] is not None:
+                matte = np.ascontiguousarray(matte * _resize(inp['keep'], matte.shape[1], matte.shape[0]))
         tim['field'] = time.perf_counter() - t0
         return Result(np.ascontiguousarray(K), matte, gains, maps, tim, (w, h))
 

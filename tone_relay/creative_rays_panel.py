@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, 
 
 from . import creative_rays as R
 from .i18n import set_text, set_tooltip, tr
+from .light_gizmo import Shown
 from .widgets import Knob, label, show_number
 
 # (field, title, slider min, slider max, divisor, suffix). Slider value / divisor = engine value.
@@ -20,8 +21,11 @@ LIGHT_KNOBS = (
     ('intensity_ev', '照射強度', -400, 400, 100, ' EV'),
     ('x', '水平位置', -200, 300, 100, ''),
     ('y', '垂直位置', -200, 300, 100, ''),
+    ('threshold', '發光門檻', 40, 100, 100, ''),      # (below .4 in a night photo the whole picture shines)
     ('density', '散射密度', 0, 400, 100, ''),
     ('haze', '霧氣', 0, 400, 100, ''),
+    ('density_var', '霧的濃淡變化', 0, 100, 100, ''),
+    ('surface', '地面受光', 0, 200, 100, ''),
     ('extinction', '光線衰減', 0, 400, 100, ''),
     ('phase_g', '前向散射', -20, 95, 100, ''),
     ('beam_softness', '光束柔度', 0, 100, 100, ''),
@@ -43,6 +47,12 @@ SCENE_KNOBS = (
     ('depth_trust', '深度遮擋', 0, 100, 100, ''),
     ('opacity', '整體強度', 0, 100, 100, ''),
 )
+TIPS = {
+    'threshold': '照片裡多亮的地方才會射出光。調低：更多亮處一起發光；調高：只剩最亮的地方，例如太陽、窗戶、燈。',
+    'density_var': '空氣裡的霧均不均勻。0 是平滑的光，數值越高越像一團一團的煙。',
+    'surface': '光束照到的地板、牆面和物體跟著亮多少。0 只有空氣裡的光。',
+    'beam_width': '光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。',
+}
 COLOUR_MODES = (('natural', '色溫'), ('custom', '自訂色'), ('creative', '色溫＋色片'))
 HANDLE = 11.
 ARROW = 64.
@@ -150,6 +160,8 @@ class RaysPanel(QWidget):
         self.edit = R.RaysEdit()
         self.index = 0
         self.drag = None
+        self.held = None        # the edit as it was when a handle was taken hold of
+        self.shown = Shown()    # the photo's turns and mirror: position and direction are shown as they are seen
         self.edge_cursor = False
         ok, text = R.status()
         self.native_ok = ok
@@ -181,7 +193,7 @@ class RaysPanel(QWidget):
         v.addWidget(self.lights)
         line = QHBoxLayout()
         self.add_button = QPushButton('新增')
-        self.add_button.clicked.connect(lambda: self._commit(R.add_light(self.edit), '新增光源', select=-1))
+        self.add_button.clicked.connect(self._add)
         self.copy_button = QPushButton('複製')
         self.copy_button.clicked.connect(lambda: self._commit(R.duplicate_light(self.edit, self.index), '複製光源', select=-1))
         self.remove_button = QPushButton('刪除')
@@ -200,7 +212,19 @@ class RaysPanel(QWidget):
         row.addWidget(label('光效模式'))
         row.addWidget(self.mode, 1)
         v.addLayout(row)
-        v.addWidget(label('在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。', 'Meta', True))
+        self.hint = label('', 'Meta', True)
+        v.addWidget(self.hint)
+        self.snap = QPushButton('吸附到最近的亮處')
+        set_tooltip(self.snap, '把選取的光源移到離它最近、看起來像光源的亮處中央：燈、太陽、窗戶、樹葉間的天空。方向不變。')
+        self.snap.clicked.connect(self._snap)
+        v.addWidget(self.snap)
+        self.small_note = label('這些光束是以前加的，沒有保護遠處的小主體。', 'Meta', True)
+        self.small_button = QPushButton('保護小主體')
+        set_tooltip(self.small_button, '小於畫面 2% 的人或動物也不會被光束蓋過。照片的樣子會改變，可使用復原。')
+        self.small_button.clicked.connect(lambda: self._commit(R.set_scene(self.edit, subject_rule=2), '保護小主體'))
+        self.small_seen = None, False
+        for widget in (self.small_note, self.small_button):
+            v.addWidget(widget)
 
         # 照射: how strong, and for a lamp (舞台聚光燈, 頂部光柱) how wide and how soft-edged. Filled below.
         v.addWidget(label('照射', 'Section'))
@@ -317,7 +341,8 @@ class RaysPanel(QWidget):
             (self.shine if key == 'intensity_ev' else self.column if key == 'cone_softness' else v).addWidget(k)
         self.column.addWidget(self.width_note)
         self.shine.addWidget(self.column_box)
-        set_tooltip(self.knobs['beam_width'], '光柱裡細條紋的粗細，不是整道光的寬度；整道光的寬度請用「光柱寬度」。')
+        for key, tip in TIPS.items():
+            set_tooltip(self.knobs[key], tip)
         v.addWidget(label('保護與整體', 'Section'))
         self.scene_knobs = {}
         for key, title, lo, hi, div, suffix in SCENE_KNOBS:
@@ -327,12 +352,14 @@ class RaysPanel(QWidget):
             self.scene_knobs[key] = k
             v.addWidget(k)
         reset_all = QPushButton('重設創意光束')
-        reset_all.clicked.connect(lambda: self._commit(R.new_edit(self._first_mode()), '重設創意光束', select=0))
+        reset_all.clicked.connect(lambda: self._commit(self._as_seen(R.new_edit(self._first_mode())), '重設創意光束', select=0))
         v.addWidget(reset_all)
         v.addWidget(label('估計自單張照片的 2.5D 體積光；前景霧化、高調照片褪色與森林光束規律性為已知限制。', 'Meta', True))
         editor.canvas.installEventFilter(self)
         editor.canvas.rays_panel = self
         self._controls_enabled(False)
+        self._show_light(R.preset_light('window'), 'natural')       # (what 啟用 would bring, not every slider at its left end)
+        self.show_small_subject()
 
     # ------------------------------------------------------------------ helpers
     @staticmethod
@@ -377,11 +404,24 @@ class RaysPanel(QWidget):
         self._commit(R.set_light(self.edit, self.index, **fields), title, gesture=gesture, knob=knob)
 
     # ------------------------------------------------------------------ actions
+    def _as_seen(self, edit):
+        """The last light, just made at its preset's position, put where that is SEEN: from the upper left also on a photo
+        that was turned."""
+        if self.shown == Shown():
+            return edit
+        light = edit.parsed().lights[-1]
+        x, y = self.shown.stored_point(light.x, light.y)
+        return R.set_light(edit, len(edit.parsed().lights) - 1, x=x, y=y, direction=self.shown.stored_angle(light.direction))
+
+    def _add(self):
+        self._commit(self._as_seen(R.add_light(self.edit)), '新增光源', select=-1)
+
     def _toggle(self, on):
         if on and not self.native_ok:
             self.apply.setChecked(False)
             return
-        edit = (replace(self.edit, enabled=True) if self.edit.scene else R.new_edit()) if on else replace(self.edit, enabled=False)
+        edit = ((replace(self.edit, enabled=True) if self.edit.scene else self._as_seen(R.new_edit())) if on
+                else replace(self.edit, enabled=False))
         self._commit(edit, '創意光束', select=self.index if on else None)
 
     def _set_look(self, look):
@@ -412,10 +452,38 @@ class RaysPanel(QWidget):
         value = knob.value / knob.divisor
         fields = {key: int(value) if key == 'beam_count' else value}
         light = self._light()
-        if key in ('density', 'haze') and light is not None and light.auto_strength and light.auto_density < 0:
-            # From here on the automatic strength stays what it is at this density and haze, and the sliders act.
-            fields.update(auto_density=light.density, auto_haze=light.haze)
+        if light is not None and light.auto_strength:
+            # From here on the automatic strength stays what it is at this value, and the slider acts.
+            if key in ('density', 'haze') and light.auto_density < 0:
+                fields.update(auto_density=light.density, auto_haze=light.haze)
+            elif key in ('surface', 'density_var', 'threshold'):
+                name = 'auto_' + key
+                kept = getattr(light, name) if getattr(light, name) >= 0 else getattr(light, key)
+                fields[name] = -1. if fields[key] == kept else kept         # (back where it was: as if never moved)
+        if light is not None and key in ('x', 'y', 'direction'):
+            fields = self.shown.moved(light, key, value, 'direction')
         self._set_light(knob.name, knob=knob, **fields)
+
+    def _snap(self):
+        light, editor = self._light(), self.editor
+        if light is None or editor.current is None or editor.current.photo is None:
+            return
+        spot = editor.bright_spot((light.x, light.y))
+        if spot is not None:
+            self._set_light('吸附到最近的亮處', x=spot[0], y=spot[1])
+
+    def show_small_subject(self):
+        """The note about small subjects: for rays made before 3.1 on a photo that has one. Whether it has is known once the
+        preview was made (`_rays_aux`)."""
+        scene, shot = self.edit.parsed(), self.editor.current
+        found = False
+        if self.edit.active and scene.subject_rule < 2 and shot is not None and shot.photo is not None:
+            subject = (self.editor.display_ai_mattes.get('_rays_aux') or (None, None))[1]
+            if self.small_seen[0] is not subject:
+                self.small_seen = subject, R.small_subject(shot.photo.image, subject)
+            found = self.small_seen[1]
+        self.small_note.setVisible(found)
+        self.small_button.setVisible(found)
 
     def _width_knob(self):
         light = self._light()
@@ -479,6 +547,8 @@ class RaysPanel(QWidget):
         if self.drag is not None and self.editor.drag_edit is None:
             self.drag = None
         self.edit = edit
+        shot = self.editor.current
+        self.shown = Shown() if shot is None else Shown.of(shot.geometry)
         scene = edit.parsed()
         self.apply.setChecked(edit.active)
         self.apply.setEnabled(self.native_ok)
@@ -507,22 +577,34 @@ class RaysPanel(QWidget):
             knob.default = round(getattr(R.default_scene(self._first_mode(), scene.look), key) * knob.divisor)
             knob.set_value(getattr(scene, key) * knob.divisor)
         self._display_light()
+        self.show_small_subject()
         self.editor.canvas.update()
 
     def _display_light(self):
         light = self._light()
-        scene = self.edit.parsed()
-        if light is None:
-            return
-        preset = R.preset_light(light.mode, scene.look)
+        if light is not None:
+            self._show_light(light, self.edit.parsed().look)
+
+    def _show_light(self, light, look):
+        preset = R.preset_light(light.mode, look)
         with QSignalBlocker(self.mode):
             self.mode.setCurrentIndex(R.MODES.index(light.mode))
         for key, knob in self.knobs.items():
             knob.default = round(getattr(preset, key) * knob.divisor)
-            knob.set_value(getattr(light, key) * knob.divisor)
-        lamp = R.has_beam_width(light)
+            value = getattr(light, key)
+            if key in ('x', 'y'):
+                value = self.shown.point(light.x, light.y)[key == 'y']
+            elif key == 'direction' and self.shown != Shown():
+                value = (self.shown.angle(value) + 180.) % 360. - 180.
+            knob.set_value(value * knob.divisor)
+        lamp, idle = R.has_beam_width(light), R.idle_controls(light)
         self.column_box.setVisible(lamp)
+        for key in ('threshold', 'source_size', 'beam_count', 'beam_width', 'direction'):
+            self.knobs[key].setVisible(key not in idle)     # (a hidden slider keeps its value)
         self.knobs['spread'].setVisible(not lamp)           # a lamp's coverage is its 光柱寬度
+        set_text(self.hint, '在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向，拖曳光柱兩側的邊線改變寬度。' if lamp else
+                 '在照片上拖曳圓點移動光源（可拖到畫面外）。' if 'direction' in idle else
+                 '在照片上拖曳圓點移動光源（可拖到畫面外），拖曳箭頭端改變方向。')
         if lamp:
             column = R.beam_kind(light) == 'column'
             low, high = R.WIDTH_RANGE['column' if column else 'cone']
@@ -598,7 +680,7 @@ class RaysPanel(QWidget):
         for i, light, origin, tip, _ in handles:
             if any(math.dist(at, (grip.x(), grip.y())) <= HANDLE for _, grip in self._beam_edges(light, origin, box)):
                 return i, 'width'
-            if math.dist(at, (tip.x(), tip.y())) <= HANDLE:
+            if math.dist(at, (tip.x(), tip.y())) <= HANDLE and 'direction' not in R.idle_controls(light):
                 return i, 'direction'
             if math.dist(at, (origin.x(), origin.y())) <= HANDLE + 2:
                 return i, 'origin'
@@ -625,13 +707,28 @@ class RaysPanel(QWidget):
         return [(origin + normal * (side * half), origin + normal * (side * half) + axis * reach) for side in (-1., 1.)]
 
     def _active(self):
+        canvas = self.editor.canvas         # (as the handles of the lamps: not over the original, nor under another tool)
         return (self.edit.active and self.isVisible() and self.isEnabled()
+                and not (canvas.mode == 'before' or canvas.pick_color or canvas.draw_light or canvas.brush)
                 and self.editor.current is not None and self.editor.current.photo is not None)
+
+    def _give_up(self):
+        """Esc while a handle is held: the light is back where it was, and nothing is added to the history."""
+        held, self.drag, self.held = self.held, None, None
+        editor = self.editor
+        if editor.drag_edit is not None and editor.drag_edit[0] is self:
+            if editor._change_photo('移動光源', gesture=self, optics=replace(editor.current.optics, rays=held)):
+                self.display(held)
+            editor._finish_drag_edit()
+        editor.canvas.update()
 
     def eventFilter(self, obj, event):
         if not self._active():
             return False
         kind = event.type()
+        if kind == QEvent.Type.KeyPress and self.drag is not None and event.key() == Qt.Key.Key_Escape:
+            self._give_up()
+            return True
         if kind not in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove, QEvent.Type.MouseButtonRelease):
             return False
         box = obj.photo_rect()
@@ -656,7 +753,8 @@ class RaysPanel(QWidget):
             if hit is None:
                 return False
             self.index = hit[0]
-            self.drag = hit
+            self.drag, self.held = hit, self.edit
+            obj.setFocus(Qt.FocusReason.MouseFocusReason)       # (Esc comes here first)
             with QSignalBlocker(self.lights):
                 self.lights.setCurrentRow(self.index)
             self._display_light()
@@ -722,24 +820,40 @@ class RaysPanel(QWidget):
                 painter.setPen(QPen(QColor(colour.red(), colour.green(), colour.blue(), 120), 1., Qt.PenStyle.DashLine))
                 for side in (-.5, .5):
                     painter.drawLine(shown, shown + _direction(light.direction + side * light.spread) * ARROW * 1.6)
-            painter.setPen(QPen(QColor(16, 18, 21, 220), 4.))
-            painter.drawLine(shown, tip)
-            painter.setPen(QPen(colour, 2.))
-            end = tip
-            painter.drawLine(shown, end)
-            head = _direction(light.direction)
-            normal = QPointF(-head.y(), head.x())
-            painter.setBrush(colour)
-            painter.drawPolygon(QPolygonF([end + head * 6, end - head * 5 + normal * 5, end - head * 5 - normal * 5]))
+            if 'direction' not in R.idle_controls(light):       # (no arrow that turns nothing)
+                painter.setPen(QPen(QColor(16, 18, 21, 220), 4.))
+                painter.drawLine(shown, tip)
+                painter.setPen(QPen(colour, 2.))
+                end = tip
+                painter.drawLine(shown, end)
+                head = _direction(light.direction)
+                normal = QPointF(-head.y(), head.x())
+                painter.setBrush(colour)
+                painter.setPen(QPen(QColor(16, 18, 21, 220), 1.))           # (a white arrow on a window was not seen)
+                painter.drawPolygon(QPolygonF([end + head * 6, end - head * 5 + normal * 5, end - head * 5 - normal * 5]))
             painter.setPen(QPen(QColor('#fff6e9') if selected else QColor(16, 18, 21, 220), 2.5 if selected else 1.5,
                                 Qt.PenStyle.DashLine if outside else Qt.PenStyle.SolidLine))
             painter.setBrush(QColor(colour.red(), colour.green(), colour.blue(), 200 if light.enabled else 80))
             radius = HANDLE + (2 if selected else 0)
+            if selected:
+                ring = painter.pen()
+                painter.setPen(QPen(QColor(16, 18, 21, 200), 5.))           # (nor was the white ring on the sun)
+                painter.drawEllipse(shown, radius, radius)
+                painter.setPen(ring)
             painter.drawEllipse(shown, radius, radius)
             painter.setPen(QColor('#111214'))
-            painter.drawText(QRectF(shown.x() - radius, shown.y() - radius, 2 * radius, 2 * radius),
+            place = painter.worldTransform().map(shown)
+            painter.save()
+            painter.resetTransform()                # (a turned or mirrored photo: the words stay upright)
+            painter.drawText(QRectF(place.x() - radius, place.y() - radius, 2 * radius, 2 * radius),
                              Qt.AlignmentFlag.AlignCenter, str(i + 1))
             if outside:
+                text = tr('畫面外')
+                width = painter.fontMetrics().horizontalAdvance(text)
+                left = place.x() + radius + 3
+                if left + width > self.editor.canvas.width() - 4:       # (at the right edge it was cut off)
+                    left = place.x() - radius - 3 - width
                 painter.setPen(QColor('#f5ebdf'))
-                painter.drawText(shown + QPointF(radius + 3, -radius), tr('畫面外'))
+                painter.drawText(QPointF(left, max(place.y() - radius, painter.fontMetrics().ascent() + 2.)), text)
+            painter.restore()
         painter.restore()

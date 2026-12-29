@@ -2075,7 +2075,7 @@
     "branch": "feature/relight-v2, from fix/3.0.1-new-cameras @ 0936279",
     "status": "stage one built and measured, waiting for the owner to look at the pictures; stages two and three not started",
     "what": "light_model 2: ambient light, surface from the raw depth, cast shadows, edges at the matte's own size, one scene for preview / 100 % / export, highlights toward the lamp's colour",
-    "entry": "closed (studio_controls.ENTRY = False): 2.3.2 removed the lamp panel on purpose; HUEWRIGHT_RELIGHT_PANEL=1 opens it for a trial",
+    "entry": "open since 2026-12-29 (owner); 2.3.2 had removed the lamp panel on purpose; HUEWRIGHT_RELIGHT_PANEL=0 closes it again",
     "tests": [
       "old edits against 3.0.1: 223 records, 838 pictures, 0 different (two independent scripts, Linux)",
       "tests/test_relight2_engine31.py (33), tests/test_relight2_wiring31.py (40), no model needed",

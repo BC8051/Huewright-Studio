@@ -552,6 +552,7 @@ class Canvas(QWidget):
     LIGHT_NEAR = 7.                     # px beside its line or outline
     LIGHT_REACH = .5                    # how far outside the frame (in frame sizes) a handle may be taken
     grade_tool_cancelled = Signal()
+    geometry_changed = Signal()         # 3.1: the photo is shown turned, mirrored or straightened another way
     crop_drawn = Signal(object)         # the crop window after the user moved it
     guide_drawn = Signal(object)        # a line drawn for Guided Upright, in fractions of the developed frame
     guides_edited = Signal(object, object)  # 2.8: the lines after one was moved or removed, and the one selected now
@@ -656,6 +657,7 @@ class Canvas(QWidget):
                 self.zoom, self.pan, self.one_to_one = 1., QPointF(), False
                 self.zoom_changed.emit(self.zoom)
             self.update()
+            self.geometry_changed.emit()
 
     def _warp(self):
         """The transform from a position the tools use (in `photo_rect`) to where it is drawn, or None when the

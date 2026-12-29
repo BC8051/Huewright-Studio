@@ -26,7 +26,7 @@ import cv2
 import numpy as np
 
 from tone_relay import adobe, edit_state, frame_change, geometry, imaging
-from tone_relay.creative_rays import new_edit, set_light
+from tone_relay.creative_rays import new_edit, set_light, set_scene
 from tone_relay.crop import FULL, crop_pixels
 from tone_relay.edit_state import EditSettings, EditStore, decode_state, encode_state, file_signature
 from tone_relay.film_negative import Negative
@@ -166,7 +166,8 @@ class Places(Both):
             self.assertEqual((optics.relight_x, optics.relight_y), change.point((.2, .4)))
 
     def test_rays_lens_blur_film_base_and_guides(self):
-        rays = set_light(new_edit('window'), 0, x=.35, y=.25)
+        # (as 3.0.0 wrote it: `subject_rule` 2 and the record around it are of 3.1, which marks its frame)
+        rays = set_scene(set_light(new_edit('window'), 0, x=.35, y=.25), subject_rule=1)
         lens = LensBlur(enabled=True, mode='area', region=(.2, .3, .5, .6),
                         strokes=(Correction('focus', ((.3, .4), (.5, .5)), .1), Correction('blur', ((.9985, .9),), .001)))
         guides = ((.2, .1), (.25, .8)), ((.1, .5), (.9, .52))

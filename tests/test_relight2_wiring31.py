@@ -495,23 +495,39 @@ class Drag(unittest.TestCase):
         self.assertEqual(light_scene.in_hand(OLD, None), (OLD, None))
 
 
-class Entry(qa.Driven):
-    """The way to the lamps is the owner's decision (2.3.2 closed it): closed, the window is that of 3.0.1."""
+class Entry(unittest.TestCase):
+    """The way to the lamps: closed in 2.3.2, opened again by the owner on 2026-12-29."""
+
+    def test_it_is_open_and_one_word_closes_it(self):
+        from tone_relay import studio_controls
+        words = ('relight', 'AI 打光', '多光源', 'lamp')
+        with patch.dict(os.environ):
+            os.environ.pop('HUEWRIGHT_RELIGHT_PANEL', None)
+            self.assertTrue(studio_controls.entry_open())
+            for value, there in (('0', False), (' 0 ', False), ('1', True), ('', True), ('off', True)):
+                os.environ['HUEWRIGHT_RELIGHT_PANEL'] = value
+                self.assertEqual(studio_controls.entry_open(), there, value)
+                for word in words:
+                    self.assertEqual([tool.key for tool in matching_tools(word)], ['lamps'] if there else [], (value, word))
+                self.assertEqual('lamps' in [tool.key for tool in matching_tools('')], there)
+            with patch.object(studio_controls, 'ENTRY', False):
+                os.environ.pop('HUEWRIGHT_RELIGHT_PANEL')
+                self.assertFalse(studio_controls.entry_open())
+                os.environ['HUEWRIGHT_RELIGHT_PANEL'] = '1'
+                self.assertTrue(studio_controls.entry_open())
+
+
+class Closed(qa.Driven):
+    """HUEWRIGHT_RELIGHT_PANEL=0, the quick way back: the window is that of 3.0.1."""
 
     def setUp(self):
+        change = patch.dict(os.environ, HUEWRIGHT_RELIGHT_PANEL='0')
+        change.start()
+        self.addCleanup(change.stop)
         self.models = Models(self)
         super().setUp()
 
-    def test_it_is_closed_by_default(self):
-        from tone_relay.studio_controls import ENTRY, entry_open
-        self.assertFalse(ENTRY)
-        with patch.dict(os.environ):
-            os.environ.pop('HUEWRIGHT_RELIGHT_PANEL', None)
-            self.assertFalse(entry_open())
-            for word in ('relight', 'AI 打光', '多光源', 'lamp'):
-                self.assertEqual(matching_tools(word), (), word)
-        with patch.dict(os.environ, HUEWRIGHT_RELIGHT_PANEL='1'):
-            self.assertEqual([tool.key for tool in matching_tools('relight')], ['lamps'])
+    def test_the_window_has_no_way_to_the_lamps(self):
         self.assertFalse(hasattr(self.w, 'studio_controls'))
         self.assertIsNone(self.canvas.light_gizmo)
         self.w._open_tool('lamps')                          # (a key no table has: nothing happens)
@@ -527,13 +543,9 @@ class Entry(qa.Driven):
 
 
 class Panel(qa.Driven):
-    """多光源 and its handles in the real window, with the way opened for these tests."""
+    """多光源 and its handles in the real window."""
 
     def setUp(self):
-        from tone_relay import studio_controls
-        patcher = patch.object(studio_controls, 'ENTRY', True)
-        patcher.start()
-        self.addCleanup(patcher.stop)
         self.models = Models(self)
         super().setUp()
         # (no model file is in this window's folder; the stand-ins answer in its place)

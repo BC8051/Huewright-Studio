@@ -76,7 +76,35 @@ def preset_light(mode, look='natural'):
 
 
 def new_edit(mode='window', look='natural'):
-    return RaysEdit(True, default_scene(mode, look).to_json())
+    # (3.1: small subjects are protected too. Rays that a photo has already keep the rule they were made with)
+    return RaysEdit(True, default_scene(mode, look).with_(subject_rule=2).to_json())
+
+
+def idle_controls(light):
+    """The names of the light's fields that change nothing in the picture as the light is: not a list per mode but what the
+    engine reads (light8.to_rays7, engine.scatter_stage). Measured for every mode and look: docs/studio/RELIGHT-V2.md."""
+    from .core.light8 import resolved_emitter
+    emitter, idle = resolved_emitter(light), set()
+    if emitter == 'photo':                                  # the bright areas have their own size and shape
+        idle.add('source_size')
+    if emitter not in ('photo', 'both'):
+        idle.add('threshold')
+    if light.texture <= 0.:                                 # streaks are drawn into lamps only
+        idle |= {'beam_count', 'beam_width'}
+    elif not light.beam_count:
+        idle.add('beam_width')
+    if light.divergence >= 1. and light.spread >= 359.5:    # from one point to all sides: there is no direction
+        idle.add('direction')
+    return idle
+
+
+def small_subject(image, subject):
+    """Whether the matte is one that lights made before 3.1 ignore, and holds a subject that `subject_rule` 2 protects."""
+    if subject is None:
+        return False
+    light8, _, _ = _core()
+    known = light8._inputs(image, light8.Aux8(subject=subject), light8.PARTS, 2)
+    return bool(known['keep'] is not None and known['small'])
 
 
 def encode_rays(edit):

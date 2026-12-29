@@ -38,7 +38,8 @@ LIGHT_BOUNDS = {
     'occluder_dark': (0., 1.),
     'length': (0., 1.), 'beam_count': (0, 96), 'irregularity': (0., 1.), 'beam_width': (0., 1.),
     'beam_softness': (0., 1.), 'texture': (0., 1.), 'length_var': (0., 1.),
-    'separation': (0., 1.), 'density': (0., 4.), 'haze': (0., 4.), 'auto_density': (-1., 4.), 'auto_haze': (-1., 4.), 'extinction': (0., 4.), 'phase_g': (-.2, .95),
+    'separation': (0., 1.), 'density': (0., 4.), 'haze': (0., 4.), 'auto_density': (-1., 4.), 'auto_haze': (-1., 4.), 'auto_surface': (-1., 2.),
+    'auto_density_var': (-1., 1.), 'auto_threshold': (-1., 1.), 'extinction': (0., 4.), 'phase_g': (-.2, .95),
     'density_var': (0., 1.), 'density_scale': (0., 1.), 'ground_fog': (0., 1.),
     'air': (0., 2.), 'surface': (0., 2.), 'subject_light': (0., 1.), 'silhouette_keep': (0., 1.),
     'temperature': (1500., 15000.), 'tint': (-1., 1.), 'color_mode': COLOR_MODES, 'light_hue': (0., 360.),
@@ -50,8 +51,14 @@ SCENE_BOUNDS = {
     'subject_protect': (0., 1.), 'depth_trust': (0., 1.), 'depth_near': (.02, 1.), 'dark_keep': (0., 1.),
     'dark_level': (.01, .6), 'matte': (0, 1), 'material_protect': (0., 1.), 'fog_dim': (0., 1.),
     'shoulder': (0., 1.), 'opacity': (0., 1.), 'feather': (0., 1.), 'look': ('natural', 'dramatic'),
+    'subject_rule': (1, 2),
 }
-INTS = {'enabled', 'gobo_cols', 'gobo_rows', 'beam_count', 'seed', 'auto_strength', 'matte'}
+# Studio 3.1: fields that 3.0.1 and before do not know. They refuse a scene with an unknown field, and the photo then has no
+# light at all. These are written beside the scene, {"scene": <as 3.0.1 writes it>, "more": {...}}, and only when they
+# are used: `from_json` of every released version reads the "scene" of such a record and draws it without them.
+MORE_SCENE = ('subject_rule',)
+MORE_LIGHT = ('auto_surface', 'auto_density_var', 'auto_threshold')
+INTS = {'subject_rule', 'enabled', 'gobo_cols', 'gobo_rows', 'beam_count', 'seed', 'auto_strength', 'matte'}
 
 
 def _clamp(obj, bounds):
@@ -135,6 +142,11 @@ class Light:
     # then did next to nothing (and at density 0 tripled the light on the surfaces).
     auto_density: float = -1.
     auto_haze: float = -1.
+    # Studio 3.1: the same for the three sliders added then: solved at the slider's own value, more light on the ground took
+    # light out of the air, and an uneven haze made the whole light darker (up to 5 times, from one end to the other).
+    auto_surface: float = -1.
+    auto_density_var: float = -1.
+    auto_threshold: float = -1.
 
     def validated(self) -> 'Light':
         return Light(**_clamp(self, LIGHT_BOUNDS))
@@ -147,6 +159,8 @@ class Light:
         for name in ('auto_density', 'auto_haze'):      # (written only when used: earlier versions refuse new fields)
             if data[name] < 0:
                 del data[name]
+        for name in MORE_LIGHT:                         # (`Scene.more`)
+            del data[name]
         return data
 
     @staticmethod
@@ -175,6 +189,7 @@ class Scene:
     opacity: float = 1.
     feather: float = .5
     look: str = 'natural'
+    subject_rule: int = 1       # 1: a matte below 2 % of the picture is ignored (P8); 2: light8.subject_parts
 
     def validated(self) -> 'Scene':
         if not 1 <= len(self.lights) <= 4:
@@ -190,16 +205,26 @@ class Scene:
         return replace(self, lights=tuple(ls)).validated()
 
     def to_dict(self):
+        """The scene as 3.0.1 and before know it (see `more`)."""
         v = self.validated()
-        d = {k: getattr(v, k) for k in SCENE_BOUNDS}
+        d = {k: getattr(v, k) for k in SCENE_BOUNDS if k not in MORE_SCENE}
         return {'schema': SCENE_SCHEMA, **d, 'lights': [l.to_dict() for l in v.lights]}
 
+    def more(self):
+        """The fields of 3.1 that are used: {field: value, 'lights': [{field: value} for each light]}, or {}."""
+        v = self.validated()
+        data = {k: getattr(v, k) for k in MORE_SCENE if getattr(v, k) != getattr(Scene, k)}
+        lights = [{k: getattr(l, k) for k in MORE_LIGHT if getattr(l, k) != getattr(Light, k)} for l in v.lights]
+        return {**data, 'lights': lights} if any(lights) else data
+
     def to_json(self):
-        return json.dumps(self.to_dict(), sort_keys=True, separators=(',', ':'))
+        scene, more = self.to_dict(), self.more()
+        return json.dumps({'scene': scene, 'more': more} if more else scene, sort_keys=True, separators=(',', ':'))
 
     @staticmethod
     def from_json(text) -> 'Scene':
         raw = json.loads(text) if isinstance(text, (str, bytes)) else dict(text)
+        more = raw.get('more') if 'scene' in raw else None
         raw = dict(raw.get('scene', raw))
         if raw.pop('schema', SCENE_SCHEMA) not in P8_SCENE_SCHEMAS:
             raise ValueError('wrong scene schema')
@@ -207,4 +232,10 @@ class Scene:
         unknown = set(raw) - set(SCENE_BOUNDS)
         if unknown:
             raise ValueError(f'unknown scene fields: {sorted(unknown)}')
+        if isinstance(more, dict):      # (what a later version adds here is left out: the light is drawn without it)
+            raw.update({k: more[k] for k in MORE_SCENE if k in more})
+            extra = more.get('lights')
+            if isinstance(extra, list) and all(isinstance(item, dict) for item in extra):
+                lights = tuple(replace(light, **{k: item[k] for k in MORE_LIGHT if k in item})
+                               for light, item in zip(lights, extra + [{}] * len(lights)))
         return Scene(lights=lights, **raw).validated()

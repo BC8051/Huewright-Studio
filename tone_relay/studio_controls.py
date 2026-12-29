@@ -11,18 +11,21 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QHBoxLayout, 
                                QSizePolicy, QVBoxLayout, QWidget)
 
 from .i18n import localize, set_text, set_tooltip, tr
+from .light_gizmo import Shown
 from .light_scene import turned_about
 from .relight import LightShafts, MAX_STUDIO_LIGHTS, SHAFT_PRESETS, StudioLight
 from .widgets import Knob, label
 
 # The way to the lamps: the panel, the handles on the photo and the entry of the tool search. 2.3.2 took it out of the
-# window (docs/studio/RELEASE-2.3.2.md) and the owner has not decided to put it back. While it is closed the
-# window is as in 3.0.1; a photo that has lamps is drawn and exported with them either way.
-ENTRY = False
+# window (docs/studio/RELEASE-2.3.2.md); the owner had it put back on 2026-12-29. HUEWRIGHT_RELIGHT_PANEL=0 closes it
+# again without a new build: the window is then as in 3.0.1. A photo that has lamps is drawn and exported with
+# them either way.
+ENTRY = True
 
 
 def entry_open():
-    return ENTRY or os.environ.get('HUEWRIGHT_RELIGHT_PANEL') == '1'
+    asked = os.environ.get('HUEWRIGHT_RELIGHT_PANEL', '').strip()
+    return ENTRY if asked not in ('0', '1') else asked == '1'
 
 
 _LIGHT_TYPES = (('點光源', 'point'), ('方向光', 'directional'), ('聚光燈', 'spot'),
@@ -100,6 +103,8 @@ class StudioControls(QTabWidget):
         self.model = 1              # the version of the lamps of the photo shown
         self.selected = 0
         self.depth_available = True
+        self.ask_depth = None       # says whether there is a depth model, for a lamp added before that is known
+        self.shown = Shown()        # the photo's turns and mirror: position and direction are shown as they are seen
         self.tabBar().setObjectName('FineTabs')
         self.tabBar().setExpanding(True)
         self.setDocumentMode(True)
@@ -137,6 +142,9 @@ class StudioControls(QTabWidget):
         row.addWidget(self.duplicate_light)
         row.addWidget(self.remove_light)
         light_layout.addLayout(row)
+        self.snap = QPushButton('吸附到最近的亮處')
+        set_tooltip(self.snap, '把選取的光源移到離它最近、看起來像光源的亮處中央：燈、太陽、窗戶、樹葉間的天空。方向不變。')
+        light_layout.addWidget(self.snap)
         self.light_editors = QWidget()
         editors = QVBoxLayout(self.light_editors)
         editors.setContentsMargins(0, 0, 0, 0)
@@ -236,6 +244,12 @@ class StudioControls(QTabWidget):
         self.tint.clicked.connect(self._choose_color)
         self._sync_light()
         self._sync_shafts()
+
+    def show_turned(self, geometry):
+        shown = Shown.of(geometry)
+        if shown != self.shown:
+            self.shown = shown
+            self._sync_light()
 
     def lamps_only(self):
         """Without the old light shafts, which have no way in (Creative Rays took their place in 2.4)."""
@@ -366,6 +380,7 @@ class StudioControls(QTabWidget):
         for control in (self.remove_light, self.light_kind, self.light_scope, self.tint):
             control.setEnabled(exists)
         light = self.lights[self.selected] if exists else StudioLight()
+        self.snap.setVisible(exists and light.kind != 'directional')        # (that one is infinitely far away)
         self.light_enabled.setChecked(exists and light.enabled)
         self.light_depth.setChecked(exists and light.needs_depth)
         self.light_depth.setEnabled(exists and light.scope not in ('near', 'far')
@@ -384,7 +399,12 @@ class StudioControls(QTabWidget):
                 applicable = light.kind == 'spot'
             knob.setVisible(applicable)
             knob.setEnabled(exists and applicable)
-            knob.set_value(getattr(light, field) * scale)
+            value = getattr(light, field)
+            if field in ('x', 'y'):
+                value = self.shown.point(light.x, light.y)[field == 'y']
+            elif field == 'azimuth':
+                value = self.shown.angle(value)
+            knob.set_value(value * scale)
 
     def _add_light(self):
         if len(self.lights) < MAX_STUDIO_LIGHTS:
@@ -392,7 +412,10 @@ class StudioControls(QTabWidget):
             x, y = ((.38, .3), (.7, .3), (.3, .7), (.7, .7))[self.selected]
             first = {} if self.lights else {'light_model': 2, 'light_ambient': 0.}
             # (the relief and the shadows of version 2 come from the depth: on, where its model is installed)
+            if not self.depth_available and self.ask_depth is not None:
+                self.set_depth_available(self.ask_depth())
             deep = self.depth_available and (first or self.model != 1)
+            x, y = self.shown.stored_point(x, y)
             lamp = StudioLight(x=x, y=y, use_depth=bool(deep))
             self.changed.emit('新增光源', None, {'studio_lights': (*self.lights, lamp), **first})
 
@@ -418,11 +441,17 @@ class StudioControls(QTabWidget):
 
     def _change_light(self, title, knob, key, value):
         if self.lights:
-            light = replace(self.lights[self.selected], **{key: value})
+            light = self.lights[self.selected]
+            light = replace(light, **self.shown.moved(light, key, value))
             if key in ('kind', 'azimuth') and light.kind != 'point' and not light.tilt:
                 light = replace(light, tilt=30.)
             updated = self.lights[:self.selected] + (light,) + self.lights[self.selected + 1:]
             self.changed.emit(title, knob, {'studio_lights': updated})
+
+    def move_light(self, title, x, y):
+        lights = list(self.lights)
+        lights[self.selected] = replace(lights[self.selected], x=x, y=y)
+        self.changed.emit(title, None, {'studio_lights': tuple(lights)})
 
     def _change_shaft(self, title, knob, key, value):
         updated = replace(self.shafts, **{key: value})
