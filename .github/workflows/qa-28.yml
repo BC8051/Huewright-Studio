@@ -26,7 +26,7 @@ jobs:
         # A feature branch has the other three; the integration branch has all four.
         runner: ${{ fromJSON(startsWith(github.ref, 'refs/heads/feature/') && '["ubuntu-24.04","macos-15-intel","windows-2022"]' || '["ubuntu-24.04","macos-15","macos-15-intel","windows-2022"]') }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 115         # 7 minutes of set-up, 35 to 60 of tests (hosted Macs differ by 1.6 times), then the smoke and diagnostic steps
+    timeout-minutes: 190         # 7 minutes of set-up, 35 to 110 of tests (hosted Macs differ by 1.6 times), then the smoke and diagnostic steps
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONPATH: .
@@ -98,7 +98,9 @@ jobs:
       # Eight processes of neighbouring test modules (four on 2026-12-24, eight since the 2.8 QA round added 250 tests): as one process the suite kept every closed test
       # window's pictures (5.8 GB after 297 of 1065 tests on Linux) and the Ubuntu runner was shut down 22 minutes
       # into the unit run (run 51541762529). The 3300 s are for all of them together.
-      - run: python harness/tools/verify.py --project . --output qa-results --timeout 5000 --parts 10 --keep-going --part-timeout 1500
+      # 2026-12-29: the Intel Mac needed 4390 of 5000 s with the settings files alone; with all of 3.1 in one tree 8000 s,
+      # in 13 processes.
+      - run: python harness/tools/verify.py --project . --output qa-results --timeout 8000 --parts 13 --keep-going --part-timeout 1800
         env:
           TONERELAY_PORTRAIT_V2_MODELS: ${{ github.workspace }}/models/portrait_v2
           TR_RAW_QA: ${{ github.workspace }}/fixtures
