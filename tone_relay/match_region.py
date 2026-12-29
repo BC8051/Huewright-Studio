@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from .color import apply_cube, as_float, build_cube, fit_match, rgb_to_lab, smoothstep
+from .color import Reach, apply_cube, as_float, build_cube, fit_match, rgb_to_lab, smoothstep
 from .imaging import resize_photo
 
 PARTS = ('skin', 'hair', 'clothes')
@@ -25,13 +25,16 @@ TITLES = {'skin': '皮膚', 'hair': '頭髮', 'clothes': '服裝'}
 WORK = 900                  # px of the long side on which the network's answers are put together
 HEADS = 6                   # people looked at on their own
 LEAST = .0015               # of the frame: less than this of a part is no part (a mistake of the network, a passer-by)
+ENOUGH = 300                # pixels (at WORK) for a fit
 RADIUS, FLATNESS = .012, 4e-4       # of the guided filter: its half width in long sides, its regularisation
 LOW, HIGH = .12, .92        # where the outline begins and is full
 
-# How far a part may be taken to the colours of the same part of the reference, in the usual limits of 'distribution'
-# (lightness, colour). Those are for a whole photo, where a colour that has to move far is another thing. A wig is one
-# material: with the usual limit pink stopped at grey on its way to turquoise. Skin keeps the light it stands in.
-REACH = {'skin': (.5, 1.), 'hair': (1., 3.), 'clothes': (1., 1.)}
+# How far a part may be taken to the colours of the same part of the reference. The usual limits are for a whole photo,
+# where a colour that has to move far is another thing. A wig is one material: with them pink stopped at grey on its way
+# to turquoise. Skin and clothes keep the light they stand in (a black coat that became half as light as a white dress
+# showed its noise). And a plain white shirt has only folds where the reference has a blue and white costume: without the
+# last two limits the folds became blue spots.
+REACH = {'skin': Reach(.5, 1., 1.6, .4), 'hair': Reach(1., 3., 1.8, .6), 'clothes': Reach(.5, 1., 1.6, .4)}
 WHOLLY = .75                # of the part's colourfulness: from there on a pixel is all of it (`_own_colour`)
 SAMPLES = 23000             # pixels of the reference a fit is made from (color.sample_pixels)
 
@@ -263,13 +266,14 @@ class Parts:
         return whole
 
     def core(self, part):
-        """The pixels a fit is made from: those of the part alone, without its edge. None: too few."""
+        """The pixels a fit is made from: those of the part alone, without its edge where it is wide enough to have
+        one to spare. None: the photo does not show the part."""
         if part not in self.outlines:
             return None
-        sure = (self.share(part) > .9).astype(np.uint8)
-        for side in (7, 3):
-            inner = cv2.erode(sure, np.ones((side, side), np.uint8), borderValue=1)
-            if inner.sum() >= LEAST * inner.size:
+        share = self.share(part)
+        for least, side in ((.9, 7), (.9, 3), (.9, 1), (.6, 1)):
+            inner = cv2.erode((share > least).astype(np.uint8), np.ones((side, side), np.uint8), borderValue=1)
+            if inner.sum() >= ENOUGH:
                 return inner.astype(bool)
         return None
 
@@ -288,6 +292,12 @@ def look(image):
     guide = _Guide(small)
     return Parts({part: Outline(guide.planes(masks[part].astype(np.float32)), masks[part]) for part in PARTS
                   if (masks[part] > .5).mean() >= LEAST}, small)
+
+
+def known(frame, portrait, strokes, analysis):
+    """`on_photo` when somebody has asked for it before, else None. For the interface thread."""
+    from . import light_scene
+    return light_scene.found(frame, '_match_parts', None, portrait, strokes, analysis)
 
 
 def on_photo(frame, portrait, strokes, analysis, **options):

@@ -4816,6 +4816,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.mode_combo.setVisible(not ref_is_lut)
         group_reference = isinstance(self.reference, ReferenceGroup)
         self.mode_combo.setEnabled(not group_reference)
+        self.region_row.setEnabled(bool(ready))
         self.export_button.setEnabled(bool(ready) and idle)
         self.batch_export_button.setEnabled(bool(self.photos) and idle and not self.matching)
         self.match_button.setEnabled(bool(ready and ready_reference and idle and shot not in self.matching))
@@ -5530,6 +5531,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if self._change_photo('追色範圍', match_regions=match_region.clean(tuple(chosen))):
             self._fit_parts(self.undo_history[-1])
             self._queue_preview(1)
+            if shot.match is not None and shot not in self.matching:
+                self._message(self._fit_note(shot))
         self._sync()
 
     def _parts_of_reference(self):
@@ -5582,6 +5585,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                         self._mark_saved((shot,))
                     if self.current is shot:
                         self._queue_preview(1)
+                        self._message(self._fit_note(shot))
             self._sync()
         self._job(lambda _: match_region.fit(whole, match_region.on_photo(*content), where(), mode), completed)
 
@@ -7755,7 +7759,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         return text
 
     def _part_note(self, shot):
-        found = self.display_ai_mattes.get('_match_parts') if shot is self.current else None
+        portrait, strokes = self._render_snapshot(shot)[3:5] if shot.photo is not None else (shot.portrait, ())
+        found = match_region.known(shot.photo.image, portrait, strokes, shot.analysis) if shot.photo is not None else None
         key = shot.tone, shot.chroma, shot.skin, shot.match_guard, shot.match_regions
         cached = self.fit_note_cache
         if cached is not None and cached[0] is shot.match and cached[1] is found and cached[2] == key:

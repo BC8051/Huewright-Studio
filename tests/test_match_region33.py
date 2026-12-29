@@ -18,7 +18,7 @@ from PIL import Image  # noqa: E402
 
 from tone_relay import i18n, light_scene, look_thumbnail, match_region as M, match_report  # noqa: E402
 from tone_relay.batch import BatchPhoto, BatchReference, process_batch  # noqa: E402
-from tone_relay.color import Color, Match, as_float, build_cube, fit_match, rgb_to_lab, to_u16  # noqa: E402
+from tone_relay.color import Color, Match, Reach, as_float, build_cube, fit_match, rgb_to_lab, to_u16  # noqa: E402
 from tone_relay.content_guard import ContentGuard  # noqa: E402
 from tone_relay.copy_settings import chosen, modified  # noqa: E402
 from tone_relay.edit_state import EditSettings, decode_state, encode_state, look_digest, newer_features  # noqa: E402
@@ -77,7 +77,7 @@ class Records(unittest.TestCase):
         self.assertEqual([(fit.part, fit.shown) for fit in read.match.parts], [('hair', True), ('clothes', False)])
         np.testing.assert_array_equal(read.match.parts[0].match.chroma, self.hair.chroma)
         self.assertIsNotNone(read.match.scene)                          # what an earlier version shows
-        self.assertEqual(encode_state(read), encode_state(state))
+        self.assertTrue(read.says_the_same(state))
         self.assertNotEqual(look_digest(state), look_digest(replace(state, match_regions=('hair',))))
 
     def test_an_earlier_version_is_told(self):
@@ -133,7 +133,7 @@ class Fits(unittest.TestCase):
 
     def test_the_reach_is_the_usual_one_unless_asked(self):
         a, b = noise(1) // 4 + 40000, noise(2) // 4
-        usual, near = fit_match(a, b), fit_match(a, b, reach=(.5, 1.))
+        usual, near = fit_match(a, b), fit_match(a, b, reach=Reach(.5))
         np.testing.assert_array_equal(usual.chroma, near.chroma)
         self.assertLess(np.abs(near.luminance[1] - near.luminance[0]).max(), np.abs(usual.luminance[1] - usual.luminance[0]).max())
 
