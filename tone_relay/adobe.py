@@ -4,6 +4,7 @@ from dataclasses import replace
 from errno import EEXIST
 import os
 from pathlib import Path
+import re
 import sqlite3
 import tempfile
 from xml.etree import ElementTree as ET
@@ -127,10 +128,20 @@ def rendered_packet(state=None):
     return _packet(root)
 
 
+_NO_XML = re.compile('[^\t\n\r -\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]')
+
+
+def xml_text(text):
+    """`text` without the characters XML has no place for (a vertical tab in a label that was pasted from Word, half a
+    character in a file name): one of them, and no program can read the file any more."""
+    return _NO_XML.sub('', text)
+
+
 def _packet(root):
     xml = ET.tostring(root, encoding='utf-8')
     if len(xml) > MAX_XMP:
         raise ValueError('照片設定超出可封裝的 XMP 大小。')
+    ET.fromstring(xml)                      # (what cannot be read again must not take the place of a file that can)
     return b'<?xpacket begin="\xef\xbb\xbf" id="W5M0MpCehiHzreSzNTczkc9d"?>\n' + xml + b'\n<?xpacket end="w"?>'
 
 

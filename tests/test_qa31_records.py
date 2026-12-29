@@ -111,7 +111,7 @@ class Files(sidecar31.Folder):
             file.unlink()
 
     def test_the_ledger_keeps_the_mark_both_sides_had(self):
-        self.save(self.raw, None, CatalogMark(4, '紅', -1), stored=(0, 7))
+        self.save(self.raw, None, CatalogMark(4, '紅\x0b', -1), stored=(0, 7))
         done = self.save(self.raw, None, CatalogMark(4, 'Red', -1), stored=(0, 8))
         self.ledger.note({self.raw: Row(done.file.name, done.signature, (0, 8), done.mark)})
         again = Ledger(self.ledger.location)
@@ -140,6 +140,23 @@ class Files(sidecar31.Folder):
                 self.assertTrue(contents.state.says_the_same(state))
                 self.assertFalse(contents.foreign)          # (or its settings for Camera Raw would stay as they are for good)
                 self.assertEqual(contents.against(self.ledger.identity, (100, 100)), 0)     # (no earlier state of our own)
+
+    def test_a_character_xml_has_no_place_for_does_not_break_the_file(self):
+        """A label pasted from Word has vertical tabs. One in the file, and Lightroom could not read its own edits there."""
+        self.file.write_bytes(LIGHTROOM)
+        self.save(self.raw, edited(), CatalogMark(2, '第一\x0b第二\ufffe\ud83d', 0), over=file_signature(self.file))
+        self.assertEqual(find(self.raw).contents.mark(), CatalogMark(2, '第一第二', 0))
+        with self.assertRaises((ValueError, SyntaxError)):
+            adobe._packet(ET.Element('a', {'b': '\x0b'}))
+        with patch.object(sidecar, 'xml_text', str), self.assertRaises((ValueError, SyntaxError)):
+            self.save(self.raw, None, CatalogMark(2, 'a\x0bb'))
+        self.assertEqual(find(self.raw).contents.tag, '第一第二')
+
+    def test_a_name_that_is_not_unicode_does_not_stop_the_notes_of_the_others(self):
+        odd = self.folder / 'caf\udce9.JPG'
+        self.ledger.note({odd: Row(odd.name + '.xmp', (1, 2), (3, 4)), self.raw: Row('DSCF0001.xmp', (1, 2), (3, 4))})
+        self.assertEqual(len(self.ledger.rows([odd, self.raw])), 2)
+        self.assertIsNotNone(sidecar.packet_for(odd, edited(), CatalogMark(1), adobe=False))
 
 
 class Beside(beside31.Window):

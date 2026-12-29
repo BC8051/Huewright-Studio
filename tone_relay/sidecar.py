@@ -35,7 +35,7 @@ from time import monotonic
 from xml.etree import ElementTree as ET
 
 from .adobe import (EDITS, MAX_XMP, STATE_NS, UNREADABLE, _description, _gathered, _packet, adobe_look, editable_packet,
-                    embedded_settings, is_camera_raw, move_new, read_description)
+                    embedded_settings, is_camera_raw, move_new, read_description, xml_text)
 from .edit_state import CatalogMark, EditSettings, _folded, encode_state, file_signature, same_file
 from .lr_profile import CRS, RDF, XMP, _crs, ns
 
@@ -372,7 +372,7 @@ def packet_for(photo, state, mark, old=None, adobe=True, saved=''):
     root = _tree(old)
     if state is not None:
         if adobe:
-            root = ET.fromstring(editable_packet(state, _look(state, photo.stem), old))
+            root = ET.fromstring(editable_packet(state, _look(state, xml_text(photo.stem)), old))
             record = _description(root).get(STATE)
         else:
             record = b64encode(encode_state(state)).decode('ascii')
@@ -388,14 +388,14 @@ def packet_for(photo, state, mark, old=None, adobe=True, saved=''):
         _drop(root, RATING, LABEL, GOOD, PICK)
         if mark.rating or had.get(RATING) is not None:
             desc.set(RATING, str(mark.rating))
-        if mark.tag:
-            desc.set(LABEL, mark.tag)
+        if xml_text(mark.tag):
+            desc.set(LABEL, xml_text(mark.tag))
         if mark.flag or had.get(PICK) is not None:
             desc.set(PICK, str(mark.flag))
         if mark.flag:
             desc.set(GOOD, 'true' if mark.flag > 0 else 'false')
     _drop(root, PHOTO, SAVED)
-    desc.set(PHOTO, photo.name)
+    desc.set(PHOTO, xml_text(photo.name))
     if saved:
         desc.set(SAVED, f'{saved}:{_check(_gathered(root))}')
     return _packet(root)
@@ -525,7 +525,7 @@ def write(record, ledger, history=None):
 @dataclass(frozen=True)
 class Row:
     """The file beside a photo as it was when the catalog and it last said the same."""
-    file: str               # its name
+    file: str               # its name (as `_key` writes it)
     signature: tuple
     stored: tuple           # the revisions of the catalog's settings and mark at that time
     mark: CatalogMark | None = None     # the mark both had then
@@ -621,13 +621,13 @@ class Ledger:
         """`rows`: {photo: Row}, or None for a photo that has no file any more."""
         def work(db):
             db.executemany('INSERT OR REPLACE INTO beside VALUES (?, ?, ?, ?, ?, ?)', [
-                (_key(photo), row.file, *row.signature, *row.stored) for photo, row in rows.items() if row is not None])
+                (_key(photo), _key(row.file), *row.signature, *row.stored) for photo, row in rows.items() if row is not None])
             db.executemany('DELETE FROM beside WHERE path = ?',
                            [(_key(photo),) for photo, row in rows.items() if row is None])
             db.executemany('DELETE FROM marks WHERE path = ?',
                            [(_key(photo),) for photo, row in rows.items() if row is None or row.mark is None])
             db.executemany('INSERT OR REPLACE INTO marks VALUES (?, ?, ?, ?)', [
-                (_key(photo), row.mark.rating, row.mark.tag, row.mark.flag)
+                (_key(photo), row.mark.rating, xml_text(row.mark.tag), row.mark.flag)
                 for photo, row in rows.items() if row is not None and row.mark is not None])
         if rows:
             self._run(work)
@@ -658,8 +658,8 @@ def _look_at(photo, stored, row, names):
         there = _there(photo, names)
         if not there:
             return Found(photo, stored, row) if row is not None or stored != (0, 0) else None
-        if row is not None and any(file.name == row.file for file in there):
-            file = photo.with_name(row.file)
+        file = next((file for file in there if row is not None and _key(file.name) == row.file), None)
+        if file is not None:
             signature = file_signature(file)
             if same_file(row.signature, signature):
                 if row.stored == stored:

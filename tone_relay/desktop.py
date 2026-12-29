@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication
 from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
-from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar
+from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar, xml_text
 from . import bright_spots
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
@@ -3682,7 +3682,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         previous = selected[0].catalog_mark.tag
         tag, accepted = QInputDialog.getText(self, tr('設定照片標籤'), tr('標籤'), text=previous)
         if accepted:
-            self._set_photo_mark(tag=tag.strip()[:80])
+            self._set_photo_mark(tag=xml_text(tag).strip()[:80].rstrip())
 
     def open_folder(self):
         base = str(self.folder or Path(self.settings.value('browse_root', str(Path.home()))))
