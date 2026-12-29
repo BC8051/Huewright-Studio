@@ -13,6 +13,7 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
+from . import glow2
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
@@ -55,7 +56,8 @@ GRADE = {
 OPTICS = {
     'effects': ('glow', 'halation', 'radius', 'threshold', 'vignette', 'vignette_midpoint', 'vignette_feather',
                 'texture', 'clarity', 'dehaze', 'grain', 'grain_size', 'bloom', 'bloom_threshold', 'bloom_knee',
-                'bloom_radius', 'diffusion_mode', 'diffusion_amount', 'diffusion_radius', 'diffusion_scope'),
+                'bloom_radius', 'diffusion_mode', 'diffusion_amount', 'diffusion_radius', 'diffusion_scope',
+                'glow_model'),
     'detail': ('denoise', 'denoise_detail'),
     'lighting': ('relight', 'relight_x', 'relight_y', 'relight_radius', 'relight_distance', 'relight_warmth',
                  'relight_shadows', 'studio_lights', 'light_shafts', 'light_model', 'light_ambient'),
@@ -93,7 +95,8 @@ def stored(value):
 def chosen(source, target, groups):
     """The settings `target` (an EditSettings) gets when `groups` of `source` are pasted onto it: {name: value}
     for the settings of EditSettings that change hands. With every group it is `source.changes()`, save the lens
-    correction where the target keeps its own (`_keeps_lens`). The method of a retouch: `portrait_for`."""
+    correction where the target keeps its own (`_keeps_lens`). The method of a retouch: `portrait_for`; the version of
+    glow, which effects and film look share: `glow2.pasted`."""
     groups = frozenset(groups)
     unknown = groups - set(IDS)
     if unknown:
@@ -104,6 +107,11 @@ def chosen(source, target, groups):
         result['lens_kept'] = target.lens_kept
     if 'portrait' in groups:
         result['portrait'] = portrait_for(source.portrait, source if 'strokes' in groups else target)
+    if groups & {'effects', 'film'}:
+        optics = result.get('optics', target.optics)
+        glowing = glow2.pasted(source, target, optics, result.get('film', target.film), 'effects' in groups, 'film' in groups)
+        if glowing is not optics:
+            result['optics'] = glowing
     return result
 
 
@@ -164,8 +172,10 @@ def modified(settings, plain=None):
     changed = set()
     for name, _, table in PARTS:
         mine, theirs = getattr(settings, name), getattr(plain, name)
+        # (The version of glow says nothing alone: it is there for a glow slider, or for a film look, which is not 效果.)
         changed.update(group for group, names in table.items()
-                       if not all(_same(getattr(mine, field), getattr(theirs, field)) for field in names))
+                       if not all(_same(getattr(mine, field), getattr(theirs, field)) for field in names
+                                  if field != 'glow_model'))
     changed.update(group for group, names in WHOLE.items()
                    if not all(_same(getattr(settings, field), getattr(plain, field)) for field in names))
     if not (settings.portrait.in_use or plain.portrait.in_use):

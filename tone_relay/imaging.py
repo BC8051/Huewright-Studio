@@ -33,7 +33,7 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import lens_makers, lens_profile, raw_clean, raw_denoise, relight2
+from . import glow2, lens_makers, lens_profile, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
@@ -605,6 +605,9 @@ class Optics:
     # (`edit_state.encode_state`), so the name of every other photo's record stays what it was.
     light_model: int = 1
     light_ambient: float = 0.       # version 2: how far the light the photo was taken in is turned down, 0 to 1
+    # Version of glow, halation, bloom and black mist: 1 is the one of 3.0.1 and before, 2 is glow2.py (which also holds the
+    # rules by which a photo gets one or the other). Not written while it is 1, for the same reason.
+    glow_model: int = 1
 
     @property
     def active(self):
@@ -1592,15 +1595,19 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             shafts, shaft_grid(frame_shape or (h, w)),
             depth=depth if shaft_uses_depth(shafts) else None,
             subject=subject if shaft_uses_subject(shafts) else None))
-    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays,
-                                                                       small=maps_source, lamps=lamps)
+    lit = light is not None or studio is not None or rays is not None or lamps is not None
     diffusion_mask = None
-    if diffusion is not None and optics.diffusion_scope:
+    if optics.diffusion_amount and optics.diffusion_scope:
         selected = ai_mattes.get(optics.diffusion_scope)
         if selected is not None:
             diffusion_mask = Image.fromarray(selected)
         else:
-            diffusion = None
+            optics = replace(optics, diffusion_amount=0.)
+    glowing = glow2.fields(image, cube, optics, (lambda linear: _apply_lighting(
+        linear, optics, light, studio, rays, linear.shape[:2], 0, len(linear), lamps=lamps)) if lit else None)
+    optics = glow2.without(optics)
+    glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays,
+                                                                       small=maps_source, lamps=lamps)
     texture_sigma = max(.60, max(h, w) * .00072)
     padding = int(np.ceil(texture_sigma * 4)) if optics.texture else 0
     masks = tuple((mask, mask.matte_inputs(ai_mattes)) for mask in enabled_masks)
@@ -1644,8 +1651,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
             result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
         if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
-                or light is not None or studio is not None or rays is not None or lamps is not None
-                or diffusion is not None):
+                or lit or diffusion is not None or glowing is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop, cols)
@@ -1654,6 +1660,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             if masks:
                 result = _local_grade(result, masks, (h, w), y, stop, cols)
             result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop, cols, lamps)
+            if glowing is not None:
+                result = glowing.apply(result, (h, w), y, stop, cols, diffusion_mask)
             if glow is not None:
                 white = scale_map(glow, (h, w), y, stop, cols)[..., None] * optics.glow * .32
                 warm = scale_map(halo, (h, w), y, stop, cols)[..., None] * optics.halation
