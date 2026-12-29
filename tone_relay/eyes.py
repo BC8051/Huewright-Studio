@@ -314,6 +314,11 @@ class _Pieces:
 _pieces = _Pieces()
 
 
+def release():
+    """Give back the decoded pieces: nobody looks at eyes any more. What was found stays."""
+    _pieces.clear()
+
+
 def _keep_around(photo, image, offset, rectangle, profile):
     """Keep of a decoded picture (its corner at `offset`) what lies around the rectangle, `PIECE` at least."""
     x0, y0 = offset
@@ -1061,9 +1066,11 @@ class EyeStore:
                 self.file.parent.mkdir(parents=True, exist_ok=True)
                 with closing(self._connect()) as db:
                     return what(db)
-            except (sqlite3.OperationalError, sqlite3.InterfaceError):
+            except (sqlite3.OperationalError, sqlite3.InterfaceError, sqlite3.ProgrammingError):
                 return default                      # locked, a full disk, a folder that cannot be written
-            except (sqlite3.DatabaseError, ValueError, TypeError):
+            except (ValueError, TypeError):
+                return default                      # what was asked, not the file: the places the user chose stay
+            except sqlite3.DatabaseError:
                 if again:
                     return default
                 self._ready = False
@@ -1077,7 +1084,8 @@ class EyeStore:
 
     @staticmethod
     def _key(path):
-        return str(Path(path).absolute())
+        # (a name with bytes that are no UTF-8, or half a character from Windows, as `sidecar._key` writes it)
+        return str(Path(path).absolute()).encode('utf-8', 'backslashreplace').decode('utf-8')
 
     def _hold(self, key, chosen, signature, found):
         with self._lock:
