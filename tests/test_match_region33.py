@@ -482,6 +482,17 @@ class Window(unittest.TestCase):
         self.settled()
         self.assertIsNotNone(w.current.match.parts)
 
+    def test_a_part_chosen_while_the_photo_is_being_matched(self):
+        w = self.w
+        self.load_reference(self.reference)
+        steps = len(w.undo_history)
+        w.match_button.click()
+        self.press(2)
+        self.settled()
+        self.assertEqual({fit.part for fit in w.current.match.parts}, set(M.PARTS))
+        self.assertEqual(len(w.undo_history), steps + 2)
+        self.assertRegex(w.match_note.text(), '^已套用到頭髮')
+
     def test_a_part_chosen_first_and_a_new_session(self):
         w = self.w
         self.press(2)

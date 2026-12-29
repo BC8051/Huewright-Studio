@@ -17,6 +17,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from .ai_masks import _resized, _u2net
 from .color import Reach, apply_cube, as_float, build_cube, fit_match, rgb_to_lab, smoothstep
 from .imaging import resize_photo
 
@@ -157,7 +158,7 @@ def _hair_taken_for_clothes(image, classes, faces):
     hair = classes[..., 1]
     lab = cv2.GaussianBlur(rgb_to_lab(as_float(image)), (0, 0), 1.5)
     may_be = classes[..., 1] + classes[..., 4] > .5
-    grown = hair.copy()
+    grown, subject = hair.copy(), None
     sure = hair > .6
     count, labels, stats, _ = cv2.connectedComponentsWithStats(
         cv2.dilate(sure.astype(np.uint8), np.ones((9, 9), np.uint8)))
@@ -168,12 +169,20 @@ def _hair_taken_for_clothes(image, classes, faces):
         a, b = np.median(lab[own], axis=0)[1:]
         if np.hypot(a, b) < .06:
             continue
-        found = _joined(_alike(lab, lab[own]) * may_be, own)
         # Brown, blond and red are the colours of leather, wood and wool too: only gaps are filled there.
         natural = 15 < np.degrees(np.arctan2(b, a)) % 360 < 100
-        reach = np.sqrt(own.sum()) * (.5 if natural else 6.)
+        size = np.sqrt(own.sum())
         away = cv2.distanceTransform((~own).astype(np.uint8), cv2.DIST_L2, 5)
-        grown = np.maximum(grown, np.where(away < reach, found, 0))
+        alike = _alike(lab, lab[own])
+        grown = np.maximum(grown, np.where(away < size * (.5 if natural else 6.), _joined(alike * may_be, own), 0))
+        if natural:
+            continue
+        # Hair that stands up is taken for the background: near the rest of it, when the subject network counts it in.
+        beyond = np.where(away < size, _joined(alike, own), 0) * ~may_be
+        if (beyond > .5).sum() > .5 * LEAST * hair.size:
+            if subject is None:
+                subject = _resized(_u2net(image, 'subject'), hair.shape[::-1])
+            grown = np.maximum(grown, beyond * smoothstep(.5, .8, subject))
     for face in faces[:HEADS]:
         own = _hidden_wig(lab, classes, face)
         if own is not None:

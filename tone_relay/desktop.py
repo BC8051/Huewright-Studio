@@ -5713,6 +5713,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                     if change is not None:
                         self._record_edit(title, (change,))
                     if self.current is shot:
+                        if change is not None:
+                            self._fit_parts(self.undo_history[-1])      # (parts chosen while it was being fitted)
                         self._queue_preview(1)
                         self._message(self._same_scene_note(record)
                                       if record is not None and record['status'] != 'cross-scene'
