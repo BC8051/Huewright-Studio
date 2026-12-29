@@ -414,12 +414,13 @@ def _own_colour(match, cube):
 def cubes(match, parts, tone, chroma, protect, fine=None, size=None, *, film=None):
     """{part: colour cube}. 保護膚色 knows skin by its colour. On hair and clothes, which the outline has set apart from the
     skin already, it would only hold back brown, blond and leather."""
-    made = {}
+    made, plain = {}, None
     for part in parts:
         own = match_of(match, part)
         made[part] = cube = build_cube(own, tone, chroma, protect if part == 'skin' else 0., fine, size, film=film)
         if part != 'clothes' and own is not match and own.chroma is not None:       # (clothes are many materials)
-            plain = build_cube(None, tone, chroma, protect, fine, len(cube), film=film)
+            if plain is None or len(plain) != len(cube):
+                plain = build_cube(None, tone, chroma, protect, fine, len(cube), film=film)
             made[part] = plain + (cube - plain) * _own_colour(own, cube)
     return made
 
@@ -437,22 +438,24 @@ class RegionPlan:
         if not found:
             return plain
         x0 = min(start for _, start, _ in found)
-        x1 = max(start + share.shape[1] for _, start, share in found)
-        window = np.s_[:, x0:x1]
-        colours = np.zeros((*plain[window].shape[:2], 3), np.float32)
-        total = np.zeros(colours.shape[:2], np.float32)
+        window = np.s_[:, x0:max(start + share.shape[1] for _, start, share in found)]
+        entering, below = pixels[window], plain[window]
+        colours = np.zeros(below.shape, np.float32)
+        total = np.zeros(below.shape[:2], np.float32)
         for cube, start, share in found:
             there = np.s_[:, start - x0:start - x0 + share.shape[1]]
-            matched = apply_cube(np.ascontiguousarray(pixels[:, start:start + share.shape[1]]), cube)
-            colours[there] += matched * share[..., None]
-            total[there] += share
-        below = plain[window]
-        colours /= np.maximum(total, 1e-6)[..., None]           # the parts among each other
+            some = share > 0                    # (only these are looked up: a part fills a third of its rows and columns)
+            amount = share[some]
+            colours[there][some] += apply_cube(entering[there][some][None], cube)[0] * amount[:, None]
+            total[there][some] += amount
+        some = total > 0
+        amount, before = total[some], below[some]
+        after = colours[some] / amount[:, None]                 # (the parts among each other)
         if guard is not None:
-            source = as_float(pixels[window])
-            colours = guard.mix(source, colours, below, None if kept is None else kept[window])
+            after = guard.mix(as_float(entering[some])[None], after[None], before[None],
+                              None if kept is None else kept[window][some][None])[0]
         out = plain.copy()
-        out[window] = below + (colours - below) * np.minimum(total, 1.)[..., None]
+        out[window][some] = before + (after - before) * np.minimum(amount, 1.)[:, None]
         return out
 
     def whole(self, image, cube):

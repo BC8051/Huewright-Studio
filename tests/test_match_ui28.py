@@ -348,7 +348,7 @@ class TheNoteAfterARestart(unittest.TestCase):
         from tone_relay.desktop import MainWindow
         window = SimpleNamespace(_same_scene_note=MainWindow._same_scene_note)
         precise = {'status': 'same-scene-paired', 'reasons': ()}
-        shot = SimpleNamespace(match=SimpleNamespace(lut=object()), match_p1=precise, tone=65, chroma=85, photo=None)
+        shot = SimpleNamespace(match=SimpleNamespace(lut=object()), match_p1=precise, tone=65, chroma=85, photo=None, match_regions=())
         self.assertIn('同一張照片', MainWindow._fit_note(window, shot))
         shot.tone = shot.chroma = 0                                          # both sliders at nothing: said as before
         self.assertEqual(MainWindow._fit_note(window, shot), match_report.OFF)
