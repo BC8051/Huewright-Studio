@@ -68,7 +68,7 @@ from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
-from .sidecar import Names, Row
+from .sidecar import Names, Row, find, unseen
 from .xmp_history import VersionsDialog, XmpHistory
 from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
@@ -4439,12 +4439,18 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 reserved.add(key)
                 report(f'儲存 Adobe 設定 · {path.name}')
                 try:
+                    there, together = find(path), mark
+                    if there is not None and not there.contents.damaged:    # (what its rating says and nobody has looked at yet)
+                        new, _, together = unseen(path, there, mark, stored, ledger)
+                        together = mark if not new or mark is None and together == CatalogMark() else together
                     written.append(save_raw_sidecar(path, settings or self._settings_brought(path) or EditSettings(),
-                                                    history, mark))
+                                                    history, together))
+                    if together != mark:
+                        continue                # (it comes in when the folder is opened next)
                     signature = file_signature(written[-1])
                     ledger.remember(path, signature)
                     if settings is not None and stored[0]:
-                        ledger.note({path: Row(written[-1].name, signature, stored)})
+                        ledger.note({path: Row(written[-1].name, signature, stored, mark)})
                 except Exception as error:
                     errors.append(f'{path.name} · {tr(describe(error))}')
             return written, errors

@@ -66,6 +66,10 @@ class Contents:
     saved: tuple = ('', 0, 0)               # by which catalog, and its revisions of settings and mark
     newer: dict = field(default_factory=dict)       # what a newer version put into our settings (edit_state.FEATURES)
     damaged: bool = False
+    # Its writer knows of rating and label: they are left out where a photo has none. (A file the command of 3.0.1 has made
+    # has neither, and says nothing about them. Nor does any file say with a missing flag that there is none: Lightroom
+    # knows the flags since 13.2.)
+    tells: bool = False
 
     @property
     def marked(self):
@@ -91,6 +95,34 @@ class Contents:
         """Whether the file has these settings and this mark already (None: not asked for)."""
         return ((state is None or self.state is not None and state.says_the_same(self.state))
                 and (mark is None or self.mark() == mark))
+
+
+def joined(mine, contents, base, stored, written):
+    """The mark of a photo that has one here (`mine`, stored at `stored`) and in its file (written at `written`): rating,
+    label and flag each for itself. -> (the mark, 'here' or 'there' for the side of which a value had to give way, or '').
+
+    `base`: what both said when they were last in step. A value that is still that one gives way to the other, also to
+    none: the user has taken it away there. Where both were changed the later one counts, and the file's where the time
+    of the change there is not known (Lightroom's file says when it was written, not when the stars were given).
+    Without `base` (a file nobody here has looked at) nothing on one side is no answer to a value on the other: a flag set in
+    3.0 said nothing about the stars in Lightroom's file, and put them back to 0 when its folder was opened."""
+    theirs = contents.mark(mine if base is None or not contents.tells else replace(mine, rating=0, tag=''))
+    later = (contents.saved[2] or written) > stored
+    values, gone = {}, ''
+    for name in ('rating', 'tag', 'flag'):
+        here, there = getattr(mine, name), getattr(theirs, name)
+        was = None if base is None else getattr(base, name)
+        if base is None and not (here and there):
+            values[name] = here or there
+        elif was == there:
+            values[name] = here
+        elif was == here:
+            values[name] = there
+        else:
+            values[name] = there if later else here
+            if here and there and here != there:
+                gone = 'here' if later else 'there'
+    return CatalogMark(**values), gone
 
 
 def _marks(desc):
@@ -147,6 +179,8 @@ def read(packet, photo):
     except UNREADABLE:
         state = None                        # (our record is damaged: what is left of the file still counts)
     rating, tag, flag = _marks(desc)
+    basic = f'{{{XAP}}}'
+    tells = bool(desc.get(PHOTO)) or any(name.startswith(basic) for name in (*desc.attrib, *(child.tag for child in desc)))
     made_for = desc.get(PHOTO) or desc.get(RAW_NAME) or ''
     foreign = _foreign(desc)
     saved = '', 0, 0
@@ -156,7 +190,8 @@ def read(packet, photo):
             saved = who, int(edits), int(marks)
     except ValueError:
         pass
-    return Contents(state, rating, tag, flag, made_for, bool(state is not None or desc.get(PHOTO)), foreign, saved, newer)
+    return Contents(state, rating, tag, flag, made_for, bool(state is not None or desc.get(PHOTO)), foreign, saved, newer,
+                    tells=tells)
 
 
 # ---- which file -----------------------------------------------------------------------------------------------------
@@ -399,7 +434,9 @@ class Written:
     signature: tuple | None = None
     created: bool = False
     differs: Contents | None = None         # not written: the file was changed elsewhere and says something else
+    row: 'Row | None' = None                # with it: what the ledger has of the photo
     error: BaseException | None = None
+    mark: CatalogMark | None = None         # what the file says of the photo's rating, label and flag now
 
 
 def _bring(former, photo):
@@ -414,6 +451,18 @@ def _bring(former, photo):
         return _read_file(place, photo)
     except (OSError, ValueError):           # (another disk: a new one is written)
         return None
+
+
+def unseen(photo, opened, mark, stored, ledger, over=None):
+    """Whether the file beside a photo was changed since anybody here has looked at it, and what its mark and `mark` are
+    together. -> (whether, the ledger's row, `joined`)"""
+    if (any(same_file(signature, opened.signature) for signature in (ledger.last(photo), over) if signature is not None)
+            or opened.contents.against(ledger.identity, stored) < 0):
+        return False, None, mark
+    row = ledger.rows([photo]).get(photo)
+    mine = CatalogMark() if mark is None else mark
+    base = None if row is None else row.base(mine, stored)
+    return True, row, joined(mine, opened.contents, base, stored[1], opened.signature[1])[0]
 
 
 def write(record, ledger, history=None):
@@ -434,14 +483,12 @@ def write(record, ledger, history=None):
         if contents.damaged:
             raise ValueError(f'「{file.name}」已損壞，無法合併，所以沒有覆寫。請把它移走或刪除，再儲存一次。')
         if not brought and contents.says(record.state, record.mark) and (contents.ours or record.state is None):
-            return Written(photo, file, opened.signature)
-        known = ledger.last(photo)
-        seen = [signature for signature in (known, record.over) if signature is not None]
-        if (not brought and contents.state is not None and record.state is not None
-                and contents.against(ledger.identity, record.stored) >= 0
-                and not any(same_file(signature, opened.signature) for signature in seen)
-                and not contents.says(record.state, None)):
-            return Written(photo, file, opened.signature, differs=contents)
+            return Written(photo, file, opened.signature, mark=contents.mark())
+        new, row, mark = unseen(photo, opened, record.mark, record.stored, ledger, record.over)
+        if new and not brought and (
+                contents.state is not None and (record.state is None or not record.state.says_the_same(contents.state))
+                or mark != (record.mark or CatalogMark())):
+            return Written(photo, file, opened.signature, differs=contents, row=row)
     state = record.state
     if state is not None and contents is not None and contents.state is not None and state.says_the_same(contents.state):
         state = None                        # (only the mark is new: the rest stays as it is, byte for byte)
@@ -456,7 +503,8 @@ def write(record, ledger, history=None):
     put(file, packet, old, like=photo)
     signature = file_signature(file)
     ledger.remember(photo, signature)
-    return Written(photo, file, signature, created=old is None)
+    mark = record.mark if record.mark is not None else contents.mark() if contents is not None else CatalogMark()
+    return Written(photo, file, signature, created=old is None, mark=mark)
 
 
 # ---- what was written -----------------------------------------------------------------------------------------------
@@ -467,6 +515,11 @@ class Row:
     file: str               # its name
     signature: tuple
     stored: tuple           # the revisions of the catalog's settings and mark at that time
+    mark: CatalogMark | None = None     # the mark both had then
+
+    def base(self, mine, stored):
+        """The mark both sides had when they were last in step (`mine`: the one here now, of the revisions `stored`)."""
+        return mine if self.stored[1] == stored[1] else self.mark
 
 
 def _key(path):
@@ -522,6 +575,7 @@ class Ledger:
                 with self._lock, closing(sqlite3.connect(self.location, timeout=5.)) as db, db:
                     db.execute('CREATE TABLE IF NOT EXISTS beside (path TEXT PRIMARY KEY, file TEXT, size INTEGER, '
                                'modified INTEGER, edits INTEGER, marks INTEGER)')
+                    db.execute('CREATE TABLE IF NOT EXISTS marks (path TEXT PRIMARY KEY, rating INTEGER, tag TEXT, flag INTEGER)')
                     return work(db)
             except sqlite3.OperationalError:            # (locked, or a folder that cannot be written to)
                 return None
@@ -543,10 +597,10 @@ class Ledger:
             found = {}
             for start in range(0, len(names), 400):
                 group = names[start:start + 400]
-                for name, file, size, modified, edits, marks in db.execute(
-                        'SELECT path, file, size, modified, edits, marks FROM beside WHERE path IN '
-                        f'({",".join("?" * len(group))})', group):
-                    found[keys[name]] = Row(file, (size, modified), (edits, marks))
+                for name, file, size, modified, edits, marks, *mark in db.execute(
+                        'SELECT path, file, size, modified, edits, marks, rating, tag, flag FROM beside '
+                        f'LEFT JOIN marks USING (path) WHERE path IN ({",".join("?" * len(group))})', group):
+                    found[keys[name]] = Row(file, (size, modified), (edits, marks), None if None in mark else CatalogMark(*mark))
             return found
         return self._run(work) or {}
 
@@ -557,6 +611,11 @@ class Ledger:
                 (_key(photo), row.file, *row.signature, *row.stored) for photo, row in rows.items() if row is not None])
             db.executemany('DELETE FROM beside WHERE path = ?',
                            [(_key(photo),) for photo, row in rows.items() if row is None])
+            db.executemany('DELETE FROM marks WHERE path = ?',
+                           [(_key(photo),) for photo, row in rows.items() if row is None or row.mark is None])
+            db.executemany('INSERT OR REPLACE INTO marks VALUES (?, ?, ?, ?)', [
+                (_key(photo), row.mark.rating, row.mark.tag, row.mark.flag)
+                for photo, row in rows.items() if row is not None and row.mark is not None])
         if rows:
             self._run(work)
 
@@ -572,6 +631,7 @@ class Found:
     file: Path | None = None                # None: there is no file
     signature: tuple | None = None
     contents: Contents | None = None        # None: the file is as it was, the catalog is not
+    record: Record | None = None            # what was to be written when it was found; None: when the folder was opened
 
 
 def names_in(folder):
