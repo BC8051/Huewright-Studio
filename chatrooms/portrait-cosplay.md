@@ -1,13 +1,19 @@
 # cosplay 人像（3.3）
 
-- **最後更新：** 2026-12-28 19:57（台北）
-- **狀態：** 等擁有者。第一段做完，對照圖已傳給擁有者；擁有者同意才做第二段。GitHub 測試 run `52279587664` 四台都通過。
-- **程式分支：** `feature/portrait-cosplay` @ `a25a996`（程式在 `a2e7d77`）
-- **基準：** `fix/3.0.1-new-cameras` @ `0936279`（程式等於 `v3.0.1`）
+- **最後更新：** 2026-12-29 08:40（台北）
+- **狀態：** 進行中，第二段（擁有者 12-29 09:29 東京時間同意）：眼白血絲、局部追色、遮罩加項目。去雜毛先不動（擁有者：先等等）。
+- **程式分支：** `feature/3.1-portrait-stage2`（第一段在 `feature/portrait-cosplay`，已在 `integration/3.1` 裡）
+- **基準：** `integration/3.1` @ `4653e9e`
 
 ## 現在在做
 
-沒有。等擁有者看對照圖。
+兩個子代理：`wip/p2-match`（局部追色）、`wip/p2-masks`（眼白血絲、遮罩的紋理／清晰度／色彩分級）。
+
+## 正在改的檔案（第二段）
+
+- 新檔：局部追色與血絲各一個模組、測試。
+- `imaging.py`（`LightMask`、`_local_grade`、`render_color` 的遮罩與局部追色那幾段）、`preview.py`、`exports.py`、`batch.py`、`edit_state.py`、`copy_settings.py`、`retouch.py`（多一個滑桿欄位）。
+- `desktop.py`：只有參考追色頁、遮罩面板、五官與妝感的一條滑桿。
 
 ## 改過的檔案
 
