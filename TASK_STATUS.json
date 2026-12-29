@@ -2238,9 +2238,11 @@
     "known": [
       "Lightroom itself not tried",
       "version number still 3.0.1",
-      "see 'Known, not changed (second part)'"
+      "see 'Known, not changed (second part)'",
+      "RAW samples: raw.pixls.us did not answer on 2026-12-29; those tests ran here only"
     ],
     "next": "the owner runs scripts/build_trial_mac.sh and scripts/test_on_mac.sh on his M4; then version 3.1, notes, packages at his word",
-    "rollback": "integration/3.1 @ 4653e9e is the state before; 3.0.1 reads the records and .xmp files made here"
+    "rollback": "integration/3.1 @ 4653e9e is the state before; 3.0.1 reads the records and .xmp files made here",
+    "light_column": "new 頂部光柱 without white dots (Light.beam_rule 2, tests/test_rays_column31.py); stored lights keep rule 1"
   }
 }

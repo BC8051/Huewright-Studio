@@ -128,7 +128,8 @@ A light that a photo has already keeps its picture (rule 1, P8 to the bit); ÈáçË
 Linux, 2 cores, 8 GB, four testers at once; numbers of the merged tree of 2026-12-29.
 
 - **Stored edits.** By SHA-256: preview, two kinds of drag, region, 100 % view, TIFF, JPEG, on 13 photos (RAF, ARW, NEF, CR3, RW2, DNG, HEIF, JPEG, TIFF). 121 records of 3.0.1, 811 pictures: 0
-  different; 99 records of 4653e9e, 663 pictures: 0 different. Three thumbnails with a same-scene match differ from 3.0.1, which refused its own match after a restart.
+  different; 99 records of 4653e9e, 663 pictures: 0 different. After the last two fixes the 46 of them with noise reduction or rays again, 285 pictures: 0 different.
+  Three thumbnails with a same-scene match differ from 3.0.1, which refused its own match after a restart.
 - **Files.** 239 RAW files and 117 odd ones (cut, damaged, empty, 1x1, 30000 px wide, CMYK, palette ...) against 4653e9e: preview, thumbnail and camera JPEG the same, 0 different, no crash.
 - **Records.** 400 random ones with every new setting through catalog, daily copy and `.xmp`: 0 differences; 3000 malformed records and 3000 files: nothing reaches the user; 27 forms of other
   programs' files: every foreign value kept or the file left alone; killed six times while writing: 0 damaged files; 2500 photos; two computers, renames and moved folders in 16 random sessions.
