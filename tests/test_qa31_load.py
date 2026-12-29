@@ -13,7 +13,10 @@ import unittest
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import test_eye_view31 as views  # noqa: E402
-from tone_relay import beside, eye_view, eyes  # noqa: E402
+import numpy as np  # noqa: E402
+from tone_relay import beside, eye_view, eyes, light_scene  # noqa: E402
+from tone_relay.imaging import Optics  # noqa: E402
+from tone_relay.relight import StudioLight  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -168,6 +171,22 @@ class MemoryOfTheEyes(views.Window):
             self.wait(lambda: self.held() == (0, 0, 0), 'the memory was not given back')
         look()                                          # ... and they come again
         self.assertTrue(all(self.held()))
+
+
+class MemoryOfTheLamps(unittest.TestCase):
+    def test_the_maps_of_a_photo_go_with_the_photo(self):
+        """Not only with the next photo that has lamps: after the last one the scenes of up to four photos stayed for good."""
+        light_scene.forget()
+        self.addCleanup(light_scene.forget)
+        optics = Optics(light_model=2, studio_lights=(StudioLight(use_depth=False),))
+        frame = np.full((300, 400, 3), 20000, np.uint16)
+        scene, _ = light_scene.for_photo(frame, optics, gpu=False)
+        light_scene.found(frame, 'parts', lambda image: image.copy())
+        item = light_scene._known[0]
+        self.assertIs(light_scene.for_photo(frame, optics, gpu=False)[0], scene)
+        self.assertTrue(item.scenes and 'parts' in item.maps)
+        del frame
+        self.assertEqual((item.frame(), item.scenes, item.maps, item.analysis), (None, {}, {}, None))
 
 
 if __name__ == '__main__':
