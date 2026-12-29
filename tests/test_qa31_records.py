@@ -6,7 +6,7 @@ from dataclasses import replace
 import os
 from pathlib import Path
 import re
-from time import time_ns
+from time import monotonic, time_ns
 import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
@@ -318,6 +318,52 @@ class Beside(beside31.Window):
             self.quiet(w)
         self.assertEqual(beside31.exposure(w.photo_index[self.folder / 'c.jpg']), .5)
         self.assertEqual(self.names(), ['c.jpg.xmp'])
+
+    def test_edits_later_than_the_file_that_was_moved_with_the_photo(self):
+        """The folder was renamed while the photo was open, or moved after edits that could not be written beside it: the older
+        file came along, and the later edits were in the catalog under the former path without a word."""
+        from tone_relay import desktop
+        for case in ('open', 'switched off', 'edited elsewhere since'):
+            with self.subTest(case):
+                self.photo('a.jpg')
+                w = self.window(case)
+                shot = self.edit(w, 'a.jpg', .3)
+                former, there = self.folder, None
+                if case != 'open':
+                    w.settings.setValue(beside.SETTING, False)
+                    self.edit(w, 'a.jpg', .7)
+                    w._set_photo_mark(rating=4)
+                    self.quiet(w)
+                    w.settings.setValue(beside.SETTING, True)
+                self.folder = self.top / f'moved {case}'
+                former.rename(self.folder)
+                if case == 'open':
+                    self.assertTrue(w._change_photo('曝光', grade=replace(shot.grade, exposure=.7)))
+                    w._set_photo_mark(rating=4)
+                    self.quiet(w)
+                elif case != 'switched off':
+                    there = self.window('there')
+                    self.edit(there, 'a.jpg', .9)
+                    there._set_photo_mark(flag=1)
+                    self.quiet(there)
+                asked = []
+                with patch.object(desktop.MainWindow, '_ask_moved', lambda w, found, doubt: (asked.append(len(found)), there is None)[1]):
+                    self.open(w)
+                    end = monotonic() + 1.
+                    while monotonic() < end:
+                        self.app.processEvents()
+                    self.quiet(w)
+                shot = w.photo_index[self.folder / 'a.jpg']
+                expected = (.9, CatalogMark(0, '', 1)) if there else (.7, CatalogMark(4))
+                self.assertEqual((beside31.exposure(shot), shot.catalog_mark), expected)
+                self.assertEqual(asked, [1])
+                self.assertEqual((round(self.beside('a.jpg').state.grade.exposure, 6), self.beside('a.jpg').mark()), expected)
+                for window in (w, there):
+                    if window is not None:
+                        self.close(window)
+                self.folder.rename(self.top / f'done {case}')
+                self.folder = former
+                former.mkdir()
 
     def test_edits_beside_a_photo_that_cannot_be_read_are_said_and_kept(self):
         self.photo('a.jpg')
