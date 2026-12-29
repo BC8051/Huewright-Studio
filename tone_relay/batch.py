@@ -104,7 +104,7 @@ def _plan_matcher(reference, size):
     where = reference.parts()
 
     def on_parts(photo):
-        found = match_region.on_photo(photo.preview, photo.portrait, photo.strokes, photo.analysis)
+        found = match_region.on_photo(photo.preview, photo.portrait, photo.strokes, photo.analysis, strict=False)
         return match_region.fit(match_whole(photo), found, where, reference.mode)
     if reference.mode == 'aligned':         # (one calibration, from the anchor, as for the whole photo)
         match = on_parts(replace(reference.anchor, preview=_pixels(reference.anchor, size)))
