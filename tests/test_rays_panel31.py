@@ -445,6 +445,17 @@ class TwoPanels(qa.Driven):
             self.assertEqual(self.w.current.optics.rays, before)
             np.testing.assert_array_equal(self.w.preview_pixels, shown)
 
+    def test_without_rays_the_panel_shows_what_they_would_start_with(self):
+        self.w._open_tool('rays')
+        self.rays.apply.click()
+        started = {key: knob.value for key, knob in (*self.rays.knobs.items(), *self.rays.scene_knobs.items())}
+        self.rays.knobs['haze'].slider.setValue(300)
+        self.rays.scene_knobs['opacity'].slider.setValue(20)
+        self.show(1)
+        self.assertFalse(self.rays.apply.isChecked() or self.rays.snap.isEnabled())
+        self.assertEqual({key: knob.value for key, knob in (*self.rays.knobs.items(), *self.rays.scene_knobs.items())}, started)
+        self.assertEqual(self.w.current.optics.rays, R.RaysEdit())
+
     def test_a_slider_that_does_nothing_is_not_shown_and_keeps_its_value(self):
         self.lit()
         panel, mode = self.rays, self.rays.mode

@@ -79,8 +79,71 @@ version of the tree: from here on it fails with the published 3.0.1 (use the scr
 - Shadows come from a 518 px depth: no lashes, no strands. How far the wall is behind is a guess. Foliage is noisy. Glass is a surface.
 - Bright windows and skies count as surfaces and take the lamp's light.
 - The true shadow is a little too light on the subject (.03 to .05 instead of 0).
-- On a turned photo the numbers of position and direction refer to the photo as it was taken; the handles are right.
+- On a photo that was turned or mirrored the numbers of position and direction are those that are seen (since stage two). Straightening and the
+  crop are not counted in: 0 % is the edge of the frame, not of the crop.
 - Not tested: a GPU, physical Mac and Windows machines, Portrait V2 with its models together with lamps, AI RAW denoise with lamps.
+
+## Stage two: the rays panel (branch `relight2-rays`, 2026-12-29)
+
+Creative Rays (創意光束). Records of 3.0.1 are drawn and written back as they were; what is new is stored only when it is used.
+
+**Two panels with lights.** The handles of 多光源 are on the photo while its section is open and seen, those of the rays on their page; never both, not
+over the original, not under another tool. Esc gives a ray back that is held. Numbers of position and direction as seen on a turned photo
+(`light_gizmo.Shown`). A lamp added in the first 5 s asks for the depth model itself.
+
+**Three sliders more** (`creative_rays_panel.LIGHT_KNOBS`): 發光門檻 (`threshold`), 霧的濃淡變化 (`density_var`), 地面受光 (`surface`). The automatic
+strength took part of them back, as it did with density and haze in 2.8.1: an uneven haze made the light up to 5 times darker, more light on the
+ground took light out of the air, a threshold near 1 made it jump. Moving one keeps the strength as it was (`auto_surface`, `auto_density_var`,
+`auto_threshold`; `light8.solved_at`); put back, the record is as if it had never been moved. 發光門檻 starts at .40: below, a night photo shines as a whole.
+
+**What does nothing is not shown** (`creative_rays.idle_controls`, a rule on the light's fields, tested against the engine). Mean change of the
+picture in 8-bit steps from one end of the slider to the other, four photos (forest, window, stage, a hiker in a wood), natural / dramatic:
+
+| | window, light in the frame | window, beside it | forest | backlight | stage | column | smoke | ambient |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 光束數量 | 0 | 0 | 0 | 0 | .5-.8 / .7-1.3 | .1-.2 / .2-.3 | 0 | 0 |
+| 光紋寬度 | 0 | 0 | 0 | 0 | .3-.5 / .5-1.0 | 0 / .1 | 0 | 0 |
+| 光源尺寸 | 0 | 15-38 / 23-47 | 0 | 12-36 / 12-40 | 5-12 / 7-19 | 3-4 / 4-7 | 5-42 / 7-53 | 0 |
+| 發光門檻 | 6-22 / 9-31 | 0 | 18-51 / 26-71 | .4-19 / .4-20 | 0 | 0 | .5-14 / .5-20 | 4-31 / 6-49 |
+| 霧的濃淡變化 | 1.7-6 / 2-8 | 5-7 / 6-10 | .8-11 / 1.1-15 | 14-24 / 14-25 | 1.3-2.5 / 1.8-3.5 | 2.5-3.8 / 4-6 | 11-21 / 17-29 | 2-10 / 3-14 |
+| 地面受光 | .1-2.5 / .1-3.3 | .6-3.8 / .9-4.3 | .1-4.5 / .1-6 | 1.0-10 / 1.0-11 | .3-1.4 / .4-1.5 | .1-.8 / .1-1.1 | 1.1-6 / 1.1-8 | .3-4 / .5-6 |
+| 光束方向 | 7-24 / 11-35 | 15-26 / 23-40 | 3-19 / 5-27 | 0 | 5-13 / 8-18 | 3-6 / 5-8 | 0 | 0 |
+| 光束柔度 | .2-1.3 / .3-1.8 | .4-1.1 / .7-1.0 | .2-2.2 / .2-3.0 | 0-.6 / 0-.5 | .2-.5 / .3-.9 | .4-.7 / .6-1.0 | .1-.5 | 0-.3 / 0-.5 |
+
+(The three new ones as the panel moves them, the strength kept; the others as in 3.0.1.) 地面受光 lights what is there: next to nothing on a dark stage.
+光束柔度 acts too little; 場景色彩保護 0 on a black and white photo, .2 to 1.4 on most, 5 at most. The engine was not changed for them. 主體保護 and
+主體受光 act where a subject is found. 邊緣柔和 also acts on a ray whose coverage is below 360° (森林穿透光, 1 to 3); it is shown for lamps only, as before.
+
+**Small subjects** (`Scene.subject_rule` 2, `light8.subject_parts`). A matte below 2 % of the picture was thrown away. New rays keep each part that is
+sure and larger than about .03 %, protected the less the smaller (the farther away) it is. What shines is no subject at any size: a window that
+the subject network took for the subject blocked its own light. Light added on the subject against the ring around it:
+
+| | rule 1 (3.0.1) | rule 2 |
+| --- | --- | --- |
+| hiker, .15 % of the picture, four modes | .73-1.97 | .21-.57 |
+| figures on a stage, .81 % | .95-1.12 | .35-.46 |
+| board before a cafe, .73 % | .76-.78 | .16-.17 |
+| face between neon signs, 1.9 % (small network) | .88-.89 | .12-.13 |
+| letters of a neon sign, no subject in a wood | | the same pixels as rule 1 |
+
+Rays that were there before keep rule 1 until 保護小主體 is pressed (one step); the button is there only when the photo has such a subject. The small
+network of the program seldom finds a small person: this needs the fine subject model.
+
+**吸附到最近的亮處** (`bright_spots.py`): the nearest place that looks like a source, for the selected ray or lamp; no network, .06 to .15 s. On 25 photos and
+a COCO picture, sources marked by eye, lights put on a grid of 52 places: 692 of 780 right (89 %), 447 of 482 (93 %) for those put within .12
+diagonals of a source, 11 of 11 photos without a source left alone. Without depth and matte 87 % and 7 of 11. The rules were made on these same photos. On six
+others: four without a source right, a backlit cat half (the window, but also its white cheek), a white gable under a grey sky wrong. Known wrong: the
+haze beside a low sun (misty path), a sunlit wall when the light stands on it and the window is far.
+
+**Records.** The new fields lie beside the scene, `{"scene": <as 3.0.1 writes it>, "more": {...}}`: 3.0.1 refuses unknown fields in a scene and drew no
+rays at all; of this form it reads the scene and draws it without them. `frame_change._rays` looks for `lights` at the top and would miss them in this
+form: no matter today (such a record always has its `frame`), to be changed before `frame` 3.
+
+Against 3.0.1 and 4653e9e, separate processes, SHA-256: 88 records (all modes and looks, 1 to 4 lights, random sliders, colours, with glow, bloom,
+diffusion, lamps of version 1 and 2, masks, old shafts), each as preview, two drag frames, 100 % view and export: BITS_RESULT. 6000 random
+scenes read and written again: the same bytes. 3000 scenes of this branch read by 3.0.1: all drawn, none refused.
+
+Tests: `test_rays_panel31.py` (28, no model).
 
 ## Hosted tests
 
