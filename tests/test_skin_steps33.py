@@ -478,7 +478,8 @@ class TheFormerStepsStay(unittest.TestCase):
             stain(rgb, x, y, 6, PIMPLE)
         image = photo(rgb)
         found = analysis_of((700, 600), [face_row()])
-        names = {field.name for field in retouch.Retouch.__dataclass_fields__.values()} - {'shape', 'v2', 'method'}
+        # (眼白血絲 is one step for photos of both methods: tests/test_eye_veins33.py)
+        names = {field.name for field in retouch.Retouch.__dataclass_fields__.values()} - {'shape', 'v2', 'method', 'eye_veins'}
         cfg = Retouch(**{name: .5 for name in names if name != 'flyaway'}, method=1)
         own = {name for name, value in vars(skin_steps).items()
                if callable(value) and getattr(value, '__module__', '') == skin_steps.__name__}
