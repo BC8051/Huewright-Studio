@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import time_ns
 import unittest
 from unittest.mock import patch
 import zlib
@@ -22,7 +23,7 @@ from PySide6.QtCore import QPoint, Qt
 import tifffile
 
 import test_edit_qa28 as qa
-from tone_relay import adobe, copy_settings, glow2, look_thumbnail
+from tone_relay import adobe, copy_settings, desktop, glow2, look_thumbnail
 from tone_relay.batch import BatchPhoto, process_batch
 from tone_relay.color import Color, build_cube, srgb_to_linear
 from tone_relay.edit_state import EditSettings, EditStore, decode_state, encode_state, file_signature, look_digest
@@ -504,11 +505,9 @@ class Window(qa.Driven):
 
     def reopen(self, state):
         """The photo with settings from the catalog, as after a start of the program."""
-        from time import time_ns
         EditStore(self.folder / 'photo-edits.sqlite3').save_many([(self.path, file_signature(self.path), time_ns(), state)])
         self.close_window()
-        self.w = qa.MainWindow(settings=self.w.settings, data_dir=str(self.folder)) if hasattr(qa, 'MainWindow') else \
-            type(self.w)(settings=self.w.settings, data_dir=str(self.folder))
+        self.w = desktop.MainWindow(settings=self.w.settings, data_dir=str(self.folder))
         self.w._alert = lambda title, error: self.fail(f'{title}: {error}')
         self.w.show()
         self.canvas = self.w.canvas
