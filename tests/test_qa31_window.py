@@ -11,7 +11,7 @@ import numpy as np
 from PySide6.QtCore import Qt
 
 import test_beside31 as beside31
-from tone_relay import creative_rays
+from tone_relay import creative_rays, shortcuts
 from tone_relay.edit_state import EditSettings
 from tone_relay.film import Film
 from tone_relay.removal import Selection
@@ -79,6 +79,21 @@ class DeleteWhileTheEyeIsShown(beside31.Window):
         with patch.object(w, '_delete_photos', lambda: asked.append(1)):
             w._delete_pressed()
         self.assertEqual((len(asked), len(shot.strokes)), (1, 1))
+
+
+class TheOverviewOfTheKeys(beside31.Window):
+    def test_no_command_is_cut_off(self):
+        w = self.window(folder=False)
+        for language in ('zh-Hant', 'zh-Hans', 'en'):
+            w._select_language(language)
+            dialog = shortcuts.ShortcutsDialog(w)
+            dialog.show()
+            self.app.processEvents()
+            table = dialog.table
+            self.assertGreaterEqual(table.columnWidth(1), table.sizeHintForColumn(1), language)
+            self.assertLess(dialog.width(), 900, language)
+            dialog.close()
+            dialog.deleteLater()
 
 
 class RaysOfAPreviewThatWasGivenUp(unittest.TestCase):
