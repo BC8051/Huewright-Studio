@@ -254,7 +254,7 @@ class SettingsBeside:
         self._job(lambda _: self._look_beside(paths, LATER), complete, busy=False, pool=self.sidecar_pool)
 
     def _sidecars_found(self, found):
-        writes, given_way, gone, steps, stored, marked = 0, [], [], [], [], []
+        writes, unread, given_way, gone, steps, stored, marked = 0, 0, [], [], [], [], []
         touched = {change.shot.path for entry in self.undo_history for change in entry.changes} if found else ()
         for item in found:
             path = item.photo
@@ -287,6 +287,12 @@ class SettingsBeside:
                 continue
             if contents.damaged:
                 continue                    # (said when the photo is edited)
+            if contents.unread and not shot.edited and str(path) not in self.stored_told:
+                if contents.newer:
+                    self._tell_newer(shot)
+                else:
+                    self.stored_told.add(str(path))
+                    unread += 1
             against = contents.against(self.sidecars.identity, item.stored)     # (written by this very catalog?)
             same_edits = against > 0 or item.row is not None and item.row.stored[0] == item.stored[0]   # (nothing new here)
             other_state = contents.state is not None and (state is None or not contents.state.says_the_same(state))
@@ -346,6 +352,10 @@ class SettingsBeside:
         if given_way:
             self._keep_marks(given_way)
         self._store_taken(steps, stored, marked)
+        if unread:
+            text = '有 {count} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。'
+            QTimer.singleShot(0, self, lambda: None if self.closing or self.closed
+                              else self._alert('照片先前的編輯', tr(text.format(count=unread))))
         if gone:
             QTimer.singleShot(0, self, lambda: self._offer_gone(gone))
         self._run_sidecars()

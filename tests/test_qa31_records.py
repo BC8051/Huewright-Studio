@@ -158,6 +158,18 @@ class Files(sidecar31.Folder):
         self.assertEqual(len(self.ledger.rows([odd, self.raw])), 2)
         self.assertIsNotNone(sidecar.packet_for(odd, edited(), CatalogMark(1), adobe=False))
 
+    def test_settings_nobody_can_read_are_kept_before_they_are_replaced(self):
+        jpeg = self.photo('b.jpg')
+        done = self.save(jpeg, edited(), CatalogMark(1))
+        text = done.file.read_bytes()
+        broken = re.sub(rb'(tr:Edits="[^"]{60})[^"]*', rb'\1', text)
+        done.file.write_bytes(broken)
+        contents = find(jpeg).contents
+        self.assertTrue(contents.unread and contents.state is None and contents.rating == 1)
+        again = Ledger(self.top / 'data' / 'another.sqlite3')
+        sidecar.write(sidecar.Record(jpeg, edited(exposure=1.), CatalogMark(1)), again, self.history)
+        self.assertIn(broken, [self.history.packet(done.file, version.saved) for version in self.history.versions(done.file)])
+
 
 class Beside(beside31.Window):
     def raw(self, mark=None, at=None):
@@ -272,6 +284,20 @@ class Beside(beside31.Window):
         self.wait(lambda: w.export_job is None, 'saved')
         contents = find(raw).contents
         self.assertEqual((contents.mark(), contents.foreign), (CatalogMark(4, 'Red', 1), False))
+
+    def test_edits_beside_a_photo_that_cannot_be_read_are_said_and_kept(self):
+        self.photo('a.jpg')
+        there = self.window('there')
+        self.edit(there, 'a.jpg', .5)
+        self.close(there)
+        file = self.folder / 'a.jpg.xmp'
+        file.write_bytes(re.sub(rb'(tr:Edits="[^"]{60})[^"]*', rb'\1', file.read_bytes()))
+        broken = file.read_bytes()
+        w = self.window()
+        self.assertEqual([title for title, _ in self.said], ['照片先前的編輯'])
+        self.assertEqual(file.read_bytes(), broken)
+        self.edit(w, 'a.jpg', .2)
+        self.assertIn(broken, [w.xmp_history.packet(file, version.saved) for version in w.xmp_history.versions(file)])
 
 
 if __name__ == '__main__':

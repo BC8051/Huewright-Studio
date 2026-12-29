@@ -66,6 +66,7 @@ class Contents:
     saved: tuple = ('', 0, 0)               # by which catalog, and its revisions of settings and mark
     newer: dict = field(default_factory=dict)       # what a newer version put into our settings (edit_state.FEATURES)
     damaged: bool = False
+    unread: bool = False                    # it has settings of ours that this version cannot read
     # Its writer knows of rating and label: they are left out where a photo has none. (A file the command of 3.0.1 has made
     # has neither, and says nothing about them. Nor does any file say with a missing flag that there is none: Lightroom
     # knows the flags since 13.2.)
@@ -185,11 +186,11 @@ def read(packet, photo):
         desc = _gathered(ET.fromstring(packet.strip(b'\x00 \t\r\n')))
     except UNREADABLE:
         return Contents(damaged=True)
-    newer = {}
+    newer, unread = {}, False
     try:
         state = read_description(desc, newer, own=True, source=photo)
     except UNREADABLE:
-        state = None                        # (our record is damaged: what is left of the file still counts)
+        state, unread = None, True          # (our record is damaged: what is left of the file still counts)
     rating, tag, flag = _marks(desc)
     basic = f'{{{XAP}}}'
     tells = bool(desc.get(PHOTO)) or any(name.startswith(basic) for name in (*desc.attrib, *(child.tag for child in desc)))
@@ -204,7 +205,7 @@ def read(packet, photo):
     except ValueError:
         pass
     return Contents(state, rating, tag, flag, made_for, bool(state is not None or desc.get(PHOTO)), foreign, saved, newer,
-                    tells=tells)
+                    unread=unread, tells=tells)
 
 
 # ---- which file -----------------------------------------------------------------------------------------------------
@@ -513,6 +514,8 @@ def write(record, ledger, history=None):
                         opened.signature[1])
         except (OSError, ValueError, sqlite3.Error):
             pass
+    if contents is not None and contents.unread and state is not None and history is not None:
+        history.add(file, old, opened.signature[1])     # (damaged, or a later version's: as it is, or it is not replaced)
     put(file, packet, old, like=photo)
     signature = file_signature(file)
     ledger.remember(photo, signature)
