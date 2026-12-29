@@ -434,10 +434,13 @@ class Off(Window):
         self.assertFalse(own.grid_bar.isVisible() or own.view_bar.isVisible())
         self.assertTrue(w.photo_controls.isVisible())
         height = w.canvas.height()
+        own.view_bar.setFixedHeight(5)              # (whatever it was when the window was built: a Mac's buttons grow after that)
         self.key('Y')
         self.assertTrue(own.view_bar.isVisible())
         self.assertFalse(w.photo_controls.isVisible() or own.grid_bar.isVisible())
         self.assertEqual(own.view.height(), height)                                 # (the picture's place stays)
+        self.key('Y')
+        self.assertEqual(w.canvas.height(), height)
 
 
 class Grid(Window):

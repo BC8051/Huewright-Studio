@@ -1268,7 +1268,6 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         set_tooltip(native, '每個原始像素對應一個螢幕像素')
         photo_tools.addWidget(native)
         tools.addWidget(self.eyes.build_view_bar(), 1)      # (in its place while the single view shows the eye)
-        self.eyes.view_bar.setFixedHeight(self.photo_controls.sizeHint().height())     # (the photo does not move by it)
         workspace.addWidget(toolbar)
 
         self.preview_activity = QFrame()
@@ -3226,6 +3225,14 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         set_tooltip(self.edge_left, tr('隱藏照片資料夾' if self.folder_panel.isVisibleTo(self) else '顯示照片資料夾') + '（F7）')
         set_tooltip(self.edge_right, tr('隱藏調整面板' if self.editor_panel.isVisibleTo(self) else '顯示調整面板') + '（F8）')
         set_tooltip(self.edge_bottom, tr('隱藏底部照片列' if strip and not self.focus_mode else '顯示底部照片列') + '（F6）')
+        if self.eyes.single and not self.eyes.view_bar.isVisibleTo(self):
+            # As high as the row it takes the place of, or the photo moves. Measured now: where the window is built the buttons
+            # have no style yet (8 px less than shown on a Mac).
+            for control in self.photo_controls.findChildren(QWidget):
+                control.ensurePolished()
+            self.photo_controls.layout().invalidate()
+            self.eyes.view_bar.setFixedHeight(self.photo_controls.height() if self.photo_controls.isVisible() else
+                                              self.photo_controls.sizeHint().height())
         self.photo_controls.setVisible(self.current is not None and not self.gallery_open and not self.eyes.single)
         self.eyes.view_bar.setVisible(self.eyes.single)
         self.eyes.grid_bar.setVisible(self.gallery_open)
