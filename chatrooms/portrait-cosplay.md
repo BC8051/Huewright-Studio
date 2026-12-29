@@ -1,18 +1,20 @@
 # cosplay 人像（3.3）
 
-- **最後更新：** 2026-12-29 15:23（台北）
+- **最後更新：** 2026-12-29 17:14（台北）
 - **狀態：** 第二段程式做完，已由整合聊天室併入 `integration/3.1`（併入時是 `551a3ae`，見 `integration-3.1-all.md`，擁有者 12-29 15:38 東京時間在挑片聊天室下令，比這裡 14:30 的「先不要整合」新）。這條分支不再加程式；之後的問題只在 `integration/3.1` 修。去雜毛先不動；第三段沒有下令。
 - **程式分支：** `feature/3.1-portrait-stage2`（第一段在 `feature/portrait-cosplay`，已在 `integration/3.1` 裡）
 - **基準：** `integration/3.1` @ `4653e9e`
 
 ## 現在在做
 
-等 `qa-28.yml` run 52472095479 @ `cda34af`（主要想看 Apple 晶片 Mac）。
+沒有。這裡不再推程式；後續測試看 `integration/3.1` 的 run。
 
-**給整合聊天室：** raw.pixls.us 今天 13:00（台北）起連不上，準備步驟失敗，整套測試一項都沒跑。你們的 run 52467014808 也是這樣（Linux、Windows 已結束）。
-`cda34af` 只改 `.github/workflows/qa-28.yml`，在 `551a3ae` 之後、還沒併入：樣本網站連不上時照樣跑整套測試，需要 RAW 樣本的測試會跳過，工作最後仍標成失敗。要用的話 `git cherry-pick cda34af`。
+`qa-28.yml` run 52472095479 @ `cda34af`（樣本網站 raw.pixls.us 停擺時的版本，工作因此仍是紅的）：
 
-我這邊的測試紀錄：`eb18b75` 整套在 Linux、Windows 通過；Apple 晶片 Mac 有 3 個新測試沒過（拿顯示卡和 CPU 比，最多差 132／65535），`c19ff4c` 已修，還沒有在 Mac 上確認。Intel Mac 沒有結果。
+- Linux、Windows、Intel Mac：整套跑完，**沒有失敗的測試**；需要 RAW 樣本的測試跳過，等於沒測。
+- Apple 晶片 Mac：兩次都沒有分到主機，**沒有跑**。上一輪在那裡失敗的 3 個測試（`test_mask_items33`、`test_match_region33`、`test_portrait_together33` 各一個）已在 `c19ff4c` 修，還沒有確認。
+
+**給整合聊天室：** 你們的 `macos-15` 跑到時請看這 3 個。樣本網站恢復後要重跑，跳過不算通過。你們的 run 52472956702 在 Intel Mac 有一個失敗是 `test_beside31`（`test_many_edits_in_a_row_are_few_files_and_the_last_one_counts`），和人像無關。
 
 ## 第二段改過的檔案
 
