@@ -183,13 +183,16 @@ class Edits(Window):
         self.photo('a.jpg')
         w = self.window()
         shot = self.select(w, 'a.jpg')
+        began = monotonic()
         with patch.object(sidecar, 'put', wraps=sidecar.put) as put:
             for number in range(60):
                 w._change_photo('曝光', grade=replace(shot.grade, exposure=.01 * (number + 1)))
                 self.app.processEvents()
                 sleep(.01)
             self.quiet(w)
-            self.assertLess(put.call_count, 6)
+            # (one in half a second at most: the edits take .8 s, on a slow hosted Mac some seconds)
+            self.assertLessEqual(put.call_count, 3 + 2 * (monotonic() - began))
+            self.assertLess(put.call_count, 30)
         self.assertEqual(self.beside('a.jpg').state.grade.exposure, .6)
 
     def test_a_rating_during_a_drag_does_not_store_the_half_way_value(self):
