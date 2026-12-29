@@ -40,6 +40,7 @@ ZOOMS = (.5, 1., 2.)
 MB = 2 ** 20
 CELL_MEMORY, VIEW_MEMORY, WHOLE_MEMORY = 96 * MB, 96 * MB, 128 * MB
 REST = 350                  # ms on a photo before it is opened (developed small) and its whole JPEG is read
+UNUSED = 60_000             # ms after the eyes were last looked at: their pictures are given back (up to 290 MB)
 AHEAD, BEHIND = 3, 1        # photos cut in advance in the single view, in the direction of travel and against it
 MARGIN = .25                # how much more than the view is cut when it is moved beyond what is there
 OVERVIEW = 384              # longer side of the small whole picture of the single view
@@ -752,6 +753,10 @@ class Eyes(QObject):
         self.rest.setSingleShot(True)
         self.rest.setInterval(REST)
         self.rest.timeout.connect(self._rested)
+        self.unused = QTimer(self)
+        self.unused.setSingleShot(True)
+        self.unused.setInterval(UNUSED)
+        self.unused.timeout.connect(self._give_back)
         self.target = None              # (photo, position or None) to be shown developed at 100 % when it is there
         self.aiming = None
         self.pressed = None             # where the right button went down on the photo
@@ -869,6 +874,7 @@ class Eyes(QObject):
                 self._set_grid(self.normal[1])
                 self._stop(lambda work: work.kind == 'cell')
                 self.timer.stop()
+                self.unused.start()
         self._sync_grid_bar()
         self.reorder()
 
@@ -1049,6 +1055,8 @@ class Eyes(QObject):
         self.end_single()
         if not opens:
             self._stop(lambda work: work.kind == 'cell')
+            if self.only:
+                self.unused.start()
 
     def end_single(self):
         """The single eye view is over; what the stage shows is the caller's."""
@@ -1062,6 +1070,19 @@ class Eyes(QObject):
         self.view.set_setting(False)
         self.whole = self.failed_whole = None
         self.pieces.clear()
+        self.unused.start()
+
+    def _give_back(self):
+        """The eyes have not been looked at for a while (`UNUSED`; not at once: the key goes to and fro between the photo and
+        its eye). Their pictures are cut again from the photos when they are wanted."""
+        if self.single or self.only and self.window.gallery_open:
+            return
+        if self.running:                                # (one that is stopped still puts its picture there)
+            self.unused.start()
+            return
+        self.cells.clear()
+        self.shown_cell.clear()
+        eyes.release()
 
     def selected(self, shot):
         """`MainWindow._select` has another photo. True: the eye is shown and the photo is opened later, once the user
@@ -1221,6 +1242,7 @@ class Eyes(QObject):
         QApplication.instance().removeEventFilter(self)
         self.timer.stop()
         self.rest.stop()
+        self.unused.stop()
         self._stop(lambda work: True)
 
     def list_changed(self):

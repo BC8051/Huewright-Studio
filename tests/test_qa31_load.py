@@ -12,7 +12,8 @@ import unittest
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from tone_relay import beside, eyes  # noqa: E402
+import test_eye_view31 as views  # noqa: E402
+from tone_relay import beside, eye_view, eyes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -134,6 +135,39 @@ class EyesThatWereChosen(unittest.TestCase):
             self.assertEqual(eyes.EyeStore(folder).get('/photos/a.jpg', (10, 20)).point, (.3, .4))
             self.assertEqual(eyes.EyeStore(folder).get(odd, (10, 20)).point, (.5, .6))
             self.assertEqual([path.name for path in Path(folder).iterdir()], [eyes.EyeStore.NAME])
+
+
+class MemoryOfTheEyes(views.Window):
+    """Measured on 200 photos of 24 MP: 187 MB of decoded pieces and 38 MB of cells stayed until the program ended, however long
+    ago the eyes had been looked at; up to 288 MB are allowed."""
+
+    def held(self):
+        own = self.w.eyes
+        return own.cells.bytes, len(own.shown_cell), eyes._pieces.bytes
+
+    def test_they_are_given_back_some_time_after_the_last_look(self):
+        w, own = self.w, self.w.eyes
+        self.addCleanup(own.unused.setInterval, own.unused.interval())
+        self.assertEqual(own.unused.interval(), eye_view.UNUSED)
+        photo = eyes._Photo('one', (1, 1), 600, 400)
+
+        def look():
+            eyes._pieces.put(photo, 0, 0, frame, None)
+            w._set_gallery(True)
+            own.set_only(True)
+            self.wait(lambda: own.cells.bytes and not own.running and own.shown_cell, 'the cells')
+        frame = views.frame((600, 400))
+        for leave in (lambda: own.set_only(False), lambda: w._set_gallery(False), lambda: (w._set_gallery(False), own.enter(), own.leave())):
+            own.unused.setInterval(eye_view.UNUSED)
+            look()
+            own._give_back()                            # (while they are looked at: nothing)
+            self.assertTrue(all(self.held()))
+            own.unused.setInterval(150)
+            leave()
+            self.assertTrue(all(self.held()))           # (not at once: the key goes to and fro)
+            self.wait(lambda: self.held() == (0, 0, 0), 'the memory was not given back')
+        look()                                          # ... and they come again
+        self.assertTrue(all(self.held()))
 
 
 if __name__ == '__main__':
