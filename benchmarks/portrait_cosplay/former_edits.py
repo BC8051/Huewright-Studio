@@ -90,8 +90,9 @@ def make(tree, target, count, photos):
             settings['grade'] = Color(**some(('exposure', 'contrast', 'highlights', 'shadows', 'saturation'), -.5, .5),
                                       wheels=tuple(GradeWheel(number(0, 360), number(0, .6), number(-.3, .3)) for _ in range(4)))
         if random.random() < .5:
-            settings['portrait'] = Retouch(method=int(random.integers(1, 3)),
-                                           **some(('smooth', 'redness', 'acne', 'shine', 'eye_light', 'eye_white', 'eye_detail', 'teeth_white', 'lips'), 0., 1.))
+            method = {'method': int(random.integers(1, 3))} if hasattr(Retouch(), 'method') else {}     # (3.0.1 has the first only)
+            settings['portrait'] = Retouch(**method, **some(('smooth', 'redness', 'acne', 'shine', 'eye_light', 'eye_white', 'eye_detail',
+                                                           'teeth_white', 'lips'), 0., 1.))
         if random.random() < .3:
             settings['strokes'] = (Stroke('heal', (point(), point()), .012, .9),)
         records.append({'photo': str(Path(photo).resolve()), 'record': base64.b64encode(encode_state(EditSettings(**settings))).decode()})
@@ -137,6 +138,7 @@ def write(tree, target, records):
 
 
 def compare(first, second):
+    """(3.0.1 does not write by what version a record was made: against it `record` differs, and only that.)"""
     a, b = (json.loads(Path(path).read_text()) for path in (first, second))
     shared = [key for key in a if key in b]
     other = [(key, view) for key in shared for view in a[key] if a[key][view] != b[key][view]]
