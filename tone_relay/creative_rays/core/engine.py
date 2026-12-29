@@ -383,7 +383,24 @@ def _occluders(p: Rays, aux_w):
     return np.clip(occ, 0, 1)
 
 
-def scatter_stage(p: Rays, lin_w, aux_w, q):
+def reach(p: Rays, g: Geo):
+    """(Studio 3.1, `Light.beam_rule` 2) How far towards the virtual source a manual light is gathered, or None: the whole way.
+
+    P8 always goes the whole way, with the samples of each pixel moved at random. With a near-parallel beam the source is many
+    picture widths away and the emitter a small spot on the way, so where the beam begins a few pixels meet it by chance;
+    divided by an envelope of next to nothing they become full white: dots, others in the preview than in the file. Here the
+    way ends just past the emitter as the farthest pixel sees it. A source at the emitter itself (divergence 1) has none of
+    this."""
+    near = math.hypot(g.ax - g.lx, g.ay - g.ly) - 1.6 * max(p.source_size * g.D, 1.5)
+    if near <= 0.:
+        return None
+    W2, H2 = g.w + g.pad[0] + g.pad[2], g.h + g.pad[1] + g.pad[3]
+    far = max(math.hypot(x - g.lx, y - g.ly) for x in (0, W2) for y in (0, H2))
+    ext = math.log(max(far / near, 1.01))
+    return ext if ext < -math.log(1. - .985) else None
+
+
+def scatter_stage(p: Rays, lin_w, aux_w, q, beam_rule=1):
     t0 = time.perf_counter()
     h, w = lin_w.shape[:2]
     g = geometry(p, w, h)
@@ -467,14 +484,14 @@ def scatter_stage(p: Rays, lin_w, aux_w, q):
         lf = lenf[idx]
         lvl = np.clip(np.rint((1. - lf) / max(p.length_var, 1e-6) * (NL - 1)), 0, NL - 1).astype(np.uint8)
 
-    def integrate(src, gg, pp):
+    def integrate(src, gg, pp, jitter=1.):
         n, P = q['n'], q['passes']
         if gg.ext_total <= 0:
             return np.zeros_like(src)
         ratios = [n ** k for k in range(P)]
         tot = sum(ratios)
         tau = 0. if pp.decay <= 0 else gg.ext_total / (pp.decay * 2.5)
-        passes = [(gg.lx, gg.ly, gg.parallel, gg.ext_total * ratios[k] / tot, n, tau, pp.seed * 3 + k, 1.)
+        passes = [(gg.lx, gg.ly, gg.parallel, gg.ext_total * ratios[k] / tot, n, tau, pp.seed * 3 + k, jitter)
                   for k in range(P)]
         if ACCEL['scatter'] == 'gpu':
             from . import gpu
@@ -498,14 +515,20 @@ def scatter_stage(p: Rays, lin_w, aux_w, q):
         if g.parallel:
             Rm = Rs
         else:
-            gm = Geo(**{**g.__dict__, 'ext_total': -math.log(1. - .985)})
+            short = reach(p, g) if beam_rule > 1 else None
+            gm = Geo(**{**g.__dict__, 'ext_total': -math.log(1. - .985) if short is None else short})
             # the manual emitter is grey (colour is applied in the composite): gather one intensity
             # channel and the envelope instead of RGB + envelope (half the taps)
-            Rs = integrate(np.ascontiguousarray(Em[..., 2:4]), gm, p.with_(decay=0.))[T:T + h, L:L + w]
+            # (each pass steps by just the length that the one before has averaged: without the random shift the passes together
+            # are the whole integral, sample beside sample)
+            Rs = integrate(np.ascontiguousarray(Em[..., 2:4]), gm, p.with_(decay=0.), 1. if short is None else 0.)[T:T + h, L:L + w]
             Rm, env = np.repeat(Rs[..., :1], 3, axis=2), Rs[..., 1]
             floor = max(.002 * float(env.max()), 1e-8)
             Rm = Rm / np.maximum(env, floor)[..., None] * smoothstep(floor, 3 * floor, env)[..., None] * .35
             yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) + .5
+            if short is not None:       # the light comes up over the length of the emitter, not on the line where it begins
+                chord = env * np.hypot(xx + L - g.lx, yy + T - g.ly)
+                Rm = Rm * smoothstep(0., .8, chord / max(float(chord.max()), 1e-8))[..., None]
             rn = np.hypot(xx + L - g.ax, yy + T - g.ay) / max(p.length * 1.25 * g.D, 1.)
             lf_in = lenf[idx[T:T + h, L:L + w]] if p.length_var > 0 else 1.
             Rm = Rm * (smoothstep(lf_in, .55 * lf_in, rn) * np.exp(-p.decay * 1.2 * rn / lf_in))[..., None]

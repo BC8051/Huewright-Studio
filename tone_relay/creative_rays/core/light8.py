@@ -180,7 +180,7 @@ def to_rays7(L: Light, scene: Scene) -> Rays7:
 GEOM_KEYS = ('mode', 'emitter', 'x', 'y', 'direction', 'divergence', 'spread', 'cone_softness', 'source_size',
              'gobo', 'gobo_cols', 'gobo_rows', 'gobo_bar', 'gobo_aspect', 'gobo_angle', 'threshold', 'knee',
              'hdr_boost', 'source_chroma', 'length', 'beam_count', 'irregularity', 'beam_width', 'texture',
-             'length_var', 'density_scale', 'seed', 'penumbra')
+             'length_var', 'density_scale', 'seed', 'penumbra', 'beam_rule')
 PHYS_KEYS = ('angular_size', 'penumbra', 'beam_softness', 'toward_camera', 'separation', 'density', 'haze', 'extinction',
              'phase_g', 'density_var', 'density_scale', 'ground_fog', 'air', 'surface', 'subject_light',
              'silhouette_keep')
@@ -224,7 +224,7 @@ def light_field(L: Light, scene: Scene, inp, q, geo_cache: dict, dist):
     if gk not in geo_cache:
         aux7 = {'depth': inp['aux']['depth'], 'subject': inp['aux']['subject'], 'occlude': inp['aux']['occlude']}
         geo_cache.clear()
-        geo_cache[gk] = scatter_stage(p7, inp['lin'], aux7, q)
+        geo_cache[gk] = scatter_stage(p7, inp['lin'], aux7, q, L.beam_rule)
     S = geo_cache[gk]
     t1 = time.perf_counter()
     g = S.g

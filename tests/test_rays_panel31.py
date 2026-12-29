@@ -192,7 +192,7 @@ class SlidersThatAct(unittest.TestCase):
             for key in self.NEW:
                 moved = start.with_light(0, **self.frozen(light, key))          # held, and not moved yet
                 np.testing.assert_array_equal(render(moved), shown, key)
-        self.assertEqual(set(light8.FROZEN.values()) - {'auto_density', 'auto_haze'}, set(params8.MORE_LIGHT))
+        self.assertEqual(set(light8.FROZEN.values()) - {'auto_density', 'auto_haze'}, set(params8.MORE_LIGHT) - {'beam_rule'})
         self.assertNotIn('auto_surface', scene.to_json())
 
     def test_the_strength_does_not_depend_on_the_order_of_the_edits(self):

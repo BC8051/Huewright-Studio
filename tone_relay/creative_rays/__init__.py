@@ -73,12 +73,13 @@ def default_scene(mode='window', look='natural'):
 
 def preset_light(mode, look='natural'):
     _, modes, _ = _core()
-    return modes.light_for(mode, look)
+    return modes.light_for(mode, look, beam_rule=2)
 
 
 def new_edit(mode='window', look='natural'):
-    # (3.1: small subjects are protected too. Rays that a photo has already keep the rule they were made with)
-    return RaysEdit(True, default_scene(mode, look).with_(subject_rule=2).to_json())
+    # (3.1: small subjects are protected too, and beams begin without white dots. Rays that a photo has already keep the rules
+    # they were made with)
+    return RaysEdit(True, default_scene(mode, look).with_(subject_rule=2).with_light(0, beam_rule=2).to_json())
 
 
 def idle_controls(light):

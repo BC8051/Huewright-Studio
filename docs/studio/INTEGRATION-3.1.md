@@ -113,9 +113,15 @@ Severity: 1 loses data, changes finished photos or crashes; 2 a wrong result; 3 
 | 14 | 2 | settings files | a folder of 2500 photos held the window for .3 s, one changed on another computer for seconds | 849c9e4, 4b3b23e |
 | 15 | 3 | culling, lamps, depth | memory that was kept for good: the eyes' pictures (up to 290 MB), scenes of lamps, 220 MB of the depth model | 29a3160, 48a91dc, 91136f0 |
 | 16 | 3 | several | the note 改用新版光暈 late after a film look on several photos; the longest key command cut off; an eye store thrown away for a file name that is no UTF-8; two tools with two names each | fa207a2, 13687e8, dc2b34c |
+| 17 | 2 | 3.0.1 (2.4) | 創意光束, 頂部光柱 with its presets: small white dots where the beam begins, in the preview and in the file, others in each (up to 200 of 255) | with `beam_rule` |
 
 13: the window finds what an AI mask selects before the noise reduction, the file after it (known since the first part, "Known, not changed"). Finished photos keep that. A
 mask with 紋理, 清晰度 or 色彩分級 did not exist before 3.1: with one of those the file now finds it where the window does (`render_color`, `mask_grade.added`).
+
+17: the light was gathered along the whole way to a source eleven picture widths away, with the samples of each pixel moved at random; the lamp is a small spot on that way, a few pixels met it by
+chance, and the division by the envelope made them full white. New lights (`Light.beam_rule` 2) are gathered up to the lamp only and without the random shift, which makes the three passes
+the exact integral, and the light comes up over the length of the lamp. Preview against file, pixels more than 4 of 255 apart: 3.2 % before, .1 % now. The other six modes are the same to the bit.
+A light that a photo has already keeps its picture (rule 1, P8 to the bit); 重設創意光束, another 模式 or a new light brings the new rule. Earlier versions read such a light and draw it as before.
 
 ## What was tried (second part)
 
@@ -137,6 +143,7 @@ Linux, 2 cores, 8 GB, four testers at once; numbers of the merged tree of 2026-1
 
 ## Known, not changed (second part)
 
+- The content guard on a picture of less than 8 pixels a side: the export stops with a message.
 - Noise reduction with the content guard of a match, and with AI masks of light alone: the file differs from the window as in 3.0.1.
 - A RAW with one channel (monochrome cameras) and `.ORI` do not open, as before. Key B with several masks holds the window for .3 to .7 s, as before.
 - Two marks given on two sides: the later one counts; Lightroom's file only shows when it was last written. The one that lost is among the earlier XMP versions, to be had with 另存為 XMP 檔 only.

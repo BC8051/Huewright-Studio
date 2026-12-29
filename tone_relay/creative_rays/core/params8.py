@@ -45,7 +45,7 @@ LIGHT_BOUNDS = {
     'temperature': (1500., 15000.), 'tint': (-1., 1.), 'color_mode': COLOR_MODES, 'light_hue': (0., 360.),
     'light_sat': (0., 1.), 'kelvin_model': KELVIN_MODELS,
     'intensity_ev': (-6., 6.), 'auto_strength': (0, 1), 'target': (.002, .08),
-    'seed': (0, 2 ** 31 - 1),
+    'seed': (0, 2 ** 31 - 1), 'beam_rule': (1, 2),
 }
 SCENE_BOUNDS = {
     'subject_protect': (0., 1.), 'depth_trust': (0., 1.), 'depth_near': (.02, 1.), 'dark_keep': (0., 1.),
@@ -57,8 +57,8 @@ SCENE_BOUNDS = {
 # light at all. These are written beside the scene, {"scene": <as 3.0.1 writes it>, "more": {...}}, and only when they
 # are used: `from_json` of every released version reads the "scene" of such a record and draws it without them.
 MORE_SCENE = ('subject_rule',)
-MORE_LIGHT = ('auto_surface', 'auto_density_var', 'auto_threshold')
-INTS = {'subject_rule', 'enabled', 'gobo_cols', 'gobo_rows', 'beam_count', 'seed', 'auto_strength', 'matte'}
+MORE_LIGHT = ('auto_surface', 'auto_density_var', 'auto_threshold', 'beam_rule')
+INTS = {'subject_rule', 'beam_rule', 'enabled', 'gobo_cols', 'gobo_rows', 'beam_count', 'seed', 'auto_strength', 'matte'}
 
 
 def _clamp(obj, bounds):
@@ -147,6 +147,7 @@ class Light:
     auto_surface: float = -1.
     auto_density_var: float = -1.
     auto_threshold: float = -1.
+    beam_rule: int = 1          # 1: P8; 2 (Studio 3.1): engine.reach, no white dots where a near-parallel beam begins
 
     def validated(self) -> 'Light':
         return Light(**_clamp(self, LIGHT_BOUNDS))
