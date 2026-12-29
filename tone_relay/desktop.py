@@ -1197,6 +1197,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.gallery.activated.connect(lambda _: self._set_gallery(False))      # Return / Enter
         self.gallery_pressed = None
         self.gallery.viewport().installEventFilter(self)                        # double-click: _open_from_gallery
+        self.gallery.installEventFilter(self)                                   # Return / Enter on a Mac
         self.gallery.verticalScrollBar().valueChanged.connect(self._queue_thumbnails)
         self.gallery.verticalScrollBar().rangeChanged.connect(self._queue_thumbnails)
         self.gallery.verticalScrollBar().valueChanged.connect(self.eyes.scrolled)
@@ -3011,6 +3012,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                 self.gallery_pressed = under
             elif plain and self._open_from_gallery(under):
                 return True
+        elif (kind == QEvent.Type.KeyPress and watched is getattr(self, 'gallery', None)
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.gallery_open
+                and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+                and self.gallery.currentIndex().isValid()):
+            # (Qt's lists on macOS take Return for "rename", not for "open": the key did nothing there.)
+            self._set_gallery(False)
+            return True
         elif kind == QEvent.Type.Leave and getattr(self, 'film_hover_timer', None) is not None and (
                 watched is self.film_list.viewport()):
             self._film_hover_end()

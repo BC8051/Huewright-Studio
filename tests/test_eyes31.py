@@ -564,7 +564,7 @@ class Store(Folder):
                   'from tone_relay import eyes\n'
                   'store = eyes.EyeStore(sys.argv[2])\n'
                   'for index in range(150):\n'
-                  '    store.put(f"other{index}.RAF", (index, 5), eyes.Found("focus", (.5, .25), .25))\n')
+                  '    store.put(f"{sys.argv[2]}/other{index}.RAF", (index, 5), eyes.Found("focus", (.5, .25), .25))\n')
         root = str(Path(eyes.__file__).resolve().parents[1])
         program = subprocess.Popen([sys.executable, '-c', script, root, str(self.folder)], cwd=self.folder)
         failed = []
@@ -583,8 +583,6 @@ class Store(Folder):
         [thread.join() for thread in threads]
         self.assertEqual(program.wait(120), 0)
         self.assertEqual(failed, [])
-        os.chdir(self.folder)               # (the other program's photos lie where it ran)
-        self.addCleanup(os.chdir, Path(__file__).resolve().parent)
         fresh = eyes.EyeStore(self.folder)
         kept = sum(fresh.get(self.folder / f'other{index}.RAF', (index, 5)) is not None for index in range(150))
         self.assertGreaterEqual(kept, 140)          # one that found the file held for half a second is let go

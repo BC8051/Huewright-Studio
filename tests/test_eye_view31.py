@@ -642,6 +642,19 @@ class Grid(Window):
             self.idle()
         self.assertEqual(w.eyes.cell(w.photos[0])[0].image.width(), 400)
 
+    def test_enter_opens_a_photo_from_the_normal_grid_without_the_lists_own_help(self):
+        w = self.w
+        self.assertFalse(w.eyes.only)
+        w.gallery.activated.disconnect()                # (Qt does not send it for Return on a Mac)
+        self.addCleanup(w.gallery.activated.connect, lambda _: w._set_gallery(False))
+        for row, key in ((3, Qt.Key.Key_Return), (4, Qt.Key.Key_Enter)):
+            w._set_gallery(True)
+            w.list.setCurrentRow(row)
+            QTest.keyClick(w.gallery, key)
+            self.assertFalse(w.gallery_open)
+            self.settled()
+            self.assertEqual(w.current.path.name, f'p000{row}.jpg')
+
     def test_the_keys_of_the_grid_do_what_they_do(self):
         w = self.w
         self.key('Y')
