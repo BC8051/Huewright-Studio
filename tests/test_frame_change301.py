@@ -166,12 +166,14 @@ class Places(Both):
             self.assertEqual((optics.relight_x, optics.relight_y), change.point((.2, .4)))
 
     def test_rays_lens_blur_film_base_and_guides(self):
-        # (as 3.0.0 wrote it: `subject_rule` 2 and the record around it are of 3.1, which marks its frame)
-        rays = set_scene(set_light(new_edit('window'), 0, x=.35, y=.25), subject_rule=1)
+        new = set_light(new_edit('window'), 0, x=.35, y=.25)
+        # (as 3.0.0 wrote it, and as 3.1 does: that one marks its frame and is not carried over, but would be read alike)
+        old = set_scene(set_light(new, 0, beam_rule=1), subject_rule=1)
+        self.assertEqual((old.scene.count('"more"'), new.scene.count('"more"')), (0, 1))
         lens = LensBlur(enabled=True, mode='area', region=(.2, .3, .5, .6),
                         strokes=(Correction('focus', ((.3, .4), (.5, .5)), .1), Correction('blur', ((.9985, .9),), .001)))
         guides = ((.2, .1), (.25, .8)), ((.1, .5), (.9, .52))
-        for change in self.changes():
+        for change, rays in ((change, rays) for change in self.changes() for rays in (old, new)):
             state = self.moved(change, optics=Optics(rays=rays, lens=lens), negative=Negative('color', (.4, .5)),
                                geometry=Geometry(guides=guides, upright='guided'))
             light = state.optics.rays.parsed().lights[0]
@@ -181,8 +183,8 @@ class Places(Both):
             np.testing.assert_allclose(first.points, [change.point((.3, .4)), change.point((.5, .5))])
             self.assertAlmostEqual(first.size * min(change.now), .1 * min(change.was))
             np.testing.assert_allclose(state.negative.sample, change.point((.4, .5)))
-            for old, new in zip(guides, state.geometry.guides):
-                way = [(np.array(line[1]) - line[0]) * size for line, size in ((old, change.was), (new, change.now))]
+            for before, after in zip(guides, state.geometry.guides):
+                way = [(np.array(line[1]) - line[0]) * size for line, size in ((before, change.was), (after, change.now))]
                 turn = way[0][0] * way[1][1] - way[0][1] * way[1][0]
                 self.assertLess(abs(turn) / np.prod([np.hypot(*w) for w in way]), 1e-9)     # its direction
 

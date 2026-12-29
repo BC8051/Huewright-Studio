@@ -243,7 +243,7 @@ def _lens(lens, change):
 
 def _rays(rays, change):
     scene = json.loads(rays.scene)
-    for light in scene.get('lights', ()):
+    for light in scene.get('scene', scene).get('lights', ()):       # (3.1 may write {'scene': ..., 'more': ...})
         if isinstance(light, dict) and 'x' in light and 'y' in light:
             light['x'], light['y'] = change.point((light['x'], light['y']))
     from .creative_rays import decode_rays, encode_rays
