@@ -2073,7 +2073,7 @@
   "portrait_cosplay_2": {
     "owner": "2026-12-29 09:29 (Tokyo): leave the stray hair for now; start part 2 directly; whether the natural portrait keeps the red-eye step out is left to the agent: it stays out (3.0.1 corrected red eyes in 189 of 355 photos that had none).",
     "branch": "feature/3.1-portrait-stage2, from integration/3.1 @ 4653e9e",
-    "status": "program done, hosted tests running; waits for the owner to look at the sheets; part 3 not ordered",
+    "status": "program done; hosted tests of c19ff4c running. OWNER 2026-12-29 14:30 (Tokyo): do NOT merge into integration/3.1 yet, wait for his word. Part 3 not ordered",
     "items": [
       "eye white: only the vessels (Retouch, default 0)",
       "reference match on skin, hair or clothes only",
@@ -2089,7 +2089,8 @@
       "80 random records of 4653e9e, 400 readings and pictures: 0 differ; 40 records written by v3.0.1: 160 thumbnail names and pictures, 0 differ (benchmarks/portrait_cosplay/former_edits.py)",
       "100 % view = file, opened or never opened, all three on: 0 on an X-T30 III RAF and an S1 IIE RW2 (nobody on them), at most 1 of 65535 on a TIFF with a person",
       "numbers in docs/studio/PORTRAIT-COSPLAY.md, second half",
-      "panels looked at in three languages"
+      "panels looked at in three languages",
+      "random work in the real window with the new controls: 3 seeds, 360 steps, 44 settled frames against a fresh render of the stored record: 0 differ, no error"
     ],
     "not_met": [
       "eye veins: 28 % of drawn vessel contrast removed at 100 (46 % in focus with an iris over 40 px); 6 px outside the white in 230 eyes instead of 0",
@@ -2101,7 +2102,11 @@
       "a camera RAW with a person",
       "physical Mac, Windows, GPU"
     ],
-    "hosted_tests": "qa-28.yml run 52447401054 @ 2ba805d: running"
+    "hosted_tests": [
+      "52447401054 @ 2ba805d: Linux, 6 older tests that call the preview without strengths; fixed in eb18b75",
+      "52452040258 @ eb18b75: the whole suite passed on Linux and Windows; Apple silicon: 3 of the new tests compared the graphics device with the CPU (132 of 65535 at most); fixed in c19ff4c. raw.pixls.us did not answer, so the step with the RAW samples of newer cameras failed on every platform",
+      "52461013086 @ c19ff4c: running"
+    ]
   },
   "relight_v2": {
     "owner": "2026-12-28 11:47: the order (project document Huewright_待辦指令_打光第2版_2026-12-28): stage one, then stop and show before/after pictures; photos edited before must not change; no merge, package or release; two agents",
