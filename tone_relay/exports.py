@@ -502,8 +502,8 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             scene = None
             # 3.1: a photo that was never opened is analysed on the frame the window would show, so that the file has the
             # marks the photo gets once it is opened. (The first retouching method did it on the full-size frame and
-            # keeps every pixel; reshaping alone names no method, `needs_method`.)
-            unseen = analysis is None and retouch.method >= 2 and needs_method(retouch, ())
+            # keeps every pixel; reshaping alone names no method, `needs_method`. 眼白血絲 has none either and is newer than both.)
+            unseen = analysis is None and (retouch.method >= 2 and needs_method(retouch, ()) or retouch.eye_veins > 0)
             regional = state is not None and state.match is not None and bool(state.match_regions)
             if formats.editable_dng and settings.negative.mode == 'off':
                 image = base
