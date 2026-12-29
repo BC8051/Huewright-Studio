@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, replace
 import os
 from pathlib import Path
 from threading import Lock
+from typing import Callable
 
 import numpy as np
 
@@ -20,7 +21,7 @@ from .lut_input import CubeLook
 from .raw_engine import LEGACY, RawOptions
 from .retouch import Analysis, Retouch
 from .scene_match import SceneSample, sample_scene
-from . import same_scene as same
+from . import match_region, same_scene as same
 
 @dataclass(frozen=True)
 class BatchPhoto:
@@ -47,6 +48,8 @@ class BatchPhoto:
     geometry: Geometry = Geometry()
     # The lens is not corrected for the sake of older edits (`EditSettings.lens_kept`): written into a DNG.
     lens_kept: bool = False
+    # The parts of the person the match is for (match_region.py); () is the whole photo.
+    match_regions: tuple = ()
 
 @dataclass(frozen=True)
 class SameSceneBatch:
@@ -70,6 +73,9 @@ class BatchReference:
     chroma: float
     protect: float
     same_scene: SameSceneBatch | None = None
+    # With parts of the person chosen on the anchor: where their colours are taken from (match_region.Reference), made
+    # on the batch's worker.
+    parts: Callable | None = None
 
 @dataclass(frozen=True)
 class BatchProgress:
@@ -91,6 +97,21 @@ def _pixels(entry, size):
     return load_photo(entry.source, size, raw_options=entry.raw, negative=entry.negative).image
 
 def _plan_matcher(reference, size):
+    match_whole = _plan_whole(reference, size)
+    if (match_whole is None or reference.parts is None or not reference.anchor.match_regions
+            or isinstance(reference.pixels, CubeLook)):
+        return match_whole
+    where = reference.parts()
+
+    def on_parts(photo):
+        found = match_region.on_photo(photo.preview, photo.portrait, photo.strokes, photo.analysis, strict=False)
+        return match_region.fit(match_whole(photo), found, where, reference.mode)
+    if reference.mode == 'aligned':         # (one calibration, from the anchor, as for the whole photo)
+        match = on_parts(replace(reference.anchor, preview=_pixels(reference.anchor, size)))
+        return lambda _photo: match
+    return on_parts
+
+def _plan_whole(reference, size):
     if reference is None:
         return None
     if isinstance(reference.pixels, CubeLook):
@@ -184,6 +205,9 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
         report('分析參考色調…' if match_photo else '準備匯出照片…')
         result = BatchResult(photo)
         try:
+            regions = photo.match_regions if ref is None else ref.anchor.match_regions
+            if regions and photo.preview is None:
+                photo = replace(photo, preview=_pixels(photo, preview_side))     # (one frame: the parts are found on it once)
             record, cleared = photo.match_p1, False
             if pair is not None:
                 # Each photo is registered and fitted from its own original.
@@ -214,13 +238,15 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
             # The content guard is a template setting: refitted photos take the anchor's.
             guard = (ref.anchor.match_guard if fit is not None and ref is not None
                      else photo.match_guard)
+            if not refitted:
+                regions = photo.match_regions
             if folder is not None:
                 mode = ref.mode if refitted else photo.match_mode
                 state = EditSettings(photo.grade, photo.optics, photo.portrait, photo.strokes,
                                      applied, round(tone*100), round(chroma*100), round(protect*100),
                                      mode, mode if refitted else photo.fitted_mode, photo.film,
                                      photo.raw, photo.negative, record, guard, photo.crop, photo.geometry,
-                                     photo.lens_kept)
+                                     photo.lens_kept, regions)
                 export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
         except Exception as error:
             result.problems.append(describe(error))

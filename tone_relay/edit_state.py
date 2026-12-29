@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, frame_change, glow2
+from . import cameras, frame_change, glow2, mask_grade
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -38,6 +38,7 @@ from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
 from .removal import decode_selection
 from .same_scene import decode_digest, load_record
 from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
+from .match_region import PARTS as MATCH_PARTS, PartFit, clean as clean_regions
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -73,6 +74,8 @@ class EditSettings:
     # (frame_change.keep_lens), not because anybody chose that: the window says so, and pasting these settings onto
     # another photo does not switch that photo's correction off (copy_settings.chosen).
     lens_kept: bool = False
+    # 3.3: the parts of the person the reference match is for (match_region.PARTS); () is the whole photo.
+    match_regions: tuple[str, ...] = ()
 
     @classmethod
     def from_edit(cls, photo):
@@ -113,7 +116,9 @@ def _load_table(data):
     return array
 
 
-def _pack_match(match):
+def _pack_match(match, regions=()):
+    """`regions`: the parts it is used for. Without any, its fits for parts are left out: the record of a photo matched
+    as a whole is the one of earlier versions, also when parts had been tried on it."""
     if match is None:
         return None
     result = {name: _pack_table(getattr(match, name)) for name in ('luminance', 'chroma', 'coefficients')}
@@ -129,12 +134,32 @@ def _pack_match(match):
         lut = match.lut
         result['lut'] = {'name': lut.name, **{name: _pack_table(getattr(lut, name))
                                              for name in ('table', 'low', 'high')}}
+    if regions and match.parts is not None:
+        result['parts'] = [{'part': fit.part, 'match': _pack_match(fit.match), 'shown': fit.shown} for fit in match.parts]
     return result
+
+
+def _load_parts(data):
+    """The fits for parts of the person. Unreadable ones are as if they had not been made: the parts then get the match of
+    the whole photo."""
+    if not isinstance(data, list):
+        return None
+    try:
+        fits = {item['part']: PartFit(item['part'], _load_fit(item['match']), item['shown'] is True)
+                for item in data[:len(MATCH_PARTS)] if item['part'] in MATCH_PARTS and item['match'] is not None}
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+    return tuple(fits.values())
 
 
 def _load_match(data):
     if data is None:
         return None
+    match = _load_fit(data)
+    return replace(match, parts=_load_parts(data['parts'])) if 'parts' in data else match
+
+
+def _load_fit(data):
     if 'lut' in data:
         return Match(lut=_load_cube(data['lut']))
     if 'scene' in data:
@@ -240,6 +265,21 @@ def _mask_parts(value):
                  for p in list(value or ())[:16] if isinstance(p, dict) and p.get('kind') in kinds)
 
 
+# What a mask got in 3.3, as a record would have it at its default.
+MASK_ADDED = {**dict.fromkeys(mask_grade.DETAILS, 0.), 'wheels': tuple(asdict(wheel) for wheel in mask_grade.WHEELS)}
+
+
+def _mask_added(data):
+    """Those settings of a stored mask; the default for one that is not there or makes no sense."""
+    wheels, limits = data.get('wheels'), {'hue': (0., 359.), 'saturation': (-1., 1.), 'luminance': (-1., 1.)}
+    if isinstance(wheels, list) and len(wheels) == 4 and all(isinstance(wheel, dict) for wheel in wheels):
+        wheels = tuple(GradeWheel(**{key: _bounded(wheel.get(key), 0., limit) for key, limit in limits.items()})
+                       for wheel in wheels)
+    else:
+        wheels = mask_grade.WHEELS
+    return dict(wheels=wheels, **{key: _bounded(data.get(key), 0., (-1., 1.)) for key in mask_grade.DETAILS})
+
+
 def _load_grade(data):
     default = Color()
     special = ('hsl', 'curves', 'levels', 'wheels', 'points', 'neutral_balance')
@@ -277,11 +317,15 @@ def _load_grade(data):
 # later builds read it and tell the user when an edit came from a newer Huewright.
 # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
+# masks 3: 紋理, 清晰度 and 色彩分級 of a mask (mask_grade.py); an earlier build leaves them out
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
+# eye_veins 1: 眼白血絲 (eye_veins.py); an earlier build leaves them
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
-FEATURES = {'lens': 2, 'masks': 2, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION}
+# match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
+FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
+            'eye_veins': 1}
 
 
 def feature_levels(state):
@@ -291,6 +335,8 @@ def feature_levels(state):
     levels = {'lens': 2} if newer else {}
     if any(mask.parts or mask.kind == 'brush' or set(mask.ai_kinds) & set(SCENE_KINDS[1:]) for mask in state.optics.masks):
         levels['masks'] = 2
+    if any(mask.texture or mask.clarity or mask_grade.graded(mask) for mask in state.optics.masks):
+        levels['masks'] = 3
     if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
         levels['portrait'] = state.portrait.method
     if state.optics.light_model != 1:
@@ -299,6 +345,10 @@ def feature_levels(state):
         levels['look'] = 2
     if state.optics.glow_model != 1 and glow2.differs(state.optics, state.film):
         levels['glow'] = glow2.VERSION
+    if state.match is not None and state.match_regions:
+        levels['match'] = 2
+    if state.portrait.eye_veins:
+        levels['eye_veins'] = 1
     return levels
 
 
@@ -329,6 +379,8 @@ def _pack_portrait(portrait, strokes):
     packed = asdict(portrait)
     if portrait.method <= 1 or not needs_method(portrait, strokes):
         del packed['method']
+    if not portrait.eye_veins:
+        del packed['eye_veins']
     return packed
 
 
@@ -353,6 +405,10 @@ def _pack_optics(optics):
     for name in ('light_model', 'light_ambient', 'glow_model'):
         if data[name] == getattr(Optics(), name):
             del data[name]
+    for mask in data['masks']:
+        for name in MASK_ADDED:
+            if mask[name] == MASK_ADDED[name]:
+                del mask[name]
     return data
 
 
@@ -361,9 +417,11 @@ def encode_state(state, frame=True):
     correction is off for the sake of the edits. Without them it says how the photo looks, no more."""
     settings = state.changes()
     del settings['lens_kept']
+    if not state.match_regions:         # (left out at its default, for the same reason as in `_pack_optics`)
+        del settings['match_regions']
     settings.update(grade=asdict(state.grade), optics=_pack_optics(state.optics),
                     portrait=_pack_portrait(state.portrait, state.strokes),
-                    strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match),
+                    strokes=[asdict(s) for s in state.strokes], match=_pack_match(state.match, state.match_regions),
                     film=_pack_film(state.film), raw=_pack_raw(state.raw), negative=asdict(state.negative),
                     match_guard=encode_guard(state.match_guard), geometry=encode_geometry(state.geometry))
     if state.match_p1 is not None and state.match_p1.get('decode') == decode_digest(state.raw, state.negative):
@@ -451,7 +509,7 @@ def decode_state(encoded, notes=None, path=None):
                             operation=m.get('operation') if m.get('operation') in MASK_OPERATIONS else 'none',
                             operand=m.get('operand') if m.get('operand') in AI_MASK_LABELS else '',
                             strokes=_strokes(m.get('strokes')), parts=_mask_parts(m.get('parts')),
-                            **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]})
+                            **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]}, **_mask_added(m))
                   for m in optics.get('masks', ())[:12] if m['kind'] in (*MASK_SHAPES, *AI_MASK_LABELS))
     optics_limits = {**RELIGHT_LIMITS,
                      **dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius',
@@ -468,7 +526,8 @@ def decode_state(encoded, notes=None, path=None):
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     lens_blur, rays = decode_lens(optics.get('lens')), decode_rays(optics.get('rays'))
-    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method')), v2=decode_v2(portrait.get('v2')),
+    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins')), v2=decode_v2(portrait.get('v2')),
+                      eye_veins=_bounded(portrait.get('eye_veins'), 0., (0., 1.)),
                       shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
                                     protect_clothes=bool(shape.get('protect_clothes', True))))
     retouch = _load_method(portrait, retouch, strokes)
@@ -524,6 +583,7 @@ def decode_state(encoded, notes=None, path=None):
         _load_guard(data.get('match_guard')),
         valid_crop(data.get('crop', CROP_FULL)),
         decode_geometry(data.get('geometry')),
+        match_regions=clean_regions(data.get('match_regions')),
     )
     if _bounded(optics.get('glow_model'), 1, (1, 99)) >= glow2.VERSION and glow2.has_glow(state.optics, state.film):
         state = replace(state, optics=replace(state.optics, glow_model=glow2.VERSION))

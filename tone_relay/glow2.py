@@ -214,15 +214,17 @@ class Fields:
         return result
 
 
-def fields(image, cube, optics, relight=None):
-    """The maps of version 2 for a frame, or None when no such effect is on. `relight(linear)`: adds the lamps."""
+def fields(image, cube, optics, relight=None, parts=None):
+    """The maps of version 2 for a frame, or None when no such effect is on. `relight(linear)`: adds the lamps. `parts`: a
+    reference match on parts of the person (match_region.RegionPlan): its colours glow too."""
     if not active(optics):
         return None
     from PIL import Image
 
     def planes(field):
         return tuple(Image.fromarray(channel) for channel in cv2.split(field))
-    rgb = apply_cube(_reduced(image), cube)
+    small = _reduced(image)
+    rgb = apply_cube(small, cube) if parts is None else parts.whole(small, cube)
     linear, coded, lightness = srgb_to_linear(rgb), channel_max(rgb), rgb @ LUMA
     if relight is not None:
         linear = np.clip(relight(linear), 0., 1.)

@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from dataclasses import dataclass, field, replace
 from colorsys import hsv_to_rgb
-from typing import TYPE_CHECKING
+from typing import NamedTuple, TYPE_CHECKING
 
 import cv2
 import numpy as np
@@ -118,7 +118,10 @@ def as_float(image):
 def to_u16(image):
     return np.rint(np.clip(image, 0, 1) * 65535).astype(np.uint16)
 
-def sample_pixels(image):
+def sample_pixels(image, chosen=None):
+    if chosen is not None:
+        places = np.flatnonzero(chosen)
+        return rgb_to_lab(as_float(image.reshape(-1, 3)[places[::max(1, int(np.ceil(len(places) / 23000)))]]))
     stride = max(1, int(np.ceil(np.sqrt(image.shape[0] * image.shape[1] / 23000))))
     return rgb_to_lab(as_float(image[::stride, ::stride, :]).reshape(-1, 3))
 
@@ -166,6 +169,9 @@ class Match:
     support: tuple[np.ndarray, np.ndarray] | None = None
     scene: "SceneStyle | None" = None
     lut: "CubeLook | None" = None
+    # 3.3: the same reference fitted for the parts of the person the photo shows, as match_region.PartFit; None: not
+    # fitted for parts. The fields above are always the match of the whole photo.
+    parts: tuple | None = None
 
     def desired(self, lab):
         if self.scene is not None:
@@ -188,16 +194,36 @@ class Match:
         chroma = lab[:, 1:] + shift + np.einsum('nij,nj->ni', transform, lab[:, 1:] - center)
         return np.column_stack((desired_light, chroma))
 
-def _fit_distribution(source, reference):
-    a, b = sample_pixels(source), sample_pixels(reference)
+class Reach(NamedTuple):
+    """How far 'distribution' may move the colours of one part of the person (match_region.py)."""
+    light: float = 1.               # in the limits for a whole photo
+    colour: float = 1.
+    slope: float | None = None      # the most the contrast may grow
+    drift: float | None = None      # the most the shift of the colour may change from one lightness to another
+
+def _held(places, values, limit):
+    """`values` (rows) at `places`, changing by at most `limit` a unit between neighbours: from the middle one outward."""
+    held = np.array(values, dtype=np.float64)
+    middle = len(held) // 2
+    for step in (1, -1):
+        for i in range(middle + step, len(held) if step > 0 else -1, step):
+            change = held[i] - held[i - step]
+            size = float(np.linalg.norm(change))
+            held[i] = held[i - step] + change * min(1., limit * abs(places[i] - places[i - step]) / max(size, 1e-9))
+    return held
+
+def _fit_distribution(source, reference, chosen=(None, None), reach=Reach()):
+    a, b = sample_pixels(source, chosen[0]), sample_pixels(reference, chosen[1])
     qa, qb = (np.quantile(pixels[:, 0], QUANTILES) for pixels in (a, b))
     x = np.r_[0., qa, 1.]
-    y = np.r_[0., qa + np.clip(qb - qa, -0.31, 0.31) * 0.85, 1.]
+    y = np.r_[0., qa + np.clip(qb - qa, -0.31 * reach.light, 0.31 * reach.light) * 0.85, 1.]
     # Keep a continuous monotone ramp through flat or single-color inputs.
     x, indices = np.unique(x, return_index=True)
     y = np.maximum.accumulate(y[indices])
     y = np.clip(y, 0, 1)
     y[-1] = 1.
+    if reach.slope is not None and len(x) > 2:
+        y[1:-1] = np.clip(_held(x[1:-1], y[1:-1, None], reach.slope)[:, 0], 0, 1)
     rows = []
     for q, mid in zip((0.12, 0.32, 0.52, 0.72, 0.90), np.quantile(a[:, 0], [0.12, 0.32, 0.52, 0.72, 0.90])):
         samples = []
@@ -211,9 +237,11 @@ def _fit_distribution(source, reference):
         mapping = np.einsum('ij,jk,kl->il', ai, _root(np.einsum('ij,jk,kl->il', ar, cov_b, ar), 0.5), ai)
         eig, axes = _symmetric_eigen(mapping)
         transform = np.einsum('ik,jk,k->ij', axes, axes, np.clip(eig, 0.35, 1.8) - 1.) * 0.63
-        rows.append(np.r_[mid, ac, np.clip(bc - ac, -0.10, 0.10) * 0.83, transform.ravel()])
+        rows.append(np.r_[mid, ac, np.clip(bc - ac, -0.10 * reach.colour, 0.10 * reach.colour) * 0.83, transform.ravel()])
     rows = np.asarray(rows)
     _, unique = np.unique(rows[:, 0], return_index=True)
+    if reach.drift is not None:
+        rows[:, 3:5] = _held(rows[:, 0], rows[:, 3:5], reach.drift)
     return Match(luminance=np.vstack((x, y)), chroma=rows[unique])
 
 def _features(lab):
@@ -227,7 +255,7 @@ def _paired_lab(image, size):
               for i in range(3)]
     return rgb_to_lab(np.stack(planes, axis=-1).reshape(-1, 3))
 
-def _fit_aligned(source, reference):
+def _fit_aligned(source, reference, chosen=(None, None)):
     h, w = source.shape[:2]
     rh, rw = reference.shape[:2]
     if abs((w / h) / (rw / rh) - 1) > 0.028:
@@ -240,6 +268,13 @@ def _fit_aligned(source, reference):
         correlation = np.mean((a_light - a_light.mean()) * (b_light - b_light.mean())) / (a_std * b_std)
         if correlation < 0.64:
             raise ValueError('兩張圖的構圖未對齊。請使用色彩分佈模式。')
+    if chosen[0] is not None:
+        # One part only: the places it covers in both (the check above was of the whole photo).
+        own = np.minimum(*(cv2.resize(mask.astype(np.float32), size, interpolation=cv2.INTER_AREA).ravel()
+                           for mask in chosen)) > .9
+        a, b = a[own], b[own]
+        if len(a) < 40:
+            raise ValueError('無法擬合這組照片的像素對應。')
     features = _features(a)
     y = b - a
     weights = np.ones(len(a))
@@ -255,13 +290,16 @@ def _fit_aligned(source, reference):
         weights = np.minimum(1., max(0.025, 1.9 * float(np.median(residual))) / np.maximum(residual, 1e-8))
     return Match(coefficients=coeff, support=tuple(np.quantile(a, [0.005, 0.995], axis=0)))
 
-def fit_match(source, reference, mode='distribution'):
+def fit_match(source, reference, mode='distribution', chosen=(None, None), reach=Reach()):
+    """`chosen`: which pixels of the photo and of the reference to fit from (boolean, of their sizes), for one part of
+    the person (match_region.py; not in 'scene', which moves a part too little to see). `reach`: the limits
+    of 'distribution', the usual ones unless given."""
     if mode == 'scene':
         from .scene_match import match_scene
         return Match(scene=match_scene(source, reference))
     if mode == 'aligned':
-        return _fit_aligned(source, reference)
-    return _fit_distribution(source, reference)
+        return _fit_aligned(source, reference, chosen)
+    return _fit_distribution(source, reference, chosen, reach)
 
 @dataclass(frozen=True)
 class GradeWheel:

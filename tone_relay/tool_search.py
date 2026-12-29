@@ -32,7 +32,7 @@ TOOLS = (
     Tool('effects', '效果（紋理、暗角、顆粒）', '編輯', 'edit 細部調色 细部调色 effects texture clarity dehaze vignette grain glow halation 紋理 纹理 清晰度 去朦朧 去朦胧 '
          '暗角 顆粒 颗粒 柔光 光暈 光晕'),
     Tool('mask', 'AI 遮罩', '遮罩', 'edit 細部調色 细部调色 mask subject sky gradient linear radial brush local 人物 天空 主體 主体 漸層 渐变 筆刷 笔刷 '
-         '局部 線性 线性 放射 蒙版'),
+         '局部 線性 线性 放射 蒙版 texture clarity color grading 紋理 纹理 清晰度 色彩分級 色彩分级'),
     Tool('denoise', 'AI 降噪', '編輯', 'edit 細部調色 细部调色 noise denoise raw rawnind sharpen detail 雜訊 噪点 降噪 銳利化 锐化 細節 细节 '
          '鏡頭校正 镜头校正 顯影風格 显影风格 自適應色彩 自适应色彩 自適應強度 自适应强度 adaptive look adaptive colour adaptive color adaptive strength lens correction corrections distortion 畸變 畸变'),
     Tool('skin', '磨皮', '人像', 'portrait 人像修飾 人像修饰 skin smoothing 皮膚 皮肤'),

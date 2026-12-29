@@ -2051,7 +2051,7 @@
   "portrait_cosplay": {
     "owner": "2026-12-28 11:48 (Taipei): the order (project document Huewright_待辦指令_cosplay人像_2026-12-28): repair what is wrong first, show before/after pictures, second part only after his yes; retouched photos keep every pixel; his photos never into the repository; no merge, package or release; two agents. 12:05: pictures may be looked for on the web without asking (this chat only).",
     "branch": "feature/portrait-cosplay, from fix/3.0.1-new-cameras @ 0936279",
-    "status": "part 1 done, waits for the owner to look at the sheets; parts 2 and 3 not started",
+    "status": "part 1 done and in integration/3.1; part 2 in progress (see portrait_cosplay_2); part 3 not ordered; stray hair on hold (owner, 2026-12-29)",
     "part_1": "Retouch.method (1 = 3.0.1, 2 = corrected steps), stray_hair.py, skin_steps.py, the panel's note and button, the natural portrait without the red-eye step (his decision 1, done as recommended, to be confirmed)",
     "checked": [
       "450 renders of stored 3.0.1 records on 25 photos: 0 differ from v3.0.1 (benchmarks/portrait_cosplay/former_pixels.py)",
@@ -2069,6 +2069,44 @@
     ],
     "hosted_tests": "qa-28.yml run 52279587664 @ a2e7d77: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel all passed; skipped are three checks of RAW samples the workflow does not fetch",
     "evidence": "docs/studio/PORTRAIT-COSPLAY.md"
+  },
+  "portrait_cosplay_2": {
+    "owner": "2026-12-29 09:29 (Tokyo): leave the stray hair for now; start part 2 directly; whether the natural portrait keeps the red-eye step out is left to the agent: it stays out (3.0.1 corrected red eyes in 189 of 355 photos that had none).",
+    "branch": "feature/3.1-portrait-stage2, from integration/3.1 @ 4653e9e",
+    "status": "program done; hosted tests of c19ff4c running. OWNER 2026-12-29 14:30 (Tokyo): do NOT merge into integration/3.1 yet, wait for his word. Part 3 not ordered",
+    "items": [
+      "eye white: only the vessels (Retouch, default 0)",
+      "reference match on skin, hair or clothes only",
+      "masks: texture, clarity, colour grading"
+    ],
+    "rule": "a new field is left out of the record at its default; no merge, package or release",
+    "built": {
+      "eye_veins.py": "Retouch.eye_veins, both methods",
+      "match_region.py": "EditSettings.match_regions (skin, hair, clothes), Match.parts, one fit per part",
+      "mask_grade.py": "LightMask.texture, clarity, wheels"
+    },
+    "checked": [
+      "80 random records of 4653e9e, 400 readings and pictures: 0 differ; 40 records written by v3.0.1: 160 thumbnail names and pictures, 0 differ (benchmarks/portrait_cosplay/former_edits.py)",
+      "100 % view = file, opened or never opened, all three on: 0 on an X-T30 III RAF and an S1 IIE RW2 (nobody on them), at most 1 of 65535 on a TIFF with a person",
+      "numbers in docs/studio/PORTRAIT-COSPLAY.md, second half",
+      "panels looked at in three languages",
+      "random work in the real window with the new controls: 3 seeds, 360 steps, 44 settled frames against a fresh render of the stored record: 0 differ, no error"
+    ],
+    "not_met": [
+      "eye veins: 28 % of drawn vessel contrast removed at 100 (46 % in focus with an iris over 40 px); 6 px outside the white in 230 eyes instead of 0",
+      "match on parts: things in the wig's own colour go along, fur taken for hair, a white shirt on a white wall takes the wall along, all people at once",
+      "preview against export: up to 1.6 % of the pixels off by more than 4 of 255 with parts"
+    ],
+    "open": [
+      "the owner's photos",
+      "a camera RAW with a person",
+      "physical Mac, Windows, GPU"
+    ],
+    "hosted_tests": [
+      "52447401054 @ 2ba805d: Linux, 6 older tests that call the preview without strengths; fixed in eb18b75",
+      "52452040258 @ eb18b75: the whole suite passed on Linux and Windows; Apple silicon: 3 of the new tests compared the graphics device with the CPU (132 of 65535 at most); fixed in c19ff4c. raw.pixls.us did not answer, so the step with the RAW samples of newer cameras failed on every platform",
+      "52461013086 @ c19ff4c: running"
+    ]
   },
   "relight_v2": {
     "owner": "2026-12-28 11:47: the order (project document Huewright_待辦指令_打光第2版_2026-12-28): stage one, then stop and show before/after pictures; photos edited before must not change; no merge, package or release; two agents",

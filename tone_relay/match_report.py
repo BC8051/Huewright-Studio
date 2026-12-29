@@ -96,3 +96,41 @@ def note(match, image, tone, chroma, protect, *, mode='scene', group=False, guar
         cause = 'scene_low'
     return WEAK[cause].format(level=level, now=f'{now:.1f}', full=f'{full:.1f}',
                               other=f'{more:.1f}' if more is not None else '')
+
+
+# 3.3: the match on parts of the person only (match_region.py).
+PARTS = {
+    'plain': '已套用到{parts}（變化量 {now}）。可拖曳分割線比較。',
+    'slight': '已套用到{parts}，但變化很小（變化量 {now}）。可調高「亮度匹配」和「色彩匹配」。',
+    'borrowed': '已套用到{parts}（變化量 {now}）。參考照沒有{borrowed}，改用整張參考照的色調。',
+    'absent': '已套用到{parts}（變化量 {now}）。這張照片沒有找到{absent}，那部分沒有改動。',
+    'both': '已套用到{parts}（變化量 {now}）。參考照沒有{borrowed}，改用整張參考照的色調；這張照片沒有找到{absent}，沒有改動。',
+    'whole': '已套用到{parts}（變化量 {now}），用的是整張照片的追色。載入參考照再按「分析並追色」，可改用同一部位的顏色。',
+    'none': '這張照片沒有找到{absent}，照片沒有改動。',
+}
+PARTS_WAIT = '正在分析人物部位…'
+
+
+def part_note(match, regions, found, tone, chroma, protect, *, guard=None):
+    """The sentence for a photo whose match is on `regions` only. `found`: the parts of the photo (match_region.Parts),
+    None while they are not known. The amount is that of the parts' own pixels."""
+    from .match_region import listed, match_of
+    if not (tone or chroma):
+        return OFF
+    if found is None:
+        return PARTS_WAIT
+    here = [part for part in regions if part in found.outlines]
+    absent = listed(part for part in regions if part not in here)
+    if not here:
+        return PARTS['none'].format(absent=absent)
+    moved = area = 0.
+    for part in here:
+        own = found.share(part) > .5
+        pixels = found.picture[own][:, None]
+        moved += effect(match_of(match, part), pixels, tone, chroma, protect if part == 'skin' else 0.) * len(pixels)
+        area += len(pixels)
+    now = moved / max(area, 1.) * (guard.strength if guard is not None else 1.)
+    borrowed = listed(fit.part for fit in match.parts or () if not fit.shown and fit.part in here)
+    kind = ('both' if borrowed and absent else 'borrowed' if borrowed else 'absent' if absent else
+            'whole' if match.parts is None and match.lut is None else 'slight' if now < SLIGHT else 'plain')
+    return PARTS[kind].format(parts=listed(here), now=f'{now:.1f}', borrowed=borrowed, absent=absent)

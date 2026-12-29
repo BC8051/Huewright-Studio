@@ -74,7 +74,8 @@ RAW = {
 WHOLE = {
     'detail': ('lens_kept',),
     'film': ('film',),
-    'match': ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode', 'match_p1', 'match_guard'),
+    'match': ('match', 'tone', 'chroma', 'skin', 'match_mode', 'fitted_mode', 'match_p1', 'match_guard',
+              'match_regions'),
     'portrait': ('portrait',),
     'strokes': ('strokes',),
     'crop': ('crop',),
