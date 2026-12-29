@@ -7,6 +7,8 @@ dist/
 seeds/
 /weights/
 .build-venv/
+.test-venv/
+/mac-test/
 *.zip
 *.zip.partial
 .env
@@ -358,3 +360,7 @@ seeds/
 
 # Portrait V2 research weights (downloaded with consent; never in Git)
 /models/portrait_v2/
+/wheelhouse/
+/fixtures/
+/models/
+/source-zip/

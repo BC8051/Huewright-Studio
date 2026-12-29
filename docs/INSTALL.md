@@ -26,6 +26,8 @@ Lightroom／Camera Raw 可以再編輯保留感光元件資料的 RAW DNG。Huew
 ```sh
 # Mac：在 Apple 晶片的 Mac 上，從乾淨的 clone 一次做完下列所有步驟
 bash scripts/build_trial_mac.sh
+# Mac：在這台電腦上跑整套測試，結果寫在 mac-test/report.txt（先關閉 Huewright）
+bash scripts/test_on_mac.sh
 # Windows：同上，在 PowerShell
 powershell -ExecutionPolicy Bypass -File scripts\build_trial_win.ps1
 
