@@ -2142,7 +2142,7 @@
       "small conflicts with wip/3.1-cull-view in desktop.py, ui_strings.json, qa-28.yml",
       "the Intel Mac needed 4390 of the 5000 s of verify.py; with the other 3.1 branches it will run out: more parts or a higher limit in qa-28.yml"
     ],
-    "tests": "hosted run 52431152638 of 629c5bc: every test passed on ubuntu-24.04 (1954), windows-2022 (1955) and macos-15-intel (1952); the run itself counts as failed because tests without their samples said 'skipped', which verify.py does not take. They are absent now (tests only); the run after it is to confirm that. Apple silicon: not run.",
+    "tests": "hosted run 52442814902 of a791417 (program as 629c5bc): success on ubuntu-24.04, windows-2022 and macos-15-intel, nothing skipped. Before it run 52431152638 of 629c5bc: every test passed on the three (1954, 1955, 1952), counted as failed for tests without samples that said 'skipped'. Apple silicon: not run.",
     "next": "the owner's trial on the M4, a look at the files in Lightroom, then into integration/3.1",
     "evidence": "docs/studio/SIDECAR-3.1.md, tests/test_sidecar31.py, tests/test_beside31.py",
     "program_commit": "629c5bc"
