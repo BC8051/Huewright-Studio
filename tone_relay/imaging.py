@@ -25,15 +25,15 @@ from .creative_rays import RaysEdit
 from .ai_masks import AI_MASK_LABELS, resolve_ai_mattes
 from .buffers import owned_rgb16
 from .failures import UnreadablePhoto, UnsupportedRaw, undecodable, unreadable
-from .color import (apply_cube, as_float, channel_max, channel_min, exposure_luminance, linear_to_srgb,
-                    smoothstep, srgb_to_linear, to_u16)
+from .color import (GradeWheel, apply_cube, as_float, channel_max, channel_min, exposure_luminance,
+                    linear_to_srgb, smoothstep, srgb_to_linear, to_u16)
 from .color_gpu import accelerator
 from .depth import depth_map, ready as depth_ready
 from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import lens_makers, lens_profile, raw_clean, raw_denoise, relight2
+from . import lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
@@ -504,6 +504,10 @@ class LightMask:
     operand: str = ''
     strokes: tuple = ()             # 2.8, kind 'brush': ((radius, erase, ((x, y), ...)), ...)
     parts: tuple[MaskPart, ...] = ()    # 2.8: what is added to, subtracted from or intersected with it, in order
+    # 3.3 (mask_grade.py). Not written into a record while they have their defaults (`edit_state._pack_optics`).
+    texture: float = 0.
+    clarity: float = 0.
+    wheels: tuple[GradeWheel, ...] = mask_grade.WHEELS      # shadows, midtones, highlights, all
 
     @property
     def is_ai(self):
@@ -511,7 +515,12 @@ class LightMask:
 
     @property
     def active(self):
-        return any(getattr(self, field) for field in MASK_GRADES)
+        return bool(self.texture or self.clarity or self.lights)
+
+    @property
+    def lights(self):
+        """Whether it changes light or colour (`_local_grade`), not only detail."""
+        return any(getattr(self, field) for field in MASK_GRADES) or mask_grade.graded(self)
 
     @property
     def ai_kinds(self):
@@ -1409,7 +1418,8 @@ def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=No
 
 def _spatial_maps(image, cube, optics, light, studio, rays, small=None, lamps=None):
     glow = halation = clarity = haze = grain = bloom = diffusion = None
-    if optics.glow or optics.halation or optics.clarity or optics.dehaze or optics.bloom or optics.diffusion_amount:
+    clear = optics.clarity or any(mask.clarity for mask in optics.masks)
+    if optics.glow or optics.halation or clear or optics.dehaze or optics.bloom or optics.diffusion_amount:
         if small is None:
             small = resize_photo(image, 1100)
         rgb = apply_cube(small, cube)
@@ -1436,7 +1446,7 @@ def _spatial_maps(image, cube, optics, light, studio, rays, small=None, lamps=No
         if optics.diffusion_amount:
             field = diffusion_field(linear, optics.diffusion_mode, optics.diffusion_radius)
             diffusion = tuple(Image.fromarray(channel) for channel in np.moveaxis(field, -1, 0))
-        if optics.clarity:
+        if clear:
             clarity = Image.fromarray(cv2.GaussianBlur(lightness, (0, 0), max(1., side * .011)))
         if optics.dehaze:
             kernel = max(3, (int(side * .015) // 2) * 2 + 1)
@@ -1459,10 +1469,10 @@ def scale_map(image, target_shape, y, stop, cols=None):
                                    box=(0, step * y, image.width, min(image.height, step * stop))))
     return rows if cols is None else rows[:, cols]
 
-def _local_grade(result, masks, shape, y, stop, cols=None):
+def _local_grade(result, masks, covers):
+    """`covers`: how far each of the masks covers each pixel of `result`."""
     adjustments = {}
-    for mask, (matte, operand) in masks:
-        coverage = mask.coverage(shape, y, stop, matte=matte, operand=operand, cols=cols)
+    for mask, coverage in zip(masks, covers):
         for field in MASK_GRADES:
             change = getattr(mask, field)
             if change:
@@ -1487,7 +1497,7 @@ def _local_grade(result, masks, shape, y, stop, cols=None):
         result[..., 0] *= np.exp2(.31 * warm + .13 * tint)
         result[..., 1] *= np.exp2(-.21 * tint)
         result[..., 2] *= np.exp2(-.36 * warm + .12 * tint)
-    return result
+    return mask_grade.grade(result, masks, covers)
 
 
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
@@ -1602,7 +1612,9 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         else:
             diffusion = None
     texture_sigma = max(.60, max(h, w) * .00072)
-    padding = int(np.ceil(texture_sigma * 4)) if optics.texture else 0
+    texture = optics.texture or any(mask.texture for mask in enabled_masks)
+    padding = int(np.ceil(texture_sigma * 4)) if texture else 0
+    lit_masks = any(mask.lights for mask in enabled_masks)
     masks = tuple((mask, mask.matte_inputs(ai_mattes)) for mask in enabled_masks)
     if optics.vignette:
         xx = ((np.arange(w, dtype=np.float32) + .5) / w * 2 - 1) ** 2
@@ -1631,19 +1643,24 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             rows = (scale_map(guard.weight, (h, w), start, min(h, stop + padding), wide)
                     if guard.weight is not None else None)
             result = guard.mix(as_float(pixels), result, mapper(pixels, guard.base_cube), rows)
+        covers = tuple(mask.coverage((h, w), y, stop, matte=matte, operand=operand, cols=cols)
+                       for mask, (matte, operand) in masks)
         if padding:
             lightness = result @ LUMA
             softened = cv2.GaussianBlur(lightness, (0, 0), texture_sigma)
-            detail = (lightness[crop] - softened[crop]) * optics.texture * .74
-            result = result[crop] + detail[..., None]
+            detail = lightness[crop] - softened[crop]
+            result = result[crop]
             if inner is not None:
-                result = result[:, inner]
+                detail, result = detail[:, inner], result[:, inner]
+            detail = detail * mask_grade.amount('texture', optics.texture, enabled_masks, covers) * .74
+            result = result + detail[..., None]
         if clarity is not None:
             lightness = np.clip(result @ LUMA, 0, 1)
             base = scale_map(clarity, (h, w), y, stop, cols)
             weight = smoothstep(.05, .31, lightness) * (1 - smoothstep(.70, .98, lightness))
-            result = result + ((lightness - base) * optics.clarity * weight * .88)[..., None]
-        if (glow is not None or optics.vignette or masks or haze is not None or bloom is not None
+            much = mask_grade.amount('clarity', optics.clarity, enabled_masks, covers)
+            result = result + ((lightness - base) * much * weight * .88)[..., None]
+        if (glow is not None or optics.vignette or lit_masks or haze is not None or bloom is not None
                 or light is not None or studio is not None or rays is not None or lamps is not None
                 or diffusion is not None):
             result = srgb_to_linear(result)
@@ -1651,8 +1668,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 veil = scale_map(haze, (h, w), y, stop, cols)
                 alpha = (veil * .72 + .045) * optics.dehaze
                 result = np.maximum((result - alpha[..., None] * .74) / (1 - alpha[..., None]), 0.)
-            if masks:
-                result = _local_grade(result, masks, (h, w), y, stop, cols)
+            if lit_masks:
+                result = _local_grade(result, enabled_masks, covers)
             result = _apply_lighting(result, optics, light, studio, rays, (h, w), y, stop, cols, lamps)
             if glow is not None:
                 white = scale_map(glow, (h, w), y, stop, cols)[..., None] * optics.glow * .32

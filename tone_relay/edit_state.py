@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, frame_change
+from . import cameras, frame_change, mask_grade
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -240,6 +240,21 @@ def _mask_parts(value):
                  for p in list(value or ())[:16] if isinstance(p, dict) and p.get('kind') in kinds)
 
 
+# What a mask got in 3.3, as a record would have it at its default.
+MASK_ADDED = {**dict.fromkeys(mask_grade.DETAILS, 0.), 'wheels': tuple(asdict(wheel) for wheel in mask_grade.WHEELS)}
+
+
+def _mask_added(data):
+    """Those settings of a stored mask; the default for one that is not there or makes no sense."""
+    wheels, limits = data.get('wheels'), {'hue': (0., 359.), 'saturation': (-1., 1.), 'luminance': (-1., 1.)}
+    if isinstance(wheels, list) and len(wheels) == 4 and all(isinstance(wheel, dict) for wheel in wheels):
+        wheels = tuple(GradeWheel(**{key: _bounded(wheel.get(key), 0., limit) for key, limit in limits.items()})
+                       for wheel in wheels)
+    else:
+        wheels = mask_grade.WHEELS
+    return dict(wheels=wheels, **{key: _bounded(data.get(key), 0., (-1., 1.)) for key in mask_grade.DETAILS})
+
+
 def _load_grade(data):
     default = Color()
     special = ('hsl', 'curves', 'levels', 'wheels', 'points', 'neutral_balance')
@@ -277,10 +292,11 @@ def _load_grade(data):
 # later builds read it and tell the user when an edit came from a newer Huewright.
 # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
+# masks 3: 紋理, 清晰度 and 色彩分級 of a mask (mask_grade.py); an earlier build leaves them out
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
-FEATURES = {'lens': 2, 'masks': 2, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2}
+FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2}
 
 
 def feature_levels(state):
@@ -290,6 +306,8 @@ def feature_levels(state):
     levels = {'lens': 2} if newer else {}
     if any(mask.parts or mask.kind == 'brush' or set(mask.ai_kinds) & set(SCENE_KINDS[1:]) for mask in state.optics.masks):
         levels['masks'] = 2
+    if any(mask.texture or mask.clarity or mask_grade.graded(mask) for mask in state.optics.masks):
+        levels['masks'] = 3
     if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
         levels['portrait'] = state.portrait.method
     if state.optics.light_model != 1:
@@ -350,6 +368,10 @@ def _pack_optics(optics):
     for name in ('light_model', 'light_ambient'):
         if data[name] == getattr(Optics(), name):
             del data[name]
+    for mask in data['masks']:
+        for name in MASK_ADDED:
+            if mask[name] == MASK_ADDED[name]:
+                del mask[name]
     return data
 
 
@@ -448,7 +470,7 @@ def decode_state(encoded, notes=None, path=None):
                             operation=m.get('operation') if m.get('operation') in MASK_OPERATIONS else 'none',
                             operand=m.get('operand') if m.get('operand') in AI_MASK_LABELS else '',
                             strokes=_strokes(m.get('strokes')), parts=_mask_parts(m.get('parts')),
-                            **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]})
+                            **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]}, **_mask_added(m))
                   for m in optics.get('masks', ())[:12] if m['kind'] in (*MASK_SHAPES, *AI_MASK_LABELS))
     optics_limits = {**RELIGHT_LIMITS,
                      **dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius',
