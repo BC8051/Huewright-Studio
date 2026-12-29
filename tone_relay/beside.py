@@ -23,7 +23,7 @@ from .adobe import read_photo_settings
 from .edit_state import CatalogMark, EditSettings
 from .failures import describe
 from .i18n import exec_localized, tr
-from .sidecar import LATE, Ledger, Record, Row, Written, find, look, new_place, packet_for, write
+from .sidecar import LATE, Found, Ledger, Record, Row, Written, find, joined, look, new_place, packet_for, write
 
 SETTING = 'xmp/auto'
 TITLE = '編輯時自動把設定存到照片旁邊（XMP）'
@@ -47,7 +47,7 @@ class SettingsBeside:
         self.sidecar_waiting = {}                   # path -> Record that is to be written
         self.sidecar_busy = {}                      # path -> Record being written
         self.sidecar_notes = {}                     # path -> Row (None: no file) for the ledger
-        self.sidecar_taken = {}                     # path -> (file name, signature, revisions): read, not to be written
+        self.sidecar_taken = {}                     # path -> (file name, signature, revisions, mark): read, not to be written
         self.sidecar_seen = {}                      # path -> signature of the file the user is to be asked about
         self.sidecar_over = {}                      # path -> signature of the file the user has decided against
         self.sidecar_former = {}                    # path -> where a photo that was renamed or moved was before
@@ -102,7 +102,7 @@ class SettingsBeside:
             taken = self.sidecar_taken.pop(path, None)
             if taken is not None and taken[2] == stored:
                 if kept:
-                    self.sidecar_notes[path] = Row(taken[0], taken[1], stored)
+                    self.sidecar_notes[path] = Row(taken[0], taken[1], stored, taken[3])
                 continue
             state = edits[path][3] if path in edits else None
             if state is None and shot.edited:               # (rated now, edited before there was a file)
@@ -142,7 +142,8 @@ class SettingsBeside:
                     done = Written(record.photo, error=error)
                 written.append(done)
                 if done.error is None and done.differs is None and record.in_catalog:
-                    rows[record.photo] = None if done.file is None else Row(done.file.name, done.signature, record.stored)
+                    rows[record.photo] = (None if done.file is None else
+                                          Row(done.file.name, done.signature, record.stored, done.mark))
             ledger.note(rows)
             return written
 
@@ -160,7 +161,7 @@ class SettingsBeside:
 
     def _sidecars_written(self, batch, written):
         self.sidecar_done += len(written)
-        failures, created = [], []
+        failures, created, differ = [], [], []
         for done in written:
             path = done.photo
             if done.error is not None:
@@ -170,17 +171,11 @@ class SettingsBeside:
                 continue
             self.sidecar_failed.pop(path, None)
             if done.differs is not None:
-                shot = self.photo_index.get(path)
-                if shot is not None:
-                    self.sidecar_differs[shot] = done.differs.state
-                    self.sidecar_seen[path] = done.signature
+                differ.append(Found(path, batch[path].stored, done.row, done.file, done.signature, done.differs, batch[path]))
             elif done.created:
                 created.append(done.file)
         if self.closing or self.closed:
             return
-        shown = self.current
-        if shown in self.sidecar_differs and shown.photo is not None:
-            QTimer.singleShot(0, self, lambda: self._tell_sidecar(shown))
         if self.sidecar_waiting:
             if self.sidecar_total >= 20:
                 self._message(f'正在把設定存到照片旁邊 {self.sidecar_done} / {self.sidecar_total}')
@@ -194,6 +189,10 @@ class SettingsBeside:
                 self.sidecar_first = False
         if failures:
             self._tell_failed(failures)
+        self._sidecars_found(differ)
+        shown = self.current
+        if shown in self.sidecar_differs and shown.photo is not None:
+            QTimer.singleShot(0, self, lambda: self._tell_sidecar(shown))
 
     def _tell_failed(self, failures):
         for path, error in failures:
@@ -260,17 +259,19 @@ class SettingsBeside:
         self._job(lambda _: self._look_beside(paths, LATER), complete, busy=False, pool=self.sidecar_pool)
 
     def _sidecars_found(self, found):
-        writes, gone, steps, stored, marked = 0, [], [], [], []
+        writes, unread, given_way, gone, steps, stored, marked = 0, 0, [], [], [], [], []
         touched = {change.shot.path for entry in self.undo_history for change in entry.changes} if found else ()
         for item in found:
             path = item.photo
             shot = self.photo_index.get(path)
             if (shot is None or path in self.pending_saves or path in self.pending_marks or path in self.sidecar_waiting
-                    or path in self.sidecar_busy or path in self.sidecar_taken or self._stored_at(path) != item.stored
+                    or path in self.sidecar_busy or path in self.sidecar_taken
+                    or self.catalog is not None and self._stored_at(path) != item.stored
                     or self.catalog is not None and str(path) in self.catalog.changed):
                 continue                    # (edited meanwhile: what is written then compares for itself)
             contents = item.contents
-            has_edits, has_mark = item.stored[0] != 0, item.stored[1] != 0
+            has_edits = item.stored[0] != 0 or self.catalog is None and shot.edited
+            has_mark = item.stored[1] != 0
             newer = self.catalog is not None and path in self.catalog.newer     # (saved only when the user edits them)
             state = EditSettings.from_edit(shot) if has_edits else None
             mark = shot.catalog_mark if has_mark else None
@@ -291,30 +292,42 @@ class SettingsBeside:
                 continue
             if contents.damaged:
                 continue                    # (said when the photo is edited)
-            here_as_it_was = item.row is not None and item.row.stored == item.stored
+            if contents.unread and not shot.edited and str(path) not in self.stored_told:
+                if contents.newer:
+                    self._tell_newer(shot)
+                else:
+                    self.stored_told.add(str(path))
+                    unread += 1
             against = contents.against(self.sidecars.identity, item.stored)     # (written by this very catalog?)
-            here_as_it_was = here_as_it_was or against > 0
+            same_edits = against > 0 or item.row is not None and item.row.stored[0] == item.stored[0]   # (nothing new here)
             other_state = contents.state is not None and (state is None or not contents.state.says_the_same(state))
-            take_state = other_state and (not has_edits or here_as_it_was)
-            if other_state and not take_state and against >= 0 and (item.row is not None or item.signature[1] > max(item.stored) + LATE):
-                self.sidecar_differs[shot] = contents.state         # changed on both sides: asked when it is shown
+            take_state = other_state and (not has_edits or same_edits)
+            theirs = shot.catalog_mark
+            if against >= 0:                    # (else: an earlier state of what the catalog has)
+                base = theirs if against else item.row.base(theirs, item.stored) if item.row is not None else None
+                theirs, lost = joined(theirs, contents, base, item.stored[1], item.signature[1])
+                if lost:
+                    given_way.append((item.file, path, shot.catalog_mark if lost == 'here' else None))
+            take_mark = theirs != shot.catalog_mark
+            asked = (other_state and not take_state and against >= 0
+                     and (item.record is not None or item.row is not None or item.signature[1] > max(item.stored) + LATE))
+            if asked:                           # changed on both sides: asked when it is shown
+                self.sidecar_differs[shot] = contents.state
                 self.sidecar_seen[path] = item.signature
-                continue
-            other_mark = contents.mark(shot.catalog_mark) != shot.catalog_mark
-            take_mark = other_mark and (not has_mark or here_as_it_was)
             missing = (has_edits and not take_state and (contents.state is None or other_state)
-                       or has_mark and not take_mark and not contents.says(None, shot.catalog_mark))
+                       or has_mark and not contents.says(None, theirs))
             if take_state or take_mark:
-                self.sidecars.remember(path, item.signature, written=False)
                 values = contents.state.changes() if take_state else {}
                 if take_mark:
-                    values['catalog_mark'] = contents.mark(shot.catalog_mark)
+                    values['catalog_mark'] = theirs
                 shown = shot.photo is not None or path in touched
                 if shown:                   # (a drag that is under way ends first: then the photo was edited here too)
                     self._let_go()
                     self._commit_crop()
                     if path in self.pending_saves:
                         continue
+                if not asked:                   # (a file that is asked about is not written over before the answer)
+                    self.sidecars.remember(path, item.signature, written=False)
                 if take_state:
                     if shown:
                         self._invalidate_match(shot)
@@ -330,16 +343,43 @@ class SettingsBeside:
                 if change is not None and shown:
                     steps.append(change)
                 if not missing:
-                    self.sidecar_taken[path] = item.file.name, item.signature, None
+                    self.sidecar_taken[path] = item.file.name, item.signature, None, theirs
+            elif asked:
+                continue
+            elif item.record is not None:       # (looked at now, and nothing in it speaks against what was to be written)
+                self._queue_record(path, item.record.state, item.record.mark, item.stored, item.signature,
+                                   item.record.in_catalog, item.record.former)
             elif missing and not newer:
                 self._queue_record(path, state, mark, item.stored, item.signature)
                 writes += 1
             elif not missing:
-                self.sidecar_notes[path] = Row(item.file.name, item.signature, item.stored)
+                self.sidecar_notes[path] = Row(item.file.name, item.signature, item.stored, theirs)
+        if given_way:
+            self._keep_marks(given_way)
         self._store_taken(steps, stored, marked)
+        if unread:
+            text = '有 {count} 張照片先前的編輯無法讀取，以未編輯的樣子開啟；原來的記錄會保留。'
+            QTimer.singleShot(0, self, lambda: None if self.closing or self.closed
+                              else self._alert('照片先前的編輯', tr(text.format(count=unread))))
         if gone:
             QTimer.singleShot(0, self, lambda: self._offer_gone(gone))
         self._run_sidecars()
+
+    def _keep_marks(self, given_way):
+        """A rating, label or flag that was given here and elsewhere, and of which only one could stay: the other one is among
+        the earlier versions (檔案 › 較早的 XMP 版本). `given_way`: (file, photo, the mark of here, None: the file as it is)."""
+        history = self.xmp_history
+
+        def work(_):
+            for file, path, mark in given_way:
+                try:
+                    history.add(file, file.read_bytes() if mark is None else packet_for(path, None, mark))
+                except (OSError, ValueError, sqlite3.Error) as error:
+                    _LOG.warning('The former rating was not kept: %r', error)
+
+        # (On the thread that writes the files, and before anything is written there.)
+        key = self._job(work, lambda *_: self.save_jobs.discard(key), busy=False, pool=self.sidecar_pool)
+        self.save_jobs.add(key)
 
     def _store_taken(self, steps, stored, marked):
         """What was read beside the photos goes into the catalog; on a photo that is open it is a step of the history."""
@@ -355,7 +395,7 @@ class SettingsBeside:
             self.catalogued.add(shot.path)
             taken = self.sidecar_taken.get(shot.path)
             if taken is not None:
-                self.sidecar_taken[shot.path] = *taken[:2], self._stored_at(shot.path)
+                self.sidecar_taken[shot.path] = *taken[:2], self._stored_at(shot.path), taken[3]
         if self.catalog is None:
             self.sidecar_taken.clear()
         if steps:

@@ -24,7 +24,7 @@ from .geometry import Geometry, decode as decode_geometry, encode as encode_geom
 from .curves import Curves, Levels
 from .film import BUILTINS, Film, FilmPreset
 from .film_negative import NEGATIVE_MODES, Negative
-from .imaging import (BRUSH_STROKES, MASK_GRADES, MASK_OPERATIONS, MASK_PART_MODES, MASK_SHAPES, LightMask, MaskPart,
+from .imaging import (BRUSH_STROKES, MASK_GRADES, MASK_OPERATIONS, MASK_PART_MODES, MASK_SHAPES, RAW_EXTS, LightMask, MaskPart,
                       Optics)
 from .lut_input import CubeLook
 from .optical_diffusion import DIFFUSION_MODES
@@ -672,6 +672,13 @@ def _gone(name, path, stored):
         return False
 
 
+def _left_file(name):
+    """Whether there is a settings file beside the place of a photo that is gone (3.1, sidecar.py): the photo was there last.
+    A photo that was renamed together with its file and then again without it has records under two names."""
+    stem, ending = os.path.splitext(name)
+    return any(map(os.path.isfile, (f'{name}.xmp', *((f'{stem}.xmp', f'{stem}.XMP') if ending.lower() in RAW_EXTS else ()))))
+
+
 def _folded(name):
     return normalize('NFC', name).casefold()
 
@@ -1053,6 +1060,9 @@ class EditStore:
             if named:
                 found[path] = max(named, key=lambda name: rows[name][1])
             elif candidates:
+                left = [name for name in candidates if _left_file(name)]
+                if len(left) == 1:          # (its settings file is still where the photo was last)
+                    candidates = left
                 rivals = [other for other, signature in photos.items() if other != path and same_file(signature, now)]
                 if len(candidates) == 1 and not rivals:
                     found[path] = candidates[0]

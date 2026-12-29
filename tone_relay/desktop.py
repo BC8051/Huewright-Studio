@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QAbstractSpinBox, QApplication
 from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
-from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar
+from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar, xml_text
 from . import bright_spots
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
@@ -68,7 +68,7 @@ from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
-from .sidecar import Names, Row
+from .sidecar import Names, Row, find, unseen
 from .xmp_history import VersionsDialog, XmpHistory
 from .ai_masks import AI_MASK_LABELS, FINE_LOST, SCENE_KINDS
 from .memory_budget import recent_bytes
@@ -3684,7 +3684,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         previous = selected[0].catalog_mark.tag
         tag, accepted = QInputDialog.getText(self, tr('設定照片標籤'), tr('標籤'), text=previous)
         if accepted:
-            self._set_photo_mark(tag=tag.strip()[:80])
+            self._set_photo_mark(tag=xml_text(tag).strip()[:80].rstrip())
 
     def open_folder(self):
         base = str(self.folder or Path(self.settings.value('browse_root', str(Path.home()))))
@@ -4442,12 +4442,18 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 reserved.add(key)
                 report(f'儲存 Adobe 設定 · {path.name}')
                 try:
+                    there, together = find(path), mark
+                    if there is not None and not there.contents.damaged:    # (what its rating says and nobody has looked at yet)
+                        new, _, together = unseen(path, there, mark, stored, ledger)
+                        together = mark if not new or mark is None and together == CatalogMark() else together
                     written.append(save_raw_sidecar(path, settings or self._settings_brought(path) or EditSettings(),
-                                                    history, mark))
+                                                    history, together))
+                    if together != mark:
+                        continue                # (it comes in when the folder is opened next)
                     signature = file_signature(written[-1])
                     ledger.remember(path, signature)
                     if settings is not None and stored[0]:
-                        ledger.note({path: Row(written[-1].name, signature, stored)})
+                        ledger.note({path: Row(written[-1].name, signature, stored, mark)})
                 except Exception as error:
                     errors.append(f'{path.name} · {tr(describe(error))}')
             return written, errors

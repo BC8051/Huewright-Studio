@@ -190,7 +190,7 @@ class OtherPrograms(Folder):
         contents = find(self.raw).contents
         self.assertTrue(contents.foreign and not contents.ours and contents.state is None)
         self.assertEqual(contents.mark(), CatalogMark(4, 'Red', 1))
-        self.save(self.raw, edited(exposure=.3), CatalogMark(2, 'mine', -1))
+        self.save(self.raw, edited(exposure=.3), CatalogMark(2, 'mine', -1), over=file_signature(self.file))
         desc = self.attributes()
         self.assertEqual((desc.get(CRS + 'Exposure2012'), desc.get(CRS + 'Texture'), desc.get(CRS + 'Version')),
                          ('+1.00', '+20', '17.0'))
@@ -211,14 +211,14 @@ class OtherPrograms(Folder):
     def test_version_3_0_1_sees_lightrooms_settings_there_as_before(self):
         """It does not know the name of our record in such a file, and must not mix the two."""
         self.file.write_bytes(LIGHTROOM)
-        self.save(self.raw, edited(exposure=.3))
+        self.save(self.raw, edited(exposure=.3), over=file_signature(self.file))
         desc = self.attributes()
         self.assertIsNone(desc.get(sidecar.STATE))
         self.assertIsNotNone(desc.get(sidecar.EDITS))
 
     def test_the_command_replaces_them_and_from_then_on_the_file_is_ours(self):
         self.file.write_bytes(LIGHTROOM)
-        self.save(self.raw, edited(exposure=.3))
+        self.save(self.raw, edited(exposure=.3), over=file_signature(self.file))
         adobe.save_raw_sidecar(self.raw, edited(exposure=.3), self.history)
         desc = self.attributes()
         self.assertEqual(desc.get(CRS + 'Exposure2012'), '0.3')
