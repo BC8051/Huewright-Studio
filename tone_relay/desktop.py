@@ -52,7 +52,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import cameras, copy_settings, shortcuts
-from . import light_scene, look_thumbnail
+from . import glow2, light_scene, look_thumbnail
 from .shortcuts import LightroomCommands
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
@@ -146,6 +146,10 @@ CLOTHES_HELD_NOTE = '這張照片的{names}被衣物覆蓋，衣物保護開啟�
 CLOTHES_HELD_OFF = '這張照片關閉衣物保護'
 METHOD_NOTE = '這張照片沿用先前版本的人像修飾，畫面與當時相同。'
 METHOD_RENEW = '改用新版人像修飾'
+GLOW_NOTE = '這張照片沿用先前版本的光暈，畫面與當時相同：彩色的燈不發光，紅暈的顏色固定。'
+GLOW_RENEW = '改用新版光暈'
+GLOW_RENEW_TIP = ('保留滑桿設定，照片的樣子會改變：彩色的燈有自己顏色的光暈，紅暈只出現在暗處的強光周圍。'
+                  '可使用復原回到原有光暈。')
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
 NO_FACE_NOTE = '這張照片找不到看得清楚的臉，五官比例無法調整。'
 BACK_VIEW_TIP = '人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。'
@@ -1354,6 +1358,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         sidebar.setContentsMargins(0, 0, 0, 0)
         self.pages = QStackedWidget()
         self.pages.addWidget(self._match_panel())
+        self.glow_notes = []                # (note, button, for the film panel) of `_glow_note`
         self.pages.addWidget(self._fine_panel())
         self.pages.addWidget(self._retouch_panel())
         self.pages.addWidget(self._film_panel())
@@ -1418,6 +1423,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         if entry_open():
             controls.addWidget(self._lamp_panel())
         controls.addWidget(label('輝光', 'Section'))
+        self._glow_note(controls)
         for key, text, minimum, maximum, default in (
                 ('bloom', '多尺度輝光', 0, 100, 0),
                 ('bloom_threshold', '高光門檻', 1, 95, 42),
@@ -1444,6 +1450,29 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         controls.addWidget(button('重設光學效果', lambda: self._reset_grade_group('optical'), 'Quiet'))
         controls.addStretch()
         return view
+
+    def _glow_note(self, layout, film=False):
+        """The note and the button for a photo whose glow is of version 1 (glow2.py), in each place that has a slider for it."""
+        note, renew = label(GLOW_NOTE, 'Meta', True), button(GLOW_RENEW, self._renew_glow, 'Quiet')
+        set_tooltip(renew, GLOW_RENEW_TIP)
+        for item in (note, renew):
+            item.hide()
+            layout.addWidget(item)
+        self.glow_notes.append((note, renew, film))
+
+    def _sync_glow_note(self):
+        shot = self.current
+        former = shot is not None and shot.photo is not None and glow2.former(shot.optics, shot.film)
+        for note, renew, film in self.glow_notes:
+            shown = former and (not film or shot.film.halation > 0)     # (the film panel: for the halation of the film)
+            note.setVisible(shown)
+            renew.setVisible(shown)
+
+    def _renew_glow(self):
+        """Version 2 of glow for a photo that had glow before there was one. Only on request: the picture changes."""
+        if self.current and self._change_photo(GLOW_RENEW, optics=replace(self.current.optics, glow_model=glow2.VERSION)):
+            self._sync()
+            self._queue_preview()
 
     def _lamp_panel(self):
         """多光源, where it was until 2.3.2 (studio_controls.ENTRY). The old single light and the old light shafts have no
@@ -1753,6 +1782,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self.optical_knobs[key].slider.setAccessibleName(full)
             self.optical_knobs[key].box.setAccessibleName(full)
         effects.addWidget(SubHead('柔光與光暈'))
+        self._glow_note(effects)
         optical(effects, [('glow', '柔光', 0, 0, 100), ('halation', '暖色光暈', 0, 0, 100),
                           ('radius', '擴散半徑', 45, 0, 100), ('threshold', '高光門檻', 64, 10, 90)])
 
@@ -2225,6 +2255,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._bind_edit_knob(knob, lambda control, prop=key: self._edit_film(control, prop))
             printing.addWidget(knob)
             self.film_knobs[key] = knob
+            if key == 'halation':
+                self._glow_note(printing, film=True)
         controls.addWidget(self.film_controls)
         controls.addWidget(self.film_clear)
         controls.addStretch()
@@ -2545,7 +2577,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             changes = []
             for photo in self._selected_photos():
                 self._read_external_settings(photo)
-                change = PhotoChange.apply(photo, film=film)
+                change = PhotoChange.apply(photo, film=film,
+                                           optics=glow2.settled(photo.optics, film, photo.optics, photo.film))
                 if change is not None:
                     changes.append(change)
             if changes:
@@ -6888,6 +6921,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             gesture = knob
         if self.drag_edit is not None and self.drag_edit[0] is not gesture:
             self._finish_drag_edit()
+        if values.keys() & {'optics', 'film'}:      # (the version of glow follows the first and the last of it: glow2.settled)
+            began = self.drag_edit[2].before if self.drag_edit is not None else {}
+            values['optics'] = glow2.settled(values.get('optics', shot.optics), values.get('film', shot.film),
+                                             began.get('optics', shot.optics), began.get('film', shot.film), shot.optics)
         change = PhotoChange.apply(shot, **values)
         if change is None:
             return False
@@ -6904,6 +6941,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self._sync_history()
         if change.after.keys() & {'portrait', 'strokes'}:
             self._sync_method_note()            # (a slider pulled to 0 or up from it, a spot healed)
+        if change.after.keys() & {'optics', 'film'}:
+            self._sync_glow_note()
         return True
 
     def _let_go(self):
@@ -7036,6 +7075,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
+        self._sync_glow_note()
 
     def _check_models(self, then=None):
         """Whether a model is installed is answered from the SHA-256 of its whole file, kept for the session: asked
@@ -7202,7 +7242,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         # (Healed spots need no analysis: they are drawn without it, with the photo's own method.)
         portrait = shot.portrait if shot.analysis is not None else Retouch(v2=shot.portrait.v2, method=shot.portrait.method)
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
-        return shot.photo.image, color, shot.optics, portrait, tuple(shot.strokes), shot.analysis, film
+        # (a look that is only tried is drawn as it will be when it is applied)
+        optics = shot.optics if film is shot.film else glow2.settled(shot.optics, film, shot.optics, shot.film)
+        return shot.photo.image, color, optics, portrait, tuple(shot.strokes), shot.analysis, film
 
     def _kelvin_change(self, shot):
         """(decoded Kelvin, wanted Kelvin) when only the RAW white balance differs from the decoded frame."""
@@ -7288,7 +7330,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         return tuple(bool(getattr(effective, name)) for name in (
             'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom', 'relight',
             'diffusion_amount')) + (effective.lens.active, effective.rays.active, len(effective.masks),
-                                    len(effective.studio_lights), effective.light_model)
+                                    len(effective.studio_lights), effective.light_model, effective.glow_model)
 
     def _live_after_release(self, plan):
         """Whether one more interactive frame should follow a change that is not a drag (release, key, undo):
