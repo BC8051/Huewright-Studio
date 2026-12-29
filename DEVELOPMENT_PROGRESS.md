@@ -1,7 +1,7 @@
 ## 3.1, all of it in one tree — integration/3.1 (2026-12-29, Claude, with four test agents at the owner's wish)
 
 - Ledger `integration_31_all`. Light part 2, portrait part 2, the settings beside the photo and looking at the eyes are merged; more than twenty faults found and fixed, six of them could lose ratings or edits (all in the settings files, none from the merge).
-- 121 stored edits of 3.0.1 and 239 RAW files: no picture changed. Linux, Windows and Intel Mac: every test that ran passed. Apple silicon: not run. RAW samples: tested here only.
+- 220 stored edits (1474 pictures) and 239 RAW files: no picture changed. Linux, Windows and Intel Mac: every test that ran passed. Apple silicon: not run. RAW samples: tested here only.
 - Not in `main`, no package, no release.
 
 ## Relighting version 2, stage two — feature/3.1-relight-stage2 (2026-12-29, Claude, with two agents at the owner's wish)
