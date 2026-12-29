@@ -2250,8 +2250,8 @@
     "owner_word": "2026-12-29 23:48 (Tokyo): 現在發佈v3.1吧",
     "branch": "integration/3.1 -> release/3.1.0",
     "workflow": ".github/workflows/release-31.yml, [release-310], a draft only; the owner publishes",
-    "status": "draft v3.1.0 with four files is ready and checked; the owner publishes it",
-    "after": "README and docs/readme to main once v3.1.0 is public; update centre checked against the public release",
+    "status": "PUBLISHED by the owner 2026-12-30 08:26 (Tokyo): tag v3.1.0 -> 7607cbe, latest, four files",
+    "after": "done: main @ ead9661 has the three READMEs of 3.1.0; the update centre offers 3.1.0 to 2.8.0, 3.0.0 and 3.0.1 on all platforms with the real data. Open: an announcement for users of 2.4.0 and earlier; the branch qa/raw-samples may be deleted by the owner",
     "samples": "branch qa/raw-samples @ 7319c5e: fifteen CC0 files, 400 MB, for hosts while raw.pixls.us is silent; to be deleted by the owner when no longer wanted",
     "runs": "52617675072 of 793f75b, the final program: ubuntu-24.04, windows-2022, macos-15 and macos-15-intel passed everything, RAW samples included. Packages: run 52617826082 of 7607cbe, second attempt (its gate had run out of time waiting for the Intel Mac)",
     "files": {

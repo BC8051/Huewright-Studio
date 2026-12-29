@@ -1,4 +1,4 @@
-# 3.1.0, Build 31000: release under way (2026-12-29)
+# 3.1.0, Build 31000: published 2026-12-30 (tag v3.1.0 @ 7607cbe). New work starts from `integration/3.1`
 
 - Owner 23:48 (Tokyo): 「現在發佈v3.1吧」. Ledger `release_310`. Notes `docs/studio/RELEASE-3.1.0*.md`, workflow `release-31.yml` (push to `release/3.1.0` with the marker in the message; makes a draft, never publishes).
 - Its job `tested` wants a qa-28 run of this very program that passed on all four hosts: put its number and commit into the workflow first.
