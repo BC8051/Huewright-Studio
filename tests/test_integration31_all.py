@@ -3,12 +3,13 @@ the eyes. (docs/studio/INTEGRATION-3.1.md, second part)"""
 from dataclasses import replace
 import os
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np
 
-from tone_relay import edit_state, glow2, mask_grade
+from tone_relay import edit_state, glow2, imaging, mask_grade
 from tone_relay.color import Color, build_cube
 from tone_relay.edit_state import EditSettings, decode_state, encode_state, feature_levels
 from tone_relay.imaging import LightMask, Optics, render_color
@@ -60,6 +61,24 @@ class GlowOfAMatchOnParts(unittest.TestCase):
         parts = Parts((1., .05, .05))
         render_color(lamp(), PLAIN, Optics(bloom=1.), use_gpu=False, parts=parts)
         self.assertGreater(parts.asked, 0)
+
+
+class MasksAndNoiseReduction(unittest.TestCase):
+    def test_a_mask_with_detail_is_found_where_the_window_finds_it(self):
+        """Before the noise reduction; the file of a photo whose masks are of 3.0.1 keeps its pixels (after it)."""
+        frame, calmed, asked = lamp(), lamp() // 2, []
+
+        def look(image, *args, **keys):
+            asked.append(int(image.max()))
+            return {'subject': np.full(image.shape[:2], .5, np.float32)}
+        wheels = (replace(mask_grade.WHEELS[0], luminance=.4), *mask_grade.WHEELS[1:])
+        with patch.object(imaging, 'resolve_render_mattes', look), patch('tone_relay.denoise.denoise_rgb', lambda *a, **k: calmed):
+            for changes, expected in (({'exposure': .5}, calmed), ({'exposure': 0., 'texture': .5}, frame),
+                                      ({'exposure': 0., 'clarity': .5}, frame), ({'exposure': .5, 'wheels': wheels}, frame)):
+                asked.clear()
+                mask = LightMask('subject', (0., 0.), (1., 1.), **changes)
+                render_color(frame, PLAIN, Optics(denoise=.5, masks=(mask,)), use_gpu=False, depth=None)
+                self.assertEqual(asked, [int(expected.max())], changes)
 
 
 class RecordsOfAllOfThem(unittest.TestCase):

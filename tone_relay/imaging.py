@@ -1528,6 +1528,11 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     rays_on = optics.rays.active and not lens_view
     if region is not None and (rays_on or optics.lens.active or lens_view or optics.denoise):
         raise ValueError('region rendering covers the colour and effect tiles only')
+    if (ai_mattes is None and optics.denoise and not lens_view
+            and any(mask.active and mask_grade.added(mask) for mask in optics.masks)):
+        # The window finds what an AI mask selects before the noise reduction, the file of 3.0.1 after it: a few pixels at
+        # the edge, which finished photos keep. With 紋理 or 清晰度 in the mask they show, and no photo before 3.1 has those.
+        ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
     if (optics.lens.active or rays_on) and not lens_view:
         # Masks and depth for the later stages come from the unprocessed frame, never the lit/blurred one.
         if ai_mattes is None:

@@ -23,6 +23,11 @@ def graded(mask):
     return any(wheel.saturation or wheel.luminance for wheel in mask.wheels)
 
 
+def added(mask):
+    """Whether it has anything of this module: a mask no version before 3.1 could make."""
+    return bool(mask.texture or mask.clarity or graded(mask))
+
+
 def amount(name, base, masks, covers):
     """How much 紋理 or 清晰度 (`name`) each pixel gets: the global amount `base`, and more where masks have some."""
     total = None
