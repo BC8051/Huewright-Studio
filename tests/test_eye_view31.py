@@ -1502,6 +1502,15 @@ class Rest(Window):
         w._select_language('zh-Hant')
         self.assertEqual(w.eyes.back_button.text(), '回到照片')
 
+    def test_a_photo_that_is_loaded_already_is_not_said_to_be_decoded(self):
+        w = self.w
+        self.single(0)
+        for keys in ('Right', 'Right', 'Left', 'Left'):         # (the photos between are loaded while they are not shown)
+            self.key(keys)
+        self.idle()
+        self.assertIsNotNone(w.current.photo)
+        self.assertEqual(w.status.text(), '來源照片已載入')
+
     def test_nothing_is_cut_off_in_the_smallest_window(self):
         from tone_relay.workspace import WORKSPACE_MODE_STYLE
         from tone_relay.workspace_style import WORKSPACE_STYLE

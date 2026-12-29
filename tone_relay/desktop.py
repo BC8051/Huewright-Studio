@@ -4529,6 +4529,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             shot.decoded_options = None
         if shot.photo is not None:
             self._show_photo(shot)
+            if self.status.text() == tr('解碼來源照片…'):         # (left by a photo that was only passed)
+                self._message('來源照片已載入')
             return
         if not self.eyes.single:
             self._show_quick_look(shot)

@@ -2121,5 +2121,22 @@
     ],
     "next": "the owner's RAW files with Lightroom's 自適應色彩 exports, to set the rules against",
     "evidence": "docs/studio/ADAPTIVE-COLOUR-3.1.md, tests/test_adaptive_look31.py"
+  },
+  "culling_a_31": {
+    "agent": "Claude, with two agents at the owner's wish",
+    "branch": "feature/3.1-culling-a",
+    "base_sha": "4653e9e (integration/3.1)",
+    "owner": "2026-12-28 11:37 (Tokyo): part B (the program judges the focus) not for now; 2026-12-29 09:23: go on, two agents",
+    "status": "built and tested; waits for the owner's trial",
+    "what": "grid with the eyes only, single view at the eye, the place said by hand; eyes.py, eyes_camera.py, eye_view.py; keys Y, N, Shift+Y",
+    "known": [
+      "the camera's own eye positions are not used yet: no file with them at hand (benchmarks/eyes31/camera_faces.py reads the owner's)",
+      "165 photos looked at for the first time with everything fixed: 6 named places wrong, 11 eyes that show missed",
+      "the camera's JPEG is smaller than the RAW on some cameras (X-T5: 4416 x 2944); Shift+Y shows the developed photo",
+      "recognising an edited photo after it was renamed (the other half of the plan's row) is not in this branch"
+    ],
+    "tests": "test_eyes31 (43), test_eye_view31 (75); hosted run: see below",
+    "next": "the owner's trial with his own portraits; then into integration/3.1",
+    "evidence": "docs/studio/CULLING-3.1.md"
   }
 }

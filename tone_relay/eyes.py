@@ -1032,7 +1032,7 @@ class EyeStore:
     A small database, because two programs and several threads may write at once. It is worth nothing that the photos do
     not give again, except the places the user chose: a file that is damaged is put aside and begun anew, one that is held
     by another program is passed over, and what cannot be written is still held for this session. Nothing here raises."""
-    LIMIT = 100_000                 # photos that are kept, those not asked for longest go first
+    LIMIT = 100_000                 # photos that are kept, those searched first go first
     WAIT = .5                       # seconds for another program that writes at this moment
     NAME = 'eyes.sqlite3'
 

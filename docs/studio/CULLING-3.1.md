@@ -28,6 +28,14 @@ judges the focus) is set aside by him (2026-12-28 11:37): **nothing in this part
 
 The interface is the text of `tone_relay/eyes.py` at the first commit of this branch.
 
+## Tried on the merged tree (main agent, 2026-12-29)
+
+60 public RAW files of six makers in the real window, offscreen, two processors, one worker thread: the twelve cells in view 5.8 s,
+the rest of the folder 13.8 s; no photo file, rating, flag or history entry changed. With the modes off the program is as fast as
+`integration/3.1` @ `4653e9e` (two runs each: list 0.03 to 0.05 s, one step through the photos 30 to 57 ms in both, settled after
+11.1 to 11.4 s before and 11.4 to 11.7 s now). Found on the way and corrected, as old as 3.0.1: going back to a photo that was
+loaded while it was only passed left 解碼來源照片… in the status line.
+
 ## Finding the eyes
 
 `eyes.py` (the search, the pieces, the store) and `eyes_camera.py` (what the camera wrote). No new model: the face detector
