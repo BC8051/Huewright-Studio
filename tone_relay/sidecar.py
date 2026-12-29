@@ -664,7 +664,9 @@ def _look_at(photo, stored, row, names):
         file = next((file for file in there if row is not None and _key(file.name) == row.file), None)
         if file is not None:
             signature = file_signature(file)
-            if same_file(row.signature, signature):
+            # (To the nanosecond, unlike the photo itself: a rating changed elsewhere leaves the size as it is, and on a
+            # card with times of two seconds a quarter of an hour later or earlier is met by chance. Read once more: no harm.)
+            if row.signature == signature:
                 if row.stored == stored:
                     return None
                 if all(now >= then for now, then in zip(stored, row.stored)):

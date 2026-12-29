@@ -121,6 +121,17 @@ class Files(sidecar31.Folder):
         again.note({self.raw: None})
         self.assertEqual(again.rows([self.raw]), {})
 
+    def test_a_rating_changed_elsewhere_a_quarter_of_an_hour_later_is_seen(self):
+        """The size of the file stays, and with times of two seconds (a card, some network drives) a shift by whole quarters
+        of an hour comes by chance: for a photo it means summer time."""
+        jpeg = self.photo('b.jpg')
+        done = self.save(jpeg, None, CatalogMark(4), stored=(0, 5))
+        text = done.file.read_bytes()
+        done.file.write_bytes(text.replace(b'Rating="4"', b'Rating="2"'))
+        os.utime(done.file, ns=(done.signature[1] + 900 * 10**9,) * 2)
+        found, _ = look(self.ledger, {jpeg: (0, 5)})
+        self.assertEqual([item.contents.rating for item in found], [2])
+
     def later_save_of_3_0_1(self, state):
         """The command of 3.0.1 over the file: the attributes it does not know stay in it."""
         old = self.file.read_bytes()
