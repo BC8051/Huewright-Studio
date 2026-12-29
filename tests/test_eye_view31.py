@@ -1660,7 +1660,8 @@ class Scaled(Window):
         self.idle()
         self.assertIsNotNone(w.eyes.whole)                                         # and from the whole picture alike
         self.exact(view, view.rect())
-        np.testing.assert_allclose(view.jpeg_pos(QPointF(view.width() / 2, view.height() / 2)), (x, y), atol=1e-6)
+        # (Not to the last digit: the row under the view gets its final height, 1 to 3 px, after it was shown for the first time.)
+        np.testing.assert_allclose(view.jpeg_pos(QPointF(view.width() / 2, view.height() / 2)), (x, y), atol=2)
 
 
 class Scales(unittest.TestCase):
