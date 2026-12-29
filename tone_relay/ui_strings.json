@@ -2058,6 +2058,9 @@
     "影子邊緣的軟硬。0% 邊緣清楚，數值越高越柔、散得越開。": "How soft the edge of the shadows is. 0% is crisp; higher values are softer and spread wider.",
     "舊版打光：方向光是光的來處，其他燈是光照去的方向。": "Earlier lighting: for a directional light this is where the light comes from, for the others where it points.",
     "光從哪一邊來：0° 右、90° 下、180° 左、270° 上。": "Where the light comes from: 0° right, 90° below, 180° left, 270° above.",
+    "打光、輝光與光學擴散。": "Lamps, bloom and optical diffusion.",
+    "重設輝光與光學擴散。燈光請用「多光源」標題旁的重設。": "Resets bloom and optical diffusion. For the lamps, use Reset next to the title Multiple Lights.",
+    "重設多光源": "Reset Multiple Lights",
     "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "No depth model installed: lights do not follow surfaces and cast no shadows."
   },
   "zh-Hans": {
@@ -4119,6 +4122,9 @@
     "影子邊緣的軟硬。0% 邊緣清楚，數值越高越柔、散得越開。": "影子边缘的软硬。0% 边缘清楚，数值越高越柔、散得越开。",
     "舊版打光：方向光是光的來處，其他燈是光照去的方向。": "旧版打光：方向光是光的来处，其他灯是光照去的方向。",
     "光從哪一邊來：0° 右、90° 下、180° 左、270° 上。": "光从哪一边来：0° 右、90° 下、180° 左、270° 上。",
+    "打光、輝光與光學擴散。": "打光、辉光与光学扩散。",
+    "重設輝光與光學擴散。燈光請用「多光源」標題旁的重設。": "重设辉光与光学扩散。灯光请用“多光源”标题旁的重设。",
+    "重設多光源": "重设多光源",
     "沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。": "没有安装深度模型：灯光不会随表面起伏，也没有影子。"
   }
 }

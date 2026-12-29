@@ -767,6 +767,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         data_path = Path(data_dir) if data_dir is not None else former_name.data_folder()
         self.models = configure_store(data_path / 'models')
         self.models_checked = False         # the installed models' files were read once (see _check_models)
+        self.depth_asked = False            # that of the depth model was, before the others (_ask_depth)
         self.models_awaited = False         # the model library opens as soon as they were
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
@@ -1376,6 +1377,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         self.pages.addWidget(self._geometry_panel())        # page 8 (crop_tool.PAGE): crop, turns, Geometry
         if hasattr(self, 'studio_controls'):
             self.canvas.light_gizmo = LightGizmo(self)
+            self.lamp_fold.toggled.connect(lambda _: self.canvas.light_gizmo._refresh())
+        self.canvas.geometry_changed.connect(self._show_lights_turned)
         sidebar.addWidget(self.pages)
         self.workspace_splitter.addWidget(right)
         self.workspace_splitter.setStretchFactor(1, 1)
@@ -1414,7 +1417,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
         layout.addWidget(footer)
 
     def _optical_effects_panel(self):
-        view, controls = page('光學效果', '輝光與光學擴散。')
+        view, controls = page('光學效果', '打光、輝光與光學擴散。' if entry_open() else '輝光與光學擴散。')
         if entry_open():
             controls.addWidget(self._lamp_panel())
         controls.addWidget(label('輝光', 'Section'))
@@ -1441,20 +1444,24 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self.optical_knobs[key] = knob
             controls.addWidget(knob)
         controls.addSpacing(8)
-        controls.addWidget(button('重設光學效果', lambda: self._reset_grade_group('optical'), 'Quiet'))
+        reset = button('重設光學效果', lambda: self._reset_grade_group('optical'), 'Quiet')
+        if entry_open():
+            set_tooltip(reset, '重設輝光與光學擴散。燈光請用「多光源」標題旁的重設。')
+        controls.addWidget(reset)
         controls.addStretch()
         return view
 
     def _lamp_panel(self):
         """多光源, where it was until 2.3.2 (studio_controls.ENTRY). The old single light and the old light shafts have no
         controls; photos that have them are drawn with them as before."""
-        fold = self.lamp_fold = Fold('多光源', 'lamps', self.settings)
+        fold = self.lamp_fold = Fold('多光源', 'lamps', self.settings, reset=self._reset_lamps)
         self.lamp_model_hint = label('沒有安裝深度模型：燈光不會隨表面起伏，也沒有影子。', 'Meta', True)
         self.lamp_model_button = button('開啟模型庫…', self._model_center)
         self.studio_controls = StudioControls()
         self.studio_controls.lamps_only()
         self.studio_controls.changed.connect(self._change_lamps)
         self.studio_controls.gesture_finished.connect(self._finish_drag_edit)
+        self.studio_controls.ask_depth = self._ask_depth
         for widget in (self.lamp_model_hint, self.lamp_model_button, self.studio_controls):
             fold.addWidget(widget)
         return fold
@@ -1464,12 +1471,31 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
             self.studio_controls.display(self.current.optics)
             self._queue_preview()
 
-    def _sync_lamps(self, photo_ready, optics):
+    def _reset_lamps(self):
+        self._let_go()
+        if self.current is not None and self.current.photo is not None and not self.current.optics.studio_lights:
+            self._message('這個類別沒有需要重設的調整')
+            return
+        self._change_lamps('重設多光源', None, {'studio_lights': (), 'light_model': 1, 'light_ambient': 0.})
+
+    def _ask_depth(self):
+        """Whether there is a depth model, for a lamp that is added before the models were checked (5 s after the start): it
+        had no depth and no shadow for good. Only that one file is read (0.15 s for 99 MB), not all of them."""
+        self.depth_asked = True
+        return self._lamp_depth()
+
+    def _lamp_depth(self):
+        """Whether the lamps have a depth model, and the note of the panel when it is known that they have none."""
         # (which model is installed is known once their files were read, on a worker: `_check_models`)
-        missing = self.models_checked and self.models.active('depth') is None
-        self.lamp_model_hint.setVisible(missing)
-        self.lamp_model_button.setVisible(missing)
-        self.studio_controls.set_depth_available(self.models_checked and not missing)
+        known = self.models_checked or self.depth_asked
+        there = known and self.models.active('depth') is not None
+        for widget in (self.lamp_model_hint, self.lamp_model_button):
+            widget.setVisible(known and not there)
+        return there
+
+    def _sync_lamps(self, photo_ready, optics):
+        self.studio_controls.set_depth_available(self._lamp_depth())
+        self.studio_controls.show_turned(self.current.geometry if self.current is not None else Geometry())
         self.studio_controls.setEnabled(photo_ready)
         self.studio_controls.display(optics)
 
@@ -7024,6 +7050,14 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, QMainWindow):
                              diffusion_scope=self.diffusion_scope.currentData())
             if self._change_photo('光學擴散', optics=optics):
                 self._queue_preview()
+
+    def _show_lights_turned(self):
+        """Position and direction in the two light panels are those that are seen: turning the photo changes them."""
+        shot = self.current
+        if shot is not None and shot.photo is not None:
+            self.rays_panel.display(shot.optics.rays)
+            if self.canvas.light_gizmo is not None:
+                self.studio_controls.show_turned(shot.geometry)
 
     def _sync_optics(self, photo_ready):
         optics = self.current.optics if photo_ready and self.current else Optics()

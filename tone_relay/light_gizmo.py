@@ -24,6 +24,50 @@ _LABELS = {
 }
 
 
+@dataclass(frozen=True)
+class Shown:
+    """Positions and directions of a light as the photo is SEEN, and back to how they are stored.
+
+    A light is stored in the frame as it was developed. On a photo that was turned or mirrored the handles were right, but
+    the sliders still counted in that frame: 'from the top' was a light from the right. Quarter turns and the mirror only:
+    straightening by some degrees and the crop leave the numbers as they are."""
+    turns: int = 0          # quarter turns to the right, after the mirror (geometry.Geometry)
+    flip: bool = False
+
+    @classmethod
+    def of(cls, geometry):
+        return cls(geometry.turns % 4, bool(geometry.flip))
+
+    def point(self, x, y):
+        if self.flip:
+            x = 1. - x
+        for _ in range(self.turns):
+            x, y = 1. - y, x
+        return x, y
+
+    def stored_point(self, x, y):
+        for _ in range(self.turns):
+            x, y = y, 1. - x
+        return round(1. - x if self.flip else x, 6), round(y, 6)
+
+    def angle(self, degree):
+        return ((180. - degree if self.flip else degree) + 90. * self.turns) % 360.
+
+    def stored_angle(self, degree):
+        degree = degree - 90. * self.turns
+        return (180. - degree if self.flip else degree) % 360.
+
+    def moved(self, light, key, value, angle='azimuth'):
+        """The fields of `light` to store when the slider of `key` ('x', 'y' or the name of the direction) says `value`."""
+        if self == Shown() or key not in ('x', 'y', angle):
+            return {key: value}
+        if key == angle:
+            return {key: self.stored_angle(value)}
+        x, y = self.point(light.x, light.y)
+        x, y = self.stored_point(value if key == 'x' else x, value if key == 'y' else y)
+        return {'x': x, 'y': y}
+
+
 def _unit(angle):
     return QPointF(cos(radians(angle)), sin(radians(angle)))
 
@@ -125,8 +169,10 @@ class LightGizmo:
 
     def _lights(self):
         c, w, p = self.canvas, self.editor, self.panel
+        # (`isVisible`: on another page, with the section folded up or the panel put away the photo is seen without them.
+        # The handles of Creative Rays go by the same rule, on their own page: the two are never on the photo together.)
         if (c.before.isNull() or c.mode == 'before' or c.pick_color or c.draw_light or c.brush
-                or w.pages.currentIndex() != 4 or not p.show_guides.isChecked()
+                or w.pages.currentIndex() != 4 or not p.isVisible() or not p.show_guides.isChecked()
                 or not p.isEnabled() or w.current is None or w.current.photo is None):
             return {}, None
         optics = w.current.optics
@@ -288,7 +334,8 @@ class LightGizmo:
                 caption = tr(_LABELS[key])
                 if key == 'origin' and self.drag:
                     light = self._lights()[0][selected]
-                    caption += f'  X {light.x:.0%}  Y {light.y:.0%}'
+                    x, y = self.panel.shown.point(light.x, light.y)
+                    caption += f'  X {x:.0%}  Y {y:.0%}'
             else:
                 point = points['origin']
                 caption = (tr('體積光') if selected == _SHAFT else tr('單光源') if selected == _SINGLE
