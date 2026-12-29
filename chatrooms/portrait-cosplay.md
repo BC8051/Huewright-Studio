@@ -1,19 +1,19 @@
 # cosplay 人像（3.3）
 
-- **最後更新：** 2026-12-29 08:33（台北）
-- **狀態：** 進行中，第二段（擁有者 12-29 09:29 東京時間同意）：眼白血絲、局部追色、遮罩加項目。去雜毛先不動（擁有者：先等等）。
+- **最後更新：** 2026-12-29 12:29（台北）
+- **狀態：** 第二段程式做完，等三平台測試與擁有者看對照圖。去雜毛先不動；第三段沒有下令。
 - **程式分支：** `feature/3.1-portrait-stage2`（第一段在 `feature/portrait-cosplay`，已在 `integration/3.1` 裡）
 - **基準：** `integration/3.1` @ `4653e9e`
 
 ## 現在在做
 
-兩個子代理：`wip/p2-match`（局部追色）、`wip/p2-masks`（眼白血絲、遮罩的紋理／清晰度／色彩分級）。
+`feature/3.1-portrait-stage2` 的 `qa-28.yml` 測試（run 52447401054 @ `2ba805d`）。
 
-## 正在改的檔案（第二段）
+## 第二段改過的檔案
 
-- 新檔：局部追色與血絲各一個模組、測試。
-- `imaging.py`（`LightMask`、`_local_grade`、`render_color` 的遮罩與局部追色那幾段）、`preview.py`、`exports.py`、`batch.py`、`edit_state.py`、`copy_settings.py`、`retouch.py`（多一個滑桿欄位）。
-- `desktop.py`：只有參考追色頁、遮罩面板、五官與妝感的一條滑桿。
+- 新檔：`eye_veins.py`、`match_region.py`、`mask_grade.py`、四個測試 `test_{eye_veins,match_region,mask_items,portrait_together}33.py`、`benchmarks/portrait_cosplay/` 四個工具。
+- `imaging.py`（`LightMask` 三個欄位、`_local_grade` 改成收 `covers`、`render_color` 多一個部位計畫）、`preview.py`（顏色 tuple 可有第七個值：部位）、`exports.py`、`batch.py`、`light_scene.py`、`color.py`（只加入口）、`edit_state.py`、`copy_settings.py`、`retouch.py`、`match_report.py`、`look_thumbnail.py`、`tool_search.py`、`ui_strings.json`。
+- `desktop.py`：參考追色頁、遮罩面板、五官與妝感一條滑桿。
 
 ## 改過的檔案
 
@@ -24,13 +24,17 @@
 ## 已完成
 
 - 第一段：去雜毛、修痘、去紅瞳、局部加亮／壓暗、遠處小臉。舊照片用 3.0.1 的步驟，450 張算圖和 `v3.0.1` 逐位元相同；使用者按「改用新版人像修飾」才升級。數字與限制在 `docs/studio/PORTRAIT-COSPLAY.md`。
-- 「自然人像」不再帶去紅瞳（照待辦指令的建議先做，等擁有者確認）。
+- 「自然人像」不帶去紅瞳（擁有者 12-29 交給代理決定，維持不帶）。
+- 第二段：眼白血絲、局部追色（皮膚／頭髮／服裝）、遮罩的紋理／清晰度／色彩分級。舊編輯 80 筆對 `4653e9e`、40 筆對 `v3.0.1`，畫面 0 不同。數字與限制在 `docs/studio/PORTRAIT-COSPLAY.md` 後半。
 
 ## 等擁有者決定
 
 - 假髮、血絲、痘痘的照片還沒收到。
 
 ## 給其他聊天室
+
+- **合併時的衝突（12-29 試合併，沒有真的合併）：** 和 `feature/3.1-relight-stage2` 衝突在 `desktop.py`、`edit_state.py`、`imaging.py`、`ui_strings.json`、`qa-28.yml`；和 `feature/3.1-culling-a`、`feature/3.1-sidecar` 只有 `ui_strings.json`、`qa-28.yml`。
+- 新增會複製的設定：`match_regions`（跟著 `match` 群組）、`portrait.eye_veins`、遮罩的三個欄位。預設值時不寫進記錄。
 
 - 新步驟在照片上找到的東西放在 `Analysis.found`：預覽、100%、匯出請傳同一個 `Analysis`。
 - `Retouch` 多了 `method`（整數，不是滑桿）；`Retouch(...)` 重新建立時要把 `method` 帶過去，用 `replace` 就不會漏。判斷有沒有用人像修飾請用 `portrait.in_use`，不要用 `!= Retouch()`。
