@@ -190,13 +190,17 @@ def _hair_taken_for_clothes(image, classes, faces):
     return grown
 
 
-def _features_of_faces(image, faces):
-    """Eyes and lips: they keep their colours when the skin round them gets others."""
+def _eyes(image, faces):
+    """The openings of the eyes: they keep their colour when the skin round them gets another. (Lips go with the skin:
+    left out they stood out lilac in a face that had become warm.)"""
     from .portrait_landmarks import face_outlines
-    from .retouch import Analysis, feature_masks
-    lips, eyes = face_outlines(image, faces)
-    found = feature_masks(image.shape[:2], Analysis(faces, None, lips=lips, eyes=eyes))
-    return np.maximum(found.eyes, found.mouth)
+    h, w = image.shape[:2]
+    mask = np.zeros((h, w), np.float32)
+    for pair in face_outlines(image, faces)[1]:
+        for opening in pair:
+            if opening is not None:
+                cv2.fillPoly(mask, [np.round(np.asarray(opening, np.float32) * (w, h) * 16).astype(np.int32)], 1., cv2.LINE_AA, 4)
+    return cv2.GaussianBlur(mask, (0, 0), .8)
 
 
 class _Guide:
@@ -294,13 +298,19 @@ def look(image):
     faces = detect_faces(small)
     classes = _classes(small, faces)
     hair = _hair_taken_for_clothes(small, classes, faces)
-    skin = classes[..., 2] + classes[..., 3]
-    if len(faces):
-        skin = skin * (1 - _features_of_faces(small, faces))
-    masks = {'skin': skin, 'hair': hair, 'clothes': np.minimum(classes[..., 4] + classes[..., 5], 1 - hair)}
-    guide = _Guide(small)
-    return Parts({part: Outline(guide.planes(masks[part].astype(np.float32)), masks[part]) for part in PARTS
-                  if (masks[part] > .5).mean() >= LEAST}, small)
+    kept = 1 - _eyes(small, faces) if len(faces) else np.ones_like(hair)
+    masks = {'skin': (classes[..., 2] + classes[..., 3]) * kept, 'hair': hair,
+             'clothes': np.minimum(classes[..., 4] + classes[..., 5], 1 - hair)}
+    guide, outlines = _Guide(small), {}
+    for part, mask in masks.items():
+        if (mask > .5).mean() >= LEAST:
+            planes = guide.planes(mask.astype(np.float32))
+            if part == 'skin':
+                # (their outline is that of the face's own mesh; the white of an eye has too much of the skin's colour for the
+                # filter)
+                planes = tuple(plane * kept for plane in planes)
+            outlines[part] = Outline(planes, mask)
+    return Parts(outlines, small)
 
 
 def known(frame, portrait, strokes, analysis):

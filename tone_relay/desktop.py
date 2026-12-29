@@ -159,7 +159,7 @@ MATCH_MODES = [
     ('像素對應 · 同一構圖', 'aligned'),
 ]
 WHOLE_PHOTO = '整張'
-REGION_TIP = ('只追選取的部位，可以多選：參考照的頭髮對這張照片的頭髮，其他部位也一樣。皮膚不含眼睛和嘴唇，服裝包括配件和道具。'
+REGION_TIP = ('只追選取的部位，可以多選：參考照的頭髮對這張照片的頭髮，其他部位也一樣。皮膚不含眼睛，服裝包括配件和道具。'
               '部位固定用「整體色盤」的做法。匯出的 .cube 和 Adobe 設定檔裡仍是整張的追色。')
 # 2.8.0 QA: with no face the panel said 分析完成，可預覽皮膚遮罩 and most sliders silently did nothing.
 NO_FACE_NOTE = '這張照片沒有找到臉：眼睛、牙齒、嘴唇、腮紅、黑眼圈與修痘不會作用；膚質滑桿只作用在辨識到的皮膚上。'

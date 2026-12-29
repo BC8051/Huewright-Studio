@@ -108,7 +108,7 @@ def measure(options):
     summary = {}
     for part in regions.PARTS:
         of = [row['parts'][part] for row in rows if part in row['parts']]
-        summary[part] = {'photos': len(of), **{key: round(float(np.median([item[key] for item in of])), 2)
+        summary[part] = {'photos': len(of), **{key: round(float(np.nanmedian([item[key] for item in of])), 2)
                                                for key in ('change', 'scene', 'palette')}} if of else None
     spills = np.array([row['spill'] for row in rows if 'spill' in row])
     if len(spills):
