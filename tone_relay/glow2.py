@@ -199,7 +199,7 @@ class Fields:
             return np.stack([scale_map(plane, shape, y, stop, cols) for plane in planes], axis=-1)
         if self.ring is not None:
             red, green = (scale_map(plane, shape, y, stop, cols) for plane in self.ring)
-            shade = (1. - np.sqrt(np.clip(channel_max(result), 0., 1.))) ** 1.5 * self.optics.halation
+            shade = (1. - np.sqrt(np.clip(channel_max(result), 0., 1.))) ** .75 * self.optics.halation
             ring = np.stack((red * shade, green * shade, green * shade * .18), axis=-1)
         if self.light is not None:
             result = _add(result, rows(self.light))
