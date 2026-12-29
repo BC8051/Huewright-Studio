@@ -2073,13 +2073,35 @@
   "portrait_cosplay_2": {
     "owner": "2026-12-29 09:29 (Tokyo): leave the stray hair for now; start part 2 directly; whether the natural portrait keeps the red-eye step out is left to the agent: it stays out (3.0.1 corrected red eyes in 189 of 355 photos that had none).",
     "branch": "feature/3.1-portrait-stage2, from integration/3.1 @ 4653e9e",
-    "status": "in progress",
+    "status": "program done, hosted tests running; waits for the owner to look at the sheets; part 3 not ordered",
     "items": [
       "eye white: only the vessels (Retouch, default 0)",
       "reference match on skin, hair or clothes only",
       "masks: texture, clarity, colour grading"
     ],
-    "rule": "a new field is left out of the record at its default; no merge, package or release"
+    "rule": "a new field is left out of the record at its default; no merge, package or release",
+    "built": {
+      "eye_veins.py": "Retouch.eye_veins, both methods",
+      "match_region.py": "EditSettings.match_regions (skin, hair, clothes), Match.parts, one fit per part",
+      "mask_grade.py": "LightMask.texture, clarity, wheels"
+    },
+    "checked": [
+      "80 random records of 4653e9e, 400 readings and pictures: 0 differ; 40 records written by v3.0.1: 160 thumbnail names and pictures, 0 differ (benchmarks/portrait_cosplay/former_edits.py)",
+      "100 % view = file, opened or never opened, all three on: 0 on an X-T30 III RAF and an S1 IIE RW2 (nobody on them), at most 1 of 65535 on a TIFF with a person",
+      "numbers in docs/studio/PORTRAIT-COSPLAY.md, second half",
+      "panels looked at in three languages"
+    ],
+    "not_met": [
+      "eye veins: 28 % of drawn vessel contrast removed at 100 (46 % in focus with an iris over 40 px); 6 px outside the white in 230 eyes instead of 0",
+      "match on parts: things in the wig's own colour go along, fur taken for hair, a white shirt on a white wall takes the wall along, all people at once",
+      "preview against export: up to 1.6 % of the pixels off by more than 4 of 255 with parts"
+    ],
+    "open": [
+      "the owner's photos",
+      "a camera RAW with a person",
+      "physical Mac, Windows, GPU"
+    ],
+    "hosted_tests": "qa-28.yml run 52447401054 @ 2ba805d: running"
   },
   "relight_v2": {
     "owner": "2026-12-28 11:47: the order (project document Huewright_待辦指令_打光第2版_2026-12-28): stage one, then stop and show before/after pictures; photos edited before must not change; no merge, package or release; two agents",

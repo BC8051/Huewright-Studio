@@ -1,3 +1,12 @@
+# 3.3 portrait, part 2: eye veins, match on parts, mask items (feature/3.1-portrait-stage2, 2026-12-29)
+
+- Ledger `portrait_cosplay_2`; account in the second half of `docs/studio/PORTRAIT-COSPLAY.md`. From `integration/3.1` @ `4653e9e`. Not merged, not packaged. Part 3 is not ordered; stray hair is on hold (owner).
+- New fields are left out of a record at their defaults: `Retouch.eye_veins`, `EditSettings.match_regions` (and `Match.parts`), `LightMask.texture`, `.clarity`, `.wheels`. Compare with `benchmarks/portrait_cosplay/former_edits.py` before a change to `imaging.py`, `preview.py`, `exports.py`, `color.py` or `edit_state.py`.
+- The colour tuple of `PreviewRenderer.render` has a seventh value, the parts; six still work. With parts the cube given to `render_color` is the edit *without* the match, and `match_region.RegionPlan` lays the match on.
+- The parts of a photo come from `match_region.on_photo` only (the shared frame, `light_scene.found`), or preview, 100 % view and file differ. A fit belongs to `Match.parts`; `desktop._fit_parts` makes it part of the step that chose the parts.
+- `eye_veins` runs in both retouching methods, from the same `Analysis`.
+- The natural portrait stays without the red-eye step (left to the agent by the owner, 2026-12-29).
+
 # 3.1 integration: lens, portrait part 1, lamps version 2, adaptive colour (integration/3.1, 2026-12-29)
 
 - Ledgers `integration_31`, `adaptive_colour_31`; accounts in `docs/studio/INTEGRATION-3.1.md` and `docs/studio/ADAPTIVE-COLOUR-3.1.md`. **New work for 3.1 starts from this branch**, not from the three feature branches: the faults found between them are fixed only here.
