@@ -5,13 +5,13 @@
 
 The list is tests/fixtures/new_cameras301.json (raw.pixls.us, public domain). The files stay outside the repository;
 tests/test_new_cameras301.py and tests/test_frame_change301.py use them when TR_RAW_NEW names the folder.
+Exit code 75: the server did not answer (what came is kept); 1: a file is gone or is not the one of the list.
 """
 from argparse import ArgumentParser
-from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 
-from fetch_raw_qa import fetch
+from fetch_raw_qa import fetch_all, or_no_answer
 
 LIST = Path(__file__).resolve().parents[1] / 'tests' / 'fixtures' / 'new_cameras301.json'
 
@@ -29,11 +29,8 @@ def main():
               if not options.names or any(name.casefold() in entry['file'].casefold() for name in options.names)]
     if not wanted:
         parser.error('no file of the list has such a name')
-    with ThreadPoolExecutor(3) as pool:
-        for path in pool.map(lambda entry: fetch(directory, entry['file'], entry['url'], entry['bytes'], entry['sha256']),
-                             wanted):
-            print(path, flush=True)
+    fetch_all(directory, [(entry['file'], entry['url'], entry['bytes'], entry['sha256']) for entry in wanted])
 
 
 if __name__ == '__main__':
-    main()
+    or_no_answer(main)
