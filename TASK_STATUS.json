@@ -2220,5 +2220,19 @@
     "tests": "test_eyes31 (43), test_eye_view31 (75); hosted run: see below",
     "next": "the owner's trial with his own portraits; then into integration/3.1",
     "evidence": "docs/studio/CULLING-3.1.md"
+  },
+  "integration_31_all": {
+    "agent": "Claude, with four test agents at the owner's wish",
+    "branch": "integration/3.1 (work on wip/3.1-integrate-all)",
+    "base_sha": "4653e9e",
+    "owner": "2026-12-29 15:38 (Tokyo): integrate in this chat and test in depth, four agents",
+    "status": "merged; deep test under way",
+    "merged": [
+      "feature/3.1-relight-stage2 @ 4acc43f",
+      "feature/3.1-portrait-stage2 @ 551a3ae",
+      "feature/3.1-sidecar @ c62f0f3",
+      "feature/3.1-culling-a @ 84af13a"
+    ],
+    "evidence": "docs/studio/INTEGRATION-3.1.md (second part), tests/test_integration31_all.py"
   }
 }

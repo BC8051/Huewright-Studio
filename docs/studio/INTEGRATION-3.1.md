@@ -68,3 +68,25 @@ On Linux with 2 cores and 8 GB, on the merged tree, 2026-12-28/29:
 
 A physical Mac or Windows machine, a GPU, packages; Portrait V2, Lens Blur and AI RAW noise reduction with their models in combination; "DNG with RAW" opened again; files of 60 MP and
 more in the window; the owner's own photos.
+
+# Second part: the four branches of 2026-12-29
+
+Owner, 2026-12-29 15:38 (Tokyo): integrate in this chat and test in depth, four agents. Merged into this branch, in this order:
+
+| branch | commit | what |
+| --- | --- | --- |
+| `feature/3.1-relight-stage2` | `4acc43f` | glow version 2, the rays panel, the way to 多光源 |
+| `feature/3.1-portrait-stage2` | `551a3ae` | eye veins, match on parts, mask items |
+| `feature/3.1-sidecar` | `c62f0f3` | the settings beside the photo |
+| `feature/3.1-culling-a` | `84af13a` | looking at the eyes |
+
+What the merge itself had to decide:
+
+- **Glow of version 2 and the match on parts.** `glow2.fields` works out the colours of the photo itself; with a match on parts the cube it gets is the
+  edit *without* the match. It now asks the plan (`RegionPlan.whole`), as the maps of version 1 do: matched hair or clothes glow in their matched colour.
+- `render_color`: the maps of version 1 get the parts, those of version 2 are taken out first; a mask that changes detail only (`LightMask.lights` false) does not
+  start the light stage.
+- `FEATURES`: masks 3, glow 2, match 2, eye_veins 1 together.
+- `_marks_changed` writes beside the photo and tells the eye view; `_change_photo` keeps the notes of glow and the turn of the eye view.
+
+Tests of this: `test_integration31_all.py`.
