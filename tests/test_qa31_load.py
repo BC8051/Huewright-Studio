@@ -4,10 +4,15 @@ from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import StringIO
 from pathlib import Path
+import os
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+from tone_relay import eyes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -83,6 +88,23 @@ class SampleServer(unittest.TestCase):
         self.assertIn('if [ "$code" != 75 ]; then exit "$code"; fi', workflow)
         self.assertIn('exit 1', workflow[last:])
         self.assertNotIn('- name:', workflow[last:])        # nothing after it: `failure()` steps would call it a failed test
+
+
+class EyesThatWereChosen(unittest.TestCase):
+    """The places the user chose are the one thing in the store the photos do not give again. Only a damaged database is put
+    aside: not a whole one, because of what it was asked."""
+
+    def test_a_question_that_cannot_be_asked_does_not_throw_them_away(self):
+        with TemporaryDirectory() as folder:
+            eyes.EyeStore(folder).choose('/photos/a.jpg', (10, 20), (.3, .4))
+            odd = '/photos/caf\udce9.jpg'               # (a name with a byte that is no UTF-8; on Windows half a character)
+            self.assertIsNone(eyes.EyeStore(folder).get(odd, (10, 20)))
+            eyes.EyeStore(folder).choose(odd, (10, 20), (.5, .6))
+            eyes.EyeStore(folder).put('/photos/b.jpg', (10, 20), eyes.Found('faces', (.5, .5), object()))    # no such number
+            eyes.EyeStore(folder).put('/photos/b.jpg', ('?', object()), eyes.Found('faces', (.5, .5), .2))
+            self.assertEqual(eyes.EyeStore(folder).get('/photos/a.jpg', (10, 20)).point, (.3, .4))
+            self.assertEqual(eyes.EyeStore(folder).get(odd, (10, 20)).point, (.5, .6))
+            self.assertEqual([path.name for path in Path(folder).iterdir()], [eyes.EyeStore.NAME])
 
 
 if __name__ == '__main__':
