@@ -1,13 +1,18 @@
 # cosplay 人像（3.3）
 
-- **最後更新：** 2026-12-29 14:14（台北）
-- **狀態：** 第二段程式做完，等三平台測試與擁有者看對照圖。**擁有者 12-29 14:30（東京）：「先不要整合」。請不要把這條分支併進 `integration/3.1`，等他說。** 去雜毛先不動；第三段沒有下令。
+- **最後更新：** 2026-12-29 15:23（台北）
+- **狀態：** 第二段程式做完，已由整合聊天室併入 `integration/3.1`（併入時是 `551a3ae`，見 `integration-3.1-all.md`，擁有者 12-29 15:38 東京時間在挑片聊天室下令，比這裡 14:30 的「先不要整合」新）。這條分支不再加程式；之後的問題只在 `integration/3.1` 修。去雜毛先不動；第三段沒有下令。
 - **程式分支：** `feature/3.1-portrait-stage2`（第一段在 `feature/portrait-cosplay`，已在 `integration/3.1` 裡）
 - **基準：** `integration/3.1` @ `4653e9e`
 
 ## 現在在做
 
-`feature/3.1-portrait-stage2` 的 `qa-28.yml` 測試：run 52461013086 @ `c19ff4c` 進行中。上一輪（`eb18b75`）整套在 Linux、Windows 通過；Apple 晶片 Mac 有 3 個新測試拿顯示卡和 CPU 比，已修。raw.pixls.us 目前連不上，新相機 RAW 樣本那一步在各平台都會失敗，不是程式問題。
+等 `qa-28.yml` run 52472095479 @ `cda34af`（主要想看 Apple 晶片 Mac）。
+
+**給整合聊天室：** raw.pixls.us 今天 13:00（台北）起連不上，準備步驟失敗，整套測試一項都沒跑。你們的 run 52467014808 也是這樣（Linux、Windows 已結束）。
+`cda34af` 只改 `.github/workflows/qa-28.yml`，在 `551a3ae` 之後、還沒併入：樣本網站連不上時照樣跑整套測試，需要 RAW 樣本的測試會跳過，工作最後仍標成失敗。要用的話 `git cherry-pick cda34af`。
+
+我這邊的測試紀錄：`eb18b75` 整套在 Linux、Windows 通過；Apple 晶片 Mac 有 3 個新測試沒過（拿顯示卡和 CPU 比，最多差 132／65535），`c19ff4c` 已修，還沒有在 Mac 上確認。Intel Mac 沒有結果。
 
 ## 第二段改過的檔案
 
