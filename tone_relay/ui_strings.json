@@ -2103,7 +2103,23 @@
     "已套用到{parts}（變化量 {now}）。參考照沒有{borrowed}，改用整張參考照的色調；這張照片沒有找到{absent}，沒有改動。": "Applied to: {parts} (change {now}). Not in the reference: {borrowed}; the look of the whole reference is used there. Not found in this photo: {absent}; nothing was changed there.",
     "已套用到{parts}（變化量 {now}），用的是整張照片的追色。載入參考照再按「分析並追色」，可改用同一部位的顏色。": "Applied to: {parts} (change {now}), with the match of the whole photo. Load the reference and press Analyze and Match to use the colors of the same part.",
     "這張照片沒有找到{absent}，照片沒有改動。": "Not found in this photo: {absent}. The photo was not changed.",
-    "部位追色：{why}": "Match on parts: {why}"
+    "部位追色：{why}": "Match on parts: {why}",
+    "編輯時自動把設定存到照片旁邊（XMP）": "Save the settings beside each photo while editing (XMP)",
+    "RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。": "A RAW gets “DSCF0001.xmp”, other photos get “DSCF0001.JPG.xmp”. Take the file along when you copy a photo to another computer, and its edits, rating, flag and label come with it. The original photo is not changed.",
+    "已把 {count} 張照片的設定存到照片旁邊": "Saved the settings of {count} photos beside them",
+    "編輯會自動存到照片旁邊：{name}": "Edits are saved beside the photo: {name}",
+    "有照片的設定檔沒有寫到「{name}」，編輯仍存在程式裡": "Some settings files could not be written to “{name}”. The edits are still kept in the program",
+    "「{name}」裡的設定檔（XMP）無法寫入。": "A settings file (XMP) in “{name}” could not be written.",
+    "設定檔沒有存到照片旁邊": "Settings File Not Saved Beside the Photo",
+    "編輯已經存在這台電腦的程式裡，不會不見。資料夾可以寫入之後，會自動補上。": "The edits are kept in the program on this computer and are not lost. The file is written once the folder can be written to.",
+    "已把 {count} 張照片的設定檔寫回照片旁邊": "Wrote the settings files of {count} photos beside them again",
+    "照片旁邊的設定檔不見了": "The Settings Files Beside the Photos Are Gone",
+    "有 {count} 張照片旁邊的設定檔（XMP）不見了，可能是被刪除，或搬移時沒有一起帶走。": "The settings files (XMP) beside {count} photos are gone. They may have been deleted, or left behind when the photos were moved.",
+    "這台電腦裡還留有這些照片的編輯。要把設定檔寫回去，還是當作沒有編輯過？": "This computer still has the edits of these photos. Write the files again, or treat the photos as unedited?",
+    "寫回設定檔": "Write the Files Again",
+    "當作沒有編輯過": "Treat as Unedited",
+    "已把 {count} 張照片還原成沒有編輯過，可復原。": "{count} photos are unedited again. You can undo this.",
+    "正在把設定存到照片旁邊": "Saving the settings beside the photos"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4209,6 +4225,22 @@
     "已套用到{parts}（變化量 {now}）。參考照沒有{borrowed}，改用整張參考照的色調；這張照片沒有找到{absent}，沒有改動。": "已应用到{parts}（变化量 {now}）。参考照没有{borrowed}，改用整张参考照的色调；这张照片没有找到{absent}，没有改动。",
     "已套用到{parts}（變化量 {now}），用的是整張照片的追色。載入參考照再按「分析並追色」，可改用同一部位的顏色。": "已应用到{parts}（变化量 {now}），用的是整张照片的追色。载入参考照再按「分析并追色」，可改用同一部位的颜色。",
     "這張照片沒有找到{absent}，照片沒有改動。": "这张照片没有找到{absent}，照片没有改动。",
-    "部位追色：{why}": "部位追色：{why}"
+    "部位追色：{why}": "部位追色：{why}",
+    "編輯時自動把設定存到照片旁邊（XMP）": "编辑时自动把设置存到照片旁边（XMP）",
+    "RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。": "RAW 是“DSCF0001.xmp”，其他照片是“DSCF0001.JPG.xmp”。照片复制到别的电脑时一起带走，编辑、评分、旗标和标签就会跟着走。原始照片不会被改动。",
+    "已把 {count} 張照片的設定存到照片旁邊": "已把 {count} 张照片的设置存到照片旁边",
+    "編輯會自動存到照片旁邊：{name}": "编辑会自动存到照片旁边：{name}",
+    "有照片的設定檔沒有寫到「{name}」，編輯仍存在程式裡": "有照片的设置文件没有写到“{name}”，编辑仍存在程序里",
+    "「{name}」裡的設定檔（XMP）無法寫入。": "“{name}”里的设置文件（XMP）无法写入。",
+    "設定檔沒有存到照片旁邊": "设置文件没有存到照片旁边",
+    "編輯已經存在這台電腦的程式裡，不會不見。資料夾可以寫入之後，會自動補上。": "编辑已经存在这台电脑的程序里，不会不见。文件夹可以写入之后，会自动补上。",
+    "已把 {count} 張照片的設定檔寫回照片旁邊": "已把 {count} 张照片的设置文件写回照片旁边",
+    "照片旁邊的設定檔不見了": "照片旁边的设置文件不见了",
+    "有 {count} 張照片旁邊的設定檔（XMP）不見了，可能是被刪除，或搬移時沒有一起帶走。": "有 {count} 张照片旁边的设置文件（XMP）不见了，可能是被删除，或搬移时没有一起带走。",
+    "這台電腦裡還留有這些照片的編輯。要把設定檔寫回去，還是當作沒有編輯過？": "这台电脑里还留有这些照片的编辑。要把设置文件写回去，还是当作没有编辑过？",
+    "寫回設定檔": "写回设置文件",
+    "當作沒有編輯過": "当作没有编辑过",
+    "已把 {count} 張照片還原成沒有編輯過，可復原。": "已把 {count} 张照片还原成没有编辑过，可复原。",
+    "正在把設定存到照片旁邊": "正在把设置存到照片旁边"
   }
 }

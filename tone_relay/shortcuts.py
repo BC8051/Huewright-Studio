@@ -26,10 +26,12 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from .beside import TITLE as BESIDE_TITLE
 from .export_metadata import heif_header, raw_tags
 from .failures import describe
 from .i18n import LANGUAGES, exec_localized, listed as in_a_row, tr
 from .imaging import HEIF_EXTS, RAW_EXTS
+from .sidecar import companions
 from .widgets import label
 
 # (name, group, title, keys, what it does with the window). Lightroom's keys unless noted.
@@ -239,7 +241,11 @@ class PreferencesDialog(QDialog):
         self.confirm.setChecked(window.settings.value('delete/confirm', True, type=bool))
         form.addRow(label('語言'), self.language)
         form.addRow(label('匯出介面'), self.export)
-        for box in (self.fast, self.parallel, self.confirm):
+        self.beside = QCheckBox(BESIDE_TITLE)
+        self.beside.setToolTip('RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，'
+                               '編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。')
+        self.beside.setChecked(window._beside_on())
+        for box in (self.beside, self.fast, self.parallel, self.confirm):
             form.addRow(box)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText('確定')
@@ -573,8 +579,11 @@ class LightroomCommands:
         gone, failed = [], []
         for path in paths:
             # (gone: only when its folder is there and it is not; a disk that is not connected keeps its photos here)
+            settings = companions(path)     # (3.1: its settings go with it)
             if QFile.moveToTrash(str(path)) or (os.path.isdir(path.parent) and not os.path.lexists(path)):
                 gone.append(path)
+                for file in settings:
+                    QFile.moveToTrash(str(file))
             else:
                 failed.append(path)
         if not self._note_deleted(gone, None):      # (they stay in the list; the files are in the trash)
@@ -599,6 +608,7 @@ class LightroomCommands:
             return
         self.settings.setValue('export/interface', dialog.export.currentData())
         self.settings.setValue('delete/confirm', dialog.confirm.isChecked())
+        self._set_beside(dialog.beside.isChecked())
         for box, action in ((dialog.fast, self.xtrans_fast_action), (dialog.parallel, self.lens_parallel_action)):
             if box.isChecked() != action.isChecked():
                 action.trigger()

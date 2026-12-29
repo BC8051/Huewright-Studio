@@ -720,6 +720,7 @@ class EditStore:
         self.refilled = None            # (the copy, edits taken from it) of the last repair that took any
         self.newer, self.unread = {}, set()
         self.saved_at = {}              # path -> when its settings were stored (ns): is a sidecar XMP later?
+        self.marked_at = {}             # path -> when its rating, label and flag were stored (3.1: sidecar.py)
         self.changed = set()            # photos whose file is another one than their stored settings were made for
         self.prepared = False           # the tables are there
         self._repair_lock = Lock()
@@ -1012,9 +1013,11 @@ class EditStore:
         for start in range(0, len(names), 400):
             group = names[start:start + 400]
             placeholders = ','.join('?' for _ in group)
-            for name, size, modified, rating, tag in db.execute(
-                    f'SELECT path, size, modified, rating, tag FROM photo_marks WHERE path IN ({placeholders})', group):
+            for name, size, modified, rating, tag, saved in db.execute(
+                    f'SELECT path, size, modified, rating, tag, revision FROM photo_marks WHERE path IN ({placeholders})',
+                    group):
                 path = keys[name]
+                self.marked_at[path] = saved
                 try:
                     if (0 <= rating <= 5 and isinstance(tag, str)
                             and counts(name, path, (size, modified), bool(rating or tag))):
