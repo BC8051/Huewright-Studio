@@ -1,6 +1,6 @@
-# 3.1 整合與自適應色彩
+# 3.1 整合、自適應色彩、設定檔跟著照片走
 
-- **最後更新：** 2026-12-29 04:26（台北）
+- **最後更新：** 2026-12-29 11:10（台北）
 - **狀態：** 等擁有者試用。整套測試在 Linux、Windows、Intel Mac 通過（run 52327765716）；**Apple 晶片 Mac 還沒測到**（送了五次，GitHub 都沒有分配主機），打包前要補。沒有合併到 `main`、沒有打包、沒有發佈。
 - **程式分支：** `integration/3.1`（程式在 `a115c4c`，之後只有文件）
 - **基準：** `feature/3.1-lens-embedded` @ `da6513f`＋`feature/portrait-cosplay` @ `a25a996`＋`feature/relight-v2` @ `3669887`
@@ -9,6 +9,15 @@
 
 - 三條分支合成一條，三個子代理測試，修好 11 個問題（清單在分支內 `docs/studio/INTEGRATION-3.1.md`）。
 - 新功能「自適應色彩」：編輯 › 細節 › 顯影風格，強度 0–200%。預設不變、舊照片不變（`docs/studio/ADAPTIVE-COLOUR-3.1.md`）。
+
+## 進行中：編輯自動存成照片旁邊的 XMP（擁有者 12-29 10:20 東京時間要求）
+
+- **分支：** `feature/3.1-sidecar`，從 `integration/3.1` @ `4653e9e` 開。說明在分支內 `docs/studio/SIDECAR-3.1.md`。
+- 新檔：`sidecar.py`、`beside.py`、`tests/test_sidecar31.py`、`tests/test_beside31.py`。
+- 也改了：`adobe.py`；`desktop.py` 的 `browse_folder`、`add_files`／`_add_photos`、`_marks_changed`、`_mark_saved`、`_save_catalog`、`_save_selected_sidecars`、`_xmp_versions`、`_load_source`；`edit_state.py` 的 `_read_marks`；`shortcuts.py` 的偏好設定和 `_trash_deleted`。
+- **其他聊天室不用配合做什麼：** 只要編輯照舊走 `_mark_saved`、評分旗標走 `_marks_changed`，設定檔就會自動寫。請不要另外寫資料庫繞過這兩個函式。
+- 測試時照片資料夾裡會多出 `.xmp`，檢查資料夾內容的測試要算進去。
+- 和 `wip/3.1-cull-view` 試合併：只有 `qa-28.yml`、`ui_strings.json`、`desktop.py` 的小衝突，合回來時由這邊處理。
 
 ## 給其他聊天室
 
