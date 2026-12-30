@@ -1,6 +1,7 @@
 """Publish original-data DNG copies and full-resolution rendered files."""
-from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from concurrent.futures import CancelledError
+from contextlib import ExitStack, contextmanager, suppress
+from dataclasses import dataclass, field, replace
 import os
 from pathlib import Path
 import re
@@ -458,51 +459,160 @@ def discard_unfinished():
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def export_photo(source, destination, stem, formats, cube, optics=Optics(), retouch=Retouch(),
-                 strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
-                 state=None, render_workers=1, developed=None, light_frame=None):
-    """`developed`: a callable that returns the photo already developed at full size with the state's RAW and
+@dataclass(frozen=True)
+class Target:
+    """One version of a photo that is to be written: where, under which name and as what. `name`: what the user calls the
+    version ('' where there is only one); the progress says it."""
+    destination: Path
+    stem: str
+    formats: Formats
+    name: str = ''
+
+
+@dataclass(eq=False)
+class Outcome:
+    """What became of a `Target`: the files in their place, or why there are none."""
+    target: Target
+    outputs: list = field(default_factory=list)
+    error: Exception | None = None
+    stem: str = ''                  # what follows is of the export while it runs
+    stage: Path | None = None       # the folder the files are made in
+    files: list = field(default_factory=list)
+
+
+def _lightly(error):
+    """The error without the frames it came through: they hold pictures of hundreds of megabytes."""
+    link = error
+    while link is not None:
+        link.__traceback__ = None
+        link = link.__cause__ or link.__context__
+    return error
+
+
+class _On:
+    """What is done for one version, for `_Work.on`. (Not a generator: its frame would hold the error that holds it.)"""
+
+    def __init__(self, work, outcome):
+        self.work, self.outcome = work, outcome
+
+    def __enter__(self):
+        return self.outcome
+
+    def __exit__(self, _kind, error, _trace):
+        self.work.current = None
+        if not isinstance(error, Exception):
+            return False
+        self.outcome.error = error
+        if self.outcome.stage is not None:  # (after a full disk the next version needs the room)
+            with suppress(OSError):
+                for file in self.outcome.stage.iterdir():
+                    file.unlink()
+        if len(self.work.outcomes) > 1:
+            _lightly(error)
+        return not isinstance(error, CancelledError)
+
+
+class _Work:
+    """The versions of one photo while they are exported. What goes wrong inside `on(outcome)` is the end of that version
+    only; what goes wrong anywhere else, and a cancelled export, is the end of all that are not finished. The finished
+    ones stay, the others leave nothing behind."""
+
+    def __init__(self, targets, progress):
+        self.outcomes, self.tell, self.current = [Outcome(target) for target in targets], progress, None
+        self.folders = ExitStack()
+
+    def __enter__(self):
+        for outcome in self.outcomes:
+            with self.on(outcome):
+                destination = Path(outcome.target.destination).resolve()
+                if not destination.is_dir():
+                    raise ValueError('請指定已存在的輸出資料夾。')
+                outcome.stem = safe_stem(outcome.target.stem)
+                outcome.stage = self.folders.enter_context(_stage(destination))
+        return self
+
+    def __exit__(self, _kind, error, _trace):
+        if isinstance(error, Exception):
+            for outcome in self.left():
+                outcome.error = error if len(self.outcomes) == 1 else _lightly(error)
+        self.folders.close()
+        return isinstance(error, Exception)
+
+    def left(self, wanted=None):
+        """The versions that are neither finished nor given up; with `wanted`, those whose formats have it."""
+        return [outcome for outcome in self.outcomes if outcome.error is None and not outcome.outputs
+                and (wanted is None or getattr(outcome.target.formats, wanted))]
+
+    def on(self, outcome):
+        self.current = outcome
+        return _On(self, outcome)
+
+    def say(self, text):
+        name = self.current.target.name if self.current is not None else ''
+        self.tell(f'版本 {self.outcomes.index(self.current) + 1}/{len(self.outcomes)} · {name} · {text}' if name else text)
+
+
+def export_photo(source, destination, stem, formats, cube, *arguments, **options):
+    """One version of a photo: the files, or the error it failed with. For the arguments see `export_targets`."""
+    outcome, = export_targets(source, (Target(destination, stem, formats),), cube, *arguments, **options)
+    error, outcome.error = outcome.error, None
+    if error is None:
+        return outcome.outputs
+    try:
+        raise error
+    finally:
+        del error                           # (or it and its frames would hold each other, and the pictures in them)
+
+
+def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
+                   strokes=(), analysis=None, adobe_path=None, progress=lambda _s: None, *,
+                   state=None, render_workers=1, developed=None, light_frame=None):
+    """An `Outcome` for each `Target`. The photo is opened, developed and computed once, at full size, whatever the
+    versions ask for; then each of them is written from that picture, one after the other, and moved to its place before
+    the next one is begun.
+
+    `developed`: a callable that returns the photo already developed at full size with the state's RAW and
     negative options (the frame the window keeps for its zoomed view), or None to develop it here. The frame
     is only read. `light_frame`: the photo at the preview's size with these options, when the caller has it; the
     lamps of version 2 take their scene from it (light_scene.py). Without it, it is developed here: the same pixels."""
-    source, destination = Path(source).resolve(), Path(destination).resolve()
-    if not destination.is_dir():
-        raise ValueError('請指定已存在的輸出資料夾。')
-    stem = safe_stem(stem)
-    outputs = []
-    with _stage(destination) as stage:
-        if formats.raw_dng:
-            if source.suffix.lower() not in RAW_EXTS:
-                raise ValueError('保留 RAW 的 DNG 需要 RAF、ARW 或其他相機 RAW 來源。')
-            progress('正在無損轉存 RAW…')
-            dng = stage / (stem + '_RAW.dng')
-            _camera_raw_copy(source, dng, formats.embed_original, adobe_path)
-            look = adobe_look(state, stem) if state is not None else make_look(cube, stem)
-            embed_xmp_in_dng(dng, lambda old: editable_packet(state, look, old)
-                             if state is not None else photo_xmp(look, old))
-            raw_page(dng)
-            profile = stage / (stem + '_Profile.xmp')
-            profile.write_bytes(creative_profile(look))
-            outputs.extend([dng, profile])
+    source = Path(source).resolve()
+    with _Work(targets, progress) as work:
+        progress = work.say
+        for outcome in work.left('raw_dng'):
+            with work.on(outcome):
+                if source.suffix.lower() not in RAW_EXTS:
+                    raise ValueError('保留 RAW 的 DNG 需要 RAF、ARW 或其他相機 RAW 來源。')
+                progress('正在無損轉存 RAW…')
+                dng = outcome.stage / (outcome.stem + '_RAW.dng')
+                _camera_raw_copy(source, dng, outcome.target.formats.embed_original, adobe_path)
+                look = adobe_look(state, outcome.stem) if state is not None else make_look(cube, outcome.stem)
+                embed_xmp_in_dng(dng, lambda old: editable_packet(state, look, old)
+                                 if state is not None else photo_xmp(look, old))
+                raw_page(dng)
+                profile = outcome.stage / (outcome.stem + '_Profile.xmp')
+                profile.write_bytes(creative_profile(look))
+                outcome.files.extend([dng, profile])
         settings = state or EditSettings()
 
         def decode_progress(stage, done, total):
             progress(f'{stage} {done} / {total}' if total else stage)
 
-        if formats.editable_dng:
+        editable = work.left('editable_dng')
+        if editable:
             progress('正在解碼原尺寸影像…')
             base = load_photo(source, raw_options=settings.raw, progress=decode_progress).image
-            progress('正在寫入可續編 DNG 與內嵌設定…')
-            dng = stage / (stem + '_Editable.dng')
-            if state is None:
+            loose = state is None           # (settings without a record: the look is the cube)
+            if loose:
                 state = EditSettings(optics=optics, portrait=retouch, strokes=tuple(strokes))
-                look = make_look(cube, stem)
-            else:
-                look = adobe_look(state, stem)
-            write_linear_dng(dng, base, editable_packet(replace(state, raw=LEGACY), look, linear=True))
-            raw_page(dng)
-            outputs.append(dng)
-        if formats.rendered:
+            for outcome in editable:
+                with work.on(outcome):
+                    progress('正在寫入可續編 DNG 與內嵌設定…')
+                    dng = outcome.stage / (outcome.stem + '_Editable.dng')
+                    look = make_look(cube, outcome.stem) if loose else adobe_look(state, outcome.stem)
+                    write_linear_dng(dng, base, editable_packet(replace(state, raw=LEGACY), look, linear=True))
+                    raw_page(dng)
+                    outcome.files.append(dng)
+        if work.left('rendered'):
             effective = state.film.apply_optics(optics) if state is not None else optics
             lit = relight2.active(effective)
             scene = None
@@ -511,10 +621,10 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             # keeps every pixel; reshaping alone names no method, `needs_method`. 眼白血絲 has none either and is newer than both.)
             unseen = analysis is None and (retouch.method >= 2 and needs_method(retouch, ()) or retouch.eye_veins > 0)
             regional = state is not None and state.match is not None and bool(state.match_regions)
-            if formats.editable_dng and settings.negative.mode == 'off':
+            if editable and settings.negative.mode == 'off':
                 image = base
             else:
-                if formats.editable_dng:
+                if editable:
                     del base
                 if (lit or unseen or regional) and light_frame is None and source.suffix.lower() in RAW_EXTS:
                     # (before the full-size develop, whose working frames would lie in memory beside this one's)
@@ -598,64 +708,89 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             if state is not None:
                 image = apply_geometry(image, state.geometry)  # turns, straighten, perspective: of the finished picture
                 image = crop_pixels(image, state.crop)        # the crop is a window on that
-            packet = rendered_packet()
-            if formats.linear_dng:
-                progress('正在寫入 16-bit 線性 DNG…')
-                dng = stage / (stem + output_tail('_Rendered.dng', formats))
-                write_linear_dng(dng, image, rendered_packet(state))
-                raw_page(dng)
-                outputs.append(dng)
-            if formats.flattened and (formats.long_edge or formats.watermark is not None or formats.sharpening.active):
-                progress('正在處理輸出尺寸、銳化與浮水印…')
-                image = finish_output(image, formats.long_edge, formats.watermark, sharpening=formats.sharpening)
-            exif, capture_tags = None, ()
-            encoding = formats.encoding
-            if formats.flattened and encoding.preserve_metadata:
-                metadata = read_metadata(source)
-                packet, exif, capture_tags = embed_export_metadata(packet, metadata, image.shape)
-                if not any(metadata):
-                    progress('來源沒有可匯出的拍攝和著作資料。')
-            if formats.tiff:
-                progress('正在寫入 16-bit TIFF…')
-                tif = stage / (stem + output_tail('_Rendered.tif', formats))
-                write_rendered_tiff(tif, image, packet, compression=encoding.tiff_compression,
-                                    capture_tags=capture_tags)
-                outputs.append(tif)
-            if formats.png:
-                progress('正在寫入 16-bit PNG…')
-                target = stage / (stem + output_tail('_Rendered.png', formats))
-                write_png16(target, image, packet, compression=encoding.png_compression, exif=exif)
-                outputs.append(target)
-            if formats.psd:
-                progress('正在寫入 16-bit 平面 PSD…')
-                target = stage / (stem + output_tail('_Rendered.psd', formats))
-                write_psd16(target, image, packet)
-                outputs.append(target)
-            if formats.jpeg or formats.webp:
-                for name, wanted, limit in (('WebP', formats.webp, 16383), ('JPEG', formats.jpeg, 65500)):
-                    if wanted and max(image.shape[:2]) > limit:
-                        raise ValueError(f'{name} 的長邊上限是 {limit} px，這張是 {max(image.shape[:2])} px。'
-                                         '請縮小輸出尺寸，或改用 TIFF。')
-                rgb = _encoder_rgb8(image)
-                metadata = {'icc_profile': SRGB_PROFILE.tobytes(), 'xmp': packet}
-                if exif is not None:
-                    metadata['exif'] = exif
-                if formats.jpeg:
-                    progress('正在寫入 JPEG…')
-                    target = stage / (stem + output_tail('_Rendered.jpg', formats))
-                    rgb.save(target, 'JPEG', **jpeg_arguments(encoding), **metadata)
-                    outputs.append(target)
-                if formats.webp:
-                    progress('正在寫入 WebP…')
-                    target = stage / (stem + output_tail('_Rendered.webp', formats))
-                    rgb.save(target, lossless=encoding.webp_lossless, quality=encoding.webp_quality,
-                             method=4, **metadata)
-                    outputs.append(target)
-        if formats.cube:
-            target = stage / (stem + '.cube')
-            write_cube(target, cube)
+            image = image.view()
+            image.flags.writeable = False                     # each version starts from this same picture
+            facts = {}
+
+            def metadata():
+                if source not in facts:
+                    facts[source] = read_metadata(source)
+                return facts[source]
+            for outcome in work.left('rendered'):
+                with work.on(outcome):
+                    _write_rendered(image, outcome, state, metadata, progress)
+                    _finish(outcome, cube, progress)
+        for outcome in work.left():
+            with work.on(outcome):
+                _finish(outcome, cube, progress)
+    return work.outcomes
+
+
+def _finish(outcome, cube, progress):
+    if outcome.target.formats.cube:
+        target = outcome.stage / (outcome.stem + '.cube')
+        write_cube(target, cube)
+        outcome.files.append(target)
+    if not outcome.files:
+        raise ValueError('請至少勾選一種匯出格式。')
+    progress('正在整理輸出檔案…')
+    outcome.outputs = _publish(outcome.files, Path(outcome.target.destination).resolve())
+
+
+def _write_rendered(image, outcome, state, metadata, progress):
+    """The files of one version from the finished full-size picture, which is only read. Everything that depends on the
+    size of the output happens here and nowhere before: the reduction, the sharpening of what was reduced, the watermark."""
+    formats, stage, stem, outputs = outcome.target.formats, outcome.stage, outcome.stem, outcome.files
+    packet = rendered_packet()
+    if formats.linear_dng:
+        progress('正在寫入 16-bit 線性 DNG…')
+        dng = stage / (stem + output_tail('_Rendered.dng', formats))
+        write_linear_dng(dng, image, rendered_packet(state))
+        raw_page(dng)
+        outputs.append(dng)
+    if formats.flattened and (formats.long_edge or formats.watermark is not None or formats.sharpening.active):
+        progress('正在處理輸出尺寸、銳化與浮水印…')
+        image = finish_output(image, formats.long_edge, formats.watermark, sharpening=formats.sharpening)
+    exif, capture_tags = None, ()
+    encoding = formats.encoding
+    if formats.flattened and encoding.preserve_metadata:
+        found = metadata()
+        packet, exif, capture_tags = embed_export_metadata(packet, found, image.shape)
+        if not any(found):
+            progress('來源沒有可匯出的拍攝和著作資料。')
+    if formats.tiff:
+        progress('正在寫入 16-bit TIFF…')
+        tif = stage / (stem + output_tail('_Rendered.tif', formats))
+        write_rendered_tiff(tif, image, packet, compression=encoding.tiff_compression,
+                            capture_tags=capture_tags)
+        outputs.append(tif)
+    if formats.png:
+        progress('正在寫入 16-bit PNG…')
+        target = stage / (stem + output_tail('_Rendered.png', formats))
+        write_png16(target, image, packet, compression=encoding.png_compression, exif=exif)
+        outputs.append(target)
+    if formats.psd:
+        progress('正在寫入 16-bit 平面 PSD…')
+        target = stage / (stem + output_tail('_Rendered.psd', formats))
+        write_psd16(target, image, packet)
+        outputs.append(target)
+    if formats.jpeg or formats.webp:
+        for name, wanted, limit in (('WebP', formats.webp, 16383), ('JPEG', formats.jpeg, 65500)):
+            if wanted and max(image.shape[:2]) > limit:
+                raise ValueError(f'{name} 的長邊上限是 {limit} px，這張是 {max(image.shape[:2])} px。'
+                                 '請縮小輸出尺寸，或改用 TIFF。')
+        rgb = _encoder_rgb8(image)
+        extra = {'icc_profile': SRGB_PROFILE.tobytes(), 'xmp': packet}
+        if exif is not None:
+            extra['exif'] = exif
+        if formats.jpeg:
+            progress('正在寫入 JPEG…')
+            target = stage / (stem + output_tail('_Rendered.jpg', formats))
+            rgb.save(target, 'JPEG', **jpeg_arguments(encoding), **extra)
             outputs.append(target)
-        if not outputs:
-            raise ValueError('請至少勾選一種匯出格式。')
-        progress('正在整理輸出檔案…')
-        return _publish(outputs, destination)
+        if formats.webp:
+            progress('正在寫入 WebP…')
+            target = stage / (stem + output_tail('_Rendered.webp', formats))
+            rgb.save(target, lossless=encoding.webp_lossless, quality=encoding.webp_quality,
+                     method=4, **extra)
+            outputs.append(target)
