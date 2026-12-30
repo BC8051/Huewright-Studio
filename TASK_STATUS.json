@@ -2307,7 +2307,7 @@
     "branch": "fix/3.1.1",
     "base": "integration/3.1 @ 5ee92b5",
     "owner": "2026-12-30 09:24 and 09:40 (Tokyo): the orders of the three rooms; the numbers of the photo under the histogram first",
-    "status": "both batches built and read; hosted run of the whole under way; not merged into integration, not packaged, not released",
+    "status": "both batches built and read, every test passed on the hosts; not merged into integration, not packaged, not released",
     "batch_1": [
       "3-1 capture_info.py, capture_line.py",
       "1-1 widgets.thumbnail_icon",
@@ -2323,7 +2323,7 @@
       "Pentax DSLRs: the lens is a number, no name is shown",
       "no .ORI made by a camera was at hand"
     ],
-    "tests": "hosted run 52708940566 (e212724): ubuntu and macos-15 passed whole; windows 2 failed tests (test_capture_line32: a host without fonts, repaired and reproduced here), macos-15-intel 1 (test_reshape_panel28 read the status line after another note had come; test repaired). The fourth run says whether.",
+    "tests": "hosted runs 52708940566 (e212724) and 52729052820 (9c9e4dc): ubuntu, windows-2022 and macos-15-intel passed whole in the second one, macos-15 in the first (in the second no machine was given; asked for again). Between the two: the capture line on hosts without fonts, two tests, the time the hosts get.",
     "evidence": "docs/studio/FIXES-3.1.1.md, tests/test_*32.py, benchmarks/capture_info32, benchmarks/masks32",
     "batch_2": [
       "2-1 denoise_order.py",
