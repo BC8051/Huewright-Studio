@@ -802,6 +802,33 @@ _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, r
 # (a field of MovedRecord, its table)
 _FOLLOWING = ('snapshots', snapshots.ROWS), ('albums', albums.ROWS), ('opened', open_rules.ROWS)
 _DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
+
+
+def _is_damage(error):
+    """Whether an error says that the catalog is damaged. (Two of them say it in another way: a letter in the name of a column, on the first
+    page of the file, which no version has ever changed.)"""
+    return (isinstance(error, UnicodeDecodeError) or str(error).startswith('no such column')
+            or (getattr(error, 'sqlite_errorcode', None) or 0) & 0xff in _DAMAGED)
+
+
+def _connection(location, wait=5.):
+    """Text with damaged letters in it is read all the same. (SQLite has no sums over its pages: one flipped bit in the tag of one photo
+    was an error for the query, and none of the photos of its folder could be opened, until 3.2.)"""
+    db = sqlite3.connect(location, timeout=wait)
+    db.text_factory = lambda text: text.decode('utf-8', 'replace')
+    return db
+
+
+class _Asked(dict):
+    """name -> path of the photos a query asks for. A row that answers to another name than one of these says that the catalog is
+    damaged (its index has the name, the row another one)."""
+
+    def __missing__(self, name):
+        error = sqlite3.DatabaseError(f'the catalog has a row for {name!r}, which was not asked for')
+        error.sqlite_errorcode = _DAMAGED[0]
+        raise error
+
+
 BACKUPS = 5                 # daily copies of the catalog that are kept
 _COPY_PAGES, _COPY_LIMIT = 1024, 30.       # a copy goes in steps of 4 MB; seconds until it is given up
 
@@ -921,7 +948,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
 
     def connect(self, wait=5.):
         """`wait`: seconds until a catalog that is locked is given up. The interface thread asks for less."""
-        return sqlite3.connect(self.location, timeout=wait)
+        return _connection(self.location, wait)
 
     def _do(self, work, wait):
         with closing(self.connect(wait)) as db:
@@ -937,8 +964,8 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
         repairs = self.recovered
         try:
             return self._do(work, wait)
-        except sqlite3.DatabaseError as error:
-            if (getattr(error, 'sqlite_errorcode', None) or 0) & 0xff not in _DAMAGED:
+        except (sqlite3.DatabaseError, UnicodeDecodeError) as error:
+            if not _is_damage(error):
                 raise
         with self._repair_lock:
             if self.recovered is repairs:           # (another thread may have repaired it meanwhile)
@@ -1091,9 +1118,9 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
         of a damaged page."""
         for order in ('ASC', 'DESC'):
             try:
-                with closing(sqlite3.connect(location, timeout=5.)) as db:
+                with closing(_connection(location)) as db:
                     yield from db.execute(f'SELECT * FROM {table} ORDER BY rowid {order}')
-            except sqlite3.Error:
+            except (sqlite3.Error, UnicodeDecodeError):
                 continue
             else:
                 return
@@ -1102,11 +1129,11 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
     def _whole(location, table):
         """Whether every row of a table can be read."""
         try:
-            with closing(sqlite3.connect(location, timeout=5.)) as db:
+            with closing(_connection(location)) as db:
                 for _ in db.execute(f'SELECT * FROM {table} ORDER BY rowid'):
                     pass
             return True
-        except sqlite3.Error:
+        except (sqlite3.Error, UnicodeDecodeError):
             return False
 
     def read_many(self, paths, wait=5.):
@@ -1128,7 +1155,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
     def _read_many(self, db, paths):
         loaded = {}
         self.newer = {}
-        keys = {_key(path): path for path in paths}
+        keys = _Asked((_key(path), path) for path in paths)
         names = tuple(keys)
         for start in range(0, len(names), 400):
             group = names[start:start + 400]
@@ -1203,7 +1230,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
         """The settings stored for photos whose file was changed since (`changed`), whatever the file is now: for
         the user who wants them all the same (3.0). Those that cannot be read are left out, and those stored for the
         file as it is (the photo shows them already; only its rating is of before)."""
-        keys = {_key(path): path for path in paths}
+        keys = _Asked((_key(path), path) for path in paths)
         names = tuple(name for name in keys if name in self.changed)
 
         def read(db):
@@ -1244,7 +1271,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
                 self.changed.add(name)
             return changed
 
-        keys = {_key(path): path for path in paths}
+        keys = _Asked((_key(path), path) for path in paths)
         loaded = {}
         names = tuple(keys)
         for start in range(0, len(names), 400):
@@ -1326,7 +1353,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
         has happened this is one look into a small table."""
         if not self.has_prints or not signatures:
             return {}
-        keys = {_key(path): path for path in signatures}
+        keys = _Asked((_key(path), path) for path in signatures)
         held = self._run(lambda db: photo_prints.kept(db, keys), wait)
         changed = {keys[name]: row for name, row in held.items() if same_file(row.signature, signatures[keys[name]])
                    and not self._stays(row.node, signatures[keys[name]], name)}
