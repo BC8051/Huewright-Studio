@@ -420,6 +420,7 @@ class LightroomCommands:
         shown = self.scopes.isHidden()
         for widget in (self.scopes, self.capture_line, self.scope_picker, self.histogram):
             widget.setVisible(shown)
+        self.fuji_panel.place()
 
     def _brush_size(self, direction):
         # (2.8: the mask brush's size while that brush is in use)
