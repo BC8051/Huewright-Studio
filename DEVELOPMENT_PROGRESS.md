@@ -3,7 +3,9 @@
 - Ledger `library_32`. Batch one: the edits of a burst come back after a rename, virtual copies, pasted settings evened out by the faces, filter and order by how photos were taken.
 - A photo edited before keeps its record; 3.1.0 and 3.0.1 open the catalog and leave the new tables alone (tried with their own code).
 - Batch two: the list of the edit steps and named snapshots, two photos side by side, import from a memory card (nothing on the card is changed, every copy is read back and compared).
-- Batch three follows. Not in `integration/3.1`, not in `main`, no package.
+- Batch three: albums, rules for photos opened for the first time, similar photos as groups with a mark for eyes that may be shut (off by default), a page the client chooses photos on without a network.
+- 14 stored edits (70 readings and pictures) are those of 3.1.0. The whole suite here: only the two tests of `test_half_size_xtrans25` that fail on this machine with 3.1.0 as well.
+- To be tried by the owner: evening out by faces and the mark for shut eyes with his own photos, a real card, a real phone. Not in `integration/3.1`, not in `main`, no package.
 
 ## 3.1.1: faults of 3.1.0, and the numbers of the photo under the histogram — fix/3.1.1 (2026-12-30, Claude, with two agents at the owner's wish)
 
