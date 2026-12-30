@@ -440,6 +440,61 @@ class Window(unittest.TestCase):
             self.assertEqual((image.width(), image.height()), entry.size)
         self.assertEqual(w.view_group.checkedId(), 3)
 
+    def test_a_photo_beside_its_own_copy(self):
+        """Virtual copies (4-2): two versions of one file, each with its own edits, stars and name. The file is developed once."""
+        w, c = self.w, self.compare
+        self.photo('a', side=2000)
+        self.photo('z', (.1, 0., .9, .8), side=900)
+        self.open(2)
+        w.settings.setValue('copies/told', True)
+        with patch('tone_relay.virtual_copies.exec_localized', lambda *_: None):
+            w._make_copies()
+        self.wait(lambda: len(w.photos) == 3, 'copy made')
+        photo, copy = w.photos[:2]
+        self.assertEqual((copy.file, copy.path != photo.path), (photo.path, True))
+        self.desktop.PhotoChange.apply(copy, grade=replace(copy.grade, exposure=-1.), crop=(.1, 0., 1., .9))
+        copy.settings_ready = True
+        w._mark_edited(copy)
+        self.choose(0, 1)
+        loads = []
+        former = compare_view.load_photo
+        with patch.object(compare_view, 'load_photo', lambda path, *args, **more: (loads.append((path.name, *args)),
+                                                                                  former(path, *args, **more))[1]):
+            c.enter()
+            c.set_to_eyes(True)
+            self.idle()
+        self.assertEqual([pane.shot for pane in c.panes], [photo, copy])
+        self.assertEqual(loads.count(('a.jpg', 1560)), 1)
+        first, second = c.entries[photo.path], c.entries[copy.path]
+        self.assertEqual((first.size, second.size), ((2000, 2000), (1800, 1800)))
+        self.assertGreater(array(first.small).mean(), array(second.small).mean() + 15)
+        self.assertGreater(array(first.full).mean(), array(second.full).mean() + 15)
+        self.assertTrue(first.eyes and second.eyes)
+        self.assertAlmostEqual((first.eyes[0][0] - .1) / .9, second.eyes[0][0], delta=.004)
+        c.activate(RIGHT)
+        w.key_actions['rate5'].trigger()
+        self.assertEqual((photo.catalog_mark.rating, copy.catalog_mark.rating), (0, 5))
+        drawn = []
+        with patch.object(compare_view, '_pill', lambda painter, text, **more: (drawn.append(text), compare_view.QRect(0, 0, 9, 9))[1]):
+            c.view.grab()
+        self.assertIn(copy.title, drawn)
+        self.assertNotEqual(copy.title, photo.title)
+
+    def test_the_line_under_the_histogram_is_of_the_active_photo(self):
+        w, c = self.w, self.compare
+        shots = self.five()
+        w.flag_filter.setCurrentIndex(w.flag_filter.findData(0))
+        self.choose(0, 1)
+        c.enter()
+        self.assertEqual(w.capture_line.path, shots[0].path)
+        c.activate(RIGHT)
+        self.assertEqual(w.capture_line.path, shots[1].path)
+        w.key_actions['reject'].trigger()                   # out of the list, still the photo that is looked at
+        for _ in range(3):
+            self.app.processEvents()
+        self.assertEqual(self.active(), 'b')
+        self.assertEqual(w.capture_line.path, shots[1].path)
+
     # ---- the eyes
     def eye_of(self, window, turned=False, crop=FULL):
         """Where the two eyes of the portrait are in a framing of it."""

@@ -60,6 +60,8 @@ COMMANDS = (
     ('reject', '照片', '標記為排除', ('X',), lambda w: w._set_photo_mark(flag=-1)),
     ('unflag', '照片', '取消旗標', ('U',), lambda w: w._set_photo_mark(flag=0)),
     ('delete', '照片', '刪除照片', ('Delete', 'Backspace'), lambda w: w._delete_pressed()),
+    # 3.2. Lightroom for the desktop has no key there; Shift+M was free in both programs' lists.
+    ('virtual_copy', '照片', '建立虛擬副本', ('Shift+M',), lambda w: w._make_copies()),
     ('select_none', '照片', '取消選取', ('Ctrl+D',), lambda w: w.list.clearSelection()),
     ('add', '照片', '加入照片', ('Ctrl+Shift+I',), lambda w: w.open_photos()),
     ('auto', '編輯', '自動色調', ('Shift+A',), lambda w: w._auto_tone()),
@@ -101,6 +103,9 @@ def install(window, photos_menu=None, edit_menu=None, help_menu=None, view_menu=
         photos_menu.addSeparator()
         for name in ('pick', 'reject', 'unflag'):
             photos_menu.addAction(actions[name])
+        photos_menu.addSeparator()
+        photos_menu.addAction(actions['virtual_copy'])
+        photos_menu.addAction(window.drop_copy_action)
         photos_menu.addSeparator()
         photos_menu.addAction(actions['delete'])
         photos_menu.addAction('已刪除的照片…', window._deleted_dialog)
@@ -251,7 +256,7 @@ class PreferencesDialog(QDialog):
         form.addRow(label('匯出介面'), self.export)
         self.beside = QCheckBox(BESIDE_TITLE)
         self.beside.setToolTip('RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，'
-                               '編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。')
+                               '編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。虛擬副本不在裡面，只存在這台電腦。')
         self.beside.setChecked(window._beside_on())
         for box in (self.beside, self.fast, self.parallel, self.confirm):
             form.addRow(box)
@@ -265,17 +270,18 @@ class PreferencesDialog(QDialog):
 
 # ---- the photo's information ----------------------------------------------------------------------------------------
 
-def photo_info(path):
-    """Camera, lens, exposure and date of a photo file as text ({} when it says nothing), from `capture_info`."""
-    found = capture_info.read(path)
+def photo_info(path, found=None):
+    """Camera, lens, exposure and date of a photo file as text ({} when it says nothing), from `capture_info`.
+    `found`: its `CaptureInfo` where the caller has it; the file is read without."""
+    found = capture_info.read(path) if found is None else found
     info = {'camera': found.camera, 'lens': found.lens, 'date': capture_info.taken_text(found.taken),
             'focal': capture_info.focal_text(found.focal), 'aperture': capture_info.aperture_text(found.aperture),
             'shutter': capture_info.shutter_text(found.shutter), 'iso': capture_info.iso_text(found.iso)}
     return {key: value for key, value in info.items() if value}
 
 
-def info_text(path, size=None):
-    info = photo_info(path)
+def info_text(path, size=None, found=None):
+    info = photo_info(path, found)
     lines = [' · '.join(part for part in (info.get('camera'), info.get('lens')) if part),
              ' · '.join(info[key] for key in ('focal', 'aperture', 'shutter', 'iso') if key in info),
              ' · '.join(part for part in (info.get('date'), f'{size[0]} × {size[1]}' if size else '') if part),
@@ -383,13 +389,13 @@ class LightroomCommands:
 
     def _new_mask(self, kind):
         self._open_fine('mask')
+        self._with_photo(lambda: self._add_mask(kind))
 
-        def take_up():
-            index = self.light_kind.findData(kind)
-            if index >= 0:
-                self.light_kind.setCurrentIndex(index)
-            self._click(self.add_light_button)
-        self._with_photo(take_up)
+    def _add_mask(self, kind):
+        index = self.light_kind.findData(kind)
+        if index >= 0:
+            self.light_kind.setCurrentIndex(index)
+        self._click(self.add_light_button)
 
     def _white_balance_tool(self):
         """Lightroom's W, wherever the panel is: the picker is a button of 顏色, and with that section closed or
@@ -409,14 +415,14 @@ class LightroomCommands:
             if shape is not None and shape.kind == 'brush':
                 self._arm_light_brush(True)
             else:
-                self._new_mask('brush')
+                self._add_mask('brush')
         self._with_photo(take_up)
 
     def _toggle_histogram(self):
-        """The graph over the adjustments and the one of the colour match page. (The key asked the second one, which
+        """The graph over the adjustments with what stands under it, and the one of the colour match page. (The key asked the second one, which
         is out of sight on the edit page, whether it was visible: nothing happened there.)"""
         shown = self.scopes.isHidden()
-        for widget in (self.scopes, self.scope_picker, self.histogram):
+        for widget in (self.scopes, self.capture_line, self.scope_picker, self.histogram):
             widget.setVisible(shown)
 
     def _brush_size(self, direction):
@@ -452,9 +458,10 @@ class LightroomCommands:
             panel.setStyleSheet('QLabel#PhotoInfo { background: rgba(16, 17, 19, 205); color: #f3efe9; padding: 9px 12px;'
                                 ' border: 1px solid #3a3d40; border-radius: 6px; font-size: 12px; }')
             panel.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            panel.setTextFormat(Qt.TextFormat.PlainText)
             panel.move(14, 14)
             panel.hide()
-            self.list.currentRowChanged.connect(lambda _row: self._refresh_info())
+            self.capture_line.changed.connect(self._refresh_info)       # another photo, or its numbers have come
         panel.setVisible(panel.isHidden())      # isHidden: the panel's own state, also while the canvas is away
         self._refresh_info()
 
@@ -468,7 +475,9 @@ class LightroomCommands:
             panel.setText('')
         else:
             size = getattr(shot.photo, 'size', None) if shot.photo is not None else None
-            panel.setText(info_text(shot.path, tuple(size) if size else None))
+            # (never read here: the line under the histogram has asked for it, and says when it is there)
+            found = capture_info.remembered(shot.file) or capture_info.EMPTY
+            panel.setText(info_text(shot.file, tuple(size) if size else None, found))
         panel.adjustSize()
 
     # ---- Delete, as in Lightroom ----
@@ -499,8 +508,11 @@ class LightroomCommands:
         """Lightroom's Delete: after a confirmation the photos leave the list for the Deleted list, from which
         they can be restored. The files are not touched (Lightroom's are in its cloud; ours are the user's
         originals on disk): only 'delete for good' in the Deleted list moves a file, to the system's trash."""
-        selected = self._selected_photos()
-        if not selected or self.batch_job is not None or self.export_job is not None:
+        selected, copies = self._selected_apart()
+        if not selected:                    # (3.2: only virtual copies, which are deleted for themselves)
+            self._delete_copies(copies)
+            return
+        if self.batch_job is not None or self.export_job is not None:
             return
         if self.settings.value('delete/confirm', True, type=bool):
             box = QMessageBox(self)
@@ -508,7 +520,10 @@ class LightroomCommands:
             box.setWindowTitle(tr('刪除照片'))
             box.setText(tr(f'刪除 {len(selected)} 張照片？'))
             box.setInformativeText(tr('照片會從清單移到「已刪除」，硬碟上的檔案不會被刪除。'
-                                      '之後可以在「照片 › 已刪除的照片」還原，或在那裡永久刪除。'))
+                                      '之後可以在「照片 › 已刪除的照片」還原，或在那裡永久刪除。')
+                                   + ('\n' + tr('它們的虛擬副本會一起離開清單，還原時一起回來。')
+                                      if any(self._copies_of(shot.path) for shot in selected) else '')
+                                   + ('\n' + tr(f'另外選取的 {len(copies)} 個虛擬副本會刪除，可以用復原取回。') if copies else ''))
             delete = box.addButton(tr('刪除照片'), QMessageBox.ButtonRole.DestructiveRole)
             box.addButton(tr('取消'), QMessageBox.ButtonRole.RejectRole)
             box.setDefaultButton(delete)
@@ -518,6 +533,8 @@ class LightroomCommands:
         paths = [shot.path for shot in selected]
         if not self._note_deleted(paths, time_ns()):
             return
+        if copies:
+            self._drop_copies(copies)
         self._remove_selected()
         self._message(f'已刪除 {len(paths)} 張照片，可在「已刪除的照片」還原')
 
@@ -543,10 +560,12 @@ class LightroomCommands:
             return
         for hidden in self.folder_hidden.values():
             hidden.difference_update(paths)
+        self._copies_back(paths)
         back = [path for path in paths if path in self.photo_index and self.folder is not None
                 and path.parent == self.folder and path not in self.display_paths]
         if back:
-            self._display_photos(self._ordered(sorted((*self.display_paths, *back), key=lambda path: path.name.casefold())))
+            self._display_photos(self._ordered(self._with_copies(
+                sorted((*self.display_paths, *back), key=lambda path: path.name.casefold()))))
         elif self.folder is None:           # photos that were added one by one: add them again
             again = [str(path) for path in paths if os.path.exists(path)]
             if again:

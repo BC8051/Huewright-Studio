@@ -37,7 +37,7 @@ from .geometry import unit_matrix
 from .i18n import exec_localized, set_text, set_tooltip, tr
 from .imaging import LUMA, kelvin_matrix, load_photo, resize_photo
 from .look_thumbnail import _match
-from .photo_facts import file_of
+from .photo_copies import file_of
 from .portrait_landmarks import EYE_OPENINGS, OUTER_LIP
 from .reshape import Reshape
 from .skin_steps import BROWS, FACE_OVAL, NOSTRILS
@@ -332,7 +332,7 @@ def _render(shown, grade):
     colour = (shown.colour, settings.tone / 100, settings.chroma / 100, settings.skin / 100, grade, settings.match_guard,
               settings.match_regions)
     return shown.renderer.render(shown.photo.image, colour, settings.optics, portrait, tuple(settings.strokes), shown.analysis,
-                                 settings.film, frame_shape=shown.photo.size[::-1], lens_path=shown.path,
+                                 settings.film, frame_shape=shown.photo.size[::-1], lens_path=file_of(shown.path),
                                  progress=lambda *_: shown.step(''))[0]
 
 
@@ -663,10 +663,10 @@ class EvenFaces:
 
         def focus(path):
             try:
-                kept = store.get(path, signatures.get(path))
+                kept = store.get(file_of(path), signatures.get(path))       # (a virtual copy: its photo's)
             except Exception:               # noqa: BLE001 - the store is a help, not a condition
                 kept = None
-            return kept.point if kept is not None and kept.source == 'user' else focus_of(path)
+            return kept.point if kept is not None and kept.source == 'user' else focus_of(file_of(path))
         return focus
 
     def _even_offer(self, dialog):
@@ -817,7 +817,7 @@ class EvenFaces:
         for shot, outcome in zip(targets, outcomes):
             state = outcome.state if outcome.state not in (DONE, LIGHT_ONLY) or shot in applied else 'changed'
             as_shot = getattr(getattr(shot.photo, 'as_shot_wb', None), 'kelvin', None)
-            rows.setdefault(state, []).append(' · '.join(part for part in (shot.path.name, told(outcome, settings[shot], as_shot))
+            rows.setdefault(state, []).append(' · '.join(part for part in (shot.title, told(outcome, settings[shot], as_shot))
                                                          if part))
         lines = [tr(text.format(count=len(rows[state]))) for state, text in COUNTED if state in rows]
         left = len(targets) - len(outcomes)

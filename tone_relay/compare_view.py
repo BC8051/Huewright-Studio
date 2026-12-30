@@ -31,7 +31,6 @@ from .imaging import load_photo, quick_preview
 from .look_thumbnail import _match, shown as as_shown
 from .memory_budget import available_bytes, is_memory_error
 from .panel_widgets import Segmented
-from .photo_facts import file_of
 from .widgets import photo_image
 
 SIDE = 1560                     # of the frame a photo is first shown with: the editor's preview
@@ -184,6 +183,7 @@ def eyes_on(path, signature, image, settings, kept, stopped):
 @dataclass(eq=False)
 class Entry:
     stamp: int                          # `Edit.edit_stamp` of the settings it was made with
+    file: object = None                 # what was read: two versions of a photo have an entry each and one file
     size: tuple | None = None           # of the finished picture at full size
     quick: QImage | None = None
     small: QImage | None = None
@@ -312,7 +312,7 @@ class CompareView(QWidget):
         left = area.left()
         if parts:
             left = _pill(painter, ' '.join(parts), left=left, bottom=area.bottom(), ink=GOLD).right() + 6
-        _pill(painter, shot.path.name, left=left, bottom=area.bottom(), room=max(30, area.right() - left))
+        _pill(painter, shot.title, left=left, bottom=area.bottom(), room=max(30, area.right() - left))
 
     def _draw(self, painter, side, box, entry, scale):
         """The picture at its place: pixel for pixel at 100 %, made smaller from all of its pixels below."""
@@ -430,7 +430,7 @@ class Compare(QObject):
         self.at = 0                     # the place of the right photo among those that can be there
         self.linked, self.to_eyes, self.face = True, False, 0
         self.back, self.selection = 'grid', ()
-        self.entries = OrderedDict()    # path -> Entry
+        self.entries = OrderedDict()    # `Edit.path` -> Entry: a virtual copy has its own
         self.ready = {}                 # path -> what the window has of a photo, for `develop`
         self.heavy = self.light = None  # the Work under way: developing (one at a time, for the memory's sake), camera JPEGs
         self.pools = {}
@@ -679,6 +679,8 @@ class Compare(QObject):
         if shot is not None and shot.entry.listWidget() is window.list and (window.current is not shot
                                                                           or len(window.list.selectedItems()) != 1):
             window.list.setCurrentItem(shot.entry, QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        elif shot is not None and window.current is not shot:
+            window.capture_line.show_photo(shot.file)   # (a filter has taken it out of the list: its numbers all the same)
 
     def marking(self):
         """The photos stars and flags go to, or None when it is the selected ones as ever."""
@@ -957,16 +959,20 @@ class Compare(QObject):
     def _entry(self, shot):
         entry = self.entries.get(shot.path)
         if entry is None:
-            entry = self.entries[shot.path] = Entry(shot.edit_stamp)
+            entry = self.entries[shot.path] = Entry(shot.edit_stamp, shot.file)
         self.entries.move_to_end(shot.path)
         return entry
 
     def _start(self, name, kind, shot):
         window, entry, stamp = self.window, self._entry(shot), shot.edit_stamp
-        path, signature, stop = file_of(shot.path), shot.signature, Event()
+        path, signature, stop = shot.file, shot.signature, Event()
         settings = EditSettings.from_edit(shot) if shot.settings_ready else None
         held = self.ready.pop(shot.path, None) if kind == 'small' else None
         held = held[1] if held is not None and held[0] == stamp else None
+        if kind == 'small' and held is None and settings is not None:
+            held = self._developed_alike(path, settings)
+        shared = held is not None and any(other.developed is not None and other.developed.photo is held[0]
+                                          for other in self.entries.values())
         developed, closing, kept = entry.developed, window.close_stop, window.eyes._kept
         shown = shot in (self.panes[LEFT].shot, self.panes[RIGHT].shot)
         stopped = lambda: stop.is_set() or closing.is_set()                                                   # noqa: E731
@@ -984,7 +990,9 @@ class Compare(QObject):
                 return quick(path, asked)
             if kind == 'small':
                 try:
-                    return develop(path, asked, step, held)
+                    made = develop(path, asked, step, held)
+                    made[0].own |= shared
+                    return made
                 except UnsupportedRaw as reason:
                     return reason
             if kind == 'eyes':
@@ -1006,10 +1014,19 @@ class Compare(QObject):
             self.feed()
         window._job(run, done, busy=False, pool=self.pools[name])
 
+    def _developed_alike(self, path, settings):
+        """A photo beside a virtual copy of itself: one file, and as long as the two are developed alike, one frame."""
+        for other in self.entries.values():
+            made = other.developed
+            if (made is not None and other.file == path and (made.settings.raw, made.settings.negative) == (settings.raw, settings.negative)
+                    and made.settings.lens_kept == settings.lens_kept):
+                return made.photo, made.analysis, None
+        return None
+
     def _take(self, kind, shot, entry, stamp, result, error):
         """What a worker has made of a photo."""
         if error:
-            logging.info('Side by side: %s of %s: %s', kind, shot.path.name, error[:200])
+            logging.info('Side by side: %s of %s: %s', kind, shot.title, error[:200])
             entry.failed.add(kind)
             if kind == 'small':
                 entry.stamp, entry.note = stamp, '無法讀取'
@@ -1065,7 +1082,9 @@ class Compare(QObject):
         for path, entry in self.entries.items():
             if path in shown:
                 entry.ahead = False
-            elif entry.full is None and path not in near:
+            elif entry.full is None and path not in near and (entry.developed is None or not any(
+                    other.developed is not None and other.developed.photo is entry.developed.photo
+                    for name, other in self.entries.items() if name in shown | near)):
                 self._make_small(entry)
 
     @staticmethod

@@ -214,7 +214,7 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
     if not (converter or adobe):
         raise ValueError('未找到 DNGLab 或 Adobe DNG Converter。可在輸出視窗指定 Adobe DNG Converter。')
     if source.suffix.lower() == '.ori':     # (an .ORF under a name the converters need not know)
-        with tempfile.TemporaryDirectory(prefix='.huewright-', dir=dest.parent) as folder:
+        with tempfile.TemporaryDirectory(prefix='.huewright-', dir=dest.parent, ignore_cleanup_errors=True) as folder:
             named = Path(folder) / (source.stem + '.orf')
             shutil.copyfile(source, named)
             _camera_raw_copy(named, dest, embed_original, adobe_path)

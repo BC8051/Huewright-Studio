@@ -1,3 +1,14 @@
+## 3.2, room 2: photo management and batches — feature/3.2-library (2026-12-30, Claude, with two agents at the owner's wish)
+
+- Ledger `library_32`. Batch one: the edits of a burst come back after a rename, virtual copies, pasted settings evened out by the faces, filter and order by how photos were taken.
+- A photo edited before keeps its record; 3.1.0 and 3.0.1 open the catalog and leave the new tables alone (tried with their own code).
+- Batches two and three follow. Not in `integration/3.1`, not in `main`, no package.
+
+## 3.1.1: faults of 3.1.0, and the numbers of the photo under the histogram — fix/3.1.1 (2026-12-30, Claude, with two agents at the owner's wish)
+
+- Ledger `fixes_311`, account in `docs/studio/FIXES-3.1.1.md`. First batch: ISO, focal length, aperture, shutter, camera and lens under the histogram, read for CR3 too; closing asks about a repair under way; `.ORI` opens; the selected thumbnail keeps its colours; B with several masks takes 22 ms in place of 241; "-4.00 EV" is whole; photos below 8 pixels are exported.
+- Photos edited before keep every pixel. Not merged, no package, no release.
+
 ## 3.1, all of it in one tree — integration/3.1 (2026-12-29, Claude, with four test agents at the owner's wish)
 
 - Ledger `integration_31_all`. Light part 2, portrait part 2, the settings beside the photo and looking at the eyes are merged; more than twenty faults found and fixed, six of them could lose ratings or edits (all in the settings files, none from the merge).

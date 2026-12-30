@@ -22,8 +22,9 @@ named. The `*_text` functions write one value as the window shows it ('ISO 100',
 
 `cached` is for lists: it may be called from any number of threads, keeps the last `KEPT` files and reads a file again
 once its size or its time of change is another. Both read the file (a few small reads, about a millisecond for a file
-on this computer), so neither belongs on the interface thread. Neither raises: a file that is missing, damaged, cut
-short or built to do harm gives an empty `CaptureInfo`.
+on this computer), so neither belongs on the interface thread; `remembered(path)` does: what `cached` said last, None
+when it was not asked yet, without a look at the disk. None of them raises: a file that is missing, damaged, cut short
+or built to do harm gives an empty `CaptureInfo`.
 
 No Qt, no Pillow, no LibRaw here. What is where in the file is taken from the makers' numbers as ExifTool's tables list
 them; benchmarks/capture_info32/compare.py holds every value against ExifTool for a folder of files.
@@ -653,3 +654,10 @@ def cached(path):
         while len(_kept) > KEPT:
             _kept.popitem(last=False)
     return found
+
+
+def remembered(path):
+    """What `cached` said last about this file, or None. Asks nothing of the disk: for the interface thread."""
+    with _lock:
+        kept = _kept.get(os.fspath(path))
+    return None if kept is None else kept[1]
