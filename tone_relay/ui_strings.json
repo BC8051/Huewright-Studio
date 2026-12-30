@@ -2154,7 +2154,9 @@
     "眼睛在裁切範圍外，這裡是裁切後的中央": "The eye is outside the crop. This is the middle of the crop.",
     "顯示比例": "Zoom level",
     "臉": "Face",
-    "按 Y：格狀檢視每格只顯示眼睛，單張檢視直接到眼睛，可用左右鍵換照片。": "Press Y: only the eyes in the grid, straight to the eye in a photo."
+    "按 Y：格狀檢視每格只顯示眼睛，單張檢視直接到眼睛，可用左右鍵換照片。": "Press Y: only the eyes in the grid, straight to the eye in a photo.",
+    "觸控板：兩指開合可放大或縮小照片。": "Touchpad: pinch with two fingers to zoom the photo in or out.",
+    "觸控板：兩指開合可放大或縮小照片，兩指滑動可移動放大後的照片。按住 ⌘ 滑動也能縮放（妙控滑鼠適用）。": "Touchpad: pinch with two fingers to zoom, slide two fingers to move the enlarged photo. Hold ⌘ and slide to zoom as well (for a Magic Mouse)."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4311,6 +4313,8 @@
     "眼睛在裁切範圍外，這裡是裁切後的中央": "眼睛在裁切范围外，这里是裁切后的中央",
     "顯示比例": "显示比例",
     "臉": "脸",
-    "按 Y：格狀檢視每格只顯示眼睛，單張檢視直接到眼睛，可用左右鍵換照片。": "按 Y：网格视图每格只显示眼睛，单张视图直接到眼睛，可用左右键换照片。"
+    "按 Y：格狀檢視每格只顯示眼睛，單張檢視直接到眼睛，可用左右鍵換照片。": "按 Y：网格视图每格只显示眼睛，单张视图直接到眼睛，可用左右键换照片。",
+    "觸控板：兩指開合可放大或縮小照片。": "触控板：双指开合可放大或缩小照片。",
+    "觸控板：兩指開合可放大或縮小照片，兩指滑動可移動放大後的照片。按住 ⌘ 滑動也能縮放（妙控滑鼠適用）。": "触控板：双指开合可放大或缩小照片，双指滑动可移动放大后的照片。按住 ⌘ 滑动也能缩放（适用于妙控鼠标）。"
   }
 }
