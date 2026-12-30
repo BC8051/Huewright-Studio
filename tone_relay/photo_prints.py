@@ -34,8 +34,9 @@ TABLES = (
     ('photo_prints', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, revision INTEGER, print TEXT, node TEXT"""),
     # Records that gave way to the one of another photo under the same name (two photos have changed names, and one of
     # them was not there to get its own): by their fingerprint, until their photo is found. `became`: it was, there.
-    ('left_records', """print TEXT, path TEXT, size INTEGER, modified INTEGER, revision INTEGER, state BLOB,
-                        rating INTEGER, tag TEXT, flag INTEGER, became TEXT, PRIMARY KEY (print, path)"""),
+    # `number`: 0 for the photo, 1, 2 ... for its copies (photo_copies.py).
+    ('left_records', """print TEXT, path TEXT, number INTEGER, size INTEGER, modified INTEGER, revision INTEGER, state BLOB,
+                        rating INTEGER, tag TEXT, flag INTEGER, became TEXT, PRIMARY KEY (print, path, number)"""),
 )
 
 
@@ -87,8 +88,9 @@ class Print:
     node: str                   # '' where the file system gives none
 
 
-_NEWEST = 'max(' + ', '.join(f'ifnull((SELECT revision FROM {table} WHERE {table}.path = {{0}}), 0)'
-                             for table in ('edits', 'photo_marks', 'photo_flags')) + ')'
+RECORDS = 'edits', 'photo_marks', 'photo_flags', 'photo_copies'
+_NEWEST = 'max(' + ', '.join(f'ifnull((SELECT max({what}) FROM {table} WHERE {table}.path = {{0}}), 0)'
+                             for table in RECORDS for what in (('revision', 'marked') if table == 'photo_copies' else ('revision',))) + ')'
 
 
 def _in_groups(names):
@@ -125,7 +127,7 @@ def recorded(db, names):
     """The names that have any record."""
     found = set()
     for places, group in _in_groups(names):
-        for table in ('edits', 'photo_marks', 'photo_flags'):
+        for table in RECORDS:
             found.update(name for name, in db.execute(f'SELECT path FROM {table} WHERE path IN ({places})', group))
     return found
 
@@ -133,7 +135,7 @@ def recorded(db, names):
 def put(db, name, signature, text, node):
     """The fingerprint of the file a record is for, beside the record as it is now."""
     db.execute(f"""INSERT OR REPLACE INTO photo_prints
-                   SELECT ?, ?, ?, {_NEWEST.format('?')}, ?, ?""", (name, *signature, name, name, name, text, node))
+                   SELECT ?, ?, ?, {_NEWEST.format('?')}, ?, ?""", (name, *signature, *[name] * _NEWEST.count('{0}'), text, node))
 
 
 def drop(db, name):
@@ -147,19 +149,23 @@ def renode(db, nodes):
 
 
 def put_aside(db, name, held, became=''):
-    """The records of `name` are about to give way to those of another photo: they stay under their fingerprint (`held`).
-    What says nothing is not kept."""
+    """The records of `name`, and its copies, are about to give way to those of another photo: they stay under their
+    fingerprint (`held`). What says nothing is not kept."""
     state = db.execute('SELECT state FROM edits WHERE path = ?', (name,)).fetchone()
     mark = db.execute('SELECT rating, tag FROM photo_marks WHERE path = ?', (name,)).fetchone()
     flag = db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)).fetchone()
-    if state is None and not (mark and any(mark)) and not (flag and flag[0]):
-        return
+    copies = db.execute('SELECT number, max(revision, marked), state, rating, tag, flag FROM photo_copies '
+                        'WHERE path = ? AND deleted = 0', (name,)).fetchall()
     if not became:              # (it had been brought over to its photo already: `moved_photos`)
         before = db.execute('SELECT became FROM moved_photos WHERE path = ?', (name,)).fetchone()
         became = before[0] if before else ''
-    db.execute('INSERT OR REPLACE INTO left_records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-               (held.text, name, *held.signature, held.revision, *(state or (None,)), *(mark or (0, '')), *(flag or (0,)),
-                became))
+    kept = [(0, held.revision, *(state or (None,)), *(mark or (0, '')), *(flag or (0,)))]
+    if state is None and not (mark and any(mark)) and not (flag and flag[0]):
+        kept = []
+    db.execute('DELETE FROM left_records WHERE print = ? AND path = ?', (held.text, name))
+    db.executemany('INSERT INTO left_records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                   [(held.text, name, number, *held.signature, *row, became) for number, *row in (*kept, *copies)])
+    db.execute('DELETE FROM photo_copies WHERE path = ?', (name,))
 
 
 @dataclass(frozen=True)
@@ -175,9 +181,11 @@ def left(db, sizes):
     """The records without a place of files of these sizes that were brought over to nobody."""
     return [Left(path, (size, modified), revision, text)
             for places, group in _in_groups(sizes) for text, path, size, modified, revision in db.execute(
-                f"SELECT print, path, size, modified, revision FROM left_records WHERE size IN ({places}) AND became = ''", group)]
+                f"""SELECT print, path, size, modified, max(revision) FROM left_records WHERE size IN ({places}) AND became = ''
+                    GROUP BY print, path""", group)]
 
 
 def left_record(db, text, path):
-    """(state, rating, tag, flag) as stored."""
-    return db.execute('SELECT state, rating, tag, flag FROM left_records WHERE print = ? AND path = ?', (text, path)).fetchone()
+    """[(number, state, rating, tag, flag), ...] as stored."""
+    return db.execute('SELECT number, state, rating, tag, flag FROM left_records WHERE print = ? AND path = ? ORDER BY number',
+                      (text, path)).fetchall()

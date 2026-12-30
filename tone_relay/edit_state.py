@@ -17,7 +17,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, frame_change, glow2, mask_grade, photo_prints
+from . import cameras, frame_change, glow2, mask_grade, photo_copies, photo_prints
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -622,7 +622,7 @@ class Signature(tuple):
 
 
 def file_signature(path):
-    stat = path.stat()
+    stat = photo_copies.file_of(path).stat()
     signature = Signature((stat.st_size, stat.st_mtime_ns))
     if stat.st_ino:                     # (as text: some file systems have numbers SQLite cannot hold)
         signature.node = f'{stat.st_ino}.{stat.st_ctime_ns}'
@@ -714,10 +714,42 @@ _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, r
            # 2.8.1: records that were brought over to a photo's new path (find_moved): not offered again.
            ('moved_photos', 'path TEXT PRIMARY KEY, became TEXT'),
            # 3.2: what the photo of a record looks like, for photos that size and time do not tell apart
-           *photo_prints.TABLES)
+           *photo_prints.TABLES,
+           # 3.2: virtual copies. Not in the tables above: an earlier version would take their paths for renamed photos.
+           *photo_copies.TABLES)
 _DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
 BACKUPS = 5                 # daily copies of the catalog that are kept
 _COPY_PAGES, _COPY_LIMIT = 1024, 30.       # a copy goes in steps of 4 MB; seconds until it is given up
+
+
+def _no_copies(names):
+    """The tables of the photos have photos only (photo_copies.py)."""
+    if any(map(photo_copies.number_of, names)):
+        raise ValueError('A virtual copy is no photo of its own.')
+
+
+def _has_copies(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE name = 'photo_copies'").fetchone() is not None
+
+
+def _copies(rows, path):
+    """[(number, state, rating, tag, flag), ...] as stored -> (Copy, ...). One that nobody can read is left out."""
+    found = []
+    for number, payload, rating, tag, flag in rows:
+        try:
+            state = decode_state(payload, {}, path) if payload is not None else EditSettings()
+            found.append(Copy(number, state, CatalogMark(rating, str(tag)[:80], flag)))
+        except Exception:               # noqa: BLE001
+            continue
+    return tuple(found)
+
+
+@dataclass(frozen=True)
+class Copy:
+    """A virtual copy of a photo as the catalog has it (photo_copies.py)."""
+    number: int
+    state: EditSettings
+    mark: CatalogMark = CatalogMark()
 
 
 @dataclass(frozen=True)
@@ -725,13 +757,14 @@ class MovedRecord:
     """What the catalog has of a photo under an earlier path."""
     old: str
     state: EditSettings | None
-    mark: CatalogMark
+    mark: CatalogMark | None    # None: the photo has its own; only its virtual copies are brought
     revision: int = 0
     # 3.2: what the photo shows is another photo's, which had its name before (two have changed names): that photo's
     # fingerprint. It gives way to this record, also when this one has nothing (`old` is '' then: never edited).
     takes: str = ''
     there: bool = False         # at `old` is another photo by now
     own: str = ''               # the photo's own fingerprint, when it was read for this
+    copies: tuple = ()          # its virtual copies (Copy)
     kept: str = ''              # it was put aside when it gave way itself (photo_prints.Left): its fingerprint there
 
 
@@ -758,6 +791,9 @@ class EditStore:
         self.has_prints = True          # not a catalog of before 3.2 that may only be read
         # Whether the numbers the file system gives its files stay with a file that is renamed (moved_photos.numbers_stay).
         self.numbers_stay = lambda folder: True
+        self.copies = {}                # path -> [Copy] of the photos read last (read_many), and the highest number there ever
+        self.last_copy = {}             # was: a number is not given twice
+        self.gone_copies = set()        # paths of copies that are deleted: with their next save
         self.bound = {}                 # path -> (the fingerprint its next record is for, whether that is its file's): bind
         self._repair_lock = Lock()
         try:
@@ -778,7 +814,8 @@ class EditStore:
                 self.prepared = True
                 self._run(lambda db: [db.execute(f'SELECT 1 FROM {name} LIMIT 1') for name, _ in _TABLES[:4]])
                 try:
-                    self._run(lambda db: [db.execute(f'SELECT 1 FROM {name} LIMIT 1') for name, _ in photo_prints.TABLES])
+                    self._run(lambda db: [db.execute(f'SELECT 1 FROM {name} LIMIT 1') for name, _ in (*photo_prints.TABLES,
+                                                                                                    *photo_copies.TABLES)])
                 except sqlite3.OperationalError:
                     self.has_prints = False
 
@@ -931,7 +968,7 @@ class EditStore:
             with closing(sqlite3.connect(self.location.absolute().as_uri() + '?mode=ro', uri=True, timeout=5.)) as source, \
                     closing(sqlite3.connect(stage)) as copy:
                 if not any(source.execute(f'SELECT 1 FROM {name} LIMIT 1').fetchone()
-                           for name in ('edits', 'photo_marks', 'photo_flags')):
+                           for name in (*photo_prints.RECORDS[:3], *('photo_copies',) * self.has_prints)):
                     return None
                 source.backup(copy, pages=_COPY_PAGES, progress=step, sleep=.05)
                 if stop():
@@ -1005,7 +1042,49 @@ class EditStore:
                         self.newer[path] = notes
                 except Exception:       # noqa: BLE001 - one record nobody can read must not close the folder
                     self.unread.add(name)
+        self._read_copies(db, keys)
         return loaded
+
+    def _read_copies(self, db, keys):
+        """The virtual copies of photos (`keys`: name -> path), into `copies`. One of a file that was changed since is there as an
+        unedited one, and among the `changed`: its settings are asked about with those of the photo."""
+        for path in keys.values():
+            self.copies.pop(path, None)
+        for name, rows in (photo_copies.rows(db, keys) if self.has_prints else {}).items():
+            path, found = keys[name], []
+            self.last_copy[path] = max(self.last_copy.get(path, 0), rows[-1][0])
+            for number, signature, _, payload, rating, tag, flag, deleted in rows:
+                if deleted:
+                    continue
+                state, mark, copy = EditSettings(), CatalogMark(), _key(photo_copies.path_of(path, number))
+                try:
+                    if not same_file(signature, file_signature(path)):
+                        self.changed.add(copy)
+                    else:
+                        notes, mark = {}, CatalogMark(rating, str(tag)[:80], flag)
+                        state = decode_state(payload, notes, path) if payload is not None else state
+                        if notes:
+                            self.newer[photo_copies.path_of(path, number)] = notes
+                except OSError:
+                    continue
+                except Exception:       # noqa: BLE001 - as for the photos
+                    self.unread.add(copy)
+                found.append(Copy(number, state, mark))
+            self.copies[path] = found
+
+    def _changed_copies(self, db, paths):
+        """{path of a copy: Copy} as stored for an earlier state of the file, of the `changed` ones among `paths`."""
+        wanted = {path for path in paths if photo_copies.number_of(path) and _key(path) in self.changed}
+        found, files = {}, {_key(file): file for file in map(photo_copies.file_of, wanted)}
+        for name, rows in (photo_copies.rows(db, files) if files else {}).items():
+            for number, signature, _, payload, rating, tag, flag, _ in rows:
+                path = photo_copies.path_of(files[name], number)
+                try:
+                    if path in wanted and not same_file(signature, file_signature(path)):
+                        found[path] = Copy(number, decode_state(payload, path=files[name]), CatalogMark(rating, str(tag)[:80], flag))
+                except Exception:       # noqa: BLE001 - as in _read_many
+                    continue
+        return found
 
     def read_changed(self, paths, wait=5.):
         """The settings stored for photos whose file was changed since (`changed`), whatever the file is now: for
@@ -1025,6 +1104,7 @@ class EditStore:
                             found[keys[name]] = decode_state(payload, path=keys[name])
                     except Exception:       # noqa: BLE001 - as in _read_many
                         continue
+            found.update((path, copy.state) for path, copy in self._changed_copies(db, paths).items())
             return found
         return self._run(read, wait) if names else {}
 
@@ -1034,7 +1114,11 @@ class EditStore:
     def read_changed_marks(self, paths, wait=5.):
         """Rating, tag and flag stored for photos whose file was changed since, as read_changed for the settings."""
         paths = [path for path in paths if _key(path) in self.changed]
-        return self._run(lambda db: self._read_marks(db, paths, changed=True), wait) if paths else {}
+
+        def read(db):
+            return {**self._read_marks(db, paths, changed=True),
+                    **{path: copy.mark for path, copy in self._changed_copies(db, paths).items() if copy.mark != CatalogMark()}}
+        return self._run(read, wait) if paths else {}
 
     def _read_marks(self, db, paths, changed=False):
         """A mark stored for an earlier state of the file is left out, and the photo noted in `changed`, unless
@@ -1088,7 +1172,14 @@ class EditStore:
         `photos` that show what a settings file says (sidecar.py) -> whether it was written here for a photo of this name:
         it can have stayed behind when the photos changed names."""
         from .moved_search import Search            # (that module is built on this one)
-        return Search(self, photos, dict(back or {}), stop, brought).run(wait)
+        found, unsure = Search(self, photos, dict(back or {}), stop, brought).run(wait)
+        # An earlier version that was the first to open a renamed photo has stored its edits under the new name, and knows of no
+        # virtual copies: they are looked for by themselves. (Not said when that is unclear: the photo has its edits.)
+        alone = self._without_copies({path: now for path, now in (back or {}).items() if path not in found}, wait)
+        if alone:
+            left, _ = Search(self, alone, {}, stop, copies=True).run(wait)
+            found.update((path, replace(record, state=None, mark=None)) for path, record in left.items())
+        return found, unsure
 
     # ---- the content of the photos (3.2, photo_prints.py) ----
     def _stays(self, node, signature, path):
@@ -1163,7 +1254,7 @@ class EditStore:
 
         def write(db):
             for name, (signature, text) in texts.items():
-                if any(same_file(stored, signature) for table in ('edits', 'photo_marks', 'photo_flags')
+                if any(same_file(stored, signature) for table in photo_prints.RECORDS
                        for stored in db.execute(f'SELECT size, modified FROM {table} WHERE path = ?', (name,))):
                     photo_prints.put(db, name, signature, text, getattr(signature, 'node', ''))
         if texts:
@@ -1206,8 +1297,22 @@ class EditStore:
         photo's again (the user has taken it back that they were exchanged): that is asked about again."""
         self.bound.update((_key(path), (text, own)) for path, text in texts.items() if text)
 
-    def _candidates(self, db, sizes):
-        """What the catalog has of files of these sizes: (`_rows_like`, their fingerprints, the records without a place)."""
+    def _without_copies(self, signatures, wait):
+        """Those of these photos (path -> signature) that never had a virtual copy, when there are any copies in the catalog."""
+        names = {_key(path): path for path in signatures}
+
+        def ask(db):
+            if db.execute('SELECT 1 FROM photo_copies WHERE deleted = 0 LIMIT 1').fetchone() is None:
+                return ()
+            return names.keys() - photo_copies.known(db, names)
+        return {names[name]: signatures[names[name]] for name in self._run(ask, wait)} if names and self.has_prints else {}
+
+    def _candidates(self, db, sizes, copies=False):
+        """What the catalog has of files of these sizes: (`_rows_like`, their fingerprints, the records without a place). `copies`:
+        only the photos that have virtual copies."""
+        if copies:
+            rows = photo_copies.left_behind(db, sizes)
+            return rows, photo_prints.kept(db, rows), []
         rows = self._rows_like(db, sizes)
         if not self.has_prints or not sizes:
             return rows, {}, []
@@ -1258,10 +1363,12 @@ class EditStore:
 
     @staticmethod
     def _stored(db, name):
-        """What the three tables have for a path, as stored."""
+        """What the tables have for a path, as stored; the copies last."""
         return (db.execute('SELECT state FROM edits WHERE path = ?', (name,)).fetchone(),
                 db.execute('SELECT rating, tag FROM photo_marks WHERE path = ?', (name,)).fetchone(),
-                db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)).fetchone())
+                db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)).fetchone(),
+                [(number, state, rating, tag, flag) for number, _, _, state, rating, tag, flag, deleted
+                 in photo_copies.rows(db, [name]).get(name, ()) if not deleted] if _has_copies(db) else [])
 
     @staticmethod
     def _say_the_same(first, second, path):
@@ -1283,9 +1390,10 @@ class EditStore:
         rows, sizes = {}, tuple(sizes)
         for start in range(0, len(sizes), 400):
             group = sizes[start:start + 400]
-            for table in ('edits', 'photo_marks', 'photo_flags'):
+            for table in photo_prints.RECORDS if _has_copies(db) else photo_prints.RECORDS[:3]:
+                newest, there = ('max(revision, marked)', 'deleted = 0 AND') if table == 'photo_copies' else ('revision', '')
                 for name, size, modified, revision in db.execute(
-                        f"""SELECT path, size, modified, revision FROM {table} WHERE size IN ({','.join('?' * len(group))})
+                        f"""SELECT path, size, modified, {newest} FROM {table} WHERE {there} size IN ({','.join('?' * len(group))})
                             AND path NOT IN (SELECT path FROM deleted_photos)"""
                         + ('' if brought else ' AND path NOT IN (SELECT path FROM moved_photos)'), group):
                     if name not in rows or revision > rows[name][1]:
@@ -1295,12 +1403,14 @@ class EditStore:
     @staticmethod
     def _left_record(db, one, path):
         """A record that gave way to another photo's under its name (photo_prints.Left), for its photo at `path`."""
-        payload, rating, tag, flag = photo_prints.left_record(db, one.text, one.path)
+        rows = photo_prints.left_record(db, one.text, one.path)
+        copies = _copies([row for row in rows if row[0]], path)
+        _, payload, rating, tag, flag = rows[0] if rows and not rows[0][0] else (0, None, 0, '', 0)
         try:
             state = decode_state(payload, {}, path) if payload is not None else None
         except Exception:               # noqa: BLE001 - one record nobody can read
             return None
-        return MovedRecord(one.path, state, CatalogMark(rating, str(tag)[:80], flag), one.revision, kept=one.text)
+        return MovedRecord(one.path, state, CatalogMark(rating, str(tag)[:80], flag), one.revision, kept=one.text, copies=copies)
 
     @staticmethod
     def _moved_record(db, name, path, revision=0, plain=False):
@@ -1316,11 +1426,13 @@ class EditStore:
         for flag, in db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)):
             pass
         mark = CatalogMark(rating, str(tag)[:80], flag)
+        copies = _copies([(number, payload, rating, tag, flag) for number, _, _, payload, rating, tag, flag, deleted
+                          in photo_copies.rows(db, [name]).get(name, ()) if not deleted], path) if _has_copies(db) else ()
         from .copy_settings import modified         # (that module is built on this one)
         empty = state is None or not modified(state)
-        if plain:
-            return None if state is None and mark == CatalogMark() else MovedRecord(name, state, mark, revision)
-        return None if empty and mark == CatalogMark() else MovedRecord(name, state, mark, revision)
+        if (state is None if plain else empty) and mark == CatalogMark() and not copies:
+            return None
+        return MovedRecord(name, state, mark, revision, copies=copies)
 
     def note_moved(self, pairs, wait=5., kept={}):
         """{earlier path: new path}: these records are not offered for a photo again, nor those that had been put aside
@@ -1355,6 +1467,7 @@ class EditStore:
     def set_deleted(self, paths, when, wait=5.):
         """Put photos among the deleted ones (`when`: nanoseconds since the epoch), or take them out (None)."""
         names = tuple(map(_key, paths))
+        _no_copies(names)
         if when is None:
             self._run(lambda db: db.executemany('DELETE FROM deleted_photos WHERE path = ?',
                                                 ((name,) for name in names)), wait)
@@ -1364,24 +1477,47 @@ class EditStore:
 
     def save_many(self, records, *, marks=()):
         records, given = tuple(records), tuple(marks)
-        edits = tuple((_key(path), *signature, revision, encode_state(state)) for path, signature, revision, state in records)
-        marks = tuple((_key(path), signature, revision, info) for path, signature, revision, info in given)
+        edits = tuple((_key(path), *signature, revision, encode_state(state)) for path, signature, revision, state in records
+                      if not photo_copies.number_of(path))
+        marks = tuple((_key(path), signature, revision, info) for path, signature, revision, info in given
+                      if not photo_copies.number_of(path))
+        copies = self._of_copies(records, given)
         replaced = {name for name, *_ in edits if name in self.unread or name in self.changed}
-        files = {_key(path): signature for path, signature, *_ in (*records, *given)}
+        files = {_key(photo_copies.file_of(path)): signature for path, signature, *_ in (*records, *given)}
 
         def save(db):
             prints = self._prints_before(db, files)
             self._save_many(db, edits, marks, replaced)
+            if any(copies):
+                for name, path, number in copies[2]:
+                    photo_copies.keep_unread(db, name, path, number)
+                photo_copies.store(db, *copies[:2], time_ns())
             for name, (text, node) in prints.items():
                 photo_prints.put(db, name, files[name], text, node)
         self._run(save)
         for name in files:
             self.bound.pop(name, None)
+        replaced.update(name for name, _, _ in copies[2])
         self.unread -= replaced
         self.changed -= replaced
 
+    def _of_copies(self, records, marks):
+        """What is to be stored of virtual copies: (edits, marks, those whose earlier settings are kept), for photo_copies."""
+        edits, given, kept = [], [], []
+        for path, signature, revision, state in records:
+            if number := photo_copies.number_of(path):
+                name, file = _key(path), _key(photo_copies.file_of(path))
+                edits.append((file, number, *signature, revision, encode_state(state), revision if name in self.gone_copies else 0))
+                if name in self.unread or name in self.changed:
+                    kept.append((name, file, number))
+        for path, signature, revision, info in marks:
+            if number := photo_copies.number_of(path):
+                given.append((_key(photo_copies.file_of(path)), number, *signature, revision, info.rating, info.tag, info.flag))
+        return edits, given, kept
+
     @staticmethod
     def _save_many(db, edits, marks, unread):
+        _no_copies([row[0] for row in (*edits, *marks)])
         # Settings nobody could read, or of a file that was changed since, are kept as they were.
         db.executemany('INSERT OR IGNORE INTO unread_edits SELECT * FROM edits WHERE path = ?', ((name,) for name in unread))
         # The revision (the time of the change) keeps an older save that comes late from replacing a newer one. A

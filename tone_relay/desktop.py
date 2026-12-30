@@ -103,6 +103,8 @@ from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_region, match_report
 from .moved_photos import MovedPhotos
+from .photo_copies import file_of, number_of
+from .virtual_copies import VirtualCopies, title_of
 from .beside import SCAN, SettingsBeside
 from .closing import WorkAtClose
 from .lens_blur_panel import LensPanel, transfer
@@ -269,6 +271,16 @@ class Edit:
     # settings, or a background render) and not from the file alone. An edited photo whose thumbnail is up to
     # date but plain is what the background render looks for (MainWindow._background_look).
     thumb_look: bool = False
+    gone: bool = False                  # 3.2: a virtual copy that is not there (deleted, or not made yet): virtual_copies.py
+
+    @property
+    def file(self):
+        """The file to read: `path`, but for a virtual copy, whose path is none."""
+        return file_of(self.path)
+
+    @property
+    def title(self):
+        return title_of(self.path)
 
 
 def _same_frame(before, after):
@@ -740,7 +752,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -853,6 +865,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.photo_index = {}
         self.catalogued, self.moved_asked = set(), set()     # moved_photos: photos with a record; looked up already
         self._start_prints()                # 3.2: and what they look like, for those size and time do not tell apart
+        self._start_copies()                # 3.2: several versions of a photo
+        self.lens_copy_source = None        # the photo the copied settings are of
         self.imported_paths = {}
         self.folder = None
         self.folder_request = 0
@@ -3334,6 +3348,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.removal.retranslate()
         self.lens_panel.refresh_backend()
         self.quick_look.retranslate()
+        for shot in self.photo_index.values():
+            if number_of(shot.path):
+                self._mark_label(shot)
         for shot in self.photos:
             if shot.path in self.unsupported:
                 shot.entry.setToolTip(tr(self.unsupported[shot.path]))
@@ -3652,13 +3669,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 shot.settings_ready = True
                 self._mark_edited(shot)
             self.photo_index[path] = shot
+            self._register_copies(shot)
 
     @staticmethod
     def _mark_label(shot):
         mark = shot.catalog_mark
         flag = {1: '⚑ ', -1: '✕ '}.get(mark.flag, '')            # Lightroom's picked and rejected flags
-        shot.entry.setText(flag + (f'★{mark.rating} {shot.path.name}' if mark.rating else shot.path.name))
-        shot.entry.setToolTip(f'{shot.path}\n{mark.tag}' if mark.tag else str(shot.path))
+        shot.entry.setText(flag + (f'★{mark.rating} {shot.title}' if mark.rating else shot.title))
+        place = f'{shot.file}\n{shot.title}' if number_of(shot.path) else str(shot.path)
+        shot.entry.setToolTip(f'{place}\n{mark.tag}' if mark.tag else place)
 
     def _filter_catalog(self, *_):
         self._relist()
@@ -3782,7 +3801,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self._sidecars_found(found)
             self._set_gallery(True)
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
-            self._display_photos(self._ordered(path for path in paths if path not in hidden))
+            self._display_photos(self._ordered(self._with_copies(path for path in paths if path not in hidden)))
             self._message(f'資料夾共 {len(self.photos)} 張照片')
             if self.catalog is not None:
                 self._tell_stored()
@@ -3795,7 +3814,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
     def _show_imported(self, focus=None):
         self.folder_request += 1
         self.folder = None
-        self._display_photos(self._ordered(self.imported_paths), focus=focus)
+        self._display_photos(self._ordered(self._with_copies(self.imported_paths)), focus=focus)
 
     def _filtered(self, paths, keep=()):
         """The photos of `paths` that pass the filter bar. `keep`: photos that stay even though their edit
@@ -3927,7 +3946,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.remove_photo_action.setEnabled(idle and bool(selected))
         self.develop_action.setEnabled(idle and self.current is not None and self.current.photo is not None)
         self.export_selected_action.setEnabled(idle and bool(selected) and not self.matching)
-        self.save_sidecar_action.setEnabled(idle and any(is_camera_raw(shot.path) for shot in selected))
+        self.save_sidecar_action.setEnabled(idle and any(is_camera_raw(shot.path) and not number_of(shot.path) for shot in selected))
+        self._sync_copies(selected, idle)
         self._sync_film_buttons()
 
     def _show_single(self):
@@ -3976,11 +3996,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         menu = QMenu(view)
         if view is self.gallery:
             self.eyes.cell_actions(menu, index, position)
-        menu.addMenu(self.rating_menu)
+        # (Its action, not `addMenu`: that made it a child of this menu, and it went with it. After the first right click on a
+        # photo every change of the selection ended in an error, and the entries after it kept the state they had.)
+        menu.addAction(self.rating_menu.menuAction())
         menu.addAction(self.tag_action)
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
-                       self.even_action, self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
-                       self.export_selected_action):
+                       self.even_action, self.reset_photo_action, self.key_actions['virtual_copy'], self.drop_copy_action,
+                       self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
             menu.addAction(action)
         exec_localized(menu, view.viewport().mapToGlobal(position))
 
@@ -4029,7 +4051,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                                           copy_settings.IDS if groups is None else groups)
             if 'match_p1' in copied:                     # the colour match is among what was copied
                 record = copied.pop('match_p1', None)
-                if shot.path == getattr(self, 'lens_copy_source', None):
+                if self.lens_copy_source is not None and shot.file == file_of(self.lens_copy_source):   # (or a virtual copy of it)
                     copied['match_p1'] = record
                 elif record is not None and record.get('status') != 'cross-scene':
                     # A paired cube (or an identity decision) belongs to its own original:
@@ -4141,7 +4163,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         selected = self._selected_photos()
         if not selected or self.batch_job is not None or self.export_job is not None:
             return
-        removed = {shot.path for shot in selected}
+        removed = self._along_with_copies(shot.path for shot in selected)
         if self.folder is not None:
             self.folder_hidden.setdefault(self.folder, set()).update(removed)
         else:
@@ -4407,6 +4429,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             if shot.signature is not None:
                 moment = time_ns()
                 self.pending_saves[shot.path] = (shot.path, shot.signature, moment, EditSettings.from_edit(shot))
+                self._copy_stored(shot, moment)
                 # (An .xmp saved before this change is not a later one: a photo that was pasted to, its .xmp saved,
                 # and pasted to again before it was ever opened was asked about as if from another computer.)
                 self.catalog.saved_at[shot.path] = moment
@@ -4459,7 +4482,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._finish_drag_edit()
         selected = [(shot.path, EditSettings.from_edit(shot) if shot.settings_ready else None, self._stored_at(shot.path),
                      shot.catalog_mark if shot.catalog_mark != CatalogMark() or self._stored_at(shot.path)[1] else None)
-                    for shot in self._selected_photos() if is_camera_raw(shot.path)]
+                    for shot in self._selected_photos() if is_camera_raw(shot.path) and not number_of(shot.path)]
         if not selected:
             return
 
@@ -4510,6 +4533,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         (its settings as one step that can be undone, or the file itself under another name)."""
         shot = self.current
         if shot is None or shot.photo is None or self.batch_job is not None or self.export_job is not None:
+            return
+        if number_of(shot.path):
+            self._message('虛擬副本沒有設定檔（XMP）')
             return
         self._finish_drag_edit()
         try:
@@ -4688,7 +4714,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         if self.eyes.selected(shot):
             return                          # (its eye is shown; the photo is opened when the user stays on it)
         if self.gallery_open:
-            set_text(self.file_status, shot.path.name if shot is not None else '尚未載入照片')
+            set_text(self.file_status, shot.title if shot is not None else '尚未載入照片')
             return
         if shot is None:
             self.canvas.set_images(QImage(), QImage())
@@ -4913,7 +4939,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         if shot is None or shot.photo is None:
             refused = shot is not None and shot.path in self.unsupported and shot not in self.loading
             set_text(self.file_status, '正在載入來源照片' if shot in self.loading else
-                     f'{shot.path.name}   ·   {tr(self._unsupported_title(shot))}' if refused else '尚未載入照片')
+                     f'{shot.title}   ·   {tr(self._unsupported_title(shot))}' if refused else '尚未載入照片')
             set_tooltip(self.file_status, self.unsupported[shot.path] if refused else '')
             return
         w, h = shot.photo.size
@@ -4921,7 +4947,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         engine = f'   ·   {diag.method}' if diag else ''
         if note:
             engine += '   ·   ' + tr('色彩未驗證' if note == cameras.UNSEEN else '暫用色彩')
-        set_text(self.file_status, f'{shot.path.name}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
+        set_text(self.file_status, f'{shot.title}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
         set_tooltip(self.file_status, note or (diag.fallback if diag else ''))
 
     def _tell_sidecar(self, shot):
@@ -5640,7 +5666,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             developed = monotonic()
             # `origin`: per-photo analyses (Portrait V2) made for the preview serve this frame of the same photo.
             pixels, _, _, _, mattes = renderer.render(native, *snapshot, frame_shape=frame_shape, progress=stage,
-                                                      lens_view=lens_view, lens_path=shot.path, origin=shot.photo.image)
+                                                      lens_view=lens_view, lens_path=shot.file, origin=shot.photo.image)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             rendered = monotonic()
@@ -5837,8 +5863,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self.digests_asked.add(key)
 
             def known(_digest, _error):
-                shot = self.photo_index.get(path)
-                if shot is not None and shot is self.current and self._same_scene_problem(shot):
+                shot = self.current
+                if shot is not None and shot.file == path and self._same_scene_problem(shot):
                     self._sync()
                     self._queue_preview()
             self._job(lambda _: self._file_digest(path), known, busy=False)
@@ -5850,7 +5876,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         record = shot.match_p1
         if record is None or record.get('status') != 'same-scene-paired':
             return None
-        return same_scene.problem(record, shot.match, file_sha=self._file_digest_soon(shot.path),
+        return same_scene.problem(record, shot.match, file_sha=self._file_digest_soon(shot.file),
                                   decode=same_scene.decode_digest(shot.raw, shot.negative))
 
     def _effective_match(self, shot):
@@ -5901,7 +5927,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._finish_drag_edit()
         revision = shot.match_revision
         source = shot.photo.image
-        source_path, decode = shot.path, same_scene.decode_digest(shot.raw, shot.negative)
+        source_path, decode = shot.file, same_scene.decode_digest(shot.raw, shot.negative)
         settings = (shot.tone / 100, shot.chroma / 100, shot.skin / 100)
         normalize_lut = isinstance(ref, CubeLook) and (shot.match is None or shot.match.lut is not ref)
         request = MatchRequest(epoch, self.undo_history[-1] if self.undo_history else None)
@@ -7563,6 +7589,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             if forward and any(change.shot is self.current and 'match_regions' in change.after for change in entry.changes):
                 self._fit_parts(entry)
         self._moved_stepped(entry, forward)
+        self._copies_stepped(entry)
         action = '重做' if forward else '復原'
         self._message(f'已{action}「{entry.title}」')
 
@@ -7964,7 +7991,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             source = decoded_photo.image if decoded_photo is not None else snapshot[0]
             shape = decoded_photo.size[::-1] if decoded_photo is not None else frame_shape
             result = renderer.render(source, *snapshot[1:], frame_shape=shape, progress=stage,
-                                     lens_view=lens_view, lens_path=shot.path)
+                                     lens_view=lens_view, lens_path=shot.file)
             if abort.is_set():
                 raise CancelledError('已取消預覽')
             return decoded_photo, compared, result
@@ -8091,7 +8118,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         refused = checked and self._same_scene_problem(shot)
         if portrait is not None:
             portrait = copy_settings.portrait_for(portrait, shot)
-        return BatchPhoto(shot.path, shot.photo.image if (shot.photo is not None
+        return BatchPhoto(shot.file, shot.photo.image if (shot.photo is not None
                           and shot.decoded_options == (shot.raw, shot.negative)) else None,
                           shot.grade, shot.optics, shot.portrait if portrait is None else portrait,
                           tuple(shot.strokes), shot.analysis, None if refused else shot.match,
@@ -8164,7 +8191,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             return
         shot = self.current or self.photos[0]
         reference = self._batch_reference(shot)
-        folder = usable_folder(self.settings.value('output_folder') or str(shot.path.parent), Path.home())
+        folder = usable_folder(self.settings.value('output_folder') or str(shot.file.parent), Path.home())
         dialog = self._ask_export(
             shot, folder, self.settings.value('adobe_converter'), batch=tuple(targets),
             reference_ready=reference is not None,
@@ -8192,7 +8219,6 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         for shot in shots:
             self._read_external_settings(shot)
         entries = tuple(self._snapshot(shot, portrait, checked=False) for shot in shots)
-        photos_by_path = {shot.path:shot for shot in shots}
         revisions = {shot.path: shot.match_revision for shot in shots}
         epoch = self.reference_epoch
         cancel = Event()
@@ -8226,8 +8252,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 return
 
             changes = []
-            for result in results:
-                shot = photos_by_path[result.photo.source]
+            # (In their order, as `process_batch` gives them: a photo and its virtual copies have one source.)
+            for shot, result in zip(shots, results):
+                assert result.photo.source == shot.file
                 values = {}
                 current = epoch == self.reference_epoch and shot.match_revision == revisions[shot.path]
                 if current and result.match_p1 is not None and result.match_p1['status'] != 'cross-scene':
@@ -8309,7 +8336,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             return
         self._let_go()
         self._commit_crop()
-        output_folder = usable_folder(self.settings.value('output_folder') or str(shot.path.parent), Path.home())
+        output_folder = usable_folder(self.settings.value('output_folder') or str(shot.file.parent), Path.home())
         dialog = self._ask_export(shot, output_folder, self.settings.value('adobe_converter'))
         if dialog is None:
             return

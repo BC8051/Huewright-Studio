@@ -23,6 +23,7 @@ from .adobe import read_photo_settings
 from .edit_state import CatalogMark, EditSettings
 from .failures import describe
 from .i18n import exec_localized, tr
+from .photo_copies import number_of
 from .sidecar import LATE, Found, Ledger, Record, Row, Written, find, joined, look, new_place, packet_for, write
 
 SETTING = 'xmp/auto'
@@ -73,8 +74,9 @@ class SettingsBeside:
 
     @staticmethod
     def _may_have_file(path):
-        """Not beside the program's own pictures (the demo photo): in its folder nothing is written."""
-        return ASSETS not in path.parents
+        """Not beside the program's own pictures (the demo photo): in its folder nothing is written. And not a virtual copy
+        (3.2, virtual_copies.py): it is in the catalog only."""
+        return not number_of(path) and ASSETS not in path.parents
 
     def _stored_at(self, path):
         if self.catalog is None:
@@ -86,6 +88,8 @@ class SettingsBeside:
     def _settings_brought(self, path, notes=None):
         """The settings a photo that is opened without any brings along. Not those beside a photo whose own file was changed
         since they were made: whether they are to be applied is asked (`_offer_changed`)."""
+        if number_of(path):
+            return None
         changed = self.catalog is not None and str(path) in self.catalog.changed
         return read_photo_settings(path, notes, beside=not changed)
 

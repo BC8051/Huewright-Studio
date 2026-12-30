@@ -16,6 +16,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
 EDITED_ROLE = Qt.ItemDataRole.UserRole + 41     # True on the item of a photo whose settings are not the plain ones
+COPY_ROLE = Qt.ItemDataRole.UserRole + 42       # 3.2: 1, 2 ... on the item of a virtual copy (virtual_copies.py)
 BADGE = 16          # side of the "edited" badge
 BADGE_BACK, BADGE_EDGE, BADGE_MARK = QColor(18, 19, 21, 225), QColor(245, 204, 156, 150), QColor('#f5cc9c')
 
@@ -72,8 +73,40 @@ def draw_edited_badge(painter, picture):
     painter.restore()
 
 
+def draw_copy_badge(painter, picture, number):
+    """A dark tile in the lower left corner: a page whose corner is turned, and which copy it is."""
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    font = painter.font()
+    font.setPixelSize(10)
+    font.setBold(True)
+    painter.setFont(font)
+    text = str(number)
+    tile = QRectF(picture.left() + 2, picture.bottom() - BADGE - 1,
+                  BADGE + painter.fontMetrics().horizontalAdvance(text) + 2, BADGE)
+    painter.setPen(QPen(BADGE_EDGE, 1))
+    painter.setBrush(BADGE_BACK)
+    painter.drawRoundedRect(tile.adjusted(.5, .5, -.5, -.5), 3, 3)
+    painter.setPen(QPen(BADGE_MARK, 1.2))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    left, top = tile.left() + 4, tile.top() + 3.5
+    painter.drawPolygon([QPointF(left, top), QPointF(left + 7, top), QPointF(left + 7, top + 6), QPointF(left + 4, top + 9),
+                         QPointF(left, top + 9)])
+    painter.drawPolyline([QPointF(left + 7, top + 6), QPointF(left + 4, top + 6), QPointF(left + 4, top + 9)])
+    painter.drawText(tile.adjusted(BADGE - 3, 0, -2, 0), Qt.AlignmentFlag.AlignCenter, text)
+    painter.restore()
+
+
+def draw_badges(painter, picture, index):
+    """What the item says of its photo, on its picture."""
+    if index.data(EDITED_ROLE):
+        draw_edited_badge(painter, picture)
+    if index.data(COPY_ROLE):
+        draw_copy_badge(painter, picture, index.data(COPY_ROLE))
+
+
 class StripCells(QStyledItemDelegate):
-    """The film strip's cells: the stock painting, and the badge on the picture of an edited photo."""
+    """The film strip's cells: the stock painting, and the badges on the picture of an edited photo and of a copy."""
 
     def picture_rect(self, option, index):
         """The rectangle, in view coordinates, of the item's picture (empty without one)."""
@@ -88,10 +121,10 @@ class StripCells(QStyledItemDelegate):
 
     def paint(self, painter, option, index):
         super().paint(painter, option, index)
-        if index.data(EDITED_ROLE):
+        if index.data(EDITED_ROLE) or index.data(COPY_ROLE):
             picture = self.picture_rect(option, index)
             if not picture.isEmpty():
-                draw_edited_badge(painter, picture)
+                draw_badges(painter, picture, index)
 
 
 class PhotoCells(QStyledItemDelegate):
@@ -132,8 +165,7 @@ class PhotoCells(QStyledItemDelegate):
         else:
             ratio = painter.device().devicePixelRatioF()
             painter.drawPixmap(target, icon.pixmap(target.size(), ratio))
-            if index.data(EDITED_ROLE):
-                draw_edited_badge(painter, target)
+            draw_badges(painter, target, index)
         text = index.data(Qt.ItemDataRole.DisplayRole) or ''
         label = caption_box(cell)
         painter.setFont(option.font)

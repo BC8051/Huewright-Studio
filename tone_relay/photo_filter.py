@@ -32,7 +32,7 @@ DOWN_FIRST = frozenset({'rating'})      # the best first, unless the other way i
 
 def by_name(path):
     """The order of a folder, as it always was (`MainWindow.browse_folder`)."""
-    return path.name.casefold(), str(path)
+    return path.name.casefold(), str(file_of(path)), number_of(path)
 
 
 def ordered(paths, value, down=False):
@@ -492,7 +492,7 @@ class PhotoFilter:
         """The whole list in the order that is chosen now; the photo on screen and the selection stay."""
         if self.sort_by == AS_ADDED:
             there = set(self.display_paths)
-            paths = (tuple(path for path in self.imported_paths if path in there) if self.folder is None
+            paths = (tuple(self._with_copies(path for path in self.imported_paths if path in there)) if self.folder is None
                      else tuple(sorted(self.display_paths, key=by_name)))
         else:
             paths = ordered(self.display_paths, self._sort_value(), self.sort_down)

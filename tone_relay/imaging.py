@@ -37,6 +37,7 @@ from . import glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoi
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
+from .photo_copies import file_of
 from .cameras import CameraRaw
 from .raw_engine import DETAIL_FIELDS, LEGACY, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -1078,7 +1079,7 @@ def quick_preview(path, side=1600):
 
     The camera's embedded JPEG (RAW) or a reduced JPEG decode, as uint8 sRGB, or None when no cheap
     preview exists (HEIF, TIFF, PNG: their full decode is already short). Display only; never edited."""
-    path = Path(path)
+    path = Path(file_of(path))
     suffix = path.suffix.lower()
     try:
         if suffix in RAW_EXTS:
@@ -1104,7 +1105,7 @@ def _small_srgb(image):
 
 
 def thumbnail_photo(path, side=112):
-    path = Path(path)
+    path = Path(file_of(path))
     if path.suffix.lower() in HEIF_EXTS:
         try:
             image = _heif_thumbnail(path, side)
@@ -1302,7 +1303,8 @@ _UNREADABLE = (OSError, ValueError, EOFError, SyntaxError, IndexError, KeyError,
 
 def load_photo(path, preview_side=None, **options):
     """The photo, developed; `_load_photo` has the options. A file that cannot be read says why in a sentence for the
-    user (failures.unreadable) in place of its decoder's words."""
+    user (failures.unreadable) in place of its decoder's words. (3.2: also for a virtual copy, whose file is its photo's.)"""
+    path = file_of(path)
     try:
         return _load_photo(path, preview_side, **options)
     except _UNREADABLE as error:
