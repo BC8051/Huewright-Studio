@@ -2,6 +2,7 @@
 from base64 import b64encode
 from contextlib import closing
 from dataclasses import replace
+import json
 import os
 from pathlib import Path
 import shutil
@@ -23,7 +24,7 @@ from PIL import Image  # noqa: E402
 
 import test_beside31 as beside  # noqa: E402
 import test_moved_prints32 as moved  # noqa: E402
-from tone_relay import card_import, scene_effects, sidecar  # noqa: E402
+from tone_relay import card_import, export_presets, open_rules, scene_effects, sidecar, sky_store  # noqa: E402
 from tone_relay.card_journal import Journal  # noqa: E402
 from tone_relay.client_proof import Item, Selections  # noqa: E402
 from tone_relay.color import Color, build_cube  # noqa: E402
@@ -524,6 +525,30 @@ class SmallDatabases(Folder):
         self.assertGreater(len(there), 300)
         self.assertLessEqual({(item.number, item.file) for item in there}, {(item.number, item.file) for item in items})
         self.assertEqual(len(list(store.file.parent.glob('client-selections.damaged-*'))), 1)
+
+
+class Kept(Folder):
+    """What stands beside the catalog: a number no float can be, a list where a word was, brackets without an end."""
+    DEEP = '[' * 200_000
+
+    def test_one_damaged_sky_does_not_hide_the_others(self):
+        for name, about in (('a' * 64, '{"name": "x", "horizon": 0.5, "kept": "%s"}' % ('0' * 64)), ('b' * 64, '{"horizon": 1%s}' % ('0' * 400)), ('c' * 64, self.DEEP)):
+            (self.folder / f'{name}.json').write_text(about)
+            (self.folder / f'{name}.jpg').write_bytes(b'')
+        with unittest.mock.patch.object(sky_store, 'folder', lambda: self.folder), unittest.mock.patch.object(sky_store, '_small', lambda photo: None):
+            self.assertEqual([one.photo for one in sky_store.listed()], ['a' * 64])
+
+    def test_nor_does_one_version_to_export(self):
+        good = export_presets.BUILT_IN
+        stored = json.loads(export_presets.to_json(good))
+        stored['presets'][0]['space'], stored['presets'][1]['frame'] = {}, {'border': 10 ** 400}
+        found = export_presets.from_json(json.dumps(stored))
+        self.assertEqual(([one.key for one in found], found[0].space), ([one.key for one in good], 'srgb'))
+
+    def test_nor_a_rule_or_the_choices_of_the_import(self):
+        for text in (self.DEEP, '{"denoise": 1e999, "on": true}'):
+            self.assertFalse(open_rules.read_rule(text).on)
+        self.assertIsNone(card_import.Choice.from_json(self.DEEP, self.folder))
 
 
 class FullDisk(Folder):

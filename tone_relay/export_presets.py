@@ -108,7 +108,7 @@ class Preset:
         rule, mark = NameRule.from_data(left.pop('rule', None)), left.pop('watermark', None)
         frame = Frame.from_data(left.pop('frame', None))
         # (a space of a later version stays in the preset, and the file is sRGB)
-        space = left.pop('space') if left.get('space') in SPACES else 'srgb'
+        space = left.pop('space') if isinstance(left.get('space'), str) and left['space'] in SPACES else 'srgb'
         edge, sharpen = number('long_edge', 0, LONGEST_EDGE, 0), words('sharpen', 'none')
         return cls(words('key') or uuid4().hex, words('name').strip()[:NAME] or '?', words('kind'), edge if edge >= 16 else 0,
                    number('quality', 10, 100, 95), left.pop('metadata', True) is not False,

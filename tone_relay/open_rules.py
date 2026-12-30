@@ -109,7 +109,7 @@ def read_rule(text):
         rule = Rule(**values)
         return replace(rule, kind=rule.kind if rule.kind in KINDS else 'any', preset_amount=100 if rule.preset_amount is None
                        else rule.preset_amount, on=rule.on and rule.kind in KINDS and rule.sound)
-    except (ValueError, TypeError, AttributeError) as error:
+    except (ValueError, TypeError, AttributeError, OverflowError, RecursionError) as error:
         _LOG.warning('A rule cannot be read: %s', error)
         return Rule(name='?', on=False)
 

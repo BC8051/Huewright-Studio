@@ -36,7 +36,7 @@ ARRANGEMENTS = {2: ((2,), (1, 1)), 3: ((1, 2), (2, 1), (3,), (1, 1, 1)), 4: ((2,
 
 
 def _share(value, usual, high=WIDEST):
-    return min(high, max(0., float(value))) if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value else usual
+    return float(min(high, max(0., value))) if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value else usual
 
 
 def colour_name(value, usual=WHITE):
