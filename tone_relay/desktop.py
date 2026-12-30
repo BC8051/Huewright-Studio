@@ -56,6 +56,7 @@ from . import cameras, copy_settings, shortcuts
 from . import glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
+from .card_import_dialog import CardImport
 from .compare_view import Compare
 from .capture_line import CaptureLine
 from .crop import crop_pixels
@@ -810,6 +811,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.facts_folder = data_path / 'facts'             # 3.2: how the photos were taken (photo_filter.py)
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
         self.compare = Compare(self)                        # 3.2: two photos side by side
+        self.card_import = CardImport(self, data_path / 'card-import.sqlite3')      # 3.2: photos from a memory card
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
         self.user_films = {}
@@ -2914,6 +2916,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         file = self.menuBar().addMenu('檔案')
         commands = [
             ('加入照片…', 'Ctrl+O', self.open_photos),
+            ('從記憶卡匯入…', '', self.card_import.open),
             ('選擇參考照片…', 'Ctrl+Shift+O', self.open_reference),
             ('開啟示範照片', '', self.open_demo),
             ('匯出…', 'Shift+E', self._export),
@@ -3321,6 +3324,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             'grid': lambda: self._set_gallery(True) if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'eyes': lambda: self.eyes.open_grid() if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'side_by_side': self.compare.enter,
+            'card_import': self.card_import.open,
             'models': self._model_center,
             'updates': self.updates.show_center,
             'negative': self._develop_options,
@@ -3381,6 +3385,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.canvas.update()
         self.eyes.retranslate()
         self.compare.retranslate()
+        self.card_import.retranslate()
         self._facts_retranslate()
 
     def _activity(self):
@@ -4964,7 +4969,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         if shot is None or shot.photo is None:
             refused = shot is not None and shot.path in self.unsupported and shot not in self.loading
             set_text(self.file_status, '正在載入來源照片' if shot in self.loading else
-                     f'{shot.title}   ·   {tr(self._unsupported_title(shot))}' if refused else '尚未載入照片')
+                     f'{shot.title}   ·   {tr(self._unsupported_title(shot))}' if refused else
+                     shot.title if shot is not None and self.gallery_open else '尚未載入照片')     # (the grid opens none)
             set_tooltip(self.file_status, self.unsupported[shot.path] if refused else '')
             return
         w, h = shot.photo.size
@@ -8506,6 +8512,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self._stop_look()
         self.eyes.stop()
         self.compare.stop()
+        self.card_import.stop()
         self.save_timer.stop()
         if self.closing and self.save_failures >= CLOSE_SAVES and (self.pending_saves or self.pending_marks):
             if self._close_without_saving():

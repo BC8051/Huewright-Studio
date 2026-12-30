@@ -26,7 +26,7 @@ from .edit_state import EditSettings
 from .eye_view import GOLD, GROUND, INK, QUIET, _pill, developed_place, places
 from .failures import UnsupportedRaw
 from .geometry import output_size, unit_matrix
-from .i18n import exec_localized, set_tooltip, tr
+from .i18n import exec_localized, set_text, set_tooltip, tr
 from .imaging import load_photo, quick_preview
 from .look_thumbnail import _match, shown as as_shown
 from .memory_budget import available_bytes, is_memory_error
@@ -681,6 +681,7 @@ class Compare(QObject):
             window.list.setCurrentItem(shot.entry, QItemSelectionModel.SelectionFlag.ClearAndSelect)
         elif shot is not None and window.current is not shot:
             window.capture_line.show_photo(shot.file)   # (a filter has taken it out of the list: its numbers all the same)
+            set_text(window.file_status, shot.title)
 
     def marking(self):
         """The photos stars and flags go to, or None when it is the selected ones as ever."""
@@ -690,6 +691,9 @@ class Compare(QObject):
     # ---- kept in step with the window
     def sync(self):
         """Settings may have changed (an undo, a paste, a slider)."""
+        shot = self.panes[self.active].shot if self.on else None
+        if shot is not None and self.window.current is not shot:        # (taken out of the list, see `_follow`)
+            set_text(self.window.file_status, shot.title)
         if self.on and any(pane.shot is not None and self._stale(pane.shot) for pane in self.panes):
             self.feed()
 

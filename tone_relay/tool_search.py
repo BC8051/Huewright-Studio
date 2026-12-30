@@ -20,6 +20,7 @@ class Tool:
 
 TOOLS = (
     Tool('open', '選擇照片…', '檔案', 'open import raw 匯入 导入'),
+    Tool('card_import', '從記憶卡匯入…', '檔案', 'import memory card sd cfexpress backup copy rename dcim 記憶卡 存储卡 匯入 导入 備份 备份 改名 重新命名 複製 复制'),
     Tool('grid', '格狀檢視', '照片', 'grid gallery catalog 格状检视 縮圖 缩略图'),
     Tool('eyes', '只看眼睛', '照片', 'eyes eye face faces cull culling 眼睛 眼 臉 脸 人臉 人脸 對焦點 对焦点 挑片 選片 选片'),
     Tool('steps', '編輯步驟與快照', '步驟', 'history steps undo redo snapshot snapshots version versions 歷史 历史 步驟 步骤 快照 版本 復原 撤销 重做'),

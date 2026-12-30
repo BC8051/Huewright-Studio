@@ -486,14 +486,16 @@ class Window(unittest.TestCase):
         w.flag_filter.setCurrentIndex(w.flag_filter.findData(0))
         self.choose(0, 1)
         c.enter()
-        self.assertEqual(w.capture_line.path, shots[0].path)
+        self.assertEqual((w.capture_line.path, w.file_status.text()), (shots[0].path, 'a.jpg'))
         c.activate(RIGHT)
-        self.assertEqual(w.capture_line.path, shots[1].path)
+        self.assertEqual((w.capture_line.path, w.file_status.text()), (shots[1].path, 'b.jpg'))
+        w._sync()
+        self.assertEqual(w.file_status.text(), 'b.jpg')     # (it was 'no photo loaded', in the grid too)
         w.key_actions['reject'].trigger()                   # out of the list, still the photo that is looked at
         for _ in range(3):
             self.app.processEvents()
         self.assertEqual(self.active(), 'b')
-        self.assertEqual(w.capture_line.path, shots[1].path)
+        self.assertEqual((w.capture_line.path, w.file_status.text()), (shots[1].path, 'b.jpg'))
 
     # ---- the eyes
     def eye_of(self, window, turned=False, crop=FULL):
