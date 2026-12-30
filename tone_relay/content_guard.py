@@ -146,7 +146,8 @@ def region_planes(image):
     Returns ``(planes, working image)``. Missing models leave their planes out."""
     h, w = image.shape[:2]
     k = min(1., float(np.sqrt(GUARD_MAX_PIXELS / (h * w))))
-    shape = (max(8, round(h * k)), max(8, round(w * k)))
+    # (A photo that is not made smaller keeps its own size, also below 8 pixels: 6 x 9 did not fit planes of 8 x 9.)
+    shape = (h, w) if k == 1 else (max(8, round(h * k)), max(8, round(w * k)))
     work = image if k == 1 else cv2.resize(image, shape[::-1], interpolation=cv2.INTER_AREA)
 
     def up(m):

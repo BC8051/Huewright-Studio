@@ -382,13 +382,13 @@ class LightroomCommands:
 
     def _new_mask(self, kind):
         self._open_fine('mask')
+        self._with_photo(lambda: self._add_mask(kind))
 
-        def take_up():
-            index = self.light_kind.findData(kind)
-            if index >= 0:
-                self.light_kind.setCurrentIndex(index)
-            self._click(self.add_light_button)
-        self._with_photo(take_up)
+    def _add_mask(self, kind):
+        index = self.light_kind.findData(kind)
+        if index >= 0:
+            self.light_kind.setCurrentIndex(index)
+        self._click(self.add_light_button)
 
     def _white_balance_tool(self):
         """Lightroom's W, wherever the panel is: the picker is a button of 顏色, and with that section closed or
@@ -408,7 +408,7 @@ class LightroomCommands:
             if shape is not None and shape.kind == 'brush':
                 self._arm_light_brush(True)
             else:
-                self._new_mask('brush')
+                self._add_mask('brush')
         self._with_photo(take_up)
 
     def _toggle_histogram(self):
