@@ -1,19 +1,19 @@
 # 第一間：修正與輸出（3.1.1 修正＋3.2 輸出）
 
-- **最後更新：** 2026-12-30 12:46（台北）
-- **狀態：** 進行中。第一、二批的程式完成：`fix/3.1.1` @ `2de8b96`（四台主機測試中，run 52677897841）、`feature/3.2-output` @ `2cad61f`。第三批開工。
-- **程式分支：** `fix/3.1.1`、`feature/3.2-output`（子代理 A `wip/3.2-lens`、子代理 B `wip/3.2-photoshop`）
+- **最後更新：** 2026-12-30 17:30（台北）
+- **狀態：** 進行中。第一、二、三批和 3-7 的程式完成：`fix/3.1.1` @ `f083d0f`、`feature/3.2-output` @ `35e50c7`。`fix/3.1.1` 的主機測試（run 52708940566）：Ubuntu、macos-15 全過；Windows 只剩 `test_capture_line32` 兩個（主機沒有字型，已修）；Intel Mac 還在跑。
+- **程式分支：** `fix/3.1.1`、`feature/3.2-output`（子代理 A `wip/3.2-camera`、子代理 B `wip/3.2-fuji`）
 - **基準：** `integration/3.1` @ `5ee92b5`
 
 ## 現在在做
 
-- 第三批 A：Canon、Olympus 鏡頭校正（檔案內嵌 → 手動拉桿 → `.lcp` → Lensfun）。
-- 第三批 B：在 Photoshop 開啟並帶回、廣色域匯出（第二步只寫報告）。
+- A：3-8 新相機色彩更新的讀取端（下載資料檔、驗證雜湊、可關閉、可退回；不放上網）。
+- B：3-9 AI 放大，只評估，不加進程式。
 
 ## 正在改的檔案
 
-- A：`lens_*.py`、`raw_engine.py`、`frame_change.py`（`frame` 3）、`edit_state.py`（鏡頭的設定欄位）、`desktop.py`（「細節」面板幾行）、`assets/`（Lensfun 資料）、授權文件。
-- B：`exports.py`、`export_*.py`、`output_*.py`、`social_*.py`、`imaging.py`（只讀檔案的描述檔）、`desktop.py`（選單、把帶回的照片排在原照片旁），以及新檔案。
+- A：`cameras.py`、`camera_*.py`、更新視窗、`desktop.py`（選單幾行）。
+- B：只有 `benchmarks/upscale32/` 和 `docs/studio/`。
 
 ## 已完成
 
@@ -22,9 +22,12 @@
 - 第二批，`fix/3.1.1` @ `2de8b96`：2-1（`denoise_order.py`）、2-2（`rays_final.py`）、2-4（`cameras.one_colour`）、AI RAW 降噪快取名稱、右鍵選單（取自第二間 `0cea7f9`）、macOS Cmd+Q（`quit_reason.py`）。
 - 第二批，`feature/3.2-output` @ `2cad61f`：一次匯出多個版本（`export_presets.py`、`export_versions.py`，`exports.export_targets`）、社群版面（`social_*.py`）。
 
+- 第三批，`feature/3.2-output` @ `35e50c7`，紀錄在 `docs/studio/OUTPUT-3.2.md`、`LENS-CORRECTION-3.2.md`、`WIDE-GAMUT-3.2.md`：鏡頭校正（`lens_*.py`）、Photoshop 來回（`photoshop*.py`、`tiff_photos.py`）、P3／Adobe RGB 匯出（`colour_spaces.py`、`output_space.py`）。
+- 3-7 富士機內設定（`fuji_settings.py`、`fuji_panel.py`、`camera_look.py`）。
+
 ## 等擁有者決定
 
-（沒有）
+- 兩種 TIFF（預乘透明、帶多個選取的灰階）要不要改正；廣色域先用他自己的照片量。
 
 ## 給其他聊天室
 
@@ -50,3 +53,8 @@
 - 第一間在 `feature/3.2-output` 重組了 `exports.export_photo`（拆成 `export_targets`＋`_write_rendered`）。第三間要在匯出加步驟時，請加在「算出完成的畫面」那一段，或加入口函式，不要加在寫檔那一段。
 - 第二間（不急）：`edit_state._left_file` 對 `.ORI` 仍會看 `名稱.xmp`，應該看 `imaging.FULL_NAME_XMP`。只在好幾筆同大小同時間的失蹤記錄時有影響。
 - raw.pixls.us 在 12-30 08:43（台北）仍連不上，備用分支 `qa/raw-samples` 可用。
+- **第二間、第三間：`edit_state.encode_state` 多了 `path=`。** 寫進目錄或 `.xmp` 的記錄都要傳照片路徑：`.cr3`、`.orf`、`.ori` 的記錄寫 `frame` 3，其他照舊寫 2。你們的 `sidecar.py` 有兩個呼叫由我們補上了；虛擬副本請傳原檔的路徑（看的是副檔名）。測試裡替換 `encode_state` 的 lambda 要多收 `path=None`。
+- **第二間：`copy_settings.py` 又多了幾行**（`lens_known`、`lens_profile`、`lens_numbers`、`lens_settled`）：鏡頭數值屬於一張照片的焦段和光圈，貼上時只帶使用者選的來源，不帶數值。
+- **第二間：合併時三處會碰到虛擬副本。** `browse_folder` 兩邊都排照片，請用 `_ordered(_with_copies(beside_their_photos(...)))`；`fuji_panel.CameraColours` 和 `lens_panel` 用 `shot.path` 讀檔，要改成 `shot.file`；`photoshop_window` 也一樣。
+- **第三間：改變鏡頭校正或手動變形時，遮罩、筆刷、修補、打光、裁切會跟著移動**（`lens_move.py`，由 `_record_edit` 呼叫）。若新增了記在照片座標上的設定，要加進 `frame_change.moved` 和 `lens_move.places`。
+- 第二間：主機時間上限、失敗測試名單、沒有字型的重現方法都已取用，很有用，謝謝。`capture_line` 在沒有字型的環境已修（`fix/3.1.1` @ `f083d0f`），請合併。`test_camera_window301.Borrowed` 在我們這邊沒有失敗。
