@@ -34,6 +34,7 @@ from .portrait_v2.studio import decode as decode_v2
 from .raw_engine import LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .sky import decode as decode_sky, encode as encode_sky
+from .scene_effects import decode as decode_effects, encode as encode_effects
 from .relight import RELIGHT_LIMITS, _bounded, decode_studio_lighting
 from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
 from .removal import decode_selection
@@ -331,7 +332,7 @@ def _load_grade(data):
 #   that match on everybody
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
             'eye_veins': 1, 'selections': denoise_order.VERSION, 'people': 1,
-            'face_form': 1, 'sky': 1}
+            'face_form': 1, 'sky': 1, 'scene_effects': 1}
 
 
 def feature_levels(state):
@@ -359,6 +360,8 @@ def feature_levels(state):
         levels['eye_veins'] = 1
     if state.optics.sky.active:
         levels['sky'] = 1
+    if state.optics.scene_effects.active:
+        levels['scene_effects'] = 1
     if state.portrait.face_form:
         levels['face_form'] = 1
     if one_person.places(state.portrait) or state.match is not None and who_of(state.match_regions) is not None:
@@ -427,6 +430,10 @@ def _pack_optics(optics):
         data['sky'] = encode_sky(optics.sky)
     else:
         del data['sky']
+    if optics.scene_effects.active:
+        data['scene_effects'] = encode_effects(optics.scene_effects)
+    else:
+        del data['scene_effects']
     for mask in data['masks']:
         for name in MASK_ADDED:
             if mask[name] == MASK_ADDED[name]:
@@ -567,8 +574,8 @@ def decode_state(encoded, notes=None, path=None):
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
                                          'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail',
-                                         'light_model', 'light_ambient', 'glow_model', 'denoise_order', 'sky'), optics_limits),
-               lens=lens_blur, rays=rays, sky=decode_sky(optics.get('sky')),
+                                         'light_model', 'light_ambient', 'glow_model', 'denoise_order', 'sky', 'scene_effects'), optics_limits),
+               lens=lens_blur, rays=rays, sky=decode_sky(optics.get('sky')), scene_effects=decode_effects(optics.get('scene_effects')),
                # A record from before the detail setting: its denoised photo stays as it was (0); a photo that
                # never used the denoise has the default, so that it does not count as edited.
                denoise_detail=_number(optics.get('denoise_detail', 0. if optics.get('denoise') else Optics().denoise_detail), 0, 1),

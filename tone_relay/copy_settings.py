@@ -37,6 +37,7 @@ GROUPS = (
     ('lens_blur', '鏡頭模糊', True),
     ('rays', '創意光束', True),
     ('sky', '換天空', False),
+    ('scene_effects', '場景特效', False),
     ('crop', '裁切', False),
     ('geometry', '幾何', False),
     ('lighting', '打光（重新打光、棚燈、光束）', False),
@@ -66,6 +67,7 @@ OPTICS = {
     'lens_blur': ('lens',),
     'rays': ('rays',),
     'sky': ('sky',),
+    'scene_effects': ('scene_effects',),
 }
 RAW = {
     'white_balance': ('wb_kelvin',),

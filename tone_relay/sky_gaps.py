@@ -12,7 +12,10 @@ import numpy as np
 MOST = 24                   # places on a photo
 LARGEST = .12               # of the frame: what is larger is no gap
 STEPS = (.03, .045, .06, .08, .11, .15)      # how far (sRGB, the channel furthest off) a pixel may be from the place
-LEAP = 2.2                  # times as large with the next step: it has run out of the gap
+LEAP = 1.8                  # times as large with the next step: it has run out of the gap
+OVER = 8                    # times as large over the strands that cross it
+OUTLINE = .010              # change of the lightness per px (of 1560): an edge of something
+HAIR = .045                 # the same: that of a hair, or of the person, before the sky
 NEAR = 4                    # px of the 1560 px frame: a click on a hair in the gap means the sky beside it
 
 
@@ -47,19 +50,32 @@ def grow(colours, place, old, grain=0.):
     sy, sx = np.unravel_index(int(off.argmin()), off.shape)
     colour, seed = around[sy, sx], (left + int(sx), top + int(sy))
     distance = np.abs(colours - colour).max(-1)
+    # What has the sky's colour but an outline of its own, however faint, is something else: a white shirt before a white sky.
+    gray = cv2.GaussianBlur(cv2.cvtColor(colours, cv2.COLOR_RGB2GRAY), (0, 0), .8 * unit)
+    slope = np.hypot(cv2.Sobel(gray, cv2.CV_32F, 1, 0, scale=1 / 8), cv2.Sobel(gray, cv2.CV_32F, 0, 1, scale=1 / 8)) * unit
+    near = cv2.dilate(slope, np.ones((2 * round(3 * unit) + 1,) * 2, np.uint8))
+    calm = (slope < OUTLINE + .5 * grain) | (near > HAIR)      # (beside a hair everything is steep: that is no outline)
     bridge = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(1, round(2 * unit)) + 1,) * 2)
-    best, size = None, 0
+    least, most = 6 * unit * unit, LARGEST * h * w
+
+    def reached(step, over):
+        """The pixels like the place that hang together with it; `over`: also across a strand of up to four pixels."""
+        like = distance < step + grain
+        ground = (like & calm).astype(np.uint8)
+        ground[seed[1], seed[0]] = 1
+        if over:
+            ground = cv2.dilate(ground, bridge)
+        cv2.floodFill(ground, np.zeros((h + 2, w + 2), np.uint8), seed, 2, flags=4)
+        region = like & (cv2.dilate((ground == 2).astype(np.uint8), bridge) > 0)
+        return region, int(region.sum())
+    best, size = reached(STEPS[0], False)
+    if size > most:
+        return None
+    allowed = max(OVER * size, 1200 * unit * unit)           # (the first time over the strands: the other cells of one gap)
     for step in STEPS:
-        like = (distance < step + grain).astype(np.uint8)
-        # (over a strand of up to four pixels)
-        joined = cv2.dilate(like, bridge)
-        if not joined[seed[1], seed[0]]:
-            continue
-        mask = np.zeros((h + 2, w + 2), np.uint8)
-        cv2.floodFill(joined, mask, seed, 2, flags=4)
-        region = (joined == 2) & (like > 0)
-        count = int(region.sum())
-        if count > LARGEST * h * w or best is not None and size > 30 * unit * unit and count > LEAP * size:
+        region, count = reached(step, True)
+        if count > min(most, allowed):
             break
         best, size = region, count
-    return best if size >= 6 * unit * unit else None
+        allowed = max(LEAP * size, allowed)
+    return best if size >= least else None
