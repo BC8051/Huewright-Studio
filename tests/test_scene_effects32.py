@@ -352,14 +352,15 @@ class Pictures(unittest.TestCase):
 
     def test_they_lie_on_a_new_sky_and_glow(self):
         image = load_photo(self.known.path, 1560).image
-        plan = fx.Plan(fx.look(image), edit('sparks', amount=1., angle=0.))
+        plan = fx.Plan(fx.look(image), edit('sparks', amount=1., size=2.))
         other = np.full_like(image, 21000)
         above = mock.Mock(lay=lambda frame, progress=None: other)
         laid = render_color(image, build_cube(), Optics(scene_effects=plan.edit, sky=sky.SkyEdit('ab' * 32)), use_gpu=False, sky=above, effects=plan)
         self.assertTrue(np.array_equal(laid, plan.lay(other)))
-        plain, glowing = (render_color(image, build_cube(), Optics(scene_effects=one, glow=1., threshold=.3, bloom=1.), use_gpu=False, effects=plan)
+        plain, glowing = (render_color(image, build_cube(), Optics(scene_effects=one, glow=1., bloom=1., bloom_threshold=.2, glow_model=2), use_gpu=False, effects=plan)
                           for one in (fx.EffectEdit(), plan.edit))
-        beside = cv2.dilate((plan.lay(image) != image).any(-1).astype(np.uint8), np.ones((5, 5), np.uint8)) == 0
+        there = (np.abs(plan.lay(image).astype(int) - image).max(-1) > 6000).astype(np.uint8)
+        beside = (cv2.dilate(there, np.ones((31, 31), np.uint8)) > 0) & ~(plan.lay(image) != image).any(-1)
         gain = srgb_to_linear(as_float(glowing[beside])).mean() / srgb_to_linear(as_float(plain[beside])).mean()
         self.assertGreater(gain, 1.05)                                              # (their light is round them too)
 

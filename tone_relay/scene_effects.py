@@ -30,7 +30,7 @@ WORK = sky.WORK
 STRIP = 192                 # rows worked on at once
 LOOKING = '分析照片的遠近…'
 # The most pieces on a square photo; the longer the shorter side the more there are.
-MOST = {'petals': 1100, 'snow': 3200, 'sparks': 1700, 'rain': 3000}
+MOST = {'petals': 1100, 'snow': 3200, 'sparks': 2000, 'rain': 3000}
 # What a kind begins with, and goes back to: (amount, size, angle, motion, focus)
 STARTS = {'petals': (.5, 1., 25., .25, .5), 'snow': (.5, 1., 12., .2, .5), 'sparks': (.5, 1., 15., .5, .4), 'rain': (.5, 1., 8., .6, .4)}
 _LUMA = np.array([.2126, .7152, .0722], np.float32)
@@ -138,7 +138,7 @@ def pieces(edit, shape, focus=.6, how='depth'):
     margin = .05
     x, y = ((-margin + (1 + 2 * margin) * r[:, i]) for i in (0, 1))
     # Far more far ones than near ones, as in any space seen from one corner of it; a few right before the lens.
-    skew, front = {'petals': (1.5, .05), 'snow': (2.2, .030), 'sparks': (1.9, .02), 'rain': (1.6, .02)}[edit.kind]
+    skew, front = {'petals': (1.5, .05), 'snow': (2.2, .030), 'sparks': (2.3, .015), 'rain': (1.6, .02)}[edit.kind]
     near = 1.25 * r[:, 2] ** skew
     near = np.where(r[:, 3] < front, 1.3 + .6 * r[:, 2], near)
     if how == 'subject':            # only what is behind and what is before the person is known: most of it behind
@@ -166,11 +166,11 @@ def pieces(edit, shape, focus=.6, how='depth'):
         trail = edit.motion * .013 * scale * (.4 + 1.2 * r[:, 6])
         alpha = .95 * faint
     elif edit.kind == 'sparks':
-        radius = .00062 * scale * (.6 + 1.3 * spread ** 3)
+        radius = .00062 * scale * (.7 + 1.3 * spread ** 3)
         trail = (.0015 + edit.motion * .06 * (.08 + r[:, 6] ** 2.5 * 1.5)) * scale
         alpha = (.6 + .8 * r[:, 7]) * faint ** .5
         bend = (r[:, 8] - .5) * .8
-        blur = blur * .8
+        blur = blur * .32
     else:
         radius = .00036 * scale * (.8 + .5 * spread)
         trail = (.014 + edit.motion * .11) * (.7 + .6 * r[:, 6]) * (.25 + near) * edit.size ** .5
@@ -271,6 +271,19 @@ class Scene:
     def __init__(self, shape, near=None, how='none', focus=.6, faces=()):
         self.shape, self.how, self.focus, self.faces = tuple(shape), how, focus, tuple(faces)
         self.near = None if near is None else sky._plane(near)      # 0 far .. 1 near
+        self.fitted = None                                          # the same for frames of one small size (a drag)
+
+    def rows(self, shape, y, stop):
+        """Rows y..stop of `near` for a frame of `shape`, or None."""
+        if self.near is None:
+            return None
+        if shape[0] * shape[1] > Plan.LAYER:
+            return sky._rows(self.near, shape, y, stop, None)
+        fitted = self.fitted
+        if fitted is None or fitted.shape != tuple(shape):
+            fitted = self.fitted = np.concatenate([sky._rows(self.near, shape, a, min(shape[0], a + STRIP), None)
+                                                   for a in range(0, shape[0], STRIP)])
+        return fitted[y:stop]
 
 
 def look(image):
@@ -395,9 +408,11 @@ class Plan:
         def strip(y):
             stop = min(h, y + STRIP)
             through, added = painter.rows(y, stop) if kept is None else (kept[2][y:stop], kept[3][y:stop])
-            rows = frame[y:stop]
-            laid = to_u16(linear_to_srgb(np.minimum(srgb_to_linear(as_float(rows)) * through[..., None] + added, 1.)))
-            out[y:stop] = np.where(((through == 1) & ~added.any(-1))[..., None], rows, laid)       # (the rest keeps its very pixels)
+            rows, there = out[y:stop], (through != 1) | (added[..., 0] + added[..., 1] + added[..., 2] > 0)
+            rows[:] = frame[y:stop]                             # (the rest keeps its very pixels)
+            found = np.nonzero(there)
+            light = srgb_to_linear(as_float(rows[found])) * through[found][:, None] + added[found]
+            rows[found] = to_u16(linear_to_srgb(np.minimum(light, 1.)))
             return (through, added) if small and kept is None else None
 
         if small:
@@ -434,7 +449,7 @@ class Painter:
         radius, blur, trail = p.radius * side, p.blur * side, p.trail * side
         reach = np.maximum(radius + blur, .7)
         self.radius = reach
-        self.edge = {'snow': .75, 'sparks': .5}.get(edit.kind, .4) * radius + {'snow': .38, 'sparks': .22}.get(edit.kind, .75) * blur + .5
+        self.edge = {'snow': .75, 'sparks': .5}.get(edit.kind, .4) * radius + {'snow': .38, 'sparks': .55}.get(edit.kind, .75) * blur + .5
         if edit.kind == 'petals':
             half = (p.radius * 1.5 + p.blur) * side + trail / 2 + 3
             self.half = np.stack((half, half), 1)
@@ -479,7 +494,7 @@ class Painter:
 
     def rows(self, y, stop):
         h, w = self.shape
-        near = None if self.plan.scene.near is None else sky._rows(self.plan.scene.near, self.shape, y, stop, None)
+        near = self.plan.scene.rows(self.shape, y, stop)
         through = np.ones((stop - y, w), np.float32)
         added = np.zeros((stop - y, w, 3), np.float32)
         if self.haze:
@@ -583,12 +598,11 @@ class Painter:
         if self.plan.edit.kind == 'sparks':                     # (they give light of their own and hide nothing)
             added += whole.T.reshape(added.shape)
             return
-        hidden = 1 - np.exp(whole[3]).reshape(through.shape)
-        some = hidden > 0
-        colour = whole[:3].T.reshape(added.shape)[some] / np.maximum(-whole[3].reshape(through.shape)[some], 1e-9)[..., None]
-        through *= 1 - hidden
-        added *= (1 - hidden)[..., None]
-        added[some] += colour * hidden[some][..., None]
+        some = np.nonzero(whole[3])[0]
+        density, seen, light = whole[3][some], through.reshape(-1), added.reshape(-1, 3)
+        rest = np.exp(density)
+        seen[some] *= rest
+        light[some] = light[some] * rest[:, None] + (whole[:3, some] * ((1 - rest) / np.maximum(-density, 1e-9))).T
 
     def _stroke_pixels(self, i, row, col, y, near, face, whole):
         """Add what pieces `i` are at the pixels (row, col) to `whole`: colour x optical density, minus the density; or light."""
@@ -631,7 +645,7 @@ class Painter:
         if kind == 'sparks':                    # hot in the middle, its colour at the rim
             heat = np.minimum(alpha, 1.5)
             for c in range(3):
-                whole[c] += np.bincount(there, heat * (3.8 * self.colour[c] + 2.2 * (1., .74, .38)[c] * heat ** 3), count)
+                whole[c] += np.bincount(there, heat * (2.4 * self.colour[c] + 3. * (1., .74, .38)[c] * heat ** 4), count)
             return
         density = -np.log1p(-np.minimum(alpha, .995))
         for c in range(3):
