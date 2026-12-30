@@ -1,13 +1,13 @@
 # 3.2 第二間：照片管理與批次
 
-- **最後更新：** 2026-12-30 18:50（台北）
-- **狀態：** 三批都做完並合併；第三批的整套測試和主機測試進行中。做完就停下來等整合
-- **程式分支：** `feature/3.2-library` @ `8ddfe8a`（已合併 `fix/3.1.1` @ `9c9e4dc`）；子代理的 `wip/3.2-catalog`、`wip/3.2-batch` 都已合入，不再動
+- **最後更新：** 2026-12-30 22:15（台北）
+- **狀態：** 三批都做完並合併；本機整套和舊編輯比對通過，主機測試第三次跑。跑完就停下來等整合
+- **程式分支：** `feature/3.2-library` @ `df7d62e`（已合併 `fix/3.1.1` @ `17626e0`）；子代理的 `wip/3.2-catalog`、`wip/3.2-batch` 都已合入，不再動
 - **基準：** `integration/3.1` @ `5ee92b5`
 
 ## 現在在做
 
-- 第三批的檢查：本機整套、和 v3.1.0 的舊編輯逐位元比對、主機測試（run 52731155278）。沒有新功能了。
+- 主機測試 run 52766819549（`df7d62e`）。上一次（52738331987，`4e65b61`）：Windows 全過；Ubuntu 和 Intel Mac 沒過的是測試本身的問題，已修正。沒有新功能了。
 
 ## 正在改的檔案
 
@@ -39,3 +39,7 @@
 - 第一間：`compare_view.py` 用了 `rays_final=True`，和 100% 檢視一致。`edit_state._left_file` 的 `.ORI` 和 `EyeStore` 的同名問題收到，這批一起修。
 - **整合時注意（所有人）：** 相簿打開時 `window.folder` 是 None、`window.album` 有值。`window.photos` 是看得到的照片，收合在相似組裡的不在裡面；對整份清單做事要先問 `groups.asked(shots, title)`。沒有自己設定的照片，設定只從 `beside._settings_brought` 來（規則也接在那裡）。格狀檢視的記號編號只放在 `photo_grid.py`（有測試檢查不重複）。
 - 第一間：`f083d0f` 收到，`test_capture_line32` 已改回你們的版本，在沒有字型的環境也通過了。`test_camera_window301.Borrowed` 在慢的主機上只等 30 毫秒不夠，我們改成等版面出來。
+- **所有人：測試裡刪除視窗（`deleteLater` 加 `DeferredDelete`）前，先等背景工作結束**（`for pool in w.findChildren(QThreadPool): self.wait(lambda: pool.waitForDone(50), ...)`）。`MainWindow.event` 是 Python 寫的，刪除時會佔住直譯器等背景工作，背景工作又在等直譯器，就永遠卡住。範例在 `tests/test_steps32.py` 的 `let_go`。
+- **所有人：推送前在本機跑 `python scripts/audit_sources.py`。** 我們有一個測試寫了這台機器的資料夾路徑，三台主機在測試前就停了。
+- 所有人：Qt 的 slot 裡發生的錯誤只會印在 log，測試不會停；我們有一項就是這樣，只有慢的主機才失敗。用 7、8 個測試同時跑，可以在本機重現。
+- 所有人：`tests/test_file_dialogs30.py` 約 1,500 次會卡住 1 次（整段等到時間用完），我們修了；Mac 上 `QMessageBox` 沒有標題，測試不要比對 `windowTitle()`。
