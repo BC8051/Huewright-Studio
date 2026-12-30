@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
-from threading import Event, current_thread, main_thread
+from threading import Barrier, Event, current_thread, main_thread
 import unittest
 from unittest.mock import patch
 
@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QPushButton, QScrollArea  # noqa: E402
 import tifffile  # noqa: E402
 
 import test_export_versions_window32 as versions32  # noqa: E402
-from tone_relay import exports, social_export, social_layout, social_window  # noqa: E402
+from tone_relay import desktop, exports, imaging, social_export, social_layout, social_window  # noqa: E402
 from tone_relay.color import Color  # noqa: E402
 from tone_relay.edit_state import EditSettings, encode_state  # noqa: E402
 from tone_relay.i18n import LANGUAGES, localize, tr  # noqa: E402
@@ -253,6 +253,29 @@ class Collages(Window):
             self.app.processEvents()
             self.assertEqual((len(threads), threads[0].is_alive(), dialog.found), (1, False, {}))
         self.assertIsNot(threads[0], main_thread())
+
+    def test_the_window_and_the_sheet_open_photos_at_the_same_time(self):
+        """Both are in the decoder at once (each waits there for the other), and both get their photo: neither may hold something
+        the other one needs."""
+        self.open(2)
+        real, meeting, met = imaging.load_photo, Barrier(2), []
+
+        def together(*arguments, **options):
+            if len(met) < 2:
+                met.append(current_thread().name)
+                meeting.wait(20)
+            return real(*arguments, **options)
+        other = self.w.photos[1]
+        self.until(lambda: other.photo is not None and not self.w.loading, 'the photo beside it')
+        entries = [replace(entry, photo=replace(entry.photo, preview=None)) for entry in self.w._sheet_entries(self.w._selected_photos())]
+        with patch.object(imaging, 'load_photo', together), patch.object(desktop, 'load_photo', together):
+            other.photo = None
+            dialog = CollageWindow(self.w, entries, self.out, self.settings)
+            self.addCleanup(dialog.deleteLater)
+            self.addCleanup(dialog.reject)
+            self.w._load_source(other)
+            self.until(lambda: len(dialog.found) == 2 and other.photo is not None, 'both')
+        self.assertEqual((len(set(met)), meeting.broken, all(dialog.found.values())), (2, False, True))
 
     def test_a_photo_that_cannot_be_read(self):
         self.open(3)
