@@ -1,7 +1,6 @@
 """Local portrait masks, texture-preserving adjustments and 16-bit brushes."""
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from weakref import ref
 
 import cv2
 import numpy as np
@@ -105,8 +104,8 @@ class Analysis:
     # What the steps of method 2 found on this photo, by name. It is found once, on a frame of one fixed size, and
     # used by the preview, the 100 % view and the export alike (they are all handed the same Analysis).
     found: dict = field(default_factory=dict)
-    # Weak: the frame it was made of, for what is looked for only when somebody asks (`one_person.of`).
-    source: object = None
+    # 3.2: the frame it was made of, reduced, for what is looked for only when somebody asks (`one_person.of`).
+    source: np.ndarray | None = None
 
 def _model_bytes(name):
     return np.frombuffer((ASSETS / name).read_bytes(), dtype=np.uint8)
@@ -178,7 +177,8 @@ def analyze(image):
     faces = detect_faces(image)
     person = person_probability(image)
     lips, eyes = face_outlines(image, faces)
-    analysis = Analysis(faces, person, segment_portrait(image, faces), lips=lips, eyes=eyes, source=ref(image))
+    analysis = Analysis(faces, person, segment_portrait(image, faces), lips=lips, eyes=eyes,
+                        source=resize_photo(image, one_person.SIDE))
     skin_steps.small_faces(image, analysis)             # (now, for the mask on screen and `faces_without_skin`)
     return analysis
 

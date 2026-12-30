@@ -202,15 +202,14 @@ def known(analysis):
 
 
 def of(analysis, image=None):
-    """The persons of an analysed photo: told apart once, on the frame the analysis was made of (`image` where that one is
-    gone), so that the window and the file have the same."""
+    """The persons of an analysed photo: told apart once, on the frame the analysis was made of (`image` for one that does not
+    say), so that the window and the file have the same."""
     from .portrait_segments import segment_portrait
     from .skin_steps import _FINDING
     with _FINDING:
         held = analysis.found.get('people')
         if held is None:
-            source = analysis.source() if analysis.source is not None else None
-            image = source if source is not None else image
+            image = analysis.source if analysis.source is not None else image
             if image is None:
                 return People((), np.zeros((1, 1), np.uint8))
             segments = analysis.segments if analysis.segments is not None else segment_portrait(image, analysis.faces)
