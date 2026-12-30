@@ -2179,6 +2179,28 @@
     "next": "the owner's RAW files with Lightroom's 自適應色彩 exports, to set the rules against",
     "evidence": "docs/studio/ADAPTIVE-COLOUR-3.1.md, tests/test_adaptive_look31.py"
   },
+  "library_32": {
+    "agent": "Claude, room 2, with two agents at the owner's wish",
+    "branch": "feature/3.2-library",
+    "base": "integration/3.1 @ 5ee92b5; fix/3.1.1 @ 12a1c69 merged in",
+    "owner": "2026-12-30 09:40 (Tokyo): section 4 of the orders for three chat rooms, photo management and batches",
+    "status": "batch one built and merged; the whole suite and the hosts are being run; batch two under way. Not merged elsewhere, not packaged, not released",
+    "batch_1": {
+      "4-1": "edits of a burst found after a rename: photo_prints.py, moved_search.py (docs/studio/CATALOG-3.2.md)",
+      "4-2": "virtual copies: photo_copies.py, virtual_copies.py (docs/studio/VIRTUAL-COPIES-3.2.md)",
+      "4-3": "pasted settings evened out by the faces: even_faces.py (docs/studio/EVEN-FACES-3.2.md)",
+      "4-4": "filter and order by how photos were taken: photo_facts.py, photo_filter.py (docs/studio/FILTER-SORT-3.2.md)"
+    },
+    "found_on_the_way": [
+      "after the first right click on a photo every change of the selection raised an error (3.0.1, 3.1.0): 0cea7f9",
+      "raw_denoise.cache_key goes by path, size and time: after two frames of a burst have changed names the kept AI RAW result of the other is used. Room 1's file, told on the board, not changed"
+    ],
+    "known": [
+      "4-3 was tried on one real face only",
+      "virtual copies are in the catalog, not in the .xmp"
+    ],
+    "next": "batch two (steps and snapshots, comparison, card import), batch three"
+  },
   "sidecar_31": {
     "agent": "Claude",
     "branch": "feature/3.1-sidecar",
