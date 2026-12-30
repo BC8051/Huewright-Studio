@@ -850,15 +850,18 @@ def _read_tiff(path):
 def _read_any_tiff(path):
     """`_read_tiff`, and 3.2 where it gives up: the kinds of Photoshop that it does not know (tiff_photos.py)."""
     try:
-        return _read_tiff(path)
-    except (OSError, ValueError, TypeError):
-        with tifffile.TiffFile(path) as tif:
-            page = tif.pages[0]
-            icc, orientation = page.tags.get(34675), page.tags.get(274)
-            image = tiff_photos.read(page, icc.value if icc else None)
-            if image is None:
-                raise
-            return _orientation(image, orientation.value if orientation else 1)
+        try:
+            return _read_tiff(path)
+        except (OSError, ValueError, TypeError):
+            with tifffile.TiffFile(path) as tif:
+                page = tif.pages[0]
+                icc, orientation = page.tags.get(34675), page.tags.get(274)
+                image = tiff_photos.read(page, icc.value if icc else None)
+                if image is None:
+                    raise
+                return _orientation(image, orientation.value if orientation else 1)
+    except RuntimeError as error:           # (what the unpackers raise; `load_photo` says a sentence for a file that is damaged)
+        raise OSError(str(error)) from error
 
 def _read_png16(path, pil):
     # OpenCV's decoder (2.8.1): the former one, in Python, took 55 s for a 24 MP file (this application's own PNG

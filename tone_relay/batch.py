@@ -252,7 +252,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                 if fit is not None:
                     record = None
                     if isinstance(ref.pixels, ForBatch):
-                        regions = ref.pixels.regions_of(photo)
+                        regions = ref.pixels.regions_of(fit)
             settings = ref if ref is not None else photo
             tone, chroma, protect = result.strength or (settings.tone, settings.chroma, settings.protect)
             refitted = fit is not None or cleared

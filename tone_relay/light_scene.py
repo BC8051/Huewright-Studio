@@ -92,10 +92,10 @@ def frame(path, image, raw, negative, held=None, *, progress=None):
     """The photo at the preview's size as the preview develops it, for an export. `held`: that very frame when the window
     has it (`Edit.photo.image` of these options). `image`: the full-size frame, from which an ordinary picture is
     reduced as `load_photo` does it; a RAW is developed at half size for the preview, which gives other pixels, and
-    a negative is turned after it was reduced: these are read again."""
+    a negative is turned, and the manual vignetting lifts the corners (3.2), after it was reduced: these are read again."""
     if held is not None:
         return held
-    if image is not None and path.suffix.lower() not in RAW_EXTS and negative.mode == 'off':
+    if image is not None and path.suffix.lower() not in RAW_EXTS and negative.mode == 'off' and not raw.vignetting:
         return resize_photo(image, SIDE)
     return load_photo(path, SIDE, raw_options=raw, negative=negative, progress=progress).image
 

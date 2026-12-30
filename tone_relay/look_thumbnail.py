@@ -43,8 +43,8 @@ def shown(pixels, geometry, crop):
 def view(pixels, geometry, crop, side=SIDE):
     """A finished frame as the photo is shown: through its geometry, inside its crop, at most `side` long."""
     height, width = pixels.shape[:2]
-    if not geometry.plain:                          # (on a small copy: the thumbnail needs no more)
-        scale = min(1., WARP_SIDE / max(height, width))
+    if not geometry.plain:                          # (on a small copy: the thumbnail needs no more, the preview of a collage does)
+        scale = min(1., max(WARP_SIDE, side) / max(height, width))
         pixels = apply_geometry(cv2.resize(pixels, (max(1, round(width * scale)), max(1, round(height * scale))),
                                            interpolation=cv2.INTER_AREA), geometry)
     shown = crop_pixels(pixels, crop)

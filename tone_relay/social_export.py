@@ -79,6 +79,7 @@ def shown(photo, side, *, analyse=True):
     from .look_thumbnail import view
     from .preview import PreviewRenderer
     from .retouch import analyze, analyze_pose, has_retouch
+    from .scene_effects import facing
     frame, size = photo.preview, None
     if frame is None:
         loaded = load_photo(photo.source, side if photo.crop == (0., 0., 1., 1.) else 2 * side, raw_options=photo.raw, negative=photo.negative)
@@ -91,8 +92,8 @@ def shown(photo, side, *, analyse=True):
             if photo.portrait.needs_pose:
                 analysis = analyze_pose(frame, analysis)
         colour = photo.match, photo.tone, photo.chroma, photo.protect, photo.grade, photo.match_guard, photo.match_regions
-        pixels = PreviewRenderer(scopes=False, gpu=False).render(frame, colour, photo.optics, photo.portrait, tuple(photo.strokes), analysis,
-                                                                 photo.film, frame_shape=size or frame.shape[:2])[0]
+        pixels = PreviewRenderer(scopes=False, gpu=False).render(frame, colour, facing(photo.optics, photo.geometry), photo.portrait,
+                                                                 tuple(photo.strokes), analysis, photo.film, frame_shape=size or frame.shape[:2])[0]
     except (OSError, ValueError, MemoryError, RuntimeError):
         whole = False
     return view(pixels, photo.geometry, photo.crop, side), whole

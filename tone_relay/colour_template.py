@@ -35,6 +35,7 @@ A file from somebody else is untrusted: `read` takes numbers within their limits
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from itertools import count
 import json
 import logging
 import os
@@ -51,6 +52,7 @@ from .ai_masks import _resized, _u2net
 from .color import (QUANTILES, TONES, Colours, Match, apply_cube, as_float, build_cube, fit_match, fit_pairs, lab_to_linear,
                     lab_to_rgb, linear_to_lab, rgb_to_lab, srgb_to_linear)
 from .match_region import ENOUGH, PARTS, REACH, PartFit, _still_skin, at, cubes, on_photo, who
+from .photo_copies import path_of
 
 _LOG = logging.getLogger(__name__)
 SUFFIX = '.hwcolor'
@@ -321,7 +323,8 @@ class ForBatch:
     template: Template
     regions: tuple                          # the parts it is laid on
     strengths: tuple                        # 亮度匹配, 色彩匹配, 保護膚色 (0..1)
-    done: dict = field(default_factory=dict)            # {photo's path: (its Match, what `beside` says, its parts)}
+    # {photo's path (`path_of` for the second and third version of one file): (its Match, what `beside` says, its parts)}
+    done: dict = field(default_factory=dict)
     without: list = field(default_factory=list)         # paths of the photos that show none of the parts
 
     def match(self, photo):
@@ -332,11 +335,14 @@ class ForBatch:
             self.without.append(photo.source)
             return None
         regions = at(without_paint(self.regions, photo.match_regions, painted(found)), who(photo.match_regions))
-        self.done[photo.source] = made, beside(found, made, regions, self.strengths), regions
+        entry = made, beside(found, made, regions, self.strengths), regions
+        # (a photo and its virtual copies have one source, and may be worked on at the same time)
+        next(number for number in count() if self.done.setdefault(path_of(photo.source, number), entry) is entry)
         return made
 
-    def regions_of(self, photo):
-        return self.done[photo.source][2]
+    def regions_of(self, match):
+        """The parts the photo got this match on."""
+        return next(regions for made, _, regions in self.done.values() if made is match)
 
 
 def without_paint(regions, own, paint):
