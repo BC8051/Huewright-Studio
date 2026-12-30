@@ -57,6 +57,7 @@ from . import denoise_order, glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
 from .card_import_dialog import CardImport
+from .client_proof_dialog import ClientProof
 from .compare_view import Compare
 from .capture_line import CaptureLine
 from .crop import crop_pixels
@@ -817,6 +818,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.compare = Compare(self)                        # 3.2: two photos side by side
         self.groups = Groups(self)                          # 3.2: similar photos, and eyes that may be shut
         self.card_import = CardImport(self, data_path / 'card-import.sqlite3')      # 3.2: photos from a memory card
+        self.client_proof = ClientProof(self, data_path / 'client-selections.sqlite3')      # 3.2: a page for the client, and what comes back
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
         self.user_films = {}
@@ -2936,6 +2938,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             ('以上次的設定匯出', 'Ctrl+E', self._export_previous),
             ('批次匯出…', 'Ctrl+Shift+E', self._export_batch),
             ('批次追色', '', self._match_batch),
+            ('客戶選片…', '', self.client_proof.make),
+            ('貼上客戶的選片…', '', lambda: self.client_proof.take()),
         ]
         for title, key, action in commands:
             item = QAction(title, self)
@@ -3346,6 +3350,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             'side_by_side': self.compare.enter,
             'similar': lambda: self.groups.set_on(True) if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'card_import': self.card_import.open,
+            'client_proof': self.client_proof.make,
+            'client_return': self.client_proof.take,
             'models': self._model_center,
             'updates': self.updates.show_center,
             'negative': self._develop_options,
