@@ -181,7 +181,7 @@ class Groups:
         window = self.window
         if window.closing or window.closed:
             return
-        files = tuple(dict.fromkeys(window.photo_index[path].file for path in window.display_paths if path in window.photo_index))
+        files = self._there()
         if (self.on or self.lids_on) and files != self.files:
             if set(files) != set(self.files):
                 if self.job is not None:
@@ -210,12 +210,19 @@ class Groups:
                     shot.entry.setData(role, value)
 
     # ---- comparing ----
+    def _there(self):
+        """The files of the list. Not those of an album that are not there now (album_panel.py): a disk that does not answer would hold
+        the worker up, and what a file did not say would count when it is back."""
+        window = self.window
+        return tuple(file for file in dict.fromkeys(window.photo_index[path].file for path in window.display_paths if path in window.photo_index)
+                     if file not in window.missing)
+
     def _compare(self):
         """Groups for the photos of the list, on a worker: thumbnails that are kept, times that were read."""
         window = self.window
         if self.job is not None or window.closing or window.closed or not (self.on or self.lids_on):
             return
-        files = tuple(dict.fromkeys(window.photo_index[path].file for path in window.display_paths if path in window.photo_index))
+        files = self._there()
         signatures = {file: window.photo_index[file].signature for file in files if file in window.photo_index}
         stop, cache, facts, store, looks = Event(), window.thumb_cache, window.facts, window.fact_store, self.looks
         self.job = stop
@@ -423,7 +430,7 @@ class Groups:
         near = [shot.file for shot in window.photos[max(0, begin):(end if end >= 0 else begin + 30) + 12]]
         for file in (*near, *self.files):
             shot = window.photo_index.get(file)
-            if shot is not None and not _is(self.lids.get(file), shot.signature):
+            if shot is not None and file not in window.missing and not _is(self.lids.get(file), shot.signature):
                 return shot
         return None
 

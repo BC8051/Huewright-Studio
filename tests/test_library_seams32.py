@@ -188,54 +188,86 @@ class Menus(Folder):
 
 
 class Batch3(Folder):
-    """An album (4-8) of similar photos that are folded (4-10), one of whose files is gone, with a rule for photos that are opened first
-    (4-9), sent to a client (4-11)."""
-    def test_an_album_with_a_folded_group_and_a_photo_that_is_not_there_goes_to_a_client(self):
+    """Albums (4-8), rules for photos that are opened first (4-9), groups (4-10) and the page for a client (4-11)."""
+    def setUp(self):
         from test_photo_groups32 import scene, taken
-        from tone_relay import client_proof_dialog, desktop, group_view, photo_grid
-        from tone_relay.film import BUILTINS
-        from tone_relay.i18n import localize
-        from tone_relay.open_rules import Rule
-        app = QApplication.instance() or QApplication([])
-        app.setQuitOnLastWindowClosed(False)
-        photos, out = self.folder / 'photos', self.folder / 'out'
-        photos.mkdir()
-        out.mkdir()
+        from tone_relay import desktop
+        super().setUp()
+        self.app = QApplication.instance() or QApplication([])
+        self.app.setQuitOnLastWindowClosed(False)
+        self.photos = self.folder / 'photos'
+        self.photos.mkdir()
         burst, alone = scene(1), scene(2)
         for name, image, second in (*((f'a{at + 1}.jpg', taken(burst, dx=4 * at, seed=at), at) for at in range(4)), ('b.jpg', taken(alone), 40)):
             exif = Image.Exif()
             exif.get_ifd(0x8769)[36867] = f'2026:12:15 10:00:{second:02}'
-            Image.fromarray(image).save(photos / name, quality=92, exif=exif)
+            Image.fromarray(image).save(self.photos / name, quality=92, exif=exif)
         settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
         settings.setValue('beside/on', False)
-        w = desktop.MainWindow(settings=settings, data_dir=self.folder / 'data')
+        self.w = w = desktop.MainWindow(settings=settings, data_dir=self.folder / 'data')
         w.background_looks = False
-
-        def wait(predicate, what=''):
-            end = monotonic() + 60
-            while not predicate():
-                self.assertLess(monotonic(), end, what)
-                app.processEvents()
-                sleep(.004)
-
-        def close():
-            w.close()
-            wait(lambda: w.closed, 'closed')
-            w.deleteLater()
-        self.addCleanup(close)
+        self.addCleanup(self.close)
         w.show()
-        w.browse_folder(photos)
-        wait(lambda: len(w.photos) == 5 and not w.jobs and not w.thumbnail_running, 'the folder')
+        w.browse_folder(self.photos)
+        self.wait(lambda: len(w.photos) == 5 and not w.jobs and not w.thumbnail_running, 'the folder')
         w._new_album('婚禮', list(w.photos))
-        wait(lambda: w.album_list and not w.jobs, 'the album')
+        self.wait(lambda: w.album_list and not w.jobs, 'the album')
+
+    def wait(self, predicate, what=''):
+        end = monotonic() + 60
+        while not predicate():
+            self.assertLess(monotonic(), end, what)
+            self.app.processEvents()
+            sleep(.004)
+
+    def close(self):
+        self.w.close()
+        self.wait(lambda: self.w.closed, 'closed')
+        self.w.deleteLater()
+
+    def open(self):
+        w = self.w
+        w._open_album(w.album_list[0])
+        self.wait(lambda: w.album is not None and len(w.display_paths) == 5 and not w.jobs, 'the album is open')
+
+    def grouped(self):
+        w = self.w
+        w.groups.set_on(True)
+        self.wait(lambda: not w.groups.timer.isActive() and w.groups.job is None and not w.jobs and not w.thumbnail_running, 'the groups')
+        return [[file.name for file in group] for group in w.groups.found]
+
+    def test_a_photo_that_is_not_there_is_not_read_for_the_groups_and_joins_when_it_is_back(self):
+        """Without its thumbnail the file was asked for. A disk that does not answer would have held the groups up, and the photo had no
+        look for the rest of the session."""
+        from tone_relay import group_view
+        w, third, away = self.w, self.photos / 'a3.jpg', self.folder / 'away.jpg'
+        third.rename(away)
+        w.thumb_cache.forget(third, w.photo_index[third].signature)
+        self.open()
+        self.assertEqual(w.missing, {third})
+        read, really = [], group_view.thumbnail_photo
+        with patch.object(w.thumb_cache, 'get', lambda *_: None), \
+                patch.object(group_view, 'thumbnail_photo', lambda file, *more: (read.append(file.name), really(file, *more))[1]):
+            self.assertEqual(self.grouped(), [['a1.jpg', 'a2.jpg', 'a4.jpg']])
+            self.assertEqual(sorted(read), ['a1.jpg', 'a2.jpg', 'a4.jpg', 'b.jpg'])
+        away.rename(third)
+        self.open()
+        self.wait(lambda: not w.missing, 'it is back')
+        self.assertEqual(self.grouped(), [['a1.jpg', 'a2.jpg', 'a3.jpg', 'a4.jpg']])
+
+    def test_an_album_with_a_folded_group_and_a_photo_that_is_not_there_goes_to_a_client(self):
+        from tone_relay import client_proof_dialog, desktop, group_view, photo_grid
+        from tone_relay.film import BUILTINS
+        from tone_relay.i18n import localize
+        from tone_relay.open_rules import Rule
+        w, photos, out = self.w, self.photos, self.folder / 'out'
+        out.mkdir()
         monochrome = next(key for key, preset in BUILTINS.items() if preset.category == '黑白')
         w._set_rules([(None, Rule('黑白', preset=monochrome))], False)
-        wait(lambda: not w.jobs, 'the rule')
+        self.wait(lambda: not w.jobs, 'the rule')
         (photos / 'b.jpg').rename(self.folder / 'elsewhere.jpg')
-        w._open_album(w.album_list[0])
-        wait(lambda: w.album is not None and len(w.photos) == 5 and not w.jobs, 'the album is open')
-        w.groups.set_on(True)
-        wait(lambda: not w.groups.timer.isActive() and w.groups.job is None and not w.jobs and not w.thumbnail_running, 'the groups')
+        self.open()
+        self.grouped()
         w.groups.fold_action.trigger()
 
         self.assertEqual([shot.title for shot in w.photos], ['a1.jpg', 'b.jpg'])
@@ -267,7 +299,7 @@ class Batch3(Folder):
             return dialog.DialogCode.Accepted
         with patch.object(group_view, 'exec_localized', every), patch.object(client_proof_dialog, 'exec_localized', page):
             w.client_proof.make()
-            wait(lambda: w.batch_job is None and not w.jobs, 'the page')
+            self.wait(lambda: w.batch_job is None and not w.jobs, 'the page')
         self.assertEqual((len(asked), titles), (1, ['婚禮']))
         self.assertIn('1 張沒有做出圖片', boxes[-1])
         made = out / '婚禮'
@@ -279,11 +311,11 @@ class Batch3(Folder):
 
         def answer(dialog):
             dialog.text.setPlainText(f'{w.client_proof.store.all()[0].code}: 1, 3 (2)')
-            wait(lambda: not dialog.timer.isActive() and dialog.places is not None, 'the numbers')
+            self.wait(lambda: not dialog.timer.isActive() and dialog.places is not None, 'the numbers')
             return dialog.DialogCode.Accepted
         with patch.object(client_proof_dialog, 'exec_localized', answer):
             w.client_proof.take()
-        wait(lambda: not w.jobs, 'the flags')
+        self.wait(lambda: not w.jobs, 'the flags')
         self.assertEqual({path.name: shot.catalog_mark.flag for path, shot in w.photo_index.items() if shot.catalog_mark.flag},
                          {'a1.jpg': 1, 'a3.jpg': 1})        # (one of them is folded away)
         w._undo()
