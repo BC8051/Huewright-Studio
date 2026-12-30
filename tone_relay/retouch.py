@@ -489,12 +489,13 @@ def backdrop_specks(small, analysis, amount):
     return _speck_strokes(np.sum(as_float(small) * LUMA, axis=-1), fg, max(0.55, max(shape) / 1200), amount)
 
 
-def _under_eye(rgb, light, skin, eyes, analysis, amount):
-    """Match lower-lid shadows to nearby cheek skin without replacing facial detail."""
+def _under_eye(rgb, light, skin, eyes, analysis, tones, reliefs):
+    """Match lower-lid shadows to nearby cheek skin without replacing facial detail. `tones`, `reliefs`: a number, or a list with one
+    for each face."""
     height, width = light.shape
     layer = np.zeros_like(rgb)
-    for index, face in enumerate(analysis.faces):
-        tone, relief = (amount.of_face(index, name) for name in ('under_eye_tone', 'under_eye_relief'))
+    tones, reliefs = (item if isinstance(item, list) else [item] * len(analysis.faces) for item in (tones, reliefs))
+    for face, tone, relief in zip(analysis.faces, tones, reliefs):
         if not (tone or relief):
             continue
         left, right = face[4:8].reshape(2, 2) * [width, height]
@@ -539,7 +540,8 @@ def _feature_effects(rgb, light, skin, eyes, analysis, cfg, amount):
                                      cfg.collar_light, tone, relief))):
         return []
     height, width = light.shape
-    layer = (_under_eye(rgb, light, skin, eyes, analysis, amount)
+    layer = (_under_eye(rgb, light, skin, eyes, analysis, *([amount.of_face(index, name) for index in range(len(analysis.faces))]
+                                                            for name in ('under_eye_tone', 'under_eye_relief')))
              if one_person.used(tone) or one_person.used(relief) else np.zeros_like(rgb, dtype=np.float32))
     red, green, blue = np.moveaxis(rgb, -1, 0)
     if one_person.used(eye_detail):
