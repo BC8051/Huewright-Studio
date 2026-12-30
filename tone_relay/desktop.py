@@ -104,6 +104,7 @@ from . import match_region, match_report, quit_reason
 from .moved_photos import MovedPhotos
 from .beside import SCAN, SettingsBeside
 from .closing import WorkAtClose
+from .rays_final import RaysAtFileQuality
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .portrait_v2_panel import PortraitV2Panel
@@ -739,7 +740,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, RaysAtFileQuality, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -838,6 +839,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.close_began = 0.
         self.close_asking = False           # a question about closing is on screen
         self._start_closing()               # 3.2: the repairs a closing window asks about (closing.py)
+        self._start_rays()                  # 3.2: light beams at the file's quality behind the preview (rays_final.py)
         self.file_jobs = set()              # jobs that write a file the user asked for, outside of exports
         self.close_timer = QTimer(self)
         self.close_timer.setInterval(250)
@@ -5412,7 +5414,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.preview_activity.show()
 
     def _cancel_running_preview(self):
-        for abort in (self.preview_abort, self.detail_abort):
+        for abort in (self.preview_abort, self.detail_abort, self.rays_stop):
             if abort is not None:
                 abort.set()
 
@@ -5584,7 +5586,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         original = (self.canvas.detail_before.pixels
                     if same and self.canvas.detail_before is not None else None)
         renderer = (self.detail_renderer if same and self.detail_renderer is not None
-                    else PreviewRenderer(scopes=False, defer_v2=True, keep_going=True))
+                    else PreviewRenderer(scopes=False, defer_v2=True, keep_going=True, rays_final=True))
         if same:
             self.detail_renderer = renderer
         abort = self.detail_abort = Event()
@@ -8048,6 +8050,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                     if not self._queue_detail():
                         self._show_preview_ready()
                         self._portrait_v2_repair(shot)       # (with a full-size frame on its way: after that)
+                    self._queue_rays()
                 if shot.raw.ai_denoise > 0 and self.raw_denoise_row.isEnabled():
                     self.raw_denoise_row.refresh(shot.raw.ai_denoise)   # applied, or failed: said under the slider
             self._sync_engine_status()

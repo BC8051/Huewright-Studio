@@ -323,10 +323,11 @@ QUALITY = {'live': 'drag', 'preview': 'preview', 'final': 'final'}
 
 
 class _Slot:
-    __slots__ = ('source', 'engine', 'aux_key', 'aux', 'lock')
+    __slots__ = ('source', 'engine', 'aux_key', 'aux', 'lock', 'final')
 
-    def __init__(self, source):
+    def __init__(self, source, final=False):
         self.source = source
+        self.final = final
         self.lock = threading.Lock()
         self.engine = None
         self.aux_key = None
@@ -334,21 +335,25 @@ class _Slot:
 
 
 _LOCK = threading.Lock()
-_SLOTS = []          # most recent first; strong reference to the analysed frame (identity check, no id reuse)
+# Most recent first; strong reference to the analysed frame (identity check, no id reuse). 3.2: the light at the file's quality,
+# which is worked out behind the preview (`prepare`), has a place and a lock of its own: the preview does not wait for it.
+_SLOTS = []
 
 
-def _slot(source, keep):
+def _slot(source, keep, final=False):
     with _LOCK:
         for i, slot in enumerate(_SLOTS):
-            if slot.source is source:
+            if slot.source is source and slot.final == final:
                 _SLOTS.insert(0, _SLOTS.pop(i))
                 return slot
-        slot = _Slot(source)
+        slot = _Slot(source, final)
         light8, _, _ = _core()
         slot.engine = light8.Engine8()
         if keep:
             _SLOTS.insert(0, slot)
-            del _SLOTS[3:]
+            for kind, most in ((False, 3), (True, 2)):
+                for old in [slot for slot in _SLOTS if slot.final == kind][most:]:
+                    _SLOTS.remove(old)
         return slot
 
 
@@ -375,6 +380,42 @@ def clear_cache():
         _SLOTS.clear()
 
 
+def _aux(slot, depth, subject):
+    light8, _, _ = _core()
+    key = (None if depth is None else (id(depth), depth.shape), None if subject is None else (id(subject), subject.shape))
+    if slot.aux_key != key:
+        slot.aux = light8.Aux8(depth=depth, subject=subject, rev=hash(key) & 0xffff)
+        slot.aux_key = key
+    return slot.aux
+
+
+def prepared(source, edit, depth, subject):
+    """Whether the light of `edit` is there at the file's quality for the window's frame `source` (`prepare`). Never waits."""
+    with _LOCK:
+        slot = next((slot for slot in _SLOTS if slot.source is source and slot.final), None)
+    if slot is None or not slot.lock.acquire(blocking=False):
+        return False
+    try:
+        return slot.engine.solved(source, edit.parsed(), _aux(slot, depth, subject), QUALITY['final'])
+    finally:
+        slot.lock.release()
+
+
+def prepare(source, edit, depth, subject, stopped):
+    """Work the light out at the file's quality and keep it, for the next frames of the window. For a thread in the background;
+    `stopped()` ends it before its next long step (CancelledError)."""
+    if not edit.active or not _native_ready():
+        return
+
+    def step():
+        if stopped():
+            raise CancelledError('creative rays')
+    slot = _slot(source, True, final=True)
+    with slot.lock:
+        step()
+        slot.engine.field(source, edit.parsed(), _aux(slot, depth, subject), QUALITY['final'], step=step)
+
+
 def render(graded, source, edit, *, depth=None, subject=None, quality='final', freeze_auto=False, keep=True):
     """Composite the edit's light on `graded` (H×W×3 uint16 sRGB). The light field is solved from
     `source` (the unprocessed frame the depth / subject maps belong to) and cached per source frame,
@@ -385,18 +426,14 @@ def render(graded, source, edit, *, depth=None, subject=None, quality='final', f
         return graded            # no native core on this machine: the photo is shown and exported without the light
     light8, _, _ = _core()
     scene = edit.parsed()
-    slot = _slot(source, keep)
+    slot = _slot(source, keep, final=quality == 'final')
     with slot.lock:
         return _render_locked(slot, graded, source, scene, depth, subject, quality, freeze_auto)
 
 
 def _render_locked(slot, graded, source, scene, depth, subject, quality, freeze_auto):
     light8, _, _ = _core()
-    aux_key = (None if depth is None else (id(depth), depth.shape), None if subject is None else (id(subject), subject.shape))
-    if slot.aux_key != aux_key:
-        slot.aux = light8.Aux8(depth=depth, subject=subject, rev=hash(aux_key) & 0xffff)
-        slot.aux_key = aux_key
-    result = slot.engine.field(source, scene, slot.aux, QUALITY.get(quality, quality), freeze_auto=freeze_auto)
+    result = slot.engine.field(source, scene, _aux(slot, depth, subject), QUALITY.get(quality, quality), freeze_auto=freeze_auto)
     out, _ = slot.engine.composite(np.ascontiguousarray(graded), result, scene, 'rgb16')
     return out
 

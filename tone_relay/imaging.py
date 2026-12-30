@@ -1514,7 +1514,8 @@ def _local_grade(result, masks, covers):
 def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_mattes=None,
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
                  lens_view=False, lens_progress=None, guard=None, rays_inputs=None, rays_quality='final',
-                 rays_live=False, rays_progress=None, region=None, maps_source=None, light_scene=_AUTO_DEPTH, parts=None):
+                 rays_live=False, rays_progress=None, region=None, maps_source=None, light_scene=_AUTO_DEPTH, parts=None,
+                 rays_source=None):
     # `region` (x0, y0, x1, y1): return only that part of the result (2.5 drag preview of a zoomed-in view).
     # The maps of the spatial effects still come from the whole frame and the rows are processed in the full
     # frame's bands, so the part equals the same pixels of the full render to within one 16-bit code (BLAS and
@@ -1532,7 +1533,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     # the beams are defocused with the air they cross and graded with the scene (order study:
     # docs/studio/STUDIO-2.4-PIPELINE.md). Lens maps are analysed from the unlit frame.
     # `rays_inputs` is (depth, subject) from creative_rays.analysis_inputs; None means "resolve here".
-    rays_source = image
+    # `rays_source`: that unprocessed frame, when `image` has been through the noise reduction already (the window).
+    rays_source = image if rays_source is None else rays_source
     rays_on = optics.rays.active and not lens_view
     if region is not None and (rays_on or optics.lens.active or lens_view or optics.denoise):
         raise ValueError('region rendering covers the colour and effect tiles only')
