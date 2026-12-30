@@ -128,7 +128,7 @@ def painted(picture, where, goal):
 
 def beside(folder, names):
     """The background, then the dress, painted in the colour of a part, and a template of quite another colour laid on hair and
-    clothes. True: from 3 % of a part on that lies on the wall, or on the other part, where it did not lie before. A photo as it is
+    clothes. True: from 2 % of a part on that lies on the wall, or 3 % on the other part, where it did not lie before. A photo as it is
     has no truth of its own: what is said there has to be looked at."""
     counts = {}
     for name in names:
@@ -168,8 +168,12 @@ def beside(folder, names):
                 other = were.get('clothes' if part == 'hair' else 'hair', np.zeros_like(now))
                 row[part] = {'on the wall': round(float((new & (person < .4)).sum() / now.sum()), 3), 'on the other': round(float((new & other).sum() / now.sum()), 3)}
             print(json.dumps({'photo': name, 'version': version, **row, 'said': {key: round(value, 3) for key, value in said.items()}}), flush=True)
-            true = any(max(values.values()) >= .03 for values in row.values())
-            key = version, 'spilt' if true else 'not spilt' if version != 'as it is' else 'unknown', 'said' if said else 'not said'
+            if version == 'as it is':
+                key = version, 'said: ' + ('nothing' if not said else 'edge' if set(said) == {'edge'} else 'spilt')
+            elif version == 'dress like hair':
+                key = version, 'spilt' if any(values['on the other'] >= .03 for values in row.values()) else 'not spilt', 'said' if 'edge' in said else 'not said'
+            else:
+                key = 'wall', 'spilt' if any(values['on the wall'] >= .02 for values in row.values()) else 'not spilt', 'said' if set(said) - {'edge'} else 'not said'
             counts[key] = counts.get(key, 0) + 1
     for key, count in sorted(counts.items()):
         print(*key, count)

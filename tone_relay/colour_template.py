@@ -72,7 +72,7 @@ EASY = np.array([4e-5, 8e-5, 1.2e-4, 1e-4])     # what a light costs: of two tha
 
 SEEN = .03                  # OKLab: a change, or a difference, that is seen
 ONE_COLOUR = .05            # OKLab: two places of one colour, for `beside`
-SPILT = .02                 # of a part: from here on `beside` says so
+SPILT, LOST = .02, .35      # of a part: from here on `beside` says so; more than that is not spilt, the network has lost the person
 
 
 class TemplateError(ValueError):
@@ -339,7 +339,7 @@ def beside(found, match, regions, strengths):
             near = np.sqrt(((some[:, None] - there) ** 2).sum(-1)).min(1) < SEEN
             if np.linalg.norm(np.median(here, 0) - np.median(beyond, 0)) < ONE_COLOUR and near.mean() >= .5:
                 taken |= piece
-        if taken.sum() >= SPILT * size:
+        if SPILT * size <= taken.sum() <= LOST * size:
             share = float((np.linalg.norm(moved(cube, taken), axis=-1) > SEEN).sum() / size)
             if share >= SPILT:
                 said[part] = share
