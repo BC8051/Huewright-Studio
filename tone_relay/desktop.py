@@ -106,6 +106,8 @@ from .beside import SCAN, SettingsBeside
 from .closing import WorkAtClose
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
+from .sky import facing
+from .sky_panel import SkyPanel
 from .portrait_v2_panel import PortraitV2Panel
 from .panel_widgets import EdgeToggle, Fold, QuickLook, Segmented, SubHead, hue_track, track
 from .portrait_v2 import studio as portrait_v2
@@ -1455,6 +1457,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         view, controls = page('光學效果', '打光、輝光與光學擴散。' if entry_open() else '輝光與光學擴散。')
         if entry_open():
             controls.addWidget(self._lamp_panel())
+        self.sky_panel = SkyPanel(self)
+        controls.addWidget(self.sky_panel)
         controls.addWidget(label('輝光', 'Section'))
         self._glow_note(controls)
         for key, text, minimum, maximum, default in (
@@ -3312,6 +3316,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self._change_page(7)
         elif key == 'optical':
             self._change_page(4)
+        elif key == 'sky':
+            self._change_page(4)
+            self.sky_panel.set_expanded(True)
+            self.pages.currentWidget().ensureWidgetVisible(self.sky_panel.header, 0, 10)
         elif key == 'lamps' and self.canvas.light_gizmo is not None:
             self._change_page(4)
             self.lamp_fold.set_expanded(True)
@@ -5449,6 +5457,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             notes.append('AI 打光：' + skipped['relight'][:120])
         if 'repair' in skipped:
             notes.append('AI 移除：' + skipped['repair'][:120])
+        if 'sky' in skipped or self.display_ai_mattes.get('_sky_note'):
+            notes.append('換天空：' + (skipped.get('sky') or self.display_ai_mattes['_sky_note'])[:120])
         if 'parts' in skipped:
             notes.append('部位追色：' + skipped['parts'][:120])
         if 'lens' in skipped:
@@ -7294,6 +7304,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self._sync_glow_note()
         if 'geometry' in values:
             self.eyes.sync()                    # (3.1: a turn is shown on the eye too)
+            if shot.optics.sky.active:
+                self._queue_preview()           # (a new sky stays upright)
         return True
 
     def _let_go(self):
@@ -7424,7 +7436,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         lamps = maps.get('_light_scene')
         if lamps is not None and depth is None and subject is None:
             depth, subject = lamps.depth, lamps.relief if lamps.subject is None else lamps.subject
-        spot = bright_spots.nearest(shot.photo.image, at, depth=depth, subject=subject, geometry=shot.geometry, crop=shot.crop)
+        spot = bright_spots.nearest(self.sky_panel.seen(shot), at, depth=depth, subject=subject, geometry=shot.geometry, crop=shot.crop)
         if spot is None:
             self._message('照片裡找不到像光源的亮處，光源沒有移動。')
             return None
@@ -7454,6 +7466,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.lens_panel.display(optics.lens)
         self.rays_panel.setEnabled(photo_ready)
         self.rays_panel.display(optics.rays)
+        self.sky_panel.display(self.current)
         if self.canvas.light_gizmo is not None:
             self._sync_lamps(photo_ready, optics)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
@@ -7631,7 +7644,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
         # (a look that is only tried is drawn as it will be when it is applied)
         optics = shot.optics if film is shot.film else glow2.settled(shot.optics, film, shot.optics, shot.film)
-        return shot.photo.image, color, optics, portrait, tuple(shot.strokes), shot.analysis, film
+        return shot.photo.image, color, facing(optics, shot.geometry), portrait, tuple(shot.strokes), shot.analysis, film
 
     def _kelvin_change(self, shot):
         """(decoded Kelvin, wanted Kelvin) when only the RAW white balance differs from the decoded frame."""
@@ -7692,6 +7705,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 whole = live_view.whole_view(spec)
                 regional = (spec is not None and not whole and not guarded and not effective.lens.active
                             and not effective.rays.active and self._kelvin_change(shot) is None
+                            and self._sky_in_hand(effective.sky)
                             and self.live_pace.fits(spec.region[2] * spec.region[3],
                                                     self._pace_key(optics, film)))
                 if spec is not None and (exact or ((whole or regional) and not lens_view)):
@@ -7710,13 +7724,21 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 tile = None                  # frames are slow at full size: a smaller preview-based frame
         return ('colour' if exact else 'based'), base, tile, side
 
+    def _sky_in_hand(self, edit):
+        """Whether the full-size frame of the last settled render has this very sky on it: while one of the sky's own sliders is
+        dragged it would be laid on the whole frame for every step."""
+        if not edit.active:
+            return True
+        plan = self.detail_mattes[1].get('_sky') if self.detail_mattes is not None else None
+        return plan is not None and plan.edit == edit
+
     @staticmethod
     def _pace_key(optics, film):
         """Which stages a drag frame runs, without their amounts: Pace keeps its size while one slider moves."""
         effective = film.apply_optics(optics) if film is not None else optics
         return tuple(bool(getattr(effective, name)) for name in (
             'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom', 'relight',
-            'diffusion_amount')) + (effective.lens.active, effective.rays.active, len(effective.masks),
+            'diffusion_amount')) + (effective.lens.active, effective.rays.active, effective.sky.active, len(effective.masks),
                                     len(effective.studio_lights), effective.light_model, effective.glow_model,
                                     *(any(map(uses, effective.masks)) for uses in (
                                         lambda m: m.texture, lambda m: m.clarity, mask_grade.graded)))
@@ -8007,6 +8029,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                         self._thumbnail_from_preview(shot, pixels)
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
                     self.rays_panel.show_small_subject()
+                    self.sky_panel.show_result(self.display_ai_mattes)
                     if 'lens' in (self.display_ai_mattes.get('_skipped') or {}):
                         set_text(self.lens_panel.focus_note, '未套用 · ' + self._skipped_notes()[-1])
                     if compared is not None and compared is not shot.compare_photo:

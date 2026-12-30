@@ -5,7 +5,7 @@ import logging
 from weakref import ref
 
 from .buffers import owned_rgb16
-from . import content_guard, denoise_order, light_scene, match_region, relight2
+from . import content_guard, denoise_order, light_scene, match_region, relight2, sky
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_key, denoise_rgb
@@ -86,6 +86,7 @@ class PreviewRenderer:
         self.live_base = None       # (BaseFrame, side, resized image) used by the drag preview
         self.live_found_on = None   # (that image, the same of `BaseFrame.found_on`), made when it is asked for
         self.live_maps = None       # (frame, resize_photo(frame, 1100)) for region frames of that base
+        self.sky_plan = None        # sky.Plan of the last settled render: with the frames it has laid the sky on
 
     def _lens_cache(self, alignment):
         # Bound the working set independently of the editor's thumbnail cache.
@@ -147,6 +148,31 @@ class PreviewRenderer:
             logging.getLogger(__name__).warning('Portrait V2 skipped: %s', error)
             report('人像 V2 · 無法套用：{error}'.format(error=str(error)[:80]))
             return self.adjusted
+
+    def _sky(self, edit, portrait, strokes, analysis, light_frame, skipped, report):
+        """The `sky.Plan` of this photo, or None (the photo is shown with its own sky and `skipped` says why). Kept with the AI
+        selections of the frame, so that a second render of the same frame lays the sky no second time."""
+        try:
+            if portrait.v2.active:
+                # (its frame is made here and nowhere else: the sky is looked for on it)
+                plan = sky.plan(None, edit, portrait, strokes, analysis, progress=report, made=self.adjusted, own=self.ai_cache)
+            else:
+                frame = self.origin if light_frame is None else light_frame()
+                made = (self.adjusted if frame is self.working and max(frame.shape[:2]) <= light_scene.SIDE
+                        and not self.repairs_skipped else None)
+                plan = sky.plan(frame, edit, portrait, tuple(strokes), analysis, strict=False, progress=report, made=made,
+                                known=self.ai_cache)
+        except CancelledError:
+            raise
+        except Exception as error:          # noqa: BLE001 - the photo is shown with its own sky
+            _LOG.warning('Another sky skipped: %s', error)
+            skipped['sky'] = str(error)
+            return None
+        held = self.sky_plan
+        if held is not None and held.area is plan.area and held.picture is plan.picture:
+            plan = held.of(edit) or plan
+        self.sky_plan = plan
+        return plan
 
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
                frame_shape=None, progress=None, lens_view=False, lens_path=None, origin=None,
@@ -326,6 +352,16 @@ class PreviewRenderer:
                 from .creative_rays import analysis_inputs
                 rays_inputs = analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled, progress=report)
                 mattes['_rays_aux'] = rays_inputs
+        new_sky = None
+        if effective.sky.active:
+            if self.live:
+                held = mattes.get('_sky')           # (never a model inside a drag)
+                new_sky = held.of(effective.sky) if held is not None else None
+            elif not lens_view:
+                new_sky = self._sky(effective.sky, portrait, strokes, analysis, light_frame, skipped, report)
+                mattes['_sky'] = new_sky
+                if new_sky is not None and not new_sky.area.found:
+                    mattes['_sky_note'] = sky.NO_SKY
         parts = None
         if self.part_cubes:
             found = mattes.get('_match_parts')
@@ -393,7 +429,7 @@ class PreviewRenderer:
             maps_source = self.live_maps[1]
         pixels = render_color(adjusted, self.cube, effective, use_gpu=self.gpu and not self.live, workers=workers,
                               region=region if based else None, maps_source=maps_source,
-                              ai_mattes=mattes, guard=guard_plan, parts=parts,
+                              ai_mattes=mattes, guard=guard_plan, parts=parts, sky=new_sky,
                               depth=depth, light_scene=scene, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
