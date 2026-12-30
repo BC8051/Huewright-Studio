@@ -110,6 +110,22 @@ class Shaded(Scene):
         np.testing.assert_array_equal(opened, unseen)
 
 
+class Damaged(unittest.TestCase):
+    def test_a_packed_tiff_that_was_cut_short_says_so(self):
+        """(3.1.0 as well: the text of the unpacking library was shown as it is, 'libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA'.)"""
+        with TemporaryDirectory() as folder:
+            whole = np.random.default_rng(1).integers(0, 65535, (300, 400, 3), dtype=np.uint16)
+            for packed in ('deflate', 'lzw', 'zstd'):
+                path = Path(folder) / f'{packed}.tif'
+                tifffile.imwrite(path, whole, photometric='rgb', compression=packed, rowsperstrip=32)
+                np.testing.assert_array_equal(load_photo(path).image, whole)
+                data = path.read_bytes()
+                path.write_bytes(data[:len(data) * 6 // 10] + bytes(len(data) * 4 // 10))
+                with self.assertRaises(ValueError) as said:
+                    load_photo(path)
+                self.assertIn('檔案不完整、已損壞', str(said.exception), packed)
+
+
 @MODELS
 class Template(unittest.TestCase):
     """A colour template (room 3) laid on a photo and its virtual copies (room 2) in one batch: they have one source file. What was found
