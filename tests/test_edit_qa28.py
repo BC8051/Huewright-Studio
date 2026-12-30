@@ -965,13 +965,14 @@ class Messages(unittest.TestCase):
     HAN = re.compile('[\u3400-\u9fff]')
     # (have their texts in three languages themselves; match_report's sentences are put together and are
     # checked whole by test_match_ui28)
-    OWN = ('model_dialog.py', 'i18n.py', 'match_report.py')
+    OWN = ('model_dialog.py', 'i18n.py', 'match_report.py', 'client_words.py')
     # Never shown: words the tool search finds, and errors of records nobody typed (the edit is then left out).
+    # (client_proof.py: the patterns a client's answer is read with, all of them with a backslash; its messages are shown)
     HIDDEN = {'tool_search.py': r'^[a-z]', 'edit_state.py': '', 'same_scene.py': '^(不支援的|無效的)同場景',
               'content_guard.py': '^(不支援的|無效的)內容保護', 'film_negative.py': '^(底片轉正參數|片基取樣)',
               'raw_engine.py': '^(RAW 調整需|未辨識的 RAW 顯影方式)', 'model_store.py': r'^U²-Net-P · ',
               'denoise.py': '^等待運算$', 'former_name.py': '', 'desktop.py': '^(7色|視窗正在關閉)$',
-              'failures.py': r'^\['}
+              'failures.py': r'^\[', 'client_proof.py': r'\\'}
     # Pieces: the message they are part of is in PUT_TOGETHER.
     PIECES = ('載入底片預設失敗 · ', '7（7 張）', '約 ', '；估算值，可能與 Lightroom 不同。', '；相機記錄的色溫設定。',
               ' 已保留舊版暖度；第一次修改色溫時會移除舊暖度。', ' 滴管／色調仍屬額外顯影後校色。', '原尺寸 · ',

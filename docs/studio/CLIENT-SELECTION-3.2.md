@@ -4,7 +4,7 @@ Branch `wip/3.2-batch`. 檔案 > 客戶選片… makes a page for the client; �
 
 ## The page
 
-`client_proof.py` (no Qt), `client_proof_dialog.py`. Taken are the selected photos, or with one or none selected the whole list as it is filtered. Photos folded away in a group are asked about, as before an export.
+`client_proof.py` (no Qt), `client_words.py` (the words of the page, three languages), `client_proof_dialog.py`. Taken are the selected photos, or with one or none selected the whole list as it is filtered. Photos folded away in a group are asked about, as before an export.
 
 A new folder is made, never one that is there (`春日棚拍`, then `春日棚拍_02`):
 

@@ -129,7 +129,8 @@ class Making(unittest.TestCase):
             text = self.make(language=language).page.read_text(encoding='utf-8')
             self.assertIn(f'<html lang="{language}">', text)
             self.assertIn(words['copy'], text)
-        self.assertNotRegex(json.dumps(client_proof.WORDS['en']), '[\u3400-\u9fff]')
+        self.assertNotRegex(json.dumps(client_proof.WORDS['en'], ensure_ascii=False), '[\u3400-\u9fff]')
+        self.assertEqual(set(json.dumps(client_proof.WORDS['zh-Hans'], ensure_ascii=False)) & set('選張個記這網頁關貼傳複製號請會覽瀏'), set())
 
     def test_a_watermark_is_the_export_s_and_the_number_is_in_the_picture(self):
         """The export draws the watermark (its `Formats`); the number is put in here."""
