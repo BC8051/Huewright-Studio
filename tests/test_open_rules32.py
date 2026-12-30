@@ -774,7 +774,7 @@ class Box(Window):
 
 for _name in [name for name in dir(Window) if name.startswith('test_')]:       # (Box has its own only)
     setattr(Box, _name, None)
-Raw = Path(os.environ.get('HUEWRIGHT_FIXTURES', '/home/claude/hw/fixtures')) / 'X-T5.RAF'
+Raw = Path(os.environ.get('TR_RAW_QA', '/nonexistent')) / 'X-T5.RAF'
 
 
 class RawPhotos(StepsWindow):

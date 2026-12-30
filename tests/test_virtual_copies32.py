@@ -18,7 +18,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent, QSettings, QThreadPool, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
@@ -354,6 +354,10 @@ class Window(unittest.TestCase):
     def let_go(self, w):
         """(A hidden window keeps its 33 MB, and a hundred tests have the machine out of memory.)"""
         self.close(w)
+        # (A worker that has just said its result still needs the interpreter for a moment. The window's destructor waits for it and does
+        # not give the interpreter away: they would wait for each other for ever.)
+        for pool in w.findChildren(QThreadPool):
+            self.wait(lambda: pool.waitForDone(50), 'workers')
         w.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
