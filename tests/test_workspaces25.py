@@ -246,7 +246,7 @@ class Editor(unittest.TestCase):
         from tone_relay.i18n import listed, set_language, tr
         from tone_relay.tool_search import TOOLS as FOUND, matching_tools
         rail = {text for _, text, _ in TOOLS}
-        elsewhere = {'檔案', '照片', '運算', '說明'}                      # the menus
+        elsewhere = {'檔案', '照片', '運算', '說明', '步驟'}              # the menus; 3.2: a button at the left edge
         self.assertEqual({tool.location for tool in FOUND} - rail, elsewhere)
         self.assertEqual({tool.key: tool.location for tool in FOUND if tool.key in ('curve', 'skin', 'people', 'mask')},
                          {'curve': '編輯', 'skin': '人像', 'people': '移除', 'mask': '遮罩'})

@@ -103,6 +103,7 @@ from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_region, match_report
+from .history_panel import HistoryPanel
 from .moved_photos import MovedPhotos
 from .photo_copies import file_of, number_of
 from .virtual_copies import VirtualCopies, title_of
@@ -753,7 +754,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -1142,7 +1143,6 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         body.addWidget(self.tool_rail)
 
         left = QFrame()
-        self.folder_panel = left
         left.setObjectName('Side')
         left.setMinimumWidth(175)
         left.setMaximumWidth(370)
@@ -1173,7 +1173,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         self.folder_model.directoryLoaded.connect(self._highlight_folder)
         rail.addWidget(self.folder_tree, 1)
         rail.addWidget(button('查看已加入照片', self._show_imported, 'Quiet'))
-        self.workspace_splitter.addWidget(left)
+        self.folder_panel = self._build_steps(left)         # (3.2: the steps of the history take its place when asked for)
+        self.workspace_splitter.addWidget(self.folder_panel)
 
         stage = QFrame()
         stage.setObjectName('Stage')
@@ -3050,6 +3051,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         help_menu.addAction(about)
         # The keys of Lightroom (shortcuts.COMMANDS), once the menus' own actions exist.
         shortcuts.install(self, photos, edit, help_menu, view_menu)
+        self._build_step_actions(edit, view_menu)
 
     def _splitter_moved(self, *_):
         sizes = self.workspace_splitter.sizes()
@@ -3269,6 +3271,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         self.eyes.grid_bar.setVisible(self.gallery_open)
         self.gallery_toggle.setEnabled(bool(self.photos) or self.gallery_open)
         self.grid_action.setEnabled(self.gallery_toggle.isEnabled())
+        self._sync_side()
 
     def _quick_start(self):
         dialog = QDialog(self)
@@ -3311,6 +3314,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
             'models': self._model_center,
             'updates': self.updates.show_center,
             'negative': self._develop_options,
+            'steps': self._show_side_steps,
             'export': self._export,
         }
         if key in actions:
@@ -7566,6 +7570,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
             button_.setEnabled(action.isEnabled())
             shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
             button_.setToolTip(f"{action.text().replace('&&', '&')}  ·  {shortcut}")
+        self._steps_changed()
 
     def _undo(self):
         self._step_history(forward=False)
@@ -7590,31 +7595,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
             return
         entry = source.pop()
         target.append(entry)
-        for change in entry.changes:
-            settings = change.after if forward else change.before
-            if settings.keys() & {'match', 'reference_epoch', 'match_mode', 'fitted_mode', 'match_regions'}:
-                self._invalidate_match(change.shot)
-            for name, value in settings.items():
-                setattr(change.shot, name, value)
-        marked = [change.shot for change in entry.changes if 'catalog_mark' in change.after]
-        edited = [change.shot for change in entry.changes if change.after.keys() - {'catalog_mark'}]
-        self._mark_saved(edited)
-        self._reload_changed_development(entry.changes)
-        if marked:                              # (a rating, a flag or a tag)
-            self._marks_changed(marked)
-        shown = next((change.shot for change in entry.changes if change.shot.entry.listWidget() is self.list), None)
-        seen = (self.current, *self._selected_photos())     # (a paste onto several: they stay selected)
-        if shown is not None and not any(change.shot is shot for change in entry.changes for shot in seen):
-            self.list.setCurrentItem(shown.entry)
-        self._sync()
-        if self.current is not None and edited:
-            if self.current.portrait.in_use:
-                self._request_detection()
-            self._queue_preview(1)
-            if forward and any(change.shot is self.current and 'match_regions' in change.after for change in entry.changes):
-                self._fit_parts(entry)
-        self._moved_stepped(entry, forward)
-        self._copies_stepped(entry)
+        self._through_steps((entry,), forward)
         action = '重做' if forward else '復原'
         self._message(f'已{action}「{entry.title}」')
 

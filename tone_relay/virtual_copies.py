@@ -206,12 +206,15 @@ class VirtualCopies:
         self._list_copies(focus=self.current.file if self.current in copies else None)
         self._message(f'已刪除 {len(steps)} 個虛擬副本，可復原')
 
-    def _copies_stepped(self, entry):
-        """Undo or redo has passed a step in which copies came or went."""
-        changed = [change.shot for change in entry.changes if 'gone' in change.after]
+    def _copies_stepped(self, steps):
+        """Undo or redo has passed steps in which copies came or went. Those that came are chosen, but for a photo that is shown
+        and was itself on the way of a longer move."""
+        changed = list(dict.fromkeys(change.shot for step in steps for change in step.changes if 'gone' in change.after))
         if changed:
+            stays = (len(steps) > 1 and self.current is not None and not self.current.gone
+                     and any(change.shot is self.current for step in steps for change in step.changes))
             self.copies_away.difference_update(shot.path for shot in changed)
-            self._list_copies(changed, self.current.file if self.current in changed else None)
+            self._list_copies(() if stays else changed, self.current.file if self.current in changed and self.current.gone else None)
 
     # ---- after a rename (moved_photos.py) ----
     def _bring_copies(self, shot, copies):

@@ -24,6 +24,8 @@ This module knows files and tables; moved_search.py decides, moved_photos.py is 
 from dataclasses import dataclass
 from hashlib import blake2b
 
+from . import snapshots
+
 PIECE = 64 * 1024
 PLACES = 0., .4, .6875
 FORM = '1'                  # of the text: another way of reading gets another number, and fits none of this one
@@ -88,8 +90,9 @@ class Print:
     node: str                   # '' where the file system gives none
 
 
-RECORDS = 'edits', 'photo_marks', 'photo_flags', 'photo_copies'
-_NEWEST = 'max(' + ', '.join(f'ifnull((SELECT max({what}) FROM {table} WHERE {table}.path = {{0}}), 0)'
+RECORDS = 'edits', 'photo_marks', 'photo_flags', 'photo_copies', 'photo_snapshots'
+WHERE = {'photo_snapshots': f' AND {snapshots.HERE}'}       # (the others there are not of the photo at that path)
+_NEWEST = 'max(' + ', '.join(f'ifnull((SELECT max({what}) FROM {table} WHERE {table}.path = {{0}}{WHERE.get(table, "")}), 0)'
                              for table in RECORDS for what in (('revision', 'marked') if table == 'photo_copies' else ('revision',))) + ')'
 
 
@@ -128,7 +131,8 @@ def recorded(db, names):
     found = set()
     for places, group in _in_groups(names):
         for table in RECORDS:
-            found.update(name for name, in db.execute(f'SELECT path FROM {table} WHERE path IN ({places})', group))
+            found.update(name for name, in db.execute(
+                f'SELECT path FROM {table} WHERE path IN ({places}){WHERE.get(table, "")}', group))
     return found
 
 
@@ -166,6 +170,7 @@ def put_aside(db, name, held, became=''):
     db.executemany('INSERT INTO left_records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                    [(held.text, name, number, *held.signature, *row, became) for number, *row in (*kept, *copies)])
     db.execute('DELETE FROM photo_copies WHERE path = ?', (name,))
+    snapshots.put_aside(db, name, held.text, became)
 
 
 @dataclass(frozen=True)
@@ -179,10 +184,12 @@ class Left:
 
 def left(db, sizes):
     """The records without a place of files of these sizes that were brought over to nobody."""
-    return [Left(path, (size, modified), revision, text)
-            for places, group in _in_groups(sizes) for text, path, size, modified, revision in db.execute(
+    rows = [row for places, group in _in_groups(sizes) for row in db.execute(
                 f"""SELECT print, path, size, modified, max(revision) FROM left_records WHERE size IN ({places}) AND became = ''
                     GROUP BY print, path""", group)]
+    known = {row[:2] for row in rows}                   # (a photo can have had nothing but snapshots)
+    rows += [row for row in snapshots.left(db, sizes) if row[:2] not in known]
+    return [Left(path, (size, modified), revision, text) for text, path, size, modified, revision in rows]
 
 
 def left_record(db, text, path):

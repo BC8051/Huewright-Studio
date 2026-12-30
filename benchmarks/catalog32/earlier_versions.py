@@ -2,9 +2,10 @@
 
     python benchmarks/catalog32/earlier_versions.py <tree of v3.1.0> [<tree of v3.0.1> ...]
 
-This version makes a catalog, with virtual copies of an edited and of an unedited photo; each earlier one, a process of its own with
+This version makes a catalog, with virtual copies of an edited and of an unedited photo, and with named snapshots, also of a photo
+that has nothing else; each earlier one, a process of its own with
 its own code, opens it, reads all, stores an edit and a rating, looks for renamed photos, makes a daily copy; then this version opens
-what it left. After that all photos are renamed, and the earlier one is asked for them first (it must know nothing of the copies)."""
+what it left. After that all photos are renamed, and the earlier one is asked for them first (it must know nothing of the copies and the snapshots)."""
 from contextlib import closing
 from dataclasses import replace
 import json
@@ -89,7 +90,13 @@ def main():
                 now = file_signature(file)
                 store.save_many([(path_of(file, number), now, time_ns(), EditSettings(grade=Color(exposure=value)))],
                                 marks=[(path_of(file, number), now, time_ns(), CatalogMark(number, 'copy', 1))])
-            store.make_prints({path: file_signature(path) for path in paths})
+            bare = photos / 'bare.raf'              # nothing but snapshots
+            bare.write_bytes(np.random.default_rng(97).bytes(200_000))
+            for path, name, value in ((paths[4], 'burst', 5.1), (path_of(paths[2], 1), 'of the copy', 5.2), (solo, 'solo', 5.3),
+                                      (bare, 'first', 5.4), (bare, 'second', 5.5)):
+                file = paths[2] if name == 'of the copy' else path
+                store.add_snapshot(path, file_signature(file), name, EditSettings(grade=Color(exposure=value)))
+            store.make_prints({path: file_signature(path) for path in (*paths, bare)})
             before = tables(store.location)
             told = ask(tree, top, photos)
             assert Path(told['module']).is_relative_to(Path(tree).resolve()), told['module']
@@ -107,10 +114,12 @@ def main():
             again.make_prints(signatures)
             assert [(copy.number, round(copy.state.grade.exposure, 1), copy.mark) for copy in again.copies[paths[2]]] == [
                 (1, 2.1, CatalogMark(1, 'copy', 1)), (2, 2.2, CatalogMark(2, 'copy', 1))]
+            assert [one.name for one in again.snapshots(bare)] == ['second', 'first']
             for index, path in enumerate(paths):
                 path.rename(photos / f'new{(index * 3) % 8}.raf')
             plain.rename(photos / 'newplain.raf')
             solo.rename(photos / 'newsolo.raf')
+            bare.rename(photos / 'newbare.raf')
             told = ask(tree, top, photos, 'renamed')
             assert told == {'moved': {'newsolo.raf': 'solo.raf'}, 'unsure': 8}, told    # (the burst, as it always was)
             now, fresh = sorted(photos.iterdir()), EditStore(store.location)
@@ -118,16 +127,21 @@ def main():
             assert [path.name for path in have] == ['newsolo.raf']  # (stored by the earlier one, which left the copy behind)
             found, unsure = fresh.find_moved({path: file_signature(path) for path in now if path not in have},
                                              back={path: file_signature(path) for path in have})
-            assert (len(found), unsure) == (10, 0)
+            assert (len(found), unsure) == (11, 0)
             solo = found.pop(photos / 'newsolo.raf')
+            assert [row[2] for row in solo.snapshots] == ['solo']
+            bare = found.pop(photos / 'newbare.raf')
+            assert (bare.state, [row[2] for row in bare.snapshots]) == (None, ['first', 'second'])
+            assert sorted((Path(record.old).name, row[0], row[2]) for record in found.values() for row in record.snapshots) == [
+                ('2.raf', 1, 'of the copy'), ('4.raf', 0, 'burst')]
             assert (solo.state, solo.mark, [round(copy.state.grade.exposure, 1) for copy in solo.copies]) == (None, None, [3.1])
             assert [copy.number for copy in found.pop(photos / 'newplain.raf').copies] == [1]
             assert sorted(len(record.copies) for record in found.values()) == [0] * 7 + [2]
             for path, record in found.items():
                 index = int(Path(record.old).stem)
                 assert path.read_bytes() == np.random.default_rng(index).bytes(400_000)
-            print('  opened again here: all edits and the 4 copies there; 10 of 10 renamed photos recognised with their '
-                  'copies, also the one the earlier version had stored under its new name')
+            print('  opened again here: all edits, the 4 copies and the 5 snapshots there; 11 of 11 renamed photos recognised with '
+                  'theirs, also the one the earlier version had stored under its new name')
 
 
 if __name__ == '__main__':
