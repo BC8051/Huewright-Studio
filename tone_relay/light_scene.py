@@ -179,9 +179,10 @@ def resolve(image, optics, maps=None, *, gpu=True, progress=None, strict=False):
     return relight2.prepare(relative, relief, image, fine)
 
 
-def found(frame, name, look, portrait=Retouch(), strokes=(), analysis=None, *, strict=True, progress=None, made=None):
+def found(frame, name, look, portrait=Retouch(), strokes=(), analysis=None, *, strict=True, progress=None, made=None,
+          said='分析人物部位…'):
     """What `look(picture)` finds on the photo's shared picture, kept beside its scenes under `name` (the parts of the
-    person: match_region.py). The other arguments as for `for_photo`. `look` None: only what is known already, or None."""
+    person: match_region.py; the sky: sky.py). The other arguments as for `for_photo`. `look` None: only what is known already, or None."""
     settings = _content(portrait, strokes)
     if look is None:
         with _known_lock:
@@ -189,11 +190,11 @@ def found(frame, name, look, portrait=Retouch(), strokes=(), analysis=None, *, s
     item = _find(frame, settings, analysis if settings[0] != Retouch().shape or settings[1] else None, strict)
     while not item.lock.acquire(timeout=.2):
         if progress:
-            progress('分析人物部位…')
+            progress(said)
     try:
         if name not in item.maps:
             if progress:
-                progress('分析人物部位…')
+                progress(said)
             if made is not None and _is_picture(portrait, strokes, analysis):
                 image = made
             else:

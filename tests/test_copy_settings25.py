@@ -110,7 +110,7 @@ class Groups(unittest.TestCase):
 
     def test_the_groups_a_photo_was_edited_in(self):
         self.assertEqual(copy_settings.modified(EditSettings()), frozenset())
-        self.assertEqual(copy_settings.modified(edited()), set(IDS) - {'curves', 'lens_blur', 'rays', 'crop', 'geometry'})
+        self.assertEqual(copy_settings.modified(edited()), set(IDS) - {'curves', 'lens_blur', 'rays', 'sky', 'crop', 'geometry'})
         plain = EditSettings()
         self.assertEqual(copy_settings.modified(replace(plain, grade=replace(plain.grade, exposure=.1))), {'tone'})
         self.assertEqual(copy_settings.modified(replace(plain, raw=replace(LEGACY, wb_kelvin=5200))), {'white_balance'})
