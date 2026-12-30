@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 from . import capture_info
 from .edit_state import same_file
+from .photo_copies import file_of, number_of             # noqa: F401 - (photo_filter asks for them here)
 
 # Raise it when `Facts` or what is taken from a reading changes; what was kept is then read again. A reader that counts its
 # own versions is followed by itself.
@@ -36,18 +37,6 @@ class Facts(NamedTuple):
 
 
 FIXED = '(fixed)'                       # `Facts.lens` of a camera whose lens does not come off and has no name in the file
-
-try:                                    # 3.2: several versions of one photo (photo_copies.py)
-    from .photo_copies import file_of, number_of
-except ImportError:
-    def file_of(path):
-        """The file a photo of the list is a version of."""
-        return path
-
-    def number_of(path):
-        """Which version of its file a photo of the list is: 0 is the photo itself."""
-        return 0
-
 
 def read(path):
     """`Facts` of a file. Never raises; reads the file, so not on the interface thread."""
