@@ -206,7 +206,7 @@ def _round_the_pupil(tone, size, x0, y0, centre, radius, upper, lower):
     if not found or max(found)[0] < .25:
         return None, 0.
     rim = float(np.mean([r for score, r in found if score > max(found)[0] - .06]))       # (several are as clear: the middle one)
-    if wide > .58 * rim:                                    # (a brown iris on the white is no pupil)
+    if wide > .49 * rim:                                    # (a brown iris on the white is no pupil)
         return None, 0.
     return (float(own[0]), float(own[1]), rim), float(wide)
 
