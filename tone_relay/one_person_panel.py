@@ -303,7 +303,7 @@ class SinglePerson:
     def _show_people(self):
         if self.person_chosen[0] is not self.current:
             self.person_chosen = None, None     # (a photo that was closed is not held)
-        self.canvas.people = self.person_marks if self.person_row.pick.isChecked() else None
+        self.canvas.people = self.person_marks if self.person_row.pick.isChecked() else self.sky_panel.marks_shown()
         self.canvas.update()
 
     def _entries(self, people, stored):

@@ -21,7 +21,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from . import ai_masks, scene
+from . import ai_masks, scene, sky_gaps
 from .color import as_float, exposure_luminance, linear_to_srgb, smoothstep, srgb_to_linear, to_u16
 
 WORK = 1560                 # px of the long side on which the sky is found (light_scene.SIDE)
@@ -47,6 +47,7 @@ class SkyEdit:
     light: float = 0.           # stops
     edge: float = 0.            # -1 .. 1: the sky ends earlier .. reaches further into the foreground
     follow: float = .5          # how far the foreground follows the light of the new sky
+    gaps: tuple = ()            # ((x, y), ...) fractions of the photo's frame: sky the network missed (sky_gaps.py). Written when used
     view: tuple = ()            # how the finished picture is turned (`facing`). Never in a record: it follows from the geometry
 
     @property
@@ -75,11 +76,13 @@ def decode(data):
         if isinstance(value, (int, float)) and not isinstance(value, bool) and np.isfinite(value):
             values[name] = float(min(max(value, low), high))
     name = data.get('name')
-    return SkyEdit(photo, name[:200] if isinstance(name, str) else '', mirrored=data.get('mirrored') is True, **values)
+    return SkyEdit(photo, name[:200] if isinstance(name, str) else '', mirrored=data.get('mirrored') is True,
+                   gaps=sky_gaps.decode(data.get('gaps')), **values)
 
 
 def encode(edit):
-    return {item: getattr(edit, item) for item in ('photo', 'name', 'mirrored', *LIMITS)}
+    data = {item: getattr(edit, item) for item in ('photo', 'name', 'mirrored', *LIMITS)}
+    return {**data, 'gaps': [list(place) for place in edit.gaps]} if edit.gaps else data
 
 
 def facing(optics, geometry):
@@ -93,6 +96,13 @@ def facing(optics, geometry):
     view = (side * cos(turn), -sin(turn), side * sin(turn), cos(turn))
     view = tuple(round(value, 6) + 0. for value in view)
     return optics if optics.sky.view == view else replace(optics, sky=replace(optics.sky, view=view))
+
+
+def on_another(optics, target):
+    """`optics` for another photo, whose own were `target`: the gaps pointed at on a photo are that photo's."""
+    if not optics.sky.active or optics.sky.gaps == target.sky.gaps:
+        return optics
+    return replace(optics, sky=replace(optics.sky, gaps=target.sky.gaps))
 
 
 # --- where the sky is -------------------------------------------------------------------------------------------------------
@@ -114,6 +124,13 @@ def _spread(values, weight, sigmas):
         result += share * part[..., :3]
         total += share * part[..., 3]
     return result / total[..., None]
+
+
+def _same(area):
+    """The same area once more, for another set of gaps."""
+    other = Area.__new__(Area)
+    other.__dict__.update(area.__dict__, last=None)
+    return other
 
 
 def _plane(values):
@@ -146,15 +163,17 @@ def _project(linear, sky, front):
 class Area:
     """The sky of one photo, for a frame of any size of it."""
 
-    def __init__(self, image, matte, through=None):
+    def __init__(self, image, matte, through=None, regions=(), rest_of=None):
         """`image`: the photo at WORK (uint16 RGB); `matte`: the network's selection of the sky, of any size; `through`: how far
-        each place is something the sky shows through (trees, fences), of any size."""
+        each place is something the sky shows through (trees, fences), of any size; `regions`: places the user has pointed at as
+        sky, a mask of the size of `image` for each (`opened`); `rest_of`: the area of the photo this picture is a part of."""
         h, w = image.shape[:2]
         self.shape = h, w
+        self.given, self.gaps, self.last = (image, matte, through), {}, None
         colours = as_float(image)
         linear = srgb_to_linear(colours)
         coarse = cv2.resize(matte, (w, h), interpolation=cv2.INTER_LINEAR) if matte.shape != (h, w) else matte
-        side = max(h, w)
+        side = max(h, w) if rest_of is None else max(rest_of.shape)
         unit = side / WORK
         self.share = float((coarse > .5).mean())
         disc = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(1, round(r * unit)) + 1,) * 2)     # noqa: E731
@@ -166,8 +185,16 @@ class Area:
         dark = cv2.morphologyEx(gray, cv2.MORPH_CLOSE, kernel) - gray
         pale = gray - cv2.morphologyEx(gray, cv2.MORPH_OPEN, kernel)
         inner = cv2.erode((coarse > .96).astype(np.uint8), disc(3), borderValue=1) > 0
-        grain = float(np.quantile(dark[inner], .75)) if inner.any() else 0.
+        grain = rest_of.grain if rest_of is not None else float(np.quantile(dark[inner], .75)) if inner.any() else 0.
+        self.grain = grain
         clear = inner & (dark < .03 + 2 * grain) & (pale < .06 + 2 * grain)
+        shown = np.zeros((h, w), bool)
+        for region in regions:
+            shown |= region
+        if regions:                                             # (the light in a gap is its own: it counts as sky there)
+            coarse = np.maximum(coarse, cv2.GaussianBlur(shown.astype(np.float32), (0, 0), .8 * unit))
+            middle = cv2.erode(shown.astype(np.uint8), disc(1)) > 0
+            clear |= middle if middle.any() else shown
         old = _spread(linear, clear.astype(np.float32), ((2 * unit, 1.), (5 * unit, .15), (18 * unit, 5e-3), (90 * unit, 5e-5)))
         alike = np.abs(colours - linear_to_srgb(old)).max(-1) < .05 + grain
 
@@ -240,10 +267,13 @@ class Area:
         told = smoothstep(.07, .22, gap(near))                  # (where the two look alike the colour says nothing)
         share, _ = _project(linear, old, near)
         # (more than the noise of this sky, and more than its stars)
-        stars = float(np.quantile(pale[inner], .9)) if inner.any() else 0.
+        stars = rest_of.stars if rest_of is not None else float(np.quantile(pale[inner], .9)) if inner.any() else 0.
+        self.stars = stars
         lines = (np.maximum(smoothstep(.05 + 2 * grain, .13 + 2 * grain, dark), smoothstep(.10 + 2 * stars, .22 + 2 * stars, pale))
                  * smoothstep(.10, .35, 1 - share))
         lines = cv2.dilate((lines * (coarse > .5)).astype(np.float32), disc(2))
+        if regions:                                             # (a narrow gap is itself a bright line)
+            lines *= cv2.dilate(shown.astype(np.uint8), disc(4)) == 0
         # A twig hangs together with the tree, a wire comes from the edge of the photo. Birds and the edges of clouds do
         # not: they go with the old sky.
         front = cv2.dilate((coarse < .5).astype(np.uint8), disc(3)) > 0
@@ -281,7 +311,79 @@ class Area:
 
     @property
     def found(self):
-        return self.share >= LEAST
+        return self.share >= LEAST or any(region is not None for region in self.gaps.values())
+
+    def region(self, place):
+        """The gap at a place (fractions of the frame) as a mask of the size of the work frame, or None."""
+        x, y = sky_gaps._pixel(place, self.old[0].size[::-1])
+        old = linear_to_srgb(np.array([plane.getpixel((x, y)) for plane in self.old], np.float32))
+        return sky_gaps.grow(as_float(self.given[0]), place, old, min(self.grain, .03))
+
+    def opened(self, places):
+        """This area with the gaps at `places` (SkyEdit.gaps) as sky too; `gaps` {place: mask or None} says what came of each."""
+        if not places:
+            return self
+        if self.last is None or self.last[0] != places:
+            known = self.last[1].gaps if self.last is not None else {}
+            regions = {place: known[place] if place in known else self.region(place) for place in places}
+            area = _same(self)
+            grown = [region for region in regions.values() if region is not None]
+            if grown:
+                self._open(area, np.logical_or.reduce(grown))
+            area.gaps = regions
+            self.last = places, area
+        return self.last[1]
+
+    def _open(self, area, shown):
+        """Take `shown` (a mask) into `area`, a copy of this one: what is around it is looked at again, the rest stays."""
+        h, w = self.shape
+        unit = max(h, w) / WORK
+        image, matte, through = self.given
+        fit = lambda plane: plane if plane is None or plane.shape == (h, w) else cv2.resize(plane, (w, h), interpolation=cv2.INTER_LINEAR)     # noqa: E731
+        matte, through = fit(matte), fit(through)
+        planes = {name: [np.array(plane) for plane in (value if isinstance(value, tuple) else (value,))]
+                  for name, value in ((name, getattr(self, name)) for name in ('guided', 'sure', 'trust', 'solid', 'old', 'near', 'most'))}
+        # (the gaps that lie near each other are looked at together)
+        reach = round(130 * unit)
+        near = cv2.dilate(shown.astype(np.uint8), np.ones((2 * round(40 * unit) + 1,) * 2, np.uint8))
+        for x, y, bw, bh, _ in cv2.connectedComponentsWithStats(near)[2][1:]:
+            x0, y0 = max(0, x - reach) // 2 * 2, max(0, y - reach) // 2 * 2
+            x1, y1 = min(w, x + bw + reach), min(h, y + bh + reach)
+            at = slice(y0, y1), slice(x0, x1)
+            part = Area(np.ascontiguousarray(image[at]), matte[at], None if through is None else through[at], (shown[at],), self)
+            mine = np.zeros((h, w), np.uint8)
+            mine[y:y + bh, x:x + bw] = shown[y:y + bh, x:x + bw]
+            weight = 1 - smoothstep(20, 40, cv2.distanceTransform(1 - mine[at], cv2.DIST_L2, 5) / unit)
+            for name, held in planes.items():
+                value = getattr(part, name)
+                for whole, new in zip(held, value if isinstance(value, tuple) else (value,)):
+                    k = (x0, y0) if whole.shape == (h, w) else (x0 // 2, y0 // 2)
+                    new = np.asarray(new)[:whole.shape[0] - k[1], :whole.shape[1] - k[0]]
+                    share = weight if weight.shape == new.shape else cv2.resize(weight, new.shape[::-1], interpolation=cv2.INTER_AREA)
+                    there = whole[k[1]:k[1] + new.shape[0], k[0]:k[0] + new.shape[1]]
+                    there += share * (new - there)
+        for name, held in planes.items():
+            setattr(area, name, tuple(map(_plane, held)) if len(held) > 1 else _plane(held[0]))
+        if self.share < LEAST:          # (otherwise the new sky stays where it is, and so does its light)
+            area.small = cv2.resize(shown.astype(np.float32), self.small.shape[::-1], interpolation=cv2.INTER_AREA)
+            area.light = srgb_to_linear(as_float(image[shown])).mean(0)
+
+    def gap_at(self, place):
+        """Which of the opened gaps a place lies in (its own place), or None."""
+        h, w = self.shape
+        x, y = sky_gaps._pixel(place, (h, w))
+        r = max(2, round(3 * max(h, w) / WORK))
+        for own, region in self.gaps.items():
+            if region is not None and region[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].any():
+                return own
+        return None
+
+    def sky_at(self, place):
+        """The share of the sky at a place."""
+        h, w = self.shape
+        x, y = sky_gaps._pixel(place, (h, w))
+        share, _ = self.rows(self.given[0][y:y + 1, x:x + 1], y, y + 1, (h, w), slice(x, x + 1))
+        return float(share[0, 0])
 
     def rows(self, frame, y, stop, shape=None, cols=None):
         """(share of the sky, linear light of the rest) of rows y..stop. `frame`: those rows (sRGB); `cols`: a slice, when
@@ -489,15 +591,20 @@ class Plan:
     KEEP = 3                        # frames
     MEASURED = 4_500_000            # px: up to here the shares of a frame are kept as well (16 bytes a pixel)
 
-    def __init__(self, area, picture, edit, frames=None):
-        self.area, self.picture, self.edit = area, picture, edit
+    def __init__(self, area, picture, edit, frames=None, whole=None):
+        self.area, self.picture, self.edit = area, picture, edit        # `area`: with the gaps of `edit` opened
+        self.whole = area if whole is None else whole
         self.frames = _Frames() if frames is None else frames
 
     def of(self, edit):
         """The same photo and sky picture with other settings; None when it is another picture."""
         if edit == self.edit:
             return self
-        return Plan(self.area, self.picture, edit, self.frames) if edit.photo == self.edit.photo else None
+        if edit.photo != self.edit.photo:
+            return None
+        if edit.gaps != self.edit.gaps:
+            return Plan(self.whole.opened(edit.gaps), self.picture, edit, whole=self.whole)
+        return Plan(self.area, self.picture, edit, self.frames, self.whole)
 
     def lay(self, frame, progress=None):
         """The frame (uint16 RGB) with the new sky; the frame itself where the photo has none. Not to be written into."""
@@ -539,8 +646,8 @@ def plan(frame, edit, portrait, strokes, analysis, *, strict=True, progress=None
     """The `Plan` of a photo; the arguments as for `on_photo`. Raises SkyError when the picture or the model is not there."""
     from . import sky_store
     picture = sky_store.load(edit)          # (first: without it nothing has to be looked for)
-    return Plan(on_photo(frame, portrait, strokes, analysis, strict=strict, progress=progress, made=made, known=known, own=own),
-                picture, edit)
+    area = on_photo(frame, portrait, strokes, analysis, strict=strict, progress=progress, made=made, known=known, own=own)
+    return Plan(area.opened(edit.gaps), picture, edit, whole=area)
 
 
 class Work:

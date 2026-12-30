@@ -15,10 +15,10 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from tone_relay import creative_rays, i18n, light_scene, look_thumbnail, model_store, parts_final, scene, sky, sky_store  # noqa: E402
+from tone_relay import creative_rays, i18n, light_scene, look_thumbnail, model_store, parts_final, scene, sky, sky_gaps, sky_store  # noqa: E402
 from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
 from tone_relay.color import Color, as_float, build_cube, linear_to_srgb, srgb_to_linear, to_u16  # noqa: E402
-from tone_relay.copy_settings import chosen, modified  # noqa: E402
+from tone_relay.copy_settings import IDS, chosen, modified  # noqa: E402
 from tone_relay.edit_state import EditSettings, decode_state, encode_state, look_digest, newer_features  # noqa: E402
 from tone_relay.exports import Formats, export_photo  # noqa: E402
 from tone_relay.film import Film  # noqa: E402
@@ -163,6 +163,76 @@ class Laying(unittest.TestCase):
         self.assertIsNone(plan.of(replace(self.edit, photo='cd' * 32)))
 
 
+class Gaps(unittest.TestCase):
+    """A gap between the hair and the neck that the network took for part of the person, and a white bow beside it."""
+    GAP, BOW = (300, 300, 34, 22), (350, 215, 26, 16)           # (middle, half axes) in the photo below, twice as large as `pictured`
+
+    @classmethod
+    def setUpClass(cls):
+        photo, share, own = pictured()
+        size = (W * 2, H * 2)
+        cls.share, own = (cv2.resize(plane, size, interpolation=cv2.INTER_LINEAR) for plane in (share, own))
+        cls.missed = network(cls.share)
+        ys, xs = np.mgrid[:H * 2, :W * 2].astype(np.float32)
+        oval = lambda at: np.clip((1 - np.hypot((xs - at[0] - 300) / at[2], (ys - at[1] - 200) / at[3])) * at[3] / 3 + .5, 0, 1)      # noqa: E731
+        gap, bow = oval(cls.GAP), oval(cls.BOW)
+        for x in (590, 603, 616):                       # single hairs across it
+            gap = gap * (1 - .8 * np.exp(-((xs - x - (ys - 500) * .4) / 1.1) ** 2))
+        cls.share = np.maximum(cls.share, gap)
+        cls.own = own * (1 - bow[..., None]) + SKY * bow[..., None]
+        cls.gap, cls.bow = gap, bow
+        cls.photo = to_u16(linear_to_srgb(SKY * cls.share[..., None] + cls.own * (1 - cls.share[..., None])))
+        cls.area = sky.Area(cls.photo, cls.missed)
+        cls.place = (612.5 / (W * 2), 500.5 / (H * 2))
+        cls.edit = sky.SkyEdit(ID, follow=0.)
+
+    def lighter(self, area):
+        """How much lighter than the right answer the partly transparent places in and around the gap are."""
+        laid = sky.Painter(area, new_sky(), self.edit).rows((H * 2, W * 2), 0, H * 2)
+        truth = laid * self.share[..., None] + self.own * (1 - self.share[..., None])
+        got = srgb_to_linear(as_float(sky.lay(area, self.photo, new_sky(), self.edit)))
+        return float(np.maximum((got - truth)[self.gap > .04].mean(1), 0).mean())
+
+    def test_a_click_opens_the_gap_and_its_edge_is_clean(self):
+        area = self.area.opened((self.place,))
+        self.assertGreater(self.lighter(self.area), .3)
+        self.assertLess(self.lighter(area), .03)
+        self.assertGreater(area.sky_at(self.place), .95)
+        away = cv2.dilate((self.gap > 0).astype(np.uint8), np.ones((121, 121), np.uint8)) == 0
+        before, after = (sky.lay(one, self.photo, new_sky(), self.edit) for one in (self.area, area))
+        self.assertTrue(np.array_equal(before[away], after[away]))              # (nothing else moves)
+        self.assertLess(np.abs(after.astype(int) - before)[self.bow > .9].max(), 700)       # (the white bow beside it stays)
+
+    def test_which_gap_a_place_is_in(self):
+        area = self.area.opened((self.place,))
+        self.assertEqual(area.gap_at((590 / (W * 2), 492 / (H * 2))), self.place)
+        self.assertIsNone(area.gap_at((650 / (W * 2), 415 / (H * 2))))
+        self.assertIsNone(self.area.gap_at(self.place))
+        self.assertIs(self.area.opened(()), self.area)
+
+    def test_what_is_as_large_as_a_wall_is_no_gap(self):
+        plain = np.full((300, 400, 3), .8, np.float32)
+        self.assertIsNone(sky_gaps.grow(plain, (.5, .5), (.8, .8, .8)))
+
+    def test_the_new_sky_does_not_move_for_a_gap(self):
+        first, then = (sky.Painter(one, new_sky(), self.edit).move for one in (self.area, self.area.opened((self.place,))))
+        self.assertTrue(np.array_equal(first, then))
+
+    def test_the_record(self):
+        edit = replace(self.edit, gaps=((.25, .5), (.1, .9)))
+        state = EditSettings(optics=Optics(sky=edit))
+        self.assertEqual(decode_state(encode_state(state)).optics.sky, edit)
+        self.assertNotIn('gaps', sky.encode(self.edit))
+        for strange in ('x', [1], [[.1]], [[.1, 'a']], [[2., .1]], [[float('nan'), .1]], [[True, .1]], {'a': 1}, None):
+            self.assertEqual(sky.decode({**sky.encode(edit), 'gaps': strange}).gaps, ())
+        self.assertEqual(len(sky.decode({**sky.encode(edit), 'gaps': [[.1, .1]] * 999}).gaps), sky_gaps.MOST)
+
+    def test_another_photo_keeps_its_own(self):
+        source = EditSettings(optics=Optics(sky=replace(self.edit, gaps=((.25, .5),))))
+        for target in (EditSettings(), EditSettings(optics=Optics(sky=replace(self.edit, gaps=((.7, .7),))))):
+            self.assertEqual(chosen(source, target, IDS)['optics'].sky.gaps, target.optics.sky.gaps)
+
+
 class Records(unittest.TestCase):
     EDIT = sky.SkyEdit(ID, '夕陽.jpg', .8, .25, -.5, 1.5, True, -.75, .1, .6)
 
@@ -278,7 +348,8 @@ class Pictures(unittest.TestCase):
         return cv2.imread(str(done[0]), cv2.IMREAD_UNCHANGED)[..., ::-1]
 
     def test_the_view_and_the_file_are_the_same(self):
-        for optics in (self.optics, replace(self.optics, vignette=.5, clarity=.3)):
+        gaps = replace(self.optics.sky, gaps=((.5, .6), (.5, .95)))
+        for optics in (self.optics, replace(self.optics, vignette=.5, clarity=.3), replace(self.optics, sky=gaps)):
             photo = load_photo(self.known.path, 1560)
             full = load_photo(self.known.path).image
             (_, *_), _ = self.rendered(photo.image, optics)
@@ -473,6 +544,47 @@ class Window(unittest.TestCase):
         self.assertEqual(window.current.optics.sky, first.optics.sky)
         self.assertEqual(window.display_ai_mattes.get('_skipped'), {})
         self.assertIsNotNone(window.display_ai_mattes.get('_sky'))
+
+    def test_a_click_on_a_missed_gap(self):
+        window, panel = self.window, self.window.sky_panel
+        photo = cv2.imread(str(self.known.path))
+        y, x = np.mgrid[:H * 3, :W * 3]
+        photo[np.hypot(x - 960, y - 760) < 40] = photo[30, 30]           # a hole in the head, as light as the sky
+        cv2.imwrite(str(self.known.folder / 'gap.png'), photo)
+        window.add_files([str(self.known.folder / 'gap.png')])
+        self.until(lambda: window.current is not None and window.current.path.name == 'gap.png' and window.current.photo is not None)
+        self.assertFalse(panel.pick.isVisibleTo(panel.body))
+        panel.add_file(self.known.sky_file)
+        self.until(lambda: window.current.optics.sky.active)
+        self.settled()
+        first = window.preview_pixels.copy()
+        window._open_tool('sky')
+        panel.pick.click()
+        marks = window.canvas.people
+        self.assertTrue(marks.over((.5, .6)))
+        window.canvas.grab()
+        marks.pick((.5, 760 / (H * 3)))
+        self.until(lambda: window.current.optics.sky.gaps)
+        self.settled()
+        middle = first.shape[0] * 760 // (H * 3), first.shape[1] // 2
+        self.assertGreater(int(first[middle].min()) - int(window.preview_pixels[middle].min()), 15000)
+        self.assertTrue(panel.clear.isVisibleTo(panel.body))
+        window.canvas.grab()
+        for place in ((.5, .2), (.5, .95)):                     # the new sky itself; the ground, which is no gap
+            marks.pick(place)
+            self.until(lambda: not panel.growing)
+            self.assertEqual(len(window.current.optics.sky.gaps), 1)
+        marks.pick((.49, 770 / (H * 3)))                        # the same gap again: no more
+        self.assertEqual(window.current.optics.sky.gaps, ())
+        self.settled()
+        self.assertTrue(np.array_equal(window.preview_pixels, first))
+        window._undo()
+        self.settled()
+        panel.clear.click()
+        self.assertEqual(window.current.optics.sky.gaps, ())
+        self.assertTrue(panel.escape())
+        self.assertIsNone(window.canvas.people)
+        self.assertFalse(panel.escape())
 
     def test_a_turn_of_the_photo_keeps_the_sky_upright(self):
         window = self.window

@@ -6331,7 +6331,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             if self.lens_panel.tool is not None:
                 self.lens_panel.choose(None)
                 return
-            if self.eyes.escape() or self._person_escape():
+            if self.eyes.escape() or self._person_escape() or self.sky_panel.escape():
                 return
             if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
                 self._toggle_full_screen()
