@@ -18,6 +18,7 @@ from tone_relay import desktop, exports, light_scene, look_thumbnail, retouch
 from tone_relay.color import Color, build_cube
 from tone_relay.edit_state import EditSettings
 from tone_relay.film import Film
+from tone_relay.geometry import Geometry
 from tone_relay.imaging import Optics, load_photo
 from tone_relay.preview import PreviewRenderer
 from tone_relay.retouch import Retouch, Stroke, render_retouch
@@ -86,7 +87,7 @@ class SpotsOfAnOlderPhoto(unittest.TestCase):
                                  _trial_film=lambda shot: None)
         shot = SimpleNamespace(tone=65, chroma=85, skin=40, grade=Color(), match_guard=None, match_regions=(), film=Film(), analysis=None,
                                optics=Optics(), strokes=SPOTS, portrait=Retouch(method=1, smooth=.5),
-                               photo=SimpleNamespace(image=self))
+                               photo=SimpleNamespace(image=self), geometry=Geometry())
         self.assertEqual(desktop.MainWindow._render_snapshot(window, shot)[3], Retouch(method=1))
 
 

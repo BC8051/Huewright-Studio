@@ -407,7 +407,7 @@ class Window(unittest.TestCase):
         self.addCleanup(setattr, model_store, '_STORE', before)
         self.window = MainWindow(settings=QSettings(str(Path(folder.name) / 'a.ini'), QSettings.Format.IniFormat),
                                  data_dir=Path(folder.name) / 'data')
-        self.addCleanup(self.window.close)
+        self.addCleanup(self.shut)
         store = model_store.store()
         self.known = Known(self)
         model_store._STORE = store
@@ -426,6 +426,11 @@ class Window(unittest.TestCase):
             self.app.processEvents()
             self.assertLess(monotonic(), end)
             sleep(.005)
+
+    def shut(self):
+        """Close, and wait for it: a window with work left closes later, and stores the last edit into its folder first."""
+        self.window.close()
+        self.until(lambda: self.window.closed)
 
     def settled(self):
         window = self.window

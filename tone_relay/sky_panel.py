@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QPushButton
 
 from . import scene, sky, sky_store
 from .file_dialogs import getOpenFileName
-from .i18n import set_text, set_tooltip, tr
+from .i18n import localize, set_text, set_tooltip, tr
 from .panel_widgets import Fold
 from .widgets import Knob, label
 
@@ -86,7 +86,8 @@ class SkyPanel(Fold):
         edit = self._edit()
         with QSignalBlocker(self.choice):
             self.choice.clear()
-            self.choice.addItem(tr(OWN), '')
+            self.choice.addItem(OWN, '')
+            localize(self.choice)               # (it keeps the Chinese of the entry, for a change of the language)
             for kept in self.skies:
                 self.choice.addItem(self._icon(kept.small), kept.name, kept.photo)
             if photo and self.choice.findData(photo) < 0:
