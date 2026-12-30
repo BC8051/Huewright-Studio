@@ -1409,6 +1409,12 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
         if keep_wide and suffix in RAW_EXTS and max(image.shape[:2]) >= preview_side * WIDE_MIN:
             wide = owned_rgb16(image)
         image = resize_photo(image, preview_side)
+    if raw_options.vignetting:
+        # The manual vignetting comes last, on the sizes that are kept: a factor for each pixel, and a photo of many of them takes seconds.
+        from .lens_manual import shade
+        image, wide = (None if frame is None else
+                       shade(frame, raw_options.vignetting, raw_options.vignetting_midpoint, raw_clean.workers(frame.shape[0] * frame.shape[1]))
+                       for frame in (image, wide))
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
                  wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
                  lens_makers.info(path, raw_options.lens_known) if is_raw and _own_raw(path) else None)

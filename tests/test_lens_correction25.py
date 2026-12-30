@@ -240,7 +240,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(raw_engine.LENS_CORRECTIONS, ('embedded', 'always', 'vignetting', 'off'))
         self.assertEqual(raw_engine.DETAIL_FIELDS, (*raw_engine.CLEAN_FIELDS, 'lens_correction', 'ai_denoise'))
         self.assertEqual(raw_engine.CLEAN_FIELDS, ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'))
-        after = (*raw_engine.FRAME_FIELDS, *raw_engine.LOOK_FIELDS, *raw_engine.LENS_FIELDS)
+        after = (*raw_engine.FRAME_FIELDS, *raw_engine.LOOK_FIELDS, *raw_engine.LENS_FIELDS, *raw_engine.SHADE_FIELDS)
         self.assertEqual(tuple(asdict(LEGACY))[-len(raw_engine.DETAIL_FIELDS) - len(after):],
                          (*raw_engine.DETAIL_FIELDS, *after))                                               # field order
         with self.assertRaises(ValueError):

@@ -69,6 +69,10 @@ class RawOptions:
     # 3.2: which list of checked lenses 'embedded' goes by (lens_checked). A photo that was edited when the list was shorter keeps
     # that one, or a lens added to the list would move its picture. Not written while it is the newest.
     lens_known: int = lens_checked.NOW
+    # 3.2: the manual vignetting slider of any photo (lens_manual), -100 to 100: positive lifts the corners; and how far in it reaches
+    # (0 to 100, 50 as the light falls off). As `distortion` it is applied to the loaded frame.
+    vignetting: float = 0.
+    vignetting_midpoint: float = 50.
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -83,6 +87,8 @@ class RawOptions:
             raise ValueError('未辨識的鏡頭校正方式')
         if not (np.isfinite(self.distortion) and -100 <= self.distortion <= 100):
             raise ValueError('變形校正需介於 -100 與 100')
+        if not (-100 <= self.vignetting <= 100 and 0 <= self.vignetting_midpoint <= 100):
+            raise ValueError('暗角校正需介於 -100 與 100')
         if not (np.isfinite(self.adaptive) and 0 <= self.adaptive <= 2):
             raise ValueError('自適應強度需介於 0 與 200')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
@@ -102,6 +108,8 @@ FRAME_FIELDS = ('distortion',)
 LOOK_FIELDS = ('adaptive',)
 # What goes with `lens_correction` (3.2): not in a record, nor in a digest of the settings, while they have their defaults.
 LENS_FIELDS = ('lens_known',)
+# The manual vignetting: applied to the loaded frame too, but no pixel moves.
+SHADE_FIELDS = 'vignetting', 'vignetting_midpoint'
 # What the records made before a setting existed were made with, where that is not the setting's default.
 FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 

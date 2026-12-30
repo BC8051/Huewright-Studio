@@ -63,3 +63,23 @@ Found here:
 it does not know that a newer version made them, so all other records keep 2. An edited record of 3.1 for one of these files is read as
 `off` with `lens_kept`, as 3.1 did it for Sony. Every place that writes a record has to say for which photo:
 `encode_state(state, path=...)` (the catalog, `sidecar.py`, `adobe.editable_packet`).
+
+## Sliders for any photo
+
+`RawOptions.distortion` (Lightroom's manual Distortion, 2.5) was there already, in 裁切與幾何; it is shown at 鏡頭校正 as well, one
+setting under two sliders. New: `vignetting` (-100 to 100) and `vignetting_midpoint` (`lens_manual.py`), a factor in linear light, two
+stops at the corner for 100. Both work on the loaded frame of any photo (`imaging.load_photo`), after the distortion, and are not stored
+at 0.
+
+The frame is a finished picture, so the lift gives way near white: a pixel's largest channel is taken for light that was held back
+already. Outer part of the frame (beyond 0.6 of half the diagonal), 手動暗角 60:
+
+| photo | at the limit before | with a plain factor | as it is |
+| --- | --- | --- | --- |
+| 70D, sky and snow | 0.0 % | 30.9 % | 0.0 % |
+| X-T5 | 12.2 % | 30.7 % | 12.4 % |
+| R6 Mark III | 5.9 % | 9.7 % | 6.1 % |
+| V1, clouds | 0.0 % | 1.4 % | 0.0 % |
+
+A held slider draws on the settled preview (`Held`, 10 ms of processor time at 1560 x 1040; mean 0.9 of 255 from the frame that is
+loaded when it is let go). 24 megapixels take 2.5 s for the file.

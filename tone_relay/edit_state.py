@@ -324,9 +324,10 @@ def _load_grade(data):
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
 # selections 2: AI selections found before the noise reduction (denoise_order.py); an earlier build finds them after it in the file
+# lens_manual 1: the manual vignetting of the loaded frame (lens_manual.py); an earlier build leaves it out
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1, 'selections': denoise_order.VERSION}
+            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1}
 
 
 def feature_levels(state):
@@ -352,6 +353,8 @@ def feature_levels(state):
         levels['match'] = 2
     if state.portrait.eye_veins:
         levels['eye_veins'] = 1
+    if state.raw.vignetting:
+        levels['lens_manual'] = 1
     return levels
 
 
@@ -401,6 +404,8 @@ def _pack_raw(raw):
         del packed['adaptive']
     if raw.lens_known == lens_checked.NOW:
         del packed['lens_known']
+    if not raw.vignetting:
+        del packed['vignetting'], packed['vignetting_midpoint']
     return packed
 
 
@@ -581,7 +586,9 @@ def decode_state(encoded, notes=None, path=None):
                    else 'vignetting' if placed else 'embedded',
                    _number(develop.get('ai_denoise', 0.), 0, 1),
                    _number(develop.get('distortion', 0.), -100, 100),
-                   _number(develop.get('adaptive', 1.), 0, 2), lens_checked.NOW),
+                   _number(develop.get('adaptive', 1.), 0, 2), lens_checked.NOW,
+                   vignetting=_number(develop.get('vignetting', 0.), -100, 100),
+                   vignetting_midpoint=_number(develop.get('vignetting_midpoint', 50.), 0, 100) if develop.get('vignetting') else 50.),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),

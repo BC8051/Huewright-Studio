@@ -35,7 +35,7 @@ import numpy as np
 from tone_relay import copy_settings, edit_state, raw_clean, raw_develop, raw_exposure, same_scene
 from tone_relay.color import linear_to_srgb, srgb_to_linear
 from tone_relay.film_negative import Negative
-from tone_relay.raw_engine import DETAIL_FIELDS, FORMER_LOOK, FRAME_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, LOOKS, SCENE_LOOKS, RawOptions
+from tone_relay.raw_engine import DETAIL_FIELDS, FORMER_LOOK, FRAME_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, LOOKS, SCENE_LOOKS, SHADE_FIELDS, RawOptions
 
 QA = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
 WEIGHTS = raw_develop.LUMINANCE.astype(np.float64)[0]
@@ -624,7 +624,7 @@ class Options(unittest.TestCase):
     def test_the_digests_of_stored_colour_matches_hold_for_the_looks_of_2_5(self):
         """A different digest switches a stored same-scene match off ('decode-changed')."""
         plain = asdict(LEGACY)
-        for name in (*DETAIL_FIELDS, *FRAME_FIELDS, *LOOK_FIELDS, *LENS_FIELDS):
+        for name in (*DETAIL_FIELDS, *FRAME_FIELDS, *LOOK_FIELDS, *LENS_FIELDS, *SHADE_FIELDS):
             del plain[name]
 
         def digest(**more):
