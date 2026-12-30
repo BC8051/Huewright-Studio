@@ -61,6 +61,7 @@ from .social_window import SocialSheets
 from .eye_view import Eyes
 from .capture_line import CaptureLine
 from .fuji_panel import CameraColours, FujiPanel
+from .camera_updates_panel import DownloadedColours
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
@@ -91,7 +92,7 @@ from .portrait_pose import lower_leg_segments
 from . import live_view
 from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
-from . import lens_sources, raw_denoise
+from . import camera_updates, lens_sources, raw_denoise
 from .raw_denoise_ui import RawDenoiseRow
 from .raw_engine import CLEAN_FIELDS, LEGACY, LOOK_FIELDS, SHADE_FIELDS, RawOptions
 from .removal import spot_selection
@@ -733,7 +734,7 @@ class ExportDialog(QDialog):
         self.accept()
 
 class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SocialSheets, PhotoshopTrip, CameraColours,
-                 RaysAtFileQuality, LensCorrection, QMainWindow):
+                 RaysAtFileQuality, LensCorrection, DownloadedColours, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -744,6 +745,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.settings = settings if settings is not None else former_name.settings()
         self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
         self.updates = UpdateCenter(self, automatic=settings is None)
+        self.updates.colours.changed.connect(self._camera_colours_changed)
         self.focus_mode = False
         self.filter_shown = False           # rating and tag filter row above the photo strip
         self.rail_tool = 'edit'             # the tool of the right rail that is open
@@ -785,6 +787,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
         lens_sources.configure(data_path / 'lens-profiles')
+        camera_updates.configure(data_path / 'camera-colours')
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
         portrait_v2.configure_models(data_path)
@@ -4903,7 +4906,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         diag, note = shot.photo.diagnostics, shot.photo.camera_note
         engine = f'   ·   {diag.method}' if diag else ''
         if note:
-            engine += '   ·   ' + tr('色彩未驗證' if note == cameras.UNSEEN else '暫用色彩')
+            engine += '   ·   ' + tr(cameras.in_short(note))
         set_text(self.file_status, f'{shot.path.name}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
         set_tooltip(self.file_status, note or (diag.fallback if diag else ''))
 

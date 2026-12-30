@@ -401,7 +401,7 @@ def decode_digest(raw, negative):
     from dataclasses import asdict, fields
     import json
     from .film_negative import Negative
-    from .raw_engine import DETAIL_FIELDS, FORMER_SETTINGS, FRAME_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, SHADE_FIELDS
+    from .raw_engine import COLOUR_FIELDS, DETAIL_FIELDS, FORMER_SETTINGS, FRAME_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, SHADE_FIELDS
     # (Settings that were stored and read have a 0 where new ones have a 0.0, which is another text below: the plain
     # ones have one digest all the same. For the others see `edit_state.digest_as_read`.)
     raw, negative = LEGACY if raw == LEGACY else raw, Negative() if negative == Negative() else negative
@@ -414,7 +414,7 @@ def decode_digest(raw, negative):
     del settings['lens_settled']
     for field in fields(raw):
         same = FORMER_SETTINGS.get(field.name, field.default)
-        if field.name in (*DETAIL_FIELDS, *FRAME_FIELDS, *LOOK_FIELDS, *LENS_FIELDS, *SHADE_FIELDS) and settings.get(field.name) == same:
+        if field.name in (*DETAIL_FIELDS, *FRAME_FIELDS, *LOOK_FIELDS, *LENS_FIELDS, *SHADE_FIELDS, *COLOUR_FIELDS) and settings.get(field.name) == same:
             del settings[field.name]
     text = json.dumps({'raw': settings, 'negative': asdict(negative)}, sort_keys=True, default=str)
     return sha256(text.encode()).hexdigest()

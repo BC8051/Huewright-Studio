@@ -36,7 +36,7 @@ from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_sh
 from . import denoise_order, glow2, lens_checked, lens_makers, lens_sources, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
-from . import cameras, raw_container, raw_unpack, tiff_photos
+from . import camera_updates, cameras, raw_container, raw_unpack, tiff_photos
 from .cameras import CameraRaw
 from .raw_engine import DETAIL_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -380,6 +380,8 @@ class Photo:
     camera_note: str = ''
     # 3.1: what a camera's RAW says about the corrections of its lens (`lens_makers.info`), None where it says nothing.
     lens: lens_makers.LensInfo | None = None
+    # 3.2: the downloaded colours this photo was developed with (`RawOptions.camera_colours`), '' for the program's own.
+    camera_colours: str = ''
 
 # --- 2.8: a mask is put together from components (owner 2026-12-24: "as in Lightroom: I select the person, it is
 # not selected well, so I take the brush and remove what I do not want; every mask can be added to and subtracted
@@ -979,8 +981,9 @@ def open_raw(path):
     return _open_raw_path(name)
 
 
-def _unpacked_raw(path, photo=None):
-    """The file open, unpacked and with its camera's values. `photo`: what it is a temporary copy of.
+def _unpacked_raw(path, photo=None, options=None):
+    """The file open, unpacked and with its camera's values. `photo`: what it is a temporary copy of. `options`: its RawOptions,
+    which say whose colours it has (`camera_updates.for_photo`).
 
     A file LibRaw refuses in a packing it does not know (3.0.1: Sony Compressed HQ, Nikon HE and HE*) goes through
     `raw_unpack`; where that cannot unpack it either, LibRaw's refusal stands. No other file comes near it. Its
@@ -996,7 +999,7 @@ def _unpacked_raw(path, photo=None):
         raw = _unpack(_open_raw_bytes(data))
         helped = True
     note_time('unpack', perf_counter() - began)
-    return raw.calibrated(photo or path, unsure=helped)
+    return raw.calibrated(photo or path, unsure=helped, given=camera_updates.for_photo(photo or path, options))
 
 
 def _unpack(raw):
@@ -1231,7 +1234,7 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
         # the frame the 'standard' look gives: it keeps that.
         detail['look'] = 'standard'
     if diagnostic is not None:
-        with _unpacked_raw(decode_path or path, path) as fallback:
+        with _unpacked_raw(decode_path or path, path, options) as fallback:
             image, size = _develop(fallback, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
                                    lens_source=path, progress=progress, **detail)
     else:
@@ -1283,7 +1286,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
                             return image, (w, h), False, None, None
     baseline_ev = _dng_baseline_ev(path) if is_dng else None
     # Decoder failures surface here, before optional white balance probes.
-    with _unpacked_raw(path) as raw:
+    with _unpacked_raw(path, options=options) as raw:
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
             camera_raw = not is_dng or pattern is not None or cameras.one_colour(raw)
@@ -1299,7 +1302,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
             if make is None or 'FUJI' not in make.value.upper():
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')
             make.overwrite('Huewright DNG', erase=False)
-        with _unpacked_raw(copy, path) as raw:
+        with _unpacked_raw(copy, path, options) as raw:
             if raw.raw_pattern is not None and not np.any(raw.raw_pattern):
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')
             wb, gains = _raw_wb_settings(raw, path, options, True)
@@ -1429,7 +1432,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
                  wide.shape[:2] if wide is not None else None, ai_missing,
                  used.note if is_raw else tiff_photos.warning(path) if suffix in ('.tif', '.tiff') else '',
-                 lens_sources.look(path, lens_sources.Asked.of(raw_options))[1] if is_raw else None)
+                 lens_sources.look(path, lens_sources.Asked.of(raw_options))[1] if is_raw else None, used.given if is_raw else '')
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None, lamps=None):
     if light is not None:

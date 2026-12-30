@@ -260,12 +260,16 @@ class LensCorrection:
 
     def _note_lens(self, shot):
         """The photo was developed: what was found for its lens belongs to it from now on, so that it keeps its picture."""
-        from .desktop import _comparison_options as comparison_options
-        info = shot.photo.lens
+        info, found = shot.photo.lens, {}
         if info is not None and info.applied and info.profile not in ('', 'file') and info.numbers and shot.raw.lens_numbers != info.numbers:
+            found = dict(lens_profile=info.profile, lens_numbers=info.numbers)
+        if shot.photo.camera_colours and shot.raw.camera_colours != shot.photo.camera_colours:      # (and its colours: camera_updates)
+            found['camera_colours'] = shot.photo.camera_colours
+        if found:
+            from .desktop import _comparison_options as comparison_options
             raw, negative = shot.decoded_options
             compared = shot.compare_options == comparison_options((raw, negative))
-            shot.raw = replace(raw, lens_profile=info.profile, lens_numbers=info.numbers)
+            shot.raw = replace(raw, **found)
             shot.decoded_options = shot.raw, negative
             if compared:
                 shot.compare_options = comparison_options(shot.decoded_options)

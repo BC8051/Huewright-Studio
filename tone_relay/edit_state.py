@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, denoise_order, frame_change, glow2, lens_checked, lens_curves, mask_grade
+from . import camera_updates, cameras, denoise_order, frame_change, glow2, lens_checked, lens_curves, mask_grade
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -31,7 +31,7 @@ from .optical_diffusion import DIFFUSION_MODES
 from .lens_blur import decode_lens
 from .creative_rays import decode_rays
 from .portrait_v2.studio import decode as decode_v2
-from .raw_engine import LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
+from .raw_engine import COLOUR_FIELDS, LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
 from .relight import RELIGHT_LIMITS, _bounded, decode_studio_lighting
 from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
@@ -326,9 +326,10 @@ def _load_grade(data):
 # selections 2: AI selections found before the noise reduction (denoise_order.py); an earlier build finds them after it in the file
 # lens_manual 1: the manual vignetting of the loaded frame (lens_manual.py); an earlier build leaves it out
 # lens_profile 1: lens numbers that are not the file's (lens_sources.py); an earlier build does not correct the lens then
+# camera_colours 1: colours from a downloaded data file (camera_updates.py); an earlier build has those it knows
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1}
+            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1, 'camera_colours': 1}
 
 
 def feature_levels(state):
@@ -358,6 +359,8 @@ def feature_levels(state):
         levels['lens_manual'] = 1
     if state.raw.lens_profile not in ('', 'file'):
         levels['lens_profile'] = 1
+    if state.raw.camera_colours:
+        levels['camera_colours'] = 1
     return levels
 
 
@@ -409,7 +412,7 @@ def _pack_raw(raw):
         del packed['lens_known']
     if not raw.vignetting:
         del packed['vignetting'], packed['vignetting_midpoint']
-    for name in ('lens_profile', 'lens_numbers', 'lens_settled'):
+    for name in ('lens_profile', 'lens_numbers', 'lens_settled', *COLOUR_FIELDS):
         if not packed[name] or name == 'lens_settled':
             del packed[name]
     return packed
@@ -466,6 +469,7 @@ def look_digest(state, path=None):
 
     3.1 corrects the lens of files it was not corrected for (`frame_change.lens_corrected`): the pictures kept of
     those show none, whatever the settings said. They stay the pictures of the photo without a correction."""
+    colours = camera_updates.named(path, state.raw) if path is not None else ''
     state = decode_state(encode_state(state))
     lens = ''
     if path is not None and frame_change.lens_corrected(path):
@@ -474,7 +478,7 @@ def look_digest(state, path=None):
         else:
             lens = 'lens 3.2' if frame_change.lens_corrected(path, 2) else 'lens 3.1'
     name = encode_state(state, frame=False) + lens.encode('ascii')
-    return sha1(name + cameras.renewed(path).encode('utf-8') if path is not None else name).hexdigest()
+    return sha1(name + (cameras.renewed(path) + colours).encode('utf-8') if path is not None else name).hexdigest()
 
 
 def _decode_kelvin(value):
@@ -596,7 +600,8 @@ def decode_state(encoded, notes=None, path=None):
                    _number(develop.get('distortion', 0.), -100, 100),
                    _number(develop.get('adaptive', 1.), 0, 2), lens_checked.NOW, *_lens_choice(develop),
                    vignetting=_number(develop.get('vignetting', 0.), -100, 100),
-                   vignetting_midpoint=_number(develop.get('vignetting_midpoint', 50.), 0, 100) if develop.get('vignetting') else 50.),
+                   vignetting_midpoint=_number(develop.get('vignetting_midpoint', 50.), 0, 100) if develop.get('vignetting') else 50.,
+                   camera_colours=develop['camera_colours'] if camera_updates.pack_is_known(develop.get('camera_colours')) else ''),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),

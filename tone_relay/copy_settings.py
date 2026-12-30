@@ -18,7 +18,7 @@ from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
 from .imaging import Optics
-from .raw_engine import RawOptions
+from .raw_engine import COLOUR_FIELDS, RawOptions
 from .retouch import METHOD as RETOUCH_METHOD, needs_method
 from .widgets import label
 
@@ -67,7 +67,7 @@ OPTICS = {
 }
 RAW = {
     'white_balance': ('wb_kelvin',),
-    'detail': tuple(item.name for item in fields(RawOptions) if item.name not in ('wb_kelvin', 'distortion', 'lens_settled')),
+    'detail': tuple(item.name for item in fields(RawOptions) if item.name not in ('wb_kelvin', 'distortion', 'lens_settled', *COLOUR_FIELDS)),
     'geometry': ('distortion',),            # (Lightroom's Distortion is a Geometry slider; it is kept with the develop)
 }
 # Whole settings of the photo.
@@ -274,7 +274,8 @@ def complete():
     problems = []
     for name, kind, table in PARTS:
         listed = [field for names in table.values() for field in names]
-        have = [item.name for item in fields(kind) if item.compare]      # (one that makes no two different is no setting)
+        # (one that makes no two different is no setting, nor are the colours a photo's camera has)
+        have = [item.name for item in fields(kind) if item.compare and item.name not in COLOUR_FIELDS]
         if sorted(listed) != sorted(have):
             problems.append((name, sorted(set(have) - set(listed)), sorted(set(listed) - set(have)),
                              sorted({field for field in listed if listed.count(field) > 1})))

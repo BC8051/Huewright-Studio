@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import lens_checked
+from . import camera_updates, lens_checked
 from .lens_curves import pack_is_known
 from .lens_profile import FORMER as FORMER_LENS, MODES as LENS_CORRECTIONS     # 'embedded', 'always', 'vignetting', 'off'
 
@@ -81,6 +81,9 @@ class RawOptions:
     # (0 to 100, 50 as the light falls off). As `distortion` it is applied to the loaded frame.
     vignetting: float = 0.
     vignetting_midpoint: float = 50.
+    # 3.2: the colours of a camera newer than this program, from a data file that was downloaded (`camera_updates.Colours.text`): the
+    # photo keeps the ones it was developed with. '' for all others.
+    camera_colours: str = ''
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -97,6 +100,8 @@ class RawOptions:
             raise ValueError('變形校正需介於 -100 與 100')
         if not (-100 <= self.vignetting <= 100 and 0 <= self.vignetting_midpoint <= 100):
             raise ValueError('暗角校正需介於 -100 與 100')
+        if not camera_updates.pack_is_known(self.camera_colours):
+            raise ValueError('未辨識的相機色彩')
         if not (np.isfinite(self.adaptive) and 0 <= self.adaptive <= 2):
             raise ValueError('自適應強度需介於 0 與 200')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
@@ -118,6 +123,8 @@ LOOK_FIELDS = ('adaptive',)
 LENS_FIELDS = 'lens_known', 'lens_profile', 'lens_numbers', 'lens_settled'
 # The manual vignetting: applied to the loaded frame too, but no pixel moves.
 SHADE_FIELDS = 'vignetting', 'vignetting_midpoint'
+# Whose colours the photo's camera has, where they are not the program's own: no setting of anybody's, and never pasted.
+COLOUR_FIELDS = ('camera_colours',)
 # What the records made before a setting existed were made with, where that is not the setting's default.
 FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 
