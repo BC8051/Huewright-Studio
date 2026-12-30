@@ -8328,7 +8328,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             looks = self._template_batch_notes(reference)
             text = '\n\n'.join((text, *looks))
             self._message(title + '完成 · ' + str(successes) + ' 張')
-            if self.close_waits is not None and not failures and not unprocessed and not looks:
+            if self.close_waits is not None and not failures and not unprocessed:
                 return                          # (the window is closed when all is done: nobody is there to read it)
             notice = QMessageBox(QMessageBox.Icon.Information, title + ('已停止' if unprocessed else '完成'),
                                  text, parent=self)
