@@ -545,6 +545,37 @@ class Window(unittest.TestCase):
         w.flag_filter.setCurrentIndex(w.flag_filter.findData(-1))
         self.assertEqual(w.photos, [copy])
 
+    def test_in_another_order_a_copy_stays_behind_its_photo(self):
+        """The list can be ordered (photo_filter.py): the versions of one file follow each other in it."""
+        w = self.window()
+        self.edit(w, w.photo_index[self.a], .1, rating=1)
+        self.edit(w, w.photo_index[self.c], .3, rating=5)
+        self.edit(w, self.copy(w, w.photo_index[self.a]), .2, rating=4)
+        for order, names in (('rating', ['c.jpg', 'a.jpg', 'a.jpg', 'b.jpg']), ('name', ['a.jpg', 'a.jpg', 'b.jpg', 'c.jpg']),
+                             ('taken', ['a.jpg', 'a.jpg', 'b.jpg', 'c.jpg'])):
+            w._sort_chosen(order)
+            self.settled(w)
+            self.assertEqual([row[0] for row in self.shown(w)], names, order)
+            self.assertEqual([row[1] for row in self.shown(w) if row[0] == 'a.jpg'], [0, 1])
+        w._sort_chosen('rating')
+        self.settled(w)
+        made = self.copy(w, w.photo_index[self.c])                  # made while the list is ordered
+        self.assertEqual([row[:2] for row in self.shown(w)], [('c.jpg', 0), ('c.jpg', 1), ('a.jpg', 0), ('a.jpg', 1), ('b.jpg', 0)])
+        self.assertIs(w.current, made)
+        for _ in range(9):
+            self.copy(w, w.photo_index[self.c])
+        w._sort_chosen('')                                          # as the folder is by itself: 10 after 9, not after 1
+        self.settled(w)
+        self.assertEqual([row[:2] for row in self.shown(w)],
+                         [('a.jpg', 0), ('a.jpg', 1), ('b.jpg', 0), *(('c.jpg', number) for number in range(11))])
+        w.add_files([str(self.c), str(self.a)])
+        self.wait(lambda: w.folder is None, 'added one by one')
+        w._sort_chosen('rating')
+        w._sort_chosen('')
+        self.settled(w)
+        self.assertEqual([row[:2] for row in self.shown(w)],
+                         [*(('c.jpg', number) for number in range(11)), ('a.jpg', 0), ('a.jpg', 1)])
+
     def test_each_is_exported_into_its_own_file(self):
         out = self.folder / 'out'
         out.mkdir()

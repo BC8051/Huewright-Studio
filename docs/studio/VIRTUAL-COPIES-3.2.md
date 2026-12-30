@@ -47,6 +47,7 @@ with its look): `shot.path`. Writes beside the photo: not at all for a copy.
 | place | key now | for a copy |
 | --- | --- | --- |
 | `photo_index`, `display_paths`, `photos` | `shot.path` | its own entry; `_with_copies` puts it behind its photo |
+| the order of the list (`photo_filter.py`) | file, then number | the versions of a file follow each other; what makes a new list is `_ordered(self._with_copies(...))` |
 | `pending_saves`, `pending_marks`, `EditStore.save_many` | `shot.path` | goes to `photo_copies`; `_save_many` and `set_deleted` raise for a copy's path |
 | `EditStore.read_many`, `read_changed`, `read_changed_marks` | file; copy | the copies of a photo come with it (`EditStore.copies`) |
 | `edits`, `photo_marks`, `photo_flags`, `deleted_photos`, `moved_photos` | the photo | never a copy |

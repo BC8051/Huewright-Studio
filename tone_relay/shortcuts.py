@@ -558,7 +558,8 @@ class LightroomCommands:
         back = [path for path in paths if path in self.photo_index and self.folder is not None
                 and path.parent == self.folder and path not in self.display_paths]
         if back:
-            self._display_photos(self._with_copies(sorted((*self.display_paths, *back), key=lambda path: path.name.casefold())))
+            self._display_photos(self._ordered(self._with_copies(
+                sorted((*self.display_paths, *back), key=lambda path: path.name.casefold()))))
         elif self.folder is None:           # photos that were added one by one: add them again
             again = [str(path) for path in paths if os.path.exists(path)]
             if again:
