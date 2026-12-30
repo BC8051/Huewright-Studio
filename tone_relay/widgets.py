@@ -598,6 +598,8 @@ class Canvas(QWidget):
         self.draw_light = None
         self.light_outline = None
         self.light_gizmo = None
+        self.people = None              # 3.2: one_person_panel.PersonMarks while a person can be chosen by a click
+        self.people_press = None        # where a press on a person began, until it is a click or a drag
         self.lens_panel = None
         self.rays_panel = None
         self.light_start = self.light_end = None
@@ -1351,6 +1353,8 @@ class Canvas(QWidget):
             painter.setClipping(False)
             self._draw_guides(painter, box)
         painter.setWorldTransform(plain_world)
+        if self.people is not None:
+            self.people.paint(painter, self)
         if self.crop_edit is not None and not self.guide_draw:
             self._draw_crop(painter)
 
@@ -1387,7 +1391,9 @@ class Canvas(QWidget):
             self.light_edit = self.light_outline.start, self.light_outline.end
             self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))
         elif event.button() == Qt.MouseButton.LeftButton and point:
-            if self.pick_color:
+            if self.people is not None and not (self.pick_color or self.draw_light or self.brush) and self.people.over(point):
+                self.people_press = event.position(), point     # (a click chooses the person, a drag does what it always does)
+            elif self.pick_color:
                 self.color_picked.emit(point)
             elif self.draw_light:
                 self.setFocus(Qt.FocusReason.MouseFocusReason)
@@ -1439,6 +1445,12 @@ class Canvas(QWidget):
         if self.light_gizmo is not None and self.light_gizmo.move(self.pointer):
             return
         point = self.image_point(seen)
+        if self.people_press is not None and (seen - self.people_press[0]).manhattanLength() > 5:
+            began, self.people_press = self.people_press[0], None
+            if self.mode == 'split':
+                self.drag_kind = 'split'
+            elif self.zoom > 1.:
+                self.drag_kind, self.drag_start = 'pan', began - self.pan
         if self.drag_kind == 'pan':
             self.pan = seen - self.drag_start
         elif self.drag_kind == 'split':
@@ -1483,7 +1495,11 @@ class Canvas(QWidget):
             return
         if self.light_gizmo is not None and self.light_gizmo.release(self._virtual_event(event)):
             return
-        if self.drag_kind == 'brush' and event.button() == Qt.MouseButton.LeftButton:
+        if self.people_press is not None and event.button() == Qt.MouseButton.LeftButton:
+            point, self.people_press = self.people_press[1], None
+            if self.people is not None:
+                self.people.pick(point)
+        elif self.drag_kind == 'brush' and event.button() == Qt.MouseButton.LeftButton:
             self.stroke_done.emit(tuple(self.stroke))
             self.stroke = []
         elif self.drag_kind == 'light_mask' and event.button() == Qt.MouseButton.LeftButton:

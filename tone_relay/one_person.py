@@ -21,7 +21,6 @@ size, and is kept with the rest of the analysis: preview, 100 % view and export 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from math import ceil, floor
 
 import cv2
 import numpy as np
@@ -50,8 +49,12 @@ DIGITS = 5
 class Person:
     place: tuple            # (x, y) in fractions of the frame: the middle of the face, or a point well inside the body
     face: int | None        # which of the analysis' faces, or None where no face was found
-    size: tuple             # (width, height) of the face or of the body in fractions
+    box: tuple              # (left, top, right, bottom) of the face or of the body in fractions
     skin: float = 0.        # how much visible skin he has, as a share of the frame
+
+    @property
+    def size(self):
+        return self.box[2] - self.box[0], self.box[3] - self.box[1]
 
 
 @dataclass(frozen=True, eq=False)
@@ -110,12 +113,12 @@ def stored(value, names, least=0.):
     for item in value if isinstance(value, (list, tuple)) else ():
         try:
             (x, y), values = item
-            place = tuple(round(min(max(float(v), 0.), 1.), DIGITS) for v in (x, y))
+            place = float(x), float(y)
             own = {str(name): float(number) for name, number in values}
         except (TypeError, ValueError, OverflowError):
             continue
         if all(map(isfinite, place)):
-            people[place] = tuple(sorted((name, min(max(number, least), 1.)) for name, number in own.items()
+            people[tuple(round(min(max(v, 0.), 1.), DIGITS) for v in place)] = tuple(sorted((name, min(max(number, least), 1.)) for name, number in own.items()
                                          if name in names and isfinite(number)))
     return tuple(sorted(people.items()))[:MOST]
 
@@ -365,11 +368,11 @@ def find(image, faces, segments):
         own = labels == value
         if number is not None:
             face = faces[heads[number][0]]
-            place, size, which = (face[0] + face[2] / 2, face[1] + face[3] / 2), (face[2], face[3]), heads[number][0]
+            place, which = (face[0] + face[2] / 2, face[1] + face[3] / 2), heads[number][0]
+            box = face[0], face[1], face[0] + face[2], face[1] + face[3]
         else:
-            x0, y0, x1, y1 = bodies[index].bbox
-            place, size, which = bodies[index].pin, (x1 - x0, y1 - y0), None
-        persons.append(Person(tuple(round(float(min(max(v, 0.), 1.)), DIGITS) for v in place), which, tuple(map(float, size)),
+            place, box, which = bodies[index].pin, bodies[index].bbox, None
+        persons.append(Person(tuple(round(float(min(max(v, 0.), 1.)), DIGITS) for v in place), which, tuple(map(float, box)),
                               float((own & skin).mean())))
     order = sorted(range(len(persons)), key=lambda i: persons[i].place)
     table = np.zeros(256, np.uint8)

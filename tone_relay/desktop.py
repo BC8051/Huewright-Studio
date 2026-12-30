@@ -53,7 +53,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import cameras, copy_settings, shortcuts
-from . import glow2, light_scene, look_thumbnail, mask_grade
+from . import glow2, light_scene, look_thumbnail, mask_grade, one_person
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
 from .crop import crop_pixels
@@ -104,6 +104,7 @@ from .moved_photos import MovedPhotos
 from .beside import SCAN, SettingsBeside
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
+from .one_person_panel import SinglePerson
 from .portrait_v2_panel import PortraitV2Panel
 from .panel_widgets import EdgeToggle, Fold, QuickLook, Segmented, SubHead, hue_track, track
 from .portrait_v2 import studio as portrait_v2
@@ -737,7 +738,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, SinglePerson, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -976,6 +977,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.warm_timer = QTimer(self)
         self.warm_timer.setSingleShot(True)
         self.warm_timer.timeout.connect(self._warm_full)
+        self._init_people()
         self._build()
         self._menu()
         # The window opens on the edit tools, with the folder panel put away unless it was left open.
@@ -1581,6 +1583,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         set_tooltip(self.region_row, REGION_TIP)
         self.region_row.changed.connect(self._region_clicked)
         controls.addWidget(self.region_row)
+        controls.addWidget(self._person_row(match=True))
         self.same_scene_toggle = QCheckBox('同場景精準追色')
         set_tooltip(self.same_scene_toggle, '參考照是同一張照片（重新裁切、縮放、先前的編輯或重新調色）時，'
                     '逐像素對位後擬合色表。完全相同的參考不改色；不是同一張照片時改用一般追色。')
@@ -2725,6 +2728,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
 
     def _retouch_panel(self):
         view, controls = page('人像修飾', '依皮膚遮罩、五官和人體關節微調局部。')
+        controls.addWidget(self._person_row())
         self.detect_button = button('偵測主要人物', lambda: self._request_detection(body=True, force=True), 'Primary')
         controls.addWidget(self.detect_button)
         self.face_status = label('尚未分析目前照片。', 'Meta', True)
@@ -4880,6 +4884,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self._show_file_status(shot)
         self._refresh_mask()
         self._queue_preview(10)
+        self._show_people()
         if self.pages.currentIndex() == 2:
             self._portrait_page_changed(self.portrait_tabs.checkedId())
         if shot.portrait.in_use:
@@ -5045,9 +5050,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 knob.set_value(round(getattr(shot.raw, field_name) * 100))
             self.look_combo.setCurrentIndex(max(0, self.look_combo.findData(shot.raw.look)))
             self.lens_combo.setCurrentIndex(max(0, self.lens_combo.findData(shot.raw.lens_correction)))
+            seen = self._seen()
             for field_name, knob in self.retouch_knobs.items():
-                knob.set_value(getattr(shot.portrait, field_name) * 100)
-            self.portrait_v2_panel.display(shot.portrait.v2)
+                knob.set_value(getattr(seen, field_name) * 100)
+            self.portrait_v2_panel.display(seen.v2)
             self._sync_mixer()
         for block in self.fine_blocks:
             block.setEnabled(ready)
@@ -5104,6 +5110,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             set_text(self.face_status, '尚未分析目前照片。')
         self._sync_method_note()
         self._sync_veins_note()
+        self._sync_people()
         self.syncing = False
         self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
@@ -5328,9 +5335,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         }
         protect = shot.portrait.shape.protect_clothes if shot else True
         held = self._clothes_held(shot, analysis) if protect else ()
+        shape = self._seen().shape if shot else Reshape()
         for name, knob in self.shape_knobs.items():
             knob.setEnabled(availability[name])
-            knob.set_value(getattr(shot.portrait.shape, name) * 100 if shot else 0)
+            knob.set_value(getattr(shape, name) * 100)
             set_tooltip(knob, CLOTHES_HELD_TIP if name in held else
                         BACK_VIEW_TIP if name == 'bust' and facing_away(pose) else '')
         self.clothes_protection.setEnabled(shot is not None)
@@ -5786,7 +5794,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                         self._queue_preview(1)
                         self._message(self._fit_note(shot))
             self._sync()
-        self._job(lambda _: match_region.fit(whole, match_region.on_photo(*content, strict=False), where(), mode), completed)
+        who = match_region.who(shot.match_regions)
+        self._job(lambda _: match_region.fit(whole, match_region.on_photo(*content, strict=False).of(who), where(), mode), completed)
 
     def _same_scene_toggled(self, checked):
         self.settings.setValue('color_same_scene', bool(checked))
@@ -5941,7 +5950,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             result = fit_match(source, ref.sample if isinstance(ref, ReferenceGroup) else ref.image, mode)
             build_cube(result, *settings)
             if regions:
-                result = match_region.fit(result, match_region.on_photo(*content, strict=False), where(), mode)
+                result = match_region.fit(result, match_region.on_photo(*content, strict=False).of(match_region.who(regions)),
+                                          where(), mode)
                 match_region.cubes(result, regions, *settings)
             if mode == 'scene' and not isinstance(ref, ReferenceGroup):
                 # what the other mode would give for this pair, for the sentence under the button
@@ -6280,7 +6290,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             if self.lens_panel.tool is not None:
                 self.lens_panel.choose(None)
                 return
-            if self.eyes.escape():
+            if self.eyes.escape() or self._person_escape():
                 return
             if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
                 self._toggle_full_screen()
@@ -6889,8 +6899,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.detecting.add(shot)
         self._queue_preview()
         self._sync()
+        single = bool(one_person.places(shot.portrait))
         def work(_status):
             result = existing if existing is not None else analyze(image)
+            if single:
+                one_person.of(result, image)        # (3.2: before the first preview needs them)
             return analyze_pose(image, result) if body else result
         def completed(output, error):
             self.detecting.discard(shot)
@@ -6961,7 +6974,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                                               lower_leg_segments(shot.analysis.pose))
                     color, opacity = (241, 174, 101), 130
                 else:
-                    mask = skin_selection(small_shape, shot.analysis, shot.portrait.method)
+                    mask = self._person_mask(skin_selection(small_shape, shot.analysis, shot.portrait.method))
                     color, opacity = [74, 219, 196], 108
                 mask = cv2.resize(mask.astype(np.float32), (w, h))
             pixels = np.zeros((h, w, 4), np.uint8)
@@ -6989,8 +7002,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             effects = {key: control.value / 100 for key, control in self.retouch_knobs.items()}
             shape = Reshape(**{key: control.value / 100 for key, control in self.shape_knobs.items()},
                             protect_clothes=self.clothes_protection.isChecked())
-            portrait = Retouch(**effects, shape=shape, v2=self.current.portrait.v2,
-                               method=self.current.portrait.method)
+            portrait = self._moved(knob, Retouch(**effects, shape=shape, v2=self.current.portrait.v2,
+                                                 method=self.current.portrait.method))
             if not self._change_photo(knob.name, knob=knob, portrait=portrait):
                 return
             if shape.protect_clothes and any(self.shape_knobs.get(name) is knob for name in self.clothes_held_now):
@@ -7006,7 +7019,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         if self.current is None or self.current.photo is None:
             return
         smooth, redness, cool = self.skin_preset_picker.currentData()
-        portrait = replace(self.current.portrait, smooth=smooth, redness=redness, cool_skin=cool)
+        portrait = self._kept(replace(self._seen(), smooth=smooth, redness=redness, cool_skin=cool))
         if self._change_photo(combo_label(self.skin_preset_picker), portrait=portrait):
             self._sync()
             self._request_detection()
@@ -7014,8 +7027,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
 
     def _portrait_preset(self):
         if self.current:
-            portrait = replace(self.current.portrait, smooth=.32, redness=.45, acne=.63,
-                               shine=.21, eye_light=.25, eye_white=.22)     # (no red-eye step: few photos have any)
+            portrait = self._kept(replace(self._seen(), smooth=.32, redness=.45, acne=.63,
+                                          shine=.21, eye_light=.25, eye_white=.22))     # (no red-eye step: few photos have any)
             if self._change_photo('自然人像', portrait=portrait):
                 self._sync()
                 self._request_detection()
@@ -7053,8 +7066,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
 
     def _reset_shape(self, fields):
         if self.current:
-            shape = replace(self.current.portrait.shape, **{name: 0. for name, _ in fields})
-            portrait = replace(self.current.portrait, shape=shape)
+            seen = self._seen()
+            portrait = self._kept(replace(seen, shape=replace(seen.shape, **{name: 0. for name, _ in fields})))
             title = '重設身形' if fields == BODY_CONTROLS else '重設五官比例'
             if self._change_photo(title, portrait=portrait):
                 self._sync()
@@ -7064,8 +7077,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         if self.current and self.current.photo is not None:
             fields = dict.fromkeys((name for name, _ in FACE_CONTROLS), 0.)
             fields.update(self.face_preset.currentData())
-            shape = replace(self.current.portrait.shape, **fields)
-            portrait = replace(self.current.portrait, shape=shape)
+            seen = self._seen()
+            portrait = self._kept(replace(seen, shape=replace(seen.shape, **fields)))
             if self._change_photo(combo_label(self.face_preset), portrait=portrait):
                 self._sync()
                 self._request_detection()
@@ -8057,6 +8070,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
     def _part_note(self, shot):
         portrait, strokes = self._render_snapshot(shot)[3:5] if shot.photo is not None else (shot.portrait, ())
         found = match_region.known(shot.photo.image, portrait, strokes, shot.analysis) if shot.photo is not None else None
+        found = found.of(match_region.who(shot.match_regions), known=True) if found is not None else None
         key = shot.tone, shot.chroma, shot.skin, shot.match_guard, shot.match_regions
         cached = self.fit_note_cache
         if cached is not None and cached[0] is shot.match and cached[1] is found and cached[2] == key:
@@ -8084,6 +8098,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         if self.reference is None or self.reference_loading:
             return None
         anchor = self._snapshot(shot)
+        # (3.2: a match for many photos is for everybody on them: the one person stands on this photo only)
+        anchor = replace(anchor, match_regions=match_region.at(anchor.match_regions, None))
         if isinstance(self.reference, CubeLook):
             strength = (anchor.tone, anchor.chroma, anchor.protect)
             if shot.match is None or shot.match.lut is not self.reference:
