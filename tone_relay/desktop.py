@@ -56,6 +56,7 @@ from . import cameras, copy_settings, shortcuts
 from . import glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
+from .capture_line import CaptureLine
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
@@ -1642,6 +1643,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.scopes = ColorScopes()
         self.scope_picker.currentIndexChanged.connect(lambda: self.scopes.set_mode(self.scope_picker.currentData()))
         controls.addWidget(self.scopes)
+        self.capture_line = CaptureLine()                   # 3.2: how the photo was taken
+        controls.addWidget(self.capture_line)
         next_line = QHBoxLayout()
         self.clipping_toggle = QCheckBox('亮暗溢位')
         set_tooltip(self.clipping_toggle, '藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
@@ -3324,6 +3327,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.removal.retranslate()
         self.lens_panel.refresh_backend()
         self.quick_look.retranslate()
+        self.capture_line.retranslate()
         for shot in self.photos:
             if shot.path in self.unsupported:
                 shot.entry.setToolTip(tr(self.unsupported[shot.path]))
@@ -4651,6 +4655,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.clip_readout.clear()
         shot = self.photos[row] if 0 <= row < len(self.photos) else None
         self.current = shot
+        self.capture_line.show_row(self.photos, row)
         self.clone_point = None
         self.display_warp = None
         self.display_hair = None

@@ -263,17 +263,18 @@ class PreferencesDialog(QDialog):
 
 # ---- the photo's information ----------------------------------------------------------------------------------------
 
-def photo_info(path):
-    """Camera, lens, exposure and date of a photo file as text ({} when it says nothing), from `capture_info`."""
-    found = capture_info.read(path)
+def photo_info(path, found=None):
+    """Camera, lens, exposure and date of a photo file as text ({} when it says nothing), from `capture_info`.
+    `found`: its `CaptureInfo` where the caller has it; the file is read without."""
+    found = capture_info.read(path) if found is None else found
     info = {'camera': found.camera, 'lens': found.lens, 'date': capture_info.taken_text(found.taken),
             'focal': capture_info.focal_text(found.focal), 'aperture': capture_info.aperture_text(found.aperture),
             'shutter': capture_info.shutter_text(found.shutter), 'iso': capture_info.iso_text(found.iso)}
     return {key: value for key, value in info.items() if value}
 
 
-def info_text(path, size=None):
-    info = photo_info(path)
+def info_text(path, size=None, found=None):
+    info = photo_info(path, found)
     lines = [' · '.join(part for part in (info.get('camera'), info.get('lens')) if part),
              ' · '.join(info[key] for key in ('focal', 'aperture', 'shutter', 'iso') if key in info),
              ' · '.join(part for part in (info.get('date'), f'{size[0]} × {size[1]}' if size else '') if part),
@@ -411,10 +412,10 @@ class LightroomCommands:
         self._with_photo(take_up)
 
     def _toggle_histogram(self):
-        """The graph over the adjustments and the one of the colour match page. (The key asked the second one, which
+        """The graph over the adjustments with what stands under it, and the one of the colour match page. (The key asked the second one, which
         is out of sight on the edit page, whether it was visible: nothing happened there.)"""
         shown = self.scopes.isHidden()
-        for widget in (self.scopes, self.scope_picker, self.histogram):
+        for widget in (self.scopes, self.capture_line, self.scope_picker, self.histogram):
             widget.setVisible(shown)
 
     def _brush_size(self, direction):
@@ -450,9 +451,10 @@ class LightroomCommands:
             panel.setStyleSheet('QLabel#PhotoInfo { background: rgba(16, 17, 19, 205); color: #f3efe9; padding: 9px 12px;'
                                 ' border: 1px solid #3a3d40; border-radius: 6px; font-size: 12px; }')
             panel.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            panel.setTextFormat(Qt.TextFormat.PlainText)
             panel.move(14, 14)
             panel.hide()
-            self.list.currentRowChanged.connect(lambda _row: self._refresh_info())
+            self.capture_line.changed.connect(self._refresh_info)       # another photo, or its numbers have come
         panel.setVisible(panel.isHidden())      # isHidden: the panel's own state, also while the canvas is away
         self._refresh_info()
 
@@ -466,7 +468,9 @@ class LightroomCommands:
             panel.setText('')
         else:
             size = getattr(shot.photo, 'size', None) if shot.photo is not None else None
-            panel.setText(info_text(shot.path, tuple(size) if size else None))
+            # (never read here: the line under the histogram has asked for it, and says when it is there)
+            found = capture_info.remembered(shot.path) or capture_info.EMPTY
+            panel.setText(info_text(shot.path, tuple(size) if size else None, found))
         panel.adjustSize()
 
     # ---- Delete, as in Lightroom ----

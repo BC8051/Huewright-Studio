@@ -1274,7 +1274,7 @@ class Single(Window):
         self.key('I')
         self.addCleanup(lambda: w.info_label.isHidden() or w._toggle_info())
         read = []
-        self.instead(shortcuts, 'info_text', lambda path, _size=None: read.append(path.name) or path.name)
+        self.instead(shortcuts, 'info_text', lambda path, _size=None, _found=None: read.append(path.name) or path.name)
         self.key('Y')
         self.key('Right')
         self.key('I')                                                              # (nothing to show it on)
