@@ -22,6 +22,9 @@
 - Numbers of `Qt.UserRole` for signs in the grid stand in `photo_grid.py` only: two parts had taken the same (`test_library_seams32.Signs`).
 - The page for a client may have no address in it and no script but its own; its first lines say so to the browser. Which number is which photo is in `<data>/client-selections.sqlite3` only.
 - `process_batch` gives its results in the order of the photos: the page for the client and the copies depend on it.
+- **For the integration, what git does not show:** `encode_state(state, path=...)` of room 1 is wanted where virtual copies are stored (`file_of(path)`), in `EditStore.add_snapshot` and in `open_rules.pack`. The last is kept for all photos of one rule (`rule_gifts`): `frame_change.version_for(path)` belongs into that key, or a RAF and a CR3 share one record. New files of the other rooms that read `shot.path` (`fuji_panel`, `lens_panel`, `photoshop_window`, `camera_look`, `parts_final`) must read `shot.file`. `browse_folder`: `_ordered(_with_copies(beside_their_photos(...)))`. Then run `tests/test_library_seams32.py` first.
+- Work that goes on by itself and is light uses `_quiet_job`: `_job` makes the thumbnail that is being drawn in the background begin again.
+- Tests: an error in a Qt slot is only printed, the test goes on; eight processes beside each other show here what a slow host shows. Before a window is deleted its workers must be done (`let_go` in `tests/test_steps32.py`).
 - For the integration: `compare_view.py` has its own answer to the touchpad; room 3 has `touchpad.slide` and `touchpad.pinch` for that.
 - Rollback: revert the merges. 3.1.0 opens the catalog as it is; copies, snapshots, albums and rules are then not seen.
 
