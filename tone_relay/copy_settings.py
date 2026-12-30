@@ -13,7 +13,7 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
-from . import denoise_order, glow2, match_region, one_person
+from . import denoise_order, glow2, match_region, one_person, scene_effects, sky
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
@@ -37,6 +37,7 @@ GROUPS = (
     ('lens_blur', '鏡頭模糊', True),
     ('rays', '創意光束', True),
     ('sky', '換天空', False),
+    ('scene_effects', '場景特效', False),
     ('crop', '裁切', False),
     ('geometry', '幾何', False),
     ('lighting', '打光（重新打光、棚燈、光束）', False),
@@ -66,6 +67,7 @@ OPTICS = {
     'lens_blur': ('lens',),
     'rays': ('rays',),
     'sky': ('sky',),
+    'scene_effects': ('scene_effects',),
 }
 RAW = {
     'white_balance': ('wb_kelvin',),
@@ -118,6 +120,10 @@ def chosen(source, target, groups):
         glowing = glow2.pasted(source, target, optics, result.get('film', target.film), 'effects' in groups, 'film' in groups)
         if glowing is not optics:
             result['optics'] = glowing
+    if 'sky' in groups:
+        result['optics'] = sky.on_another(result.get('optics', target.optics), target.optics)
+    if 'scene_effects' in groups:
+        result['optics'] = scene_effects.on_another(result.get('optics', target.optics), target.optics)
     if 'optics' in result:
         result['optics'] = denoise_order.pasted(source.optics, target.optics, result['optics'], 'detail' in groups)
     return result

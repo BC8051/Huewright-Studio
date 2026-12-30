@@ -112,7 +112,8 @@ from .one_person_panel import SinglePerson
 from .colour_template import Template
 from .colour_template_panel import ColourTemplates
 from .eye_look_panel import EyeLooks
-from .sky import facing
+from .scene_effects import facing
+from .scene_effects_panel import EffectsPanel
 from .sky_panel import SkyPanel
 from .portrait_v2_panel import PortraitV2Panel
 from .panel_widgets import EdgeToggle, Fold, QuickLook, Segmented, SubHead, hue_track, track
@@ -1470,6 +1471,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             controls.addWidget(self._lamp_panel())
         self.sky_panel = SkyPanel(self)
         controls.addWidget(self.sky_panel)
+        self.effects_panel = EffectsPanel(self)
+        controls.addWidget(self.effects_panel)
         controls.addWidget(label('輝光', 'Section'))
         self._glow_note(controls)
         for key, text, minimum, maximum, default in (
@@ -3339,6 +3342,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self._change_page(4)
             self.sky_panel.set_expanded(True)
             self.pages.currentWidget().ensureWidgetVisible(self.sky_panel.header, 0, 10)
+        elif key == 'scene_effects':
+            self._change_page(4)
+            self.effects_panel.set_expanded(True)
+            self.pages.currentWidget().ensureWidgetVisible(self.effects_panel.header, 0, 10)
         elif key == 'lamps' and self.canvas.light_gizmo is not None:
             self._change_page(4)
             self.lamp_fold.set_expanded(True)
@@ -5483,6 +5490,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             notes.append('AI 移除：' + skipped['repair'][:120])
         if 'sky' in skipped or self.display_ai_mattes.get('_sky_note'):
             notes.append('換天空：' + (skipped.get('sky') or self.display_ai_mattes['_sky_note'])[:120])
+        if 'scene_effects' in skipped:
+            notes.append('場景特效：' + skipped['scene_effects'][:120])
         if 'parts' in skipped:
             notes.append('部位追色：' + skipped['parts'][:120])
         if 'lens' in skipped:
@@ -6333,7 +6342,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             if self.lens_panel.tool is not None:
                 self.lens_panel.choose(None)
                 return
-            if self.eyes.escape() or self._person_escape():
+            if self.eyes.escape() or self._person_escape() or self.sky_panel.escape():
                 return
             if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
                 self._toggle_full_screen()
@@ -7343,7 +7352,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self._sync_glow_note()
         if 'geometry' in values:
             self.eyes.sync()                    # (3.1: a turn is shown on the eye too)
-            if shot.optics.sky.active:
+            if shot.optics.sky.active or shot.optics.scene_effects.active:
                 self._queue_preview()           # (a new sky stays upright)
         return True
 
@@ -7506,6 +7515,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.rays_panel.setEnabled(photo_ready)
         self.rays_panel.display(optics.rays)
         self.sky_panel.display(self.current)
+        self.effects_panel.display(self.current)
         if self.canvas.light_gizmo is not None:
             self._sync_lamps(photo_ready, optics)
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
@@ -7744,7 +7754,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 whole = live_view.whole_view(spec)
                 regional = (spec is not None and not whole and not guarded and not effective.lens.active
                             and not effective.rays.active and self._kelvin_change(shot) is None
-                            and self._sky_in_hand(effective.sky)
+                            and self._sky_in_hand(effective.sky) and self._effects_in_hand(effective.scene_effects)
                             and self.live_pace.fits(spec.region[2] * spec.region[3],
                                                     self._pace_key(optics, film)))
                 if spec is not None and (exact or ((whole or regional) and not lens_view)):
@@ -7771,13 +7781,18 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         plan = self.detail_mattes[1].get('_sky') if self.detail_mattes is not None else None
         return plan is not None and plan.edit == edit
 
+    def _effects_in_hand(self, edit):
+        """The same for 場景特效."""
+        plan = self.detail_mattes[1].get('_effects') if self.detail_mattes is not None else None
+        return not edit.active or plan is not None and plan.edit == edit
+
     @staticmethod
     def _pace_key(optics, film):
         """Which stages a drag frame runs, without their amounts: Pace keeps its size while one slider moves."""
         effective = film.apply_optics(optics) if film is not None else optics
         return tuple(bool(getattr(effective, name)) for name in (
             'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom', 'relight',
-            'diffusion_amount')) + (effective.lens.active, effective.rays.active, effective.sky.active, len(effective.masks),
+            'diffusion_amount')) + (effective.lens.active, effective.rays.active, effective.sky.active, effective.scene_effects.kind, len(effective.masks),
                                     len(effective.studio_lights), effective.light_model, effective.glow_model,
                                     *(any(map(uses, effective.masks)) for uses in (
                                         lambda m: m.texture, lambda m: m.clarity, mask_grade.graded)))
@@ -8069,6 +8084,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                     self.lens_panel.show_maps(self.display_ai_mattes.get('_lens'))
                     self.rays_panel.show_small_subject()
                     self.sky_panel.show_result(self.display_ai_mattes)
+                    self.effects_panel.show_result(self.display_ai_mattes)
                     if 'lens' in (self.display_ai_mattes.get('_skipped') or {}):
                         set_text(self.lens_panel.focus_note, '未套用 · ' + self._skipped_notes()[-1])
                     if compared is not None and compared is not shot.compare_photo:

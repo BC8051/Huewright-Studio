@@ -3,10 +3,10 @@ copy and paste, batch export and the catalog work as for the rest."""
 from dataclasses import replace
 
 from PySide6.QtCore import QSignalBlocker, QSize, Qt
-from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QCheckBox, QComboBox, QPushButton
 
-from . import scene, sky, sky_store
+from . import scene, sky, sky_gaps, sky_store
 from .file_dialogs import getOpenFileName
 from .i18n import localize, set_text, set_tooltip, tr
 from .panel_widgets import Fold
@@ -24,7 +24,42 @@ KNOBS = (
     ('edge', '天空邊緣', -100, 100, 0, 1, '', '邊緣還看得到舊天空時往右拉；髮絲或樹枝被吃掉時往左拉。'),
     ('follow', '前景跟隨', 0, 100, 50, 1, '%', '前景的亮度和色溫往新天空靠多少。0 是前景完全不變。'),
 )
+PICK, CLEAR = '點一下漏掉的地方', '清除補上的地方（{count}）'
+PICK_TIP = '頭髮或手臂圍住的空隙還是舊天空時，按下後在照片上點那裡。再點一次同一塊就取消。'
+NOTES = {
+    'pick': '在照片上點還是舊天空的地方。按 Esc 結束。',
+    'wait': '等新天空出現後再點。',
+    'done': '這裡已經是新天空。',
+    'none': '這裡和周圍的顏色分不開，沒有補上。',
+    'full': '最多補 {count} 個地方。',
+}
 PHOTOS = '*.jpg *.jpeg *.png *.tif *.tiff *.webp *.heic *.heif *.dng *.raf *.arw *.nef *.nrw *.cr2 *.cr3 *.crw *.orf *.rw2 *.pef *.srw *.3fr *.iiq'
+
+
+class SkyMarks:
+    """The places that were pointed at, on the photo; the canvas calls `paint`, `over` and `pick` (as one_person_panel.PersonMarks)."""
+
+    def __init__(self, panel):
+        self.panel = panel
+
+    def paint(self, painter, canvas):
+        if not self.panel.picking():
+            return
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        for place in self.panel._edit().gaps:
+            at = canvas._guide_pos(place)
+            for colour, line in ((QColor(16, 17, 19, 200), 4.), (QColor('#ffd08a'), 2.)):
+                painter.setPen(QPen(colour, line))
+                painter.drawEllipse(at, 7., 7.)
+        painter.restore()
+
+    def over(self, _point):
+        return self.panel.picking()
+
+    def pick(self, point):
+        self.panel.point(point)
 
 
 class SkyPanel(Fold):
@@ -55,13 +90,20 @@ class SkyPanel(Fold):
             for part in (knob.slider, knob):
                 set_tooltip(part, tip)
             self.knobs[name] = knob
+        self.marks, self.growing = SkyMarks(self), False
+        self.pick = QPushButton(PICK)
+        self.pick.setCheckable(True)
+        self.pick.toggled.connect(self._pick)
+        set_tooltip(self.pick, PICK_TIP)
+        self.clear = QPushButton('')
+        self.clear.clicked.connect(self._clear)
         self.mirrored = QCheckBox('左右翻轉天空')
         self.mirrored.toggled.connect(self._mirror)
         for name in ('height', 'across', 'zoom'):
             self.addWidget(self.knobs[name])
         self.addWidget(self.mirrored)
-        for name in ('light', 'edge', 'follow'):
-            self.addWidget(self.knobs[name])
+        for widget in (self.knobs['light'], self.knobs['edge'], self.pick, self.clear, self.knobs['follow']):
+            self.addWidget(widget)
         self.toggled.connect(lambda on: on and self._ask())
         self._fill('')
         self.display(None)
@@ -182,6 +224,66 @@ class SkyPanel(Fold):
             self.editor._let_go()
             self._commit('左右翻轉天空', replace(edit, mirrored=on))
 
+    # --- the gaps (sky_gaps.py) -----------------------------------------------------------------------------------------------
+
+    def picking(self):
+        return self.pick.isChecked() and self._edit().active and self.isVisibleTo(self.editor)
+
+    def marks_shown(self):
+        return self.marks if self.pick.isChecked() else None
+
+    def _pick(self, on):
+        editor = self.editor
+        if on:
+            editor._let_go()
+            if editor.person_row.pick.isChecked():
+                editor._pick_people(False)
+            editor._message(NOTES['pick'])
+        editor._show_people()
+
+    def escape(self):
+        if not self.picking():
+            return False
+        self.pick.setChecked(False)
+        return True
+
+    def point(self, place):
+        """A click on the photo: a gap more, or the one that was opened there no more."""
+        editor, shot, edit = self.editor, self.editor.current, self._edit()
+        plan = editor.display_ai_mattes.get('_sky')
+        if self.growing:
+            return
+        if plan is None or not edit.active or plan.edit.photo != edit.photo:
+            editor._message(NOTES['wait'])
+            return
+        own = plan.area.gap_at(place)
+        if own in edit.gaps:
+            self._commit('取消補上的天空', replace(edit, gaps=tuple(gap for gap in edit.gaps if gap != own)))
+            return
+        if len(edit.gaps) >= sky_gaps.MOST:
+            editor._message(NOTES['full'].format(count=sky_gaps.MOST))
+            return
+        place = tuple(round(float(min(max(v, 0.), 1.)), 5) for v in place)
+        self.growing = True
+
+        def work(_):
+            return 'done' if plan.area.sky_at(place) > .9 else None if plan.whole.region(place) is not None else 'none'
+
+        def done(why, error):
+            self.growing = False
+            if editor.current is not shot or self._edit() != edit:
+                return
+            if why or error:
+                editor._message(NOTES[why] if why else str(error))
+            else:
+                self._commit('補上漏掉的天空', replace(edit, gaps=(*edit.gaps, place)))
+        editor._job(work, done, busy=False, pool=editor.warm_pool)
+
+    def _clear(self):
+        self.editor._let_go()
+        if self._edit().gaps:
+            self._commit('清除補上的天空', replace(self._edit(), gaps=()))
+
     def _reset(self):
         editor = self.editor
         editor._let_go()
@@ -211,8 +313,12 @@ class SkyPanel(Fold):
             widget.setVisible(model is False)
         self.choice.setEnabled(ready)
         self.add_button.setEnabled(ready and not self.adding and model is not False)
-        for widget in (*self.knobs.values(), self.mirrored):
+        for widget in (*self.knobs.values(), self.mirrored, self.pick):
             widget.setVisible(edit.active)
+        set_text(self.clear, CLEAR.format(count=len(edit.gaps)))
+        self.clear.setVisible(bool(edit.gaps))
+        if not edit.active and self.pick.isChecked():
+            self.pick.setChecked(False)
 
     def display(self, shot):
         edit = self._edit()
@@ -228,6 +334,8 @@ class SkyPanel(Fold):
             self._ask()
         if not self.adding:
             self.show_result(self.editor.display_ai_mattes if edit.active else {})
+        if self.pick.isChecked():
+            self.editor.canvas.update()
 
     def show_result(self, mattes):
         """What the settled preview says about the new sky."""

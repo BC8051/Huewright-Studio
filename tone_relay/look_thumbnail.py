@@ -60,7 +60,7 @@ def plan(settings):
     network run each: the AI denoise (`Optics.denoise`) and the AI RAW denoise (`RawOptions.ai_denoise`).
     Not drawn at all (the plain thumbnail stays, with the badge, until the photo is opened), because the picture
     would be visibly another one without them and they need a model or an analysis of the photo: Lens Blur,
-    Creative Rays, another sky, portrait retouch (it needs the face analysis made when the photo is opened), Portrait V2,
+    Creative Rays, another sky, scene effects, portrait retouch (it needs the face analysis made when the photo is opened), Portrait V2,
     AI masks (also as the area of a diffusion), lights and light shafts that need the depth or the subject,
     AI spot removal and removed regions, a content guard with protected regions, and a match on parts of the
     person."""
@@ -71,6 +71,8 @@ def plan(settings):
         return None, 'creative rays'
     if optics.sky.active:
         return None, 'sky'                  # (the scene model finds where the photo's own sky is)
+    if optics.scene_effects.active:
+        return None, 'scene effects'        # (what is near and what is far is found by a model)
     if settings.portrait.v2.active:
         return None, 'portrait v2'
     if has_retouch(settings.portrait, ()):
