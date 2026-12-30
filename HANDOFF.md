@@ -12,7 +12,22 @@
 - Closing: `closing.WorkAtClose._may_close`. A new kind of work that must not vanish at the close goes in there. A test that closes a window while a repair runs replaces `window._ask_repairs`.
 - The mask overlay is kept by what it shows (`desktop._grade_tint`, two of them). Something new that changes the coverage of a mask must be in `grade_choices.mask_shape`.
 - Reproduce, from `tests/`: `python -m unittest test_capture_info32 test_capture_line32 test_closing_repairs32 test_file_names32 test_mask_key32 test_ori32 test_small_photos32 test_strip_selected32 test_value_column32`.
-- Rollback: revert the merges; no record, catalog or `.xmp` format changed.
+- AI selections and the regions of the content guard are found on the frame before 細節 › AI 降噪, in the window and in the file. A new way to change `optics` goes through `denoise_order.settled` (an edit) or `.pasted`. `Optics.denoise_order` 1 (3.1.0) is not written; 2 stands in the record with `features: {selections: 2}`, which 3.1.0 names as something newer and leaves alone.
+- Creative Rays: `PreviewRenderer.render` puts `_rays_waiting` into its mattes when the light is at the preview's quality only; `rays_final.py` works the file's out.
+- `cameras.one_colour(raw)`: a sensor without colour filters. A new step of the develop that treats colours must leave it alone.
+- On macOS `commitDataRequest` comes with every quit: ask `quit_reason.ordinary()`.
+- Tests: the suite counts a skipped test as failed. A test that needs samples, an earlier version or a system is not there without them (`del` at the end of the module). Do not wait with `QTest.qWait` for work on another thread: it takes that thread nearly all of its time.
+- Rollback: revert the merges; an edit with `denoise_order` 2 is then exported as 3.1.0 would.
+
+# 3.2, room 3: persons and picture (feature/3.2-portrait, 2026-12-30)
+
+- Ledger `portrait_32`; accounts `docs/studio/PORTRAIT-3.2.md` (overview, touchpad) and `docs/studio/PEOPLE-3.2.md`. From `integration/3.1` @ `5ee92b5`, `fix/3.1.1` merged in.
+- Single persons: `Retouch.people`, `Reshape.people`, `PortraitV2.people`, and `'@x,y'` in `EditSettings.match_regions`. Places are in the developed frame (before turns, mirror and crop), as strokes are. Empty: not written. Ask `match_region.who(parts)` and `at(parts, place)`, never read the text yourself.
+- Settings of single persons never go to another photo: a new way to copy settings must go through `copy_settings.chosen` or `one_person.on_another`.
+- The persons of a photo come from `one_person.of(analysis)` only, so that window and file have the same.
+- Two fingers on a touchpad: a new view that zooms asks `touchpad.slide(event)` before it takes a wheel event for a wheel, and `touchpad.pinch(widget, event)` in `event`.
+- `benchmarks/portrait_samples/` is not part of the program (samples for the owner).
+- Reproduce, from `tests/`: `python -m unittest test_one_person32 test_touchpad32`. Rollback: revert the merges; 3.1.0 reads the records and shows everybody alike.
 
 # 3.1.0, Build 31000: published 2026-12-30 (tag v3.1.0 @ 7607cbe). New work starts from `integration/3.1`
 

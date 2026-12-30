@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSp
                                QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QScrollBar, QSizePolicy, QSlider,
                                QVBoxLayout, QWidget)
 
-from . import color_native
+from . import color_native, touchpad
 from .buffers import owned_rgb16
 from .geometry import Geometry, drag_crop, unit_matrix
 from .i18n import tr
@@ -618,6 +618,8 @@ class Canvas(QWidget):
         self.draw_light = None
         self.light_outline = None
         self.light_gizmo = None
+        self.people = None              # 3.2: one_person_panel.PersonMarks while a person can be chosen by a click
+        self.people_press = None        # where a press on a person began, until it is a click or a drag
         self.lens_panel = None
         self.rays_panel = None
         self.light_start = self.light_end = None
@@ -1371,6 +1373,8 @@ class Canvas(QWidget):
             painter.setClipping(False)
             self._draw_guides(painter, box)
         painter.setWorldTransform(plain_world)
+        if self.people is not None:
+            self.people.paint(painter, self)
         if self.crop_edit is not None and not self.guide_draw:
             self._draw_crop(painter)
 
@@ -1407,7 +1411,9 @@ class Canvas(QWidget):
             self.light_edit = self.light_outline.start, self.light_outline.end
             self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))
         elif event.button() == Qt.MouseButton.LeftButton and point:
-            if self.pick_color:
+            if self.people is not None and not (self.pick_color or self.draw_light or self.brush) and self.people.over(point):
+                self.people_press = event.position(), point     # (a click chooses the person, a drag does what it always does)
+            elif self.pick_color:
                 self.color_picked.emit(point)
             elif self.draw_light:
                 self.setFocus(Qt.FocusReason.MouseFocusReason)
@@ -1459,6 +1465,12 @@ class Canvas(QWidget):
         if self.light_gizmo is not None and self.light_gizmo.move(self.pointer):
             return
         point = self.image_point(seen)
+        if self.people_press is not None and (seen - self.people_press[0]).manhattanLength() > 5:
+            began, self.people_press = self.people_press[0], None
+            if self.mode == 'split':
+                self.drag_kind = 'split'
+            elif self.zoom > 1.:
+                self.drag_kind, self.drag_start = 'pan', began - self.pan
         if self.drag_kind == 'pan':
             self.pan = seen - self.drag_start
         elif self.drag_kind == 'split':
@@ -1503,7 +1515,11 @@ class Canvas(QWidget):
             return
         if self.light_gizmo is not None and self.light_gizmo.release(self._virtual_event(event)):
             return
-        if self.drag_kind == 'brush' and event.button() == Qt.MouseButton.LeftButton:
+        if self.people_press is not None and event.button() == Qt.MouseButton.LeftButton:
+            point, self.people_press = self.people_press[1], None
+            if self.people is not None:
+                self.people.pick(point)
+        elif self.drag_kind == 'brush' and event.button() == Qt.MouseButton.LeftButton:
             self.stroke_done.emit(tuple(self.stroke))
             self.stroke = []
         elif self.drag_kind == 'light_mask' and event.button() == Qt.MouseButton.LeftButton:
@@ -1525,6 +1541,13 @@ class Canvas(QWidget):
         # drawn they belong to the lines: the canvas takes the key before the window's shortcut sees it.
         if (event.type() == QEvent.Type.ShortcutOverride and self.guide_draw
                 and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace)):
+            event.accept()
+            return True
+        if touchpad.owned(event):
+            spread = touchpad.pinch(self, event)
+            if spread is not None and not self.before.isNull() and self.drag_kind is None and not (
+                    self.light_gizmo is not None and self.light_gizmo.drag):
+                self.zoom_to(self.zoom * spread[0], spread[1])
             event.accept()
             return True
         if event.type() == QEvent.Type.DevicePixelRatioChange:
@@ -1558,9 +1581,25 @@ class Canvas(QWidget):
             return
         if self.before.isNull():
             return
+        slid = touchpad.slide(event)
+        if slid is not None:
+            self._slide(slid)
+            event.accept()
+            return
         change = 1.19 ** (event.angleDelta().y() / 120)
         self.zoom_to(self.zoom * change, event.position())
         event.accept()
+
+    def _slide(self, step):
+        """Two fingers on a touchpad take the photo along, as far as its edges. (Not while the mouse holds something.)"""
+        if self.drag_kind is not None or self.crop_drag is not None:
+            return
+        frame, (x0, y0, x1, y1) = self.frame_rect(), self._window()
+        pan = QPointF(touchpad.held_back(self.pan.x(), step.x(), (x1 - x0) * frame.width(), self.width()),
+                      touchpad.held_back(self.pan.y(), step.y(), (y1 - y0) * frame.height(), self.height()))
+        if pan != self.pan:
+            self.pan = pan
+            self.update()
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():

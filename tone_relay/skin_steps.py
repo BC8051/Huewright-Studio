@@ -761,8 +761,9 @@ def local_light(rgb, skin, safe, analysis, dodge, burn, scale):
     away and is darker, so the outline of the face, the eye sockets and the wings of the nose got a bright rim.
     Here the effect fades out towards that edge and where the form of the face, not uneven light, makes the
     difference. Burning a shiny place by exposure alone leaves its missing colour behind, a grey patch: it takes on
-    the colour of the skin around it."""
-    if not (dodge or burn) or not np.any(safe > .1):
+    the colour of the skin around it.
+    `dodge`, `burn`: a number each, or one for every pixel (one_person.Amounts)."""
+    if not (np.any(dodge) or np.any(burn)) or not np.any(safe > .1):
         return np.zeros_like(skin), None
     width = max((float(face[2]) * skin.shape[1] for face in analysis.faces), default=120 * scale)
     sigma = float(np.clip(width * .029, 2 * scale, 11 * scale))
@@ -788,7 +789,7 @@ def local_light(rgb, skin, safe, analysis, dodge, burn, scale):
     stops = STOPS * np.tanh(delta / STOPS) * gate
     stops = cv2.GaussianBlur(stops, (0, 0), .5 * sigma)
     stops *= np.where(stops >= 0, dodge, burn)
-    if not burn:
+    if not np.any(burn):
         return stops.astype(np.float32), None
     share = np.clip(-stops / np.maximum(-delta, .03), 0, 1)                      # how far a bright place is taken back
     linear = np.log2(np.maximum(linear, np.float32(.004)))

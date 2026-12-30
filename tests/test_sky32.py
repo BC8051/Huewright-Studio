@@ -15,7 +15,7 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from tone_relay import i18n, light_scene, look_thumbnail, model_store, scene, sky, sky_store  # noqa: E402
+from tone_relay import creative_rays, i18n, light_scene, look_thumbnail, model_store, parts_final, scene, sky, sky_store  # noqa: E402
 from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
 from tone_relay.color import Color, as_float, build_cube, linear_to_srgb, srgb_to_linear, to_u16  # noqa: E402
 from tone_relay.copy_settings import chosen, modified  # noqa: E402
@@ -326,6 +326,34 @@ class Pictures(unittest.TestCase):
         self.assertEqual(self.known.looked, looked)
         region = live.render(image, self.COLOUR, replace(moved, vignette=.4), Retouch(), (), None, Film(), region=(100, 50, 700, 400), **options)[0]
         self.assertLessEqual(np.abs(region.astype(int) - drag[50:400, 100:700]).max(), 1)
+
+    @unittest.skipUnless(creative_rays._native_ready(), 'the native core of the beams is not built here')
+    def test_beams_worked_out_behind_the_preview_come_from_the_new_sky(self):
+        optics = replace(self.optics, rays=creative_rays.new_edit('smoke'))
+        image = load_photo(self.known.path, 1560).image
+        renderer = PreviewRenderer(scopes=False, gpu=False)
+        draw = lambda who: who.render(image, self.COLOUR, optics, Retouch(), (), None, Film(), frame_shape=(H * 3, W * 3))      # noqa: E731
+        with mock.patch.object(creative_rays, 'analysis_inputs', lambda *a, **k: (None, None)):
+            *_, mattes = draw(renderer)
+            waiting = mattes['_rays_waiting']
+            self.assertIs(waiting[0], mattes['_sky'].lay(image))
+            creative_rays.prepare(waiting[0], waiting[1], *waiting[2], lambda: False)
+            pixels, *_, mattes = draw(renderer)
+            self.assertNotIn('_rays_waiting', mattes)               # (it is the light that was worked out)
+            final = draw(PreviewRenderer(scopes=False, gpu=False, rays_final=True))[0]
+        self.assertTrue(np.array_equal(pixels, final))
+
+    def test_the_picture_drawn_as_the_file_has_the_same_sky(self):
+        """parts_final.py draws the photo once more on a frame of twice the size: with this sky, looked for no second time."""
+        image = resize_photo(load_photo(self.known.path).image, W)
+        larger = cv2.resize(load_photo(self.known.path).image, (W * 2, H * 2), interpolation=cv2.INTER_AREA)
+        settings = self.COLOUR, self.optics, Retouch(), (), None, Film()
+        (shown, *_), _ = self.rendered(image, self.optics)
+        looked = self.known.looked
+        final = parts_final.as_the_file(PreviewRenderer(scopes=False, gpu=False, keep_going=True), larger, image, settings, (H * 3, W * 3))
+        self.assertEqual(self.known.looked, looked)
+        self.assertLess(np.abs(final.astype(int) - shown).mean() / 257, 1.)
+        self.assertGreater(np.abs(final.astype(int) - image)[:150].mean() / 257, 20)
 
     def test_a_missing_sky_is_said_and_never_exported(self):
         (sky_store.folder() / f'{self.known.kept.photo}.jpg').unlink()
