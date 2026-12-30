@@ -20,6 +20,15 @@ def side_by_side(painter):
     painter.drawRect(QRectF(9, 3.5, 5.5, 9))
 
 
+def whole(painter):
+    painter.drawRect(QRectF(1.5, 3., 13., 10.))
+
+
+def halves(painter):
+    whole(painter)
+    painter.fillRect(QRectF(8., 3., 6.5, 10.), painter.pen().color())
+
+
 def sheets(painter):
     painter.drawRect(QRectF(1.5, 5.5, 9, 8))
     _lines(painter, ((4.5, 2.5), (13.5, 2.5), (13.5, 10.5)))

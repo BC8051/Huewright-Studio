@@ -12,8 +12,8 @@ from PySide6.QtCore import QEvent, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QWidget  # noqa: E402
 
 import test_beside31 as beside31  # noqa: E402
+from tone_relay import desktop  # noqa: E402
 from tone_relay.i18n import tr  # noqa: E402
-from tone_relay.widgets import STYLE  # noqa: E402
 
 
 class Window(beside31.Window):
@@ -106,7 +106,7 @@ class EntriesOfAMenuThatDoNothingNow(unittest.TestCase):
     def test_are_darker(self):
         app = QApplication.instance() or QApplication([])
         former = app.styleSheet()
-        app.setStyleSheet(STYLE)
+        app.setStyleSheet(desktop.STYLE)
         self.addCleanup(app.setStyleSheet, former)
         menu = QMenu()
         for able in (True, False):
@@ -118,6 +118,30 @@ class EntriesOfAMenuThatDoNothingNow(unittest.TestCase):
             box = menu.actionGeometry(action)
             brightest.append(max(picture.pixelColor(x, y).lightness() for x in range(box.left(), box.right()) for y in range(box.top(), box.bottom())))
         self.assertGreater(brightest[0], brightest[1] + 60)
+
+
+class TheRowUnderThePhoto(Window):
+    """In the smallest window with the albums, the steps or the folders open, 原圖, 比較 and 效果 were cut on both sides in English."""
+
+    def test_no_word_is_cut(self):
+        self.addCleanup(self.app.setStyleSheet, self.app.styleSheet())
+        self.app.setStyleSheet(desktop.STYLE + desktop.WORKSPACE_STYLE + desktop.WORKSPACE_MODE_STYLE)     # (as wide as in the program)
+        self.photo('a.jpg')
+        w = self.window()
+        w.resize(w.minimumSize())
+        self.select(w, 'a.jpg')
+        w._show_albums()
+        for language in ('en', 'zh-Hant', 'zh-Hans'):
+            w._select_language(language)
+            self.quiet(w)
+            fits = all(button.width() + 1 >= button.sizeHint().width() for button in w.modes.buttons())
+            self.assertTrue(fits or all(button.short for button in w.modes.buttons()[:2]), language)    # (with wide fonts the signs may not be enough)
+            self.assertTrue(w.modes.button(1).short or fits, language)
+        w._set_panel_preference('folders', False)
+        w._select_language('zh-Hant')
+        w.resize(1380, 865)
+        self.quiet(w)
+        self.assertEqual([button.short for button in w.modes.buttons()[:2]], [False, False])
 
 
 if __name__ == '__main__':
