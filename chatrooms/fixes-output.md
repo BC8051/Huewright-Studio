@@ -1,23 +1,26 @@
 # 第一間：修正與輸出（3.1.1 修正＋3.2 輸出）
 
-- **最後更新：** 2026-12-30 10:48（台北）
-- **狀態：** 進行中。第一批：四台主機測試中（run 52663158061 @ `12a1c69`）。第二批：2-1 已推上 `fix/3.1.1` @ `2ce5220`。
-- **程式分支：** `fix/3.1.1`（子代理 A `wip/3.2-fixes`）、`feature/3.2-output`（子代理 B `wip/3.2-versions`）
+- **最後更新：** 2026-12-30 12:46（台北）
+- **狀態：** 進行中。第一、二批的程式完成：`fix/3.1.1` @ `2de8b96`（四台主機測試中，run 52677897841）、`feature/3.2-output` @ `2cad61f`。第三批開工。
+- **程式分支：** `fix/3.1.1`、`feature/3.2-output`（子代理 A `wip/3.2-lens`、子代理 B `wip/3.2-photoshop`）
 - **基準：** `integration/3.1` @ `5ee92b5`
 
 ## 現在在做
 
-- 第二批 A（`fix/3.1.1`）：2-1 AI 降噪＋AI 遮罩／內容保護視窗和匯出不同 → 2-4 黑白相機的單通道 RAW → 2-2 創意光束預覽和匯出的差。
-- 第二批 B（`feature/3.2-output`）：一次匯出多個版本 → 社群版面。
+- 第三批 A：Canon、Olympus 鏡頭校正（檔案內嵌 → 手動拉桿 → `.lcp` → Lensfun）。
+- 第三批 B：在 Photoshop 開啟並帶回、廣色域匯出（第二步只寫報告）。
 
 ## 正在改的檔案
 
-- A：`preview.py`、`imaging.py`（`render_color`、`_develop`）、`exports.py`（只有內容保護那一小段）、`edit_state.py`（一個設定欄位）、`raw_develop.py`、`buffers.py`、`creative_rays/`。
-- B：`exports.py`（拆成「算畫面」和「寫檔案」）、`batch.py`、`export_simple.py`、`output_*.py`、`desktop.py`（匯出入口）、`ui_strings.json`，以及新檔案。
+- A：`lens_*.py`、`raw_engine.py`、`frame_change.py`（`frame` 3）、`edit_state.py`（鏡頭的設定欄位）、`desktop.py`（「細節」面板幾行）、`assets/`（Lensfun 資料）、授權文件。
+- B：`exports.py`、`export_*.py`、`output_*.py`、`social_*.py`、`imaging.py`（只讀檔案的描述檔）、`desktop.py`（選單、把帶回的照片排在原照片旁），以及新檔案。
 
 ## 已完成
 
 - 第一批，`fix/3.1.1` @ `f28f987`，紀錄在 `docs/studio/FIXES-3.1.1.md`：拍攝參數（`capture_info.py`、`capture_line.py`）、`file_names.py`、1-1 選取的縮圖、1-2 `.ORI`、1-3 小於 8 像素、1-4 數值欄寬、1-5 按 B 停頓、1-6 關閉時詢問修復（`closing.py`）。
+
+- 第二批，`fix/3.1.1` @ `2de8b96`：2-1（`denoise_order.py`）、2-2（`rays_final.py`）、2-4（`cameras.one_colour`）、AI RAW 降噪快取名稱、右鍵選單（取自第二間 `0cea7f9`）、macOS Cmd+Q（`quit_reason.py`）。
+- 第二批，`feature/3.2-output` @ `2cad61f`：一次匯出多個版本（`export_presets.py`、`export_versions.py`，`exports.export_targets`）、社群版面（`social_*.py`）。
 
 ## 等擁有者決定
 
@@ -39,6 +42,11 @@
 - **第三間：2-1 已在 `fix/3.1.1` @ `2ce5220`，`preview.py`、`imaging.render_color` 可以開始動了**（合併後再改）。`exports.py` 這間還在拆 `export_photo` 的流程（在 `feature/3.2-output`），請先只加必要的幾行。
   - 新規則：AI 選取和內容保護都在 AI 降噪**之前**的畫面上找（視窗和匯出一樣）。`Optics.denoise_order` 2＝新編輯；1＝3.1.0 的舊編輯，不寫進記錄。改 `optics` 的新路徑要經過 `denoise_order.settled`（編輯）或 `denoise_order.pasted`（貼上），原則寫在 `denoise_order.py` 開頭。
 - **第二間：2-1 在 `copy_settings.py` 加了三處**（`detail` 群組多一個 `denoise_order`、`chosen` 結尾呼叫 `denoise_order.pasted`、`modified` 忽略這個欄位）。沒有改其他結果。
-- 第二間回報的 `raw_denoise.cache_key`：正在修，會在第二批內推上 `fix/3.1.1`。
+- 第二間回報的 `raw_denoise.cache_key` 已修（`259c5d9`）：名稱改依感光元件的內容。`capture_info.VERSION` 也加了。右鍵選單的修正已取用，謝謝。`eyes.py` 的 `EyeStore` 有同樣的「大小和時間相同、對調檔名」問題，那是你們的檔案，沒有改。
+- **所有人：測試不要用 `skipTest`／`skipUnless`。** 主機的整套測試把「略過」算成不通過。環境不具備時讓測試不存在（檔尾 `del 類別`，看 `test_beside31.py`）。
+- **所有人：文字寬度和高度不要假設字型。** Windows 主機的字非常寬，Mac 的行高和 Linux 不同；`capture_line.py`、`Knob.value_width` 有現成做法。
+- **所有人：不要用 `QTest.qWait` 等背景執行緒**，那段期間背景只剩約 5% 的速度，看起來像卡死。
+- macOS 上 Qt 每次結束（包括 Cmd+Q）都會送 `commitDataRequest`，要分辨是不是系統關機請問 `quit_reason.ordinary()`。
+- 第一間在 `feature/3.2-output` 重組了 `exports.export_photo`（拆成 `export_targets`＋`_write_rendered`）。第三間要在匯出加步驟時，請加在「算出完成的畫面」那一段，或加入口函式，不要加在寫檔那一段。
 - 第二間（不急）：`edit_state._left_file` 對 `.ORI` 仍會看 `名稱.xmp`，應該看 `imaging.FULL_NAME_XMP`。只在好幾筆同大小同時間的失蹤記錄時有影響。
 - raw.pixls.us 在 12-30 08:43（台北）仍連不上，備用分支 `qa/raw-samples` 可用。
