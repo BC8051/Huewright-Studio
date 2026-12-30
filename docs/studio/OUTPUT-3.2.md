@@ -56,6 +56,39 @@ The names are those of the manuals (Traditional: X-T5; Simplified: GFX100S II); 
 Mean CIEDE2000 to that JPEG on a quarter of the size, before and after: X-T5 3.26, 1.44; X-E5 2.53, 1.11; X-T30 III 2.94, 1.29. It is not
 Fujifilm's processing, and the window does not say so. Refused: OM-3 (the camera's noise reduction), R8 HDR PQ (no JPEG).
 
+## Photos edited before
+
+The whole of this branch (its program is the one of b9ec23b) beside v3.1.0, on this machine (Linux, no GPU), by digest:
+
+| what | how many | not the same |
+| --- | --- | --- |
+| masks, matches, retouching, AI 降噪: record, name of the thumbnail, preview, drag frame, file (`benchmarks/portrait_cosplay/former_edits.py`) | 14 records, 70 results | none |
+| develop settings, lens modes, distortion, geometry, crop, film, lamps, masks (`benchmarks/edited32/whole.py`): pixels of the thumbnail | 32 records, 15 RAW files and a JPEG | none |
+| the same: pixels of the 16-bit TIFF at full size, by the batch | 32 | none |
+| the same: record as it is written again, name of the thumbnail | 64 | 16: the 8 records of CR3 and ORF files, as meant |
+| 16 RAW files in 5 develops, unedited | 80 | 4: the OM-3, as meant: its lens is corrected now (LENS-CORRECTION-3.2.md) |
+
+**The 8 records**: `frame` is 3 in place of 2, and where the lens correction was not off already it is `off` with `lens_kept`: the photo keeps the picture
+3.1 gave it, which had no correction for these files. Their thumbnails have a new name and are drawn again, the same to the pixel.
+
+The other way round (`benchmarks/edited32/older.py`): this version's window stored edits of nine photos with `frame` 3, a lens source of Lensfun with its
+numbers, downloaded camera colours, the colours of a Fujifilm camera's JPEG, and the manual sliders. Each earlier version opened the folder and showed
+every photo, once with that catalog and once with an empty one, so that only the `.xmp` spoke:
+
+| | rows of the catalog, `.xmp`, photos that changed | what it says |
+| --- | --- | --- |
+| 3.1.0, the catalog | 0 of 25 | 6 photos have edits of a newer version |
+| 3.1.0, only the `.xmp` | 0 of 17 | the same, photo by photo |
+| 3.0.1, the catalog | 0 of 25 | 4 photos; it does not look at `frame` |
+| 3.0.1, only the `.xmp` | 0 of 17 | the same, photo by photo; it does not read the `.xmp` of a JPEG |
+| this version again | 0 of 25, 0 of 17 | nothing |
+
+SQLite calls every catalog sound. To see that the check sees something, one photo was edited in the earlier version: its row (and in 3.1.0 its `.xmp`)
+changed, and nothing else. What an earlier version does not know it leaves out: an edited OM-3 is not corrected there, the 70D has no lens
+correction and counts as unedited. Whoever edits such a photo there writes over the newer settings, as the message says.
+
+Not looked at: Mac and Windows (these digests are of one machine), Lens Blur, Creative Rays and portrait V2 in old edits.
+
 ## Not known
 
 - No Photoshop, no Mac with a screen, no portrait-format RAF made by a camera, no Olympus file but one and no Canon file with the correction
