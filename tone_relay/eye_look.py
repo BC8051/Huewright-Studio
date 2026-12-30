@@ -585,7 +585,7 @@ def _iris(window, rgb, colour, amount):
     light_eye = float(smoothstep(.40, .60, own))
     start = (1 - light_eye) * (own + .10 + .5 * (bright - own)) + light_eye * (own + .55 * (1 - own))
     round_it = cv2.blur(lab[..., 0], (2 * round(.5 * radius * window.length) + 1,) * 2)
-    mirrored = smoothstep(start, start + .12, lab[..., 0]) * (1 - light_eye * (1 - smoothstep(.04, .10, lab[..., 0] - round_it)))
+    mirrored = smoothstep(start, min(start + .12, .98), lab[..., 0]) * (1 - light_eye * (1 - smoothstep(.04, .10, lab[..., 0] - round_it)))
     # The pupil: where it was found; else what is dark in the middle; in an eye as dark as its pupil a circle of the usual size.
     middle = (away < .5) & (inside > .5)
     deepest = float(np.quantile(lab[..., 0][middle], .02)) if np.count_nonzero(middle) >= 6 else own
