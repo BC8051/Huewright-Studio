@@ -564,7 +564,8 @@ class Window(StepsWindow):
                 patch.object(photo_filter, 'read', lambda path: (asked.append(path), real(path))[1]):
             self.open(w, 'Best')
             w._facts_go()
-            self.wait(lambda: {self.a, self.c} <= set(pictures), 'the pictures of those that are there')
+            # (Drawn now, or already when their folder was open.)
+            self.wait(lambda: not any(w.photo_index[path].entry.icon().isNull() for path in (self.a, self.c)), 'the pictures of those that are there')
             self.settled(w)
         self.assertEqual((sorted(asked), w.facts_lent, w._facts_missing()), ([self.a, self.c], {self.y}, []))     # (or that it says
         self.assertNotIn(self.y, pictures)                          # (nor is a picture of it asked for)
