@@ -321,6 +321,7 @@ def _load_grade(data):
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
 # eye_veins 1: 眼白血絲 (eye_veins.py); an earlier build leaves them
+# face_form 1: 臉部立體 (face_form.py); an earlier build leaves it out
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
 # selections 2: AI selections found before the noise reduction (denoise_order.py); an earlier build finds them after it in the file
@@ -328,7 +329,8 @@ def _load_grade(data):
 # people 1: settings of single persons, or a match on one person (one_person.py); an earlier build leaves them out, and lays
 #   that match on everybody
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1, 'selections': denoise_order.VERSION, 'people': 1}
+            'eye_veins': 1, 'selections': denoise_order.VERSION, 'people': 1,
+            'face_form': 1}
 
 
 def feature_levels(state):
@@ -354,6 +356,8 @@ def feature_levels(state):
         levels['match'] = 2
     if state.portrait.eye_veins:
         levels['eye_veins'] = 1
+    if state.portrait.face_form:
+        levels['face_form'] = 1
     if one_person.places(state.portrait) or state.match is not None and who_of(state.match_regions) is not None:
         levels['people'] = 1
     return levels
@@ -386,8 +390,9 @@ def _pack_portrait(portrait, strokes):
     packed = asdict(portrait)
     if portrait.method <= 1 or not needs_method(portrait, strokes):
         del packed['method']
-    if not portrait.eye_veins:
-        del packed['eye_veins']
+    for name in ('eye_veins', 'face_form'):
+        if not getattr(portrait, name):
+            del packed[name]
     for holder in (packed, packed['shape'], packed['v2']):
         if not holder['people']:
             del holder['people']
@@ -536,8 +541,9 @@ def decode_state(encoded, notes=None, path=None):
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     lens_blur, rays = decode_lens(optics.get('lens')), decode_rays(optics.get('rays'))
-    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins', 'people')), v2=decode_v2(portrait.get('v2')),
+    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins', 'face_form', 'people')), v2=decode_v2(portrait.get('v2')),
                       eye_veins=_bounded(portrait.get('eye_veins'), 0., (0., 1.)),
+                      face_form=_bounded(portrait.get('face_form'), 0., (0., 1.)),
                       people=tuple(item for item in one_person.stored(portrait.get('people'), one_person.LOCAL) if item[1]),
                       shape=Reshape(**_fields(Reshape, shape, ('protect_clothes', 'people')),
                                     protect_clothes=bool(shape.get('protect_clothes', True)),

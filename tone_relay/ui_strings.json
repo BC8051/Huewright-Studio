@@ -2254,7 +2254,11 @@
     "範本裡的顏色數值不正確。": "The colors in the template are not valid.",
     "範本太多，請先刪除不用的。": "There are too many templates. Delete some first.",
     "名稱": "Name",
-    "頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。": "Hair and clothes have nearly the same color, so the edge between them may be off. Please zoom in."
+    "頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。": "Hair and clothes have nearly the same color, so the edge between them may be off. Please zoom in.",
+    "臉部立體": "Face Form",
+    "只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。": "Brings out the forehead, nose, cheekbones and jaw with light and shade only; the shape of the face stays. The opposite of AI Local Dodge and AI Local Burn, which even out the skin.",
+    "臉在照片裡太小，臉部立體不會作用。": "The face is too small in the photo: Face Form does nothing.",
+    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "No face to work on (seen from behind, masked, fully painted, or too little skin): Face Form does nothing."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4511,6 +4515,10 @@
     "範本裡的顏色數值不正確。": "模板里的颜色数值不正确。",
     "範本太多，請先刪除不用的。": "模板太多，请先删除不用的。",
     "名稱": "名称",
-    "頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。": "头发和服装颜色很接近，两者的分界可能不准。请放大看。"
+    "頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。": "头发和服装颜色很接近，两者的分界可能不准。请放大看。",
+    "臉部立體": "脸部立体",
+    "只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。": "只用明暗加强额头、鼻梁、颧骨与下颌的立体感，脸型不变。和“AI 局部提亮／压暗”相反：那两项是把皮肤变平均。",
+    "臉在照片裡太小，臉部立體不會作用。": "脸在照片里太小，脸部立体不会作用。",
+    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "没有找到可以加强的脸（背面、面具、整脸彩绘，或露出的皮肤太少），脸部立体不会作用。"
   }
 }

@@ -93,17 +93,19 @@ from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
                       pose_guides, protected_clothing)
-from . import eye_veins, skin_steps
+from . import eye_veins, face_form, skin_steps
 from .retouch import METHOD as RETOUCH_METHOD
 from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, needs_method,
                       skin_selection)
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
-from . import match_region, match_report
+from . import match_region, match_report, quit_reason
 from .moved_photos import MovedPhotos
 from .beside import SCAN, SettingsBeside
 from .closing import WorkAtClose
+from .rays_final import RaysAtFileQuality
+from .parts_final import PartsAtFileQuality
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .one_person_panel import SinglePerson
@@ -742,7 +744,8 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SinglePerson, ColourTemplates, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, RaysAtFileQuality,
+                 PartsAtFileQuality, SinglePerson, ColourTemplates, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -842,6 +845,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.close_began = 0.
         self.close_asking = False           # a question about closing is on screen
         self._start_closing()               # 3.2: the repairs a closing window asks about (closing.py)
+        self._start_rays()                  # 3.2: light beams at the file's quality behind the preview (rays_final.py)
+        self._start_parts()                 # 3.2: and a match on parts of the person (parts_final.py)
         self.file_jobs = set()              # jobs that write a file the user asked for, outside of exports
         self.close_timer = QTimer(self)
         self.close_timer.setInterval(250)
@@ -2817,8 +2822,12 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         skin.addWidget(section('皮膚與瑕疵'))
         effects(skin, (('smooth', '紋理磨皮'), ('skin_even', '均勻明暗'), ('skin_relief', '皮膚立體'),
                        ('local_dodge', 'AI 局部加亮'), ('local_burn', 'AI 局部壓暗'),
-                       ('cool_skin', '冷白皮'), ('redness', '退紅斑'), ('acne', '修痘'),
+                       ('face_form', '臉部立體'), ('cool_skin', '冷白皮'), ('redness', '退紅斑'), ('acne', '修痘'),
                        ('shine', '壓油光'), ('hand_soft', '手部柔膚')))
+        set_tooltip(self.retouch_knobs['face_form'], '只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。')
+        self.form_note = label('', 'Meta', True)
+        self.form_note.hide()
+        skin.insertWidget(skin.indexOf(self.retouch_knobs['face_form']) + 1, self.form_note)
         skin.addWidget(section('背景與衣服'))
         effects(skin, (('backdrop', '棚拍清斑'), ('backdrop_even', '背景平整'), ('cloth_even', '衣服平整')))
         set_tooltip(self.retouch_knobs['backdrop_even'], '撫平單色背景布或紙的皺褶與明暗不均。人物不動；背景不是單色平面時不會作用。')
@@ -5425,7 +5434,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.preview_activity.show()
 
     def _cancel_running_preview(self):
-        for abort in (self.preview_abort, self.detail_abort):
+        for abort in (self.preview_abort, self.detail_abort, self.rays_stop, self.parts_stop):
             if abort is not None:
                 abort.set()
 
@@ -5597,7 +5606,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         original = (self.canvas.detail_before.pixels
                     if same and self.canvas.detail_before is not None else None)
         renderer = (self.detail_renderer if same and self.detail_renderer is not None
-                    else PreviewRenderer(scopes=False, defer_v2=True, keep_going=True))
+                    else PreviewRenderer(scopes=False, defer_v2=True, keep_going=True, rays_final=True))
         if same:
             self.detail_renderer = renderer
         abort = self.detail_abort = Event()
@@ -7083,13 +7092,16 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.method_renew.setVisible(former)
 
     def _sync_veins_note(self):
-        """Under 眼白血絲 while it is in use: why it does nothing here, or that the preview is too small to show it."""
+        """Under 眼白血絲 and 臉部立體 while they are in use: why they do nothing here, or that the preview is too small."""
         shot = self.current
         text = ''
         if shot is not None and shot.photo is not None and shot.portrait.eye_veins and shot.analysis is not None:
             text = eye_veins.note(shot.analysis, shot.photo.image.shape[1], shot.photo.size[0])
         set_text(self.veins_note, text)
         self.veins_note.setVisible(bool(text))
+        text = face_form.note(shot.analysis) if shot is not None and shot.portrait.face_form and shot.analysis is not None else ''
+        set_text(self.form_note, text)
+        self.form_note.setVisible(bool(text))
 
     def _renew_retouch(self):
         """The corrected retouching steps for a photo that was retouched before they existed. Only on request: the
@@ -8072,6 +8084,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                     if not self._queue_detail():
                         self._show_preview_ready()
                         self._portrait_v2_repair(shot)       # (with a full-size frame on its way: after that)
+                    self._queue_rays()
+                    self._queue_parts()
                 if shot.raw.ai_denoise > 0 and self.raw_denoise_row.isEnabled():
                     self.raw_denoise_row.refresh(shot.raw.ai_denoise)   # applied, or failed: said under the slider
             self._sync_engine_status()
@@ -8705,12 +8719,18 @@ def _end_process(result):
 class Application(QApplication):
     """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and
     closing the batch's own window means "stop after this photo": the export ended early without a question, and
-    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close)."""
+    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close).
+    3.2: when macOS logs out or shuts down, no question may hold it. The window looks for that in the event that is
+    handled now (`quit_reason`), also where Qt has not sent `commitDataRequest` before."""
 
     def event(self, event):
         if event.type() == QEvent.Type.Quit:
-            window = next((window for window in self.topLevelWidgets() if isinstance(window, MainWindow)
-                           and (window.batch_progress is not None or window.close_waits is not None)
+            windows = [window for window in self.topLevelWidgets() if isinstance(window, MainWindow)]
+            if quit_reason.reason():
+                for window in windows:
+                    window._session_ends()
+            window = next((window for window in windows
+                           if (window.batch_progress is not None or window.close_waits is not None)
                            and not window.closing), None)
             if window is not None:
                 event.ignore()
