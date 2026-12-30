@@ -2267,7 +2267,7 @@
     "branch": "fix/3.1.1",
     "base": "integration/3.1 @ 5ee92b5",
     "owner": "2026-12-30 09:24 and 09:40 (Tokyo): the orders of the three rooms; the numbers of the photo under the histogram first",
-    "status": "first batch built and read; the second (2-1, 2-2, 2-4) is under way; not merged, not packaged, not released",
+    "status": "both batches built and read; hosted run of the whole under way; not merged into integration, not packaged, not released",
     "batch_1": [
       "3-1 capture_info.py, capture_line.py",
       "1-1 widgets.thumbnail_icon",
@@ -2283,8 +2283,19 @@
       "Pentax DSLRs: the lens is a number, no name is shown",
       "no .ORI made by a camera was at hand"
     ],
-    "tests": "first batch: hosted run of qa-28.yml under way; stored edits against v3.1.0: 14 records, 70 results, 0 differ; see docs/studio/FIXES-3.1.1.md",
-    "evidence": "docs/studio/FIXES-3.1.1.md, tests/test_*32.py, benchmarks/capture_info32, benchmarks/masks32"
+    "tests": "hosted run 52663158061 of 12a1c69 (first batch): ubuntu every test passed, the job failed for tests that said 'skipped'; windows-2022 and macos-15 failed in the lines under the histogram (letters of those hosts) and one old test with a race; all repaired. The next run says whether.",
+    "evidence": "docs/studio/FIXES-3.1.1.md, tests/test_*32.py, benchmarks/capture_info32, benchmarks/masks32",
+    "batch_2": [
+      "2-1 denoise_order.py",
+      "2-2 rays_final.py",
+      "2-4 one-channel RAW",
+      "raw_denoise.names (found by room 2)",
+      "the context menu (0cea7f9 of room 2)",
+      "quit_reason.py"
+    ],
+    "owner_to_try": [
+      "on the Mac: Cmd+Q while a repair is computed: a question; while an export runs: a question; logging out while a repair is computed: no question of ours"
+    ]
   },
   "portrait_32": {
     "agent": "Claude (room 3 of three, two agents at the owner's wish)",

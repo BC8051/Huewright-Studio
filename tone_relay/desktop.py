@@ -100,10 +100,11 @@ from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_reto
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
-from . import match_region, match_report
+from . import match_region, match_report, quit_reason
 from .moved_photos import MovedPhotos
 from .beside import SCAN, SettingsBeside
 from .closing import WorkAtClose
+from .rays_final import RaysAtFileQuality
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .one_person_panel import SinglePerson
@@ -740,7 +741,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SinglePerson, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, RaysAtFileQuality, SinglePerson, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -839,6 +840,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.close_began = 0.
         self.close_asking = False           # a question about closing is on screen
         self._start_closing()               # 3.2: the repairs a closing window asks about (closing.py)
+        self._start_rays()                  # 3.2: light beams at the file's quality behind the preview (rays_final.py)
         self.file_jobs = set()              # jobs that write a file the user asked for, outside of exports
         self.close_timer = QTimer(self)
         self.close_timer.setInterval(250)
@@ -5424,7 +5426,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.preview_activity.show()
 
     def _cancel_running_preview(self):
-        for abort in (self.preview_abort, self.detail_abort):
+        for abort in (self.preview_abort, self.detail_abort, self.rays_stop):
             if abort is not None:
                 abort.set()
 
@@ -5596,7 +5598,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         original = (self.canvas.detail_before.pixels
                     if same and self.canvas.detail_before is not None else None)
         renderer = (self.detail_renderer if same and self.detail_renderer is not None
-                    else PreviewRenderer(scopes=False, defer_v2=True, keep_going=True))
+                    else PreviewRenderer(scopes=False, defer_v2=True, keep_going=True, rays_final=True))
         if same:
             self.detail_renderer = renderer
         abort = self.detail_abort = Event()
@@ -8068,6 +8070,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                     if not self._queue_detail():
                         self._show_preview_ready()
                         self._portrait_v2_repair(shot)       # (with a full-size frame on its way: after that)
+                    self._queue_rays()
                 if shot.raw.ai_denoise > 0 and self.raw_denoise_row.isEnabled():
                     self.raw_denoise_row.refresh(shot.raw.ai_denoise)   # applied, or failed: said under the slider
             self._sync_engine_status()
@@ -8697,12 +8700,18 @@ def _end_process(result):
 class Application(QApplication):
     """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and
     closing the batch's own window means "stop after this photo": the export ended early without a question, and
-    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close)."""
+    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close).
+    3.2: when macOS logs out or shuts down, no question may hold it. The window looks for that in the event that is
+    handled now (`quit_reason`), also where Qt has not sent `commitDataRequest` before."""
 
     def event(self, event):
         if event.type() == QEvent.Type.Quit:
-            window = next((window for window in self.topLevelWidgets() if isinstance(window, MainWindow)
-                           and (window.batch_progress is not None or window.close_waits is not None)
+            windows = [window for window in self.topLevelWidgets() if isinstance(window, MainWindow)]
+            if quit_reason.reason():
+                for window in windows:
+                    window._session_ends()
+            window = next((window for window in windows
+                           if (window.batch_progress is not None or window.close_waits is not None)
                            and not window.closing), None)
             if window is not None:
                 event.ignore()

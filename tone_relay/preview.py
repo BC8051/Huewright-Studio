@@ -47,8 +47,9 @@ class PreviewProgress:
 
 
 class PreviewRenderer:
-    def __init__(self, live=False, *, scopes=True, defer_v2=False, gpu=True, keep_going=False):
+    def __init__(self, live=False, *, scopes=True, defer_v2=False, gpu=True, keep_going=False, rays_final=False):
         self.live = live
+        self.rays_final = rays_final        # 3.2: Creative Rays at the file's quality at once (rays_final.py)
         # 3.0: for a picture on screen. A stored LaMa repair whose model is not installed (or cannot run) is left
         # out and named in `mattes['_skipped']`; before, such a photo had no preview at all. Off (the default) the
         # error is raised: the check of a new repair before it is stored relies on that.
@@ -99,8 +100,9 @@ class PreviewRenderer:
             row for row in self.lens_cache if row[0]() is not None][:2]
         return cache
 
-    def _guarded_frame(self, base, pre):
-        """The frame the content guard finds its regions on: the one before the noise reduction, as in the file."""
+    def _noisy_frame(self, base, pre):
+        """The frame before the noise reduction: the content guard finds its regions there and Creative Rays its light, as in
+        the file."""
         if base is None or base.found_on is None:
             return self.adjusted
         shown = self.live_base[2]
@@ -261,6 +263,7 @@ class PreviewRenderer:
                                       self.before_v2, self.warp, live_v2=True)
                             if self.before_v2 is not None and not effective.denoise else None)
         effective = replace(effective, denoise=0.) if effective.denoise else effective
+        rays_quality = 'live' if self.live else 'preview'
         if self.live:
             mattes = dict(cached_ai or {})
             depth = mattes.get('_relight_depth')
@@ -323,9 +326,14 @@ class PreviewRenderer:
                     mattes.setdefault('_relight_backend', provider)
             rays_inputs = None
             if effective.rays.active:
-                from .creative_rays import analysis_inputs
-                rays_inputs = analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled, progress=report)
+                from . import creative_rays
+                rays_inputs = creative_rays.analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled,
+                                                            progress=report)
                 mattes['_rays_aux'] = rays_inputs
+                if self.rays_final or creative_rays.prepared(self.adjusted, effective.rays, *rays_inputs):
+                    rays_quality = 'final'
+                else:
+                    mattes['_rays_waiting'] = self.adjusted, effective.rays, rays_inputs
         parts = None
         if self.part_cubes:
             found = mattes.get('_match_parts')
@@ -376,7 +384,7 @@ class PreviewRenderer:
         if self.base_cube is not None and (guard := self.color_settings[5]) is not None and (parts is None or parts.layers):
             # Keyed by the frame object itself (held here), not id(): a freed frame's id can be reused by the next
             # photo, which then inherited the previous photo's protected regions (2.4.0).
-            key, found_on = guard.spatial_key(), self._guarded_frame(base if based else None, pre)
+            key, found_on = guard.spatial_key(), self._noisy_frame(base if based else None, pre)
             if self.guard_plan is None or self.guard_plan[0] is not found_on or self.guard_plan[1] != key:
                 if guard.spatial:
                     report('分析內容保護區域…')
@@ -397,8 +405,9 @@ class PreviewRenderer:
                               depth=depth, light_scene=scene, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
-                              rays_inputs=rays_inputs, rays_quality='live' if self.live else 'preview',
+                              rays_inputs=rays_inputs, rays_quality=rays_quality,
                               rays_live=self.live, rays_progress=report,
+                              rays_source=self._noisy_frame(base if based else None, pre) if effective.rays.active else None,
                               progress=(lambda done, total: report('色彩渲染區塊', done, total)) if progress else None)
         pixels = owned_rgb16(pixels)
         return pixels, self.warp, ScopeData.sample(pixels) if self.scopes else None, self.hair_plan, mattes

@@ -216,7 +216,7 @@ class LightField:
     seconds: dict = dfield(default_factory=dict)
 
 
-def light_field(L: Light, scene: Scene, inp, q, geo_cache: dict, dist):
+def light_field(L: Light, scene: Scene, inp, q, geo_cache: dict, dist, step=lambda: None):
     t0 = time.perf_counter()
     h, w, D = inp['h'], inp['w'], inp['D']
     p7 = to_rays7(L, scene)
@@ -225,6 +225,7 @@ def light_field(L: Light, scene: Scene, inp, q, geo_cache: dict, dist):
         aux7 = {'depth': inp['aux']['depth'], 'subject': inp['aux']['subject'], 'occlude': inp['aux']['occlude']}
         geo_cache.clear()
         geo_cache[gk] = scatter_stage(p7, inp['lin'], aux7, q, L.beam_rule)
+        step()
     S = geo_cache[gk]
     t1 = time.perf_counter()
     g = S.g
@@ -387,8 +388,20 @@ class Engine8:
         self.proxy = None
         self.last_gain = {}     # light index → last automatic gain (reused while dragging: freeze_auto)
 
+    def _input_key(self, image, aux, long_, scene):
+        return id(image), image.shape, long_, aux.key(), scene.depth_trust, scene.depth_near, scene.subject_rule
+
+    def solved(self, image, scene: Scene, aux: Aux8, quality):
+        """Studio 3.2: whether `field` has the light of this scene at this quality already. Colours and strengths are quick."""
+        scene = scene.validated()
+        if self._input_key(image, aux, QUALITY[quality]['work'], scene) != self.k_in:
+            return False
+        receive = tuple(getattr(scene, k) for k in SCENE_RECV_KEYS)
+        return all((i, quality, tuple(getattr(L, k) for k in GEOM_KEYS + PHYS_KEYS), receive) in self.phys
+                   for i, L in enumerate(scene.lights) if L.enabled)
+
     def _prepare(self, image, aux, long_, scene):
-        k = (id(image), image.shape, long_, aux.key(), scene.depth_trust, scene.depth_near, scene.subject_rule)
+        k = self._input_key(image, aux, long_, scene)
         if k != self.k_in:
             self.inp = _inputs(image, aux, long_, scene.subject_rule)
             self.dist = pseudo_distance(self.inp, scene)
@@ -400,9 +413,11 @@ class Engine8:
                                     interpolation=cv2.INTER_AREA)
         return self.inp
 
-    def field(self, image, scene: Scene, aux: Aux8 | None = None, quality='final', work=None, freeze_auto=False):
+    def field(self, image, scene: Scene, aux: Aux8 | None = None, quality='final', work=None, freeze_auto=False,
+              step=lambda: None):
         """freeze_auto: reuse each light's last automatic gain instead of re-solving it (interactive drags;
-        the release render re-solves). Has no effect on a light that has no gain yet."""
+        the release render re-solves). Has no effect on a light that has no gain yet. `step` (Studio 3.2) is called before
+        each long part and may raise to stop."""
         t0 = time.perf_counter()
         scene = scene.validated()
         aux = aux or Aux8()
@@ -425,8 +440,10 @@ class Engine8:
             pk = (i, quality, tuple(getattr(L, k) for k in GEOM_KEYS + PHYS_KEYS),
                   tuple(getattr(scene, k) for k in SCENE_RECV_KEYS))
             if pk not in self.phys:
+                step()
                 tp = time.perf_counter()
-                lf = light_field(L, scene, inp, q, self.geo.setdefault(i, {}), self.dist)
+                lf = light_field(L, scene, inp, q, self.geo.setdefault(i, {}), self.dist, step)
+                step()
                 wa, ws = receivers(L, scene, inp, lf)
                 (aa, ba), (as_, bs) = guided_coeffs(inp['yenc'], [wa, ws], gr, geps)
                 self.phys = {k: v for k, v in self.phys.items() if k[0] != i}
