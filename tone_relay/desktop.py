@@ -3629,6 +3629,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         """`signatures`: of the files that are there, asked for on the worker that read the folder: each is a round
         trip to a network drive, and three thousand of them held the window for seconds."""
         signatures = _signatures(paths) if signatures is None else signatures
+        self.thumb_cache.listed({path: signatures[path] for path in paths if signatures.get(path) is not None})
         for path in paths:
             signature = signatures.get(path)
             if signature is None:

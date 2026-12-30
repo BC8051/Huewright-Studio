@@ -34,7 +34,7 @@ from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_sh
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
 from . import denoise_order, glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
-from .raw_develop import _embedded_preview, develop_camera_raw, note_time
+from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
 from .cameras import CameraRaw
@@ -1151,11 +1151,11 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                 raise raw_denoise.ModelMissing(raw_denoise.MISSING)
             ai_denoise = 0.
             raw_denoise.note_skipped()          # (`Photo.ai_missing`: the window says so and develops again later)
-        ai_key = (raw_denoise.cache_key(lens_source, half=bool(preview_side), hot_pixels=round(float(hot_pixels), 4),
-                                        gains=None if wb_gains is None else [round(float(v), 6) for v in wb_gains],
-                                        passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled(),
-                                        # (only where there is one, so that every other photo keeps its results)
-                                        **({'camera': has.values} if (has := getattr(raw, 'calibration', None)) and has.replaces else {}))
+        ai_key = (raw_denoise.names(lens_source, raw, half=bool(preview_side), hot_pixels=round(float(hot_pixels), 4),
+                                    gains=None if wb_gains is None else [round(float(v), 6) for v in wb_gains],
+                                    passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled(),
+                                    # (only where there is one, so that every other photo keeps its results)
+                                    **({'camera': has.values} if (has := getattr(raw, 'calibration', None)) and has.replaces else {}))
                   if ai_denoise > 0 and lens_source else None)
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
@@ -1172,7 +1172,7 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                                     output_bps=16, half_size=bool(preview_side),
                                     gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB,
                                     **demosaic_options(raw, half_size=bool(preview_side)))
-        image = owned_rgb16(image, force=True)
+        image = owned_rgb16(three_channels(image) if image.shape[2] == 1 else image, force=True)
     return image, (w, h) if preview_side else (image.shape[1], image.shape[0])
 
 
@@ -1275,7 +1275,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
     with _unpacked_raw(path) as raw:
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
-            camera_raw = not is_dng or pattern is not None
+            camera_raw = not is_dng or pattern is not None or cameras.one_colour(raw)
             wb, gains = _raw_wb_settings(raw, path, options, camera_raw)
             return (*_develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options, negative, progress, wb_gains=gains), wb)
     # LibRaw can replace a valid DNG X-Trans pattern with an empty RAF pattern
@@ -1385,7 +1385,8 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
         used = cameras.take_used()
         if used.unsure and is_raw and negative.mode == 'off':
             _check_unpacked(path, image, used)
-        if preview_side is None and is_raw and raw_options.wb_kelvin and (wb is None or not wb.adjustable):
+        # (A colour temperature pasted onto a photo of a black and white sensor has nothing to change there.)
+        if preview_side is None and is_raw and raw_options.wb_kelvin and not used.mono and (wb is None or not wb.adjustable):
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
         if suffix in ('.tif', '.tiff'):
