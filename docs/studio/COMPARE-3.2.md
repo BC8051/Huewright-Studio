@@ -36,6 +36,9 @@ and brings the next. More than two photos selected: only these are candidates; e
   沒有找到眼睛.
 - **No word about focus or sharpness**, a test looks for them.
 - The active photo is the current one of the list: panels, copy, paste, delete, export go to it. A slider that is let go, a paste, an undo: the picture follows.
+- **A photo beside its virtual copy** (4-2) is a pair like any other: each with its own edits, crop, stars and name (`IMG_1.jpg`, `IMG_1.jpg · 副本 1`). The file is developed once for both while what
+  belongs to the developing (RAW develop, negative, lens) is equal; the eyes are looked for in the file and brought into each version's own frame.
+- The line under the histogram (camera, lens, exposure) is that of the active photo.
 - A filter that takes a photo out of the list because of the stars just given does not take it off the screen; going on goes to the next one that is left. A photo that is deleted makes room for the next.
 - The photo files are not opened for writing, and nothing is stored but stars and flags.
 
@@ -75,4 +78,4 @@ The last column but one is the develop of the program itself (16 s for the X-Tra
 
 ## Tests
 
-`tests/test_compare32.py` (28), from `tests/`: `python -m unittest test_compare32`. Taking it back: revert the commit; nothing of it is stored.
+`tests/test_compare32.py` (30), from `tests/`: `python -m unittest test_compare32`. Taking it back: revert the commit; nothing of it is stored.
