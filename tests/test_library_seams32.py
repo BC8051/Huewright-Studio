@@ -5,12 +5,16 @@ from dataclasses import replace
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
 import unittest
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
+from PySide6.QtCore import QEventLoop, QPoint, QSettings, QTimer  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+from shiboken6 import isValid  # noqa: E402
 
 from tone_relay import denoise_order  # noqa: E402
 from tone_relay.edit_state import (CatalogMark, EditSettings, EditStore, _settings_of, decode_state, encode_state,  # noqa: E402
@@ -100,6 +104,51 @@ class Snapshots(Folder):
         self.assertNotIn('denoise_order', former['optics'])
         self.assertNotIn('selections', former.get('features', {}))
         self.assertEqual((new['optics']['denoise_order'], new['features']['selections']), (denoise_order.VERSION,) * 2)
+
+
+class Menus(Folder):
+    """The menu of the ratings belongs to the menu bar. A menu for one right click that takes it in with `addMenu` takes it along when it
+    is deleted, and every later change of the selection ends in an error (found in the list, then side by side and on the eyes)."""
+    def test_the_ratings_are_there_after_a_right_click_side_by_side_and_on_the_eyes(self):
+        from tone_relay import desktop
+        app = QApplication.instance() or QApplication([])
+        app.setQuitOnLastWindowClosed(False)
+        (self.folder / 'photos').mkdir()
+        for index in range(2):
+            Image.new('RGB', (160, 120), (90 + 60 * index, 110, 130)).save(self.folder / 'photos' / f'{index}.jpg')
+        w = desktop.MainWindow(settings=QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat),
+                               data_dir=str(self.folder / 'data'))
+
+        def wait(predicate):
+            end = monotonic() + 60
+            while not predicate():
+                self.assertLess(monotonic(), end)
+                app.processEvents()
+                sleep(.004)
+        w.show()
+        w.browse_folder(self.folder / 'photos')
+        wait(lambda: len(w.photos) == 2 and not w.jobs)
+
+        def asked(menu):
+            QTimer.singleShot(150, lambda: app.activePopupWidget().close())
+            menu()
+            loop = QEventLoop()                     # (what is to be deleted is deleted by a loop, not by processEvents)
+            QTimer.singleShot(60, loop.quit)
+            loop.exec()
+            self.assertTrue(isValid(w.rating_menu))
+            w._sync_photo_menu()
+            self.assertTrue(w.rating_menu.isEnabled())
+        w.compare.enter()
+        wait(lambda: w.compare.on)
+        for _ in range(2):
+            asked(lambda: w.compare.menu(w.mapToGlobal(QPoint(200, 200))))
+        w._set_gallery(True)
+        w.eyes.view.shot = w.photos[1]
+        for _ in range(2):
+            asked(lambda: w.eyes.view_menu(None, w.mapToGlobal(QPoint(200, 200))))
+        w.eyes.view.shot = None
+        w.close()
+        wait(lambda: not w.isVisible())
 
 
 if __name__ == '__main__':

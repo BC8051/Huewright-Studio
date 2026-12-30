@@ -842,7 +842,7 @@ class Compare(QObject):
         menu = QMenu(self.view)
         for name in ('pick', 'reject', 'unflag'):
             menu.addAction(window.key_actions[name])
-        menu.addMenu(window.rating_menu)
+        menu.addAction(window.rating_menu.menuAction())     # (not `addMenu`: the menu would go with this one)
         menu.addSeparator()
         for title, action in (('換到左邊', self.promote), ('左右互換', self.swap), ('單張檢視', window._show_single)):
             menu.addAction(title).triggered.connect(lambda _=False, action=action: action())
