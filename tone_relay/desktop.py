@@ -567,6 +567,7 @@ class BatchActivity(QDialog):
         layout.addWidget(self.detailed)
         layout.addWidget(self.bar)
         layout.addWidget(self.stop)
+        localize(self)                  # (shown, not asked with `exec_localized`)
 
     def _cancel(self):
         self.cancellation.set()
@@ -4987,7 +4988,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             elif error:
                 self.load_failed.add(shot)
                 self.unsupported.pop(shot.path, None)
-                shot.entry.setToolTip(error)
+                shot.entry.setToolTip(tr(error))
                 if self.current is shot and not self.gallery_open:
                     if not self.eyes.single:
                         self.stage_stack.setCurrentIndex(0)

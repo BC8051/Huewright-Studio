@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import sys
+from threading import Event
 import unittest
 from unittest.mock import patch
 
@@ -14,8 +15,9 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QWidget  # noqa: E402
 
 import test_beside31 as beside31  # noqa: E402
+import test_photoshop32 as trips  # noqa: E402
 from tone_relay import desktop  # noqa: E402
-from tone_relay.i18n import tr  # noqa: E402
+from tone_relay.i18n import set_language, tr  # noqa: E402
 
 
 class Window(beside31.Window):
@@ -193,6 +195,39 @@ class ChosenInTheMenuOfAPhoto(Window):
             w._sync_photo_menu()
             self.assertTrue(action.isEnabled())
         self.assertEqual(done, ['_edit_in_photoshop', '_make_collage', '_make_pair', '_tag_photos'])
+
+
+class WhatABatchSays(unittest.TestCase):
+    """The small window of a batch (匯出, 追色, 依每張的臉微調, 客戶選片) was Chinese in every language."""
+
+    def test_in_english(self):
+        self.app = QApplication.instance() or QApplication([])
+        self.addCleanup(set_language, 'zh-Hant')
+        set_language('en')
+        window = desktop.BatchActivity(None, '依每張的臉微調', 3, Event())
+        self.addCleanup(window.deleteLater)
+        self.assertEqual(chinese(window), [])
+
+
+class APhotoThatDoesNotGetToPhotoshop(trips.Trip):
+    """Which one and why stand in one text; the reason was not translated because of the name before it."""
+    locals().update(dict.fromkeys(name for name in dir(trips.Trip) if name.startswith('test')))         # (its tests are run where they stand)
+
+    def test_why_is_said_in_english(self):
+        self.open(1)
+        w, told = self.w, []
+        w._select_language('en')
+        w._alert = lambda title, text: told.append(text)
+
+        def fails(*_):
+            raise ValueError('換天空需要場景模型 EoMT Small。請在模型庫下載。')
+        w._tiff_for = fails
+        w.photoshop_action.trigger()
+        self.until(lambda: told, 'the message')
+        name, why = told[0].split('\n')
+        self.assertEqual(name, 'IMG_0.jpg')
+        self.assertIn('EoMT Small', why)
+        self.assertFalse([letter for letter in why if '\u3400' <= letter <= '\u9fff'], why)
 
 
 if __name__ == '__main__':

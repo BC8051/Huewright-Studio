@@ -214,7 +214,7 @@ class PhotoshopTrip:
                 except CancelledError:
                     break
                 except Exception as error:      # noqa: BLE001 - one photo that cannot be computed: the others go on
-                    problems.append(f'{entry.name}\n{describe(error)}')
+                    problems.append((entry.name, describe(error)))
             if made and not abort.is_set():
                 for path, source in made:       # (before the program has them: it may be quick)
                     watch.add(path, source)
@@ -231,7 +231,7 @@ class PhotoshopTrip:
                 return
             made, problems = result or ((), ())
             if error or problems:
-                self._alert('無法在 Photoshop 編輯', error or '\n\n'.join(map(tr, problems)))
+                self._alert('無法在 Photoshop 編輯', error or '\n\n'.join(f'{name}\n{tr(why)}' for name, why in problems))
             if made and not error:
                 name = photoshop.title(program)
                 self._message(f'已在 {name} 開啟「{made[0][0].name}」，儲存後會自動加入清單' if len(made) == 1
