@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
 from .crop import crop_pixels, cropped_size
 from .export_presets import Preset, encoding_for, ready
 from .export_versions import Photo, Summary, VersionPanel, edit_watermark, show_version, shown_name, watermark_of, watermark_values
-from .exports import Formats, find_adobe, find_dnglab, output_tail, photo_stem, safe_stem
+from .exports import Formats, find_adobe, find_dnglab, keeps_grain, output_tail, photo_stem, safe_stem
 from .failures import describe
 from .file_names import NameRule, Part
 from .geometry import apply_pixels, output_size
@@ -28,6 +28,7 @@ from .imaging import RAW_EXTS
 from .memory_budget import recent_bytes
 from .output_dialog import OutputFinishControls, stored as stored_value
 from .output_finish import Sharpening, finish_output, resize_output
+from .output_space import OutputSpace, smooth_box
 from .widgets import label, photo_pixmap
 
 INTERFACES = 'simple', 'classic'                # the stored choice ('export/interface')
@@ -270,7 +271,10 @@ class SimpleExportDialog(QDialog):
         sharpen_row.addWidget(self.sharpen, 1)
         sharpen_row.addWidget(self.amount)
         more.addRow(label('輸出銳利化'), sharpen_row)
-        more.addRow(label('色彩空間'), label('sRGB', 'Muted'))
+        self.space = OutputSpace(self.settings.value('export_simple/space', 'srgb', type=str))
+        more.addRow(label('色彩空間'), self.space)
+        self.smooth = smooth_box(self.settings.value('export_simple/smooth', False, type=bool))
+        more.addRow(label(''), self.smooth)
         column.addLayout(more)
 
         inner = QVBoxLayout(self.several)
@@ -375,7 +379,8 @@ class SimpleExportDialog(QDialog):
         suffix = self.name_suffix()
         return Preset('', '', self.kind_field(), self.long_edge(), self.quality.value(), bool(self.metadata.currentData()),
                       self.sharpen.currentData(), self.amount.currentData(), mark,
-                      rule=NameRule((Part('original'), Part('text', suffix)), '') if suffix else None)
+                      rule=NameRule((Part('original'), Part('text', suffix)), '') if suffix else None,
+                      space=self.space.space(), smooth=self.smooth.isChecked())
 
     def _mark_of(self, preset):
         """The controls with the watermark of a version: they keep what was drawn."""
@@ -465,8 +470,9 @@ class SimpleExportDialog(QDialog):
         flat = self.flattened()
         field = self.kind_field()
         lossy = field in ('jpeg', 'webp')
-        for control in (self.dimensions, self.mark, self.mark_settings, self.sharpen, self.metadata):
+        for control in (self.dimensions, self.mark, self.mark_settings, self.sharpen, self.metadata, self.space):
             control.setEnabled(flat)
+        self.smooth.setEnabled(keeps_grain(field, self.quality.value()))
         self.edge.setVisible(self.dimensions.currentData() == -1)
         self.edge.setEnabled(flat)
         self.quality.setEnabled(lossy)
@@ -528,7 +534,8 @@ class SimpleExportDialog(QDialog):
             self.formats = Formats(raw_dng=True)
         else:
             self.formats = Formats(**{field: True}, long_edge=self.long_edge(), watermark=mark,
-                                   sharpening=self.sharpening(), encoding=self.encoding(), plain_names=True)
+                                   sharpening=self.sharpening(), encoding=self.encoding(), plain_names=True,
+                                   space=self.space.space(), smooth=self.smooth.isChecked())
         self.filename.setText(name)
         self.workers = stored_value(self.settings, 'export_workers', automatic_workers())
         self.panel.save_ticks()
@@ -536,6 +543,7 @@ class SimpleExportDialog(QDialog):
         for key, value in (('type', field), ('size', self.dimensions.currentData()), ('edge', self.edge.value()),
                            ('quality', self.quality.value()), ('metadata', bool(self.metadata.currentData())),
                            ('add_suffix', bool(self.naming.currentData())), ('suffix', self.suffix.text()),
-                           ('sharpen', self.sharpen.currentData()), ('sharpen_amount', self.amount.currentData())):
+                           ('sharpen', self.sharpen.currentData()), ('sharpen_amount', self.amount.currentData()),
+                           ('space', self.space.space()), ('smooth', self.smooth.isChecked())):
             self.settings.setValue('export_simple/' + key, value)
         self.accept()

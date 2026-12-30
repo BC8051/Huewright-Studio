@@ -749,7 +749,8 @@ class ExportDialog(QDialog):
                 QMessageBox.warning(self, tr('請檢查匯出位置'), tr('同名檔案已存在。請更換匯出檔名，原檔仍保留。'))
                 return
         self.formats = replace(self.formats, long_edge=self.finish.edge.value(), watermark=mark,
-                               sharpening=self.finish.sharpening(), encoding=self.finish.encoding())
+                               sharpening=self.finish.sharpening(), encoding=self.finish.encoding(),
+                               space=self.finish.output_space.space(), smooth=self.finish.smooth.isChecked())
         self.finish.save()
         self.accept()
 

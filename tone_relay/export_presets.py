@@ -17,6 +17,7 @@ from uuid import uuid4
 
 from . import capture_info, file_names
 from .batch import _claim_stem
+from .colour_spaces import SPACES
 from .exports import Formats, Target, photo_stem, planned_tails
 from .file_names import NameRule, Part, Subject, Taken
 from .output_finish import SHARPENING_MEDIA, EncodingOptions, Sharpening
@@ -53,6 +54,8 @@ class Preset:
     rule: NameRule | None = None
     more: dict = field(default_factory=dict, hash=False)
     frame: Frame | None = None      # a border or a wider sheet round the photo (`social_layout`)
+    space: str = 'srgb'             # `colour_spaces`
+    smooth: bool = False            # no steps in the gradients of a file of 8 bits
 
     @property
     def known(self):
@@ -70,7 +73,8 @@ class Preset:
             return Formats(raw_dng=True)
         return Formats(**{self.kind: True}, long_edge=self.long_edge, watermark=mark,
                        sharpening=Sharpening(self.sharpen, self.amount / 100.), encoding=encoding_for(self.quality, self.metadata),
-                       plain_names=True, frame=self.frame if self.frame is not None and self.frame.active else None)
+                       plain_names=True, frame=self.frame if self.frame is not None and self.frame.active else None,
+                       space=self.space, smooth=self.smooth)
 
     def to_data(self):
         data = {'key': self.key, 'name': self.name, 'kind': self.kind, 'long_edge': self.long_edge, 'quality': self.quality,
@@ -81,6 +85,10 @@ class Preset:
             data['rule'] = self.rule.to_data()
         if self.frame is not None:
             data['frame'] = self.frame.to_data()
+        if self.space != 'srgb':
+            data['space'] = self.space
+        if self.smooth:
+            data['smooth'] = True
         return {**data, **self.more}
 
     @classmethod
@@ -99,11 +107,13 @@ class Preset:
             return min(high, max(low, value)) if isinstance(value, int) and not isinstance(value, bool) else usual
         rule, mark = NameRule.from_data(left.pop('rule', None)), left.pop('watermark', None)
         frame = Frame.from_data(left.pop('frame', None))
+        # (a space of a later version stays in the preset, and the file is sRGB)
+        space = left.pop('space') if left.get('space') in SPACES else 'srgb'
         edge, sharpen = number('long_edge', 0, LONGEST_EDGE, 0), words('sharpen', 'none')
         return cls(words('key') or uuid4().hex, words('name').strip()[:NAME] or '?', words('kind'), edge if edge >= 16 else 0,
                    number('quality', 10, 100, 95), left.pop('metadata', True) is not False,
                    sharpen if sharpen in SHARPENING_MEDIA else 'none', number('amount', 0, 100, 60),
-                   mark if isinstance(mark, dict) else None, words('folder'), rule, left, frame)
+                   mark if isinstance(mark, dict) else None, words('folder'), rule, left, frame, space, left.pop('smooth', False) is True)
 
 
 def _named(words):

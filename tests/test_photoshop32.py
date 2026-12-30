@@ -317,6 +317,8 @@ class Watching(Folder):
 
 
 class Trip(versions32.Window):
+    STYLED = False
+
     def setUp(self):
         super().setUp()
         self.w.photoshop_watch.pause = .05
