@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QWidget  # noqa: E
 
 import test_beside31 as beside31  # noqa: E402
 import test_photoshop32 as trips  # noqa: E402
-from tone_relay import desktop  # noqa: E402
+from tone_relay import desktop, model_dialog  # noqa: E402
 from tone_relay.i18n import set_language, tr  # noqa: E402
 
 
@@ -98,6 +98,8 @@ class WordsOfTheEnglishWindow(Window):
         w._select_language('en')
         self.assertEqual([text for text in chinese(w) if text not in ('（F6）', '繁體中文', '简体中文')], [])
         self.assertEqual(tr('重設 顏色分級'), 'Reset Color Grading')
+        listed = [*model_dialog._PURPOSE.values(), *(text for model in model_dialog._BUILTINS for text in (model.label, model.purpose))]
+        self.assertEqual([text for text in listed if any('\u3400' <= letter <= '\u9fff' for letter in tr(text))], [])      # (the model library)
         button = w.effects_panel.kinds.group.button(1)
         self.assertEqual(button.accessibleName(), 'Scene Effects Petals')
         w._select_language('zh-Hant')
