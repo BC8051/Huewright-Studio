@@ -213,7 +213,7 @@ class ColourTemplates:
         self.reference_epoch += 1
         self.reference, self.reference_file, self.reference_loading = template, None, False
         colours = template.swatches()
-        self.ref_image.setPixmap(swatches(colours, QSize(150, 60)))
+        self.ref_image.setPixmap(swatches(colours, QSize(150, 26)))
         set_text(self.ref_name, f'範本 · {template.name}')
         set_tooltip(self.ref_name, template.name)
         self.swatches.set_colors([list(colour) for colour in colours.values()])
@@ -545,6 +545,7 @@ class ColourTemplates:
         self.template_list.setCurrentRow(row)
         set_text(self.match_button, APPLY if template is not None else FIT)
         self.same_scene_toggle.setVisible(template is None)
+        self.ref_image.setFixedHeight(150 if template is None else 42)      # (three colours need no room for a photo)
         # Whole photo, or a part the template does not have: nothing to lay on it.
         fixed = ready and (template is not None and shot.match is None or colour_template.only_parts(shot.match))
         fits = {item.part for item in shot.match.parts} if fixed and shot.match is not None else set(template.parts) if fixed else ()

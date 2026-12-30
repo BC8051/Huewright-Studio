@@ -47,9 +47,10 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
+from .ai_masks import _resized, _u2net
 from .color import (QUANTILES, TONES, Colours, Match, apply_cube, as_float, build_cube, fit_match, fit_pairs, lab_to_linear,
                     lab_to_rgb, linear_to_lab, rgb_to_lab)
-from .match_region import PARTS, REACH, PartFit, _still_skin, on_photo, who
+from .match_region import PARTS, REACH, PartFit, _still_skin, cubes, on_photo, who
 
 _LOG = logging.getLogger(__name__)
 SUFFIX = '.hwcolor'
@@ -68,6 +69,10 @@ VEIL = .05                  # linear light added at most (a lens turned to the s
 WEIGHTS = np.array([.6, 1.4, 1.4])      # of L, a, b in the distance of two materials: a fold is darker, not another material
 ALIKE = .05                 # OKLab: a material this far from the nearest colour of the palette counts half
 EASY = np.array([4e-5, 8e-5, 1.2e-4, 1e-4])     # what a light costs: of two that fit as well, the smaller one
+
+BESIDE = .3                 # what the subject network gives less than this is not the person
+SEEN = .03                  # OKLab: a change that is seen
+SPILT = .05                 # of a part: from here on `beside` says so
 
 
 class TemplateError(ValueError):
@@ -299,7 +304,27 @@ def only_parts(match):
 
 
 def beside(found, match, regions, strengths):
-    return {}
+    """{part: share}: how much of what the match visibly changes on a part lies outside the person, where that is worth a word.
+
+    A part's outline follows the colours of the photo. A wall, a flower or a dress of the wig's own colour beside the wig is taken
+    along by it. Whether a pixel is the person's is asked of another network, which looks for the subject and not for parts of him."""
+    regions = [part for part in PARTS if part in regions and part in found.outlines]
+    if not regions:
+        return {}
+    h, w = found.picture.shape[:2]
+    away = _resized(_u2net(found.picture, 'subject'), (w, h)) < BESIDE
+    plain, spilt = build_cube(None, *strengths), {}
+    for part, cube in cubes(match, regions, *strengths).items():
+        own = found.share(part) > .5
+        there = own & away
+        if there.sum() < SPILT * own.sum():
+            continue
+        pixels = found.picture[there][:, None]
+        moved = np.linalg.norm(rgb_to_lab(np.clip(apply_cube(pixels, cube), 0, 1)) - rgb_to_lab(np.clip(apply_cube(pixels, plain), 0, 1)), axis=-1)
+        share = float((moved > SEEN).sum() / own.sum())
+        if share >= SPILT:
+            spilt[part] = share
+    return spilt
 
 
 def nothing(picture):
