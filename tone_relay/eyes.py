@@ -473,8 +473,9 @@ def _boxes(image, turn=0, all_of_it=True):
     found = detector.detect(image)[1]
     if found is None:
         return np.empty((0, 15), np.float64)
+    found = found[np.isfinite(found).all(axis=1)]         # (first: a picture of a few pixels gives rows of infinities, which warned below)
     inside = (found[:, 0] + found[:, 2] * .5 < w) & (found[:, 1] + found[:, 3] * .5 < h)
-    rows = found[inside & np.isfinite(found).all(axis=1)].astype(np.float64)
+    rows = found[inside].astype(np.float64)
     if matrix is not None and len(rows):
         places = np.concatenate((rows[:, None, :2] + rows[:, None, 2:4] / 2, rows[:, 4:14].reshape(-1, 5, 2)), axis=1)
         places = cv2.transform(places, cv2.invertAffineTransform(matrix))

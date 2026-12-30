@@ -267,8 +267,9 @@ class Watching(Folder):
             for part in range(4):
                 file.write(data[part * len(data) // 4:(part + 1) * len(data) // 4])
                 file.flush()
-                sleep(.12)
-                self.assertEqual(self.told, [], part) if part < 3 else None
+                if part < 3:        # (closed at once after the last part: on the Intel Mac host the close set the time of the file anew a
+                    sleep(.12)      # look later, which is one more saving, and is told again as each saving is. Run 52795017384.)
+                    self.assertEqual(self.told, [], part)
         self.until(1)
 
     def test_gone_for_a_while(self):

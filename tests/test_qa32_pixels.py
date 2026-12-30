@@ -161,6 +161,29 @@ class Damaged(unittest.TestCase):
                 self.assertIn('檔案不完整、已損壞', str(said.exception), packed)
 
 
+class Tiny(unittest.TestCase):
+    def test_rows_without_numbers_from_the_face_detector_are_left_out_quietly(self):
+        """(3.1.0 as well: a photo of 17 x 31 px and one of 20000 x 60 px gave 'invalid value encountered in add' at each look for eyes.)"""
+        import warnings
+        from tone_relay import eyes
+        rows = np.zeros((3, 15), np.float32)
+        rows[0, :4] = 2, 3, 10, 8
+        rows[1, :4] = np.inf, 1, -np.inf, 4
+        rows[2, 5] = np.nan
+
+        class Detector:
+            def setInputSize(self, size):
+                pass
+
+            def detect(self, image):
+                return 1, rows.copy()
+        with mock.patch.object(eyes, '_detector', Detector), warnings.catch_warnings():
+            warnings.simplefilter('error')
+            found = eyes._boxes(np.zeros((17, 31, 3), np.uint8))
+        self.assertEqual(len(found), 1)
+        np.testing.assert_allclose(found[0, :4], (2 / 31, 3 / 17, 10 / 31, 8 / 17), rtol=1e-6)
+
+
 @MODELS
 class Template(unittest.TestCase):
     """A colour template (room 3) laid on a photo and its virtual copies (room 2) in one batch: they have one source file. What was found
