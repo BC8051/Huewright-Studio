@@ -463,7 +463,7 @@ class Window(unittest.TestCase):
 
     def test_the_sky_goes_to_other_photos_with_the_settings(self):
         window = self.window
-        second = self.known.folder / 'second.png'
+        second = self.known.folder.resolve() / 'second.png'         # (Windows gives a short name for the folder: RUNNER~1)
         cv2.imwrite(str(second), cv2.imread(str(self.known.path))[:, ::-1])
         window.sky_panel.add_file(self.known.sky_file)
         self.until(lambda: window.current.optics.sky.active)
