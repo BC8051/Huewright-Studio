@@ -6,6 +6,7 @@
 Each tree reads the same stored records (made by hand below as 3.0.1 wrote them, without `method`) through its own
 `decode_state` and renders each photo with them: preview frame, full frame with the preview's analysis (100 % view and
 export), and turned by 90 degrees. The digests of the 16-bit results must be equal. Photos are only read.
+`write2` in place of `write`: the same records as 3.1.0 wrote them, with `method` 2 and 眼白血絲 (for 3.1.0 and later).
 """
 from hashlib import sha256
 import json
@@ -28,8 +29,11 @@ HAND = [{'kind': 'heal', 'points': [[.45, .4], [.47, .42]], 'radius': .012, 'str
         {'kind': 'hair_keep', 'points': [[.5, .2]], 'radius': .03, 'strength': 1., 'source': None}]
 
 
-def record(name):
-    settings = {'portrait': RECORDS[name], 'strokes': HAND if name == 'healed by hand' else []}
+SECOND = {'method': 2, 'eye_veins': .8}
+
+
+def record(name, more=()):
+    settings = {'portrait': {**RECORDS[name], **dict(more)}, 'strokes': HAND if name == 'healed by hand' else []}
     return zlib.compress(json.dumps({'version': 1, 'settings': settings}).encode())
 
 
@@ -37,7 +41,7 @@ def digest(image):
     return sha256(str(image.dtype).encode() + str(image.shape).encode() + image.tobytes()).hexdigest()
 
 
-def write(tree, target, photos):
+def write(tree, target, photos, more=()):
     sys.path.insert(0, str(Path(tree).resolve()))
     import cv2
     import numpy as np
@@ -62,7 +66,7 @@ def write(tree, target, photos):
         turned_analysis = analyze(turned)
         found = {}
         for name in RECORDS:
-            state = decode_state(record(name))
+            state = decode_state(record(name, more))
             for view, image, by in (('preview', small, analysis), ('drag', resize_photo(small, 520), analysis),
                                     ('full', full, analysis), ('turned', turned, turned_analysis)):
                 if view in ('full', 'turned') and name not in ('natural', 'stray 50', 'all'):
@@ -91,5 +95,7 @@ def compare(first, second):
 if __name__ == '__main__':
     if sys.argv[1] == 'write':
         write(sys.argv[2], sys.argv[3], sys.argv[4:])
+    elif sys.argv[1] == 'write2':
+        write(sys.argv[2], sys.argv[3], sys.argv[4:], SECOND)
     else:
         sys.exit(compare(*sys.argv[2:4]))

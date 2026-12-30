@@ -13,7 +13,7 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
-from . import denoise_order, glow2
+from . import denoise_order, glow2, match_region, one_person
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
@@ -108,7 +108,9 @@ def chosen(source, target, groups):
         result['raw'] = replace(result['raw'], lens_correction=target.raw.lens_correction)
         result['lens_kept'] = target.lens_kept
     if 'portrait' in groups:
-        result['portrait'] = portrait_for(source.portrait, source if 'strokes' in groups else target)
+        result['portrait'] = one_person.on_another(portrait_for(source.portrait, source if 'strokes' in groups else target), target.portrait)
+    if 'match' in groups:
+        result['match_regions'] = match_region.at(source.match_regions, None)       # (3.2: that one person is not on this photo)
     if groups & {'effects', 'film'}:
         optics = result.get('optics', target.optics)
         glowing = glow2.pasted(source, target, optics, result.get('film', target.film), 'effects' in groups, 'film' in groups)
@@ -123,7 +125,8 @@ def portrait_for(portrait, target):
     """3.1: another photo's portrait settings, with the strokes of `target`. Healed spots are drawn with the method in the
     portrait settings beside them (`Retouch.method`): settings that need none themselves (nothing is retouched, or only
     reshaped) leave it as it is there, or the spots of a photo of 3.0.1 would change without being asked for. A retouch
-    takes its own along."""
+    takes its own along. 3.2: what is for single persons stays with the photo they are on (`one_person.on_another`)."""
+    portrait = one_person.on_another(portrait, target.portrait)
     if needs_method(portrait, ()):
         return portrait
     return replace(portrait, method=target.portrait.method if needs_method(portrait, target.strokes) else RETOUCH_METHOD)
