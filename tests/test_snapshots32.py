@@ -18,8 +18,9 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QTimer  # noqa: E402
-from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+from PySide6.QtCore import Qt, QTimer  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox  # noqa: E402
 
 from test_steps32 import STAMP, Window as StepsWindow  # noqa: E402
 from tone_relay import photo_prints, snapshots  # noqa: E402
@@ -253,7 +254,9 @@ class Panel(StepsWindow):
         def name(w, title, suggested):
             self.asked.append((title, suggested))
             return self.names.pop(0) if self.names else suggested
-        self.enterContext(patch.object(cls, '_ask_name', name))
+        self.asks = patch.object(cls, '_ask_name', name)
+        self.asks.start()
+        self.addCleanup(self.asks.stop)
         self.enterContext(patch.object(cls, '_ask_delete_snapshot', lambda w, name: (self.asked.append(('delete', name)), self.sure)[1]))
         self.a, self.b, self.c, self.d = (self.photos / f'{name}.tif' for name in 'abcd')
 
@@ -527,6 +530,54 @@ class Panel(StepsWindow):
             w._make_snapshot()
             self.close(w)
         self.assertEqual(alerts, ['無法儲存快照'] * 2)
+
+    def test_by_mouse_the_real_box_for_the_name_and_the_menu(self):
+        w = self.window()
+        w._show_side_steps()
+        self.show(w, self.a)
+        self.edit(w, self.a, .5)
+        self.settled(w)
+        self.asks.stop()                                            # (the real box)
+        self.addCleanup(self.asks.start)
+        shot = w.photo_index[self.a]
+
+        def write(text, accept=True):
+            box = QApplication.activeModalWidget()
+            self.assertIsInstance(box, QInputDialog)
+            self.suggested = box.textValue()
+            box.setTextValue(text)
+            box.accept() if accept else box.reject()
+        QTimer.singleShot(150, lambda: write('  夜景 '))
+        QTest.mouseClick(w.snapshot_button, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.listed(w), ['夜景'])
+        self.assertRegex(self.suggested, r'^\d{4}-\d\d-\d\d \d\d:\d\d$')
+        for text, accept in (('x', False), ('   ', True)):          # (given up, and without a name: none is made)
+            QTimer.singleShot(150, lambda: write(text, accept))
+            w.snapshot_action.trigger()
+            self.assertEqual(self.listed(w), ['夜景'])
+        self.edit(w, self.a, -.5)
+        self.settled(w)
+
+        def place():
+            return w.snapshot_rows.visualItemRect(w.snapshot_rows.item(0)).center()
+        QTest.mouseClick(w.snapshot_rows.viewport(), Qt.MouseButton.LeftButton, pos=place())
+        self.settled(w)
+        self.assertEqual(shot.grade.exposure, .5)
+        self.edit(w, self.a, -.5)
+
+        def choose(title):
+            menu = QApplication.activePopupWidget()
+            action = next(action for action in menu.actions() if action.text() == title)
+            QTest.mouseClick(menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(action).center())
+        for title in ('套用', '重新命名…', '刪除…'):
+            QTimer.singleShot(150, lambda: choose(title))
+            if title == '重新命名…':
+                QTimer.singleShot(500, lambda: write('清晨'))
+            w._snapshot_menu(place())
+            self.settled(w)
+            self.assertEqual((shot.grade.exposure, self.listed(w)),
+                             (.5, {'套用': ['夜景'], '重新命名…': ['清晨'], '刪除…': []}[title]))
+        self.assertEqual(self.asked, [('delete', '清晨')])
 
     def test_the_boxes_and_the_languages(self):
         from tone_relay import history_panel, i18n
