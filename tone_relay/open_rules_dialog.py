@@ -580,6 +580,7 @@ class RulesDialog(QDialog):
             elif rule.ai_raw and rule.denoise:
                 note = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
         set_text(self.note, note)
+        self.note.setVisible(bool(note))
         self._count()
 
     def _count(self):
