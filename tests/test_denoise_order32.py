@@ -270,7 +270,9 @@ class Pictures(unittest.TestCase):
     def test_a_drag_frame_has_the_regions_of_the_settled_one(self):
         state = self.state(Optics(denoise=.6), True)
         colour = state.match, .65, .85, .4, state.grade, state.match_guard
-        frame, renderer, live = load_photo(self.photo, 1560).image, PreviewRenderer(scopes=False), PreviewRenderer(live=True)
+        # (a settled frame's colour is worked out by the GPU where there is one, as on a Mac, and a drag frame's never is: the last bit
+        # of a number may be another then, `test_smooth_drag25`. The regions are what counts here: both without it.)
+        frame, renderer, live = load_photo(self.photo, 1560).image, PreviewRenderer(scopes=False, gpu=False), PreviewRenderer(live=True)
         settled, _, _, _, mattes = renderer.render(frame, colour, state.optics, state.portrait, (), None, None)
         dragged = live.render(frame, colour, state.optics, state.portrait, (), None, None, mattes, base=renderer.base)[0]
         np.testing.assert_array_equal(dragged, settled)
