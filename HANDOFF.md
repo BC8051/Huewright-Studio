@@ -12,6 +12,11 @@
 - `lens_checked.CHECKED`: the only lens corrections of 3.2 that are applied unasked. A new line needs a measurement (`benchmarks/lens32/against_jpeg.py`) and, after a release, a new `frame_change.VERSION`.
 - `fuji_panel.CameraColours` uses `shot.path`; with the virtual copies of room 2 it has to be `shot.file`. `browse_folder`: both rooms put photos in their place (`photoshop.beside_their_photos`, the copies).
 - Not tried: a real Photoshop.
+- Where this branch meets the others (tried with `git merge-tree`, 2026-12-30 22:10 Tokyo, nothing merged). The conflicts are lines to be kept from both sides: imports, `FEATURES` and `feature_levels` in `edit_state.py`, the class line of `MainWindow`. **Four things git does not see:**
+  - Room 2 has more writers of records (`save_many`, `_of_copies`, `encode_state(state)` in `edit_state.py`; `open_rules.py`; `snapshots`): each needs `path=` of the photo's file, or an edited `.cr3`, `.orf` or `.ori` is taken for one of 3.1 and loses its lens correction.
+  - Room 3 moves people and the parts of a match with the frame (`one_person.moved`, `match_region.moved` in `frame_change.moved`): `lens_move.PLACES` needs `portrait` and `match_regions`, or they stay behind when the lens correction changes. The same for the sky if it has places.
+  - Room 2's copies: `fuji_panel`, `lens_panel`, `photoshop_window`, `camera_look` read `shot.path`; that has to be `shot.file`.
+  - `browse_folder`: `_ordered(_with_copies(beside_their_photos(...)))`.
 
 # 3.1.1, room 1: fixes and how a photo was taken (fix/3.1.1, 2026-12-30)
 
