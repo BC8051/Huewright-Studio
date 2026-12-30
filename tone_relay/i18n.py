@@ -130,7 +130,11 @@ def localize(root):
         if isinstance(obj, QWidget):
             if obj.isWindow():
                 _refresh(obj, 'window_title', obj.windowTitle, obj.setWindowTitle)
-            _refresh(obj, 'accessible_name', obj.accessibleName, obj.setAccessibleName)
+            parts = getattr(obj, 'name_parts', None)
+            if parts:                               # (what a choice is of, and the choice: no text of its own)
+                obj.setAccessibleName(' '.join(map(tr, parts)))
+            else:
+                _refresh(obj, 'accessible_name', obj.accessibleName, obj.setAccessibleName)
         if isinstance(obj, QLineEdit):
             _refresh(obj, 'hint', obj.placeholderText, obj.setPlaceholderText)
         if isinstance(obj, QProgressBar):

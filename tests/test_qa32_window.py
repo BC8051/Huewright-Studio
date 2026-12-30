@@ -12,6 +12,7 @@ from PySide6.QtCore import QEvent, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QWidget  # noqa: E402
 
 import test_beside31 as beside31  # noqa: E402
+from tone_relay.i18n import tr  # noqa: E402
 
 
 class Window(beside31.Window):
@@ -82,6 +83,20 @@ class TheImportWindowInTheLanguageOfTheProgram(Window):
         self.assertEqual(chinese(w.card_import.dialog), [])
         w._select_language('zh-Hant')
         self.assertEqual(w.card_import.dialog.windowTitle(), '從記憶卡匯入')
+
+
+class WordsOfTheEnglishWindow(Window):
+    """What a screen reader says for the parts of a choice (場景特效 花瓣) was Chinese, as was a step of the history (重設 顏色分級)."""
+
+    def test_nothing_in_the_window_is_chinese(self):
+        w = self.window(folder=False)
+        w._select_language('en')
+        self.assertEqual([text for text in chinese(w) if text not in ('（F6）', '繁體中文', '简体中文')], [])
+        self.assertEqual(tr('重設 顏色分級'), 'Reset Color Grading')
+        button = w.effects_panel.kinds.group.button(1)
+        self.assertEqual(button.accessibleName(), 'Scene Effects Petals')
+        w._select_language('zh-Hant')
+        self.assertEqual(button.accessibleName(), '場景特效 花瓣')
 
 
 if __name__ == '__main__':
