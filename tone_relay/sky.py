@@ -225,7 +225,9 @@ class Area:
             body = ((coarse < .5) & (like_sky < .7) & (sky_seen < .04) & (rough < .12 + grain)).astype(np.uint8)    # (no sky in it)
             body = cv2.morphologyEx(cv2.morphologyEx(body, cv2.MORPH_CLOSE, disc(3)), cv2.MORPH_OPEN, disc(6))
             _, pieces, boxes, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(body, cv2.MORPH_CLOSE, disc(9)))
-            long = np.hypot(boxes[:, 2], boxes[:, 3]) > 45 * unit       # (a calm spot between twigs is small)
+            # (calm spots in a haze of twigs are small, 80 px at most, and pale; a pale trunk is far longer)
+            pale_one = np.bincount(pieces.ravel(), (like_sky * body).ravel()) > .15 * np.bincount(pieces.ravel(), body.ravel())
+            long = np.hypot(boxes[:, 2], boxes[:, 3]) > np.where(pale_one, 120, 45) * unit
             long[0] = False
             body = cv2.morphologyEx(body * long[pieces].astype(np.uint8), cv2.MORPH_CLOSE, disc(16))      # (over its knots)
             body = (body * ((coarse < .5) & (like_sky < .75) & (sky_seen < .04))).astype(np.float32)
@@ -303,7 +305,9 @@ class Area:
             t = trust[at] * (1 - (1 - believed) * take(self.solid)[at])
             mixed = share[at] * (1 - t) + mixed * t
             share[at] = mixed
-            left = np.minimum(np.clip(own - mixed[..., None] * old, 0., None), (1 - mixed[..., None]) * most)
+            left = np.clip(own - mixed[..., None] * old, 0., None)
+            # (as far as there was sky in it: a bright leaf with next to none keeps its light)
+            left += smoothstep(0., .12, mixed)[..., None] * (np.minimum(left, (1 - mixed[..., None]) * most) - left)
             # (what is left of nearly pure sky is the small difference of two large numbers: its brightness is of use, its
             # colour is not)
             tint = (near + .01) / ((near @ _LUMA)[..., None] + .01)

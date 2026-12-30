@@ -79,8 +79,11 @@ def main():
     given = ask.parse_args()
     model_store.configure_store(given.models)
     skies = [picture(path) for path in given.skies]
-    rows = []
+    kept = Path(given.json) if given.json else None         # (a run that was stopped goes on from there)
+    rows = json.loads(kept.read_text()) if kept and kept.is_file() else []
     for index, path in enumerate(sorted(Path(given.mattes).glob('*_a.png'))[:given.limit]):
+        if any(row['name'] == path.stem[:-2] for row in rows):
+            continue
         alpha = cv2.imread(str(path), 0).astype(np.float32) / 255
         image = picture(path.with_name(path.name.replace('_a.png', '.jpg')))
         old, new = skies[index % len(skies)], skies[(index + 1) % len(skies)]
@@ -88,7 +91,6 @@ def main():
         photo = to_u16(linear_to_srgb(linear))
         area = sky.look(photo)
         edit = sky.SkyEdit('0' * 64, follow=0.)
-        covered = float((np.asarray(area.trust.resize(alpha.shape[::-1])) >= 0).mean())
         painter = sky.Painter(area, new, edit)
         laid = painter.rows(alpha.shape, 0, len(alpha))
         truth = before(laid)
@@ -98,11 +100,12 @@ def main():
         faded = srgb_to_linear(linear_to_srgb(linear) * (1 - matte) + linear_to_srgb(laid) * matte)
         band = (alpha > .04) & (alpha < .96)
         found = float((area.share, (alpha < .5).mean())[0] / max((alpha < .5).mean(), 1e-6))
-        row = dict(name=path.stem[:-2], sky=index % len(skies), found=round(found, 2), covered=covered,
-                   new=measure(got, truth, band), faded=measure(faded, truth, band))
+        row = dict(name=path.stem[:-2], sky=index % len(skies), found=round(found, 2), new=measure(got, truth, band), faded=measure(faded, truth, band))
         for name, limit in (('solid', alpha > .99), ('open', alpha < .01)):
             row[name] = measure(got, truth, limit)[1]
         rows.append(row)
+        if kept:
+            kept.write_text(json.dumps(rows, indent=1))
         print(row['name'], row['sky'], 'found', row['found'], 'fringe %.2f / %.2f' % (row['new'][0], row['faded'][0]),
               'error %.2f / %.2f' % (row['new'][1], row['faded'][1]), 'solid %.2f open %.2f' % (row['solid'], row['open']), flush=True)
         if given.pictures:
@@ -116,8 +119,6 @@ def main():
             a, b = (np.array([row[key][i] for row in part]) for key in ('new', 'faded'))
             print(f'{name:6} {what}: median {np.median(a):.2f} against {np.median(b):.2f}, worst {a.max():.2f} against {b.max():.2f}, '
                   f'better on {(a < b).sum()} of {len(a)}')
-    if given.json:
-        Path(given.json).write_text(json.dumps(rows, indent=1))
 
 
 if __name__ == '__main__':
