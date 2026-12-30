@@ -455,6 +455,33 @@ class Store(unittest.TestCase):
         self.right(found, new.values())
 
 
+class SettingsLeftBehind(unittest.TestCase):
+    """Two records of one size and time, both files gone: the one whose settings file is still there was the photo's last place."""
+
+    def found(self, ending, beside):
+        with TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            store = EditStore(root / 'c.sqlite3')
+            for value, stem in ((.1, 'a'), (.2, 'b')):
+                path = root / f'{stem}{ending}'
+                path.write_bytes(bytes(5000))
+                os.utime(path, ns=(10**18, 10**18))
+                store.save_many([(path, file_signature(path), 10**18, exposure(value))])
+            (root / f'a{ending}').rename(root / f'n{ending}')
+            (root / f'b{ending}').unlink()
+            (root / beside).write_text('<x/>')
+            new = root / f'n{ending}'
+            found, unsure = store.find_moved({new: file_signature(new)})
+            return [Path(record.old).name for record in found.values()], unsure
+
+    def test_name_xmp_is_not_that_of_an_ori_or_a_dng(self):
+        self.assertEqual(self.found('.raf', 'a.xmp'), (['a.raf'], 0))
+        for ending in ('.ori', '.ORI', '.dng'):
+            with self.subTest(ending):
+                self.assertEqual(self.found(ending, f'a{ending}.xmp'), ([f'a{ending}'], 0))
+                self.assertEqual(self.found(ending, 'a.xmp'), ([], 1))      # (NAME.xmp is of NAME.ORF, another photo)
+
+
 class WithoutNumbers(Store):
     """The same on a drive that has no numbers for its files."""
     drive = 'none'

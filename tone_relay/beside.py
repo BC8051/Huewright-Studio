@@ -72,11 +72,10 @@ class SettingsBeside:
         if on:                              # what was edited meanwhile follows
             self._look_later(tuple(self.display_paths))
 
-    @staticmethod
-    def _may_have_file(path):
+    def _may_have_file(self, path):
         """Not beside the program's own pictures (the demo photo): in its folder nothing is written. And not a virtual copy
         (3.2, virtual_copies.py): it is in the catalog only."""
-        return not number_of(path) and ASSETS not in path.parents
+        return not number_of(path) and ASSETS not in path.parents and path not in self.missing      # (and it is there)
 
     def _stored_at(self, path):
         if self.catalog is None:

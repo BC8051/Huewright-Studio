@@ -107,6 +107,7 @@ from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_region, match_report, quit_reason
+from .album_panel import Albums
 from .history_panel import HistoryPanel
 from .moved_photos import MovedPhotos
 from .photo_copies import file_of, number_of
@@ -759,7 +760,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter,
+class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter,
                  RaysAtFileQuality, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
@@ -879,6 +880,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.catalogued, self.moved_asked = set(), set()     # moved_photos: photos with a record; looked up already
         self._start_prints()                # 3.2: and what they look like, for those size and time do not tell apart
         self._start_copies()                # 3.2: several versions of a photo
+        self._start_albums()                # 3.2: photos of any folders under a name
         self.lens_copy_source = None        # the photo the copied settings are of
         self.imported_paths = {}
         self.folder = None
@@ -3073,6 +3075,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         # The keys of Lightroom (shortcuts.COMMANDS), once the menus' own actions exist.
         shortcuts.install(self, photos, edit, help_menu, view_menu)
         self._build_step_actions(edit, view_menu)
+        self._build_album_actions(photos, view_menu)
 
     def _splitter_moved(self, *_):
         sizes = self.workspace_splitter.sizes()
@@ -3350,6 +3353,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             'updates': self.updates.show_center,
             'negative': self._develop_options,
             'steps': self._show_side_steps,
+            'albums': self._show_albums,
             'export': self._export,
         }
         if key in actions:
@@ -3841,6 +3845,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
                 self._alert('無法讀取照片資料夾', error)
                 return
             paths, stored, marks, signatures, (found, left) = result
+            self._close_album()
             self.folder = directory
             self.settings.setValue('last_photo_folder', str(directory))
             if root:
@@ -3863,6 +3868,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
 
     def _show_imported(self, focus=None):
         self.folder_request += 1
+        self._close_album()
         self.folder = None
         self._display_photos(self._ordered(self._with_copies(self.imported_paths)), focus=focus)
 
@@ -3981,7 +3987,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             return
         selected = self._selected_photos()
         idle = self.batch_job is None and self.export_job is None
-        name = (self.folder.name or str(self.folder)) if self.folder else '已加入照片'
+        name = (self.folder.name or str(self.folder)) if self.folder else self.album.name if self.album else '已加入照片'
         away = self.groups.away()
         set_text(self.strip_status, f'{name} · {len(self.photos)} 張 · 已選 {len(selected)} · 收合 {away} 張' if away else
                  f'{name} · {len(self.photos)} 張 · 已選 {len(selected)}')
@@ -4002,6 +4008,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.export_selected_action.setEnabled(idle and bool(selected) and not self.matching)
         self.save_sidecar_action.setEnabled(idle and any(is_camera_raw(shot.path) and not number_of(shot.path) for shot in selected))
         self._sync_copies(selected, idle)
+        self._sync_album(selected, idle)
         self._sync_film_buttons()
 
     def _show_single(self):
@@ -4059,6 +4066,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.groups.add_to(menu)
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
                        self.even_action, self.reset_photo_action, self.key_actions['virtual_copy'], self.drop_copy_action,
+                       self.to_album_action, self.from_album_action, self.to_folder_action,
                        self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
             menu.addAction(action)
         exec_localized(menu, view.viewport().mapToGlobal(position))
@@ -4784,6 +4792,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
 
     def _open_photo(self, shot):
         """Show the photo that was chosen: at once when it is still loaded, else as soon as it is."""
+        if self._is_missing(shot):
+            self._show_missing(shot)
+            return
         if shot.photo is not None and (shot.compare_photo is None
                                        or shot.decoded_options != (shot.raw, shot.negative)
                                        or shot.compare_options != _comparison_options((shot.raw, shot.negative))):
@@ -8819,7 +8830,7 @@ def main():
     elif '--demo' in sys.argv:
         QTimer.singleShot(0, window.open_demo)
     else:
-        QTimer.singleShot(0, window.open_last_folder)
+        QTimer.singleShot(0, lambda: window._open_last_album(window.open_last_folder))
         QTimer.singleShot(5000, lambda: None if window.closing or window.closed or window.models_checked
                           else window._check_models())
         QTimer.singleShot(8000, window._backup_catalog)

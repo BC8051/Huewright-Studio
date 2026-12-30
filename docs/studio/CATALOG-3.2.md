@@ -67,6 +67,7 @@ a real network drive: 192 KB and three reads for each photo that has to be read.
 - On a drive that gives all files one number an exchange of names is not noticed (as in 3.1.0); renamed and moved photos are found.
 - The result of the AI RAW noise reduction is kept under path, size and time (`raw_denoise.cache_key`, not touched here): after an exchange of
   names the kept result of the other frame is used. `st_ino` in that key would close it.
+- (Repaired since: beside a photo NAME.ORI or NAME.DNG that is gone, NAME.xmp was taken for its settings file. It is that of NAME.ORF.)
 - A damaged catalog that **3.1.0** repairs loses the fingerprints (it copies the tables it knows).
 
 Virtual copies (`VIRTUAL-COPIES-3.2.md`) and named snapshots (`STEPS-SNAPSHOTS-3.2.md`) follow their photo by the same rules.

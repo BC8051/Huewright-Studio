@@ -15,10 +15,13 @@ from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
+from .i18n import tr
+
 EDITED_ROLE = Qt.ItemDataRole.UserRole + 41     # True on the item of a photo whose settings are not the plain ones
 COPY_ROLE = Qt.ItemDataRole.UserRole + 42       # 3.2: 1, 2 ... on the item of a virtual copy (virtual_copies.py)
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 43      # 3.2: (place, how many, folded) on one of several similar photos (group_view.py)
 SHUT_ROLE = Qt.ItemDataRole.UserRole + 44       # 3.2: what is said of eyes that may be shut
+MISSING_ROLE = Qt.ItemDataRole.UserRole + 45    # 3.2: True on the item of a photo of an album whose file is not there
 SIGNS = EDITED_ROLE, COPY_ROLE, GROUP_ROLE, SHUT_ROLE
 BADGE = 16          # side of the "edited" badge
 BADGE_BACK, BADGE_EDGE, BADGE_MARK = QColor(18, 19, 21, 225), QColor(245, 204, 156, 150), QColor('#f5cc9c')
@@ -166,6 +169,24 @@ def draw_badges(painter, picture, index):
         draw_shut_badge(painter, picture, index.data(SHUT_ROLE), group)
 
 
+def draw_missing(painter, box):
+    """找不到, across the middle of where the picture is."""
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    font = painter.font()
+    font.setPixelSize(11)
+    painter.setFont(font)
+    text = tr('找不到')
+    size = QSize(min(painter.fontMetrics().horizontalAdvance(text) + 14, box.width()), 20)
+    tile = QRect(box.center().x() - size.width() // 2, box.center().y() - 10, size.width(), size.height())
+    painter.setPen(QPen(BADGE_EDGE, 1))
+    painter.setBrush(BADGE_BACK)
+    painter.drawRoundedRect(QRectF(tile).adjusted(.5, .5, -.5, -.5), 4, 4)
+    painter.setPen(BADGE_MARK)
+    painter.drawText(tile, Qt.AlignmentFlag.AlignCenter, painter.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, tile.width() - 6))
+    painter.restore()
+
+
 class StripCells(QStyledItemDelegate):
     """The film strip's cells: the stock painting, and the badges on the picture of an edited photo and of a copy."""
 
@@ -186,6 +207,8 @@ class StripCells(QStyledItemDelegate):
             picture = self.picture_rect(option, index)
             if not picture.isEmpty():
                 draw_badges(painter, picture, index)
+        if index.data(MISSING_ROLE):
+            draw_missing(painter, option.rect.adjusted(4, 4, -4, -CAPTION - 4))
 
 
 class PhotoCells(QStyledItemDelegate):
@@ -227,6 +250,8 @@ class PhotoCells(QStyledItemDelegate):
             ratio = painter.device().devicePixelRatioF()
             painter.drawPixmap(target, icon.pixmap(target.size(), ratio))
             draw_badges(painter, target, index)
+        if index.data(MISSING_ROLE):
+            draw_missing(painter, picture_box(cell))
         text = index.data(Qt.ItemDataRole.DisplayRole) or ''
         label = caption_box(cell)
         painter.setFont(option.font)

@@ -46,7 +46,7 @@ class HistorySteps:
             step = (self.redo_history if forward else self.undo_history).pop()
             (self.undo_history if forward else self.redo_history).append(step)
         self._through_steps(steps, forward)
-        elsewhere = sum(all(change.shot is not self.current for change in step.changes) for step in steps)
+        elsewhere = sum(bool(step.changes) and all(change.shot is not self.current for change in step.changes) for step in steps)
         text = f'已往後 {len(steps)} 步' if forward else f'已退回 {len(steps)} 步'
         self._message(tr(text) + (tr(f'，其中 {elsewhere} 步在其他照片') if elsewhere else ''))
 
@@ -96,6 +96,7 @@ class HistorySteps:
         for step in steps:
             self._moved_stepped(step, forward)
         self._copies_stepped(steps)
+        self._albums_stepped(steps, forward)
 
     def _parts_again(self, steps):
         """Redo has brought back a choice of parts of the person whose match may never have been fitted for them: it is fitted
