@@ -3,6 +3,7 @@ from dataclasses import replace
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier, BrokenBarrierError
 from time import monotonic, sleep
 import unittest
 from unittest import mock
@@ -186,6 +187,23 @@ class Drawing(unittest.TestCase):
                 parts = fx.Plan(scene(), edit(kind)).lay(image)
             self.assertLess(np.abs(whole.astype(int) - parts).max(), 700, kind)     # (OpenCV places a petal to 1/32 px)
             self.assertLess(np.abs(whole.astype(int) - parts).mean(), .5, kind)
+
+    def test_several_threads_make_one_picture(self):
+        """Petals that lie over the border of two strips are taken up by two threads at once."""
+        image, one = photo(H * 2, W * 2), edit('petals', amount=1.)
+        real, meet = cv2.resize, Barrier(2)
+
+        def slow(*given, **named):              # both are in the middle of the same thing, as often as it can be
+            try:
+                meet.wait(.002)
+            except BrokenBarrierError:
+                meet.reset()
+            return real(*given, **named)
+        with mock.patch.object(fx, 'STRIP', 40), mock.patch.object(fx.Plan, 'LAYER', 0):
+            first = fx.Plan(scene(), one).lay(image)
+            with mock.patch.object(fx.cv2, 'resize', slow):
+                for _ in range(2):
+                    self.assertTrue(np.array_equal(fx.Plan(scene(), one).lay(image), first))
 
     def test_what_is_laid_is_kept(self):
         image, plan = photo(), fx.Plan(scene(), edit('petals'))

@@ -277,6 +277,18 @@ def _sprite(form, radius, blur, trail, way):
     return picture, float(size)
 
 
+def _halves(pictures, level):
+    """The picture of a petal and its halves down to `level`, as a tuple of its own: the strips of a frame are worked on by several
+    threads, and a level added to one list by two of them would shift those after it."""
+    found = list(pictures)
+    while len(found) <= level:
+        last = found[-1]
+        size = (last.shape[0] + 1) // 2
+        more = 2 * size - last.shape[0]
+        found.append(cv2.resize(cv2.copyMakeBorder(last, 0, more, 0, more, cv2.BORDER_CONSTANT), (size, size), interpolation=cv2.INTER_AREA))
+    return tuple(found)
+
+
 # --- where things are in the photo ----------------------------------------------------------------------------------------------
 
 class Scene:
@@ -424,20 +436,22 @@ class Plan:
             through, added = painter.rows(y, stop) if kept is None else (kept[2][y:stop], kept[3][y:stop])
             rows, there = out[y:stop], (through != 1) | (added[..., 0] + added[..., 1] + added[..., 2] > 0)
             rows[:] = frame[y:stop]                             # (the rest keeps its very pixels)
-            found = np.nonzero(there)
-            light = srgb_to_linear(as_float(rows[found])) * through[found][:, None] + added[found]
-            rows[found] = to_u16(linear_to_srgb(np.minimum(light, 1.)))
+            if there.mean() > .5:                               # (rain: its haze is nearly everywhere)
+                laid = to_u16(linear_to_srgb(np.minimum(srgb_to_linear(as_float(rows)) * through[..., None] + added, 1.)))
+                rows[:] = laid if there.all() else np.where(there[..., None], laid, rows)
+            else:
+                found = np.nonzero(there)
+                light = srgb_to_linear(as_float(rows[found])) * through[found][:, None] + added[found]
+                rows[found] = to_u16(linear_to_srgb(np.minimum(light, 1.)))
             return (through, added) if small and kept is None else None
 
-        if small:
-            layers = [strip(y) for y in tiles]
-        else:
-            from concurrent.futures import ThreadPoolExecutor
-            import os
-            with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
-                for done, _ in enumerate(pool.map(strip, tiles), 1):
-                    if progress:
-                        progress(done, len(tiles))
+        from concurrent.futures import ThreadPoolExecutor
+        import os
+        with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+            for done, layer in enumerate(pool.map(strip, tiles), 1):
+                layers.append(layer)
+                if progress and not small:
+                    progress(done, len(tiles))
         if small and kept is None:
             self.layer = shape, light.map, *(np.concatenate(part) for part in zip(*layers))
         return out
@@ -548,24 +562,24 @@ class Painter:
         y0, y1 = max(y, int(cy - half)), min(stop, int(ceil(cy + half)) + 1)
         if x0 >= x1 or y0 >= y1:
             return
-        sprites = self.plan.sprites
-        if index not in sprites:
+        sprite = self.plan.sprites.get(index)
+        if sprite is None:
             c, d = cos(2 * np.pi * p.turn[index]), sin(2 * np.pi * p.turn[index])
             ax, ay = p.along[index]
-            sprites[index] = [_sprite(int(p.form[index] * _FORMS), p.radius[index], p.blur[index], p.trail[index],
-                                      (c * ax + d * ay, c * ay - d * ax))]
+            picture, length = _sprite(int(p.form[index] * _FORMS), p.radius[index], p.blur[index], p.trail[index],
+                                      (c * ax + d * ay, c * ay - d * ax))
+            sprite = self.plan.sprites[index] = (picture,), length
         # (a picture of about the size it is drawn at: a warp alone would alias)
-        level, scale = 0, sprites[index][0][1] / (2 * p.radius[index] * self.side)
-        while scale > 1.6 and sprites[index][level][0].shape[0] >= 8:
-            level += 1
-            if len(sprites[index]) == level:
-                picture = sprites[index][level - 1][0]
-                size = (picture.shape[0] + 1) // 2
-                padded = cv2.copyMakeBorder(picture, 0, 2 * size - picture.shape[0], 0, 2 * size - picture.shape[0], cv2.BORDER_CONSTANT)
-                sprites[index].append((cv2.resize(padded, (size, size), interpolation=cv2.INTER_AREA), None))
-            scale /= 2
-        picture = sprites[index][level][0]
-        middle = (sprites[index][0][0].shape[0] / 2) / 2 ** level - .5
+        pictures, length = sprite
+        level, scale = 0, length / (2 * p.radius[index] * self.side)
+        rest = pictures[0].shape[0]
+        while scale > 1.6 and rest >= 8:
+            level, scale, rest = level + 1, scale / 2, (rest + 1) // 2
+        if len(pictures) <= level:
+            pictures = _halves(pictures, level)
+            self.plan.sprites[index] = pictures, length
+        picture = pictures[level]
+        middle = (pictures[0].shape[0] / 2) / 2 ** level - .5
         c, d = scale * cos(2 * np.pi * p.turn[index]), scale * sin(2 * np.pi * p.turn[index])
         move = np.float64(((c, d, middle + (x0 - cx) * c + (y0 - cy) * d), (-d, c, middle - (x0 - cx) * d + (y0 - cy) * c)))
         drawn = cv2.warpAffine(picture, move, (x1 - x0, y1 - y0), flags=(cv2.INTER_CUBIC if scale < .5 else cv2.INTER_LINEAR) | cv2.WARP_INVERSE_MAP)
