@@ -14,12 +14,13 @@ from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
+import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 import tifffile  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from tone_relay import creative_rays, desktop  # noqa: E402
+from tone_relay import creative_rays, desktop, removal_panel  # noqa: E402
 from tone_relay.batch import process_batch  # noqa: E402
 from tone_relay.exports import Formats  # noqa: E402
 from tone_relay.imaging import load_photo  # noqa: E402
@@ -133,6 +134,22 @@ class Window(unittest.TestCase):
         np.testing.assert_array_equal(pixels, self.file())
         import inspect
         self.assertIn('rays_final=True', inspect.getsource(desktop.MainWindow._start_detail))
+
+    def test_the_png_without_background_has_it(self):
+        """It is a file, not a view: 移除 › 去背 had the light of the preview until 3.2."""
+        w, target = self.w, self.folder / 'cut.png'
+        self.shine(denoise=.6)
+        self.finished()
+        panel = w.removal
+        panel.mask = np.zeros(w.current.photo.image.shape[:2], np.uint8)
+        panel.mask[:200, :300] = 255
+        with patch.object(removal_panel.file_dialogs, 'getSaveFileName', lambda *_: (str(target), '')):
+            panel._export(False)
+        self.wait(lambda: target.exists() and not w.jobs, 'the PNG')
+        cut = cv2.imread(str(target), cv2.IMREAD_UNCHANGED)
+        there = cut[..., 3] == 65535
+        self.assertGreater(there.mean(), .9)
+        np.testing.assert_array_equal(cut[..., 2::-1][there], self.file()[there])
 
     def held(self):
         """The background work waits for the test before its first step."""
