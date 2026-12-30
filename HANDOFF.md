@@ -4,6 +4,16 @@
 - Branches, all from `integration/3.1`: `fix/3.1.1` and then `feature/3.2-output` (room 1), `feature/3.2-library` (room 2), `feature/3.2-portrait` (room 3). `qa-28.yml` runs on a push to them; put `[skip ci]` into a checkpoint that needs no hosts.
 - Nobody merges another room's branch except `fix/3.1.1`. The integration is a step of its own, at the owner's word.
 
+# 3.1.1, room 1: fixes and how a photo was taken (fix/3.1.1, 2026-12-30)
+
+- Ledger `fixes_311`, account `docs/studio/FIXES-3.1.1.md`. From `integration/3.1` @ `5ee92b5`. The other rooms merge this branch, and only this one.
+- How a photo was taken comes from `capture_info` alone: `cached(path)` on any thread but the interface's, `remembered(path)` on that one. Do not read EXIF in another place.
+- `imaging.FULL_NAME_XMP` (`.dng`, `.ori`): RAW files whose settings are not in `NAME.xmp`. Ask `adobe.is_camera_raw`, not `RAW_EXTS - {'.dng'}`.
+- Closing: `closing.WorkAtClose._may_close`. A new kind of work that must not vanish at the close goes in there. A test that closes a window while a repair runs replaces `window._ask_repairs`.
+- The mask overlay is kept by what it shows (`desktop._grade_tint`, two of them). Something new that changes the coverage of a mask must be in `grade_choices.mask_shape`.
+- Reproduce, from `tests/`: `python -m unittest test_capture_info32 test_capture_line32 test_closing_repairs32 test_file_names32 test_mask_key32 test_ori32 test_small_photos32 test_strip_selected32 test_value_column32`.
+- Rollback: revert the merges; no record, catalog or `.xmp` format changed.
+
 # 3.1.0, Build 31000: published 2026-12-30 (tag v3.1.0 @ 7607cbe). New work starts from `integration/3.1`
 
 - Owner 23:48 (Tokyo): 「現在發佈v3.1吧」. Ledger `release_310`. Notes `docs/studio/RELEASE-3.1.0*.md`, workflow `release-31.yml` (push to `release/3.1.0` with the marker in the message; makes a draft, never publishes).

@@ -132,6 +132,7 @@ class Calibration:
     size: tuple | None = None           # (width, height) of the part with data
     unsure: bool = False                # a camera nothing is known about: the picture is to be checked (`agreement`)
     slight: bool = False                # the matrix differs from the one LibRaw has by less than anybody would see
+    mono: bool = False                  # a sensor without colour filters: one channel, no colours to be right or wrong
 
     @property
     def replaces(self):
@@ -145,6 +146,8 @@ class Calibration:
     @property
     def note(self):
         """For the photographer: whose colours this photo has where they are not known to be right, or ''."""
+        if self.mono:
+            return MONO
         if self.kind == 'borrowed':
             return f'這台相機還沒有專用色彩，暫用 {self.lender} 的。'
         if self.kind == 'maker':
@@ -152,6 +155,18 @@ class Calibration:
         if self.kind == 'all':
             return '這台相機還沒有專用色彩，暫用各廠牌的平均。'
         return UNSEEN if self.kind == 'unseen' else ''
+
+
+# (3.2: made from the DNG standard and tried on files made for it. No file of a real camera has been seen.)
+MONO = '這張 RAW 來自沒有彩色濾鏡的黑白感光元件：白平衡、去彩噪和色差校正沒有作用。這類檔案可以嘗試開啟，還沒有用相機的檔案確認過。'
+
+
+def one_colour(raw):
+    """Whether the file is of a sensor without colour filters: LibRaw gives one channel then, not three."""
+    try:
+        return raw.num_colors == 1 and raw.raw_type == rawpy.RawType.Flat
+    except (AttributeError, rawpy.LibRawError):
+        return False
 
 
 def _rows(numbers):
@@ -366,7 +381,7 @@ class CameraRaw(rawpy.RawPy):
 
     def calibrated(self, path, unsure=False):
         """`unsure`: compare the picture with the camera's JPEG (`agreement`) whichever camera it is."""
-        found = calibrate(self, path)
+        found = replace(calibrate(self, path), mono=one_colour(self))
         self.calibration = _used.last = replace(found, unsure=True) if unsure else found
         if self.calibration.replaces:
             _LOG.info('camera data for %s %s: %s', self.calibration.make, self.calibration.model, self.calibration)

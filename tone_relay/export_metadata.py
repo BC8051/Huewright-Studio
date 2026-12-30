@@ -1,14 +1,14 @@
 """Carry selected capture and authorship fields into flattened photo exports."""
 from datetime import datetime
 from io import BytesIO
-from struct import error as StructError
+from struct import error as StructError, unpack
 from xml.etree import ElementTree as ET
 
 from PIL import Image, IptcImagePlugin
 from PIL.TiffImagePlugin import IFDRational
 from rawpy import LibRawError, ThumbFormat
-import tifffile
 
+from . import capture_info
 from .adobe import _packet
 from .imaging import HEIF_EXTS, RAW_EXTS, open_raw
 from .lr_profile import RDF, XML, ns
@@ -25,6 +25,9 @@ _CAPTURE = {
     36868: 'DateTimeDigitized', 37380: 'ExposureBiasValue', 37386: 'FocalLength',
     42035: 'LensMake', 42036: 'LensModel',
 }
+# The ISO tag is two bytes wide and says 65535 for everything above; these two go with it then, and only then.
+_ABOVE = {34864: 'SensitivityType', 34865: 'StandardOutputSensitivity', 34866: 'RecommendedExposureIndex',
+          34867: 'ISOSpeed'}
 _IPTC = {'title': (5, 'Alt'), 'subject': (25, 'Bag'), 'creator': (80, 'Seq'),
          'rights': (116, 'Alt'), 'description': (120, 'Alt')}
 
@@ -109,43 +112,30 @@ def heif_header(path):
     return picture
 
 
-_EXIF_NAMES = {**{name: tag for tag, name in _CAPTURE.items()}, 'ExposureBiasValue': 37380}
+def _raf_jpeg(path):
+    """The camera's JPEG in a Fujifilm RAF, which has the photo's metadata, as a file; None for another file."""
+    with open(path, 'rb') as file:
+        head = file.read(92)
+        if len(head) < 92 or not head.startswith(b'FUJIFILMCCD-RAW'):
+            return None
+        start, length = unpack('>2I', head[84:92])
+        file.seek(start)
+        return BytesIO(file.read(min(length, 64 << 20)))
 
 
-def raw_tags(path):
-    """(root, EXIF) values by tag number of a RAW file built like a TIFF that Pillow does not open (Sony's lossless
-    ARW). Its embedded JPEG comes without the date and the lens."""
-    with tifffile.TiffFile(path) as file:
-        tags = file.pages[0].tags
-        root = {tag: tags[tag].value for tag in (*_ROOT, 306) if tag in tags}
-        values = tags[34665].value if 34665 in tags else {}
-    ratio = lambda value: IFDRational(*value) if isinstance(value, tuple) and len(value) == 2 else value
-    return root, {tag: ratio(values[name]) for name, tag in _EXIF_NAMES.items() if name in values}
-
-
-def _read_raw(path):
-    root, capture = raw_tags(path)
-    root = {tag: item for tag in _ROOT if (item := _text(root.get(tag), 256))}
-    capture = {tag: item for tag in _CAPTURE if (item := _capture_value(tag, capture.get(tag)))}
-    return root, capture, {key: (root[tag],) for key, tag in (('creator', 315), ('rights', 33432)) if tag in root}
-
-
-def read_metadata(path):
-    """Read only exportable fields, using the RAW's embedded JPEG when needed."""
+def _embedded(path, known):
+    """What `_read` finds in the photo, or in the JPEG inside a RAW. `known`: whether the file has said itself how it
+    was taken; LibRaw, which reads all of the file, is asked only where it has not."""
+    suffix = path.suffix.lower()
     try:
-        with heif_header(path) if path.suffix.lower() in HEIF_EXTS else Image.open(path) as picture:
+        source = _raf_jpeg(path) if suffix == '.raf' else path
+        with heif_header(path) if suffix in HEIF_EXTS else Image.open(source or path) as picture:
             values = _read(picture)
         if any(values):
             return values
     except (OSError, SyntaxError, OverflowError, ValueError, StructError, Image.DecompressionBombError):
         pass
-    if path.suffix.lower() in RAW_EXTS:
-        try:
-            values = _read_raw(path)
-            if values[1]:
-                return values
-        except (OSError, ValueError, TypeError, KeyError, IndexError, StructError, ZeroDivisionError):
-            pass
+    if suffix in RAW_EXTS and not known:
         try:
             with open_raw(path) as raw:
                 preview = raw.extract_thumb()
@@ -156,6 +146,24 @@ def read_metadata(path):
                 Image.DecompressionBombError):
             pass
     return {}, {}, {}
+
+
+def read_metadata(path):
+    """The fields an export carries on: (camera and author, capture, descriptions). How the photo was taken comes from
+    `capture_info`, the same reading the window shows. What the photo's own EXIF block says word for word is taken as it
+    stands there, so a file that was read whole before 3.2 keeps every byte; `capture_info` adds what it lacks (a CR3's
+    all, the ISO of an RW2, a lens that is named in the maker's note only)."""
+    own_root, own = capture_info.tags(path)
+    root, capture, descriptions = _embedded(path, bool(own))
+    root = {tag: item for tag in _ROOT if (item := root.get(tag) or _text(own_root.get(tag), 256))}
+    ratio = lambda value: IFDRational(*value) if isinstance(value, tuple) else value
+    capture = {tag: item for tag in _CAPTURE if (item := capture.get(tag) or _capture_value(tag, ratio(own.get(tag))))}
+    if capture.get(34855) == 65535:
+        capture.update((tag, own[tag]) for tag in _ABOVE if tag in own)
+    for key, tag in (('creator', 315), ('rights', 33432)):
+        if tag in root:
+            descriptions.setdefault(key, (root[tag],))
+    return root, capture, descriptions
 
 
 def _capture_text(tag, value):
@@ -190,8 +198,8 @@ def embed_export_metadata(packet, metadata, image_shape):
             field = ET.SubElement(desc, ns(_EXIF, _CAPTURE[tag]))
             ET.SubElement(ET.SubElement(field, ns(RDF, 'Seq')), ns(RDF, 'li')).text = value
         elif value:
-            namespace = _EXIF_EXTENDED if tag in (42035, 42036) else _EXIF
-            desc.set(ns(namespace, _CAPTURE[tag]), value)
+            namespace = _EXIF if tag in _CAPTURE and tag not in (42035, 42036) else _EXIF_EXTENDED
+            desc.set(ns(namespace, _CAPTURE.get(tag) or _ABOVE[tag]), value)
     for key, values in descriptions.items():
         container = _IPTC[key][1]
         field = ET.SubElement(desc, ns(_DC, key))
