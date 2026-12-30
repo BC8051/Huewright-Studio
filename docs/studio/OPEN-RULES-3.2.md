@@ -57,8 +57,8 @@ A file another program has written into is the same photo when it was taken at t
 
 - `tests/test_open_rules32.py` (38 tests). A batch export of photos on screen and never opened is compared pixel by pixel with the same settings made by hand. The same with a camera RAW (X-T5) at full size: RAW
   settings, lens correction and preset, exported from the screen, never opened, and set by hand gave one SHA-256.
-- 30 protections were taken out one at a time in a copy of the tree. Eleven went unnoticed the first time: the tests were completed for six of them, two were code that was not needed and is gone, and three change nothing one can
-  see (a file asked once more, a check that stands in two places).
+- 30 protections were taken out one at a time in a copy of the tree. Nine went unnoticed the first time: tests were completed, and code that was not needed is gone. Now 26 are noticed; the other four change nothing one can
+  see (a file that is asked once more, checks that stand in two places).
 - Exports without rules are those of 3.1.0, bit for bit (three edited photos, one of them a RAF, as TIFF and JPEG).
 - 2,500 photos, two processors (`python benchmarks/catalog32/measure_rules.py`):
 
