@@ -176,11 +176,11 @@ class Paint(unittest.TestCase):
         iris = ring & (away > .30) & ~glint
         rgb[iris] = (np.float32((.30, .42, .50)) * rays)[iris]
         gold = iris & ((away < .62) | (np.abs(np.arctan2(v, u)) < .5))              # a ring round the pupil and a sector to the rim
-        rgb[gold] = (np.float32((.55, .42, .20)) * rays)[gold]
+        rgb[gold] = (np.float32((.66, .54, .28)) * rays)[gold]
         image = to_u16(linear_to_srgb(np.clip(rgb, 0, 1)))
         done = painted(image, analysis, iris_tint=1., iris_colour=K.packed((.2, .3, .8)))
         lab = linear_to_lab(srgb_to_linear(as_float(done)))
-        for part in (gold & (away > .40) & (away < .9), iris & ~gold & (away < .9)):
+        for part in (gold & (away > .34) & (away < .42), gold & (away > .34) & (away < .9), iris & ~gold & (away < .9)):
             self.assertGreater((lab[..., 2][part] < -.05).mean(), .95)              # blue, all of it
         for part in (glint, inside & (away < .24)):
             np.testing.assert_allclose(as_float(done)[part], as_float(image)[part], atol=.02)
