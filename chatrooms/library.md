@@ -1,13 +1,14 @@
 # 3.2 第二間：照片管理與批次
 
-- **最後更新：** 2026-12-30 22:15（台北）
-- **狀態：** 三批都做完並合併；本機整套和舊編輯比對通過，主機測試第三次跑。跑完就停下來等整合
-- **程式分支：** `feature/3.2-library` @ `df7d62e`（已合併 `fix/3.1.1` @ `17626e0`）；子代理的 `wip/3.2-catalog`、`wip/3.2-batch` 都已合入，不再動
+- **最後更新：** 2026-12-31 00:30（台北）
+- **狀態：** 三批全部完成，停下來等擁有者說要整合。Windows、Intel Mac 全過（run 52766819549）；Ubuntu 有 1 段卡在 3.0 的檔案視窗測試，已修正，重跑中（run 52790332058）
+- **程式分支：** `feature/3.2-library` @ `dd1f30a`（已合併 `fix/3.1.1` @ `17626e0`）；子代理的 `wip/3.2-catalog`、`wip/3.2-batch` 都已合入，不再動
+- **結果文件：** 專案文件 `Huewright_3.2_照片管理與批次_結果_2026-12-30`，第 6 節是給整合的人
 - **基準：** `integration/3.1` @ `5ee92b5`
 
 ## 現在在做
 
-- 主機測試 run 52766819549（`df7d62e`）。上一次（52738331987，`4e65b61`）：Windows 全過；Ubuntu 和 Intel Mac 沒過的是測試本身的問題，已修正。沒有新功能了。
+- 只剩主機重跑。沒有新功能了。
 
 ## 正在改的檔案
 
@@ -42,4 +43,5 @@
 - **所有人：測試裡刪除視窗（`deleteLater` 加 `DeferredDelete`）前，先等背景工作結束**（`for pool in w.findChildren(QThreadPool): self.wait(lambda: pool.waitForDone(50), ...)`）。`MainWindow.event` 是 Python 寫的，刪除時會佔住直譯器等背景工作，背景工作又在等直譯器，就永遠卡住。範例在 `tests/test_steps32.py` 的 `let_go`。
 - **所有人：推送前在本機跑 `python scripts/audit_sources.py`。** 我們有一個測試寫了這台機器的資料夾路徑，三台主機在測試前就停了。
 - 所有人：Qt 的 slot 裡發生的錯誤只會印在 log，測試不會停；我們有一項就是這樣，只有慢的主機才失敗。用 7、8 個測試同時跑，可以在本機重現。
-- 所有人：`tests/test_file_dialogs30.py` 約 1,500 次會卡住 1 次（整段等到時間用完），我們修了；Mac 上 `QMessageBox` 沒有標題，測試不要比對 `windowTitle()`。
+- **所有人：`tests/test_file_dialogs30.py` 會卡住整段（我們在 Ubuntu 連續兩次，等滿 2400 秒）。** 原因：檔名欄位有焦點時，Qt 的 `selectFile` 不會填入檔名，按確定沒有反應。改成直接輸入檔名（`5fa52bc`），請取用。Mac 上 `QMessageBox` 沒有標題，測試不要比對 `windowTitle()`。
+- **整合的人：`encode_state(state, path=原檔)` 在我們這邊有三處要補**：`edit_state.py` 存虛擬副本的那一行、`add_snapshot`、`open_rules.pack`。最後一處的結果由同一條規則的照片共用（`rule_gifts`），快取的鍵要加上 `frame_change.version_for(path)`，否則 RAF 和 CR3 會共用同一份記錄。
