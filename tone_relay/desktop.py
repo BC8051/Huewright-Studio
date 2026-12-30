@@ -60,6 +60,7 @@ from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
+from .even_faces import EvenFaces
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
 from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, interface as export_interface
 from .failures import UnsupportedRaw, describe
@@ -738,7 +739,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, EvenFaces, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -2943,6 +2944,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.paste_action = QAction('貼到選取照片', self)
         self.paste_action.setShortcuts([QKeySequence('Ctrl+V'), QKeySequence('Ctrl+Shift+V')])
         self.paste_action.triggered.connect(self._paste_photo_settings)
+        self._build_even_action()
         self.reset_photo_action = QAction(RESET_PHOTO_TITLE, self)
         self.reset_photo_action.triggered.connect(self._reset_selected_photos)
         self.remove_photo_action = QAction('從清單移除選取照片', self)
@@ -2953,7 +2955,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.export_selected_action = QAction('匯出選取照片…', self)
         self.export_selected_action.triggered.connect(lambda: self._export_batch(only_selected=True))
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
-                       self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
+                       self.even_action, self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
                        self.export_selected_action):
             photos.addAction(action)
         photos.addSeparator()
@@ -3967,7 +3969,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         menu.addMenu(self.rating_menu)
         menu.addAction(self.tag_action)
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
-                       self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
+                       self.even_action, self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
                        self.export_selected_action):
             menu.addAction(action)
         exec_localized(menu, view.viewport().mapToGlobal(position))
@@ -3980,9 +3982,11 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._commit_crop()
         dialog = CopySettingsDialog(self, copy_settings.stored(self.settings.value('copy/groups', '', type=str)),
                                     copy_settings.own_changes(EditSettings.from_edit(self.current)))
+        self._even_offer(dialog)
         if exec_localized(dialog) != QDialog.DialogCode.Accepted:
             return
         groups = dialog.groups()
+        self._set_even(dialog.even.isChecked())
         self.settings.setValue('copy/groups', ','.join(name for name in copy_settings.IDS if name in groups))
         self._copy_photo_settings(groups)
 
@@ -3999,6 +4003,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._sync_photo_menu()
         self._message('已複製目前照片的全部設定' if self.clipboard_groups is None
                       else f'已複製 {len(self.clipboard_groups)} 類設定，按 Ctrl+V 貼到選取的照片')
+        self._even_look()
 
     def _paste_photo_settings(self):
         if self.settings_clipboard is None or self.batch_job is not None or self.export_job is not None:
@@ -4037,6 +4042,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 self._request_detection()
             self._queue_preview(1)
             self._message(f'已貼上 {len(changes)} 張照片的設定')
+        self._even_out(self.undo_history[-1] if changes else None)
 
     def _sync_lens(self, *, previous=False):
         panel, current = self.lens_panel, self.current
