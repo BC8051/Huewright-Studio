@@ -219,6 +219,10 @@ jobs:
           more = newer.read_text(encoding='utf-8', errors='replace') if newer.is_file() else ''
           blocks = [part for one in (text, more) for part in re.split(r'\n={20,}\n', one)]
           shown = 0
+          # GitHub keeps the first ten errors of a step: the names of all failed tests in one, then the first of them at length.
+          names = [m[1] + ' ' + m[2] for m in re.finditer(r'^(?:FAIL|ERROR): (\w+) \((\w+)', text + more, re.M)]
+          if len(names) > 9:
+              print(f'::error title=all {len(names)} failed tests::' + ', '.join(names)[:3900])
           for block in blocks:
               head = block.strip().splitlines()[:1]
               if head and head[0].startswith(('FAIL:', 'ERROR:')) and shown < 45:
