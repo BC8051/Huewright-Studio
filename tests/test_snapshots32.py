@@ -130,10 +130,10 @@ class Store(unittest.TestCase):
             self.assertEqual([(row[0], row[2]) for row in record.snapshots], [(0, 'one'), (2, 'two')])
             store = EditStore(self.store.location)
             store.note_moved({record.old: target})
-            store.bring_snapshots({target: (file_signature(target), record.snapshots)})
+            store.bring_rows({target: (file_signature(target), record)})
             self.assertEqual((self.of(target), self.of(path_of(target, 2))), ([('one', .5)], [('two', .6)]))
             self.assertEqual(self.find(target), ({}, 0))
-            store.take_back_snapshots({target: record.snapshots})
+            store.take_back_rows({target: record})
             store.forget_moved({record.old: target})
             self.assertEqual((self.of(target), len(self.of(a))), ([], 1))
             shutil.move(target, a)
@@ -171,7 +171,7 @@ class Store(unittest.TestCase):
             record, store = found[path], EditStore(self.store.location)
             store.note_moved({}, kept={(record.kept, record.old): path} if record.kept else {})
             store.bind({path: record.own})
-            store.due_snapshots[str(path)] = record.snapshots
+            store.due_rows[str(path)] = record
             store.save_many([(path, file_signature(path), time_ns(), record.state)])
             return record
         self.assertEqual([row[2] for row in take(a).snapshots], ['B'])

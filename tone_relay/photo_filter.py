@@ -429,7 +429,7 @@ class PhotoFilter:
     def _ordered(self, paths):
         """The photos of a folder that was opened, or those that were added, in the order that was chosen."""
         paths = tuple(paths)
-        if self.folder != self.facts_source:
+        if self._list_source() != self.facts_source:
             self._facts_other_list()
         self.sort_waits, self.sort_seen = '', None
         if self.sort_by == AS_ADDED:
@@ -440,13 +440,17 @@ class PhotoFilter:
             return paths
         return ordered(paths, self._sort_value(), self.sort_down)
 
+    def _list_source(self):
+        """What the list is of: a folder, an album (its number), None for photos that were added."""
+        return self.folder if self.album is None else self.album.id
+
     def _note_place(self):
         self.sort_seen = self._place_in_list()
 
     def _facts_other_list(self):
         """Another folder: the cameras and days of the last one mean nothing here, and a filter by them would show an empty
         list. It is taken back, and said."""
-        self.facts_source = self.folder
+        self.facts_source = self._list_source()
         self.facts_wish = None
         if self.facts_wanted.count:
             self.facts_wanted = Wanted()
@@ -492,7 +496,8 @@ class PhotoFilter:
         """The whole list in the order that is chosen now; the photo on screen and the selection stay."""
         if self.sort_by == AS_ADDED:
             there = set(self.display_paths)
-            paths = (tuple(self._with_copies(path for path in self.imported_paths if path in there)) if self.folder is None
+            paths = (tuple(self._in_album()) if self.album is not None else
+                     tuple(self._with_copies(path for path in self.imported_paths if path in there)) if self.folder is None
                      else tuple(sorted(self.display_paths, key=by_name)))
         else:
             paths = ordered(self.display_paths, self._sort_value(), self.sort_down)

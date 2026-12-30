@@ -507,7 +507,11 @@ class LightroomCommands:
     def _delete_photos(self):
         """Lightroom's Delete: after a confirmation the photos leave the list for the Deleted list, from which
         they can be restored. The files are not touched (Lightroom's are in its cloud; ours are the user's
-        originals on disk): only 'delete for good' in the Deleted list moves a file, to the system's trash."""
+        originals on disk): only 'delete for good' in the Deleted list moves a file, to the system's trash.
+        In an album (3.2) the key takes the photos out of it, as in Lightroom Classic, and deletes nothing."""
+        if self.album is not None:
+            self._take_from_album()
+            return
         selected, copies = self._selected_apart()
         if not selected:                    # (3.2: only virtual copies, which are deleted for themselves)
             self._delete_copies(copies)
@@ -566,6 +570,8 @@ class LightroomCommands:
         if back:
             self._display_photos(self._ordered(self._with_copies(
                 sorted((*self.display_paths, *back), key=lambda path: path.name.casefold()))))
+        elif self.album is not None:
+            self._open_album(self.album, quiet=True)
         elif self.folder is None:           # photos that were added one by one: add them again
             again = [str(path) for path in paths if os.path.exists(path)]
             if again:

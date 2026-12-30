@@ -2,7 +2,7 @@
 from hashlib import sha1
 from base64 import b64decode, b64encode
 from collections import Counter
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from dataclasses import asdict, dataclass, fields, replace
 import json
@@ -10,14 +10,14 @@ import math
 import os
 from pathlib import Path
 import sqlite3
-from threading import Lock
+from threading import Lock, local
 from time import monotonic, sleep, time, time_ns
 from unicodedata import normalize
 import zlib
 
 import numpy as np
 
-from . import cameras, denoise_order, frame_change, glow2, mask_grade, photo_copies, photo_prints, snapshots
+from . import albums, cameras, denoise_order, frame_change, glow2, mask_grade, photo_copies, photo_prints, snapshots
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -722,8 +722,10 @@ _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, r
            *photo_prints.TABLES,
            # 3.2: virtual copies. Not in the tables above: an earlier version would take their paths for renamed photos.
            *photo_copies.TABLES,
-           # 3.2: edits under a name, which the user keeps
-           *snapshots.TABLES)
+           # 3.2: edits under a name, which the user keeps; and albums
+           *snapshots.TABLES,
+           *albums.TABLES)
+_FOLLOWING = ('snapshots', snapshots.ROWS), ('albums', albums.ROWS)     # (a field of MovedRecord, its table)
 _DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
 BACKUPS = 5                 # daily copies of the catalog that are kept
 _COPY_PAGES, _COPY_LIMIT = 1024, 30.       # a copy goes in steps of 4 MB; seconds until it is given up
@@ -772,11 +774,12 @@ class MovedRecord:
     there: bool = False         # at `old` is another photo by now
     own: str = ''               # the photo's own fingerprint, when it was read for this
     copies: tuple = ()          # its virtual copies (Copy)
-    snapshots: tuple = ()       # and the snapshots of all of them, as stored (snapshots.of_path)
+    snapshots: tuple = ()       # and the snapshots of all of them, as stored (snapshots.ROWS.of_path)
+    albums: tuple = ()          # and their places in albums
     kept: str = ''              # it was put aside when it gave way itself (photo_prints.Left): its fingerprint there
 
 
-class EditStore:
+class EditStore(albums.AlbumStore):
     """The catalog. A damaged file is put aside under another name and replaced by a new one with every record that
     can still be read (`recovered`: the file put aside and the number of edits brought over); before 2.8.1 the
     application went on without a catalog and lost every edit of the session without a word.
@@ -803,7 +806,9 @@ class EditStore:
         self.last_copy = {}             # was: a number is not given twice
         self.gone_copies = set()        # paths of copies that are deleted: with their next save
         self.with_snapshots = set()     # the photos read last that have a snapshot, or one of their copies has
-        self.due_snapshots = {}         # path -> what is to stand under it with its next save (snapshots.of_path)
+        self.with_albums = set()        # and those that are in an album
+        self.away = local()             # `files`: see reading_away
+        self.due_rows = {}              # path -> MovedRecord whose snapshots and places in albums are to stand there with its next save
         self.bound = {}                 # path -> (the fingerprint its next record is for, whether that is its file's): bind
         self._repair_lock = Lock()
         try:
@@ -826,7 +831,7 @@ class EditStore:
                 try:
                     self._run(lambda db: [db.execute(f'SELECT 1 FROM {name} LIMIT 1') for name, _ in (*photo_prints.TABLES,
                                                                                                     *photo_copies.TABLES,
-                                                                                                    *snapshots.TABLES)])
+                                                                                                    *snapshots.TABLES, *albums.TABLES)])
                 except sqlite3.OperationalError:
                     self.has_prints = False
 
@@ -834,6 +839,7 @@ class EditStore:
     def _prepare(db):
         for name, columns in _TABLES:
             db.execute(f'CREATE TABLE IF NOT EXISTS {name} ({columns})')
+        db.execute(albums.INDEX)
 
     def connect(self, wait=5.):
         """`wait`: seconds until a catalog that is locked is given up. The interface thread asks for less."""
@@ -979,7 +985,7 @@ class EditStore:
             with closing(sqlite3.connect(self.location.absolute().as_uri() + '?mode=ro', uri=True, timeout=5.)) as source, \
                     closing(sqlite3.connect(stage)) as copy:
                 if not any(source.execute(f'SELECT 1 FROM {name} LIMIT 1').fetchone()
-                           for name in photo_prints.RECORDS[:5 if self.has_prints else 3]):
+                           for name in ((*photo_prints.RECORDS, 'albums') if self.has_prints else photo_prints.RECORDS[:3])):
                     return None
                 source.backup(copy, pages=_COPY_PAGES, progress=step, sleep=.05)
                 if stop():
@@ -1028,6 +1034,19 @@ class EditStore:
     def read_many(self, paths, wait=5.):
         return self._run(lambda db: self._read_many(db, paths), wait)
 
+    @contextmanager
+    def reading_away(self, files):
+        """What this thread reads in here is read of these photos as well (path -> signature it had), though their files are not
+        there: photos of an album whose disk is not connected."""
+        self.away.files = files
+        try:
+            yield
+        finally:
+            self.away.files = {}
+
+    def _now(self, path):
+        return getattr(self.away, 'files', {}).get(photo_copies.file_of(path)) or file_signature(path)
+
     def _read_many(self, db, paths):
         loaded = {}
         self.newer = {}
@@ -1041,7 +1060,7 @@ class EditStore:
                 path = keys[name]
                 self.saved_at[path] = saved
                 try:
-                    if not same_file((size, modified), file_signature(path)):
+                    if not same_file((size, modified), self._now(path)):
                         self.changed.add(name)
                         continue
                 except (OSError, TypeError):
@@ -1062,9 +1081,9 @@ class EditStore:
         for path in keys.values():
             self.copies.pop(path, None)
         if self.has_prints:
-            found = snapshots.among(db, keys)
-            self.with_snapshots.difference_update(keys.values())
-            self.with_snapshots.update(keys[name] for name in found)
+            for held, table in ((self.with_snapshots, snapshots.ROWS), (self.with_albums, albums.ROWS)):
+                held.difference_update(keys.values())
+                held.update(keys[name] for name in table.among(db, keys))
         for name, rows in (photo_copies.rows(db, keys) if self.has_prints else {}).items():
             path, found = keys[name], []
             self.last_copy[path] = max(self.last_copy.get(path, 0), rows[-1][0])
@@ -1073,7 +1092,7 @@ class EditStore:
                     continue
                 state, mark, copy = EditSettings(), CatalogMark(), _key(photo_copies.path_of(path, number))
                 try:
-                    if not same_file(signature, file_signature(path)):
+                    if not same_file(signature, self._now(path)):
                         self.changed.add(copy)
                     else:
                         notes, mark = {}, CatalogMark(rating, str(tag)[:80], flag)
@@ -1095,7 +1114,7 @@ class EditStore:
             for number, signature, _, payload, rating, tag, flag, _ in rows:
                 path = photo_copies.path_of(files[name], number)
                 try:
-                    if path in wanted and not same_file(signature, file_signature(path)):
+                    if path in wanted and not same_file(signature, self._now(path)):
                         found[path] = Copy(number, decode_state(payload, path=files[name]), CatalogMark(rating, str(tag)[:80], flag))
                 except Exception:       # noqa: BLE001 - as in _read_many
                     continue
@@ -1115,7 +1134,7 @@ class EditStore:
                 for name, size, modified, payload in db.execute(
                         f'SELECT path, size, modified, state FROM edits WHERE path IN ({",".join("?" for _ in group)})', group):
                     try:
-                        if not same_file((size, modified), file_signature(keys[name])):
+                        if not same_file((size, modified), self._now(keys[name])):
                             found[keys[name]] = decode_state(payload, path=keys[name])
                     except Exception:       # noqa: BLE001 - as in _read_many
                         continue
@@ -1140,7 +1159,7 @@ class EditStore:
         `changed` asks for those. (3.0: a photo that was only rated came up without its rating and without a word
         once another program had written a keyword into it. Lightroom keeps what was picked.)"""
         def counts(name, path, stored, says_something):
-            if same_file(stored, file_signature(path)):
+            if same_file(stored, self._now(path)):
                 return True
             if says_something:
                 self.changed.add(name)
@@ -1189,7 +1208,7 @@ class EditStore:
         from .moved_search import Search            # (that module is built on this one)
         found, unsure = Search(self, photos, dict(back or {}), stop, brought).run(wait)
         # An earlier version that was the first to open a renamed photo has stored its edits under the new name, and knows of no
-        # virtual copies and snapshots: they are looked for by themselves. (Not said when that is unclear: the photo has its edits.)
+        # virtual copies, snapshots and albums: they are looked for by themselves. (Not said when that is unclear: the photo has its edits.)
         alone = self._without_copies({path: now for path, now in (back or {}).items() if path not in found}, wait)
         if alone:
             left, _ = Search(self, alone, {}, stop, copies=True).run(wait)
@@ -1314,18 +1333,23 @@ class EditStore:
         self.bound.update((_key(path), (text, own)) for path, text in texts.items() if text)
 
     def _without_copies(self, signatures, wait):
-        """Those of these photos (path -> signature) that never had a virtual copy and have no snapshot, when there are any of
-        either in the catalog."""
+        """Those of these photos (path -> signature) that never had a virtual copy, have no snapshot and are in no album, when there
+        are any of these in the catalog."""
         names = {_key(path): path for path in signatures}
 
         def ask(db):
             if (db.execute('SELECT 1 FROM photo_copies WHERE deleted = 0 LIMIT 1').fetchone() is None
-                    and db.execute(f'SELECT 1 FROM photo_snapshots WHERE {snapshots.HERE} LIMIT 1').fetchone() is None):
+                    and not any(table.any(db) for _, table in _FOLLOWING)):
                 return ()
-            return names.keys() - photo_copies.known(db, names) - snapshots.among(db, names)
+            return names.keys() - photo_copies.known(db, names).union(*(table.among(db, names) for _, table in _FOLLOWING))
         return {names[name]: signatures[names[name]] for name in self._run(ask, wait)} if names and self.has_prints else {}
 
     # ---- snapshots (3.2, snapshots.py); `path`: of a photo or of a virtual copy ----
+    @staticmethod
+    def names_of(paths):
+        """The photos of these paths, without their copies."""
+        return {photo_copies.file_of(path) for path in paths}
+
     @staticmethod
     def _version(path):
         return _key(photo_copies.file_of(path)), photo_copies.number_of(path)
@@ -1374,26 +1398,51 @@ class EditStore:
         notes = {}
         return None if payload is None else (decode_state(payload, notes, photo_copies.file_of(path)), notes)
 
-    def bring_snapshots(self, photos):
-        """{path: (signature, rows)}: the snapshots of a photo that was renamed or moved are under its new path too."""
+    # ---- what goes with a photo wherever it goes (followers.py) ----
+    @staticmethod
+    def _leave_rows(db, name, record):
+        """The rows of `record` are about to be brought to `name`: they are no longer where they were."""
+        if record.old and record.old != name:
+            text = record.kept or record.own
+            held = photo_prints.kept(db, [record.old]).get(record.old) if record.there else None
+            here = not record.kept and (not record.there or held is not None and bool(text)
+                                        and photo_prints.same_picture(held.text, text))
+            for what, table in _FOLLOWING:
+                table.leave(db, record.old, name, getattr(record, what), text, here)
+
+    @staticmethod
+    def _bring_rows(db, name, signature, record):
+        for what, table in _FOLLOWING:
+            table.bring(db, name, signature, getattr(record, what))
+
+    def bring_rows(self, photos):
+        """{path: (signature, MovedRecord)}: the snapshots of a photo that was renamed or moved, and its places in albums, are
+        under its new path."""
         def bring(db):
-            for path, (signature, rows) in photos.items():
+            for path, (_, record) in photos.items():
+                self._leave_rows(db, _key(path), record)
+            for path, (signature, record) in photos.items():
                 held = photo_prints.kept(db, [_key(path)]).get(_key(path))
-                snapshots.bring(db, _key(path), signature, rows)
+                self._bring_rows(db, _key(path), signature, record)
                 if held is not None:
                     photo_prints.put(db, _key(path), held.signature, held.text, held.node)
         self._run(bring)
-        self.with_snapshots.update(photos)
+        self.with_snapshots.update(path for path, (_, record) in photos.items() if record.snapshots)
+        self.with_albums.update(path for path, (_, record) in photos.items() if record.albums)
 
-    def take_back_snapshots(self, photos):
-        """{path: rows}: they were not brought there after all (the user has taken it back)."""
-        self._run(lambda db: [snapshots.take_back(db, _key(path), rows) for path, rows in photos.items()])
+    def take_back_rows(self, photos):
+        """{path: MovedRecord}: they were not brought there after all (the user has taken it back)."""
+        self._run(lambda db: [table.take_back(db, _key(path), getattr(record, what), record.old)
+                              for path, record in photos.items() for what, table in _FOLLOWING])
 
     def _candidates(self, db, sizes, copies=False):
         """What the catalog has of files of these sizes: (`_rows_like`, their fingerprints, the records without a place). `copies`:
-        only the photos that have virtual copies or snapshots."""
+        only the photos that have virtual copies or snapshots, or are in an album."""
         if copies:
-            rows = {**snapshots.left_behind(db, sizes), **photo_copies.left_behind(db, sizes)}
+            rows = {}
+            for _, table in _FOLLOWING:
+                rows.update(table.left_behind(db, sizes))
+            rows.update(photo_copies.left_behind(db, sizes))
             return rows, photo_prints.kept(db, rows), []
         rows = self._rows_like(db, sizes)
         if not self.has_prints or not sizes:
@@ -1451,7 +1500,8 @@ class EditStore:
                 db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)).fetchone(),
                 [(number, state, rating, tag, flag) for number, _, _, state, rating, tag, flag, deleted
                  in photo_copies.rows(db, [name]).get(name, ()) if not deleted] if _has_copies(db) else [],
-                [row[:3] for row in snapshots.of_path(db, name)] if _has_copies(db) else [])
+                [[row[:3 if what == 'snapshots' else 2] for row in table.of_path(db, name)] for what, table in _FOLLOWING]
+                if _has_copies(db) else [])
 
     @staticmethod
     def _say_the_same(first, second, path):
@@ -1475,7 +1525,8 @@ class EditStore:
             group = sizes[start:start + 400]
             for table in photo_prints.RECORDS if _has_copies(db) else photo_prints.RECORDS[:3]:
                 newest, there = {'photo_copies': ('max(revision, marked)', 'deleted = 0 AND'),
-                                 'photo_snapshots': ('revision', f'{snapshots.HERE} AND')}.get(table, ('revision', ''))
+                                 'photo_snapshots': ('revision', f'{snapshots.HERE} AND'),
+                                 'album_photos': ('revision', f'{albums.ROWS.here} AND')}.get(table, ('revision', ''))
                 for name, size, modified, revision in db.execute(
                         f"""SELECT path, size, modified, {newest} FROM {table} WHERE {there} size IN ({','.join('?' * len(group))})
                             AND path NOT IN (SELECT path FROM deleted_photos)"""
@@ -1495,7 +1546,7 @@ class EditStore:
         except Exception:               # noqa: BLE001 - one record nobody can read
             return None
         return MovedRecord(one.path, state, CatalogMark(rating, str(tag)[:80], flag), one.revision, kept=one.text, copies=copies,
-                           snapshots=snapshots.of_path(db, one.path, one.text))
+                           **{what: table.of_path(db, one.path, one.text) for what, table in _FOLLOWING})
 
     @staticmethod
     def _moved_record(db, name, path, revision=0, plain=False):
@@ -1515,10 +1566,10 @@ class EditStore:
                           in photo_copies.rows(db, [name]).get(name, ()) if not deleted], path) if _has_copies(db) else ()
         from .copy_settings import modified         # (that module is built on this one)
         empty = state is None or not modified(state)
-        kept = snapshots.of_path(db, name) if _has_copies(db) else ()
-        if (state is None if plain else empty) and mark == CatalogMark() and not copies and not kept:
+        kept = {what: table.of_path(db, name) for what, table in _FOLLOWING} if _has_copies(db) else {}
+        if (state is None if plain else empty) and mark == CatalogMark() and not copies and not any(kept.values()):
             return None
-        return MovedRecord(name, state, mark, revision, copies=copies, snapshots=kept)
+        return MovedRecord(name, state, mark, revision, copies=copies, **kept)
 
     def note_moved(self, pairs, wait=5., kept={}):
         """{earlier path: new path}: these records are not offered for a photo again, nor those that had been put aside
@@ -1571,7 +1622,7 @@ class EditStore:
         replaced = {name for name, *_ in edits if name in self.unread or name in self.changed}
         files = {_key(photo_copies.file_of(path)): signature for path, signature, *_ in (*records, *given)}
 
-        due = {name: self.due_snapshots[name] for name in files if name in self.due_snapshots}
+        due = {name: self.due_rows[name] for name in files if name in self.due_rows}
 
         def save(db):
             prints = self._prints_before(db, files)
@@ -1582,16 +1633,20 @@ class EditStore:
                 photo_copies.store(db, *copies[:2], time_ns())
             if self.has_prints:
                 for name in files.keys() & self.bound.keys() & prints.keys():
-                    snapshots.come_back(db, name, prints[name][0])
-                for name, rows in due.items():
-                    snapshots.bring(db, name, files[name], rows)
-                snapshots.follow_file(db, files)
+                    for _, table in _FOLLOWING:
+                        table.come_back(db, name, prints[name][0])
+                for name, record in due.items():
+                    self._leave_rows(db, name, record)
+                for name, record in due.items():
+                    self._bring_rows(db, name, files[name], record)
+                for _, table in _FOLLOWING:
+                    table.follow_file(db, files)
             for name, (text, node) in prints.items():
                 photo_prints.put(db, name, files[name], text, node)
         self._run(save)
         for name in files:
             self.bound.pop(name, None)
-            self.due_snapshots.pop(name, None)
+            self.due_rows.pop(name, None)
         replaced.update(name for name, _, _ in copies[2])
         self.unread -= replaced
         self.changed -= replaced

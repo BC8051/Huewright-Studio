@@ -47,7 +47,9 @@ class VirtualCopies:
         return [shot for shot in shots if shot is not None and not shot.gone]
 
     def _with_copies(self, paths):
-        """A list of photos with their copies, each behind its photo."""
+        """A list of photos with their copies, each behind its photo. In an album: what is in it."""
+        if self.album is not None:
+            return self._in_album(tuple(paths))
         listed = []
         for path in paths:
             if not number_of(path):
@@ -147,6 +149,7 @@ class VirtualCopies:
         if not steps:
             return
         made = [step.shot for step in steps]
+        self._copies_join(made)
         self._list_copies(made)
         self._record_edit(MAKE, steps)
         self._sync()
