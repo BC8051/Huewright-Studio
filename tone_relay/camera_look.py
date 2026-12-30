@@ -33,6 +33,8 @@ def _in_adobe_rgb(image):
 def picture(path, side):
     """The camera's JPEG as RGB16 in sRGB, upright, at most `side` pixels long. For a worker. A ValueError says why there is none."""
     try:
+        with open(path, 'rb'):              # (what LibRaw says of a file that is not there differs from system to system)
+            pass
         image = _raw_preview_image(path, jpeg_only=True)
     except Exception as error:                  # noqa: BLE001 - LibRaw has its own kinds, and a JPEG can be broken in any way
         if isinstance(error, OSError) and error.errno:

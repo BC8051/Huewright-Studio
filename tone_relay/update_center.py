@@ -20,6 +20,7 @@ from .updates import (API, RELEASES, INTERVAL, MAX_BODY, TARGETS, latest_update,
 
 
 CURRENT = getattr(tone_relay, "__release__", tone_relay.__version__)
+WIDTH = 490                 # pixels of the window at least
 
 
 def _label(text, role='Muted'):
@@ -284,10 +285,11 @@ class UpdateCenter(QObject):
         self.fit()
 
     def fit(self):
-        """The dialog as high as its lines need."""
+        """The dialog as wide as its rows need, with the letters of this language and system, and as high as its lines."""
         if self.center is None:
             return
         self.center.layout().activate()
+        self.center.setMinimumWidth(max(WIDTH, self.center.layout().totalMinimumSize().width()))
         self.center.adjustSize()
         # (that goes by the lines before they are wrapped, and by the height of the screen: a line was cut)
         needed = self.center.layout().totalHeightForWidth(self.center.width())
@@ -305,7 +307,7 @@ class UpdateCenter(QObject):
 
     def _create_dialog(self):
         self.center = QDialog(self.parent())
-        self.center.setMinimumWidth(490)
+        self.center.setMinimumWidth(WIDTH)
         box = QVBoxLayout(self.center)
         box.setContentsMargins(22, 20, 22, 18)
         box.setSpacing(12)

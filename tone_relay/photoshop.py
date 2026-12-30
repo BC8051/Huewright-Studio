@@ -57,7 +57,7 @@ def _on_mac(roots, run):
              for app in Path(root).expanduser().glob(pattern)}
     try:                                        # (what the system knows of applications, wherever they were put)
         listed = run(['/usr/bin/mdfind', f"kMDItemCFBundleIdentifier == '{BUNDLE}'"], capture_output=True, text=True, timeout=5).stdout
-        found.update(Path(line) for line in listed.splitlines() if line.endswith('.app') and '/.Trash' not in line)
+        found.update(Path(line) for line in listed.splitlines() if line.endswith('.app') and not any(part.startswith('.Trash') for part in Path(line).parts))
     except (OSError, subprocess.SubprocessError):
         pass
     versions = {app: _mac_version(app) for app in found}

@@ -106,7 +106,7 @@ class Window(Case):
         return patch.object(desktop, 'exec_localized', side_effect=run)
 
     def written(self):
-        return sorted(str(path.relative_to(self.out)) for path in self.out.rglob('*') if path.is_file())
+        return sorted(path.relative_to(self.out).as_posix() for path in self.out.rglob('*') if path.is_file())
 
 
 class List(Window):
