@@ -2258,7 +2258,10 @@
     "臉部立體": "Face Form",
     "只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。": "Brings out the forehead, nose, cheekbones and jaw with light and shade only; the shape of the face stays. The opposite of AI Local Dodge and AI Local Burn, which even out the skin.",
     "臉在照片裡太小，臉部立體不會作用。": "The face is too small in the photo: Face Form does nothing.",
-    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "No face to work on (seen from behind, masked, fully painted, or too little skin): Face Form does nothing."
+    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "No face to work on (seen from behind, masked, fully painted, or too little skin): Face Form does nothing.",
+    "臉上的妝和脖子、手臂的膚色差很多，沒有套用皮膚。要套用請按「皮膚」。": "The make-up on the face differs much from the neck and arms, so the skin was left as it is. Press “Skin” to apply it.",
+    "臉上的妝和脖子、手臂的膚色差很多，先不勾皮膚。要存可以自己勾。": "The make-up on the face differs much from the neck and arms, so Skin is not ticked. Tick it if you want it.",
+    "{count} 張臉上有妝，沒有套用皮膚：": "{count} with make-up on the face, skin not applied:"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4519,6 +4522,9 @@
     "臉部立體": "脸部立体",
     "只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。": "只用明暗加强额头、鼻梁、颧骨与下颌的立体感，脸型不变。和“AI 局部提亮／压暗”相反：那两项是把皮肤变平均。",
     "臉在照片裡太小，臉部立體不會作用。": "脸在照片里太小，脸部立体不会作用。",
-    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "没有找到可以加强的脸（背面、面具、整脸彩绘，或露出的皮肤太少），脸部立体不会作用。"
+    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "没有找到可以加强的脸（背面、面具、整脸彩绘，或露出的皮肤太少），脸部立体不会作用。",
+    "臉上的妝和脖子、手臂的膚色差很多，沒有套用皮膚。要套用請按「皮膚」。": "脸上的妆和脖子、手臂的肤色差很多，没有应用皮肤。要应用请按“皮肤”。",
+    "臉上的妝和脖子、手臂的膚色差很多，先不勾皮膚。要存可以自己勾。": "脸上的妆和脖子、手臂的肤色差很多，先不勾皮肤。要存可以自己勾。",
+    "{count} 張臉上有妝，沒有套用皮膚：": "{count} 张脸上有妆，没有应用皮肤："
   }
 }

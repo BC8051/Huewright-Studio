@@ -165,6 +165,40 @@ class Numbers(unittest.TestCase):
         self.assertLess(float(np.abs(whole - build_cube(None, 1., 1., 0.)).max()), 2e-3)
 
 
+class Paint(unittest.TestCase):
+    """The upper half of the skin is the face."""
+
+    def photo(self, face=None, light=None):
+        whole = person(light=light)
+        picture = whole.picture.copy()
+        kinds = np.zeros((2, *picture.shape[:2]), bool)
+        kinds[0, :80, :80] = kinds[1, 80:, :80] = True
+        if face is not None:
+            rgb = lab_to_rgb(np.tile(np.array(face, np.float32), (80, 80, 1)))
+            picture[:80, :80] = to_u16(np.clip(rgb if light is None else lit(np.clip(rgb, 0, 1), light), 0, 1))
+        return M.Parts(whole.outlines, picture, {'skin': tuple(kinds)})
+
+    def test_what_is_paint(self):
+        for name, face, wanted in (('skin', None, False), ('white', (.95, .004, .008), True), ('pale', (.93, .014, .018), True), ('blue', (.6, -.03, -.1), True),
+                                   ('green', (.65, -.1, .06), True), ('red', (.5, .17, .09), True), ('in the sun', (.86, .06, .066), False),
+                                   ('in the shade', (.45, .034, .036), False), ('blush', (.72, .068, .05), False)):
+            for light in (None, WARM, COOL):
+                with self.subTest(name, light=light):
+                    self.assertEqual(T.painted(self.photo(face, light)), wanted)
+
+    def test_without_a_neck_or_arms_nothing_is_said(self):
+        photo = self.photo((.95, .004, .008))
+        self.assertFalse(T.painted(M.Parts(photo.outlines, photo.picture, {'skin': (photo.held['skin'][0], np.zeros((160, 400), bool))})))
+        self.assertFalse(T.painted(M.Parts(photo.outlines, photo.picture)))
+
+    def test_whose_choice_it_is(self):
+        every = M.PARTS
+        self.assertEqual(T.without_paint(every, (), True), ('hair', 'clothes'))
+        self.assertEqual(T.without_paint(every, (), False), every)
+        self.assertEqual(T.without_paint(every, ('skin',), True), every)        # chosen on this photo
+        self.assertEqual(T.without_paint(('skin',), (), True), ('skin',))       # (a template of the skin alone)
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
@@ -373,8 +407,9 @@ class OnAPhoto(unittest.TestCase):
         pair = np.hstack((first, second))
         found = M.on_photo(pair, Retouch(), (), None)
         measured, people = T.measure_each(found, pair, pair)        # (nobody has looked for faces yet)
-        self.assertEqual([number for number, _ in measured][:3], [None, 0, 1])
-        for number, parts in measured[1:]:
+        self.assertEqual([number for number, *_ in measured][:3], [None, 0, 1])
+        for number, parts, painted in measured[1:]:
+            self.assertFalse(painted)
             left = people.persons[number].place[0] < .5
             like = T.measure(M.on_photo(first if left else second, Retouch(), (), None), first if left else second)
             off = [float(np.linalg.norm(T._middle(parts[part]) - T._middle(like[part]))) for part in ('skin', 'hair')]
@@ -519,6 +554,28 @@ class Window(keys.Window):
         self.assertEqual((shot.match_regions, shot.match_mode), (M.PARTS, 'scene'))
         self.assertIn('6 / 6', notices[0])
 
+    def test_a_painted_face_keeps_its_paint(self):
+        w = self.w
+        self.save()
+        shot, notices = self.row('lamp'), []
+        lamp = resize_photo(load_photo(self.people[1], 1560).image, 400)
+        with mock.patch.object(T, 'painted', lambda found: np.array_equal(found.picture, lamp)):
+            self.apply()
+            self.assertEqual((shot.match_regions, [item.part for item in shot.match.parts]), (('hair', 'clothes'), list(M.PARTS)))
+            self.assertIn('沒有套用皮膚', w.match_note.text())
+            w._region_clicked(1)                                    # wanted all the same: it has been fitted
+            self.settled()
+            self.assertEqual(shot.match_regions, M.PARTS)
+            self.assertNotIn('沒有套用皮膚', w.match_note.text())
+            w._undo()
+            w._undo()
+            self.row('hall')
+            with mock.patch.object(self.desktop, 'exec_localized', lambda box, *_: notices.append(box.text())):
+                w.match_batch_button.click()
+                self.wait(lambda: notices and not w.jobs, 'batch')
+        self.assertIn('沒有套用皮膚：\nlamp.png', notices[0])
+        self.assertEqual([other.match_regions for other in w.photos if other.path in self.people], [M.PARTS, ('hair', 'clothes'), M.PARTS])
+
     def test_a_batch_names_the_photos_that_need_a_look(self):
         w = self.w
         self.save()
@@ -582,12 +639,20 @@ class Window(keys.Window):
         w, colours = self.w, template(person()).parts
         other = {'hair': colours['hair']}
         people = P.People((P.Person((.2, .5), 0, (.1, .2, .3, .4), .4), P.Person((.7, .5), 1, (.5, .1, .9, .9), .4)), np.ones((4, 4), np.uint8))
-        measured = [(None, colours), (0, other), (1, colours)]
+        measured = [(None, colours, False), (0, other, False), (1, colours, True)]
         self.assertEqual(w._whose(w.current, measured, people), 2)  # (the larger one)
         w.current.match_regions = M.at(('hair',), (.2, .5))
         self.assertEqual(w._whose(w.current, measured, people), 1)  # the one who is chosen
         self.assertEqual(w._whose(w.current, measured[:1], None), 0)
         w.current.match_regions = ()
+        dialog = panel.SaveTemplate(w, [('a', colours, False), ('b', colours, True)], 1)
+        self.assertEqual((dialog.parts['skin'][0].isChecked(), dialog.parts['hair'][0].isChecked(), dialog.paint.isHidden()), (False, True, False))
+        dialog.who.setCurrentIndex(0)                               # (not painted: all of it)
+        self.assertEqual((dialog.parts['skin'][0].isChecked(), dialog.paint.isHidden()), (True, True))
+        dialog.who.setCurrentIndex(1)
+        dialog.parts['skin'][0].click()                             # wanted all the same
+        self.assertEqual(set(dialog.taken()), set(M.PARTS))
+        dialog.deleteLater()
         with self.answer('一號'):
             w._ask_template(measured, 1, None)
             self.wait(lambda: w._template() is not None and not w.jobs, 'saved')

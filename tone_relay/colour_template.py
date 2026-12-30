@@ -49,8 +49,8 @@ import numpy as np
 
 from .ai_masks import _resized, _u2net
 from .color import (QUANTILES, TONES, Colours, Match, apply_cube, as_float, build_cube, fit_match, fit_pairs, lab_to_linear,
-                    lab_to_rgb, linear_to_lab, rgb_to_lab)
-from .match_region import PARTS, REACH, PartFit, _still_skin, cubes, on_photo, who
+                    lab_to_rgb, linear_to_lab, rgb_to_lab, srgb_to_linear)
+from .match_region import ENOUGH, PARTS, REACH, PartFit, _still_skin, at, cubes, on_photo, who
 
 _LOG = logging.getLogger(__name__)
 SUFFIX = '.hwcolor'
@@ -70,6 +70,7 @@ WEIGHTS = np.array([.6, 1.4, 1.4])      # of L, a, b in the distance of two mate
 ALIKE = .05                 # OKLab: a material this far from the nearest colour of the palette counts half
 EASY = np.array([4e-5, 8e-5, 1.2e-4, 1e-4])     # what a light costs: of two that fit as well, the smaller one
 
+PAINTED, WHITE = .45, .20   # `painted`: natural logarithms; lightness of a face above that of the neck
 SEEN = .03                  # OKLab: a change, or a difference, that is seen
 ONE_COLOUR = .05            # OKLab: two places of one colour, for `beside`
 SPILT, LOST = .02, .35      # of a part: from here on `beside` says so; more than that is not spilt, the network has lost the person
@@ -140,21 +141,40 @@ def measure(found, finished):
     return parts
 
 
+def painted(found):
+    """Whether the skin of the face has another colour than that of the neck and the arms: white make-up, a painted face. The
+    skin of a template would wash it off, and be wrong as a template. False where there is no other skin to compare with."""
+    own, kinds = found.core('skin'), found.held.get('skin')
+    if own is None or kinds is None:
+        return False
+    face, body = (own & kind for kind in kinds)
+    if min(face.sum(), body.sum()) < ENOUGH:
+        return False
+    colours = [np.median(as_float(found.picture[there]), axis=0) for there in (face, body)]
+    # Red and blue against green: the same skin has the same in the shade and, against each other, under any lamp.
+    first, second = (np.log((srgb_to_linear(colour) + .004)[[0, 2]] / (srgb_to_linear(colour)[1] + .004)) for colour in colours)
+    if np.linalg.norm(first - second) > PAINTED:
+        return True
+    (light, *pale), (other, *skin) = (rgb_to_lab(colour[None])[0].tolist() for colour in colours)
+    return light - other > WHITE and np.hypot(*pale) / max(light, .05) < .6 * np.hypot(*skin) / max(other, .05)
+
+
 def measure_each(found, finished, image, analysis=None):
-    """([(None, colours of everybody), (number, colours of that person), ...], the `one_person.People`): the persons only when the
+    """([(None, colours of everybody, `painted`), (number, those of that person), ...], the `one_person.People`): the persons only when the
     photo shows several faces. `image`, `analysis`: the photo and what is known of its faces; the analysis is made here when the
     page of the portraits was never opened."""
     from . import one_person
     from .retouch import analyze, detect_faces
-    measured = [(None, measure(found, finished))]
+    measured = [(None, measure(found, finished), painted(found))]
     faces = analysis.faces if analysis is not None else detect_faces(found.picture)
     if len(faces) < 2:
         return measured, None
     people = one_person.of(analysis if analysis is not None else analyze(image), image)
     for number, person in enumerate(people.persons):
-        parts = measure(found.of(person.place), finished)
+        own = found.of(person.place)
+        parts = measure(own, finished)
         if parts:
-            measured.append((number, parts))
+            measured.append((number, parts, painted(own)))
     return measured, people
 
 
@@ -301,7 +321,7 @@ class ForBatch:
     template: Template
     regions: tuple                          # the parts it is laid on
     strengths: tuple                        # 亮度匹配, 色彩匹配, 保護膚色 (0..1)
-    done: dict = field(default_factory=dict)            # {photo's path: (its Match, what `beside` says)}
+    done: dict = field(default_factory=dict)            # {photo's path: (its Match, what `beside` says, its parts)}
     without: list = field(default_factory=list)         # paths of the photos that show none of the parts
 
     def match(self, photo):
@@ -311,8 +331,18 @@ class ForBatch:
         if not made.parts:
             self.without.append(photo.source)
             return None
-        self.done[photo.source] = made, beside(found, made, self.regions, self.strengths)
+        regions = at(without_paint(self.regions, photo.match_regions, painted(found)), who(photo.match_regions))
+        self.done[photo.source] = made, beside(found, made, regions, self.strengths), regions
         return made
+
+    def regions_of(self, photo):
+        return self.done[photo.source][2]
+
+
+def without_paint(regions, own, paint):
+    """The parts a template is laid on: not the skin where the face is `painted`, unless it was chosen on this photo (`own`)."""
+    kept = tuple(part for part in regions if part != 'skin')
+    return kept if paint and kept and 'skin' in regions and 'skin' not in own else regions
 
 
 def only_parts(match):

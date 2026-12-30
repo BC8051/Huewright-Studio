@@ -33,6 +33,8 @@ NOTES = {
     'again': '這張照片已套用這個範本。',
     'beside': '{parts}的範圍裡約 {share}% 可能是同色的背景或物品，也跟著變色。請放大看，不自然時取消那個部位。',
     'edge': '頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。',
+    'paint': '臉上的妝和脖子、手臂的膚色差很多，沒有套用皮膚。要套用請按「皮膚」。',
+    'paint_save': '臉上的妝和脖子、手臂的膚色差很多，先不勾皮膚。要存可以自己勾。',
 }
 SWATCH = QSize(66, 20)
 ROWS = 5            # of the list that are seen at once
@@ -58,11 +60,12 @@ def swatches(colours, size=SWATCH, ratio=2.):
 class SaveTemplate(QDialog):
     """The name, the parts and, when several people are on the photo, whose colours."""
 
-    def __init__(self, parent, measured, who, name='', chosen=PARTS):
-        """`measured`: [(title of the person, {part: Colours})]; `who`: the one to begin with."""
+    def __init__(self, parent, measured, who, name='', chosen=None):
+        """`measured`: [(title of the person, {part: Colours}, whether the face is painted)]; `who`: the one to begin with.
+        `chosen` None: all, but the skin only where the face is not painted."""
         super().__init__(parent)
         self.setWindowTitle('存成角色色彩範本')
-        self.measured, self.wanted = measured, set(chosen)
+        self.measured, self.wanted, self.own = measured, set(PARTS if chosen is None else chosen), chosen is not None
         column = QVBoxLayout(self)
         column.setSpacing(10)
         column.addWidget(label('名稱', 'Meta'))
@@ -72,7 +75,7 @@ class SaveTemplate(QDialog):
         self.name.textChanged.connect(self._check)
         column.addWidget(self.name)
         self.who = QComboBox()
-        for title, _ in measured:
+        for title, *_ in measured:
             self.who.addItem(title)
         self.who.setCurrentIndex(who)
         if len(measured) > 1:
@@ -89,6 +92,8 @@ class SaveTemplate(QDialog):
             row.addWidget(colour)
             column.addLayout(row)
             self.parts[part] = box, colour
+        self.paint = label(NOTES['paint_save'], 'Meta', True)
+        column.addWidget(self.paint)
         column.addWidget(label('顏色取自修好之後的畫面，包含目前的調色與追色。只存顏色，不含照片。', 'Meta', True))
         buttons = QDialogButtonBox()
         self.save = buttons.addButton('存成範本', QDialogButtonBox.ButtonRole.AcceptRole)
@@ -101,6 +106,7 @@ class SaveTemplate(QDialog):
         self._show()
 
     def _chosen(self):
+        self.own = True         # (what the user ticks stays, also for another person)
         self.wanted = {part for part, (box, _) in self.parts.items() if box.isChecked()} | (self.wanted - set(self._found()))
         self._check()
 
@@ -108,10 +114,11 @@ class SaveTemplate(QDialog):
         return self.measured[self.who.currentIndex()][1]
 
     def _show(self):
-        found = self._found()
+        found, painted = self._found(), self.measured[self.who.currentIndex()][2]
+        self.paint.setVisible(painted and 'skin' in found)
         for part, (box, colour) in self.parts.items():
             box.setEnabled(part in found)
-            box.setChecked(part in found and part in self.wanted)
+            box.setChecked(part in found and part in self.wanted and (self.own or part != 'skin' or not painted))
             one = colour_template.swatch(found[part]) if part in found else None
             picture = QPixmap(34, 18)
             picture.fill(QColor(*one) if one else Qt.GlobalColor.transparent)
@@ -284,8 +291,9 @@ class ColourTemplates:
                         self._message(NOTES['nothing'].format(name=template.name))
                 else:
                     self._finish_drag_edit()
+                    laid = colour_template.without_paint(self._template_regions(shot, template), shot.match_regions, self._template_made(result)[3])
                     change = PhotoChange.apply(shot, match=result, match_p1=None, reference_epoch=epoch, fitted_mode=shot.match_mode,
-                                               match_regions=self._template_regions(shot, template))
+                                               match_regions=laid)
                     if change is not None:
                         self._record_edit('套用角色色彩範本', (change,))
                     if self.current is shot:
@@ -298,12 +306,14 @@ class ColourTemplates:
         """What a worker does to lay the template on the photo: gives the Match."""
         template, content = self.reference, (shot.photo.image, *self._render_snapshot(shot)[3:6])
         grade, film, who = shot.grade, shot.film, match_region.who(regions)
-        strengths = shot.tone / 100, shot.chroma / 100, shot.skin / 100
+        strengths, own = (shot.tone / 100, shot.chroma / 100, shot.skin / 100), shot.match_regions
 
         def work(_status):
             found = match_region.on_photo(*content, strict=False).of(who)
             match = colour_template.fit(template, found, grade, film)
-            self.template_fits.append((match, colour_template.beside(found, match, regions, strengths), key))
+            paint = colour_template.painted(found)
+            laid = colour_template.without_paint(regions, own, paint)
+            self.template_fits.append((match, colour_template.beside(found, match, laid, strengths), key, paint))
             return match
         return work
 
@@ -329,16 +339,25 @@ class ColourTemplates:
             return None
         wanted = {*shot.match_regions, *(('edge',) if {'hair', 'clothes'} & set(shot.match_regions) else ())}
         spilt = {part: share for part, share in known[1].items() if part in wanted}
-        if not spilt:
+        paint = known[3] and 'skin' not in shot.match_regions and any(item.part == 'skin' for item in shot.match.parts)
+        if not spilt and not paint:
             return None
         lines, parts = [self._fit_note(shot)], [part for part in PARTS if part in spilt]
         if parts:
             lines.append(NOTES['beside'].format(parts=match_region.listed(parts), share=round(100 * max(spilt[part] for part in parts))))
         if 'edge' in spilt:
             lines.append(NOTES['edge'])
+        if paint:
+            lines.append(NOTES['paint'])
         return '\n'.join(map(tr, lines))
 
     # --- on many
+    @staticmethod
+    def _batch_regions(reference, photo):
+        """The parts a photo of a batch has got the match on."""
+        run = reference.pixels
+        return run.regions_of(photo) if isinstance(run, colour_template.ForBatch) else match_region.for_photo(reference.anchor.match_regions, photo.match_regions)
+
     def _template_batch(self, shot, anchor):
         """The BatchReference of 批次追色 and 批次匯出."""
         parts = match_region.at(self._template_regions(shot, self.reference), None)
@@ -353,8 +372,11 @@ class ColourTemplates:
         lines = []
         if run.without:
             lines.append(tr(f'{len(run.without)} 張沒有找到範本裡的部位，沒有改動：') + _names(run.without))
-        self.template_fits.extend((match, beside, None) for match, beside in run.done.values())
-        spilt = [path for path, (_, beside) in run.done.items() if beside]
+        paint = [path for path, (*_, regions) in run.done.items() if 'skin' in run.regions and 'skin' not in regions]
+        self.template_fits.extend((match, beside, None, path in paint) for path, (match, beside, _) in run.done.items())
+        spilt = [path for path, (_, beside, _) in run.done.items() if beside]
+        if paint:
+            lines.append(tr(f'{len(paint)} 張臉上有妝，沒有套用皮膚：') + _names(paint))
         if spilt:
             lines.append(tr(f'{len(spilt)} 張有同色的地方，可能跟著變色或分界不準，請放大看：') + _names(spilt))
         return lines
@@ -405,13 +427,13 @@ class ColourTemplates:
         place = match_region.who(shot.match_regions) or self._person()
         number = people.match((place,)).get(place) if place is not None else None
         if number is None:
-            boxes = {number: people.persons[number].box for number, _ in measured[1:]}
+            boxes = {number: people.persons[number].box for number, *_ in measured[1:]}
             number = max(boxes, key=lambda one: (boxes[one][2] - boxes[one][0]) * (boxes[one][3] - boxes[one][1]))
         return next((row for row, item in enumerate(measured) if item[0] == number), 0)
 
     def _ask_template(self, measured, who, replaced):
-        titled = [(EVERYBODY if number is None else PERSON.format(number=number + 1), parts) for number, parts in measured]
-        name, chosen = (replaced.name, tuple(replaced.parts)) if replaced is not None else ('', PARTS)
+        titled = [(EVERYBODY if number is None else PERSON.format(number=number + 1), *rest) for number, *rest in measured]
+        name, chosen = (replaced.name, tuple(replaced.parts)) if replaced is not None else ('', None)
         while True:
             dialog = SaveTemplate(self, titled, who, name, chosen)
             if exec_localized(dialog) != QDialog.DialogCode.Accepted:

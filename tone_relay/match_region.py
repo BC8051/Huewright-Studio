@@ -448,7 +448,8 @@ class Parts:
     """The parts of the person on one photo: only those it shows."""
     outlines: dict          # {part: Outline}
     picture: np.ndarray     # the frame they were found on, at WORK
-    held: dict = field(default_factory=dict)        # 'people': who is on it, once somebody has asked
+    # 'people': who is on it, once somebody has asked; 'skin': (the skin of a face, other skin) of `picture`, by the network
+    held: dict = field(default_factory=dict)
 
     def of(self, place, known=False):
         """Those of the one person at a place (`who`); with None the parts of everybody, as they are. `known`: only when the
@@ -471,7 +472,7 @@ class Parts:
         own = people.share(number, people.labels.shape, .05)
         outlines = {part: OneOutline(outline, own) for part, outline in self.outlines.items()
                     if (self.share(part) * own > .5).mean() >= LEAST / 4}
-        return Parts(outlines, self.picture)
+        return Parts(outlines, self.picture, {'skin': self.held['skin']} if 'skin' in self.held else {})
 
     def share(self, part):
         """The part's share of each pixel of `picture`."""
@@ -513,7 +514,7 @@ def look(image):
                 # filter)
                 planes = tuple(plane * kept for plane in planes)
             outlines[part] = Outline(planes, mask)
-    parts = Parts(outlines, small)
+    parts = Parts(outlines, small, {'skin': (classes[..., 3] > .6, classes[..., 2] > .6)})
     if 'hair' in outlines:
         strands = Strands(small, hair, parts.share('hair'), 1 - kept)
         if strands.box is not None:
