@@ -33,7 +33,7 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
+from . import denoise_order, glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
@@ -621,6 +621,9 @@ class Optics:
     # Version of glow, halation, bloom and black mist: 1 is the one of 3.0.1 and before, 2 is glow2.py (which also holds the
     # rules by which a photo gets one or the other). Not written while it is 1, for the same reason.
     glow_model: int = 1
+    # Whether the AI selections are found before the noise reduction (2) or, in the file, after it as up to 3.1.0 (1):
+    # denoise_order.py, with the rules by which a photo gets one or the other. Not written while it is 1.
+    denoise_order: int = 1
 
     @property
     def active(self):
@@ -1532,10 +1535,9 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     rays_on = optics.rays.active and not lens_view
     if region is not None and (rays_on or optics.lens.active or lens_view or optics.denoise):
         raise ValueError('region rendering covers the colour and effect tiles only')
-    if (ai_mattes is None and optics.denoise and not lens_view
-            and any(mask.active and mask_grade.added(mask) for mask in optics.masks)):
-        # The window finds what an AI mask selects before the noise reduction, the file of 3.0.1 after it: a few pixels at
-        # the edge, which finished photos keep. With 紋理 or 清晰度 in the mask they show, and no photo before 3.1 has those.
+    if ai_mattes is None and optics.denoise and not lens_view and denoise_order.first(optics):
+        # What an AI mask selects is found before the noise reduction. The file of 3.1.0 found it after it, a few pixels at the
+        # edge, which photos finished with it keep (denoise_order.py).
         ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
     if (optics.lens.active or rays_on) and not lens_view:
         # Masks and depth for the later stages come from the unprocessed frame, never the lit/blurred one.

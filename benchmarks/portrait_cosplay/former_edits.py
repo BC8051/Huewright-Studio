@@ -5,11 +5,12 @@
     python former_edits.py compare <a.json> <b.json>
 
 What part 2 of the portrait work touches: masks (drawn, AI, combined, with several components), reference matches (a scene, the whole
-palette, a LUT; with and without the content guard), both methods of the retouching. For each record: the bytes a tree writes for what it
+palette, a LUT; with and without the content guard), both methods of the retouching; since 3.2 every third with AI 降噪. For each record: the bytes a tree writes for what it
 read, the name of the thumbnail, the settled preview, a drag frame, and the file. One process per tree: the module names are the same.
 """
 from hashlib import sha256
 import base64
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -39,7 +40,7 @@ def make(tree, target, count, photos):
     from tone_relay.edit_state import EditSettings, encode_state
     from tone_relay.imaging import AI_MASK_LABELS, LightMask, MaskPart, Optics, load_photo
     from tone_relay.retouch import Retouch, Stroke
-    random = np.random.default_rng(3103)
+    random, noise = np.random.default_rng(3103), np.random.default_rng(3104)
     frames = {path: load_photo(path, 1560).image for path in photos}
 
     def works(kind):
@@ -95,6 +96,9 @@ def make(tree, target, count, photos):
                                                            'teeth_white', 'lips'), 0., 1.))
         if random.random() < .3:
             settings['strokes'] = (Stroke('heal', (point(), point()), .012, .9),)
+        if index % 3 == 2:                          # (3.2: with the noise reduction, denoise_order.py)
+            settings['optics'] = replace(settings.get('optics', Optics()), denoise=round(float(noise.uniform(.1, 1)), 3),
+                                         denoise_detail=round(float(noise.uniform(0, 1)), 3))
         records.append({'photo': str(Path(photo).resolve()), 'record': base64.b64encode(encode_state(EditSettings(**settings))).decode()})
     Path(target).write_text(json.dumps(records))
     print(len(records), 'records')
