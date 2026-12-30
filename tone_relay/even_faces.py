@@ -37,6 +37,7 @@ from .geometry import unit_matrix
 from .i18n import exec_localized, set_text, set_tooltip, tr
 from .imaging import LUMA, kelvin_matrix, load_photo, resize_photo
 from .look_thumbnail import _match
+from .photo_facts import file_of
 from .portrait_landmarks import EYE_OPENINGS, OUTER_LIP
 from .reshape import Reshape
 from .skin_steps import BROWS, FACE_OVAL, NOSTRILS
@@ -658,7 +659,7 @@ class EvenFaces:
 
     def _even_focus(self):
         """Where the main face is said to be: by the user (眼睛在這裡), else by the camera."""
-        store, signatures = self.eyes.store(), {path: shot.signature for path, shot in self.photo_index.items()}
+        store, signatures = self.eyes.store(), {file_of(path): shot.signature for path, shot in self.photo_index.items()}
 
         def focus(path):
             try:
@@ -691,7 +692,7 @@ class EvenFaces:
 
     def _even_find(self, shot, then):
         image, focus = shot.photo.image, self._even_focus()
-        path, geometry, crop = shot.path, shot.geometry, shot.crop
+        path, geometry, crop = file_of(shot.path), shot.geometry, shot.crop
 
         def find(_):
             return main_face(image, focus(path), lambda place: _seen(place, geometry, crop, image.shape[1::-1])) is not None
@@ -727,16 +728,16 @@ class EvenFaces:
         held = lambda shot: (shot.photo if shot.photo is not None                                   # noqa: E731
                              and shot.decoded_options == (shot.raw, shot.negative) else None)
         origin = self.photo_index.get(source)
-        first = source, copied, (origin.photo if origin is not None and origin.photo is not None
+        first = file_of(source), copied, (origin.photo if origin is not None and origin.photo is not None
                                  and origin.decoded_options == (copied.raw, copied.negative) else None)
-        work = [(shot.path, settings[shot], held(shot)) for shot in targets]
+        work = [(file_of(shot.path), settings[shot], held(shot)) for shot in targets]      # (a copy has no file of its own)
         cancel, focus = Event(), self._even_focus()
         progress = BatchActivity(self, '依每張的臉微調', len(targets), cancel)
         self.batch_cancel, self.batch_progress = cancel, progress
 
         def run(report):
             def say(number, path, what):
-                report(BatchProgress(number, f'{number + 1}/{len(work)} · {path.name}\n{what}' if path != source
+                report(BatchProgress(number, f'{number + 1}/{len(work)} · {path.name}\n{what}' if path != first[0]
                                      else f'{path.name}\n{what}'))
             return even(first, work, focus, say, cancel.is_set)
 
