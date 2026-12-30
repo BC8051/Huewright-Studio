@@ -16,7 +16,7 @@ from .i18n import set_text, tr
 from . import native_f
 from .film_negative import Negative
 from .imaging import load_photo
-from .raw_engine import DETAIL_FIELDS, LEGACY, RawOptions
+from .raw_engine import COLOUR_FIELDS, DETAIL_FIELDS, LEGACY, LENS_FIELDS, RawOptions
 from .widgets import Canvas, Knob, label, photo_image
 
 
@@ -29,7 +29,8 @@ class DevelopDialog(QDialog):
         self.clean_amounts = [getattr(shot.raw, name) for name in DETAIL_FIELDS]     # set in the Detail panel, kept here
         # The left side has the photo's own lens correction: the same frame on both, and the film base is sampled on
         # the left and read from the frame on the right.
-        self.plain = replace(LEGACY, lens_correction=shot.raw.lens_correction)
+        self.lens = {name: getattr(shot.raw, name) for name in (*LENS_FIELDS, *COLOUR_FIELDS)}
+        self.plain = replace(LEGACY, lens_correction=shot.raw.lens_correction, **self.lens)
         self.sample = shot.negative.sample
         self.cancel = Event()
         self.base = self.result = None
@@ -130,7 +131,7 @@ class DevelopDialog(QDialog):
         native = self.engine.currentData() == 'native_f'
         raw = RawOptions(self.engine.currentData(), self.method.currentData(), self.recovery.slider.value() / 100,
                          self.shadow.slider.value() / 100, 0. if native else self.noise.slider.value() / 100,
-                         self.wb_kelvin, *self.clean_amounts, adaptive=self.adaptive)
+                         self.wb_kelvin, *self.clean_amounts, adaptive=self.adaptive, **self.lens)
         mode = self.negative_mode.currentData()
         negative = (Negative() if mode == 'off' else Negative(mode, self.sample, self.exposure.slider.value() / 100,
                                                               self.contrast.slider.value() / 100))

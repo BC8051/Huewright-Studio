@@ -13,12 +13,12 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
-from . import denoise_order, glow2
+from . import denoise_order, glow2, lens_checked
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
 from .imaging import Optics
-from .raw_engine import RawOptions
+from .raw_engine import COLOUR_FIELDS, RawOptions
 from .retouch import METHOD as RETOUCH_METHOD, needs_method
 from .widgets import label
 
@@ -67,7 +67,7 @@ OPTICS = {
 }
 RAW = {
     'white_balance': ('wb_kelvin',),
-    'detail': tuple(item.name for item in fields(RawOptions) if item.name not in ('wb_kelvin', 'distortion')),
+    'detail': tuple(item.name for item in fields(RawOptions) if item.name not in ('wb_kelvin', 'distortion', 'lens_settled', *COLOUR_FIELDS)),
     'geometry': ('distortion',),            # (Lightroom's Distortion is a Geometry slider; it is kept with the develop)
 }
 # Whole settings of the photo.
@@ -107,6 +107,13 @@ def chosen(source, target, groups):
     if 'detail' in groups and _keeps_lens(source, target, groups):
         result['raw'] = replace(result['raw'], lens_correction=target.raw.lens_correction)
         result['lens_kept'] = target.lens_kept
+    if 'detail' in groups:
+        # (which list of lenses a photo knows is its own, until another correction is chosen for it)
+        chosen_one = result['raw'].lens_correction != target.raw.lens_correction
+        # (and the numbers are those of one photo's focal length and aperture: only a source that was chosen goes along)
+        own = target.raw if source.raw.lens_profile.startswith('~') or not source.raw.lens_profile else replace(source.raw, lens_numbers='')
+        result['raw'] = replace(result['raw'], lens_known=lens_checked.NOW if chosen_one else target.raw.lens_known,
+                                lens_profile=own.lens_profile, lens_numbers=own.lens_numbers)
     if 'portrait' in groups:
         result['portrait'] = portrait_for(source.portrait, source if 'strokes' in groups else target)
     if groups & {'effects', 'film'}:
@@ -173,14 +180,16 @@ def modified(settings, plain=None):
     """The groups in which a photo's settings differ from those of a photo nobody has edited (`plain`,
     by default the settings every photo starts with)."""
     plain = EditSettings() if plain is None else plain
+    if settings.raw.lens_profile.startswith('~'):       # (what the program found for the lens is no edit: lens_sources)
+        settings = replace(settings, raw=replace(settings.raw, lens_profile=''))
     changed = set()
     for name, _, table in PARTS:
         mine, theirs = getattr(settings, name), getattr(plain, name)
         # (The version of glow says nothing alone: it is there for a glow slider, or for a film look, which is not 效果. Nor does
-        # the order of the noise reduction.)
+        # the order of the noise reduction, or the list of lenses a photo was edited with.)
         changed.update(group for group, names in table.items()
                        if not all(_same(getattr(mine, field), getattr(theirs, field)) for field in names
-                                  if field not in ('glow_model', 'denoise_order')))
+                                  if field not in ('glow_model', 'denoise_order', 'lens_known', 'lens_numbers')))
     changed.update(group for group, names in WHOLE.items()
                    if not all(_same(getattr(settings, field), getattr(plain, field)) for field in names))
     if not (settings.portrait.in_use or plain.portrait.in_use):
@@ -277,7 +286,8 @@ def complete():
     problems = []
     for name, kind, table in PARTS:
         listed = [field for names in table.values() for field in names]
-        have = [item.name for item in fields(kind)]
+        # (one that makes no two different is no setting, nor are the colours a photo's camera has)
+        have = [item.name for item in fields(kind) if item.compare and item.name not in COLOUR_FIELDS]
         if sorted(listed) != sorted(have):
             problems.append((name, sorted(set(have) - set(listed)), sorted(set(listed) - set(have)),
                              sorted({field for field in listed if listed.count(field) > 1})))

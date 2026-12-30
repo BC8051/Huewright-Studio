@@ -582,7 +582,7 @@ class Pieces(unittest.TestCase):
             source = Path(folder) / 'a.RAF'
             source.write_bytes(b'raw')
             with patch.object(raw_denoise, 'model_path', lambda: Path(folder) / 'm.onnx' if model else None), \
-                    patch.object(imaging.lens_profile, 'read', lambda *a: None), \
+                    patch.object(imaging.lens_sources, 'look', lambda *a: (None, None)), \
                     patch.object(imaging, 'develop_camera_raw', return_value=frame) as develop:
                 imaging._develop(raw, preview_side, True, lens_source=source, **options)
         return develop.call_args

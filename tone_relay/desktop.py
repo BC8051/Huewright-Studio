@@ -55,11 +55,16 @@ from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file
 from . import cameras, copy_settings, shortcuts
 from . import denoise_order, glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
+from .photoshop import beside as beside_their_photos
+from .photoshop_window import PhotoshopTrip
+from .social_window import SocialSheets
 from .eye_view import Eyes
 from .card_import_dialog import CardImport
 from .client_proof_dialog import ClientProof
 from .compare_view import Compare
 from .capture_line import CaptureLine
+from .fuji_panel import CameraColours, FujiPanel
+from .camera_updates_panel import DownloadedColours
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
@@ -67,6 +72,7 @@ from .copy_settings import CopySettingsDialog
 from .even_faces import EvenFaces
 from .photo_filter import Elided, PhotoFilter
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
+from .export_presets import VersionNames
 from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, interface as export_interface
 from .failures import UnsupportedRaw, describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
@@ -93,9 +99,9 @@ from .portrait_pose import lower_leg_segments
 from . import live_view
 from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
-from . import raw_denoise
+from . import camera_updates, lens_sources, raw_denoise
 from .raw_denoise_ui import RawDenoiseRow
-from .raw_engine import CLEAN_FIELDS, LEGACY, LOOK_FIELDS, RawOptions
+from .raw_engine import CLEAN_FIELDS, LEGACY, LOOK_FIELDS, SHADE_FIELDS, RawOptions
 from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
@@ -110,6 +116,7 @@ from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_region, match_report, quit_reason
 from .album_panel import Albums
 from .history_panel import HistoryPanel
+from .lens_panel import LensCorrection
 from .moved_photos import MovedPhotos
 from .open_rules_dialog import OpenRules
 from .photo_copies import file_of, number_of
@@ -306,35 +313,9 @@ def _same_frame(before, after):
 
 
 def _clean_amounts(raw):
-    """The settings of the develop's cleaning steps (noise amounts, hot-site strength) in some RAW options."""
-    return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise', *LOOK_FIELDS)}
-
-
-# The line under 鏡頭校正, by what is corrected and what the camera had switched off (v: vignetting, d: distortion).
-LENS_DONE = {('vd', ''): '{lens}：已校正暗角與變形。', ('v', ''): '{lens}：已校正暗角。', ('d', ''): '{lens}：已校正變形。',
-             ('', 'vd'): '{lens}：相機關閉了暗角與變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('', 'v'): '{lens}：相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('', 'd'): '{lens}：相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('v', 'd'): '{lens}：已校正暗角。相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('d', 'v'): '{lens}：已校正變形。相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。'}
-LENS_LEFT = {'vd': '{lens}：檔案有暗角與變形的資料，沒有套用。', 'v': '{lens}：檔案有暗角的資料，沒有套用。',
-             'd': '{lens}：檔案有變形的資料，沒有套用。'}
-
-
-def _lens_sentence(info, mode, kept):
-    """What stands under 鏡頭校正 for a camera's RAW: the lens, and what is corrected with this mode. `info`: what
-    the file says (`lens_makers.info`); `kept`: the photo was edited before the lens of its file was corrected."""
-    has = '' if info is None else 'v' * bool(info.vignetting) + 'd' * bool(info.distortion)
-    if not has:
-        return '這張照片沒有可以讀取的鏡頭資料。'
-    if kept:
-        return '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。'
-    wanted = {'embedded': 'vd', 'always': 'vd', 'vignetting': 'v'}.get(mode, '')
-    off = ''.join(part for part, name in (('v', 'vignetting'), ('d', 'distortion'))
-                  if mode == 'embedded' and part in has and name in info.off)
-    done = ''.join(part for part in has if part in wanted and part not in off)
-    text = LENS_DONE[done, off] if done or off else LENS_LEFT[has]
-    return text.format(lens=info.lens or '鏡頭')
+    """The settings of the develop's cleaning steps (noise amounts, hot-site strength) in some RAW options, and of the manual
+    vignetting: a change of them moves nothing in the picture."""
+    return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise', *LOOK_FIELDS, *SHADE_FIELDS)}
 
 
 def _comparison_options(options):
@@ -358,6 +339,8 @@ class PhotoChange:
             previous = getattr(shot, name)
             # Match can contain NumPy arrays. Reuse its identity for comparisons.
             if previous is value or (name != 'match' and previous == value):
+                if name == 'raw' and value.lens_settled != previous.lens_settled:       # (does not count when two are compared)
+                    shot.raw = replace(previous, lens_settled=value.lens_settled)
                 continue
             before[name] = previous
             after[name] = value
@@ -591,6 +574,8 @@ class BatchActivity(QDialog):
         self.bar.setValue(event.done)
 
 class ExportDialog(QDialog):
+    switch_once = False     # 3.2: several versions are the simple window's; 一次匯出多個版本 goes there this once
+
     def __init__(self, window, shot, folder, converter, *, batch=(), reference_ready=False,
                  paired=False, stylize_portraits=False):
         super().__init__(window)
@@ -618,7 +603,10 @@ class ExportDialog(QDialog):
         main = QVBoxLayout(body)
         main.setContentsMargins(5, 4, 10, 8)
         main.setSpacing(9)
-        main.addWidget(label(title, 'Heading'))
+        head = QHBoxLayout()
+        head.addWidget(label(title, 'Heading'), 1)
+        head.addWidget(button('一次匯出多個版本…', self.to_versions, 'Quiet'))
+        main.addLayout(head)
         if self.batch:
             main.addWidget(label(f'處理清單中的 {len(entries)} 張照片。', 'Muted'))
             self.take_reference = QCheckBox(TAKE_REFERENCE)
@@ -716,6 +704,10 @@ class ExportDialog(QDialog):
         self.switch_to = 'simple'
         self.reject()
 
+    def to_versions(self):
+        self.switch_once = True
+        self.to_simple()
+
     def choose_folder(self):
         selection = file_dialogs.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
         if selection:
@@ -764,12 +756,13 @@ class ExportDialog(QDialog):
                 QMessageBox.warning(self, tr('請檢查匯出位置'), tr('同名檔案已存在。請更換匯出檔名，原檔仍保留。'))
                 return
         self.formats = replace(self.formats, long_edge=self.finish.edge.value(), watermark=mark,
-                               sharpening=self.finish.sharpening(), encoding=self.finish.encoding())
+                               sharpening=self.finish.sharpening(), encoding=self.finish.encoding(),
+                               space=self.finish.output_space.space(), smooth=self.finish.smooth.isChecked())
         self.finish.save()
         self.accept()
 
 class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRules, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter,
-                 RaysAtFileQuality, QMainWindow):
+                 SocialSheets, PhotoshopTrip, CameraColours, RaysAtFileQuality, LensCorrection, DownloadedColours, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -780,6 +773,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.settings = settings if settings is not None else former_name.settings()
         self.language = set_language(self.settings.value('ui_language', DEFAULT_LANGUAGE, type=str))
         self.updates = UpdateCenter(self, automatic=settings is None)
+        self.updates.colours.changed.connect(self._camera_colours_changed)
         self.focus_mode = False
         self.filter_shown = False           # rating and tag filter row above the photo strip
         self.rail_tool = 'edit'             # the tool of the right rail that is open
@@ -820,6 +814,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
+        lens_sources.configure(data_path / 'lens-profiles')
+        camera_updates.configure(data_path / 'camera-colours')
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
         self.facts_folder = data_path / 'facts'             # 3.2: how the photos were taken (photo_filter.py)
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
@@ -1699,6 +1695,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         controls.addWidget(self.scopes)
         self.capture_line = CaptureLine()                   # 3.2: how the photo was taken
         controls.addWidget(self.capture_line)
+        self.fuji_panel = FujiPanel(self.capture_line, self.settings)       # 3.2: what a Fujifilm camera was set to
+        self.fuji_panel.wanted.connect(self._take_camera_colours)
+        controls.addWidget(self.fuji_panel)
         next_line = QHBoxLayout()
         self.clipping_toggle = QCheckBox('亮暗溢位')
         set_tooltip(self.clipping_toggle, '藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
@@ -1936,24 +1935,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.adaptive_knob.slider.sliderReleased.connect(lambda: self._raw_noise_changed(self.adaptive_knob, released=True))
         self.adaptive_knob.hide()
         detail.addWidget(self.adaptive_knob)
-        # The lens corrections the RAW file carries (lens_profile, lens_makers): on for a new photo; a record that
-        # placed something on the uncorrected picture keeps its geometry (edit_state.decode_state), and a photo that
-        # was edited before the lens of its file was corrected keeps its picture (frame_change.keep_lens).
-        self.lens_combo = combo([('內嵌資料（暗角與變形）', 'embedded'), ('內嵌資料（含相機關閉的）', 'always'),
-                                 ('只修暗角', 'vignetting'), ('不校正', 'off')])
-        self.lens_combo.activated.connect(self._raw_lens_changed)
-        set_tooltip(self.lens_combo, '使用 RAW 檔內嵌的鏡頭資料：補回周邊減光，並把鏡頭的變形拉直。'
-                                     '支援 Fujifilm、Sony、Nikon Z 與 Panasonic；Canon 的檔案沒有可以讀取的資料。'
-                                     '在相機裡關閉的校正不會套用，要套用請選「內嵌資料（含相機關閉的）」。'
-                                     '校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。'
-                                     '檔案沒有可以讀取的資料時沒有作用。')
-        lens_row = QHBoxLayout()
-        lens_row.addWidget(label('鏡頭校正'))
-        lens_row.addWidget(self.lens_combo, 1)
-        detail.addLayout(lens_row)
-        self.lens_note = label('', 'Meta', True)        # 3.1: the lens, and what is corrected (_lens_sentence)
-        self.lens_note.hide()
-        detail.addWidget(self.lens_note)
+        self._lens_controls(detail)         # 鏡頭校正 (lens_panel.py)
         self.noise_knobs = {'adaptive': self.adaptive_knob}
         for field, name, top, default, tip in (
                 ('sharpen', '銳利化', 150, 40, '顯影時的銳利化。雜訊以下的細節不會被加強；0 為關閉。'),
@@ -2979,6 +2961,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         photos.addAction('選擇資料夾…', self.open_folder)
         photos.addAction('上一層資料夾', self._parent_folder)
         self.develop_action = photos.addAction('RAW 顯影與底片轉正…', self._develop_options)
+        self._build_camera_colours(photos)
         photos.addSeparator()
         self.rating_menu = photos.addMenu('照片評分')
         for rating in range(6):
@@ -3014,6 +2997,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                        self.even_action, self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
                        self.export_selected_action):
             photos.addAction(action)
+        self.social_actions = (*self._build_photoshop_menu(photos), *self._build_social_menu(photos))
         photos.addSeparator()
         self._build_moved_menu(photos)
         view_menu = self.menuBar().addMenu('檢視')
@@ -3414,6 +3398,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         for shot in self.photo_index.values():
             if number_of(shot.path):
                 self._mark_label(shot)
+        self.fuji_panel.retranslate()
         for shot in self.photos:
             if shot.path in self.unsupported:
                 shot.entry.setToolTip(tr(self.unsupported[shot.path]))
@@ -3873,7 +3858,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             self._sidecars_found(found)
             self._set_gallery(True)
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
-            self._display_photos(self._ordered(self._with_copies(path for path in paths if path not in hidden)))
+            self._display_photos(self._ordered(self._with_copies(beside_their_photos(path for path in paths if path not in hidden))))
             self._message(f'資料夾共 {len(self.photos)} 張照片')
             if self.catalog is not None:
                 self._tell_stored()
@@ -4022,10 +4007,13 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                                         else RESET_PHOTO_TITLE)
         self.remove_photo_action.setEnabled(idle and bool(selected))
         self.develop_action.setEnabled(idle and self.current is not None and self.current.photo is not None)
+        self._sync_camera_colours(idle)
         self.export_selected_action.setEnabled(idle and bool(selected) and not self.matching)
         self.save_sidecar_action.setEnabled(idle and any(is_camera_raw(shot.path) and not number_of(shot.path) for shot in selected))
         self._sync_copies(selected, idle)
         self._sync_album(selected, idle)
+        self._sync_social_menu(selected, idle)
+        self._sync_photoshop_menu(selected, idle)
         self._sync_film_buttons()
 
     def _show_single(self):
@@ -4084,7 +4072,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
                        self.even_action, self.reset_photo_action, self.key_actions['virtual_copy'], self.drop_copy_action,
                        self.to_album_action, self.from_album_action, self.to_folder_action,
-                       self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
+                       self.remove_photo_action, self.save_sidecar_action, self.export_selected_action, *self.social_actions):
             menu.addAction(action)
         exec_localized(menu, view.viewport().mapToGlobal(position))
 
@@ -4262,6 +4250,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         edited = bool(copy_settings.modified(EditSettings.from_edit(shot)))
         shot.given_look = edited and self._as_given(shot)
         edited = edited and shot.settings_ready and not shot.given_look
+        if edited:
+            self._settle_lens(shot)
         shot.edit_stamp += 1
         if edited != shot.edited:
             shot.edited = edited
@@ -4987,6 +4977,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                 shot.compare_photo = original
                 shot.compare_options = _comparison_options(options)
                 shot.decoded_options = options
+                self._note_lens(shot)
                 self._cache_preview(shot)
                 if not shot.drawn:              # (an edited photo keeps the thumbnail that shows its edits)
                     shot.entry.setIcon(thumbnail_icon(photo.image, 168))
@@ -5038,7 +5029,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         diag, note = shot.photo.diagnostics, shot.photo.camera_note
         engine = f'   ·   {diag.method}' if diag else ''
         if note:
-            engine += '   ·   ' + tr('色彩未驗證' if note == cameras.UNSEEN else '暫用色彩')
+            engine += '   ·   ' + tr(cameras.in_short(note))
         set_text(self.file_status, f'{shot.title}   ·   {w} × {h}   ·   {shot.path.suffix[1:].upper()}{engine}')
         set_tooltip(self.file_status, note or (diag.fallback if diag else ''))
 
@@ -5182,7 +5173,6 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             for field_name, knob in self.noise_knobs.items():
                 knob.set_value(round(getattr(shot.raw, field_name) * 100))
             self.look_combo.setCurrentIndex(max(0, self.look_combo.findData(shot.raw.look)))
-            self.lens_combo.setCurrentIndex(max(0, self.lens_combo.findData(shot.raw.lens_correction)))
             for field_name, knob in self.retouch_knobs.items():
                 knob.set_value(getattr(shot.portrait, field_name) * 100)
             self.portrait_v2_panel.display(shot.portrait.v2)
@@ -5190,7 +5180,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         for block in self.fine_blocks:
             block.setEnabled(ready)
         applies = bool(ready and shot.photo.is_raw and shot.raw.engine == 'legacy')
-        for knob in (*self.noise_knobs.values(), self.look_combo, self.lens_combo):
+        for knob in (*self.noise_knobs.values(), self.look_combo):
             knob.setEnabled(applies)
         self.adaptive_knob.setVisible(applies and shot.raw.look == 'adaptive')
         self.noise_note.setVisible(not applies)
@@ -5200,10 +5190,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         note = shot.photo.camera_note if ready else ''
         set_text(self.camera_note, note)
         self.camera_note.setVisible(bool(note))
-        note = (_lens_sentence(shot.photo.lens, shot.raw.lens_correction, shot.lens_kept)
-                if applies and shot.path.suffix.lower() != '.dng' else '')         # (a DNG is not asked, `imaging._own_raw`)
-        set_text(self.lens_note, note)
-        self.lens_note.setVisible(bool(note))
+        self._sync_lens_correction(shot, ready, applies)
         self._fill_profiles()
         self._sync_curve()
         self._sync_wheel()
@@ -6198,17 +6185,6 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         if self._change_photo('顯影風格', raw=replace(shot.raw, look=look, adaptive=LEGACY.adaptive)):
             self.adaptive_knob.set_value(round(self.current.raw.adaptive * 100))
             self.adaptive_knob.setVisible(look == 'adaptive')
-            self._queue_preview()
-
-    def _raw_lens_changed(self, _index=None):
-        """The lens correction of the RAW develop is a develop setting; unlike the others of the Detail panel it
-        moves the picture's content, so the photo is loaded again as for a change of the engine."""
-        shot = self.current
-        mode = self.lens_combo.currentData()
-        if self.syncing or shot is None or shot.photo is None or mode == shot.raw.lens_correction:
-            return
-        if self._change_photo('鏡頭校正', raw=replace(shot.raw, lens_correction=mode), lens_kept=False):
-            self._sync()
             self._queue_preview()
 
     def _grade_changed(self, knob):
@@ -7481,6 +7457,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.redo_history.clear()
         self._mark_saved(change.shot for change in changes)
         self._sync_history()
+        self._follow_lens(changes)
         self._reload_changed_development(changes)
 
     def _reload_changed_development(self, changes):
@@ -8132,6 +8109,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                         # Do not call _select/_show_photo: both clear preview state.
                         shot.photo = decoded_photo
                         shot.decoded_options = options
+                        self._note_lens(shot)
                         self._cache_preview(shot)
                         self.detail_source = self.detail_renderer = None
                         self.detail_revision = -1
@@ -8272,7 +8250,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             if dialog.switch_to is None:
                 return dialog if accepted else None
             kind = dialog.switch_to
-            self.settings.setValue('export/interface', kind)
+            if not getattr(dialog, 'switch_once', False):
+                self.settings.setValue('export/interface', kind)
             dialog.deleteLater()
 
     def _export_batch(self, *, only_selected=False):
@@ -8299,15 +8278,16 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.settings.setValue('export_workers', dialog.workers)
         if dialog.converter:
             self.settings.setValue('adobe_converter', dialog.converter)
+        versions = getattr(dialog, 'versions', ())
         self._run_batch(
             targets, reference if dialog.take_reference.isChecked() else None,
             destination, dialog.filename.text(), dialog.formats, dialog.converter,
             portrait=shot.portrait if dialog.take_portrait.isChecked() else None,
-            workers=dialog.workers,
+            workers=dialog.workers, versions=versions, role=dialog.role.text() if versions else '',
         )
 
     def _run_batch(self, shots, reference, destination=None, suffix='_Huewright', formats=None,
-                   adobe_path=None, portrait=None, workers=1):
+                   adobe_path=None, portrait=None, workers=1, versions=(), role=''):
         self._finish_drag_edit()
         shots = tuple(shots)
         for shot in shots:
@@ -8327,6 +8307,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                 tuple(self._with_checked_match(photo) for photo in entries), reference, destination=destination, suffix=suffix, formats=formats,
                 adobe_path=adobe_path, preview_side=PREVIEW, progress=report,
                 cancelled=cancel.is_set, workers=workers, keep_matched=destination is not None,
+                names=VersionNames(versions, role) if versions else None,
             )
             if destination is not None and results:
                 spent = monotonic() - began
@@ -8441,11 +8422,15 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             self.settings.setValue('adobe_converter', dialog.converter)
         stem = dialog.filename.text()
         formats, converter, render_workers = dialog.formats, dialog.converter, dialog.workers
+        versions = getattr(dialog, 'versions', ())          # 3.2: the ticked ones of the list
+        role = dialog.role.text() if versions else ''
         args = shot.tone / 100, shot.chroma / 100, shot.skin / 100, shot.grade
         photo = self._snapshot(shot)
         state = EditSettings.from_edit(shot)
         self._message('正在準備輸出…')
-        abort = Event() if photo.optics.lens.active and formats.rendered else None
+        abort = Event() if versions or photo.optics.lens.active and formats.rendered else None
+        stopped = '已停止匯出' if versions else '已取消鏡頭模糊匯出'
+        set_text(self.lens_export_stop, '停止匯出' if versions else '取消鏡頭模糊匯出')
         self.lens_export_abort = abort
         self.lens_export_stop.setVisible(abort is not None)
         # The frame the zoomed view uses (developed already, or being developed by the warm-up) is the one the
@@ -8457,14 +8442,15 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         def work(report):
             def checked_report(message):
                 if abort is not None and abort.is_set():
-                    raise CancelledError('已取消鏡頭模糊匯出')
+                    raise CancelledError(stopped)
                 stages.append((str(message), monotonic()))
                 report(message)
             result = BatchResult(photo)
             match = self._with_checked_match(photo).match
             export_groups(photo, result, folder, stem, formats, build_cube(match, *args, film=photo.film), converter,
                           checked_report, state, render_workers=render_workers,
-                          developed=frame.get if frame is not None else None)
+                          developed=frame.get if frame is not None else None,
+                          targets=VersionNames(versions, role).targets(photo.source, 0) if versions else ())
             stages.append(('end', monotonic()))
             _perf('export of one photo: %.2f s (full-size frame %s); ' % (
                 stages[-1][1] - stages[0][1], 'ready' if ready else 'developed or awaited now') + ', '.join(
@@ -8476,7 +8462,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             self.lens_export_stop.hide()
             self._sync()
             if abort is not None and abort.is_set() and result and not result[0] and not error:
-                self._message('已取消鏡頭模糊匯出')
+                self._message(stopped)
                 return
             if not error and result is not None and not result[0]:
                 error = '\n'.join(map(tr, result[1]))
@@ -8492,6 +8478,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             if formats.raw_dng:
                 dialog.setInformativeText('保留 RAW 的 DNG 帶有內嵌 Adobe 設定和相片描述檔。')
             if problems:
+                if versions:
+                    dialog.setInformativeText(f'{len(problems)} 個版本沒有完成，詳情可展開查看。')
                 dialog.setDetailedText('\n'.join(map(tr, problems)))
             reveal = dialog.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole)
             done = dialog.addButton('完成', QMessageBox.ButtonRole.AcceptRole)

@@ -165,9 +165,10 @@ def _understood(found):
     return distortion, light
 
 
-def read(path, mode='embedded'):
+def read(path, mode='embedded', known=None):
     """The lens tables of the RAW file at `path` for the correction `mode` (one of MODES), or None when the mode
-    is 'off', the file carries none, or what it carries is not understood. Never raises for a damaged file."""
+    is 'off', the file carries none, or what it carries is not understood. Never raises for a damaged file. `known`: the list of
+    checked lenses that counts (`RawOptions.lens_known`), None: the newest."""
     if mode not in MODES:
         raise ValueError('未辨識的鏡頭校正方式')
     if mode == 'off' or not enabled():
@@ -178,7 +179,7 @@ def read(path, mode='embedded'):
         return None
     if found is None:
         from . import lens_makers
-        return lens_makers.read(path, mode)
+        return lens_makers.read(path, mode) if known is None else lens_makers.read(path, mode, known)
     distortion, light = _understood(found)
     if mode == 'vignetting':
         distortion = None
@@ -201,9 +202,12 @@ def placed(tables, full, width, height):
     """The tables for a frame of this size that was developed from a sensor area of `full` (width, height) pixels, upright
     or turned: their `reference` in the frame's pixels. None when the picture the file speaks of cannot be the one in this
     frame (the radius 1 may lie outside a frame that has only a part of the picture, a square one for example). Tables
-    without a reference (RAF) fit every frame and come back as they are."""
+    without a reference (RAF) fit every frame and come back as they are; one below 0 stands for the corner of the camera's picture
+    in whatever frame it is."""
     if not tables or not tables.reference:
         return tables
+    if tables.reference < 0:
+        return replace(tables, reference=float(np.hypot(width, height)) / 2 * CAMERA_FRAME)
     diagonal = float(np.hypot(*full)) / 2
     if not diagonal > 0 or not .9 < tables.reference / diagonal < 1.35:
         return None

@@ -21,7 +21,7 @@ from time import monotonic, sleep
 import numpy as np
 from PIL import Image
 
-from . import raw_container
+from . import camera_updates, raw_container
 from .raw_engine import RawDiagnostics, sensor_info
 
 _SLOT = Lock()  # Never allow several 61 MP native scenes to accumulate.
@@ -288,7 +288,7 @@ def develop(path, side, options, negative, progress, cancel):
             progress('Native F · 讀取白平衡', 0, 0)
         with open_raw(path) as probe:
             probe.unpack()
-            used = probe.calibrated(path).calibration
+            used = probe.calibrated(path, given=camera_updates.for_photo(path, options)).calibration
             if used.black is not None or used.size is not None or not used.slight and used.matrix is not None:
                 # (3.0.1) The core has a LibRaw of its own, without the camera data of `cameras`.
                 raise NativeUnavailable('這台相機的色彩、黑位或畫面範圍要另外校正')

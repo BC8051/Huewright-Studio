@@ -22,6 +22,11 @@
   未經修改。程式是 tone_relay/native/raw_unpack，建置方式見 scripts/build_raw_unpack.py，授權文字在 raw_unpack-licenses。
 • 新相機的色彩數值（tone_relay/assets/cameras.json）· 取自 LibRaw 開發版與 RawSpeed 的相機資料表（LGPL 2.1）
   https://github.com/darktable-org/rawspeed
+• Lensfun 鏡頭資料庫（87f8212，2026-12-27）· 鏡頭的變形與暗角（CC BY-SA 3.0），作者是 Lensfun 資料庫的貢獻者
+  https://github.com/lensfun/lensfun
+  https://creativecommons.org/licenses/by-sa/3.0/
+  只用 data/db 的資料，沒有用它的程式庫。scripts/build_lensfun_assets.py 把 XML 轉成 JSON，數值沒有改，沒用到的項目沒有放進來。
+  轉檔後的資料以同樣的授權提供。來源、版本、雜湊與授權全文在 tone_relay/assets/lensfun。
 
 • OpenCV 4.13 · 影像運算、筆刷修復
   https://opencv.org/

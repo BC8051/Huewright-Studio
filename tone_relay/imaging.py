@@ -33,13 +33,13 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import denoise_order, glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
+from . import denoise_order, glow2, lens_checked, lens_makers, lens_sources, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
-from . import cameras, raw_container, raw_unpack
+from . import camera_updates, cameras, raw_container, raw_unpack, tiff_photos
 from .photo_copies import file_of
 from .cameras import CameraRaw
-from .raw_engine import DETAIL_FIELDS, LEGACY, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
+from .raw_engine import DETAIL_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
 # UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
@@ -376,10 +376,13 @@ class Photo:
     # 2.8: the settings ask for the AI RAW noise reduction and this (preview) frame was developed without it,
     # because the model is not installed. The window says so and develops the photo again once the model is there.
     ai_missing: bool = False
-    # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`), '' for every other photo.
+    # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`); 3.2: what is wrong with a TIFF
+    # (`tiff_photos.warning`); '' for every other photo.
     camera_note: str = ''
     # 3.1: what a camera's RAW says about the corrections of its lens (`lens_makers.info`), None where it says nothing.
     lens: lens_makers.LensInfo | None = None
+    # 3.2: the downloaded colours this photo was developed with (`RawOptions.camera_colours`), '' for the program's own.
+    camera_colours: str = ''
 
 # --- 2.8: a mask is put together from components (owner 2026-12-24: "as in Lightroom: I select the person, it is
 # not selected well, so I take the brush and remove what I do not want; every mask can be added to and subtracted
@@ -838,6 +841,19 @@ def _read_tiff(path):
             return _read_pillow(path)       # 8 bits: the colour engine takes any profile (scanners, table profiles)
         return _orientation(values, orientation.value if orientation else 1)
 
+def _read_any_tiff(path):
+    """`_read_tiff`, and 3.2 where it gives up: the kinds of Photoshop that it does not know (tiff_photos.py)."""
+    try:
+        return _read_tiff(path)
+    except (OSError, ValueError, TypeError):
+        with tifffile.TiffFile(path) as tif:
+            page = tif.pages[0]
+            icc, orientation = page.tags.get(34675), page.tags.get(274)
+            image = tiff_photos.read(page, icc.value if icc else None)
+            if image is None:
+                raise
+            return _orientation(image, orientation.value if orientation else 1)
+
 def _read_png16(path, pil):
     # OpenCV's decoder (2.8.1): the former one, in Python, took 55 s for a 24 MP file (this application's own PNG
     # export), and the window hardly moved meanwhile. The samples are the same; a damaged file gives None.
@@ -966,8 +982,9 @@ def open_raw(path):
     return _open_raw_path(name)
 
 
-def _unpacked_raw(path, photo=None):
-    """The file open, unpacked and with its camera's values. `photo`: what it is a temporary copy of.
+def _unpacked_raw(path, photo=None, options=None):
+    """The file open, unpacked and with its camera's values. `photo`: what it is a temporary copy of. `options`: its RawOptions,
+    which say whose colours it has (`camera_updates.for_photo`).
 
     A file LibRaw refuses in a packing it does not know (3.0.1: Sony Compressed HQ, Nikon HE and HE*) goes through
     `raw_unpack`; where that cannot unpack it either, LibRaw's refusal stands. No other file comes near it. Its
@@ -983,7 +1000,7 @@ def _unpacked_raw(path, photo=None):
         raw = _unpack(_open_raw_bytes(data))
         helped = True
     note_time('unpack', perf_counter() - began)
-    return raw.calibrated(photo or path, unsure=helped)
+    return raw.calibrated(photo or path, unsure=helped, given=camera_updates.for_photo(photo or path, options))
 
 
 def _unpack(raw):
@@ -1131,16 +1148,12 @@ def thumbnail_photo(path, side=112):
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return load_photo(path, side).image
 
-def _own_raw(path):
-    """Whether this is the RAW file of a camera whose lens tables may be asked for (no DNG)."""
-    return bool(path) and Path(path).suffix.lower() != '.dng'
-
-
 def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
              hot_pixels=.25, sharpen=.4, look='standard', false_colour=.5, lens_correction='embedded',
-             ai_denoise=0., adaptive=1., lens_source=None, progress=None):
+             ai_denoise=0., adaptive=1., lens_known=lens_checked.NOW, lens_profile='', lens_numbers='', lens_settled=False,
+             lens_source=None, progress=None):
     """`lens_source`: the RAW file whose own lens tables the develop uses (`lens_correction`), or None for none; it
-    also names the photo in the cache of the AI noise reduction. A DNG has none: its corrections are other ones."""
+    also names the photo in the cache of the AI noise reduction. A DNG's own are other ones and not used (`lens_sources`)."""
     sizes = raw.sizes
     w, h = sizes.width, sizes.height
     if sizes.flip in (5, 6):
@@ -1162,7 +1175,8 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
                                    false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
                                    adaptive=adaptive,
-                                   lens=lens_profile.read(lens_source, lens_correction) if _own_raw(lens_source) else None,
+                                   lens=lens_sources.look(lens_source, lens_sources.Asked(
+                                       lens_correction, lens_known, lens_profile, lens_numbers, lens_settled))[0] if lens_source else None,
                                    # what the file says its data lie below the camera's rendering (the scene looks)
                                    exposure=raw_exposure.lift(lens_source) if lens_source and look in SCENE_LOOKS else None)
     else:
@@ -1215,13 +1229,13 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
         diagnostic = None
     if progress:
         progress('Legacy RAW 顯影', 0, 0)
-    detail = {name: getattr(options, name) for name in (*DETAIL_FIELDS, *LOOK_FIELDS)}
+    detail = {name: getattr(options, name) for name in (*DETAIL_FIELDS, *LOOK_FIELDS, *LENS_FIELDS)}
     if negative.mode != 'off' and detail['look'] in (*SCENE_LOOKS, 'adaptive'):
         # These looks render a scene. A film negative is none, and its conversion was set up on
         # the frame the 'standard' look gives: it keeps that.
         detail['look'] = 'standard'
     if diagnostic is not None:
-        with _unpacked_raw(decode_path or path, path) as fallback:
+        with _unpacked_raw(decode_path or path, path, options) as fallback:
             image, size = _develop(fallback, preview_side, camera_raw, baseline_ev, wb_gains=wb_gains,
                                    lens_source=path, progress=progress, **detail)
     else:
@@ -1273,7 +1287,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
                             return image, (w, h), False, None, None
     baseline_ev = _dng_baseline_ev(path) if is_dng else None
     # Decoder failures surface here, before optional white balance probes.
-    with _unpacked_raw(path) as raw:
+    with _unpacked_raw(path, options=options) as raw:
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
             camera_raw = not is_dng or pattern is not None or cameras.one_colour(raw)
@@ -1289,7 +1303,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
             if make is None or 'FUJI' not in make.value.upper():
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')
             make.overwrite('Huewright DNG', erase=False)
-        with _unpacked_raw(copy, path) as raw:
+        with _unpacked_raw(copy, path, options) as raw:
             if raw.raw_pattern is not None and not np.any(raw.raw_pattern):
                 raise ValueError('這張 DNG 的 X-Trans 排列資料無法解碼。')
             wb, gains = _raw_wb_settings(raw, path, options, True)
@@ -1392,7 +1406,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
         if suffix in ('.tif', '.tiff'):
-            image = _read_tiff(path)
+            image = _read_any_tiff(path)
         elif suffix in HEIF_EXTS:
             image = _read_heif(path)
         else:
@@ -1411,9 +1425,16 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
         if keep_wide and suffix in RAW_EXTS and max(image.shape[:2]) >= preview_side * WIDE_MIN:
             wide = owned_rgb16(image)
         image = resize_photo(image, preview_side)
+    if raw_options.vignetting:
+        # The manual vignetting comes last, on the sizes that are kept: a factor for each pixel, and a photo of many of them takes seconds.
+        from .lens_manual import shade
+        image, wide = (None if frame is None else
+                       shade(frame, raw_options.vignetting, raw_options.vignetting_midpoint, raw_clean.workers(frame.shape[0] * frame.shape[1]))
+                       for frame in (image, wide))
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
-                 wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
-                 lens_makers.info(path) if is_raw and _own_raw(path) else None)
+                 wide.shape[:2] if wide is not None else None, ai_missing,
+                 used.note if is_raw else tiff_photos.warning(path) if suffix in ('.tif', '.tiff') else '',
+                 lens_sources.look(path, lens_sources.Asked.of(raw_options))[1] if is_raw else None, used.given if is_raw else '')
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None, lamps=None):
     if light is not None:

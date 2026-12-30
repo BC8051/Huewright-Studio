@@ -13,12 +13,14 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabe
 
 import tone_relay
 from . import __build__
+from .camera_updates_panel import ColourUpdates
 from .i18n import localize, tr
 from .updates import (API, RELEASES, INTERVAL, MAX_BODY, TARGETS, latest_update, platform_id,
                       read_feed, retry_delay)
 
 
 CURRENT = getattr(tone_relay, "__release__", tone_relay.__version__)
+WIDTH = 490                 # pixels of the window at least
 
 
 def _label(text, role='Muted'):
@@ -54,6 +56,7 @@ class UpdateCenter(QObject):
         self.deadline = QTimer(self)
         self.deadline.setSingleShot(True)
         self.deadline.timeout.connect(self._timeout)
+        self.colours = ColourUpdates(self)      # 3.2: colours of new cameras, in the same list of releases
         self.cache = None
         self.error = ''
         raw = self._get('feed')
@@ -110,7 +113,7 @@ class UpdateCenter(QObject):
         request.setRawHeader(b'Accept', b'application/vnd.github+json')
         request.setRawHeader(b'User-Agent', b'Huewright-UpdateCenter')
         etag = self._get('etag')
-        if self.cache is not None and re.fullmatch(r'(?:W/)?"[a-zA-Z0-9._-]{1,128}"', etag):
+        if self.cache is not None and self.colours.asked and re.fullmatch(r'(?:W/)?"[a-zA-Z0-9._-]{1,128}"', etag):
             request.setRawHeader(b'If-None-Match', etag.encode('ascii'))
         self.reply = self.manager.get(request)
         self.reply.setReadBufferSize(MAX_BODY + 1)
@@ -140,6 +143,7 @@ class UpdateCenter(QObject):
         self.automatic = False
         self.timer.stop()
         self._abort()
+        self.colours.stop()
         if self.center:
             self.center.close()
 
@@ -174,6 +178,7 @@ class UpdateCenter(QObject):
                 self._set('feed', json.dumps(self.cache, ensure_ascii=True))
                 self._set('target', self.target)
                 self._set('etag', etag[:140])
+                self.colours.take(json.loads(payload))
         if status == 304 and self.cache is None:
             self._set('etag', '')
             status = 422
@@ -199,6 +204,8 @@ class UpdateCenter(QObject):
         self._set(key, value)
         if not self.enabled:
             self._abort()
+        if self.offline:
+            self.colours.stop()
         self._refresh()
         self._schedule()
 
@@ -274,19 +281,33 @@ class UpdateCenter(QObject):
             self.later.setEnabled(not skipped)
             self.download.setEnabled(not self.offline)
             self.download.setToolTip(new.download)
+        self.colours.refresh()
+        self.fit()
+
+    def fit(self):
+        """The dialog as wide as its rows need, with the letters of this language and system, and as high as its lines."""
+        if self.center is None:
+            return
+        self.center.layout().activate()
+        self.center.setMinimumWidth(max(WIDTH, self.center.layout().totalMinimumSize().width()))
         self.center.adjustSize()
+        # (that goes by the lines before they are wrapped, and by the height of the screen: a line was cut)
+        needed = self.center.layout().totalHeightForWidth(self.center.width())
+        if needed > self.center.height():
+            self.center.resize(self.center.width(), needed)
 
     def show_center(self):
         if self.center is None:
             self._create_dialog()
         self._refresh()
+        self.colours.look()
         self.center.show()
         self.center.raise_()
         self.center.activateWindow()
 
     def _create_dialog(self):
         self.center = QDialog(self.parent())
-        self.center.setMinimumWidth(490)
+        self.center.setMinimumWidth(WIDTH)
         box = QVBoxLayout(self.center)
         box.setContentsMargins(22, 20, 22, 18)
         box.setSpacing(12)
@@ -336,6 +357,7 @@ class UpdateCenter(QObject):
         options.addWidget(self.auto)
         options.addWidget(self.disconnect)
         box.addLayout(options)
+        self.colours.build(box, _label)
         box.addWidget(_label('只向 GitHub 查詢公開版本。照片和編輯資料均留在本機，更新需自行安裝。', 'Meta'))
         footer = QHBoxLayout()
         self.checked = _label('', 'Meta')

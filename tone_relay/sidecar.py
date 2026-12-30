@@ -374,10 +374,10 @@ def packet_for(photo, state, mark, old=None, adobe=True, saved=''):
     root = _tree(old)
     if state is not None:
         if adobe:
-            root = ET.fromstring(editable_packet(state, _look(state, xml_text(photo.stem)), old))
+            root = ET.fromstring(editable_packet(state, _look(state, xml_text(photo.stem)), old, path=photo))
             record = _description(root).get(STATE)
         else:
-            record = b64encode(encode_state(state)).decode('ascii')
+            record = b64encode(encode_state(state, path=photo)).decode('ascii')
         _drop(root, STATE, EDITS, KIND, SUM)
         desc = _description(root)
         desc.set(STATE if adobe else EDITS, record)

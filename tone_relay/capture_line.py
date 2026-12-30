@@ -14,17 +14,21 @@ The interface thread never reads a file here. `CaptureReader` has one thread, an
 screen now. A newer one takes the place of the last, so going through a folder with the arrow keys leaves no queue. With
 each photo its neighbours are read too, so the next one is known before it is asked for; for a photo that is not, the
 lines stay empty for the moment, for the numbers of the last photo would be wrong ones.
+
+Where there is more to tell (`offer`: what a Fujifilm camera was set to), a small triangle stands before the camera, and a click anywhere
+on the lines, or the space bar, says `pressed`. Closed, it takes no height.
 """
 from threading import Lock, Thread
 
-from PySide6.QtCore import QObject, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontInfo, QFontMetrics
-from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
+from PySide6.QtCore import QObject, QPointF, QRect, QRectF, QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontInfo, QFontMetrics, QPainter, QPen, QPolygonF
+from PySide6.QtWidgets import QAbstractButton, QLabel, QSizePolicy, QWidget
 from shiboken6 import isValid
 
 from . import capture_info
-from .i18n import tr
+from .i18n import set_tooltip, tr
 from .photo_copies import file_of
+from .widgets import ACCENT
 
 MISSING, SEPARATOR = '—', ' · '
 NOTHING = '沒有拍攝參數'
@@ -37,11 +41,12 @@ DIGITS = 'ISO 0123456789 mm f/1 s —'        # what a value is made of: the hei
 class CaptureReader(QObject):
     """Reads one photo at a time on a thread of its own, the newest wish only, and says what it found on the interface
     thread. The thread ends when there is nothing to read; it is a daemon, so a drive that does not answer holds up
-    neither the window nor the end of the program."""
-    arrived = Signal(object, object)        # the path, its `CaptureInfo`
+    neither the window nor the end of the program. `look(path)`: what is read, and it remembers it."""
+    arrived = Signal(object, object)        # the path, its `CaptureInfo` (or what `look` gave)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, look=None):
         super().__init__(parent)
+        self.look = look or (lambda path: capture_info.cached(path))
         self.lock = Lock()
         self.wish = None                    # (path, the paths beside it)
         self.running = False
@@ -65,11 +70,11 @@ class CaptureReader(QObject):
                     self.running = False
                     return
                 (path, beside), self.wish = self.wish, None
-            self._say(path, capture_info.cached(path))
+            self._say(path, self.look(path))
             for other in beside:
                 if self.wish is not None:   # (another photo is wanted: its own neighbours will do)
                     break
-                capture_info.cached(other)
+                self.look(other)
 
     def _say(self, path, info):
         try:
@@ -93,13 +98,40 @@ def names(info):
     return SEPARATOR.join(filter(None, (info.camera, lens)))
 
 
+class Arrow(QAbstractButton):
+    """The triangle that says there is more: to the right while it is closed, down when it is open. Drawn, so no font has to have it."""
+    WIDE = 14
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setCheckable(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+
+    def sizeHint(self):
+        return QSize(self.WIDE, self.WIDE)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        middle = QPointF(5, self.height() / 2)
+        if self.hasFocus():
+            painter.setPen(QPen(QColor(ACCENT), 1))
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(.5, .5, -.5, -.5), 3, 3)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(ACCENT if self.isChecked() or self.underMouse() else '#8f9396'))
+        corners = ((-3.5, -2), (3.5, -2), (0, 2.5)) if self.isChecked() else ((-2, -3.5), (2.5, 0), (-2, 3.5))
+        painter.drawPolygon(QPolygonF([middle + QPointF(*corner) for corner in corners]))
+
+
 class CaptureLine(QWidget):
     """The widget under the histogram. `show_row(photos, row)` is all the window calls."""
     changed = Signal()                      # another photo, or its numbers have come
+    pressed = Signal(bool)                  # what `offer` offered is wanted, or not any more
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.path = None
+        self.path, self.beside = None, ()
         self.info = None                    # of `path`; None while it is not known
         self.empty = False                  # it is known, and has none of the four
         self.setObjectName('CaptureLine')
@@ -112,6 +144,9 @@ class CaptureLine(QWidget):
         self.nothing = self._label('Muted', Qt.AlignmentFlag.AlignCenter)
         self.names = self._label('Meta', Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.bias = self._label('Meta', Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.more = Arrow(self)
+        self.more.hide()
+        self.more.toggled.connect(self.pressed)
         self.reader = CaptureReader(self)
         self.reader.arrived.connect(self._arrived)
         self._fill()
@@ -134,7 +169,7 @@ class CaptureLine(QWidget):
         self.show_photo(file_of(photos[row].path), [file_of(photos[row + step].path) for step in NEIGHBOURS if inside(row + step)])
 
     def show_photo(self, path, beside=()):
-        self.path = path
+        self.path, self.beside = path, tuple(beside)
         self.info = None if path is None else capture_info.remembered(path)
         if path is None:
             self.reader.forget()
@@ -149,6 +184,25 @@ class CaptureLine(QWidget):
         self.info = info
         self._fill()
         self.changed.emit()
+
+    # ---- the rest of it ----
+    def offer(self, title, open_):
+        """There is more to this photo, called `title` (None: there is not); `open_`: it is on screen."""
+        with QSignalBlocker(self.more):
+            self.more.setChecked(open_)
+        self.more.setAccessibleName(tr(title or ''))
+        for control in (self, self.more):
+            set_tooltip(control, (f'按一下收起{title}' if open_ else f'按一下顯示{title}') if title else '')
+        self.setCursor(Qt.CursorShape.PointingHandCursor if title else Qt.CursorShape.ArrowCursor)
+        if self.more.isHidden() != (title is None):
+            self.more.setVisible(title is not None)
+            self._place()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and not self.more.isHidden():
+            self.more.click()
+            return
+        super().mousePressEvent(event)
 
     # ---- what is shown ----
     def said(self):
@@ -216,11 +270,13 @@ class CaptureLine(QWidget):
         self.nothing.setToolTip(message if cut != message else '')
         self.nothing.setGeometry(0, 0, width, high)
         beside = min(width, self.bias.sizeHint().width()) if self.bias.text() else 0
-        room = max(0, width - (beside + 2 * CLOSEST if beside else 0))
+        start = 0 if self.more.isHidden() else min(Arrow.WIDE, width)
+        self.more.setGeometry(0, high, start, low)
+        room = max(0, width - start - (beside + 2 * CLOSEST if beside else 0))
         cut = _cut(self.names.fontMetrics(), self.whole, room)
         self.names.setText(cut)
         self.names.setToolTip(self.whole.replace('<', '‹') if cut != self.whole else '')    # (a tip takes tags for its own)
-        self.names.setGeometry(0, high, room, low)
+        self.names.setGeometry(start, high, room, low)
         self.bias.setGeometry(width - beside, high, beside, low)
         first, second = self.said()
         self.setAccessibleName(', '.join(filter(None, (*first, *second))))

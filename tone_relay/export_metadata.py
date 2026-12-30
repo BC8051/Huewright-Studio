@@ -10,6 +10,7 @@ from rawpy import LibRawError, ThumbFormat
 
 from . import capture_info
 from .adobe import _packet
+from .colour_spaces import SPACES
 from .imaging import HEIF_EXTS, RAW_EXTS, open_raw
 from .lr_profile import RDF, XML, ns
 
@@ -177,7 +178,7 @@ def _capture_text(tag, value):
     return str(value)
 
 
-def embed_export_metadata(packet, metadata, image_shape):
+def embed_export_metadata(packet, metadata, image_shape, space='srgb'):
     root, capture, descriptions = metadata
     if not any(metadata):
         return packet, None, ()
@@ -185,7 +186,9 @@ def embed_export_metadata(packet, metadata, image_shape):
     exif.update(root)
     exif[274] = 1
     height, width = image_shape[:2]
-    exif[34665] = {**capture, 40961: 1, 40962: width, 40963: height}
+    exif[34665] = {**capture, 40961: SPACES[space].exif, 40962: width, 40963: height}
+    if SPACES[space].interop:                       # (what a reader that knows no profiles goes by)
+        exif[34665][40965] = {1: SPACES[space].interop, 2: b'0100'}
 
     # Retain the Huewright rendered-state marker, then add only selected metadata fields.
     tree = ET.fromstring(packet)

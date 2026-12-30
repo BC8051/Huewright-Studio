@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 
 from tone_relay import edit_state, raw_clean, raw_develop
-from tone_relay.raw_engine import CLEAN_FIELDS, LEGACY, RawOptions
+from tone_relay.raw_engine import CLEAN_FIELDS, COLOUR_FIELDS, LEGACY, LENS_FIELDS, SHADE_FIELDS, RawOptions
 
 QA = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
 LUMA = raw_develop.PROPHOTO_LUMINANCE
@@ -289,8 +289,9 @@ class Options(unittest.TestCase):
         self.assertEqual(CLEAN_FIELDS, ('colour_noise', 'luma_noise', 'hot_pixels', 'sharpen', 'look', 'false_colour'))
         # In the options the lens correction and the AI noise reduction follow them (the develop dialog hands them on by position).
         names = tuple(field.name for field in fields(RawOptions))
-        self.assertEqual(names[-len(CLEAN_FIELDS) - 4:],
-                         (*CLEAN_FIELDS, 'lens_correction', 'ai_denoise', 'distortion', 'adaptive'))
+        later = (*LENS_FIELDS, *SHADE_FIELDS, *COLOUR_FIELDS)       # (3.2)
+        self.assertEqual(names[-len(CLEAN_FIELDS) - 4 - len(later):],
+                         (*CLEAN_FIELDS, 'lens_correction', 'ai_denoise', 'distortion', 'adaptive', *later))
 
     def test_values_outside_the_range_are_refused(self):
         for bad in (-.1, 1.1, float('nan')):

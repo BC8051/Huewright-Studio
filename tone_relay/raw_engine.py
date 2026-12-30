@@ -1,11 +1,13 @@
 """LibRaw unpacking with independent, scene-linear FP32 mosaic development."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import cv2
 import numpy as np
 
+from . import camera_updates, lens_checked
+from .lens_curves import pack_is_known
 from .lens_profile import FORMER as FORMER_LENS, MODES as LENS_CORRECTIONS     # 'embedded', 'always', 'vignetting', 'off'
 
 
@@ -65,6 +67,23 @@ class RawOptions:
     # Strength of the look 'adaptive', 0 to 2: 1 is what the analysis asks for, 0 the look 'standard'. No effect with
     # another look. Not written into a record while it has its default (`edit_state.encode_state`).
     adaptive: float = 1.
+    # 3.2: which list of checked lenses 'embedded' goes by (lens_checked). A photo that was edited when the list was shorter keeps
+    # that one, or a lens added to the list would move its picture. Not written while it is the newest.
+    lens_known: int = lens_checked.NOW
+    # 3.2: numbers for the lens from elsewhere than the file (lens_sources): which ('' the usual order, 'file', 'lcp:<name>', and with a
+    # '~' before it where nobody chose it), and the numbers themselves for this photo (lens_curves), so that it keeps them.
+    lens_profile: str = ''
+    lens_numbers: str = ''
+    # The photo was edited: nothing that the photographer brings along later is applied to it unasked. No setting: it does not make
+    # two options different, and is not stored (`edit_state.decode_state` finds it).
+    lens_settled: bool = field(default=False, compare=False)
+    # 3.2: the manual vignetting slider of any photo (lens_manual), -100 to 100: positive lifts the corners; and how far in it reaches
+    # (0 to 100, 50 as the light falls off). As `distortion` it is applied to the loaded frame.
+    vignetting: float = 0.
+    vignetting_midpoint: float = 50.
+    # 3.2: the colours of a camera newer than this program, from a data file that was downloaded (`camera_updates.Colours.text`): the
+    # photo keeps the ones it was developed with. '' for all others.
+    camera_colours: str = ''
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -75,10 +94,14 @@ class RawOptions:
             raise ValueError('RAW 調整需介於 0 與 1')
         if not (np.isfinite(self.sharpen) and 0 <= self.sharpen <= 1.5) or self.look not in LOOKS:
             raise ValueError('未辨識的 RAW 顯影風格或銳利化數值')
-        if self.lens_correction not in LENS_CORRECTIONS:
+        if self.lens_correction not in LENS_CORRECTIONS or len(self.lens_profile) > 200 or not pack_is_known(self.lens_numbers):
             raise ValueError('未辨識的鏡頭校正方式')
         if not (np.isfinite(self.distortion) and -100 <= self.distortion <= 100):
             raise ValueError('變形校正需介於 -100 與 100')
+        if not (-100 <= self.vignetting <= 100 and 0 <= self.vignetting_midpoint <= 100):
+            raise ValueError('暗角校正需介於 -100 與 100')
+        if not camera_updates.pack_is_known(self.camera_colours):
+            raise ValueError('未辨識的相機色彩')
         if not (np.isfinite(self.adaptive) and 0 <= self.adaptive <= 2):
             raise ValueError('自適應強度需介於 0 與 200')
         if not isinstance(self.wb_kelvin, int) or (self.wb_kelvin != 0 and not 1667 <= self.wb_kelvin <= 25000):
@@ -96,6 +119,12 @@ DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction', 'ai_denoise'
 FRAME_FIELDS = ('distortion',)
 # Settings of one look only.
 LOOK_FIELDS = ('adaptive',)
+# What goes with `lens_correction` (3.2): not in a record, nor in a digest of the settings, while they have their defaults.
+LENS_FIELDS = 'lens_known', 'lens_profile', 'lens_numbers', 'lens_settled'
+# The manual vignetting: applied to the loaded frame too, but no pixel moves.
+SHADE_FIELDS = 'vignetting', 'vignetting_midpoint'
+# Whose colours the photo's camera has, where they are not the program's own: no setting of anybody's, and never pasted.
+COLOUR_FIELDS = ('camera_colours',)
 # What the records made before a setting existed were made with, where that is not the setting's default.
 FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 

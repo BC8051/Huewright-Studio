@@ -32,12 +32,13 @@ import numpy as np  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QStyle, QStyleOptionComboBox  # noqa: E402
 
-from tone_relay import adobe, copy_settings, desktop, edit_state, frame_change, imaging, lens_makers, same_scene  # noqa: E402
+from tone_relay import adobe, copy_settings, desktop, edit_state, frame_change, imaging, lens_makers, lens_sources, same_scene  # noqa: E402
 from tone_relay.edit_state import EditSettings, EditStore, decode_state, encode_state, file_signature, look_digest  # noqa: E402
 from tone_relay.film_negative import Negative  # noqa: E402
 from tone_relay.i18n import set_language, tr  # noqa: E402
 from tone_relay.imaging import LightMask, Optics  # noqa: E402
 from tone_relay.lens_makers import LensInfo  # noqa: E402
+from tone_relay.lens_notes import sentence  # noqa: E402
 from tone_relay.raw_engine import LEGACY  # noqa: E402
 from tone_relay.retouch import Retouch, Stroke  # noqa: E402
 from tone_relay.tool_search import matching_tools  # noqa: E402
@@ -46,8 +47,8 @@ from synthetic_raw301 import jpeg_of, mosaic, scene, write_raw  # noqa: E402
 FIXTURE = json.loads((Path(__file__).parent / 'fixtures' / 'records-before-31.json').read_text(encoding='utf-8'))
 RELEASED = Path(os.environ.get('TR_RELEASED', '/nonexistent'))
 EDITED = sorted(set(FIXTURE['3.0.1']) - {'plain', 'off'})
-CORRECTED = 'a.ARW', 'a.NEF', 'a.RW2'                  # files whose lens is corrected since 3.1
-AS_BEFORE = 'a.RAF', 'a.CR3', 'a.CR2', 'a.JPG', 'a.dng', 'a.tif', 'a.ORF', 'a.PEF'
+CORRECTED = 'a.ARW', 'a.NEF', 'a.RW2', 'a.CR3', 'a.ORF'        # files whose lens is corrected since 3.1; the last two since 3.2
+AS_BEFORE = 'a.RAF', 'a.CR2', 'a.JPG', 'a.dng', 'a.tif', 'a.PEF'
 PLAIN = EditSettings()
 MASKS = Optics(masks=(LightMask('radial', (.4, .4), (.7, .7), .5),))
 
@@ -75,7 +76,7 @@ def aged(state, frame=1):
     return zlib.compress(json.dumps(data, separators=(',', ':')).encode(), 3)
 
 
-def fake_info(path):
+def fake_info(path, known=None):
     """`bare`: a RAW without lens data; `half`: the camera had the distortion switched off."""
     path = Path(path)
     maker = {'.arw': 'Sony', '.nef': 'Nikon', '.rw2': 'Panasonic', '.raf': 'Fujifilm'}.get(path.suffix.lower())
@@ -201,7 +202,7 @@ class Reading(Files):
         self.assertEqual(lens(state), ('off', True))
 
     def test_a_record_of_a_later_version_is_announced(self):
-        for frame, said in ((None, {}), (1, {}), (2, {}), (3, {'frame': 3})):
+        for frame, said in ((None, {}), (1, {}), (2, {}), (3, {}), (4, {'frame': 4})):
             notes = {}
             state = decode_state(aged(decode_state(record('exposure')), frame), notes, self.root / 'a.RAF')
             self.assertEqual((notes, state.grade.exposure), (said, .5), frame)
@@ -278,7 +279,7 @@ class Catalog(Files):
 
 class Xmp(Files):
     def beside(self, path, encoded):
-        with patch.object(adobe, 'encode_state', lambda state: encoded):
+        with patch.object(adobe, 'encode_state', lambda state, path=None: encoded):
             adobe.save_raw_sidecar(path, decode_state(encoded))
         return adobe.sidecar_path(path)
 
@@ -350,7 +351,7 @@ class KeptWithTheEdit(Files):
 
     def test_other_files_keep_the_evidence_as_it_is(self):
         before = replace(PLAIN, **paired())
-        for file in ('a.RAF', 'a.CR3', 'a.ORF'):
+        for file in ('a.RAF', 'a.CR2', 'a.PEF'):
             state = decode_state(aged(before), path=self.root / file)
             self.assertEqual(state.match_p1, decode_state(aged(before)).match_p1)
             self.assertIsNone(refused(state))
@@ -451,32 +452,32 @@ class Developing(Files):
                                   ('x.dng', 'SONY', 'ILCE-7M4')):
             path = write_raw(self.root / file, make, model, sensor=sensor)
             for mode in ('embedded', 'always', 'vignetting', 'off'):
-                with patch.object(imaging.lens_profile, 'read', return_value=None) as read:
+                with patch.object(lens_sources.lens_profile, 'read', return_value=None) as read:
                     photo = imaging.load_photo(path, 200, raw_options=replace(LEGACY, lens_correction=mode))
                 if file == 'x.dng':
                     read.assert_not_called()
                     self.assertIsNone(photo.lens)
                 else:
-                    read.assert_called_once_with(path, mode)
-                    self.assertEqual(photo.lens, fake_info(path))
+                    read.assert_called_once_with(path, mode, LEGACY.lens_known)
+                    self.assertEqual(photo.lens, replace(fake_info(path), applied=False))       # (it read nothing)
 
     def test_a_jpeg_has_nothing_to_say(self):
         path = self.root / 'photo.JPG'
         path.write_bytes(jpeg_of(scene(480, 320)))
-        with patch.object(imaging.lens_profile, 'read') as read:
+        with patch.object(lens_sources.lens_profile, 'read') as read:
             self.assertIsNone(imaging.load_photo(path, 200).lens)
         read.assert_not_called()
 
 
 class Sentence(unittest.TestCase):
     """The line under 鏡頭校正."""
-    ALL = '內嵌資料（含相機關閉的）', '内嵌数据（含相机关闭的）', 'From file (even if off)'
+    ALL = '全部套用（含相機關閉的）', '全部应用（含相机关闭的）', 'All of it (even if off)'
 
     def setUp(self):
         self.addCleanup(set_language, 'zh-Hant')
 
     def said(self, info, mode='embedded', kept=False):
-        text = desktop._lens_sentence(info, mode, kept)
+        text = sentence(info, mode, kept)
         result = []
         for code in ('zh-Hant', 'zh-Hans', 'en'):
             set_language(code)
@@ -636,16 +637,16 @@ class Panel(Window):
     def test_the_entries_and_the_tip(self):
         self.open(a__ARW=None)
         combo, expected = self.w.lens_combo, {
-            'zh-Hant': ('內嵌資料（暗角與變形）', '內嵌資料（含相機關閉的）', '只修暗角', '不校正'),
-            'zh-Hans': ('内嵌数据（暗角与畸变）', '内嵌数据（含相机关闭的）', '只修暗角', '不校正'),
-            'en': ('From file', 'From file (even if off)', 'Vignetting only', 'Off')}
+            'zh-Hant': ('校正暗角與變形', '全部套用（含相機關閉的）', '只修暗角', '不校正'),
+            'zh-Hans': ('校正暗角与畸变', '全部应用（含相机关闭的）', '只修暗角', '不校正'),
+            'en': ('Vignetting and distortion', 'All of it (even if off)', 'Vignetting only', 'Off')}
         self.assertIsInstance(combo, QComboBox)
         self.assertEqual([combo.itemData(index) for index in range(combo.count())], ['embedded', 'always', 'vignetting', 'off'])
         for code, names in expected.items():
             self.w._select_language(code)
             self.assertEqual(tuple(combo.itemText(index) for index in range(combo.count())), names)
             tip = combo.toolTip()
-            for word in ('Fujifilm', 'Sony', 'Nikon Z', 'Panasonic', 'Canon', names[1], names[2]):
+            for word in ('Fujifilm', 'Sony', 'Nikon Z', 'Panasonic', 'Canon', names[1]):
                 self.assertIn(word, tip)
             self.assertNotIn('X-T6', tip)
             self.assertNotIn('RAF', tip)
@@ -713,9 +714,9 @@ class Panel(Window):
 
         keep = frame_change.keep_lens
 
-        def slowly(state, path):
+        def slowly(state, path, *made):
             sleep(.25)
-            return keep(state, path)
+            return keep(state, path, *made)
         with patch.object(frame_change, 'keep_lens', side_effect=slowly), \
                 patch.object(self.w, '_load_source'), patch.object(self.w, '_show_quick_look'):
             began = monotonic()
@@ -729,9 +730,9 @@ class Panel(Window):
     def test_an_older_edit_and_the_change_by_hand(self):
         modes = {}
 
-        def read(path, mode='embedded'):
+        def read(path, mode='embedded', known=None):
             modes.setdefault(Path(path).stem, []).append(mode)
-        with patch.object(imaging.lens_profile, 'read', side_effect=read):
+        with patch.object(lens_sources.lens_profile, 'read', side_effect=read):
             self.open(old__ARW=record('exposure'), new__ARW=record('plain'))
             self.show('new')
             self.assertEqual((set(modes['new']), self.w.current.edited), ({'embedded'}, False))
@@ -821,7 +822,7 @@ class Panel(Window):
         out = self.root / 'out'
         out.mkdir()
         used = []
-        with patch.object(imaging.lens_profile, 'read', side_effect=lambda path, mode='embedded': used.append((Path(path).stem, mode))):
+        with patch.object(lens_sources.lens_profile, 'read', side_effect=lambda path, mode='embedded', known=None: used.append((Path(path).stem, mode))):
             results = process_batch(list(photos.values()), destination=out, formats=Formats(raw_dng=False, tiff=True))
         self.assertEqual([result.problems for result in results], [[], []])
         self.assertEqual(sorted(set(used)), [('new', 'embedded'), ('old', 'off')])
@@ -834,7 +835,8 @@ class Panel(Window):
         self.addCleanup(dialog.deleteLater)
         dialog.show()
         used = []
-        with patch.object(imaging.lens_profile, 'read', side_effect=lambda path, mode='embedded': used.append(mode)):
+        lens_sources._seen.clear()                      # (what was read a moment ago is not read again)
+        with patch.object(lens_sources.lens_profile, 'read', side_effect=lambda path, mode='embedded', known=None: used.append(mode)):
             dialog.preview()
             self.wait(lambda: dialog.result is not None, 'trial')
         self.assertEqual(set(used), {'off'})

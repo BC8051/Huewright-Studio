@@ -16,15 +16,19 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
                                QVBoxLayout, QWidget)
 
 from .crop import crop_pixels, cropped_size
-from .exports import Formats, find_adobe, find_dnglab, output_tail, photo_stem, safe_stem
+from .export_presets import Preset, encoding_for, ready
+from .export_versions import Photo, Summary, VersionPanel, edit_watermark, show_version, shown_name, watermark_of, watermark_values
+from .exports import Formats, find_adobe, find_dnglab, keeps_grain, output_tail, photo_stem, safe_stem
 from .failures import describe
+from .file_names import NameRule, Part
 from .geometry import apply_pixels, output_size
 from . import file_dialogs
 from .i18n import set_text, set_tooltip, tr
 from .imaging import RAW_EXTS
 from .memory_budget import recent_bytes
 from .output_dialog import OutputFinishControls, stored as stored_value
-from .output_finish import EncodingOptions, Sharpening, finish_output, resize_output
+from .output_finish import Sharpening, finish_output, resize_output
+from .output_space import OutputSpace, smooth_box
 from .widgets import label, photo_pixmap
 
 INTERFACES = 'simple', 'classic'                # the stored choice ('export/interface')
@@ -38,6 +42,7 @@ TYPES = (('JPG', 'jpeg', '_Rendered.jpg'), ('TIFF · 16-bit', 'tiff', '_Rendered
 SIZES = (('原始尺寸', 0), ('長邊 4096 px', 4096), ('長邊 2560 px', 2560), ('長邊 2048 px', 2048), ('自訂…', -1))
 AMOUNTS = (('低', 35), ('標準', 60), ('高', 85))
 PREVIEW_SIDE = 1200
+SIDE = 372                  # pixels: the width of the settings, where the letters are not wider than usual
 
 
 def interface(settings):
@@ -107,7 +112,9 @@ class _Picture(QLabel):
 class SimpleExportDialog(QDialog):
     """Takes what `desktop.ExportDialog` takes and leaves what it leaves: `formats`, `workers`, `converter`,
     `folder` and `filename` (objects with `text()`), `take_reference` and `take_portrait` (None for one photo).
-    `switch_to` is 'classic' when the user asked for the other dialog instead."""
+    `switch_to` is 'classic' when the user asked for the other dialog instead. 3.2: `versions`, the ticked ones of the
+    list on the left (`export_presets.Version`), and `role`, what was typed for their names; none ticked, and the dialog
+    is what it was."""
 
     def __init__(self, window, shot, folder, converter, *, batch=(), reference_ready=False,
                  paired=False, stylize_portraits=False):
@@ -121,10 +128,11 @@ class SimpleExportDialog(QDialog):
             p.path.suffix.lower() in RAW_EXTS - {'.dng'} and (p.photo is None or p.photo.is_raw) for p in entries)
         self.converter = converter or find_adobe()
         self.formats, self.workers = None, 1
+        self.versions = ()
         count = len(entries)
         self.setWindowTitle('匯出')
-        self.resize(1040, 690)
-        self.setMinimumSize(760, 520)
+        self.resize(1160, 690)
+        self.setMinimumSize(940, 520)
 
         pixels = window.preview_pixels if shot is window.current else None
         if pixels is None and shot.photo is not None:
@@ -140,6 +148,10 @@ class SimpleExportDialog(QDialog):
         shell = QHBoxLayout(self)
         shell.setContentsMargins(0, 0, 0, 0)
         shell.setSpacing(0)
+        can_keep_raw = any(raw_sources) and not (self.needs_converter and not (self.converter or find_dnglab()))
+        self.photo = Photo(shot.path, self.sample, self.full_size, can_keep_raw)
+        self.panel = VersionPanel(self.settings, self.photo, lambda: self.folder.text().strip() or str(folder), self._as_preset)
+        shell.addWidget(self.panel)
         left = QVBoxLayout()
         left.setContentsMargins(18, 16, 12, 12)
         self.picture = _Picture()
@@ -150,7 +162,8 @@ class SimpleExportDialog(QDialog):
 
         side = QWidget()
         side.setObjectName('ExportSide')
-        side.setFixedWidth(372)
+        side.setFixedWidth(SIDE)
+        self.side = side
         column = QVBoxLayout(side)
         column.setContentsMargins(14, 14, 16, 12)
         column.setSpacing(10)
@@ -167,11 +180,17 @@ class SimpleExportDialog(QDialog):
         column.addLayout(head)
         if self.batch:
             column.addWidget(label(f'處理清單中的 {count} 張照片。', 'Muted'))
+        self.one, self.several = QWidget(), QWidget()       # the settings of one file; the sum of the ticked versions
+        whole = column
+        whole.addWidget(self.one)
+        whole.addWidget(self.several, 1)
+        column = QVBoxLayout(self.one)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(10)
 
         rows = QFormLayout()
         rows.setVerticalSpacing(9)
         self.kind = QComboBox()
-        can_keep_raw = any(raw_sources) and not (self.needs_converter and not (self.converter or find_dnglab()))
         for title, field, _ in TYPES:
             if field != 'raw_dng' or can_keep_raw:
                 self.kind.addItem(title, field)
@@ -252,8 +271,26 @@ class SimpleExportDialog(QDialog):
         sharpen_row.addWidget(self.sharpen, 1)
         sharpen_row.addWidget(self.amount)
         more.addRow(label('輸出銳利化'), sharpen_row)
-        more.addRow(label('色彩空間'), label('sRGB', 'Muted'))
+        self.space = OutputSpace(self.settings.value('export_simple/space', 'srgb', type=str))
+        more.addRow(label('色彩空間'), self.space)
+        self.smooth = smooth_box(self.settings.value('export_simple/smooth', False, type=bool))
+        more.addRow(label(''), self.smooth)
         column.addLayout(more)
+
+        inner = QVBoxLayout(self.several)
+        inner.setContentsMargins(0, 0, 0, 0)
+        self.role_row = QWidget()
+        role_row = QHBoxLayout(self.role_row)
+        role_row.setContentsMargins(0, 0, 0, 4)
+        role_row.addWidget(label('角色'))
+        self.role = QLineEdit(self.settings.value('export_versions/role', '', type=str))
+        self.role.setMaxLength(60)
+        self.role.setPlaceholderText('放進檔名，例如 初音')
+        role_row.addWidget(self.role, 1)
+        inner.addWidget(self.role_row)
+        self.summary = Summary()
+        inner.addWidget(self.summary, 1)
+        column = whole
         column.addWidget(self._line())
 
         column.addWidget(label('資料夾', 'Section'))
@@ -278,7 +315,7 @@ class SimpleExportDialog(QDialog):
         self.filename = QLineEdit()                     # what the window reads: the stem, or the batch's suffix
         self.filename.hide()
 
-        column.addStretch(1)
+        column.addStretch(0)
         other = QPushButton('經典匯出介面（多種格式、DNG、.cube）…')
         other.setObjectName('Quiet')
         other.clicked.connect(self._to_classic)
@@ -294,7 +331,15 @@ class SimpleExportDialog(QDialog):
         self.quality.valueChanged.connect(self._sync)
         self.suffix.textChanged.connect(self._sync)
         self.mark.toggled.connect(self._mark_toggled)
+        self.panel.changed.connect(self._sync)
+        self.role.textChanged.connect(self._sync)
+        self.folder.textChanged.connect(lambda _: self.panel.ticked() and self._sync())
+        self.marks = {}                                 # of the versions with a watermark of their own: its controls
         self._sync()
+
+    def showEvent(self, event):
+        self.side.setFixedWidth(max(SIDE, self.side.layout().minimumSize().width()))
+        super().showEvent(event)
 
     # --- small parts
 
@@ -322,27 +367,59 @@ class SimpleExportDialog(QDialog):
         self._sync()
 
     def _edit_watermark(self):
-        """The classic dialog's watermark group, its preview and its note, in a window of their own."""
-        box = QDialog(self)
-        box.setWindowTitle('匯出浮水印')
-        box.setMinimumWidth(430)
-        layout = QVBoxLayout(box)
-        parts = self.finish.mark, self.finish.preview, self.finish.note
-        self.finish.mark.setChecked(True)
-        for part in parts:
-            layout.addWidget(part)
-        self.finish.mark.show()
-        self.finish._queue_preview()
-        done = QPushButton('完成')
-        done.setObjectName('Primary')
-        done.clicked.connect(box.accept)
-        layout.addWidget(done, 0, Qt.AlignmentFlag.AlignRight)
-        from .i18n import exec_localized
-        exec_localized(box)
-        for part in parts:                              # back to their owner before the window goes
-            part.setParent(self.finish)
+        edit_watermark(self, self.finish)
         self.mark.setChecked(self.finish.mark.isChecked())
         self._sync()
+
+    # --- the versions
+
+    def _as_preset(self):
+        """What the window is set to, for a new version of that kind."""
+        mark = watermark_values(self.finish) if self.mark.isChecked() else None
+        suffix = self.name_suffix()
+        return Preset('', '', self.kind_field(), self.long_edge(), self.quality.value(), bool(self.metadata.currentData()),
+                      self.sharpen.currentData(), self.amount.currentData(), mark,
+                      rule=NameRule((Part('original'), Part('text', suffix)), '') if suffix else None,
+                      space=self.space.space(), smooth=self.smooth.isChecked())
+
+    def _mark_of(self, preset):
+        """The controls with the watermark of a version: they keep what was drawn."""
+        kept = self.marks.get(preset.key)
+        if kept is None or kept[0] != preset.watermark:
+            kept = self.marks[preset.key] = preset.watermark, watermark_of(preset, None, self)
+        return kept[1]
+
+    def _show_versions(self, ticked):
+        """The right side with the ticked versions, the picture with the one that is chosen in the list."""
+        folder, role = self.panel.folder(), self.role.text()
+        self.role_row.setVisible(any(preset.asks_role() for preset in ticked))
+        self.summary.tell(ticked, self.photo, folder, role)
+        chosen = self.panel.current()
+        if chosen not in ticked:
+            chosen = ticked[0]
+        show_version(chosen, self.photo, folder, role, self._mark_of(chosen) if chosen.watermark is not None else None, self.picture, self.facts, self.example)
+        count = len(self.entries)
+        set_text(self.go, f'匯出 {count} 張 × {len(ticked)} 個版本' if self.batch else f'匯出 {len(ticked)} 個版本')
+
+    def _check_versions(self, folder, ticked):
+        """The ticked versions as they are exported; None after a word on what is wrong with one of them."""
+        made = []
+        for preset in ticked:
+            name = shown_name(preset)
+            try:
+                mark = self._mark_of(preset).watermark() if preset.flattened and preset.watermark is not None else None
+            except (OSError, ValueError, ImageCms.PyCMSError) as error:
+                QMessageBox.warning(self, tr('匯出浮水印'), f'{name}\n{tr(describe(error))}')
+                return None
+            version = ready(preset, folder, name, mark)
+            if not version.made and not os.path.isdir(version.folder):
+                QMessageBox.warning(self, tr('請檢查匯出位置'), tr(f'版本「{name}」的資料夾不存在：{version.folder}'))
+                return None
+            if preset.kind == 'raw_dng' and self.needs_converter and not (self.converter or find_dnglab()):
+                QMessageBox.warning(self, tr('需要 RAW 轉換器'), tr('請安裝或指定 Adobe DNG Converter。'))
+                return None
+            made.append(version)
+        return tuple(made)
 
     # --- what the settings come to
 
@@ -360,11 +437,7 @@ class SimpleExportDialog(QDialog):
         return Sharpening(self.sharpen.currentData(), self.amount.currentData() / 100.)
 
     def encoding(self):
-        quality = self.quality.value()
-        # Full colour resolution for the high qualities, as other editors do; half below, where the size matters.
-        return EncodingOptions(jpeg_quality=quality, jpeg_subsampling=0 if quality >= 90 else 2,
-                               webp_lossless=quality >= 100, webp_quality=quality,
-                               preserve_metadata=bool(self.metadata.currentData()))
+        return encoding_for(self.quality.value(), self.metadata.currentData())
 
     def name_suffix(self):
         return self.suffix.text().strip() if self.naming.currentData() else ''
@@ -386,11 +459,20 @@ class SimpleExportDialog(QDialog):
         return width, height
 
     def _sync(self, *_):
+        ticked = self.panel.ticked()
+        self.one.setVisible(not ticked)
+        self.several.setVisible(bool(ticked))
+        if ticked:
+            self.preview_timer.stop()
+            self._show_versions(ticked)
+            return
+        set_text(self.go, f'匯出 {len(self.entries)} 張照片')
         flat = self.flattened()
         field = self.kind_field()
         lossy = field in ('jpeg', 'webp')
-        for control in (self.dimensions, self.mark, self.mark_settings, self.sharpen, self.metadata):
+        for control in (self.dimensions, self.mark, self.mark_settings, self.sharpen, self.metadata, self.space):
             control.setEnabled(flat)
+        self.smooth.setEnabled(keeps_grain(field, self.quality.value()))
         self.edge.setVisible(self.dimensions.currentData() == -1)
         self.edge.setEnabled(flat)
         self.quality.setEnabled(lossy)
@@ -424,6 +506,17 @@ class SimpleExportDialog(QDialog):
         if not self.folder.text().strip() or not os.path.isdir(folder):
             QMessageBox.warning(self, tr('請檢查匯出位置'), tr('請選擇已存在的資料夾。'))
             return
+        ticked = self.panel.ticked()
+        if ticked:
+            versions = self._check_versions(folder, ticked)
+            if versions is None:
+                return
+            self.versions, self.formats = versions, Formats()
+            self.workers = stored_value(self.settings, 'export_workers', automatic_workers())
+            self.settings.setValue('export_versions/role', self.role.text())
+            self.panel.save_ticks()
+            self.accept()
+            return
         field = self.kind_field()
         flat = self.flattened()
         try:
@@ -441,13 +534,16 @@ class SimpleExportDialog(QDialog):
             self.formats = Formats(raw_dng=True)
         else:
             self.formats = Formats(**{field: True}, long_edge=self.long_edge(), watermark=mark,
-                                   sharpening=self.sharpening(), encoding=self.encoding(), plain_names=True)
+                                   sharpening=self.sharpening(), encoding=self.encoding(), plain_names=True,
+                                   space=self.space.space(), smooth=self.smooth.isChecked())
         self.filename.setText(name)
         self.workers = stored_value(self.settings, 'export_workers', automatic_workers())
+        self.panel.save_ticks()
         self.finish.save()                              # the watermark's settings (the rest is as it was read)
         for key, value in (('type', field), ('size', self.dimensions.currentData()), ('edge', self.edge.value()),
                            ('quality', self.quality.value()), ('metadata', bool(self.metadata.currentData())),
                            ('add_suffix', bool(self.naming.currentData())), ('suffix', self.suffix.text()),
-                           ('sharpen', self.sharpen.currentData()), ('sharpen_amount', self.amount.currentData())):
+                           ('sharpen', self.sharpen.currentData()), ('sharpen_amount', self.amount.currentData()),
+                           ('space', self.space.space()), ('smooth', self.smooth.isChecked())):
             self.settings.setValue('export_simple/' + key, value)
         self.accept()

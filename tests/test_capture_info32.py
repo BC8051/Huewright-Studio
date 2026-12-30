@@ -22,15 +22,15 @@ from tone_relay.export_metadata import embed_export_metadata, read_metadata  # n
 from tone_relay.adobe import rendered_packet  # noqa: E402
 from tone_relay.shortcuts import photo_info  # noqa: E402
 
-ASCII, SHORT, LONG, RATIO, UNDEFINED, SIGNED, SIGNED_RATIO = 2, 3, 4, 5, 7, 8, 10
-SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 8: 2, 10: 8}
+ASCII, SHORT, LONG, RATIO, UNDEFINED, SIGNED, LONG_SIGNED, SIGNED_RATIO = 2, 3, 4, 5, 7, 8, 9, 10
+SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 8: 2, 9: 4, 10: 8}
 
 
 def packed(order, kind, values):
     if kind in (ASCII, UNDEFINED, 1):
         return values.encode('latin-1') + b'\0' if isinstance(values, str) else bytes(values)
     values = values if isinstance(values, (tuple, list)) else (values,)
-    letter = {SHORT: 'H', LONG: 'I', RATIO: 'I', SIGNED: 'h', SIGNED_RATIO: 'i'}[kind]
+    letter = {SHORT: 'H', LONG: 'I', RATIO: 'I', SIGNED: 'h', LONG_SIGNED: 'i', SIGNED_RATIO: 'i'}[kind]
     return struct.pack(f'{order}{len(values)}{letter}', *values)
 
 

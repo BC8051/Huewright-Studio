@@ -1,0 +1,91 @@
+Raw results of 2026-12-30: 2 cores (Xeon 2.1 GHz), onnxruntime on the processor. See docs/studio/UPSCALE-3.2.md.
+
+== quality.py: PSNR, LPIPS (all | by group). 'photos' are the 10 RAW crops; the SwinIR line is of six pictures (47 6 118 17 20 14)
+x2 lanczos                                                         27.64  0.200 | animals  29.57  0.181  leaves  27.89  0.202  buildings  25.82  0.232  text  25.72  0.190  fabric  26.34  0.212  people  29.60  0.188
+x2 bicubic                                                         27.60  0.198 | animals  29.57  0.182  leaves  27.84  0.200  buildings  25.77  0.226  text  25.65  0.185  fabric  26.32  0.208  people  29.55  0.187
+x4 lanczos                                                         24.48  0.376 | animals  26.83  0.349  leaves  24.41  0.381  buildings  22.64  0.429  text  22.08  0.363  fabric  23.50  0.380  people  26.36  0.352
+x4 bicubic                                                         24.45  0.374 | animals  26.80  0.347  leaves  24.37  0.379  buildings  22.63  0.426  text  22.07  0.360  fabric  23.47  0.379  people  26.31  0.351
+x2 2xPublic_realplksr_dysample_layernorm_pretrain                  29.10  0.159 | animals  30.64  0.163  leaves  29.00  0.172  buildings  27.66  0.161  text  27.89  0.123  fabric  27.63  0.173  people  31.02  0.155
+x2 2xPublic_realplksr_dysample_layernorm_gan                       28.08  0.094 | animals  29.52  0.093  leaves  27.88  0.098  buildings  26.73  0.105  text  27.09  0.072  fabric  26.59  0.105  people  29.99  0.089
+x2 RealESRGAN_x2plus                                               25.40  0.214 | animals  27.45  0.202  leaves  25.23  0.220  buildings  23.29  0.220  text  24.00  0.205  fabric  24.04  0.223  people  27.62  0.219
+x2 dt_realplksr_x2                                                 28.73  0.149 | animals  30.28  0.151  leaves  28.66  0.163  buildings  27.21  0.158  text  27.49  0.113  fabric  27.38  0.163  people  30.64  0.137
+x2 2xPublic_realplksr_dysample_layernorm_real_nn                   26.84  0.171 | animals  28.37  0.172  leaves  26.51  0.169  buildings  25.12  0.167  text  25.68  0.154  fabric  25.75  0.185  people  28.98  0.182
+x2 2xPublic_realplksr_dysample_layernorm_real                      26.76  0.192 | animals  28.36  0.191  leaves  26.44  0.193  buildings  25.08  0.191  text  25.55  0.170  fabric  25.73  0.203  people  28.79  0.200
+x4 dt_realplksr_x4                                                 24.90  0.311 | animals  26.98  0.305  leaves  24.70  0.328  buildings  23.18  0.350  text  22.80  0.272  fabric  23.94  0.318  people  26.88  0.286
+x4 realesr-general-x4v3                                            23.38  0.373 | animals  25.69  0.364  leaves  23.54  0.387  buildings  21.49  0.388  text  20.92  0.344  fabric  22.44  0.388  people  25.16  0.363
+x4 RealESRGAN_x4plus                                               23.15  0.317 | animals  25.56  0.305  leaves  22.80  0.323  buildings  21.16  0.311  text  21.00  0.306  fabric  22.29  0.348  people  25.13  0.318
+x4 2xPublic_realplksr_dysample_layernorm_gan+2xPublic_realplksr_dysample_layernorm_gan  24.50  0.245 | animals  26.64  0.233  leaves  24.28  0.245  buildings  22.77  0.273  text  22.40  0.237  fabric  23.53  0.247  people  26.45  0.233
+x4 2xPublic_realplksr_dysample_layernorm_pretrain+2xPublic_realplksr_dysample_layernorm_pretrain  25.13  0.332 | animals  27.27  0.329  leaves  24.98  0.349  buildings  23.40  0.365  text  23.00  0.286  fabric  24.09  0.334  people  27.10  0.315
+x2 SwinIR-M_classical_x2                                           26.63  0.154 | animals  29.31  0.176  leaves  25.15  0.212  buildings  26.74  0.082  text  22.89  0.133  fabric  26.25  0.176  people  29.47  0.143
+x2 lanczos                                                         31.02  0.196 | photos  31.02  0.196
+x2 2xPublic_realplksr_dysample_layernorm_pretrain                  32.34  0.163 | photos  32.34  0.163
+x2 2xPublic_realplksr_dysample_layernorm_gan                       31.19  0.119 | photos  31.19  0.119
+x2 RealESRGAN_x2plus                                               26.21  0.265 | photos  26.21  0.265
+
+== speed.py
+model                                           tile  open s  tile s  s per Mpx in  s per Mpx out  memory MB
+2xPublic_realplksr_dysample_layernorm_pretrain   256    1.17    6.69         102.1           25.5        458
+RealESRGAN_x2plus                                256    2.51    3.13          47.7           11.9        602
+
+== convert.py
+2xPublic_realplksr_dysample_layernorm_gan: PLKSR, 2x, 7.37 M parameters
+    7.36 million multiplications for a pixel that goes in
+    2xPublic_realplksr_dysample_layernorm_gan.onnx: 29.8 MB, largest difference from PyTorch 9.5e-05
+2xPublic_realplksr_dysample_layernorm_pretrain: PLKSR, 2x, 7.37 M parameters
+    7.36 million multiplications for a pixel that goes in
+    2xPublic_realplksr_dysample_layernorm_pretrain.onnx: 29.8 MB, largest difference from PyTorch 3.3e-05
+2xPublic_realplksr_dysample_layernorm_real: PLKSR, 2x, 7.37 M parameters
+    7.36 million multiplications for a pixel that goes in
+    2xPublic_realplksr_dysample_layernorm_real.onnx: 29.8 MB, largest difference from PyTorch 6.4e-06
+2xPublic_realplksr_dysample_layernorm_real_nn: PLKSR, 2x, 7.37 M parameters
+    7.36 million multiplications for a pixel that goes in
+    2xPublic_realplksr_dysample_layernorm_real_nn.onnx: 29.8 MB, largest difference from PyTorch 4.2e-04
+RealESRGAN_x2plus: ESRGAN, 2x, 16.70 M parameters
+    4.48 million multiplications for a pixel that goes in
+    RealESRGAN_x2plus.onnx: 67.2 MB, largest difference from PyTorch 6.3e-07
+RealESRGAN_x4plus: ESRGAN, 4x, 16.70 M parameters
+    17.93 million multiplications for a pixel that goes in
+    RealESRGAN_x4plus.onnx: 67.1 MB, largest difference from PyTorch 7.7e-07
+SwinIR-M_classical_x2: SwinIR, 2x, 11.75 M parameters
+    11.64 million multiplications for a pixel that goes in
+    SwinIR-M_classical_x2.onnx: 58.0 MB, largest difference from PyTorch 1.4e-06
+dt_realplksr_x2: PLKSR, 2x, 7.37 M parameters
+    7.36 million multiplications for a pixel that goes in
+    dt_realplksr_x2.onnx: 29.8 MB, largest difference from PyTorch 1.5e-05
+dt_realplksr_x4: PLKSR, 4x, 7.39 M parameters
+    7.38 million multiplications for a pixel that goes in
+    dt_realplksr_x4.onnx: 29.9 MB, largest difference from PyTorch 1.8e-03
+realesr-general-x4v3: RealESRGAN Compact, 4x, 1.21 M parameters
+    1.21 million multiplications for a pixel that goes in
+    realesr-general-x4v3.onnx: 4.9 MB, largest difference from PyTorch 9.5e-07
+
+== faces.py
+5 faces, 28 to 147 pixels between the eyes
+x2 2xPublic_realplksr_dysample_layernorm_gan                                                  eyes  0.76 %  mouth  0.51 %  all  0.68 %   the worst face  1.26 %
+x2 2xPublic_realplksr_dysample_layernorm_pretrain                                             eyes  0.69 %  mouth  0.53 %  all  0.71 %   the worst face  1.27 %
+x2 2xPublic_realplksr_dysample_layernorm_real                                                 eyes  0.86 %  mouth  0.84 %  all  0.85 %   the worst face  1.53 %
+x2 2xPublic_realplksr_dysample_layernorm_real_nn                                              eyes  0.85 %  mouth  0.83 %  all  0.80 %   the worst face  1.93 %
+x2 RealESRGAN_x2plus                                                                          eyes  1.21 %  mouth  1.04 %  all  1.08 %   the worst face  1.72 %
+x2 bicubic                                                                                    eyes  0.91 %  mouth  0.75 %  all  0.94 %   the worst face  2.20 %
+x2 dt_realplksr_x2                                                                            eyes  0.62 %  mouth  0.47 %  all  0.56 %   the worst face  1.11 %
+x2 lanczos                                                                                    eyes  0.83 %  mouth  0.70 %  all  0.90 %   the worst face  2.12 %
+5 faces, 28 to 147 pixels between the eyes
+x4 2xPublic_realplksr_dysample_layernorm_gan+2xPublic_realplksr_dysample_layernorm_gan        eyes  1.51 %  mouth  1.24 %  all  1.44 %   the worst face  2.99 %
+x4 2xPublic_realplksr_dysample_layernorm_pretrain+2xPublic_realplksr_dysample_layernorm_pretrain eyes  1.83 %  mouth  1.67 %  all  1.95 %   the worst face  4.14 %
+x4 RealESRGAN_x4plus                                                                          eyes  2.54 %  mouth  2.27 %  all  2.11 %   the worst face  4.68 %
+x4 bicubic                                                                                    eyes  2.31 %  mouth  2.13 %  all  2.57 %   the worst face  5.13 %
+x4 dt_realplksr_x4                                                                            eyes  1.53 %  mouth  1.35 %  all  1.65 %   the worst face  2.86 %
+x4 lanczos                                                                                    eyes  2.41 %  mouth  2.16 %  all  2.63 %   the worst face  5.21 %
+x4 realesr-general-x4v3                                                                       eyes  2.28 %  mouth  1.83 %  all  2.53 %   the worst face  4.80 %
+
+== SHA-256 of the weights
+8861dbf394c1732231c4726c051c10e0b981a44427efdd1051de392da281e562  2xPublic_realplksr_dysample_layernorm_gan.safetensors
+4bec96944c60b19f8281edecb4677f51b5ac338e3a9e06696f5036cffd02fec6  2xPublic_realplksr_dysample_layernorm_pretrain.safetensors
+5eb81e8c3e21d57b0ea2aa7931910c97c263c1f23ef9b35fabbd46e98471cd44  2xPublic_realplksr_dysample_layernorm_real.safetensors
+636407b37702f0cd2c93b1f5f7e509b376f02637f2145d3e1d66999ce1d3797c  2xPublic_realplksr_dysample_layernorm_real_nn.safetensors
+49fafd45f8fd7aa8d31ab2a22d14d91b536c34494a5cfe31eb5d89c2fa266abb  RealESRGAN_x2plus.pth
+4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1  RealESRGAN_x4plus.pth
+2032ebf8f401dd3ce2fae5f3852117cb72101ec6ed8358faa64c2a3fa09ed4ac  SwinIR-M_classical_x2.pth
+8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292  realesr-general-x4v3.pth
+0214b82d20a2b7d524c9f70828c7a9b0113a3058ff3eb3cabe2b11783645c381  dt_realplksr_x2.pth
+37a1a6245ea29dc17655b1df64ba5090b0d5ed9d4b50525a722c53e378d552f1  dt_realplksr_x4.pth
