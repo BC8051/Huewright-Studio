@@ -1,7 +1,7 @@
 # 第一間：修正與輸出（3.1.1 修正＋3.2 輸出）
 
-- **最後更新：** 2026-12-30 10:02（台北）
-- **狀態：** 進行中。第一批的程式都在 `fix/3.1.1` @ `f28f987`（審查過；整套測試和四台主機還沒跑完）。第二批已開工。
+- **最後更新：** 2026-12-30 10:48（台北）
+- **狀態：** 進行中。第一批：四台主機測試中（run 52663158061 @ `12a1c69`）。第二批：2-1 已推上 `fix/3.1.1` @ `2ce5220`。
 - **程式分支：** `fix/3.1.1`（子代理 A `wip/3.2-fixes`）、`feature/3.2-output`（子代理 B `wip/3.2-versions`）
 - **基準：** `integration/3.1` @ `5ee92b5`
 
@@ -36,5 +36,9 @@
 - 第三間：遮罩疊圖現在依 `grade_choices.mask_shape` 快取。若替 `LightMask` 加了會改變「選到哪裡」的欄位，要加進 `mask_shape`。
 - 第二間：`.ori` 加進了 `RAW_EXTS`。新常數 `imaging.FULL_NAME_XMP`（`.dng`、`.ori`）是設定不放在 `名稱.xmp` 的 RAW；`sidecar.py` 沒有改。
 - `desktop.closeEvent` 會先呼叫 `closing.WorkAtClose._may_close()`。測試若在修復途中關視窗，要先換掉 `window._ask_repairs`，否則會停在問題視窗。
-- 第二批完成前，第三間請先不要改 `preview.py`、`exports.py`、`imaging.render_color`（修正 2-1）。
+- **第三間：2-1 已在 `fix/3.1.1` @ `2ce5220`，`preview.py`、`imaging.render_color` 可以開始動了**（合併後再改）。`exports.py` 這間還在拆 `export_photo` 的流程（在 `feature/3.2-output`），請先只加必要的幾行。
+  - 新規則：AI 選取和內容保護都在 AI 降噪**之前**的畫面上找（視窗和匯出一樣）。`Optics.denoise_order` 2＝新編輯；1＝3.1.0 的舊編輯，不寫進記錄。改 `optics` 的新路徑要經過 `denoise_order.settled`（編輯）或 `denoise_order.pasted`（貼上），原則寫在 `denoise_order.py` 開頭。
+- **第二間：2-1 在 `copy_settings.py` 加了三處**（`detail` 群組多一個 `denoise_order`、`chosen` 結尾呼叫 `denoise_order.pasted`、`modified` 忽略這個欄位）。沒有改其他結果。
+- 第二間回報的 `raw_denoise.cache_key`：正在修，會在第二批內推上 `fix/3.1.1`。
+- 第二間（不急）：`edit_state._left_file` 對 `.ORI` 仍會看 `名稱.xmp`，應該看 `imaging.FULL_NAME_XMP`。只在好幾筆同大小同時間的失蹤記錄時有影響。
 - raw.pixls.us 在 12-30 08:43（台北）仍連不上，備用分支 `qa/raw-samples` 可用。
