@@ -25,6 +25,8 @@ from io import BytesIO
 import numpy as np
 from PIL import Image
 
+from .photo_copies import file_of, number_of
+
 VERSION = 1
 PART = 1 << 15
 LOOK_TAG = b'\nHWLOOK:'
@@ -58,8 +60,15 @@ class ThumbnailCache:
             if self._first.setdefault(where, path) != path:
                 self._shared.add(where)
 
+    def shares(self, path, signature):
+        """Whether another photo of its folder has this size and time too: then they do not say which photo it is, `content_of` does."""
+        return bool(self._shared) and (os.path.dirname(file_of(path)), *signature) in self._shared
+
     def _file(self, path, signature, side, kind=''):
         size, mtime = signature
+        if kind and (number := number_of(path)):        # (3.2: a virtual copy has a look of its own; the photo is the same)
+            kind += f'|copy {number}'
+        path = file_of(path)
         if self._shared and (os.path.dirname(path), size, mtime) in self._shared:
             what = content_of(path)
             if not what:
@@ -100,6 +109,18 @@ class ThumbnailCache:
                 return np.asarray(image.convert('RGB')).astype(np.uint16) * 257
         except (OSError, ValueError):
             return None
+
+    def forget(self, path, signature, side=168):
+        """Another photo has this name by now, and the same size and time (3.2, moved_photos.py)."""
+        if signature is not None:
+            for kind in ('', '|look'):
+                file = self._file(path, signature, side, kind)
+                if file is None:            # (it cannot be read: nothing is kept of it by its content)
+                    continue
+                try:
+                    file.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def put_look(self, path, signature, side, image, digest):
         if digest:

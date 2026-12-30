@@ -24,6 +24,7 @@ from shiboken6 import isValid
 
 from . import capture_info
 from .i18n import tr
+from .photo_copies import file_of
 
 MISSING, SEPARATOR = '—', ' · '
 NOTHING = '沒有拍攝參數'
@@ -129,7 +130,8 @@ class CaptureLine(QWidget):
         if not inside(row):
             self.show_photo(None)
             return
-        self.show_photo(photos[row].path, [photos[row + step].path for step in NEIGHBOURS if inside(row + step)])
+        # (a virtual copy was taken as its photo was: photo_copies.py)
+        self.show_photo(file_of(photos[row].path), [file_of(photos[row + step].path) for step in NEIGHBOURS if inside(row + step)])
 
     def show_photo(self, path, beside=()):
         self.path = path

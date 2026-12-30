@@ -28,10 +28,12 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QMenu, QPushButton, QSc
 
 from . import eyes, photo_grid
 from .edit_state import file_signature
+from .photo_copies import file_of
 from .geometry import Geometry, apply_pixels
 from .i18n import exec_localized, set_text, set_tooltip, tr
 from .imaging import RAW_EXTS, quick_preview
 from .panel_widgets import Segmented
+from .photo_filter import Elided
 from .widgets import label
 
 # The picture's box of a cell in the grid (logical pixels): the three sizes the user can choose.
@@ -294,6 +296,10 @@ class EyeCells(photo_grid.PhotoCells):
             painter.drawPixmap(small, icon.pixmap(small.size(), dpr))
         if index.data(photo_grid.EDITED_ROLE):
             photo_grid.draw_edited_badge(painter, box)
+        if index.data(photo_grid.GROUP_ROLE):               # (3.2: above are the words of this view and the number of faces)
+            photo_grid.draw_group_badge(painter, box, index.data(photo_grid.GROUP_ROLE), low=True)
+        if index.data(photo_grid.SHUT_ROLE):
+            photo_grid.draw_shut_badge(painter, box, index.data(photo_grid.SHUT_ROLE))
         text, line = index.data(Qt.ItemDataRole.DisplayRole) or '', photo_grid.caption_box(cell)
         painter.setFont(option.font)
         painter.setPen(photo_grid.TEXT_SELECTED if selected else photo_grid.TEXT)
@@ -641,7 +647,7 @@ class EyeView(QWidget):
             count = f'   {window.photos.index(self.shot) + 1} / {len(window.photos)}'
         except ValueError:
             count = ''
-        _pill(painter, self.shot.path.name + count, left=left, bottom=area.bottom(), ink=QUIET,
+        _pill(painter, self.shot.title + count, left=left, bottom=area.bottom(), ink=QUIET,
               room=max(40, area.left() + room - left))
 
     # the mouse
@@ -771,7 +777,7 @@ class Eyes(QObject):
         row = QHBoxLayout(self.grid_bar)
         row.setContentsMargins(0, 0, 8, 0)
         row.setSpacing(8)
-        self.note = label('相機 JPEG 100%', 'Meta')
+        self.note = Elided('相機 JPEG 100%')
         self.size_choice = Segmented([title for _, title, _ in SIZES], '眼睛格子')
         stored = self.window.settings.value('grid/eye_size', 'medium', type=str)
         self.size_choice.set_index(next((n for n, (name, _, _) in enumerate(SIZES) if name == stored), 1))
@@ -902,7 +908,8 @@ class Eyes(QObject):
     def known(self, shot):
         """The `Record` of a photo, or None. What was found in an earlier state of the file is forgotten."""
         record = self.records.get(shot.path)
-        if record is not None and record.signature != shot.signature:
+        node = lambda signature: getattr(signature, 'node', '')         # (3.2: another file of the same size and time under this name)
+        if record is not None and (record.signature != shot.signature or node(record.signature) != node(shot.signature)):
             for held in (self.cells, self.pieces):
                 for key in [key for key in held.items if key[0] == shot.path]:
                     held.drop(key)
@@ -1108,7 +1115,7 @@ class Eyes(QObject):
         self.whole = self.failed_whole = None
         self.asked.clear()
         window.stage_stack.setCurrentWidget(self.view)
-        set_text(window.file_status, shot.path.name)
+        set_text(window.file_status, shot.title)
         self.view.take(shot, self.known(shot))
         self.sync_controls()
         near = {near.path for near in self._neighbours()} | {shot.path}
@@ -1262,6 +1269,7 @@ class Eyes(QObject):
         with self._lock:
             if self._store is None:
                 self._store = eyes.EyeStore(self.folder)
+                self._store.shares = self.window.thumb_cache.shares     # (3.2: which photos size and time do not tell apart)
             return self._store
 
     def _feed(self):
@@ -1326,6 +1334,7 @@ class Eyes(QObject):
     def _look(self, path, turn, found, again, by_hand, cuts, whole, stopped):
         """On a worker: find the eye if it is not known, cut the pictures. (Record, [Piece]) or None when stopped.
         `again`: a place that was said by hand is taken back first; `by_hand`: one that was said just now."""
+        path = file_of(path)                    # (3.2: the eyes of a virtual copy are those of its photo)
         if stopped():
             return None
         if found is None:
@@ -1418,8 +1427,8 @@ class Eyes(QObject):
             with self._writing:
                 if self.stamps.get(path) != stamp:
                     return None                         # (said again, or taken back, meanwhile)
-                before = former if former is not None else self._kept('get', path, signature)
-                return self._kept('choose', path, signature, place, before)
+                before = former if former is not None else self._kept('get', file_of(path), signature)
+                return self._kept('choose', file_of(path), signature, place, before)
 
         self.window._job(keep, lambda _found, _error: None, busy=False, pool=self.pool)
         self.window._message('已記住眼睛的位置，可用「重新尋找」取消')
@@ -1453,7 +1462,7 @@ class Eyes(QObject):
         if not (self.single or self.only and self.window.gallery_open):
             # (nothing is searched now: the place alone is taken back)
             self.again.discard(path)
-            self.window._job(lambda _: self._kept('forget', path), lambda _result, _error: None, busy=False, pool=self.pool)
+            self.window._job(lambda _: self._kept('forget', file_of(path)), lambda _result, _error: None, busy=False, pool=self.pool)
         self.window._message('已取消指定的位置')
 
     # ---- the developed photo at the same place
@@ -1489,7 +1498,7 @@ class Eyes(QObject):
         if target is None or target[0] is not shot or self.opened is not shot or self.single or window.gallery_open:
             return
         self.target = None
-        place, record, path = target[1], self.known(shot), shot.path
+        place, record, path = target[1], self.known(shot), shot.file
         found = record.found if record is not None else None
         if place is None and found is not None:
             place = tuple(found.point)
@@ -1559,7 +1568,7 @@ class Eyes(QObject):
             menu.addAction(window.key_actions['eye_developed'])
         menu.addAction('回到照片', self.leave)
         menu.addSeparator()
-        menu.addMenu(window.rating_menu)
+        menu.addAction(window.rating_menu.menuAction())     # (not `addMenu`: the menu would go with this one)
         for name in ('pick', 'reject', 'unflag'):
             menu.addAction(window.key_actions[name])
         exec_localized(menu, position)

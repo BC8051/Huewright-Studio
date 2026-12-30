@@ -23,6 +23,7 @@ from .adobe import read_photo_settings
 from .edit_state import CatalogMark, EditSettings
 from .failures import describe
 from .i18n import exec_localized, tr
+from .photo_copies import number_of
 from .sidecar import LATE, Found, Ledger, Record, Row, Written, find, joined, look, new_place, packet_for, write
 
 SETTING = 'xmp/auto'
@@ -51,7 +52,7 @@ class SettingsBeside:
         self.sidecar_taken = {}                     # path -> (file name, signature, revisions, mark): read, not to be written
         self.sidecar_seen = {}                      # path -> signature of the file the user is to be asked about
         self.sidecar_over = {}                      # path -> signature of the file the user has decided against
-        self.sidecar_since = {}                     # path -> (when, whether by this catalog) the file of a new photo was written
+        self.sidecar_since = {}         # path -> (when, whether by this catalog, for a photo of which name) the file of a new photo was written
         self.sidecar_former = {}                    # path -> where a photo that was renamed or moved was before
         self.sidecar_failed = {}                    # path -> (Record, times tried)
         self.sidecar_told = set()
@@ -71,10 +72,10 @@ class SettingsBeside:
         if on:                              # what was edited meanwhile follows
             self._look_later(tuple(self.display_paths))
 
-    @staticmethod
-    def _may_have_file(path):
-        """Not beside the program's own pictures (the demo photo): in its folder nothing is written."""
-        return ASSETS not in path.parents
+    def _may_have_file(self, path):
+        """Not beside the program's own pictures (the demo photo): in its folder nothing is written. And not a virtual copy
+        (3.2, virtual_copies.py): it is in the catalog only."""
+        return not number_of(path) and ASSETS not in path.parents and path not in self.missing      # (and it is there)
 
     def _stored_at(self, path):
         if self.catalog is None:
@@ -86,12 +87,17 @@ class SettingsBeside:
     def _settings_brought(self, path, notes=None):
         """The settings a photo that is opened without any brings along. Not those beside a photo whose own file was changed
         since they were made: whether they are to be applied is asked (`_offer_changed`)."""
+        if number_of(path):
+            return None
         changed = self.catalog is not None and str(path) in self.catalog.changed
-        return read_photo_settings(path, notes, beside=not changed)
+        brought = read_photo_settings(path, notes, beside=not changed)
+        return brought if brought is not None else self._opened_with(path)      # (3.2: open_rules_dialog.py)
 
     # ---- edits that were just made ----
     def _write_beside(self, edits, marks, in_catalog=True, failed=()):
         """The edits and marks (path -> record) the catalog has just stored go beside their photos."""
+        if in_catalog:
+            self._prints_soon(path for path in {**edits, **marks} if path not in failed)
         if not self._beside_on():
             return
         for path in {**edits, **marks}:
@@ -238,7 +244,10 @@ class SettingsBeside:
         """On a worker: (what has to be compared, the photos there was no time for)."""
         if not self._beside_on():
             return (), ()
-        photos = {path: self._stored_at(path) for path in paths if self._may_have_file(path)}
+        # (3.2: a photo that may have another one's name by now is compared when that is known, `_look_for_moved`. The file
+        # of its name can be the other one's, and which of the two is right cannot be seen from it.)
+        waits = self._names_in_doubt(paths) if isinstance(paths, dict) else frozenset(self.names_doubted)
+        photos = {path: self._stored_at(path) for path in paths if self._may_have_file(path) and path not in waits}
         try:
             return look(self.sidecars, photos, names, monotonic() + seconds)
         except Exception as error:      # noqa: BLE001 - the folder opens with what the catalog has
@@ -371,7 +380,8 @@ class SettingsBeside:
                     marked.append(shot)
                 if not has_edits and not has_mark:      # (a photo that was moved: the catalog can have something later)
                     own = contents.saved[0] == self.sidecars.identity
-                    self.sidecar_since[path] = (max(contents.saved[1:]) if own else item.signature[1] + LATE), own
+                    self.sidecar_since[path] = ((max(contents.saved[1:]) if own else item.signature[1] + LATE), own,
+                                                Path(contents.photo).name)
                 change = _change(shot, values)
                 if change is not None and shown:
                     steps.append(change)

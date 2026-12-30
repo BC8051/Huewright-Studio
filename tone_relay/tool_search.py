@@ -20,8 +20,16 @@ class Tool:
 
 TOOLS = (
     Tool('open', '選擇照片…', '檔案', 'open import raw 匯入 导入'),
+    Tool('card_import', '從記憶卡匯入…', '檔案', 'import memory card sd cfexpress backup copy rename dcim 記憶卡 存储卡 匯入 导入 備份 备份 改名 重新命名 複製 复制'),
+    Tool('client_proof', '客戶選片…', '檔案', 'client proof gallery contact sheet selection web page html 客戶 客户 選片 选片 網頁 网页 編號 编号 浮水印 水印'),
+    Tool('client_return', '貼上客戶的選片…', '檔案', 'client selection paste numbers picked 客戶 客户 選片 选片 貼上 粘贴 編號 编号 留用'),
     Tool('grid', '格狀檢視', '照片', 'grid gallery catalog 格状检视 縮圖 缩略图'),
     Tool('eyes', '只看眼睛', '照片', 'eyes eye face faces cull culling 眼睛 眼 臉 脸 人臉 人脸 對焦點 对焦点 挑片 選片 选片'),
+    Tool('steps', '編輯步驟與快照', '步驟', 'history steps undo redo snapshot snapshots version versions 歷史 历史 步驟 步骤 快照 版本 復原 撤销 重做'),
+    Tool('open_rules', '開檔自動套用規則…', '照片', 'rules rule open import first default defaults iso 開檔 打開 规则 規則 自動 自动 預設 预设'),
+    Tool('albums', '相簿', '相簿', 'album albums collection collections 相簿 相册 收藏 集合'),
+    Tool('side_by_side', '兩張並排比較', '照片', 'compare side by side two photos survey candidate burst cull 並排 并排 比較 比较 兩張 两张 挑片 選片 选片 連拍 连拍'),
+    Tool('similar', '相似照片', '照片', 'similar photos group stack burst series eyes shut closed blink 相似 分組 分组 堆疊 堆叠 收合 展開 展开 連拍 连拍 閉眼 闭眼 眨眼 挑片'),
     Tool('match', '參考追色', '追色', 'match 調色 reference 参考追色 白平衡'),
     Tool('exposure', '曝光與白平衡', '編輯', 'edit 細部調色 细部调色 exposure kelvin light 曝光与白平衡 contrast highlights shadows whites blacks tint '
          'vibrance saturation 對比 对比 亮部 陰影 阴影 白色 黑色 色調 色调 飽和度 饱和度'),

@@ -4,6 +4,30 @@
 - Branches, all from `integration/3.1`: `fix/3.1.1` and then `feature/3.2-output` (room 1), `feature/3.2-library` (room 2), `feature/3.2-portrait` (room 3). `qa-28.yml` runs on a push to them; put `[skip ci]` into a checkpoint that needs no hosts.
 - Nobody merges another room's branch except `fix/3.1.1`. The integration is a step of its own, at the owner's word.
 
+# 3.2, room 2: photo management and batches (feature/3.2-library, 2026-12-30)
+
+- Ledger `library_32`; accounts in `docs/studio/CATALOG-3.2.md`, `VIRTUAL-COPIES-3.2.md`, `EVEN-FACES-3.2.md`, `FILTER-SORT-3.2.md`, `STEPS-SNAPSHOTS-3.2.md`, `COMPARE-3.2.md`, `CARD-IMPORT-3.2.md`, `ALBUMS-3.2.md`, `OPEN-RULES-3.2.md`, `GROUPS-3.2.md`, `CLIENT-SELECTION-3.2.md`. From `integration/3.1` @ `5ee92b5`, with `fix/3.1.1` merged in.
+- **A photo of the list may be a virtual copy**: its `path` is one that cannot exist. Read `shot.file`, show `shot.title`, keep by `shot.path`; outside of the window `photo_copies.file_of(path)`. Nothing of a copy is written beside the photo. `EditStore` refuses a copy's path in the tables of the photos.
+- `EditStore.find_moved` asks `moved_search.py`; a new table with records of photos needs its place there, in `_TABLES`, in the repair and with `left_records`.
+- A photo and its copies have one source file: results of `process_batch` are matched by their order, not by the file.
+- Undo, redo and a click in the list of the steps go through `history_steps._through_steps`; what a step brings with it (renamed photos, copies) belongs in there, once for each step.
+- Snapshots: table `photo_snapshots`, `snapshots.py`. The card import has a journal of its own, `<data>/card-import.sqlite3`. **Nothing below the source of an import may be opened for writing** (a test with an audit hook looks).
+- While two photos are side by side (`window.compare.on`) `gallery_open` is true and no photo is opened behind it; keys go through `Compare.takes`.
+- A menu for one right click takes a menu of the menu bar in with `addAction(menu.menuAction())`, never `addMenu`.
+- How photos were taken is kept in `<data>/facts` (`photo_facts.py`); raise `READER` when what is read changes.
+- What follows a photo to a new name goes through `followers.py` (snapshots, places in albums, what the rules gave): a new table of that kind is one `Following` and a name in `edit_state._FOLLOWING`, `photo_prints.FOLLOWING` and `RECORDS`.
+- In an album `window.folder` is None and `window.album` is set. A photo whose file is not there (`_is_missing`) is asked for nothing: no thumbnail, no data of the camera, no `.xmp`.
+- Settings of a photo that has none of its own come from `beside._settings_brought` alone, which also asks the rules. `Edit.drawn` (its thumbnail shows settings), not `Edit.edited`, says whether a thumbnail is to be made of the settings.
+- `window.photos` is what is seen; photos folded away in a group are not in it. Something that is done to the whole list asks `groups.asked(shots, title)`.
+- Numbers of `Qt.UserRole` for signs in the grid stand in `photo_grid.py` only: two parts had taken the same (`test_library_seams32.Signs`).
+- The page for a client may have no address in it and no script but its own; its first lines say so to the browser. Which number is which photo is in `<data>/client-selections.sqlite3` only.
+- `process_batch` gives its results in the order of the photos: the page for the client and the copies depend on it.
+- **For the integration, what git does not show:** `encode_state(state, path=...)` of room 1 is wanted where virtual copies are stored (`file_of(path)`), in `EditStore.add_snapshot` and in `open_rules.pack`. The last is kept for all photos of one rule (`rule_gifts`): `frame_change.version_for(path)` belongs into that key, or a RAF and a CR3 share one record. New files of the other rooms that read `shot.path` (`fuji_panel`, `lens_panel`, `photoshop_window`, `camera_look`, `parts_final`) must read `shot.file`. `browse_folder`: `_ordered(_with_copies(beside_their_photos(...)))`. Then run `tests/test_library_seams32.py` first.
+- Work that goes on by itself and is light uses `_quiet_job`: `_job` makes the thumbnail that is being drawn in the background begin again.
+- Tests: an error in a Qt slot is only printed, the test goes on; eight processes beside each other show here what a slow host shows. Before a window is deleted its workers must be done (`let_go` in `tests/test_steps32.py`).
+- For the integration: `compare_view.py` has its own answer to the touchpad; room 3 has `touchpad.slide` and `touchpad.pinch` for that.
+- Rollback: revert the merges. 3.1.0 opens the catalog as it is; copies, snapshots, albums and rules are then not seen.
+
 # 3.1.1, room 1: fixes and how a photo was taken (fix/3.1.1, 2026-12-30)
 
 - Ledger `fixes_311`, account `docs/studio/FIXES-3.1.1.md`. From `integration/3.1` @ `5ee92b5`. The other rooms merge this branch, and only this one.

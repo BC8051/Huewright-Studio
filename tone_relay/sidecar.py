@@ -38,6 +38,7 @@ from .adobe import (EDITS, MAX_XMP, STATE_NS, UNREADABLE, _description, _gathere
                     embedded_settings, is_camera_raw, move_new, read_description, xml_text)
 from .edit_state import CatalogMark, EditSettings, _folded, encode_state, file_signature, same_file
 from .lr_profile import CRS, RDF, XMP, _crs, ns
+from .photo_copies import number_of
 
 XAP, DM = 'http://ns.adobe.com/xap/1.0/', 'http://ns.adobe.com/xmp/1.0/DynamicMedia/'
 ET.register_namespace('xmp', XAP)
@@ -483,6 +484,8 @@ def write(record, ledger, history=None):
     """Write one record beside its photo. The file is not touched when it was changed elsewhere since it was last read
     or written here and says something else (`Written.differs`); that is the user's to decide."""
     photo = record.photo
+    if number_of(photo):                    # (nobody asks for it: beside._may_have_file)
+        raise ValueError('A virtual copy has no settings file.')
     opened, brought = find(photo), False
     if opened is None and record.former is not None:
         opened = _bring(record.former, photo)

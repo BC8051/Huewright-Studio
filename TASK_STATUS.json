@@ -2179,6 +2179,46 @@
     "next": "the owner's RAW files with Lightroom's 自適應色彩 exports, to set the rules against",
     "evidence": "docs/studio/ADAPTIVE-COLOUR-3.1.md, tests/test_adaptive_look31.py"
   },
+  "library_32": {
+    "agent": "Claude, room 2, with two agents at the owner's wish",
+    "branch": "feature/3.2-library",
+    "base": "integration/3.1 @ 5ee92b5; fix/3.1.1 @ 12a1c69 merged in",
+    "owner": "2026-12-30 09:40 (Tokyo): section 4 of the orders for three chat rooms, photo management and batches",
+    "status": "all three batches built and merged into feature/3.2-library. Waits for the integration. Not merged elsewhere, not packaged, not released",
+    "batch_1": {
+      "4-1": "edits of a burst found after a rename: photo_prints.py, moved_search.py (docs/studio/CATALOG-3.2.md)",
+      "4-2": "virtual copies: photo_copies.py, virtual_copies.py (docs/studio/VIRTUAL-COPIES-3.2.md)",
+      "4-3": "pasted settings evened out by the faces: even_faces.py (docs/studio/EVEN-FACES-3.2.md)",
+      "4-4": "filter and order by how photos were taken: photo_facts.py, photo_filter.py (docs/studio/FILTER-SORT-3.2.md)"
+    },
+    "batch_2": {
+      "4-5": "list of the edit steps, named snapshots: history_steps.py, history_panel.py, snapshots.py (docs/studio/STEPS-SNAPSHOTS-3.2.md)",
+      "4-6": "two photos side by side: compare_view.py (docs/studio/COMPARE-3.2.md)",
+      "4-7": "import from a memory card: card_import.py, card_journal.py, card_import_dialog.py (docs/studio/CARD-IMPORT-3.2.md). Owner 2026-12-30 17:28: videos are not copied"
+    },
+    "batch_3": {
+      "4-8": "albums: albums.py, album_panel.py, followers.py (docs/studio/ALBUMS-3.2.md)",
+      "4-9": "rules for photos opened for the first time: open_rules.py, open_rules_dialog.py (docs/studio/OPEN-RULES-3.2.md)",
+      "4-10": "similar photos as groups, eyes that may be shut: photo_groups.py, group_view.py, eyelids.py (docs/studio/GROUPS-3.2.md)",
+      "4-11": "selection by the client: client_proof.py, client_proof_dialog.py (docs/studio/CLIENT-SELECTION-3.2.md)"
+    },
+    "tests_batch_1": "8861966, here (aarch64, 2 cores): 47 of 50 parts passed at once, two killed for memory and passed when run again by module, two tests of test_half_size_xtrans25 fail on this machine with 3.1.0 as well. 14 stored edits, 70 results, equal to v3.1.0. Hosts, run 52663489375: ubuntu-24.04 no failed test, two of test_ori32 skipped, which counts as not passed; windows-2022 failed: test_capture_line32 (room 1, also on its branch) and test_camera_window301.Borrowed (cause not found, not seen here)",
+    "tests_batch_2": "4a4b6d7, here: 95 of 96 parts, 2757 tests; the other part has the same two tests of test_half_size_xtrans25. Hosts, run 52683841042 of da56eca7: ubuntu-24.04 success; windows-2022 35 and macos-15-intel 24 failed tests, those of this room for wide letters without fonts and for temp folders reached by a link or a short name (repaired in ca8ee8d, d653921, 4a4b6d7), the others repaired by room 1 (f083d0f)",
+    "tests_batch_3": "df7d62e, here: 94 of 96 parts, 2919 tests; not passed: the two tests of test_half_size_xtrans25 that fail on this machine with 3.1.0 as well, and once test_heif_thumb24 (it timed the loading of the program too; repaired in abc29b2). 14 stored edits, 70 readings and pictures, equal to v3.1.0. Hosts, run 52766819549 of df7d62e: windows-2022 and macos-15-intel success; ubuntu-24.04: one of 32 parts stood still in test_file_dialogs30 (repaired in 5fa52bc: only the test), all others passed. Earlier runs: 52731155278 stopped at audit_sources.py, 52738331987 found faults in four tests of this room. macos-15 runs on the integration branch only",
+    "found_on_the_way": [
+      "a test that deletes a window (deleteLater, then DeferredDelete) while a worker still says its result stands still for ever: MainWindow.event is Python, the destructor keeps the interpreter and waits for the worker. Wait for the pools first (tests/test_steps32.py, let_go)",
+      "after the first right click on a photo every change of the selection raised an error (3.0.1, 3.1.0): 0cea7f9; the same in the menus side by side and on the eyes: 87ba949",
+      "raw_denoise.cache_key went by path, size and time: room 1 has repaired it (259c5d9)"
+    ],
+    "known": [
+      "4-3 was tried on one real face only",
+      "virtual copies are in the catalog, not in the .xmp",
+      "4-10: groups and closed eyes were tried on few free photos; looking down may be marked. Off by default",
+      "4-11: no real phone was tried, and no Safari",
+      "photos folded away in a group are not touched by rating, deleting or an export unless the user says so in the question"
+    ],
+    "next": "the integration of the three rooms; the owner's trial of 4-3 and 4-10 with his own photos"
+  },
   "sidecar_31": {
     "agent": "Claude",
     "branch": "feature/3.1-sidecar",
