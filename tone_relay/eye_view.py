@@ -32,6 +32,7 @@ from .geometry import Geometry, apply_pixels
 from .i18n import exec_localized, set_text, set_tooltip, tr
 from .imaging import RAW_EXTS, quick_preview
 from .panel_widgets import Segmented
+from .photo_filter import Elided
 from .widgets import label
 
 # The picture's box of a cell in the grid (logical pixels): the three sizes the user can choose.
@@ -771,7 +772,7 @@ class Eyes(QObject):
         row = QHBoxLayout(self.grid_bar)
         row.setContentsMargins(0, 0, 8, 0)
         row.setSpacing(8)
-        self.note = label('相機 JPEG 100%', 'Meta')
+        self.note = Elided('相機 JPEG 100%')
         self.size_choice = Segmented([title for _, title, _ in SIZES], '眼睛格子')
         stored = self.window.settings.value('grid/eye_size', 'medium', type=str)
         self.size_choice.set_index(next((n for n, (name, _, _) in enumerate(SIZES) if name == stored), 1))

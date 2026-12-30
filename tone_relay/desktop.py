@@ -61,6 +61,7 @@ from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
 from .even_faces import EvenFaces
+from .photo_filter import Elided, PhotoFilter
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
 from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, interface as export_interface
 from .failures import UnsupportedRaw, describe
@@ -739,7 +740,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, EvenFaces, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -791,6 +792,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
+        self.facts_folder = data_path / 'facts'             # 3.2: how the photos were taken (photo_filter.py)
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
@@ -1333,7 +1335,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.list.customContextMenuRequested.connect(self._photo_context_menu)
         self.list.horizontalScrollBar().valueChanged.connect(self._queue_thumbnails)
         self.list.horizontalScrollBar().rangeChanged.connect(self._queue_thumbnails)
-        self.strip_status = label('已加入照片', 'Meta')
+        self.strip_status = Elided('已加入照片')
         self.strip_status.setContentsMargins(9, 3, 8, 3)
         self.catalog_bar = QWidget()
         self.catalog_bar.setObjectName('CatalogBar')
@@ -1343,6 +1345,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         strip_row = QHBoxLayout()
         strip_row.setSpacing(8)
         strip_row.addWidget(self.strip_status, 1)
+        self._build_photo_filter(strip_row, self.facts_folder)
         strip_row.addWidget(self.eyes.build_grid_bar())     # 只看眼睛 (in the grid)
         catalog_layout.addLayout(strip_row)
         filter_row = QHBoxLayout()
@@ -2975,6 +2978,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             action.setCheckable(True)
             action.setChecked(self.settings.value(f'workspace/{key}', True, type=bool))
             action.triggered.connect(lambda shown, name=key: self._set_panel_preference(name, shown))
+        view_menu.addMenu(self.sort_menu)
         self.grid_action = view_menu.addAction('格狀檢視')
         self.grid_action.setCheckable(True)
         self.grid_action.setShortcut(QKeySequence('Ctrl+Shift+G'))
@@ -3217,7 +3221,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         # every photo was gone until the program was started again.)
         filtered_out = bool(self.display_paths) and not self.photos
         self.catalog_bar.setVisible(filtered_out or bool(self.photos) and (
-            self.gallery_open or (strip and not self.focus_mode)) and (self.filter_shown or self.gallery_open))
+            self.gallery_open or (strip and not self.focus_mode)) and (
+                self.filter_shown or self.gallery_open or bool(self.facts_wanted.count)))
         for key, on in (('photos', self.gallery_open), ('folders', self.folder_panel.isVisibleTo(self)),
                         ('filter', self.filter_shown)):
             with QSignalBlocker(self.left_rail.buttons[key]):
@@ -3338,6 +3343,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._filter_films()                        # (the names in the preset list)
         self.canvas.update()
         self.eyes.retranslate()
+        self._facts_retranslate()
 
     def _activity(self):
         """What the background is doing, for the stall watch: the running jobs' functions and the status line."""
@@ -3478,6 +3484,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             # (the files are asked once, for the catalog and for the photos alike; for many of them on a worker)
             signatures = _signatures(paths)
             stored = _stored_settings(self.catalog, _unread(paths, known, signatures), wait)
+            self._facts_ahead(signatures)
             return *stored, signatures, self._look_beside(signatures, .12 if len(paths) <= READ_HERE else SCAN)
 
         work = read
@@ -3753,6 +3760,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             paths = tuple(dict.fromkeys(paths))
             signatures = _signatures(paths)
             stored = _stored_settings(catalog, _unread(paths, known, signatures))
+            self._facts_ahead(signatures)
             names = {directory: Names(path.name for path in entries if path.suffix.lower() == '.xmp')}
             return paths, *stored, signatures, self._look_beside(signatures, SCAN, names)
 
@@ -3773,7 +3781,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self._sidecars_found(found)
             self._set_gallery(True)
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
-            self._display_photos(path for path in paths if path not in hidden)
+            self._display_photos(self._ordered(path for path in paths if path not in hidden))
             self._message(f'資料夾共 {len(self.photos)} 張照片')
             if self.catalog is not None:
                 self._tell_stored()
@@ -3786,7 +3794,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
     def _show_imported(self, focus=None):
         self.folder_request += 1
         self.folder = None
-        self._display_photos(self.imported_paths, focus=focus)
+        self._display_photos(self._ordered(self.imported_paths), focus=focus)
 
     def _filtered(self, paths, keep=()):
         """The photos of `paths` that pass the filter bar. `keep`: photos that stay even though their edit
@@ -3796,7 +3804,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         flag, edited = self.flag_filter.currentData(), self.edit_filter.currentData()
         photos = (self.photo_index[path] for path in paths if path in self.photo_index)
         return [shot for shot in photos if shot.catalog_mark.matches(minimum, tag, flag)
-                and (edited is None or shot.edited == edited or shot in keep)]
+                and (edited is None or shot.edited == edited or shot in keep) and self._facts_pass(shot)]
 
     def _apply_edit_filter(self, *_):
         """The edit filter chosen by hand, also the entry it already shows: the list is exactly the filter's
@@ -3851,6 +3859,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         if row is None:
             row = self._neighbour_row(photos)
         with QSignalBlocker(self.list):
+            self.list.setCurrentRow(-1)     # (or it moves along with every photo taken away: .3 s for 2500)
             while self.list.count():
                 self.list.takeItem(self.list.count()-1)
             self.photos = photos
@@ -3864,6 +3873,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._sync()
         self._queue_thumbnails()
         self.eyes.list_changed()
+        self._facts_follow()
 
     def _neighbour_row(self, photos):
         """The row in `photos`, the list about to be shown, when the photo on screen is not in it (deleted,
