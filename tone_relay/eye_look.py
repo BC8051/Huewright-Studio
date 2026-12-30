@@ -127,7 +127,7 @@ def _darker(tone, size, x0, y0, centre, radius, upper, lower):
         x, y = (np.concatenate([centre[k] + r * radius * f(turn) for r in reaches]) for k, f in ((0, np.cos), (1, np.sin)))
         open_ = (y > np.interp(x, X, upper) + .05) & (y < np.interp(x, X, lower) - .02) & (np.abs(x) < .46)
         values.append(cv2.remap(tone, np.float32((x - x0) * size - .5)[None], np.float32((y - y0) * size - .5)[None], cv2.INTER_LINEAR)[0][open_])
-    return len(values[0]) >= 12 and (len(values[1]) < 6 or np.median(values[0]) < np.median(values[1]) - .35)
+    return len(values[0]) >= 12 and (len(values[1]) < 6 or np.median(values[0]) < np.median(values[1]) - .12)
 
 
 def _eye(frame, logs, index, side, mesh):
@@ -298,10 +298,17 @@ def _window(image, eye, segments):
     tint = lambda stops: linear_to_lab(np.maximum(np.exp2(stops) - FLOOR, 0))[..., 1:]           # noqa: E731
     seen = tint(soft)
     broad, fine = ((soft - other) @ np.float32((.3, .6, .1)) for other in (base, near))
-    colour = np.maximum(smoothstep(.09, .15, np.linalg.norm(seen - tint(base), axis=-1)), smoothstep(.04, .08, np.linalg.norm(seen - tint(near), axis=-1)))
-    odd = np.maximum(np.maximum(smoothstep(1., 1.7, broad), smoothstep(.40, .85, fine)), colour)
+    # A fold of the lid and the light on it are thin as well, but they run along the lid; hair and rims cross it or lie further up.
+    over = _at(eye.upper, x) - y
+    across = _along_lid(fine, eye, x, length, along, down)
+    strange = np.maximum(across, smoothstep(.20, .30, over))
+    colour = np.maximum(smoothstep(.09, .15, np.linalg.norm(seen - tint(base), axis=-1)), smoothstep(.04, .08, np.linalg.norm(seen - tint(near), axis=-1)) * strange)
+    lit, shaded = smoothstep(.40, .85, fine) * strange, smoothstep(.40, .85, -fine) * np.maximum(strange, smoothstep(1.5, 2.3, -fine))
+    odd = np.maximum(np.maximum(smoothstep(1., 1.7, broad), lit), colour)
+    thick = np.maximum(np.maximum(smoothstep(1., 1.7, broad), smoothstep(.75, 1.2, fine) * strange), colour)     # (ink covers a lit rim)
     # (at the lashes powder lies on dark ground too: without it a light line stood between them and the shadow)
-    dark = np.maximum(smoothstep(.9, 1.6, -broad), smoothstep(.40, .85, -fine)) * smoothstep(.0, .06, np.abs(_at(eye.upper, x) - y))
+    fold = smoothstep(.25, .60, -fine) * (1 - strange) * (1 - smoothstep(1.5, 2.3, -fine))
+    dark = np.maximum(smoothstep(.9, 1.6, -broad) * (1 - fold), shaded) * smoothstep(.0, .06, np.abs(over))
     grown = lambda plane, r: cv2.GaussianBlur(cv2.dilate(plane, _disc(r * length)), (0, 0), max(.4, .5 * r * length))        # noqa: E731
     beside = np.zeros_like(broad)
     if segments is not None:
@@ -310,16 +317,30 @@ def _window(image, eye, segments):
             beside = np.maximum(beside, smoothstep(.35, .65, cv2.remap(plane.astype(np.float32), np.float32(u), np.float32(v), cv2.INTER_LINEAR)))
     zone = (np.abs(x) < .5) & (y < _at(eye.upper, x) - .04) & (y > _at(eye.brow, x) + .04)
     level = float(np.median((skin @ np.float32((.2126, .7152, .0722)))[zone])) if zone.any() else .2
-    return Window(eye, (x0, y0, x1, y1), length, x, y, _at(eye.upper, x) - y, skin, level,
-                  (1 - grown(np.maximum(odd, dark), .010)) * (1 - beside), (1 - grown(odd, .008)) * (1 - beside), 1 - beside,
+    return Window(eye, (x0, y0, x1, y1), length, x, y, over, skin, level,
+                  (1 - grown(np.maximum(odd, dark), .010)) * (1 - beside), (1 - grown(thick, .008)) * (1 - beside), 1 - beside,
                   _softness(logs @ np.float32((.3, .6, .1)), eye, (along, down, middle - (x0, y0)), length))
+
+
+def _along_lid(plane, eye, x, length, along, down):
+    """0 where the lines in `plane` run as the lid does, 1 where they cross it."""
+    smooth = cv2.GaussianBlur(plane, (0, 0), max(.6, .012 * length))
+    dx, dy = cv2.Sobel(smooth, cv2.CV_32F, 1, 0), cv2.Sobel(smooth, cv2.CV_32F, 0, 1)
+    slope = _at(np.gradient(eye.upper, X), x)
+    size = np.sqrt(1 + slope ** 2)
+    # The change from one side of a line to the other: how much of it is along the lid.
+    tangent = [(along[k] + slope * down[k]) / size for k in (0, 1)]
+    wide = max(1., .03 * length)
+    part = cv2.GaussianBlur(np.float32((dx * tangent[0] + dy * tangent[1]) ** 2), (0, 0), wide)
+    whole = cv2.GaussianBlur(dx ** 2 + dy ** 2, (0, 0), wide)
+    return smoothstep(.12, .40, part / np.maximum(whole, 1e-9))
 
 
 def _softness(tone, eye, axes, length):
     """The sigma, in pixels, that would make a sharp edge as soft as the edge of the lashes is here. What is drawn gets as much:
     sharp lashes on a face out of focus lie before the photo."""
     along, down, middle = axes
-    steps = np.linspace(-.10, .10, 41)
+    steps = np.linspace(-.16, .16, 65)
     x = np.linspace(-.30, .40, 24)[:, None]
     y = np.interp(x[:, 0], X, eye.upper)[:, None] + steps[None]
     px = middle[0] + length * (x * along[0] + y * down[0])
@@ -328,7 +349,7 @@ def _softness(tone, eye, axes, length):
     fall = -np.diff(level, axis=1).min(axis=1) / (.005 * length)
     height = level.max(axis=1) - level.min(axis=1)
     sigma = height / np.maximum(fall * 2.507, 1e-6)
-    return float(np.clip(.85 * np.quantile(sigma, .12), 0, .05 * length))
+    return float(np.clip(.85 * np.quantile(sigma, .12), 0, .20 * length))
 
 
 def _disc(radius):
@@ -348,11 +369,9 @@ def powder(window, size):
     reach = (.42 + .55 * size) * room
     up = 1 - smoothstep(.30, 1., np.maximum(over, 0) / reach)
     ends = smoothstep(-.60, -.34, x) * (1 - smoothstep(.46 + .10 * size, .70 + .30 * size, x))
-    dense = up * ends * (.72 + .28 * smoothstep(-.2, .45, x)) * smoothstep(-.012, .012, over)
-    # Under the eye a little, along the outer half of the lower lid.
-    under = window.y - _at(eye.lower, x)
-    below = (1 - smoothstep(.03, .10 + .06 * size, under)) * smoothstep(.012, .04, under) * smoothstep(-.1, .30, x) * (1 - smoothstep(.45, .62, x))
-    return np.maximum(dense, 0 if eye.closed else .55 * below)
+    # (the lashes are its lower edge; beside the corners there is none, and it fades out)
+    edge = .012 + .10 * smoothstep(.42, .62, x) + .05 * (1 - smoothstep(-.56, -.46, x))
+    return up * ends * (.72 + .28 * smoothstep(-.2, .45, x)) * smoothstep(-1., 1., (over - edge + .012) / edge)
 
 
 def line(window, length, strength):
