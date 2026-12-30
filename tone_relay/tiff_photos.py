@@ -1,21 +1,22 @@
-"""TIFF files as Photoshop saves them, where the reader of `imaging` opened them wrongly or not at all (3.2).
+"""TIFF files as Photoshop saves them that the reader of `imaging` refuses (3.2).
 
 Nearly all of them it reads: 8, 16 and 32 bits, LZW and ZIP, either byte order, planes apart, layers (they are beside the picture,
-which is there as one), profiles of every RGB space, indexed, grey and CMYK. What is read here instead:
+which is there as one), profiles of every RGB space, indexed, grey and CMYK. It is asked first, always, and what it opens stays as it
+is to the pixel, for the photo may have been edited. Only where it gives up `read` is asked:
 
     Lab, 16 bits                    was refused as damaged
-    RGB or grey with selections     a saved selection is one more channel. Two of them beside grey were taken for green and blue;
-                                    with RGB the file was refused
+    RGB with saved selections       each is one more channel; with two or more the file was refused
     CMYK, 16 bits, a spot colour    was refused as damaged; the spot colour is left out, as the other extra channels are
-    premultiplied transparency      what is transparent was black. It is white, as paper is and as other programs show it
 
-Only what a file calls premultiplied (ExtraSamples 1) is taken for transparency: a channel without a meaning (0) may be any selection
-the user saved, and one of its own (2) leaves the colours whole, which are shown.
+A file in a mode that is not known says so, and what to do about it.
 
-Every other TIFF goes the way it always went, to the pixel (`unusual`). A file in a mode that is not known says so, and what to do.
+Two kinds it opens, and shows wrongly: grey with two or three saved selections (they are taken for colours), and transparency that is
+premultiplied (it is black). Shown rightly, a photo that was edited in 3.1 or before would come out of an export as another one. So
+they stay, and `warning` has the words that the window shows beside the photo.
 """
 import numpy as np
 from PIL import Image
+import tifffile
 
 from .color import linear_to_srgb, to_u16
 
@@ -25,32 +26,32 @@ MODES = {4: '遮罩', 6: 'YCbCr', 9: 'ICC Lab', 10: 'ITU Lab', 32844: 'LogL', 32
 D50 = np.array([.9642, 1., .8249], np.float32)
 
 
-def unusual(photometric, samples, bits, extras=()):
-    """Whether `read` is asked for a picture of this kind."""
-    if photometric == LAB:
-        return bits != 8
-    if photometric == INKS:
-        return samples < 4 or samples > 4 and bits != 8
-    if photometric in (WHITE_IS_ZERO, BLACK_IS_ZERO):
-        return samples > 2
-    if photometric == RGB:
-        return samples > 4 and bits != 8 or samples >= 4 and tuple(extras)[:1] == (PREMULTIPLIED,)
-    return photometric in (9, 10, 32844, 32845)
-
-
-def unusual_tags(tags):
-    """The same from Pillow's tags of a file."""
-    bits, extras = tags.get(258, (1,)), tags.get(338, ())
-    return unusual(tags.get(262), tags.get(277, 1), bits[0] if isinstance(bits, tuple) else bits, extras if isinstance(extras, tuple) else (extras,))
+def warning(path):
+    """What is to be said of a TIFF that opens and is not shown as it was meant, or ''."""
+    try:
+        with tifffile.TiffFile(path) as file:
+            page = file.pages[0]
+            if page.photometric in (WHITE_IS_ZERO, BLACK_IS_ZERO) and page.samplesperpixel in (3, 4):
+                return '這個灰階 TIFF 帶有存起來的選取範圍，顏色會不對。請在 Photoshop 刪除多餘的色版，再存一次。'
+            if page.photometric == RGB and page.samplesperpixel == 4 and tuple(page.extrasamples)[:1] == (PREMULTIPLIED,):
+                values = page.asarray()
+                alpha = values[3] if page.planarconfig == 2 else values[..., 3]
+                if alpha.min() < (np.iinfo(alpha.dtype).max if alpha.dtype.kind == 'u' else 1.):
+                    return '這個 TIFF 有透明的區域，會顯示成黑色。請在 Photoshop 把圖層平面化，再存一次。'
+    except Exception:                           # noqa: BLE001 - it was opened, that is what counts; a word less
+        pass
+    return ''
 
 
 def read(page, icc=None):
-    """RGB16 in sRGB of a `tifffile` page that is `unusual`, not turned yet."""
+    """RGB16 in sRGB of a `tifffile` page that was refused, not turned yet; None where the reason lies elsewhere (a damaged file)."""
     from .imaging import _rgb16, _to_srgb
     photometric, samples = int(page.photometric), page.samplesperpixel
     if photometric not in (WHITE_IS_ZERO, BLACK_IS_ZERO, RGB, INKS, LAB) or photometric == INKS and samples < 4:
         mode = MODES.get(photometric, f'{photometric}' if photometric != INKS else '雙色調或多色版')
         raise ValueError(f'這個 TIFF 是「{mode}」色彩模式，無法開啟。請在 Photoshop 用「影像 › 模式」改成 RGB 色彩，再存一次。')
+    if photometric == LAB and page.bitspersample == 8 or photometric == INKS and samples == 4 or photometric == RGB and samples < 5 or photometric < 2 and samples < 5:
+        return None
     values = page.asarray()
     if page.planarconfig == 2:
         values = np.moveaxis(values, 0, -1)

@@ -375,7 +375,8 @@ class Photo:
     # 2.8: the settings ask for the AI RAW noise reduction and this (preview) frame was developed without it,
     # because the model is not installed. The window says so and develops the photo again once the model is there.
     ai_missing: bool = False
-    # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`), '' for every other photo.
+    # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`); 3.2: what is wrong with a TIFF
+    # (`tiff_photos.warning`); '' for every other photo.
     camera_note: str = ''
     # 3.1: what a camera's RAW says about the corrections of its lens (`lens_makers.info`), None where it says nothing.
     lens: lens_makers.LensInfo | None = None
@@ -820,12 +821,10 @@ def _rgb16(array, profile=None):
 def _read_tiff(path):
     with tifffile.TiffFile(path) as tif:
         page = tif.pages[0]
-        icc = page.tags.get(34675)
-        orientation = page.tags.get(274)
-        if tiff_photos.unusual(page.photometric, page.samplesperpixel, page.bitspersample, page.extrasamples):
-            return _orientation(tiff_photos.read(page, icc.value if icc else None), orientation.value if orientation else 1)
         if page.photometric not in (0, 1, 2):
             return _read_pillow(path)
+        icc = page.tags.get(34675)
+        orientation = page.tags.get(274)
         values = page.asarray()
         if page.planarconfig == 2:
             values = np.moveaxis(values, 0, -1)
@@ -838,6 +837,19 @@ def _read_tiff(path):
                 raise
             return _read_pillow(path)       # 8 bits: the colour engine takes any profile (scanners, table profiles)
         return _orientation(values, orientation.value if orientation else 1)
+
+def _read_any_tiff(path):
+    """`_read_tiff`, and 3.2 where it gives up: the kinds of Photoshop that it does not know (tiff_photos.py)."""
+    try:
+        return _read_tiff(path)
+    except (OSError, ValueError, TypeError):
+        with tifffile.TiffFile(path) as tif:
+            page = tif.pages[0]
+            icc, orientation = page.tags.get(34675), page.tags.get(274)
+            image = tiff_photos.read(page, icc.value if icc else None)
+            if image is None:
+                raise
+            return _orientation(image, orientation.value if orientation else 1)
 
 def _read_png16(path, pil):
     # OpenCV's decoder (2.8.1): the former one, in Python, took 55 s for a 24 MP file (this application's own PNG
@@ -1122,8 +1134,7 @@ def thumbnail_photo(path, side=112):
         else:
             image = Image.open(path)
         with image:
-            if (image.format == 'TIFF' and (image.tag_v2.get(284) == 2 or tiff_photos.unusual_tags(image.tag_v2))
-                    or image.mode.startswith(('I', 'F'))):
+            if image.format == 'TIFF' and image.tag_v2.get(284) == 2 or image.mode.startswith(('I', 'F')):
                 # Separate planes, 16-bit gray and float: Pillow reads the first wrongly and clips the others to white.
                 return load_photo(path, side).image
             image.draft('RGB', (side*2, side*2))
@@ -1393,7 +1404,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
         if suffix in ('.tif', '.tiff'):
-            image = _read_tiff(path)
+            image = _read_any_tiff(path)
         elif suffix in HEIF_EXTS:
             image = _read_heif(path)
         else:
@@ -1413,7 +1424,8 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
             wide = owned_rgb16(image)
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
-                 wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
+                 wide.shape[:2] if wide is not None else None, ai_missing,
+                 used.note if is_raw else tiff_photos.warning(path) if suffix in ('.tif', '.tiff') else '',
                  lens_makers.info(path) if is_raw and _own_raw(path) else None)
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None, lamps=None):

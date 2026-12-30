@@ -121,6 +121,39 @@ class Usual(Case):
             np.testing.assert_array_equal(load_photo(self.write(np.dstack([self.deep, self.deep[..., 0]]), extrasamples=[kind])).image, self.deep)
 
 
+class AsBefore(Case):
+    """Two kinds that 3.1 opens and shows wrongly. A photo may have been edited like that: the pixels stay, and the window says it."""
+
+    def test_grey_with_selections(self):
+        for count in (2, 3):
+            pixels = np.dstack([self.deep, self.deep[..., 0]])[..., :count + 1]
+            path = self.write(pixels, 'minisblack', planarconfig='contig', extrasamples=['unspecified'] * count)
+            photo = load_photo(path)
+            np.testing.assert_array_equal(photo.image, self.deep)               # (as if the selections were green and blue)
+            self.assertIn('選取範圍', photo.camera_note)
+
+    def test_premultiplied_transparency(self):
+        for alpha, said in ((65535, False), (40000, True), (0, True)):
+            pixels = np.dstack([self.deep, np.full((HIGH, WIDE), 65535, np.uint16)])
+            pixels[30:, :20, 3] = alpha
+            for more in ({}, {'planarconfig': 'separate'}):
+                photo = load_photo(self.write(np.moveaxis(pixels, -1, 0) if more else pixels, extrasamples=['assocalpha'], **more))
+                np.testing.assert_array_equal(photo.image, self.deep)
+                self.assertEqual('透明' in photo.camera_note, said)
+
+    def test_nothing_is_said_of_the_others(self):
+        for pixels, kind, more in ((self.deep, 'rgb', {}), (self.deep[..., 0], 'minisblack', {}), (np.dstack([self.deep, self.deep[..., 0]]), 'rgb', {'extrasamples': ['unspecified']})):
+            self.assertEqual(load_photo(self.write(pixels, kind, **more)).camera_note, '')
+
+    def test_the_new_reader_is_only_asked_where_the_former_one_gives_up(self):
+        with patch.object(tiff_photos, 'read', side_effect=AssertionError('asked')) as asked:
+            for photometric, samples in (('minisblack', 1), ('minisblack', 3), ('minisblack', 4), ('rgb', 3), ('rgb', 4)):
+                pixels = np.dstack([self.deep, self.deep])[..., :samples]
+                more = {'planarconfig': 'contig'} if samples > 1 else {}
+                load_photo(self.write(pixels if samples > 1 else pixels[..., 0], photometric, extrasamples=['unspecified'] * (samples - (3 if photometric == 'rgb' else 1)) or None, **more))
+            self.assertEqual(asked.call_count, 0)
+
+
 class New(Case):
     def test_lab(self):
         xyz = self.light @ SRGB_D50.T / np.array([.9642, 1., .8249])
@@ -132,24 +165,14 @@ class New(Case):
         self.opens_as(self.write(np.moveaxis(coded, -1, 0), 'cielab', planarconfig='separate'), self.chart)
 
     def test_saved_selections(self):
-        grey, more = self.deep[..., 0], [self.deep[..., 1], self.deep[..., 2], self.deep[..., 0]]
+        more = [self.deep[..., 1], self.deep[..., 2], self.deep[..., 0]]
         for count in (2, 3):
-            path = self.write(np.dstack([grey, *more[:count]]), 'minisblack', planarconfig='contig', extrasamples=['unspecified'] * count)
-            np.testing.assert_array_equal(load_photo(path).image, grey[..., None].repeat(3, 2))
-        for count in (2, 3):
-            pixels = np.dstack([self.deep, *more[:count]])
-            np.testing.assert_array_equal(load_photo(self.write(pixels, extrasamples=['unspecified'] * count)).image, self.deep)
-        self.opens_as(self.write((np.dstack([grey, *more[:2]]) // 257).astype(np.uint8), 'minisblack', planarconfig='contig',
-                                 extrasamples=['unspecified'] * 2), self.chart[..., :1].repeat(3, 2))
-
-    def test_transparency_is_white(self):
-        alpha = np.ones((HIGH, WIDE, 1))
-        alpha[30:, :20], alpha[30:, 20:40] = 0, .5
-        wanted = self.chart * alpha + 1 - alpha
-        deep = np.rint(np.dstack([self.chart * alpha, alpha]) * 65535).astype(np.uint16)
-        for pixels in (deep, np.rint(deep / 257).astype(np.uint8), np.dstack([deep, deep[..., 0]])):
-            kinds = ['assocalpha', *['unspecified'] * (pixels.shape[2] - 4)]
-            self.opens_as(self.write(pixels, extrasamples=kinds), wanted, 2.5, pixels.shape)
+            for kind in ('unspecified', 'assocalpha'):
+                pixels = np.dstack([self.deep, *(np.full((HIGH, WIDE), 65535, np.uint16) if kind == 'assocalpha' and not index else one for index, one in enumerate(more[:count]))])
+                path = self.write(pixels, extrasamples=[kind, *['unspecified'] * (count - 1)])
+                np.testing.assert_array_equal(load_photo(path).image, self.deep)
+        small = (np.dstack([self.deep, *more[:2]]) // 257).astype(np.uint8)
+        np.testing.assert_array_equal(load_photo(self.write(small, extrasamples=['unspecified'] * 2)).image, self.deep // 257 * 257)
 
     def test_inks(self):
         inks = np.dstack([1 - self.chart, .2 * self.chart[..., 0]])
@@ -160,8 +183,8 @@ class New(Case):
             np.testing.assert_array_equal(load_photo(path).image, plain)
 
     def test_turned(self):
-        for kind in ('cielab', 'minisblack'):
-            pixels = np.zeros((20, 30, 3), np.uint16)
+        for kind in ('cielab', 'rgb'):
+            pixels = np.zeros((20, 30, 3 if kind == 'cielab' else 5), np.uint16)
             pixels[:5, :5] = 65535
             path = self.write(pixels, kind, planarconfig='contig', extrasamples=None if kind == 'cielab' else ['unspecified'] * 2, tags=((274, 'H', 1, 6, True),))
             image = load_photo(path).image
