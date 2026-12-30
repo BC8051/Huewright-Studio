@@ -97,6 +97,44 @@ class Damaged(Folder):
                 again = EditStore(self.store.location)
                 self.assertEqual((len(again.read_many(self.photos)), len(again.read_marks(self.photos))), (300, 300))
 
+    def test_nor_does_a_comma_between_two_columns(self):
+        self.store.save_many([(path_of(path, 1), self.now[path], 5, edited(.7)) for path in self.photos])
+        self.store.backup()
+        data, (at,) = self.places(b'flag INTEGER, deleted INTEGER')         # (of the copies: read as one column with a long type)
+        at += len(b'flag INTEGER')
+        self.store.location.write_bytes(data[:at] + b' ' + data[at + 1:])
+        again = EditStore(self.store.location)
+        self.assertEqual((len(again.read_many(self.photos)), sum(map(len, again.copies.values()))), (300, 300))
+        self.assertIsNotNone(again.recovered)
+
+    def test_rows_with_nothing_in_them_are_not_what_was_there(self):
+        """The end of a page is missing: SQLite gives rows of nothing for it, and no error. The daily copy was not asked for the places."""
+        album = self.store.add_album('A')
+        self.store.put_in_album(album.id, list(self.now.items()))
+        self.store.backup()
+        data, found = self.store.location.read_bytes(), 0
+        with closing(sqlite3.connect(self.store.location)) as db:
+            root, = db.execute("SELECT rootpage FROM sqlite_master WHERE name = 'edits'").fetchone()
+        for page in range(1, len(data) // 4096):
+            broken = bytearray(data)
+            broken[page * 4096 + 2048:(page + 1) * 4096] = bytes(2048)
+            self.store.location.write_bytes(broken)
+            try:
+                with closing(sqlite3.connect(self.store.location)) as db:
+                    empty, = db.execute('SELECT count(*) FROM album_photos NOT INDEXED WHERE path IS NULL').fetchone()
+            except sqlite3.DatabaseError:
+                continue
+            if not empty:
+                continue
+            found += 1
+            broken[(root - 1) * 4096:root * 4096] = b'\xff' * 4096         # (and something else that is noticed)
+            self.store.location.write_bytes(broken)
+            again = EditStore(self.store.location)
+            again.read_many(self.photos)
+            self.assertIsNotNone(again.recovered)
+            self.assertEqual(len(again.album_photos(album.id)[0]), 300)
+        self.assertGreater(found, 2)
+
 
 class Nested(Folder):
     def test_a_record_nested_too_deep_is_one_that_cannot_be_read(self):

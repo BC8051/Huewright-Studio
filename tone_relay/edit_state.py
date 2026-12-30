@@ -5,6 +5,7 @@ from collections import Counter
 from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from dataclasses import asdict, dataclass, fields, replace
+from functools import cache
 import json
 import math
 import os
@@ -811,6 +812,21 @@ def _is_damage(error):
             or (getattr(error, 'sqlite_errorcode', None) or 0) & 0xff in _DAMAGED)
 
 
+@cache
+def _columns(table):
+    """The types of the columns of a table: what a sound row has there. None: anything, only the names and times have to be right."""
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.execute(f'CREATE TABLE {table} ({dict(_TABLES)[table]})')
+        return tuple({'TEXT': str, 'INTEGER': int}[kind] if key or name == 'revision' else None
+                     for _, name, kind, _, _, key in db.execute(f'PRAGMA table_info({table})'))
+
+
+def _is_row(table, row):
+    """Whether a row of a damaged catalog is one. (A page of which the end is missing gives rows with nothing in them, without an error.)"""
+    kinds = _columns(table)
+    return len(row) == len(kinds) and all(kind is None or isinstance(value, kind) for kind, value in zip(kinds, row))
+
+
 def _connection(location, wait=5.):
     """Text with damaged letters in it is read all the same. (SQLite has no sums over its pages: one flipped bit in the tag of one photo
     was an error for the query, and none of the photos of its folder could be opened, until 3.2.)"""
@@ -1122,7 +1138,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
         for order in ('ASC', 'DESC'):
             try:
                 with closing(_connection(location)) as db:
-                    yield from db.execute(f'SELECT * FROM {table} ORDER BY rowid {order}')
+                    yield from (row for row in db.execute(f'SELECT * FROM {table} ORDER BY rowid {order}') if _is_row(table, row))
             except (sqlite3.Error, UnicodeDecodeError):
                 continue
             else:
@@ -1133,9 +1149,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
         """Whether every row of a table can be read."""
         try:
             with closing(_connection(location)) as db:
-                for _ in db.execute(f'SELECT * FROM {table} ORDER BY rowid'):
-                    pass
-            return True
+                return all(_is_row(table, row) for row in db.execute(f'SELECT * FROM {table} ORDER BY rowid'))
         except (sqlite3.Error, UnicodeDecodeError):
             return False
 
