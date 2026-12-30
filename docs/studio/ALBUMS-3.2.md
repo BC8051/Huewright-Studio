@@ -48,7 +48,7 @@ in the catalog, and written beside the photo when it is there again.
 
 ## Tested, measured
 
-- `tests/test_albums32.py`: 32 tests of the tables and of the window. 30 protections were taken out one at a time in a copy of the tree. Six went unnoticed the first time: for four the
+- `tests/test_albums32.py`: 30 tests of the tables and of the window. 30 protections were taken out one at a time in a copy of the tree. Six went unnoticed the first time: for four the
   tests were completed, two were code that was not needed and is gone.
 - `benchmarks/catalog32/earlier_versions.py`: 3.1.0 and 3.0.1 on a catalog with an album, also of a photo with nothing else, before and after a rename.
 - Two processors, no display (`python benchmarks/catalog32/measure_albums.py`): 2,500 photos of 25 folders in one album, 200 more albums with 240,000 places:
@@ -68,7 +68,7 @@ in the catalog, and written beside the photo when it is there again.
 
 - Not on another computer.
 - Photos cannot be dragged onto an album.
-- A photo whose file another program has changed, and that was renamed before it was edited again or its album opened, is not found.
+- A photo whose file another program has changed, and that was renamed before it was edited again, is not found.
 - When another photo has the name of a missing one, the album can only say how many are missing: there is no place to show it at.
 - Adding photos on a network drive has their fingerprints read in the background, 192 KB a photo, as editing them does.
 - A damaged catalog that 3.1.0 or 3.0.1 *repairs* loses the albums: they copy the tables they know. The damaged file and this version's daily copies have them.

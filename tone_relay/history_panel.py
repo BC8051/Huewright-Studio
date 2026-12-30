@@ -13,10 +13,10 @@ from datetime import datetime
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import QRect, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (QFrame, QInputDialog, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QStackedWidget,
-                               QStyle, QStyledItemDelegate, QVBoxLayout)
+                               QStyle, QStyledItemDelegate, QStyleOptionButton, QStylePainter, QToolTip, QVBoxLayout)
 
 from .adobe import xml_text
 from .edit_state import EditSettings, _key
@@ -77,6 +77,32 @@ class Rows(QStyledItemDelegate):
         painter.restore()
 
 
+class ShortButton(QPushButton):
+    """A button of the narrow column: in a language, or with fonts, that need more room than there is its text is shortened, and the
+    tip begins with the whole of it. (It asked for its width before, and the column with it.)"""
+
+    def shown_text(self):
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        room = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, self).width()
+        return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, room)
+
+    def minimumSizeHint(self):
+        return QSize(60, super().minimumSizeHint().height())
+
+    def paintEvent(self, _event):
+        painter, option = QStylePainter(self), QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = self.shown_text()
+        painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip and self.shown_text() != self.text():
+            QToolTip.showText(event.globalPos(), '\n'.join(filter(None, (self.text(), self.toolTip()))), self)
+            return True
+        return super().event(event)
+
+
 def make_rows(name):
     rows = QListWidget()
     rows.setObjectName('Steps')
@@ -103,7 +129,7 @@ class HistoryPanel(HistorySteps):
         column.setContentsMargins(12, 14, 8, 12)
         column.setSpacing(7)
         column.addWidget(label('快照', 'Section'))
-        self.snapshot_button = QPushButton(MAKE + '…')
+        self.snapshot_button = ShortButton(MAKE + '…')
         self.snapshot_button.clicked.connect(self._make_snapshot)
         set_tooltip(self.snapshot_button, ONLY_HERE)
         column.addWidget(self.snapshot_button)

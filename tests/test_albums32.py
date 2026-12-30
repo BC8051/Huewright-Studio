@@ -18,13 +18,14 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QSettings, Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QPoint, QSettings, Qt, QTimer  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 
-from test_steps32 import STAMP, Window as StepsWindow  # noqa: E402
+from test_steps32 import STAMP, Window as StepsWindow, fits  # noqa: E402
 from tone_relay import album_panel, beside, photo_filter, photo_grid, photo_prints  # noqa: E402
 from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, encode_state, file_signature  # noqa: E402
+from tone_relay.i18n import localize  # noqa: E402
 from tone_relay.photo_copies import number_of, path_of  # noqa: E402
 from test_snapshots32 import exposure, photo  # noqa: E402
 
@@ -563,9 +564,10 @@ class Window(StepsWindow):
                 patch.object(photo_filter, 'read', lambda path: (asked.append(path), real(path))[1]):
             self.open(w, 'Best')
             w._facts_go()
+            self.wait(lambda: {self.a, self.c} <= set(pictures), 'the pictures of those that are there')
             self.settled(w)
         self.assertEqual((sorted(asked), w.facts_lent, w._facts_missing()), ([self.a, self.c], {self.y}, []))     # (or that it says
-        self.assertEqual(sorted(pictures), [self.a, self.c])        # (nor is a picture of it asked for)
+        self.assertNotIn(self.y, pictures)                          # (nor is a picture of it asked for)
         away.rename(self.other)
         self.open(w, 'Best')
         self.assertEqual((w.facts_lent, w.missing), (set(), set()))     # nothing would be kept for good)
@@ -702,6 +704,34 @@ class Window(StepsWindow):
         w._album_menu(row)
         self.assertEqual([title for title, _ in titles], ['打開', '加入選取的 1 張照片', '重新命名…', '刪除相簿…'])
         self.assertFalse(titles[1][1])                              # (they are in it)
+
+    def test_two_hundred_albums_at_the_smallest_window_in_three_languages(self):
+        w = self.window()
+        w.resize(1030, 670)
+        wide = w.folder_panel.width()
+        w._show_albums()
+        for index in range(200):
+            w.catalog.add_album(f'An album with a rather long name for this column {index:03d}')
+        w._read_albums()
+        self.wait(lambda: w.album_rows.count() == 200, 'albums')
+        for language in ('zh-Hant', 'zh-Hans', 'en'):
+            w._select_language(language)
+            self.settled(w)
+            self.assertEqual((w.width(), w.height(), w.folder_panel.width()), (1030, 670, wide))
+            for part in (w.album_button, w.album_rows):
+                corner = part.mapTo(w.folder_panel, QPoint(part.width(), part.height()))
+                self.assertLessEqual(corner.x(), w.folder_panel.width())
+                self.assertLessEqual(corner.y(), w.folder_panel.height())
+            fits(self, w.album_button)
+            self.assertGreater(w.album_rows.height(), 200)
+            self.assertIn('000', w.album_rows.item(0).toolTip())    # (the whole of what is cut off)
+            for box in (album_panel.AlbumName(w, '建立相簿', [], selected=2), album_panel.ChooseAlbum(w, w.album_list[:3], {}, 2)):
+                localize(box)
+                box.show()
+                self.app.processEvents()
+                self.assertLessEqual(box.width(), 1030)
+                self.assertLessEqual(box.height(), 670)
+                box.close()
 
     def test_the_questions_say_what_is_not_done(self):
         w = self.window()

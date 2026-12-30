@@ -22,7 +22,7 @@ from time import monotonic
 from PySide6.QtCore import QSignalBlocker, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFrame, QLineEdit, QListWidget, QListWidgetItem, QMenu,
-                               QMessageBox, QPushButton, QVBoxLayout)
+                               QMessageBox, QVBoxLayout)
 
 from . import photo_grid
 from .adobe import xml_text
@@ -227,19 +227,19 @@ class Albums:
 
     # ---- the list of the albums ----
     def _build_album_page(self):
+        from .history_panel import ShortButton, make_rows
         panel = QFrame()
         panel.setObjectName('Side')
         column = QVBoxLayout(panel)
         column.setContentsMargins(12, 14, 8, 12)
         column.setSpacing(7)
         column.addWidget(label('相簿', 'Section'))
-        self.album_button = QPushButton('建立相簿…')
+        self.album_button = ShortButton('建立相簿…')
         self.album_button.clicked.connect(self._make_album)
         set_tooltip(self.album_button, ONLY_HERE)
         column.addWidget(self.album_button)
         self.album_note = label(ONLY_HERE, 'Meta', True)
         column.addWidget(self.album_note)
-        from .history_panel import make_rows
         self.album_rows = make_rows('相簿')
         self.album_rows.itemClicked.connect(self._album_clicked)
         self.album_rows.itemActivated.connect(self._row_activated)
