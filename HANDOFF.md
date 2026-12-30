@@ -14,6 +14,16 @@
 - Reproduce, from `tests/`: `python -m unittest test_capture_info32 test_capture_line32 test_closing_repairs32 test_file_names32 test_mask_key32 test_ori32 test_small_photos32 test_strip_selected32 test_value_column32`.
 - Rollback: revert the merges; no record, catalog or `.xmp` format changed.
 
+# 3.2, room 3: persons and picture (feature/3.2-portrait, 2026-12-30)
+
+- Ledger `portrait_32`; accounts `docs/studio/PORTRAIT-3.2.md` (overview, touchpad) and `docs/studio/PEOPLE-3.2.md`. From `integration/3.1` @ `5ee92b5`, `fix/3.1.1` merged in.
+- Single persons: `Retouch.people`, `Reshape.people`, `PortraitV2.people`, and `'@x,y'` in `EditSettings.match_regions`. Places are in the developed frame (before turns, mirror and crop), as strokes are. Empty: not written. Ask `match_region.who(parts)` and `at(parts, place)`, never read the text yourself.
+- Settings of single persons never go to another photo: a new way to copy settings must go through `copy_settings.chosen` or `one_person.on_another`.
+- The persons of a photo come from `one_person.of(analysis)` only, so that window and file have the same.
+- Two fingers on a touchpad: a new view that zooms asks `touchpad.slide(event)` before it takes a wheel event for a wheel, and `touchpad.pinch(widget, event)` in `event`.
+- `benchmarks/portrait_samples/` is not part of the program (samples for the owner).
+- Reproduce, from `tests/`: `python -m unittest test_one_person32 test_touchpad32`. Rollback: revert the merges; 3.1.0 reads the records and shows everybody alike.
+
 # 3.1.0, Build 31000: published 2026-12-30 (tag v3.1.0 @ 7607cbe). New work starts from `integration/3.1`
 
 - Owner 23:48 (Tokyo): 「現在發佈v3.1吧」. Ledger `release_310`. Notes `docs/studio/RELEASE-3.1.0*.md`, workflow `release-31.yml` (push to `release/3.1.0` with the marker in the message; makes a draft, never publishes).

@@ -1,3 +1,9 @@
+## 3.2, room 3: persons and picture — feature/3.2-portrait (2026-12-30, Claude, with two agents at the owner's wish)
+
+- Ledger `portrait_32`. First batch: one person of a group photo can be retouched alone (skin, eyes, teeth, make-up, face shape, Portrait V2, match on parts); a pinch on a touchpad zooms and a slide moves the photo; why preview and export of a match on parts differ is known, nothing to repair without moving finished photos.
+- Samples of more form in a face and of closed eyes were shown to the owner; they are not in the program.
+- Photos edited before keep every pixel. Not merged, no package, no release.
+
 ## 3.1.1: faults of 3.1.0, and the numbers of the photo under the histogram — fix/3.1.1 (2026-12-30, Claude, with two agents at the owner's wish)
 
 - Ledger `fixes_311`, account in `docs/studio/FIXES-3.1.1.md`. First batch: ISO, focal length, aperture, shutter, camera and lens under the histogram, read for CR3 too; closing asks about a repair under way; `.ORI` opens; the selected thumbnail keeps its colours; B with several masks takes 22 ms in place of 241; "-4.00 EV" is whole; photos below 8 pixels are exported.
