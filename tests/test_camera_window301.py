@@ -286,7 +286,10 @@ class Borrowed(Window):
             self.show(name)
             for code, (short, note) in zip(('zh-Hant', 'zh-Hans', 'en'), texts):
                 w._select_language(code)
+                end = monotonic() + 5                           # (the new layout takes 8 to 28 ms here, and more on a hosted Windows)
                 self.pump(30)
+                while w.camera_note.height() < w.camera_note.heightForWidth(w.camera_note.width()) and monotonic() < end:
+                    self.pump(30)
                 self.assertEqual((w.camera_note.text(), w.camera_note.isHidden()), (note, False))
                 self.assertGreaterEqual(w.camera_note.height(), w.camera_note.heightForWidth(w.camera_note.width()))
                 self.assertEqual(w.file_status.text(), f'{name}.ARW   ·   960 × 640   ·   ARW   ·   {short}')
