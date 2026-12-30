@@ -32,6 +32,14 @@ class Following:
         return {name for places, group in _in_groups(names) for name, in db.execute(
             f'SELECT DISTINCT path FROM {self.table} WHERE {self.here} AND path IN ({places})', group)}
 
+    def signatures(self, db, names):
+        """{path: {(size, time), ...}} of the files the rows of these paths are for."""
+        found = {}
+        for places, group in _in_groups(names):
+            for path, *signature in db.execute(f'SELECT DISTINCT path, size, modified FROM {self.table} WHERE {self.here} AND path IN ({places})', group):
+                found.setdefault(path, set()).add(tuple(signature))
+        return found
+
     def any(self, db):
         return db.execute(f'SELECT 1 FROM {self.table} WHERE {self.here} LIMIT 1').fetchone() is not None
 
@@ -73,9 +81,11 @@ class Following:
         db.execute(f"UPDATE OR REPLACE {self.table} SET print = ?, became = ? WHERE path = ? AND print = ''"
                    + (" AND became = ''" if self.moves else ''), (text, became, path))
 
-    def come_back(self, db, path, text):
-        """The photo of this fingerprint has its name again."""
-        db.execute(f"UPDATE OR REPLACE {self.table} SET print = '', became = '' WHERE path = ? AND print = ?", (path, text))
+    def come_back(self, db, path, text, taken_back=False):
+        """The photo of this fingerprint has its name again. What had gone with it to another name meanwhile is brought from there (`bring`), as
+        it is by now (else a place in an album that was given up there would be there again); but for a change of names that was `taken_back`."""
+        db.execute(f"UPDATE OR REPLACE {self.table} SET print = '', became = '' WHERE path = ? AND print = ?"
+                   + ('' if taken_back else " AND became = ''"), (path, text))
 
     def follow_file(self, db, signatures):
         """The photo was stored again with another size and time (another program has changed its file): so are its rows, or they
@@ -90,11 +100,9 @@ class Following:
                 WHERE deleted = 0 AND print != '' AND became = '' AND size IN ({places}) GROUP BY print, path""", group)]
 
     def left_behind(self, db, sizes):
-        """{path: ((size, time), revision)} of photos of these sizes that have rows, but for those whose rows are with the photo
-        at its new path already."""
+        """{path: ((size, time), revision)} of photos of these sizes that have rows. (Also of those whose rows are with the photo at its new
+        path already: photo_prints.went_on.)"""
         return {path: ((size, modified), revision) for places, group in _in_groups(sizes) for path, size, modified, revision in db.execute(
             f"""SELECT path, size, modified, max(revision) FROM {self.table} AS one
                 WHERE {self.here} AND size IN ({places}) AND path NOT IN (SELECT path FROM deleted_photos)
-                AND NOT EXISTS (SELECT 1 FROM moved_photos JOIN {self.table} AS there ON there.path = moved_photos.became
-                                WHERE moved_photos.path = one.path)
                 GROUP BY path""", group)}

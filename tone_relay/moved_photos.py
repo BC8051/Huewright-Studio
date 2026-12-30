@@ -170,7 +170,7 @@ class MovedPhotos:
         if self.catalog is None or self._moved_choice() == 'never' and not (self.album_list or self.catalog.given):
             self._names_settled(doubted)
             return
-        photos, back, came = {}, {}, {}
+        photos, back, came, others = {}, {}, {}, set()
         for path in dict.fromkeys((*paths, *held)):
             shot = self.photo_index.get(path)
             if (shot is None or shot.signature is None or number_of(path)
@@ -179,9 +179,14 @@ class MovedPhotos:
             now = held.get(path, shot.signature)
             with_rows = path in self.catalog.with_snapshots or path in self.catalog.with_albums or path in self.catalog.given
             plain = self._says_nothing(shot) and not with_rows
+            if not shot.edited and shot.catalog_mark == CatalogMark() and self.catalog.of_another(path, now):
+                others.add(path)
+                plain = True
             since = self.sidecar_since.pop(path, None)
             if since is not None:               # (3.1: it has the settings of the file that came with it)
                 came[path] = now, *since
+                if self.catalog.of_another(path, now):      # (its file came along; copies and snapshots under this name are still the other one's)
+                    others.add(path)
             elif not plain and (path in self.catalogued or path in held or with_rows):
                 back[path] = now                # (its record may be the one of before a journey: EditStore._came_back)
             elif plain:                         # (also with a record that says nothing: earlier edits taken back)
@@ -197,18 +202,22 @@ class MovedPhotos:
 
         def find(_):
             found, unsure = catalog.find_moved({**photos, **{path: signatures[path] for path in came}}, back=back,
-                                               stop=stop, brought=brought)
+                                               stop=stop, brought=brought, others=others)
             # Edits made after the file was last written here (it could not be, or was not to be; or the folder was renamed
             # while the photo was open) are in the catalog alone, under the former path.
             there = {path: found.pop(path) for path in came if path in found}
             rows = self.sidecars.rows([Path(record.old) for record in there.values() if record.old]) if there else {}
+            shown = set()                       # what these photos show stays, and all else under their names is exchanged
             for path, record in there.items():
                 row = rows.get(Path(record.old))
-                if record.takes or record.revision > (came[path][1] if row is None else max(row.stored)):
+                later = record.revision > (came[path][1] if row is None else max(row.stored))
+                if record.takes or later:
                     found[path] = record
+                    if path in others and not later:
+                        shown.add(path)
                 elif record.copies or record.snapshots or record.albums or record.opened:   # (3.2: the file has the photo's edits, and says nothing of these)
                     found[path] = replace(record, state=None, mark=None)
-            return found, unsure, catalog.unprinted(signatures)
+            return found, unsure, catalog.unprinted(signatures), {path: record for path, record in there.items() if path not in found}, shown
 
         def completed(result, error):
             if error:                           # (a catalog that is locked just now: the next opening looks again)
@@ -216,14 +225,21 @@ class MovedPhotos:
                 self.sidecar_since.update({path: tuple(since) for path, (_, *since) in came.items()})
                 self._names_settled(doubted)
                 return
-            found, unsure, bare = result
+            found, unsure, bare, known, shown = result
             self._prints_soon(bare, stored=False)
-            found = {path: record for path, record in found.items() if self.names_left.get(path, '') != (record.own or None)}
+            found = {path: replace(record, state=EditSettings.from_edit(self.photo_index[path]), mark=self.photo_index[path].catalog_mark)
+                     if path in shown and path in self.photo_index else record
+                     for path, record in found.items() if self.names_left.get(path, '') != (record.own or None)}
             if before & found.keys():
                 self._open_again(held, before)
                 return
-            self._offer_moved({path: record for path, record in ((path, self._later_than_the_file(path, record, came))
-                                                                 for path, record in found.items()) if record}, unsure, doubted)
+            offered = {path: record for path, record in ((path, self._later_than_the_file(path, record, came)) for path, record in found.items()) if record}
+            # Photos that brought all the record has in their files are at another place too. (Not noted, two records were theirs after the next
+            # change of name, and nobody knew which: their copies, snapshots and places in albums stayed behind.)
+            known.update((path, record) for path, record in found.items() if path not in offered)
+            if pairs := {record.old: path for path, record in known.items() if record.old and not (record.there or record.takes or record.kept)}:
+                self._quiet_job(lambda _: catalog.note_moved(pairs), lambda *_: None, busy=False, pool=self.prints_pool)
+            self._offer_moved(offered, unsure, doubted)
         self._job(find, completed, busy=False, pool=self.prints_pool)
 
     def _open_again(self, held, before):

@@ -81,16 +81,14 @@ def known(db, names):
 
 
 def left_behind(db, sizes):
-    """{path: ((size, time), revision)} of the photos of these sizes that have copies, but for those whose copies are with the photo
-    at its new path already."""
+    """{path: ((size, time), revision)} of the photos of these sizes that have copies. (Also of those whose copies are with the photo at its
+    new path already: photo_prints.went_on.)"""
     found, sizes = {}, tuple(sizes)
     for start in range(0, len(sizes), 400):
         group = sizes[start:start + 400]
         for path, size, modified, revision in db.execute(
                 f"""SELECT path, size, modified, max(max(revision, marked)) FROM photo_copies
                     WHERE deleted = 0 AND size IN ({','.join('?' * len(group))}) AND path NOT IN (SELECT path FROM deleted_photos)
-                    AND NOT EXISTS (SELECT 1 FROM moved_photos JOIN photo_copies AS there ON there.path = moved_photos.became
-                                    WHERE moved_photos.path = photo_copies.path)
                     GROUP BY path""", group):
             found[path] = (size, modified), revision
     return found

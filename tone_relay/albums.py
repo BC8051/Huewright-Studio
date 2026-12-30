@@ -92,9 +92,7 @@ class AlbumStore:
 
         def put(db):
             now, new = time_ns(), []
-            names = {self._version(path)[0] for path, _ in photos}
-            for name in names - photo_prints.kept(db, names).keys():
-                photo_prints.drop(db, name)             # (of a photo that had this name, or of an earlier record: void as it is)
+            photo_prints.drop_others(db, {self._version(path)[0]: signature for path, signature in photos})
             for at, (path, signature) in enumerate(photos):
                 version = self._version(path)
                 row = db.execute(f'SELECT 1 FROM album_photos WHERE path = ? AND number = ? AND album = ? AND {ROWS.here}',
@@ -106,6 +104,7 @@ class AlbumStore:
             return new
         new = self._run(put, wait)
         self.with_albums.update(self.names_of(new))
+        self.row_files.difference_update(self.names_of(new))
         return new
 
     def set_in_album(self, album, paths, there, wait=1.):

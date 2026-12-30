@@ -274,9 +274,7 @@ class RuleStore:
 
         def keep(db):
             now = time_ns()
-            names = {self._version(path)[0] for path, *_ in rows}
-            for name in names - photo_prints.kept(db, names).keys():
-                photo_prints.drop(db, name)             # (of a photo that had this name: void as it is)
+            photo_prints.drop_others(db, {self._version(path)[0]: signature for path, signature, *_ in rows})
             for path, signature, name, payload, rules, taken in rows:
                 file, _ = self._version(path)
                 if name:
