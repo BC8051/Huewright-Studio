@@ -634,14 +634,14 @@ _kept, _lock = OrderedDict(), Lock()
 
 
 def cached(path):
-    """`read`, remembered by path, size and time of change. For any thread but the interface's: it asks the disk for
-    those two each time."""
+    """`read`, remembered by path, size and time of change, and by which file of the disk it is: two of a burst can have the same
+    size and time, and their names can be exchanged. For any thread but the interface's: it asks the disk for those each time."""
     try:
         state = os.stat(path)
     except (OSError, ValueError):
         return EMPTY
     path = os.fspath(path)
-    stamp = state.st_size, state.st_mtime_ns
+    stamp = state.st_size, state.st_mtime_ns, state.st_ino, state.st_ctime_ns
     with _lock:
         kept = _kept.get(path)
         if kept is not None and kept[0] == stamp:
