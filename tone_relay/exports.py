@@ -33,7 +33,7 @@ from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, rende
 from . import colour_spaces, light_scene, relight2, scene_effects, sky
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
-from .retouch import Retouch, analyze as analyze_people, analyze_pose, on_the_window, render_retouch
+from .retouch import Retouch, analyze as analyze_people, analyze_pose, look_first, look_on, on_the_window, render_retouch
 
 ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
 RAW_COMPRESSION = (1, 7, 8, 32946, 52546)
@@ -676,13 +676,14 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
             # 3.1: a photo that was never opened is analysed on the frame the window would show, so that the file has the
             # marks the photo gets once it is opened.
             unseen = analysis is None and on_the_window(retouch)
+            first = look_first(retouch, analysis, bool(settings.raw.vignetting))
             regional = state is not None and state.match is not None and bool(state.match_regions)
             if editable and settings.negative.mode == 'off':
                 image = base
             else:
                 if editable:
                     del base
-                if (lit or unseen or regional or skied) and light_frame is None and source.suffix.lower() in RAW_EXTS:
+                if (lit or unseen or first or regional or skied) and light_frame is None and source.suffix.lower() in RAW_EXTS:
                     # (before the full-size develop, whose working frames would lie in memory beside this one's)
                     light_frame = light_scene.frame(source, None, settings.raw, settings.negative)
                 progress('正在解碼原尺寸影像…')
@@ -698,13 +699,15 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
                 if image is None:
                     image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
                                        progress=decode_progress).image
-            if lit or unseen or regional or skied:
+            if lit or unseen or first or regional or skied:
                 light_frame = light_scene.frame(source, image, settings.raw, settings.negative, light_frame)
             if unseen:
                 progress('正在分析人物（每張照片一次，約數秒）…')
                 analysis = analyze_people(light_frame)
                 if retouch.needs_pose:
                     analysis = analyze_pose(light_frame, analysis)
+            if first and analysis is not None:
+                look_on(light_frame, retouch, analysis)
             progress('正在套用局部修飾和顏色…')
             v2_analysis = None
             if retouch.v2.active:
