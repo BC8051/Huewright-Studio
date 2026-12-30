@@ -232,6 +232,11 @@ class CopySettingsDialog(QDialog):
         row.addWidget(defaults)
         row.addStretch(1)
         layout.addLayout(row)
+        self.even = QCheckBox()             # 3.2: shown when the window offers it (`offer_even`)
+        self.even_note = label('', 'Meta', True)
+        for widget in (self.even, self.even_note):
+            widget.hide()
+            layout.addWidget(widget)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         self.copy_button = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         self.copy_button.setText('複製設定')
@@ -241,6 +246,13 @@ class CopySettingsDialog(QDialog):
         layout.addWidget(self.buttons)
         self.copy_button.setDefault(True)
         self._sync()
+
+    def offer_even(self, title, hint, on):
+        """The choice what happens after a paste (even_faces.py), below the groups."""
+        self.even.setText(title)
+        self.even.setToolTip(hint)
+        self.even.setChecked(on)
+        self.even.show()
 
     def _set(self, names):
         for name, box in self.boxes.items():
