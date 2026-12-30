@@ -75,6 +75,7 @@ QListWidget::item { padding: 7px 6px; border-radius: 4px; }
 QListWidget::item:selected { background: #42372b; color: #f5cc9c; }
 QMenuBar, QMenu { background: #242628; color: #ede9e4; }
 QMenu::item:selected, QMenuBar::item:selected { background: #514131; }
+QMenu::item:disabled { color: #7c7e80; }
 QProgressBar { background: #24272a; border: 0; border-radius: 2px; height: 4px; text-align: center; }
 QProgressBar::chunk { background: #dfaa70; border-radius: 2px; }
 QToolTip { background: #2e3033; color: #f1ebe3; border: 1px solid #55565a; }

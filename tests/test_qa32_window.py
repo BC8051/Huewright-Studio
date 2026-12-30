@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QWidget  # noqa: E
 
 import test_beside31 as beside31  # noqa: E402
 from tone_relay.i18n import tr  # noqa: E402
+from tone_relay.widgets import STYLE  # noqa: E402
 
 
 class Window(beside31.Window):
@@ -97,6 +98,26 @@ class WordsOfTheEnglishWindow(Window):
         self.assertEqual(button.accessibleName(), 'Scene Effects Petals')
         w._select_language('zh-Hant')
         self.assertEqual(button.accessibleName(), '場景特效 花瓣')
+
+
+class EntriesOfAMenuThatDoNothingNow(unittest.TestCase):
+    """They looked like the others: the style of the menus had one colour for both."""
+
+    def test_are_darker(self):
+        app = QApplication.instance() or QApplication([])
+        former = app.styleSheet()
+        app.setStyleSheet(STYLE)
+        self.addCleanup(app.setStyleSheet, former)
+        menu = QMenu()
+        for able in (True, False):
+            menu.addAction('拼圖 MMM').setEnabled(able)
+        menu.adjustSize()
+        picture = menu.grab().toImage()
+        brightest = []
+        for action in menu.actions():
+            box = menu.actionGeometry(action)
+            brightest.append(max(picture.pixelColor(x, y).lightness() for x in range(box.left(), box.right()) for y in range(box.top(), box.bottom())))
+        self.assertGreater(brightest[0], brightest[1] + 60)
 
 
 if __name__ == '__main__':
