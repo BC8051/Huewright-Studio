@@ -53,7 +53,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import cameras, copy_settings, shortcuts
-from . import glow2, light_scene, look_thumbnail, mask_grade
+from . import denoise_order, glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
 from .capture_line import CaptureLine
@@ -7270,6 +7270,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             began = self.drag_edit[2].before if self.drag_edit is not None else {}
             values['optics'] = glow2.settled(values.get('optics', shot.optics), values.get('film', shot.film),
                                              began.get('optics', shot.optics), began.get('film', shot.film), shot.optics)
+            values['optics'] = denoise_order.settled(values['optics'], began.get('optics', shot.optics))
         change = PhotoChange.apply(shot, **values)
         if change is None:
             return False
