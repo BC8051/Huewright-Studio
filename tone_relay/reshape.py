@@ -57,6 +57,9 @@ class Reshape:
     calves: float = 0.
     legs: float = 0.
     protect_clothes: bool = True
+    # 3.2: ((place, ((name, value), ...)), ...): persons whose face has a shape of its own (one_person.py). What stands
+    # above is for the main person only, as it always was. Not written into a record while it is empty.
+    people: tuple = ()
 
     @property
     def body_active(self):
@@ -588,6 +591,7 @@ class PortraitWarp:
 STEEPEST = .74         # the steepest a single control's backward map may be (its own strength is scaled to this)
 FOLD_GUARD = .86       # and the sum of all of them: below 1 no pixel can fold over (determinant > (1 - 0.86)^2)
 CHEST = ('bust', 'bust_width')
+_OF_THE_FACE = frozenset(name for name, _ in FACE_CONTROLS)
 
 
 _LAST = {}             # control -> (key, pose, segments, dx, dy): a drag changes one control, the others are kept
@@ -598,13 +602,16 @@ def _steepness(dx, dy):
     return max(float(np.max(abs(a) + abs(b))) for a, b in (np.gradient(dx), np.gradient(dy)))
 
 
-def portrait_warp(shape, cfg, faces, pose, strokes=(), *, segments=None):
+def portrait_warp(shape, cfg, faces, pose, strokes=(), *, segments=None, people=None):
     """The backward map of every control and liquify stroke, on a grid of at most 512 px.
 
     Each control is limited by its own steepness and the limited fields are added. 2.8.0 added first and scaled
     the sum by its single steepest spot, so one strong control (身高, 腿長, 胸部豐盈 past about half way, on most
     photos) scaled every other slider down with it: with 身高 at 100 the waist, thigh and eye sliders kept 36 %
-    of their movement. Only if the sum itself would come near folding is everything scaled together."""
+    of their movement. Only if the sum itself would come near folding is everything scaled together.
+
+    `people`: a function of the size of the grid that returns the persons whose face has a shape of its own
+    (`one_person.shaped`). They are moved each by itself, and nothing of the others moves with them."""
     if (cfg == Reshape() and not strokes) or min(shape) < 24:
         return None
     scale = min(1., 512 / max(shape))
@@ -626,9 +633,11 @@ def portrait_warp(shape, cfg, faces, pose, strokes=(), *, segments=None):
 
     total = _Deformation(*size)
     groups = {}
+    persons = people(size) if people is not None and cfg.people else ()
+    shaped_alone = face is not None and any(faces[index] is face or np.array_equal(faces[index], face) for index, *_ in persons)
     for name, _ in FACE_CONTROLS + BODY_CONTROLS:
         value = getattr(cfg, name)
-        if not value:
+        if not value or shaped_alone and name in _OF_THE_FACE:
             continue
         key = size, value, cfg.protect_clothes, None if face is None else face.tobytes()
         with _LAST_LOCK:
@@ -685,5 +694,22 @@ def portrait_warp(shape, cfg, faces, pose, strokes=(), *, segments=None):
         total.dx += dx
         total.dy += dy
     ease = FOLD_GUARD / max(FOLD_GUARD, _steepness(total.dx, total.dy))
+    if persons:
+        # What the rest of the edit does stays as it is without them: they give way where the two together would fold.
+        total.dx, total.dy, ease = total.dx * ease, total.dy * ease, 1.
+        for index, values, free in persons:
+            dx, dy = np.zeros_like(total.dx), np.zeros_like(total.dy)
+            for name, value in values.items():
+                grid = _Deformation(*size)
+                _face_geometry(grid, faces[index], Reshape(**{name: value}))
+                grid.dx *= free
+                grid.dy *= free
+                own = limited(grid)
+                dx, dy = dx + own[0], dy + own[1]
+            for share in (1., .75, .5, .25, 0.):
+                if share == 0 or _steepness(total.dx + share * dx, total.dy + share * dy) <= FOLD_GUARD:
+                    total.dx += share * dx
+                    total.dy += share * dy
+                    break
     offsets = np.stack((total.dx, total.dy), axis=-1) / total.size * ease
     return PortraitWarp(offsets) if np.any(offsets) else None

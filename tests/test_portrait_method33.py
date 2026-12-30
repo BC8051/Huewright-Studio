@@ -78,7 +78,7 @@ class Records(unittest.TestCase):
 
     def test_every_other_field_is_a_number(self):
         self.assertEqual({name for name, value in asdict(Retouch()).items() if not isinstance(value, float)},
-                         {'shape', 'v2', 'method'})
+                         {'shape', 'v2', 'method', 'people'})
 
 
 class Panel(keys.Window):

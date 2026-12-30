@@ -11,7 +11,8 @@ measured with its own pixels, and a hair is as thin in the file as it is in the 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from threading import Lock
 
 import cv2
 import numpy as np
@@ -42,10 +43,37 @@ SAMPLES = 23000             # pixels of the reference a fit is made from (color.
 
 
 def clean(value):
-    """The parts a stored or given setting names, in their order; () is the whole photo."""
+    """The parts a stored or given setting names, in their order; () is the whole photo. With them stands, where the match is
+    for one person only, his place in the photo (`at`): '@x,y', which 3.1 leaves out as a part it does not know."""
     if not isinstance(value, (list, tuple)):
         return ()
-    return tuple(part for part in PARTS if part in value)
+    parts, place = tuple(part for part in PARTS if part in value), who(value)
+    return at(parts, place) if parts else ()
+
+
+def who(parts):
+    """The place (x, y) in fractions of the frame of the one person the parts are of, or None: of everybody."""
+    for item in parts or ():
+        if isinstance(item, str) and item.startswith('@'):
+            try:
+                x, y = map(float, item[1:].split(','))
+            except ValueError:
+                continue
+            if 0 <= x <= 1 and 0 <= y <= 1:
+                return x, y
+    return None
+
+
+def at(parts, place):
+    """The parts, of the person at a place (one_person.py), or of everybody (None)."""
+    parts = tuple(part for part in PARTS if part in parts)
+    return parts if place is None or not parts else (*parts, '@{:.5f},{:.5f}'.format(*place))
+
+
+def moved(parts, point):
+    """The parts with the person's place taken to another frame (frame_change.py)."""
+    place = who(parts)
+    return parts if place is None else at(parts, tuple(min(max(value, 0.), 1.) for value in point(place)))
 
 
 def listed(parts):
@@ -382,11 +410,62 @@ class Strands:
         return inner * (1 - rim) + amount * near * rim, rim, amount * near, shade
 
 
+class OneOutline:
+    """An outline, of one person only: `share` (0..1) says which pixels are his."""
+
+    def __init__(self, outline, share):
+        self.outline, self.own = outline, Image.fromarray(share)
+        self.strands = None if outline.strands is None else _Core(cv2.resize(share, outline.strands.core.shape[::-1]) * outline.strands.core)
+
+    def rows(self, guide, shape, y, stop):
+        there = self.shares(guide, shape, y, stop)
+        return there and there[:2]
+
+    def shares(self, guide, shape, y, stop):
+        there = self.outline.shares(guide, shape, y, stop)
+        if there is None:
+            return None
+        x0, share, rim = there
+        return x0, share * _window((self.own,), shape, x0, share.shape[1], y, stop)[..., 0], rim
+
+
+@dataclass(frozen=True, eq=False)
+class _Core:
+    core: np.ndarray        # (what `_shift` asks of Strands)
+
+
+_TELLING = Lock()
+
+
 @dataclass(frozen=True, eq=False)
 class Parts:
     """The parts of the person on one photo: only those it shows."""
     outlines: dict          # {part: Outline}
     picture: np.ndarray     # the frame they were found on, at WORK
+    held: dict = field(default_factory=dict)        # 'people': who is on it, once somebody has asked
+
+    def of(self, place, known=False):
+        """Those of the one person at a place (`who`); with None the parts of everybody, as they are. `known`: only when the
+        persons have been told apart already, else None (for the interface thread)."""
+        if place is None:
+            return self
+        with _TELLING:
+            if 'people' not in self.held:
+                if known:
+                    return None
+                from . import one_person
+                from .portrait_segments import segment_portrait
+                from .retouch import detect_faces
+                faces = detect_faces(self.picture)
+                self.held['people'] = one_person.find(self.picture, faces, segment_portrait(self.picture, faces))
+            people = self.held['people']
+        number = people.match((place,)).get(place)
+        if number is None:
+            return Parts({}, self.picture)
+        own = people.share(number, people.labels.shape, .05)
+        outlines = {part: OneOutline(outline, own) for part, outline in self.outlines.items()
+                    if (self.share(part) * own > .5).mean() >= LEAST / 4}
+        return Parts(outlines, self.picture)
 
     def share(self, part):
         """The part's share of each pixel of `picture`."""
@@ -554,11 +633,19 @@ def _own_colour(match, cube):
     return (1 + (share - 1) * smoothstep(.03, .06, strength))[..., None].astype(np.float32)
 
 
+class PartCubes(dict):
+    """{part: colour cube}, and whose parts they are for (`who`)."""
+    who = None
+
+
 def cubes(match, parts, tone, chroma, protect, fine=None, size=None, *, film=None):
     """{part: colour cube}. 保護膚色 knows skin by its colour. On hair and clothes, which the outline has set apart from the
     skin already, it would only hold back brown, blond and leather."""
-    made, plain = {}, None
+    made, plain = PartCubes(), None
+    made.who = who(parts)
     for part in parts:
+        if part not in PARTS:
+            continue
         own = match_of(match, part)
         made[part] = cube = build_cube(own, tone, chroma, protect if part == 'skin' else 0., fine, size, film=film)
         if part != 'clothes' and own is not match and own.chroma is not None:       # (clothes are many materials)
@@ -645,5 +732,7 @@ def _shift(found, outline, cube, plain):
 def plan(found, part_cubes, plain):
     """`found`: the Parts of the photo, or None while they are not known (a drag before the first settled preview).
     `plain`: the cube of the edit without the match."""
+    if found is not None:
+        found = found.of(getattr(part_cubes, 'who', None))
     return RegionPlan(tuple((found.outlines[part], cube, _shift(found, found.outlines[part], cube, plain))
                             for part, cube in part_cubes.items() if found is not None and part in found.outlines))

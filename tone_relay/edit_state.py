@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, frame_change, glow2, mask_grade
+from . import cameras, frame_change, glow2, mask_grade, one_person
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -38,7 +38,7 @@ from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
 from .removal import decode_selection
 from .same_scene import decode_digest, load_record
 from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
-from .match_region import PARTS as MATCH_PARTS, PartFit, clean as clean_regions
+from .match_region import PARTS as MATCH_PARTS, PartFit, clean as clean_regions, who as who_of
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -324,8 +324,10 @@ def _load_grade(data):
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
+# people 1: settings of single persons, or a match on one person (one_person.py); an earlier build leaves them out, and lays
+#   that match on everybody
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1}
+            'eye_veins': 1, 'people': 1}
 
 
 def feature_levels(state):
@@ -349,6 +351,8 @@ def feature_levels(state):
         levels['match'] = 2
     if state.portrait.eye_veins:
         levels['eye_veins'] = 1
+    if one_person.places(state.portrait) or state.match is not None and who_of(state.match_regions) is not None:
+        levels['people'] = 1
     return levels
 
 
@@ -381,6 +385,9 @@ def _pack_portrait(portrait, strokes):
         del packed['method']
     if not portrait.eye_veins:
         del packed['eye_veins']
+    for holder in (packed, packed['shape'], packed['v2']):
+        if not holder['people']:
+            del holder['people']
     return packed
 
 
@@ -526,10 +533,12 @@ def decode_state(encoded, notes=None, path=None):
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     lens_blur, rays = decode_lens(optics.get('lens')), decode_rays(optics.get('rays'))
-    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins')), v2=decode_v2(portrait.get('v2')),
+    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins', 'people')), v2=decode_v2(portrait.get('v2')),
                       eye_veins=_bounded(portrait.get('eye_veins'), 0., (0., 1.)),
-                      shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
-                                    protect_clothes=bool(shape.get('protect_clothes', True))))
+                      people=tuple(item for item in one_person.stored(portrait.get('people'), one_person.LOCAL) if item[1]),
+                      shape=Reshape(**_fields(Reshape, shape, ('protect_clothes', 'people')),
+                                    protect_clothes=bool(shape.get('protect_clothes', True)),
+                                    people=one_person.stored(shape.get('people'), one_person.face_names(), -1.)))
     retouch = _load_method(portrait, retouch, strokes)
     # A record made before the develop corrected the lens (2.5.0-dev.1 and earlier) says nothing about it. What it
     # placed on the photo (masks, strokes, lights, the sampled film base) and what it set for features that read
