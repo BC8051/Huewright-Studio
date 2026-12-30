@@ -71,6 +71,7 @@ from .failures import UnsupportedRaw, describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_shape, mask_type_icon
+from .group_view import Groups
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
 from .sidecar import Names, Row, find, unseen
@@ -85,6 +86,7 @@ from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, lis
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
+from .narrow_rows import NarrowRow, SignButton, side_by_side
 from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
@@ -813,6 +815,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.facts_folder = data_path / 'facts'             # 3.2: how the photos were taken (photo_filter.py)
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
         self.compare = Compare(self)                        # 3.2: two photos side by side
+        self.groups = Groups(self)                          # 3.2: similar photos, and eyes that may be shut
         self.card_import = CardImport(self, data_path / 'card-import.sqlite3')      # 3.2: photos from a memory card
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
@@ -1064,6 +1067,10 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             group.setExclusive(True)
             for index, text in enumerate(entries):
                 item = button(text, role=role, checkable=True)
+                if text == '兩張並排':                  # 3.2: a sign alone where the row is too narrow (_fit_header)
+                    item = SignButton(text, side_by_side)
+                    item.setObjectName(role)
+                    item.setCheckable(True)
                 group.addButton(item, index)
                 row.addWidget(item)
             group.idClicked.connect(chosen)
@@ -1373,8 +1380,11 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         strip_row.setSpacing(8)
         strip_row.addWidget(self.strip_status, 1)
         self._build_photo_filter(strip_row, self.facts_folder)
+        self.groups.build(strip_row)
+        self.strip_signs = self.groups.button, self.facts_button, self.sort_button      # (what gives up its words first)
         strip_row.addWidget(self.eyes.build_grid_bar())     # 只看眼睛 (in the grid)
         catalog_layout.addLayout(strip_row)
+        self.strip_fit = NarrowRow(self.catalog_bar, strip_row, self.strip_signs, without=(self.strip_status,))
         filter_row = QHBoxLayout()
         filter_row.setContentsMargins(8, 0, 8, 0)
         self.rating_filter = combo([('所有星等', 0), *((f'★ {n} 以上', n) for n in range(1, 6))])
@@ -3009,6 +3019,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             action.setChecked(self.settings.value(f'workspace/{key}', True, type=bool))
             action.triggered.connect(lambda shown, name=key: self._set_panel_preference(name, shown))
         view_menu.addMenu(self.sort_menu)
+        view_menu.addMenu(self.groups.menu)
         self.grid_action = view_menu.addAction('格狀檢視')
         self.grid_action.setCheckable(True)
         self.grid_action.setShortcut(QKeySequence('Ctrl+Shift+G'))
@@ -3094,17 +3105,19 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
 
     # ------------------------------------------------------------------ header, rails, panels (tone_relay.workspace)
     def _fit_header(self):
-        """A narrow window drops, in this order, the name beside the logo, then the header's undo / redo, batch export
+        """A narrow window drops, in this order, the name beside the logo, the words of 兩張並排, then the header's undo / redo, batch export
         and tool search (all stay in the menus with their shortcuts) before a control is squeezed. English needs about 200 px more than Chinese, and fonts differ
         by platform.
 
         Asked for by a LayoutRequest only when something differs (eventFilter): the fit itself asks for a layout."""
-        optional = [(self.brand_label,), (self.toolbar_undo, self.toolbar_redo),
+        side = self.view_group.button(3)            # (3.2: 兩張並排, which keeps its place as a sign)
+        optional = [(self.brand_label,), (side,), (self.toolbar_undo, self.toolbar_redo),
                     (self.batch_export_button,), (self.search_button,)]
         row, room = self.header.layout(), self._header_room
         row.invalidate()
-        cost = [sum(room(item) + row.spacing() for item in group) for group in optional]
-        need = row.minimumSize().width() + sum(c for group, c in zip(optional, cost) if group[0].isHidden())
+        cost = [sum(room(item) + row.spacing() for item in group) if group[0] is not side else side.saving() for group in optional]
+        gone = lambda item: item.short if item is side else item.isHidden()
+        need = row.minimumSize().width() + sum(c for group, c in zip(optional, cost) if gone(group[0]))
         for index in range(row.count()):
             item = row.itemAt(index)
             if item.widget() is not None and not item.widget().isHidden():
@@ -3114,7 +3127,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             if not shown:
                 need -= width
             for item in group:
-                if item.isHidden() == shown:
+                if item is side:
+                    side.set_short(not shown)
+                elif item.isHidden() == shown:
                     item.setVisible(shown)
         self.header_fitted = self._header_state()
 
@@ -3155,6 +3170,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
                                              | Qt.KeyboardModifier.MetaModifier)
             index = self.gallery.indexAt(event.position().toPoint())
             under = self.photos[index.row()] if index.isValid() and index.row() < len(self.photos) else None
+            if plain and self.groups.pressed(self.gallery, index, event.position().toPoint()):
+                return True                     # (the number of a group: folded, or opened)
             if kind == QEvent.Type.MouseButtonPress:
                 self.gallery_pressed = under
             elif plain and self._open_from_gallery(under):
@@ -3327,6 +3344,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             'grid': lambda: self._set_gallery(True) if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'eyes': lambda: self.eyes.open_grid() if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'side_by_side': self.compare.enter,
+            'similar': lambda: self.groups.set_on(True) if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'card_import': self.card_import.open,
             'models': self._model_center,
             'updates': self.updates.show_center,
@@ -3388,6 +3406,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self.canvas.update()
         self.eyes.retranslate()
         self.compare.retranslate()
+        self.groups.retranslate()
         self.card_import.retranslate()
         self._facts_retranslate()
 
@@ -3723,6 +3742,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             self.redo_history.clear()
             self._sync_history()
             self._marks_changed([change.shot for change in changed])
+            self.groups.tell([change.shot for change in changed])
 
     def _marks_changed(self, shots):
         """The rating, flag or tag of these photos has changed: their names in the list, the catalogue, the filter."""
@@ -3853,8 +3873,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         tag = self.tag_filter.text().strip()
         flag, edited = self.flag_filter.currentData(), self.edit_filter.currentData()
         photos = (self.photo_index[path] for path in paths if path in self.photo_index)
-        return [shot for shot in photos if shot.catalog_mark.matches(minimum, tag, flag)
-                and (edited is None or shot.edited == edited or shot in keep) and self._facts_pass(shot)]
+        return self.groups.shown([shot for shot in photos if shot.catalog_mark.matches(minimum, tag, flag)
+                                  and (edited is None or shot.edited == edited or shot in keep) and self._facts_pass(shot)])
 
     def _apply_edit_filter(self, *_):
         """The edit filter chosen by hand, also the entry it already shows: the list is exactly the filter's
@@ -3924,6 +3944,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self._queue_thumbnails()
         self.eyes.list_changed()
         self.compare.list_changed()
+        self.groups.list_changed()
         self._facts_follow()
 
     def _neighbour_row(self, photos):
@@ -3961,7 +3982,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         selected = self._selected_photos()
         idle = self.batch_job is None and self.export_job is None
         name = (self.folder.name or str(self.folder)) if self.folder else '已加入照片'
-        set_text(self.strip_status, f'{name} · {len(self.photos)} 張 · 已選 {len(selected)}')
+        away = self.groups.away()
+        set_text(self.strip_status, f'{name} · {len(self.photos)} 張 · 已選 {len(selected)} · 收合 {away} 張' if away else
+                 f'{name} · {len(self.photos)} 張 · 已選 {len(selected)}')
         # 2.8: 匯出… is for the selected photos, and says how many when there are several.
         set_text(self.export_button, f'匯出 {len(selected)} 張…' if len(selected) > 1 else '匯出…')
         set_tooltip(self.strip_status, str(self.folder) if self.folder else '')
@@ -4033,6 +4056,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         menu.addAction(self.rating_menu.menuAction())
         menu.addAction(self.tag_action)
         menu.addAction(self.key_actions['side_by_side'])
+        self.groups.add_to(menu)
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
                        self.even_action, self.reset_photo_action, self.key_actions['virtual_copy'], self.drop_copy_action,
                        self.remove_photo_action, self.save_sidecar_action, self.export_selected_action):
@@ -4107,6 +4131,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
                 self._request_detection()
             self._queue_preview(1)
             self._message(f'已貼上 {len(changes)} 張照片的設定')
+            self.groups.tell(self._selected_photos())
         self._even_out(self.undo_history[-1] if changes else None)
 
     def _sync_lens(self, *, previous=False):
@@ -4191,6 +4216,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             self._queue_preview(1)
         self._sync()
         self._message(f'已還原 {len(selected)} 張照片的原始設定')
+        self.groups.tell(selected)
 
     def _remove_selected(self):
         selected = self._selected_photos()
@@ -8191,7 +8217,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         if reference is None:
             return
         selected = self._selected_photos()
-        self._run_batch(selected if len(selected) > 1 else self.photos, reference)
+        targets = self.groups.asked(selected if len(selected) > 1 else self.photos, '批次追色')
+        if targets is not None:
+            self._run_batch(targets, reference)
 
     def _ask_export(self, *args, **kwargs):
         """The export dialog the user chose (simple or classic; each offers the other), or None when cancelled.
@@ -8220,7 +8248,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             return
         self._commit_crop()
         selected = self._selected_photos()
-        targets = selected if only_selected or len(selected) > 1 else self.photos
+        targets = self.groups.asked(selected if only_selected or len(selected) > 1 else self.photos, '批次匯出')
         if not targets:
             return
         shot = self.current or self.photos[0]
@@ -8518,6 +8546,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         self._stop_look()
         self.eyes.stop()
         self.compare.stop()
+        self.groups.stop()
         self.card_import.stop()
         self.save_timer.stop()
         if self.closing and self.save_failures >= CLOSE_SAVES and (self.pending_saves or self.pending_marks):

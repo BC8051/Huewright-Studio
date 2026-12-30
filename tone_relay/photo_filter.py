@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabe
 
 from .capture_info import focal_text, iso_text
 from .i18n import localize, set_text, set_tooltip, tr
+from .narrow_rows import SignButton, funnel, order
 from .photo_facts import FIXED, FactStore, file_of, number_of, read
 from .widgets import label
 
@@ -270,7 +271,7 @@ class PhotoFilter:
         self.sort_by = stored if stored in dict(SORTS) else AS_ADDED
         self.sort_down = self.settings.value(SORT_DOWN, False, type=bool)
         self.sort_seen = None                       # (row, place) of the list when it was opened and its order had to wait
-        self.facts_button = QPushButton('更多篩選')
+        self.facts_button = SignButton('更多篩選', funnel)
         self.facts_button.setObjectName('Quiet')
         self.facts_button.clicked.connect(self._facts_open)
         self.facts_clear = QPushButton('✕')
@@ -296,7 +297,7 @@ class PhotoFilter:
             action.triggered.connect(lambda _=False, down=down: self._sort_chosen(self.sort_by, down))
             self.sort_menu.addAction(action)
         self.sort_menu.aboutToShow.connect(self._sync_sort_menu)
-        self.sort_button = QPushButton()
+        self.sort_button = SignButton('', order)
         self.sort_button.setObjectName('Quiet')
         self.sort_button.clicked.connect(self._sort_pressed)
         for widget in (self.sort_button, self.facts_button, self.facts_clear):

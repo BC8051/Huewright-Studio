@@ -251,12 +251,22 @@ class CardImportDialog(QDialog):
         side.addWidget(self.again)
         side.addStretch(1)
         self.choices.setMinimumWidth(300)
-        scroll = QScrollArea()
+        scroll = self.choices_scroll = QScrollArea()
         scroll.setWidget(self.choices)
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setFixedWidth(322)
+        self.fit_choices()
         return scroll
+
+    def fit_choices(self):
+        """As wide as the words are in this language and with the fonts of this computer; the list gets the rest."""
+        self.choices.ensurePolished()
+        self.choices.layout().invalidate()
+        self.choices_scroll.setFixedWidth(max(322, min(self.choices.minimumSizeHint().width() + 14, 430)))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.fit_choices()                              # (the buttons have their style from here on)
 
     def _place(self, name):
         field, choose = QLineEdit(), QPushButton('選擇…')
@@ -428,6 +438,7 @@ class CardImport:
         if self.dialog is None:
             return
         self._list_choices()
+        self.dialog.fit_choices()
         self.dialog.rows.headerDataChanged.emit(Qt.Orientation.Horizontal, 0, 2)
         self.dialog.table.viewport().update()
         self._tell()
