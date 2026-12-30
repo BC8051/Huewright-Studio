@@ -18,16 +18,18 @@ import tifffile  # noqa: E402
 from test_compare32 import array  # noqa: E402
 from test_match_region33 import MODELS, PERSON, recoloured  # noqa: E402
 from test_sky32 import new_sky  # noqa: E402
-from tone_relay import (colour_template, compare_view, match_region, model_store, one_person, scene_effects, sky, sky_store,  # noqa: E402
+from tone_relay import (colour_template, compare_view, light_scene, match_region, model_store, one_person, scene_effects, sky, sky_store,  # noqa: E402
                         social_export)
 from tone_relay.batch import BatchPhoto, BatchReference, as_edited, process_batch  # noqa: E402
 from tone_relay.color import Color  # noqa: E402
 from tone_relay.color_gpu import accelerator  # noqa: E402
 from tone_relay.edit_state import EditSettings  # noqa: E402
 from tone_relay.exports import Formats, Target, export_targets  # noqa: E402
+from tone_relay.film_negative import Negative  # noqa: E402
 from tone_relay.geometry import Geometry  # noqa: E402
 from tone_relay.imaging import Optics, load_photo, resize_photo  # noqa: E402
 from tone_relay.photo_copies import path_of  # noqa: E402
+from tone_relay.raw_engine import LEGACY  # noqa: E402
 from tone_relay.retouch import Retouch, analyze  # noqa: E402
 
 
@@ -68,13 +70,13 @@ class Scene(unittest.TestCase):
         self.photo = self.folder / 'photo.tif'
         tifffile.imwrite(self.photo, pixels, photometric='rgb')
 
-    def file(self, state):
+    def file(self, state, **known):
         taken = []
         cube, _ = as_edited(for_export(self.photo, state))
         outcome, = export_targets(self.photo, (Target(None, '', Formats(tiff=True), take=lambda image: taken.append(image.copy())),), cube,
-                                  state.optics, state.portrait, state.strokes, None, state=state)
+                                  state.optics, state.portrait, state.strokes, None, state=state, **known)
         self.assertIsNone(outcome.error)
-        return ((taken[0].astype(np.uint32) + 128) // 257).astype(np.uint8)
+        return taken[0]
 
 
 class Turned(Scene):
@@ -84,7 +86,7 @@ class Turned(Scene):
         snow = replace(scene_effects.start('snow'), amount=.6, angle=30.)
         for shape in (Geometry(turns=1), Geometry(flip=True), Geometry(turns=2, angle=4.)):
             state = EditSettings(Color(exposure=.1), Optics(sky=self.sky, scene_effects=snow), geometry=shape)
-            file = self.file(state)
+            file = ((self.file(state).astype(np.uint32) + 128) // 257).astype(np.uint8)
             _, small, left_out = compare_view.develop(self.photo, state, lambda: None)
             self.assertFalse(left_out)
             self.assertLessEqual(np.abs(array(small).astype(int) - file).max(), 1, ('side by side', shape))
@@ -92,6 +94,20 @@ class Turned(Scene):
             self.assertTrue(whole)
             self.assertEqual(seen.shape, file.shape)            # (a straightened photo was 420 px long there, whatever was asked for)
             self.assertLess(np.abs(seen / 257. - file).mean(), .6, ('collage', shape))
+
+
+class Shaded(Scene):
+    """The manual vignetting (room 1) is laid on the frame after it was reduced for the preview. An export of a photo nobody has opened
+    reduced the full-size frame that had it already, and looked for persons, sky, distance and light on slightly other pixels."""
+    def test_the_frame_everything_is_found_on_is_the_one_of_the_preview(self):
+        noisy = np.random.default_rng(3).integers(0, 65535, (1500, 2100, 3), dtype=np.uint16)
+        tifffile.imwrite(self.photo, noisy, photometric='rgb')
+        raw = replace(LEGACY, vignetting=70., distortion=20.)
+        seen, full = load_photo(self.photo, light_scene.SIDE, raw_options=raw).image, load_photo(self.photo, raw_options=raw).image
+        np.testing.assert_array_equal(light_scene.frame(self.photo, full, raw, Negative()), seen)
+        state = EditSettings(optics=Optics(scene_effects=replace(scene_effects.start('snow'), amount=.7)), raw=raw)
+        opened, unseen = self.file(state, light_frame=seen, developed=lambda: full), self.file(state)
+        np.testing.assert_array_equal(opened, unseen)
 
 
 @MODELS
