@@ -255,12 +255,9 @@ class FileNames(Folder):
         plain = Version('a', KINDS[1], self.out)
         self.assertEqual(self.names(plain, replace(plain, name='b'), Version('c', KINDS[1], self.out, NameRule())), [['IMG_0007', 'IMG_0007_02', 'IMG_0007_03']])
         self.assertEqual(self.names(plain, Version('b', KINDS[0], self.out)), [['IMG_0007', 'IMG_0007']])          # (.jpg and .tif)
-        link = self.folder / 'other way in'
-        try:
-            link.symlink_to(self.out)
-        except OSError:
-            self.skipTest('no links here')
-        self.assertEqual(self.names(plain, replace(plain, folder=link)), [['IMG_0007', 'IMG_0007_02']])
+        again = self.out / '..' / self.out.name         # (the same folder, written another way; a link needs a right on Windows)
+        self.assertNotEqual(again, self.out)
+        self.assertEqual(self.names(plain, replace(plain, folder=again)), [['IMG_0007', 'IMG_0007_02']])
 
     def test_never_the_photo_itself(self):
         before = self.source.read_bytes()
