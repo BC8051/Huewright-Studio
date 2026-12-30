@@ -254,6 +254,8 @@ class Albums:
         photos_menu.addSeparator()
         for action in (self.to_album_action, self.to_folder_action, self.make_album_action):    # (taking out: the key's own entry)
             photos_menu.addAction(action)
+        photos_menu.addSeparator()
+        photos_menu.addAction('開檔自動套用規則…', self._rules_dialog)     # (open_rules_dialog.py)
         view_menu.addAction('相簿', self._show_albums)
 
     def _show_albums(self, on=True):
@@ -270,7 +272,7 @@ class Albums:
                 _LOG.warning('The albums were not read: %s', error[:200])
             else:
                 self._albums_are(albums)
-        self._job(lambda _: catalog.albums(), read, busy=False, pool=self.save_pool)    # (after what is being stored)
+        self._quiet_job(lambda _: catalog.albums(), read, busy=False, pool=self.save_pool)      # (after what is being stored)
 
     def _albums_are(self, albums):
         self.album_list = albums
@@ -433,7 +435,7 @@ class Albums:
     def _last_pictures(self, shots):
         """What photos that are not there looked like: the thumbnails that were kept, and no look at their files."""
         cache = self.thumb_cache
-        work = [(shot, shot.path, shot.signature, EditSettings.from_edit(shot) if shot.edited else None) for shot in shots]
+        work = [(shot, shot.path, shot.signature, EditSettings.from_edit(shot) if shot.drawn else None) for shot in shots]
 
         def read(_):
             pictures = {}

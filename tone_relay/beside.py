@@ -90,7 +90,8 @@ class SettingsBeside:
         if number_of(path):
             return None
         changed = self.catalog is not None and str(path) in self.catalog.changed
-        return read_photo_settings(path, notes, beside=not changed)
+        brought = read_photo_settings(path, notes, beside=not changed)
+        return brought if brought is not None else self._opened_with(path)      # (3.2: open_rules_dialog.py)
 
     # ---- edits that were just made ----
     def _write_beside(self, edits, marks, in_catalog=True, failed=()):

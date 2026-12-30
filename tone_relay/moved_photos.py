@@ -69,6 +69,15 @@ class MovedPhotos:
         if self.catalog is not None:
             self.catalog.numbers_stay = numbers_stay
 
+    def _quiet_job(self, *work, **options):
+        """`_job` for what goes on in the background by itself. It is no work of the user's, for which a thumbnail that is being drawn
+        in the background gives way (and is drawn again from the beginning)."""
+        look, self.look_job = getattr(self, 'look_job', None), None
+        try:
+            return self._job(*work, **options)
+        finally:
+            self.look_job = look
+
     def _prints_soon(self, paths, stored=True):
         """The edits of these photos have just been stored: what the photos look like is stored too, in a while.
         (`stored` False: they were a long time ago.)"""
@@ -103,7 +112,7 @@ class MovedPhotos:
                 _LOG.info('Fingerprints were not stored: %s', error[:200])
             if self.prints_waiting and not self.closing and not self.closed:
                 self.prints_timer.start(PRINTS_PAUSE)
-        self.prints_job = self._job(lambda _: catalog.make_prints(group, stop=stop), done, busy=False, pool=self.prints_pool)
+        self.prints_job = self._quiet_job(lambda _: catalog.make_prints(group, stop=stop), done, busy=False, pool=self.prints_pool)
 
     def _names_in_doubt(self, signatures):
         """On the worker that opens a folder: the photos whose file can be another one than their record was made for."""
@@ -158,7 +167,7 @@ class MovedPhotos:
             del self.names_held[path]
         doubted = self.names_doubted & held.keys()
         # (3.2: the place of a photo in an album is no edit. It follows without a question, also where edits are not to.)
-        if self.catalog is None or self._moved_choice() == 'never' and not self.album_list:
+        if self.catalog is None or self._moved_choice() == 'never' and not (self.album_list or self.catalog.given):
             self._names_settled(doubted)
             return
         photos, back, came = {}, {}, {}
@@ -168,8 +177,8 @@ class MovedPhotos:
                     or path in self.moved_asked and path not in held):
                 continue
             now = held.get(path, shot.signature)
-            with_rows = path in self.catalog.with_snapshots or path in self.catalog.with_albums
-            plain = self._says_nothing(shot) and path not in self.catalog.with_albums
+            with_rows = path in self.catalog.with_snapshots or path in self.catalog.with_albums or path in self.catalog.given
+            plain = self._says_nothing(shot) and not with_rows
             since = self.sidecar_since.pop(path, None)
             if since is not None:               # (3.1: it has the settings of the file that came with it)
                 came[path] = now, *since
@@ -197,7 +206,7 @@ class MovedPhotos:
                 row = rows.get(Path(record.old))
                 if record.takes or record.revision > (came[path][1] if row is None else max(row.stored)):
                     found[path] = record
-                elif record.copies or record.snapshots or record.albums:    # (3.2: the file has the photo's edits, and says nothing of these)
+                elif record.copies or record.snapshots or record.albums or record.opened:   # (3.2: the file has the photo's edits, and says nothing of these)
                     found[path] = replace(record, state=None, mark=None)
             return found, unsure, catalog.unprinted(signatures)
 
@@ -280,7 +289,7 @@ class MovedPhotos:
             mark = CatalogMark(mark.rating or shot.catalog_mark.rating, mark.tag or shot.catalog_mark.tag,
                                mark.flag or shot.catalog_mark.flag)
         same = record.state is None or record.state.says_the_same(EditSettings.from_edit(shot))
-        rows = record.copies or record.snapshots or record.albums
+        rows = record.copies or record.snapshots or record.albums or record.opened
         return None if same and mark == shot.catalog_mark and not rows else replace(record, mark=mark)
 
     def _says_nothing(self, shot):
@@ -289,8 +298,9 @@ class MovedPhotos:
                 and shot.path not in self.catalog.with_snapshots)
 
     def _only_albums(self, path, record):
-        """The photo has changed its name, and nothing but its place in albums goes with it: nothing to ask about."""
-        return (bool(record.albums or record.takes) and record.state is None and record.mark in (None, CatalogMark())
+        """The photo has changed its name, and nothing but its place in albums goes with it, or what the rules gave it: nothing to
+        ask about."""
+        return (bool(record.albums or record.opened or record.takes) and record.state is None and record.mark in (None, CatalogMark())
                 and not record.copies and not record.snapshots and self._says_nothing(self.photo_index[path]))
 
     def _offer_moved(self, found, unsure, doubted=frozenset()):
@@ -313,7 +323,7 @@ class MovedPhotos:
         if not found or choice == 'never' or choice == 'ask' and not self._ask_moved(found, doubt):
             self.names_left.update((path, record.own) for path, record in found.items() if record.own)
             self._bring_rows({path: replace(record, state=None, mark=None, copies=(), snapshots=()) for path, record in found.items()
-                              if record.albums and not record.takes})
+                              if (record.albums or record.opened) and not record.takes})
             if unsure and not found:
                 # 3.0: said. Frames of a burst (uncompressed RAW: one size, and on a card one time) that were renamed
                 # came up without their edits and without a word; the question below is only asked when at least
@@ -408,6 +418,7 @@ class MovedPhotos:
         self.catalog.note_moved(pairs, kept=kept)
         self.catalog.bind({path: record.own for path, record in found.items()})
         self._bring_rows(found)
+        self._given_moved(found)
         # 3.1: the settings file that was left behind goes after its photo (sidecar._bring)
         self.sidecar_former.update({path: Path(old) for old, path in pairs.items()})
         self._forget_pictures([path for path, record in found.items() if record.takes or record.there or record.kept])

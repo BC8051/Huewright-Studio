@@ -11,18 +11,16 @@ A snapshot is kept in the catalog (snapshots.py); to apply one is a step like an
 history_steps.py."""
 from datetime import datetime
 import logging
-from pathlib import Path
 
 from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (QFrame, QInputDialog, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QStackedWidget,
                                QStyle, QStyledItemDelegate, QStyleOptionButton, QStylePainter, QToolTip, QVBoxLayout)
 
 from .adobe import xml_text
 from .edit_state import EditSettings, _key
-from .failures import describe
 from .history_steps import HistorySteps
-from .i18n import exec_localized, set_text, set_tooltip, tr
+from .i18n import exec_localized, set_tooltip, tr
 from .widgets import label
 
 TITLE = '步驟與快照'
@@ -200,6 +198,7 @@ class HistoryPanel(HistorySteps):
             button = self.left_rail.buttons[key]
             if button.isChecked() != (shown and key == page):
                 button.setChecked(shown and key == page)
+        self._give_waiting()
         if page == 'steps':
             set_tooltip(self.edge_left, tr('隱藏步驟與快照' if shown else '顯示步驟與快照'))
         elif page == 'albums':
@@ -307,8 +306,9 @@ class HistoryPanel(HistorySteps):
         wanted = sum(rows.sizeHintForRow(row) for row in range(min(len(known), 5)))
         rows.setFixedHeight(wanted + 2 * rows.frameWidth())
 
-    def _store_snapshot(self, work, done):
-        """`work(catalog)` on the thread of the catalog's saves; `done(what it gave)` when it is stored. A closing window waits."""
+    def _store_snapshot(self, work, done, quiet=False):
+        """`work(catalog)` on the thread of the catalog's saves; `done(what it gave)` when it is stored. A closing window waits.
+        `quiet`: the user has not asked for it."""
         catalog = self.catalog
 
         def complete(result, error):
@@ -322,7 +322,7 @@ class HistoryPanel(HistorySteps):
             elif not self.closing:
                 done(result)
                 self._look_for_snapshots()
-        key = self._job(lambda _: work(catalog), complete, busy=False, pool=self.save_pool)
+        key = (self._quiet_job if quiet else self._job)(lambda _: work(catalog), complete, busy=False, pool=self.save_pool)
         self.save_jobs.add(key)
 
     def _ask_name(self, title, name):
@@ -437,7 +437,7 @@ class HistoryPanel(HistorySteps):
         self.catalog.due_rows.update((_key(path), record) for path, record in exchanged.items())
         self.snapshots_stale.update(exchanged)
         photos = {path: (self.photo_index[path].signature, record) for path, record in found.items()
-                  if (record.snapshots or record.albums) and not record.takes}
+                  if (record.snapshots or record.albums or record.opened) and not record.takes}
         if photos:
             self._store_snapshot(lambda catalog: catalog.bring_rows(photos), lambda _: self._albums_moved())
 
@@ -459,6 +459,7 @@ class HistoryPanel(HistorySteps):
             if record.takes:
                 self.catalog.due_rows.pop(_key(path), None)
                 self.snapshots_stale.add(path)
-        rows = {path: record for path, record in found.items() if (record.snapshots or record.albums) and not record.takes}
+        rows = {path: record for path, record in found.items() if (record.snapshots or record.albums or record.opened)
+                and not record.takes}
         if rows:
             self._store_snapshot(lambda catalog: catalog.take_back_rows(rows), lambda _: self._albums_moved())
