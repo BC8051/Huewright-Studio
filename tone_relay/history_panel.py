@@ -223,7 +223,7 @@ class HistoryPanel(HistorySteps):
         """(its name, whose it is when that is not the shown photo alone, whether it was only elsewhere)."""
         shots = list(dict.fromkeys(change.shot for change in step.changes))
         here = self.current in shots
-        note = '' if here and len(shots) == 1 else tr(f'{len(shots)} 張照片') if len(shots) > 1 else shots[0].title if shots else ''
+        note = '' if here and len(shots) == 1 else tr(f'共 {len(shots)} 張照片') if len(shots) > 1 else shots[0].title if shots else ''
         return tr(step.title), note, not here
 
     def _step_clicked(self, item):
@@ -326,7 +326,7 @@ class HistoryPanel(HistorySteps):
                 self._message('這個快照已經不在了')
                 self._look_for_snapshots()
             else:
-                self._take_settings(shot, f'快照：{one.name}', *result)
+                self._take_settings(shot, one.name, *result)
 
         def work(_):
             try:
@@ -335,7 +335,7 @@ class HistoryPanel(HistorySteps):
                 raise ValueError('這個快照的內容已損壞，無法讀取。') from error
         self._job(work, read, busy=False)
 
-    def _take_settings(self, shot, title, state, newer):
+    def _take_settings(self, shot, name, state, newer):
         from .desktop import PhotoChange
         self._let_go()
         self._commit_crop()
@@ -347,7 +347,7 @@ class HistoryPanel(HistorySteps):
             self._message('這個快照和現在的編輯相同')
             return
         shot.settings_ready = True
-        self._record_edit(title, (change,))
+        self._record_edit(f'快照：{name}', (change,))
         self._sync()
         if newer:
             self._tell_newer(shot)
@@ -355,7 +355,7 @@ class HistoryPanel(HistorySteps):
             if shot.portrait.in_use:
                 self._request_detection()
             self._queue_preview(1)
-        self._message(f'已套用{title}')
+        self._message(f'已套用快照：{name}')
 
     def _snapshot_menu(self, position):
         item = self.snapshot_rows.itemAt(position)

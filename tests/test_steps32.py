@@ -454,12 +454,12 @@ class List(Window):
         w._record_edit('曝光度', [apply(a, grade=replace(a.grade, exposure=.1))])
         w._record_edit('對比', [apply(b, grade=replace(b.grade, contrast=.2))])
         w._record_edit('貼上設定', [apply(shot, crop=(.1, .1, .9, .9)) for shot in (a, b, c)])
-        self.assertEqual(self.rows(w), [('貼上設定', '3 張照片', 'now'), ('對比', 'b.tif', 'done'), ('曝光度', '', 'done'),
+        self.assertEqual(self.rows(w), [('貼上設定', '共 3 張照片', 'now'), ('對比', 'b.tif', 'done'), ('曝光度', '', 'done'),
                                         ('一開始的樣子', '', 'done')])
         self.click(w, 2)
         self.assertEqual((a.crop, b.grade.contrast, a.grade.exposure), ((0., 0., 1., 1.), 0., .1))
         self.assertIs(w.current, a)
-        self.assertEqual(self.rows(w), [('貼上設定', '3 張照片', 'undone'), ('對比', 'b.tif', 'undone'), ('曝光度', '', 'now'),
+        self.assertEqual(self.rows(w), [('貼上設定', '共 3 張照片', 'undone'), ('對比', 'b.tif', 'undone'), ('曝光度', '', 'now'),
                                         ('一開始的樣子', '', 'done')])
         self.click(w, 2)                                    # (where it is: nothing)
         self.assertEqual((len(w.undo_history), len(w.redo_history)), (1, 2))
