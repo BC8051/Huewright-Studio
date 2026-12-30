@@ -238,7 +238,8 @@ def _look(path, asked):
     off = () if wanted or own is None else tuple(part for part in own.off if part in there)
     checked = PARTS if wanted or asked.numbers or not name.startswith('lensfun:') else lens_checked.parts('lensfun', taken.model, taken.lens, asked.known)
     unchecked = tuple(part for part in there if part not in checked)
-    left = off + unchecked if asked.mode == 'embedded' else ()
+    # (只修暗角 is what was said about the file's own numbers: only 全部套用, or naming the source, asks for unchecked ones)
+    left = off + unchecked if asked.mode == 'embedded' else unchecked if asked.mode == 'vignetting' else ()
     tables = None
     if not hint and asked.mode != 'off' and lens_profile.enabled():
         tables = lens_curves.only(whole, asked.mode != 'vignetting' and 'distortion' not in left, 'vignetting' not in left)

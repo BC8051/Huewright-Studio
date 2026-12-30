@@ -118,7 +118,8 @@ off. A source that was chosen for a photo is applied in any case.
 
 **None of it is checked, and none is applied unasked.** They are measurements of other copies of a lens. A lens would have to be laid beside
 the camera's JPEG and be put on the list (`lens_checked`, source 'lensfun'); the list has none. The window says that there is something for
-the lens; 全部套用, the source's name in the list, or 「這支鏡頭以後都用這個」 applies it.
+the lens; 全部套用, the source's name in the list, or 「這支鏡頭以後都用這個來源」 applies it. 只修暗角 does not: a photo with
+that setting is developed as by 3.1.
 
 Beside the JPEGs of cameras that corrected them (`benchmarks/lens32/against_jpeg.py --source lensfun`; only the scale is fitted):
 

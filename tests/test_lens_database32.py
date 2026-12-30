@@ -131,6 +131,9 @@ class Used(cameras.Files):
         self.assertIn('有這支鏡頭的資料，還沒有驗證過，沒有套用', sentence(info, 'embedded', False))
         self.assertIn('CC BY-SA 3.0', source(info))
         self.assertTrue(self.look(mode='always')[0].distortion)             # 全部套用
+        tables, info = self.look(mode='vignetting')                         # 只修暗角 was never about these
+        self.assertEqual((tables, info.applied), (None, False))
+        self.assertIn('沒有套用', sentence(info, 'vignetting', False))
         self.assertTrue(self.look(profile=info.profile[1:])[0].distortion)  # chosen
         self.assertIsNone(self.look(profile=info.profile[1:], mode='vignetting')[0].distortion)
 
