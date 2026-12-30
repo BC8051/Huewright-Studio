@@ -2283,7 +2283,7 @@
       "Pentax DSLRs: the lens is a number, no name is shown",
       "no .ORI made by a camera was at hand"
     ],
-    "tests": "hosted run 52663158061 of 12a1c69 (first batch): ubuntu every test passed, the job failed for tests that said 'skipped'; windows-2022 and macos-15 failed in the lines under the histogram (letters of those hosts) and one old test with a race; all repaired. The next run says whether.",
+    "tests": "hosted run 52663158061 (12a1c69) and 52677897841 (2de8b96): no fault of the program left; ubuntu failed for tests that said 'skipped', then the first part ran out of its time on three hosts (a test changed the style of the whole program again and again), Macs: two tests that expected the wrong thing. All repaired; the third run says whether.",
     "evidence": "docs/studio/FIXES-3.1.1.md, tests/test_*32.py, benchmarks/capture_info32, benchmarks/masks32",
     "batch_2": [
       "2-1 denoise_order.py",

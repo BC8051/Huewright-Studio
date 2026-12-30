@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QItemSelectionModel, QSettings  # noqa: E402
-from PySide6.QtGui import QFont, QFontInfo  # noqa: E402
+from PySide6.QtGui import QFont, QFontInfo, QFontMetrics  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from test_capture_info32 import ASCII, SHORT, SHOT, jpeg_of, tiff  # noqa: E402
@@ -66,12 +66,16 @@ class Case(unittest.TestCase):
 class Line(Case):
     def setUp(self):
         super().setUp()
-        former, font = self.app.styleSheet(), self.app.font()
-        self.app.setStyleSheet(STYLE + WORKSPACE_STYLE)
-        self.addCleanup(lambda: (self.app.setFont(font), self.app.setStyleSheet(former)))
+        # The style and the letters are given to a place of the line's own, not to the program: with the windows of other tests in
+        # the same process the program takes a minute for each change.
+        self.place = QWidget()
+        self.addCleanup(self.place.deleteLater)
+        self.place.setStyleSheet(STYLE + WORKSPACE_STYLE)
+        self.place.resize(700, 300)
+        self.place.show()
         self.addCleanup(set_language, DEFAULT_LANGUAGE)
         self.line = capture_line.CaptureLine()
-        self.addCleanup(self.line.deleteLater)
+        self.line.setParent(self.place)
         self.line.resize(300, self.line.sizeHint().height())
         self.line.show()
 
@@ -121,10 +125,8 @@ class Line(Case):
 
     def host(self, spacing=100, style=''):
         """Letters as another host has them: that wide (per cent), and with that style on top."""
-        font = QFont(self.plain)
-        font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, spacing)
-        self.app.setFont(font)
-        self.app.setStyleSheet(STYLE + WORKSPACE_STYLE + style)
+        wide = max(1, QFontMetrics(QFont(self.plain)).averageCharWidth()) * (spacing - 100) / 100
+        self.place.setStyleSheet(STYLE + WORKSPACE_STYLE + style + f'QLabel {{ letter-spacing: {wide:.1f}px; }}')
         self.app.processEvents()
 
     def test_nothing_is_cut_but_the_names(self):
@@ -173,8 +175,7 @@ class Line(Case):
 
     def test_the_layout_hears_of_another_height(self):
         """In a panel: the line stands as high as it wants to be after another language and another font, both ways."""
-        panel = QWidget()
-        self.addCleanup(panel.deleteLater)
+        panel = QWidget(self.place)
         layout = QVBoxLayout(panel)
         layout.addWidget(self.line)
         layout.addWidget(QLabel('below'), 1)
