@@ -126,6 +126,7 @@ class Beams(Folder):
             developed = compare_view.Developed(load_photo(path), state, None, None)
             shown, skipped = compare_view._rendered(developed, developed.photo.image, path, lambda *_: None)
             creative_rays.clear_cache()
+            (self.folder / 'out').mkdir()
             done, = process_batch([BatchPhoto(path, None, state.grade, state.optics, state.portrait, (), None, None, .65, .85, .4)], None,
                                   destination=self.folder / 'out', formats=Formats(tiff=True))
         self.assertEqual((done.problems, skipped), ([], False))

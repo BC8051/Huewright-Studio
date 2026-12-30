@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QItemSelectionModel, QSettings  # noqa: E402
+from PySide6.QtCore import QEvent, QItemSelectionModel, QSettings  # noqa: E402
 from PySide6.QtGui import QFont, QFontInfo  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
@@ -66,6 +66,9 @@ class Case(unittest.TestCase):
 class Line(Case):
     def setUp(self):
         super().setUp()
+        # Every change of the font and the style goes to every widget there is: windows of earlier test modules that wait for their
+        # `deleteLater` made 6 minutes of a second here, and more than 30 on the hosts (run 52677897841).
+        self.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         former, font = self.app.styleSheet(), self.app.font()
         self.app.setStyleSheet(STYLE + WORKSPACE_STYLE)
         self.addCleanup(lambda: (self.app.setFont(font), self.app.setStyleSheet(former)))

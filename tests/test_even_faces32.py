@@ -39,7 +39,7 @@ class Folder(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()         # (a Mac and a Windows host name it by a link or a short name)
 
     def photo(self, name, linear, stops=0., light=5500, **options):
         return made.save(self.folder / f'{name}.jpg', made.taken(linear, stops, light, **options))
