@@ -3914,8 +3914,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.remove_photo_action.setEnabled(idle and bool(selected))
         self.develop_action.setEnabled(idle and self.current is not None and self.current.photo is not None)
         self.export_selected_action.setEnabled(idle and bool(selected) and not self.matching)
-        self.save_sidecar_action.setEnabled(idle and any(
-            shot.path.suffix.lower() in RAW_EXTS - {'.dng'} for shot in selected))
+        self.save_sidecar_action.setEnabled(idle and any(is_camera_raw(shot.path) for shot in selected))
         self._sync_film_buttons()
 
     def _show_single(self):
