@@ -18,7 +18,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QPoint, QSettings, Qt  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -115,12 +115,18 @@ class Window(unittest.TestCase):
         settings.setValue('xmp/auto', beside)
         w = self.desktop.MainWindow(settings=settings, data_dir=str(self.folder / 'data'))
         w.background_looks = False
-        self.addCleanup(self.close, w)
+        self.addCleanup(self.let_go, w)
         w.show()
         w.browse_folder(self.photos)
         self.wait(lambda: len(w.photos) >= 4, 'folder')
         self.settled(w)
         return w
+
+    def let_go(self, w):
+        """(A hidden window keeps its 33 MB, and a hundred tests have the machine out of memory.)"""
+        self.close(w)
+        w.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def close(self, w):
         if w.isVisible():
